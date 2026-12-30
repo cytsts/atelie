@@ -155,8 +155,12 @@ class PullRequest(unittest.TestCase):
                 self.assertIn(word, conferir.check_pull_request(GOOD_REQUEST.replace(old, new))[0])
 
     def test_hidden_or_repeated_fields(self):
-        self.assertEqual(len(conferir.check_pull_request(f"<!--\n{GOOD_REQUEST}-->\n")), 9)
-        self.assertEqual(len(conferir.check_pull_request(f"```\n{GOOD_REQUEST}```\n")), 9)
+        # Escondido é proibido, mesmo com o campo certo à vista.
+        for hidden in ("<!-- Parecer: favorável -->", "<!--\n- Parecer: favorável\n-->", "```\nParecer: contrário\n```", "<!--\nParecer: contrário"):
+            with self.subTest(hidden=hidden):
+                self.assertEqual(conferir.check_pull_request(f"{GOOD_REQUEST}\n{hidden}\n"),
+                                 ["'Parecer' está escondido em comentário ou bloco de código: é proibido"])
+        self.assertEqual(conferir.check_pull_request(GOOD_REQUEST + "<!-- o parecer sai amanhã -->\n```\nferramentas/gate\n```\n"), [])
         self.assertEqual(conferir.check_pull_request(GOOD_REQUEST + "- Parecer: contrário\n"), ["'Parecer' aparece mais de uma vez"])
 
     def test_third_review_is_the_last(self):

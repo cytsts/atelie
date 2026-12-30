@@ -202,10 +202,18 @@ def check_authorship(writer_model, signatures):
 def check_pull_request(text, wanted=None, signatures=None):
     names = ("Implementado por", "Modelo de quem implementou", "Revisado por", "Modelo de quem revisou", "Tarefa", "Hash do validador",
              "Hash revisado", "Parecer", "Volta da revisão", "Decisão humana")
-    # O que o GitHub não mostra como texto não vale: comentário e bloco de código.
-    text = re.sub(r"<!--.*?(-->|\Z)|^(```|~~~).*?(^\2|\Z)", "", text, flags=re.S | re.M)
+    # Campo escondido é proibido: quem lê o pedido no GitHub não veria o que o programa leu. A dica do modelo, entre <!-- -->, não é campo.
+    hidden = []
+
+    def hide(match):
+        hidden.append(re.sub(r"^<!--|-->$", "", match.group(0)))
+        return ""
+
+    text = re.sub(r"<!--.*?(-->|\Z)|^(```|~~~).*?(^\2|\Z)", hide, text, flags=re.S | re.M)
     values, problems = {}, []
     for name in names:
+        if any(re.search(rf"^[ \t*-]*{re.escape(name)}[ \t*]*:", part, re.M | re.I) for part in hidden):
+            problems.append(f"'{name}' está escondido em comentário ou bloco de código: é proibido")
         found = re.findall(rf"^[ \t*-]*{re.escape(name)}[ \t*]*:(.*)$", text, re.M | re.I)
         values[name] = found[0].strip(" \t\r*`_").casefold() if found else ""
         if len(found) > 1:

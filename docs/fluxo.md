@@ -27,7 +27,7 @@ O projeto segue o gitflow.
    pessoa da manutenção, que aprova como está, abre uma rodada nova com o que ajustar ou fecha o pedido.
 9. **Juntar.** Só a manutenção, com parecer favorável para o hash atual. Antes, ela passa o texto do pedido por
    `python3 ferramentas/conferir.py pr`, com o recibo que ela mesma gerou. Parecer contrário, revisor ou modelo repetido, hash diferente e
-   ajuste sem nova revisão são recusados. A decisão de uma pessoa também vale para um hash só. Isso fica fora do `gate`, porque o texto do pedido mora no GitHub, não no commit.
+   ajuste sem nova revisão são recusados. Campo escondido em comentário ou bloco de código é proibido. A decisão de uma pessoa também vale para um hash só. Isso fica fora do `gate`, porque o texto do pedido mora no GitHub, não no commit.
 10. **Limpar.** `python3 ferramentas/copia.py apagar 1.5 agente-a`.
 
 Quem revisa não conserta. Um programa não sabe se foi mesmo uma pessoa que decidiu: a proibição está no `AGENTS.md`, e a assinatura da
