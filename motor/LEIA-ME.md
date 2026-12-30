@@ -34,7 +34,8 @@ ctest --test-dir build --output-on-failure
 | Teste | O que confere | Precisa de |
 |---|---|---|
 | `units` | imagem, acento, pincel e opções | nada |
+| `shaders` | as sombras compilam de novo | nada |
 | `window` | a janela mostra o mesmo que a foto sem janela, ponto por ponto | placa de vídeo e `Xvfb` |
 | `input` | teclas, acento de tecla morta e mouse preso | placa de vídeo, `Xvfb` e `setxkbmap` |
 
-Os dois últimos usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
+`window` e `input` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.

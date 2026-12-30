@@ -14,7 +14,7 @@ for file in "$@"; do
     *.list)
       list="$out/Shaders/$(basename "$file")"
       sed "s|@FORGE@|$forge|; s|@HERE@|$(cd "$(dirname "$file")" && pwd)|" "$file" > "$list"
-      python3 -B "$forge/Common_3/Tools/ForgeShadingLanguage/fsl.py" -l VULKAN -d "$out/Shaders" -b "$out/CompiledShaders" -i "$out/Shaders" --incremental --compile "$list" ;;
+      python3 -B "$forge/Common_3/Tools/ForgeShadingLanguage/fsl.py" -l VULKAN -d "$out/Shaders" -b "$out/CompiledShaders" -i "$out/Shaders" --compile "$list" ;;
     *) cp -u "$file" "$out/Fonts/" ;;
   esac
 done
