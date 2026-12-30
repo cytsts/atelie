@@ -1,0 +1,139 @@
+# SPDX-License-Identifier: MIT
+"""Cada regra é quebrada de propósito uma vez. Regra que nunca reprova não serve."""
+import copy
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "ferramentas"))
+import conferir  # noqa: E402
+import planejamento  # noqa: E402
+
+PIECE = '[[peca]]\nnome = "Peça"\nlicenca = "{}"\nentra = "{}"\norigem = "https://exemplo.org"\npara = "teste"\n'
+GOOD_REQUEST = """- Tarefa: 1.5
+- Implementado por: agente-a
+- Modelo de quem implementou: modelo-x
+- Revisado por: agente-b
+- Modelo de quem revisou: modelo-y
+"""
+
+
+class Folder(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+
+    def write(self, name, text):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+
+class Licenses(Folder):
+    def problems(self, license="MIT", kind="dentro"):
+        self.write("licencas.toml", PIECE.format(license, kind))
+        self.write("CREDITOS.md", conferir.render_credits(self.root))
+        return conferir.check_licenses(self.root)
+
+    def test_what_may_enter(self):
+        for license, kind, good in (("MIT", "dentro", True), ("GPL-3.0-or-later", "dentro", False), ("LGPL-2.1-or-later", "dentro", False),
+                                    ("GPL-3.0-or-later", "ao lado", True), ("CC-BY-4.0", "arte", True), ("CC-BY-NC-4.0", "arte", False),
+                                    ("CC-BY-ND-4.0", "arte", False), ("MIT", "escondido", False)):
+            with self.subTest(license=license, kind=kind):
+                if kind == "escondido":
+                    self.write("licencas.toml", PIECE.format(license, kind))
+                    self.assertTrue(conferir.check_licenses(self.root))
+                else:
+                    self.assertEqual(not self.problems(license, kind), good)
+
+    def test_header(self):
+        self.write("a.py", "print()\n")
+        self.assertIn("a.py", self.problems()[0])
+        self.write("a.py", "# SPDX-License-Identifier: MIT\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_blender_stays_in_its_folder(self):
+        self.write("editor/a.py", "# SPDX-License-Identifier: MIT\nimport bpy\n")
+        self.assertIn("Blender", self.problems()[0])
+        (self.root / "editor/a.py").unlink()
+        self.write("pontes/blender/a.py", "# SPDX-License-Identifier: MIT\nimport bpy\n")
+        self.assertIn("GPL-3.0-or-later", self.problems()[0])
+        self.write("pontes/blender/a.py", "# SPDX-License-Identifier: GPL-3.0-or-later\nimport bpy\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_old_credits(self):
+        self.problems()
+        self.write("CREDITOS.md", "velho")
+        self.assertIn("velho", conferir.check_licenses(self.root)[0])
+
+
+class Texts(Folder):
+    def test_links(self):
+        self.write("a.md", "[bom](b.md#parte) [fora](https://exemplo.org) `[codigo](nada.md)`")
+        self.write("b.md", "")
+        self.assertEqual(conferir.check_links(self.root), [])
+        self.write("a.md", "[ruim](c.md)")
+        self.assertEqual(len(conferir.check_links(self.root)), 1)
+
+    def test_private(self):
+        # Montados aos pedaços para este arquivo não reprovar a si mesmo.
+        for text in ("/ho" + "me/maria/projeto", "/run/me" + "dia/maria", "maria" + "@" + "correio.com", "gh" + "p_" + "a" * 36,
+                     "-----BEGIN " + "PRIVATE KEY-----", "sk" + "-" + "a1" * 15):
+            with self.subTest(text=text[:6]):
+                self.write("a.txt", f"linha\n{text}\n")
+                found = conferir.check_private(self.root)
+                self.assertEqual(len(found), 1)
+                self.assertIn("a.txt:2", found[0])
+                self.assertNotIn("maria", found[0])
+        self.write("a.txt", "git@github.com:a/b.git, alguem@example.com, /home/usuario/x")
+        self.assertEqual(conferir.check_private(self.root), [])
+
+    def test_version(self):
+        self.write("VERSAO", "0.2.0\n")
+        self.write("CHANGELOG.md", "# Mudanças\n\n## 0.2.0\n\n## 0.1.0\n")
+        self.assertEqual(conferir.check_version(self.root), [])
+        self.write("VERSAO", "0.3.0\n")
+        self.assertTrue(conferir.check_version(self.root))
+
+
+class PullRequest(unittest.TestCase):
+    def test_good(self):
+        self.assertEqual(conferir.check_pull_request(GOOD_REQUEST), [])
+
+    def test_two_people(self):
+        self.assertEqual(conferir.check_pull_request(GOOD_REQUEST.replace("modelo-x", "pessoa").replace("modelo-y", "pessoa")), [])
+
+    def test_same_model_or_same_agent(self):
+        self.assertIn("modelo", conferir.check_pull_request(GOOD_REQUEST.replace("modelo-y", "Modelo-X"))[0])
+        self.assertIn("quem escreveu", conferir.check_pull_request(GOOD_REQUEST.replace("agente-b", "agente-a"))[0])
+
+    def test_empty_value_does_not_take_the_next_line(self):
+        self.assertEqual(conferir.check_pull_request(GOOD_REQUEST.replace("agente-b", "")), ["falta preencher 'Revisado por'"])
+        self.assertEqual(conferir.check_pull_request(GOOD_REQUEST.replace("\n", "\r\n")), [])
+
+    def test_empty_template(self):
+        template = (ROOT / ".github/PULL_REQUEST_TEMPLATE.md").read_text(encoding="utf-8")
+        self.assertEqual(len(conferir.check_pull_request(template)), 5)
+
+
+class Plan(unittest.TestCase):
+    def setUp(self):
+        self.plan = copy.deepcopy(planejamento.load(ROOT))
+
+    def test_ours_is_good(self):
+        self.assertEqual(planejamento.check(self.plan), [])
+
+    def test_broken(self):
+        for change, word in (({"valor": ""}, "falta 'valor'"), ({"tamanho": "X"}, "tamanho"), ({"quem": "eu"}, "quem"),
+                             ({"id": "1.1"}, "repetido"), ({"depende": ["9.1"]}, "não vem antes"), ({"id": "7.77"}, "não combina")):
+            with self.subTest(word=word):
+                plan = copy.deepcopy(self.plan)
+                plan[0]["tarefa"][1].update(change)
+                self.assertTrue(any(word in problem for problem in planejamento.check(plan)))
+
+
+if __name__ == "__main__":
+    unittest.main()
