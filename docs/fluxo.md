@@ -38,6 +38,9 @@ manutenção vem com o validador do servidor.
 
 ## Uma versão
 
+A versão cresce sempre em `0.x`: depois da `0.9.0` vem a `0.10.0`, sem limite. **A `1.0.0` só sai quando quem criou o projeto disser que está
+maduro.** Terminar o roteiro, passar em todos os testes ou ter muita gente usando não basta, e nenhum agente propõe essa versão sozinho.
+
 Cada marco do [roteiro](../ROTEIRO.md) vira uma versão. Ela só sai com o **teste de regressão** aprovado:
 
 1. Criar `release/X.Y.0`, com `VERSAO` e `CHANGELOG.md` na versão nova.

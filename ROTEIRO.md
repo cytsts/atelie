@@ -9,6 +9,7 @@
 - **Foto aprovada:** comparada lado a lado com a anterior ou com a referência, e com nota 8 ou mais de quem não escreveu e usa outro modelo. A manutenção olha todas.
 - **Tempo e memória medidos:** o teto se escreve na tarefa antes de começar, com a máquina usada, e se confere no fim.
 - A versão `0.1` do marco sai como `0.1.0`; o terceiro número é dos consertos.
+- Depois da `0.9` vem a `0.10`, e assim por diante. A `1.0.0` não tem data nem marco: sai quando quem criou o projeto disser.
 - O andamento fica nas tarefas do GitHub, não aqui.
 
 ## 0.1 — Fundação
@@ -169,7 +170,7 @@
 | 8.9 | Sombras melhores | peça assentada no chão | sombra de contato e beira macia, escolhidas por foto | 3.10 | manutenção | M |
 | 8.10 | Partículas com colisão | fogo, poeira e folha | batem no chão, também fora da tela para as que importam | 8.2 | manutenção | M |
 
-## 1.0 — Primeira versão estável
+## 0.9 — Firmeza
 
 **Entrega:** confiar o seu projeto ao Ateliê.
 
@@ -183,7 +184,7 @@
 | 9.4 | Acessibilidade do editor | mais gente consegue usar | tudo por teclado, letra que aumenta, cores com contraste medido e nada dito só pela cor | 5.2 | qualquer | M |
 | 9.5 | Proteção forte no Android | custar caro para quem copia | funções escolhidas embaralhadas com O-MVLL e arquivos cifrados com AES-256; tempo e tamanho medidos; dois modelos de IA tentam recuperar uma função de prova, e o tempo que levaram fica escrito | 5.10 | manutenção | M |
 
-## 1.1 — Imagem avançada
+## 0.10 — Imagem avançada
 
 **Entrega:** cabelo e raios, para o computador que aguenta.
 

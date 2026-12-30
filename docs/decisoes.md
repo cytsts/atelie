@@ -12,7 +12,10 @@ o Android vem logo depois da fundação, e o primeiro jogo completo é em 2D, pe
 **30/12/2026 — A versão final leva duas assinaturas, uma delas pós-quântica.** Ed25519 e ML-DSA-87, e as duas precisam conferir. Proteção contra
 cópia existe, mas atrasa, não impede: segredo que importa fica num servidor. [Versão final](versao-final.md).
 
-**30/12/2026 — Cabelo e raios ficam para depois da 1.0.** Pedem placa que o celular não tem, e nenhum outro trabalho depende deles.
+**30/12/2026 — A 1.0.0 é uma decisão, não um marco.** Ela diz que o projeto está maduro, e quem diz isso é quem o criou. Até lá a versão cresce
+em `0.x`, quantas vezes for preciso.
+
+**30/12/2026 — Cabelo e raios ficam por último.** Pedem placa que o celular não tem, e nenhum outro trabalho depende deles.
 
 **30/12/2026 — Tudo roda antes de subir, e o resultado vai assinado.** Compilar e fazer a regressão no GitHub pede máquina com placa de vídeo,
 que é paga. Quem entrega roda, assina e prende o certificado ao da base; quem baixa confere em segundos. Prova de conhecimento zero faria

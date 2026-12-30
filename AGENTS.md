@@ -30,6 +30,7 @@ python3 ferramentas/conferir.py creditos              # depois de mudar licencas
 
 ## Nunca
 
+- Preparar a versão `1.0.0`, nem pôr marco `1.0` no roteiro. Só quem criou o projeto decide isso.
 - Enviar para `main` ou `develop` direto, reescrever histórico publicado ou forçar envio.
 - Aprovar o próprio trabalho, ou o de outro agente que use o mesmo modelo que você.
 - Mudar um teste ou o validador só para ele passar.

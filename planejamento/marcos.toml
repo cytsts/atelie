@@ -836,8 +836,8 @@ tamanho = "M"
 
 [[marco]]
 numero = "9"
-versao = "1.0"
-nome = "Primeira versão estável"
+versao = "0.9"
+nome = "Firmeza"
 entrega = "confiar o seu projeto ao Ateliê."
 prova = "todas as provas anteriores passam, e projetos feitos na 0.5 abrem sem perda."
 
@@ -888,7 +888,7 @@ tamanho = "M"
 
 [[marco]]
 numero = "10"
-versao = "1.1"
+versao = "0.10"
 nome = "Imagem avançada"
 entrega = "cabelo e raios, para o computador que aguenta."
 prova = "tudo liga e desliga; desligado, o tempo é igual ao da versão anterior."

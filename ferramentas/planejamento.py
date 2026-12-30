@@ -61,6 +61,7 @@ def render(milestones):
            "modelo. A manutenção olha todas.",
            "- **Tempo e memória medidos:** o teto se escreve na tarefa antes de começar, com a máquina usada, e se confere no fim.",
            "- A versão `0.1` do marco sai como `0.1.0`; o terceiro número é dos consertos.",
+           "- Depois da `0.9` vem a `0.10`, e assim por diante. A `1.0.0` não tem data nem marco: sai quando quem criou o projeto disser.",
            "- O andamento fica nas tarefas do GitHub, não aqui.", ""]
     for milestone in milestones:
         out += [f"## {milestone['versao']} — {milestone['nome']}", "", f"**Entrega:** {milestone['entrega']}", "",
