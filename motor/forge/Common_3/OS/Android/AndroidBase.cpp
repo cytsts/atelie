@@ -504,7 +504,7 @@ void processAllEvents(android_app* app, bool* windowReady, int* cancelationToken
         // Used to poll the events in the main loop
         int                  events;
         android_poll_source* source;
-        if (ALooper_pollAll(*windowReady ? 1 : 0, NULL, &events, (void**)&source) >= 0)
+        if (ALooper_pollOnce(*windowReady ? 1 : 0, NULL, &events, (void**)&source) >= 0)
         {
             if (source != NULL)
                 source->process(app, source);
@@ -769,7 +769,7 @@ int AndroidMain(void* param, IApp* app)
         int                  events;
         android_poll_source* source;
 
-        if (ALooper_pollAll(windowReady ? 1 : 0, NULL, &events, (void**)&source) >= 0)
+        if (ALooper_pollOnce(windowReady ? 1 : 0, NULL, &events, (void**)&source) >= 0)
         {
             if (source != NULL)
             {
