@@ -148,6 +148,24 @@ class Validator(Repository):
         self.assertIn("mexe no validador", self.tool("validar", "conferir", path).stderr)
         self.assertEqual(self.tool("validar", "conferir", path, "--validador-novo").returncode, 0)
 
+    def test_branch_must_bring_the_newest_develop(self):
+        """Só assim o que foi testado é igual ao que fica depois da junção."""
+        self.write("a.txt", "a")
+        self.commit("feat: a")
+        path = str(self.receipt())
+        self.git("checkout", "-q", "develop")
+        self.write("b.txt", "b")
+        self.commit("feat: outro pedido entrou antes")
+        self.git("checkout", "-q", "feature/x")
+        for done in (self.tool("validar", "rodar"), self.tool("validar", "conferir", path)):
+            self.assertIn("não traz a 'develop' mais nova", done.stderr)
+        self.git("merge", "-q", "--no-edit", "develop")
+        self.assertEqual(self.tool("validar", "rodar").returncode, 0)
+        tested = self.git("rev-parse", "HEAD^{tree}")
+        self.git("checkout", "-q", "develop")
+        self.git("merge", "-q", "--no-ff", "--no-edit", "feature/x")
+        self.assertEqual(self.git("rev-parse", "HEAD^{tree}"), tested)
+
     def test_release_runs_more(self):
         self.assertNotIn("versão", self.tool("validar", "rodar").stdout)
         self.assertIn("passou  versão", self.tool("validar", "rodar", "--versao").stdout)

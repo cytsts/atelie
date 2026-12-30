@@ -31,12 +31,21 @@ def judge_at(commit):
     return digest(sorted(line.split()[2:] for line in listed.splitlines())) if listed else ""
 
 
+def is_ancestor(old, new):
+    return subprocess.run(["git", "merge-base", "--is-ancestor", old, new], cwd=ROOT, capture_output=True).returncode == 0
+
+
 def find_base(name, commit):
-    """O ponto de onde o trabalho saiu. O ramo do servidor vale mais que o local, que pode estar velho."""
+    """A ponta do ramo de destino, que o trabalho precisa trazer: assim o que se testa é igual ao que fica depois da junção.
+
+    O ramo do servidor vale mais que o local, que pode estar velho."""
     for candidate in (f"origin/{name}", name):
-        found = subprocess.run(["git", "merge-base", candidate, commit], cwd=ROOT, capture_output=True, text=True)
+        found = subprocess.run(["git", "rev-parse", "-q", "--verify", f"{candidate}^{{commit}}"], cwd=ROOT, capture_output=True, text=True)
         if found.returncode == 0:
-            return found.stdout.strip()
+            tip = found.stdout.strip()
+            if not is_ancestor(tip, commit):
+                raise Problem(f"o ramo não traz a '{name}' mais nova ({tip[:12]}): git merge {candidate}, e valide de novo")
+            return tip
     raise Problem(f"não achei o ramo '{name}': diga outro com --base")
 
 
