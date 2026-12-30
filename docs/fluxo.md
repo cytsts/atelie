@@ -1,0 +1,39 @@
+# Fluxo de trabalho
+
+O projeto segue o gitflow.
+
+| Ramo | Para quê | Nasce de | Volta para |
+|---|---|---|---|
+| `main` | só versões publicadas, cada uma com etiqueta `vX.Y.Z` | — | — |
+| `develop` | o trabalho pronto da próxima versão | `main` | — |
+| `feature/<tarefa>-assunto` | uma tarefa do roteiro | `develop` | `develop` |
+| `release/X.Y.0` | fechar um marco: só conserto e texto | `develop` | `main` e `develop` |
+| `hotfix/X.Y.Z` | defeito grave numa versão publicada | `main` | `main` e `develop` |
+
+`main` e `develop` só mudam por pedido de mudança. A junção guarda os commits (`--no-ff`): commit atômico que some na junção não serve.
+
+## Uma tarefa
+
+1. **Pegar.** Comentar na tarefa do GitHub. Dependências prontas, uma pessoa ou agente por vez.
+2. **Copiar.** `python3 ferramentas/copia.py criar 1.5 agente-a` faz um clone separado, já no ramo certo. `ATELIE_COPIAS` ou `--em` escolhem
+   a pasta, que pode ficar em outro disco. Nada é dividido entre agentes, nem o `.git`.
+3. **Fazer.** Teste junto, `ferramentas/gate` verde, commits atômicos.
+4. **Validar.** `python3 ferramentas/validar.py rodar` grava o recibo. O hash vai no pedido.
+5. **Pedir.** Pedido para `develop`, com o modelo preenchido.
+6. **Revisar.** Outro agente, com **outro modelo**, ou outra pessoa. Ele roda o validador de novo e compara o hash.
+7. **Juntar.** Só a manutenção, com hash igual e revisão favorável. Depois: `python3 ferramentas/copia.py apagar 1.5 agente-a`.
+
+Quem revisa não conserta. Duas voltas sem acordo, a manutenção decide.
+
+## Uma versão
+
+Cada marco do [roteiro](../ROTEIRO.md) vira uma versão. Ela só sai com o **teste de regressão** aprovado:
+
+1. Criar `release/X.Y.0`, com `VERSAO` e `CHANGELOG.md` na versão nova.
+2. `python3 ferramentas/validar.py rodar --versao --base main`: todas as etapas, mais as que só rodam em versão.
+3. A **prova da versão**, escrita no marco. As provas dos marcos anteriores rodam de novo e têm de continuar passando.
+4. Fotos e tempos comparados com os da versão anterior, quando o marco 0.1 trouxer o comparador.
+5. Cenas e arquivos salvos na versão anterior abrem na nova.
+6. Outro modelo revisa o resultado. A manutenção junta em `main`, põe a etiqueta e leva de volta a `develop`.
+
+Regressão reprovada não vira nota de rodapé: ou conserta, ou a versão espera.

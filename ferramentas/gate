@@ -1,0 +1,4 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Confere a pasta como está, sem recibo. Rode antes de todo commit.
+exec python3 "$(dirname "$0")/validar.py" rodar --aqui "$@"
