@@ -5,7 +5,21 @@ Editor aberto para criar jogos em 2D e 3D, para Linux desktop e Android, junto c
 [English](README.en.md) · [Roteiro](ROTEIRO.md) · [Como cooperar](CONTRIBUTING.md) · [Código de conduta](CODE_OF_CONDUCT.md) ·
 [Créditos](CREDITOS.md)
 
-> **Situação:** no começo. Há regras, plano e ferramentas do repositório; ainda não há programa para baixar.
+> **Situação:** no começo. Há regras, plano e ferramentas do repositório; o motor já abre uma janela com o primeiro exemplo. Ainda não há editor
+> nem programa para baixar.
+
+![A mesma cena do exemplo ao amanhecer, ao meio-dia, ao anoitecer e à noite](docs/imagens/ola.jpg)
+
+## Ver funcionando
+
+No Linux, com placa de vídeo que tenha Vulkan 1.1, git, Python 3, CMake 3.25, Ninja e g++:
+
+```
+cmake -S . -B build -G Ninja && cmake --build build && build/ola/ola
+```
+
+Abre a paisagem da foto. **A** e **D** andam, **W** e **S** mudam a hora, o botão do mouse solta uma lanterna, **F11** enche a tela e
+**Esc** sai. O programa inteiro é [um arquivo](exemplos/ola/main.cpp), e [motor/LEIA-ME.md](motor/LEIA-ME.md) mostra como começar o seu.
 
 ## A ideia
 
