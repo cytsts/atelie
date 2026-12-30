@@ -409,6 +409,9 @@ class Certificates(Repository):
                 self.git("checkout", "-q", "--detach", work)
                 done = self.tool("validar", "certificar", path, "--base", base, "--chave", str(self.base / "ana"))
                 self.assertIn("a lista de quem assina mudou", done.stderr)
+                # Nem feito à mão. O primeiro dos dois é o começo da corrente, que não tem lista de onde vir.
+                self.forge(json.loads(Path(path).read_text()), "ana")
+                self.assertIn("a lista de quem assina mudou", self.trust().stderr)
 
     def test_forged_certificate_inside_a_branch_changes_nothing(self):
         """Quem saiu da lista assina de novo um trabalho antigo, e um ramo segue dali: não vale, e o hash do ramo se repete depois."""
