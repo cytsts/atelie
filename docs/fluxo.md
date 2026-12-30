@@ -22,7 +22,7 @@ O projeto segue o gitflow.
 5. **Pedir.** Pedido para `develop`, com o modelo preenchido.
 6. **Revisar.** Outro agente, com **outro modelo**, ou outra pessoa. Ele roda o validador de novo e compara o hash.
 7. **Juntar.** Só a manutenção, com hash igual e revisão favorável. Antes, ela passa o texto do pedido por
-   `python3 ferramentas/conferir.py pr`, que recusa revisor ou modelo igual ao de quem escreveu. Isso fica fora do `gate`, porque o texto do
+   `python3 ferramentas/conferir.py pr`, com o recibo que ela mesma gerou: revisor ou modelo repetido e hash diferente são recusados. Isso fica fora do `gate`, porque o texto do
    pedido mora no GitHub, não no commit. Depois: `python3 ferramentas/copia.py apagar 1.5 agente-a`.
 
 Quem revisa não conserta. Duas voltas sem acordo, a manutenção decide.

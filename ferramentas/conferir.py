@@ -7,10 +7,11 @@
     conferir.py ligacoes            nenhum link quebrado entre os documentos
     conferir.py privado             nenhum segredo, e-mail ou caminho de máquina
     conferir.py commits BASE FIM    títulos dos commits no padrão
-    conferir.py pr CORPO.md         quem escreveu e quem revisou são agentes e modelos diferentes
+    conferir.py pr CORPO.md RECIBO  revisor e modelo diferentes de quem escreveu, e o hash do pedido é o do recibo
     conferir.py versao              VERSAO e CHANGELOG.md falam da mesma versão
 """
 import ast
+import json
 import re
 import sys
 from pathlib import Path
@@ -38,7 +39,9 @@ TITLE = re.compile(r"^(feat|fix|docs|style|refactor|perf|test|build|chore|revert
 
 
 def uses_blender(text):
-    """Lê o código, não o texto: comentário e frase que citam bpy não contam; "import sys, bpy" e __import__("bpy") contam."""
+    """Lê o código, não o texto: comentário e frase que citam bpy não contam; "import sys, bpy" e __import__("bpy") contam.
+
+    Pega o descuido, não a má-fé: quem esconder o nome dentro de um exec() passa por aqui e fica para a revisão."""
     try:
         nodes = list(ast.walk(ast.parse(text)))
     except (SyntaxError, ValueError):
@@ -149,13 +152,15 @@ def field(text, name):
     return value.strip(" \t\r*`_").casefold()
 
 
-def check_pull_request(text):
+def check_pull_request(text, wanted=None):
     names = ("Implementado por", "Modelo de quem implementou", "Revisado por", "Modelo de quem revisou", "Tarefa", "Hash do validador")
     values = {name: field(text, name) for name in names}
     problems = [f"falta preencher '{name}'" for name, value in values.items() if not value]
     writer, writer_model, reviewer, reviewer_model, _, receipt = values.values()
     if receipt and not re.fullmatch(r"[0-9a-f]{64}", receipt):
         problems.append("o hash do validador tem 64 letras e números")
+    elif receipt and wanted and receipt != wanted:
+        problems.append("o hash do pedido não é o do recibo")
     if writer and writer == reviewer:
         problems.append("quem revisou é quem escreveu")
     # Entre duas pessoas o modelo é 'pessoa' nos dois lados, e isso vale.
@@ -182,8 +187,9 @@ def main(args):
         return report("creditos", write_credits())
     if len(args) == 3 and args[0] == "commits":
         return report("commits", check_commits(args[1], args[2]))
-    if len(args) == 2 and args[0] == "pr":
-        return report("pr", check_pull_request(Path(args[1]).read_text(encoding="utf-8")))
+    if len(args) == 3 and args[0] == "pr":
+        wanted = json.loads(Path(args[2]).read_text(encoding="utf-8"))["hash"]
+        return report("pr", check_pull_request(Path(args[1]).read_text(encoding="utf-8"), wanted))
     print(__doc__)
     return 2
 

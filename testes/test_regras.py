@@ -138,6 +138,10 @@ class PullRequest(unittest.TestCase):
         template = (ROOT / ".github/PULL_REQUEST_TEMPLATE.md").read_text(encoding="utf-8")
         self.assertEqual(len(conferir.check_pull_request(template)), 6)
 
+    def test_hash_must_be_the_one_in_the_receipt(self):
+        self.assertEqual(conferir.check_pull_request(GOOD_REQUEST, "ab" * 32), [])
+        self.assertIn("recibo", conferir.check_pull_request(GOOD_REQUEST, "cd" * 32)[0])
+
     def test_hash_must_look_like_one(self):
         self.assertIn("hash", conferir.check_pull_request(GOOD_REQUEST.replace("ab" * 32, "aprovado, confia"))[0].lower())
 

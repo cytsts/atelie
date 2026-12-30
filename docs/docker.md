@@ -29,7 +29,7 @@ em `/home`. Acrescente a pasta em **Settings → Resources → File sharing**.
 
 | Onde | Situação |
 |---|---|
-| Linux com Docker Desktop | testado: imagem, `gate`, validação isolada com o mesmo hash de fora, e compilação do motor com as sombras em um minuto |
+| Linux com Docker Desktop | testado: imagem, `gate`, validação isolada com o mesmo hash de fora. O motor também compilou, com as sombras, em um minuto; ele ainda não está neste repositório (tarefa 1.3) |
 | Foto sem placa de vídeo | **não funciona ainda**: o The Forge recusa placa imitada pelo processador e quebra. Conserto na tarefa 1.10 |
 | Docker Engine, Podman, Rancher e Colima | não testado |
 | Windows e Mac | não testado |

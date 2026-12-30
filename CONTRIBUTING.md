@@ -44,7 +44,8 @@ Regras para o próprio agente: [AGENTS.md](AGENTS.md).
 |---|---|
 | Dentro do programa | MIT, MIT-0, Apache 2.0, BSD, Zlib, ISC, Boost (BSL-1.0), CC0 e Unlicense |
 | Programa ao lado, em outro processo | as de cima, MPL, LGPL e GPL |
-| Arte e texto | CC0, CC BY e CC BY-SA, sempre com crédito |
+| Arte | CC0, CC BY e CC BY-SA, sempre com crédito |
+| Texto | as de arte e as de dentro do programa |
 
 Não entram: licença que proíbe uso comercial ou obra derivada, licença "só para pesquisa" e arte de origem desconhecida.
 
