@@ -17,7 +17,7 @@ import sys
 import unicodedata
 from pathlib import Path
 
-from comum import ROOT, Problem, files, git, read_toml, report
+from comum import ROOT, Problem, digest, files, git, read_toml, report
 
 CODE = (".py", ".sh", ".c", ".cc", ".cpp", ".h", ".hpp", ".fsl", ".lua", ".cmake", "CMakeLists.txt", "gate")
 BLENDER = "pontes/blender/"
@@ -185,6 +185,8 @@ def read_receipt(path):
         raise Problem(f"recibo ilegível: {problem}") from None
     if not all(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40,64}", value) for value in found):
         raise Problem("recibo ilegível: hash, base ou commit não é um hash")
+    if digest({key: value for key, value in receipt.items() if key != "hash"}) != found[0] or receipt.get("resultado") != "aprovado":
+        raise Problem("o recibo foi alterado ou não é de aprovado")
     return found
 
 
@@ -237,8 +239,9 @@ def check_pull_request(text, wanted=None, signatures=None):
         problems.append("a terceira revisão foi contrária: o pedido espera uma pessoa" if turn == "3" else "o parecer não é 'favorável'")
     if writer and plain(writer) == plain(reviewer):
         problems.append("quem revisou é quem escreveu")
-    # Entre duas pessoas o modelo é 'pessoa' nos dois lados, e isso vale.
-    if writer_model and model(writer_model) == model(reviewer_model) != "pessoa":
+    # Conta todo modelo que assinou commit, não só o que o pedido diz. Pessoa revisa pessoa: aí não há modelo a comparar.
+    signed = [match["model"] for _, names in signatures or [] for match in map(SIGNATURE.fullmatch, names) if match]
+    if writer_model and model(reviewer_model) != "pessoa" and model(reviewer_model) in map(model, [writer_model, *signed]):
         problems.append("o modelo que revisou é o mesmo que escreveu")
     if writer_model and signatures is not None:
         problems += check_authorship(model(writer_model), signatures)

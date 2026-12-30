@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: MIT
-"""O que as ferramentas do repositório dividem. Só a biblioteca padrão do Python 3.11 ou mais novo."""
+"""O que as ferramentas do repositório dividem. Só a biblioteca padrão do Python 3.11.4 ou mais novo."""
+import hashlib
+import json
 import subprocess
 import tomllib
 from pathlib import Path
@@ -16,6 +18,11 @@ def git(*args, cwd=ROOT):
     if done.returncode:
         raise Problem(f"git {' '.join(args)}: {done.stderr.strip()}")
     return done.stdout.strip()
+
+
+def digest(data):
+    text = json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def read_toml(path):

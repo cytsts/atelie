@@ -7,7 +7,6 @@
     validar.py conferir RECIBO [--refazer] [--base RAMO] [--validador-novo]
 """
 import argparse
-import hashlib
 import io
 import json
 import os
@@ -18,17 +17,12 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-from comum import ROOT, Problem, git, read_toml
+from comum import ROOT, Problem, digest, git, read_toml
 
 STEPS = "validador/etapas.toml"
 # Tudo o que decide o resultado. Mudou um destes, mudou o validador.
 JUDGES = (STEPS, "ferramentas/comum.py", "ferramentas/conferir.py", "ferramentas/planejamento.py", "ferramentas/validar.py")
 LIMIT_S = 600
-
-
-def digest(data):
-    text = json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def judge_at(commit):

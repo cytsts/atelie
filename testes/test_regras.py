@@ -195,8 +195,14 @@ class PullRequest(unittest.TestCase):
                     path.write_text(content)
                     with self.assertRaises(conferir.Problem):
                         conferir.read_receipt(path)
-            path.write_text(json.dumps({"hash": "ab" * 32, "base": "1" * 40, "commit": "2" * 40}))
-            self.assertEqual(conferir.read_receipt(path), ["ab" * 32, "1" * 40, "2" * 40])
+            data = {"base": "1" * 40, "commit": "2" * 40, "resultado": "aprovado"}
+            path.write_text(json.dumps({**data, "hash": conferir.digest(data)}))
+            self.assertEqual(conferir.read_receipt(path), [conferir.digest(data), "1" * 40, "2" * 40])
+            refused = {**data, "resultado": "reprovado"}
+            for bad in ({**data, "base": "3" * 40, "hash": conferir.digest(data)}, {**refused, "hash": conferir.digest(refused)}):
+                path.write_text(json.dumps(bad))
+                with self.assertRaises(conferir.Problem):
+                    conferir.read_receipt(path)
 
     def test_hash_must_look_like_one(self):
         self.assertIn("hash", conferir.check_pull_request(GOOD_REQUEST.replace("ab" * 32, "aprovado, confia"))[0].lower())
@@ -206,6 +212,11 @@ class PullRequest(unittest.TestCase):
         for text in ("modelo-x, esforço alto", "Modelo X (esforço alto)"):
             with self.subTest(text=text):
                 self.assertIn("modelo", conferir.check_pull_request(GOOD_REQUEST.replace("modelo-y", text))[0])
+
+    def test_reviewer_cannot_be_any_of_the_models_in_the_commits(self):
+        signed = [("a1", ["Agente (modelo-x)"]), ("a2", ["Outro (modelo-y, esforço alto)"])]
+        self.assertEqual(conferir.check_pull_request(GOOD_REQUEST, signatures=signed), ["o modelo que revisou é o mesmo que escreveu"])
+        self.assertEqual(conferir.check_pull_request(GOOD_REQUEST.replace("modelo-y", "pessoa"), signatures=signed), [])
 
     def test_request_and_signatures_must_agree(self):
         signed = [("a1", ["Agente (modelo-x, esforço alto)"]), ("a2", ["pessoa"])]
