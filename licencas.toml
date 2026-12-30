@@ -13,6 +13,8 @@ licenca = "Apache-2.0"
 entra = "dentro"
 origem = "https://github.com/ConfettiFX/The-Forge"
 para = "motor de desenho e janela"
+situacao = "em uso"
+pasta = "motor/forge/Common_3"
 
 [[peca]]
 nome = "flecs"
@@ -27,6 +29,7 @@ licenca = "MIT"
 entra = "dentro"
 origem = "https://github.com/ocornut/imgui"
 para = "painéis do editor"
+situacao = "em uso"
 
 [[peca]]
 nome = "ImGuizmo"
@@ -104,6 +107,7 @@ licenca = "MIT"
 entra = "dentro"
 origem = "https://www.lua.org"
 para = "script dos jogos"
+situacao = "em uso"
 
 [[peca]]
 nome = "Clay"
@@ -118,6 +122,120 @@ licenca = "BSD-3-Clause"
 entra = "dentro"
 origem = "https://github.com/meta/zstd"
 para = "compressão"
+situacao = "em uso"
+
+[[peca]]
+nome = "stb"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/nothings/stb"
+para = "ler e gravar imagem, letras e listas"
+situacao = "em uso"
+
+[[peca]]
+nome = "Fontstash"
+licenca = "Zlib"
+entra = "dentro"
+origem = "https://github.com/memononen/fontstash"
+para = "letras guardadas na placa"
+situacao = "em uso"
+
+[[peca]]
+nome = "volk"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/zeux/volk"
+para = "chegar às funções do Vulkan"
+situacao = "em uso"
+
+[[peca]]
+nome = "Cabeçalhos do Vulkan"
+licenca = "Apache-2.0"
+entra = "dentro"
+origem = "https://github.com/KhronosGroup/Vulkan-Headers"
+para = "falar com a placa de vídeo"
+situacao = "em uso"
+
+[[peca]]
+nome = "Vulkan Memory Allocator"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator"
+para = "memória da placa de vídeo"
+situacao = "em uso"
+
+[[peca]]
+nome = "tinyimageformat, tinyktx e tinydds"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/DeanoC/tiny_imageformat"
+para = "formatos de textura"
+situacao = "em uso"
+
+[[peca]]
+nome = "LZ4"
+licenca = "BSD-2-Clause"
+entra = "dentro"
+origem = "https://github.com/lz4/lz4"
+para = "compressão rápida"
+situacao = "em uso"
+
+[[peca]]
+nome = "Better String Library"
+licenca = "BSD-3-Clause"
+entra = "dentro"
+origem = "https://github.com/websnarf/bstrlib"
+para = "textos em C"
+situacao = "em uso"
+
+[[peca]]
+nome = "Vector Math, da Sony"
+licenca = "BSD-3-Clause"
+entra = "dentro"
+origem = "https://github.com/glampert/vectormath"
+para = "vetores e matrizes"
+situacao = "em uso"
+
+[[peca]]
+nome = "cpu_features"
+licenca = "Apache-2.0"
+entra = "dentro"
+origem = "https://github.com/google/cpu_features"
+para = "saber o que o processador faz"
+situacao = "em uso"
+
+[[peca]]
+nome = "HIDAPI"
+licenca = "BSD-3-Clause"
+entra = "dentro"
+origem = "https://github.com/libusb/hidapi"
+para = "controle de jogo"
+situacao = "em uso"
+
+[[peca]]
+nome = "Android Game Development Kit"
+licenca = "Apache-2.0"
+entra = "dentro"
+origem = "https://developer.android.com/games/agdk"
+para = "ritmo dos quadros e controle no Android; só os cabeçalhos"
+situacao = "em uso"
+
+[[peca]]
+nome = "Cabeçalhos do X11"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://gitlab.freedesktop.org/xorg/lib/libx11"
+para = "janela, teclado e mouse no Linux"
+situacao = "em uso"
+pasta = "motor/sistema/X11"
+
+[[peca]]
+nome = "glslang"
+licenca = "BSD-3-Clause"
+entra = "ao lado"
+origem = "https://github.com/KhronosGroup/glslang"
+para = "compilar as sombras"
+situacao = "em uso"
 
 [[peca]]
 nome = "Blender"
