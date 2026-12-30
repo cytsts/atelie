@@ -74,6 +74,9 @@ class Licenses(Folder):
         self.write("fora2/a.c", f"// {mail}\n")
         self.assertEqual(len(conferir.check_licenses(self.root)), 1)
         self.assertEqual(len(conferir.check_private(self.root)), 1)
+        (self.root / "fora2/a.c").unlink()
+        self.write("fora/a.py", "import bpy\n")
+        self.assertIn("Blender", " ".join(conferir.check_licenses(self.root)))
         self.write("licencas.toml", PIECE.format("MIT", "dentro") + 'pasta = "sumiu"\n')
         self.assertIn("sumiu", " ".join(conferir.check_licenses(self.root)))
 

@@ -86,12 +86,10 @@ def check_licenses(root=ROOT):
     outside = foreign(root)
     for path in files(root, *CODE):
         name = path.relative_to(root).as_posix()
-        if name.startswith(outside):
-            continue
         text = path.read_text(encoding="utf-8", errors="replace")
         found = re.search(r"SPDX-License-Identifier: ([\w.+-]+)", "\n".join(text.splitlines()[:5]))
         wanted = "GPL-3.0-or-later" if name.startswith(BLENDER) else "MIT"
-        if not found or found.group(1) != wanted:
+        if not name.startswith(outside) and (not found or found.group(1) != wanted):
             problems.append(f"{name}: falta 'SPDX-License-Identifier: {wanted}' nas cinco primeiras linhas")
         if not name.startswith(BLENDER) and name.endswith(".py") and uses_blender(text):
             problems.append(f"{name}: usa o Python do Blender; só pode ficar em {BLENDER}")
