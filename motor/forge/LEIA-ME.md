@@ -4,7 +4,7 @@ O [The Forge](https://github.com/ConfettiFX/The-Forge) desenha na placa de víde
 aqui, e não num endereço de fora, para o motor não sumir nem mudar sem a gente querer.
 
 - **Origem:** commit `8c368427e83831b380bfd75a785f8a9d01d81e03`, de 21/12/2026.
-- **Quanto veio:** 317 arquivos, 16 MB. O projeto inteiro tem mais de 500 MB, com outros sistemas, exemplos e ferramentas.
+- **Quanto veio:** 318 arquivos, 16 MB; o `stb_image.h` veio depois dos outros. O projeto inteiro tem mais de 500 MB, com outros sistemas, exemplos e ferramentas.
 - **Licença:** Apache 2.0, em [LICENSE](LICENSE). As peças que ele traz têm cada uma a sua, na própria pasta, e todas estão nos
   [créditos](../../CREDITOS.md). A da HIDAPI não veio com ele: [LICENCA-hidapi.txt](LICENCA-hidapi.txt).
 

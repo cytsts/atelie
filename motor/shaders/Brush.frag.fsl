@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: MIT
+#include "Brush.srt.h"
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float4, color, TEXCOORD0);
+    DATA(float4, onSheet, TEXCOORD1);
+    DATA(float3, uv, TEXCOORD2);
+};
+// um ponto da folha, com a cor já vezes a cobertura
+float4 readSheet(float2 p, float2 corner, float2 size)
+{
+    float2 q = floor(corner + 0.5) + clamp(p, f2(0.0), floor(size + 0.5) - 1.0);
+    uint v = gSheet[uint(q.y) * 2048u + uint(q.x)];
+    float a = float(v >> 24u) / 255.0;
+    return float4(float(v & 255u) / 255.0 * a, float((v >> 8u) & 255u) / 255.0 * a, float((v >> 16u) & 255u) / 255.0 * a, a);
+}
+ROOT_SIGNATURE(DefaultRootSignature)
+float4 PS_MAIN(VSOutput In)
+{
+    INIT_MAIN;
+    float4 c = In.color;
+    if (In.uv.z > 0.5)
+    {
+        float2 t = In.uv.xy - 0.5;
+        float2 i = floor(t + 0.001);
+        float2 f = saturate(t - i);
+        float4 s = lerp(lerp(readSheet(i, In.onSheet.xy, In.onSheet.zw), readSheet(i + float2(1.0, 0.0), In.onSheet.xy, In.onSheet.zw), f.x),
+                        lerp(readSheet(i + float2(0.0, 1.0), In.onSheet.xy, In.onSheet.zw), readSheet(i + float2(1.0, 1.0), In.onSheet.xy, In.onSheet.zw), f.x), f.y);
+        c = float4(c.rgb * s.rgb / max(s.a, 0.0001), c.a * s.a);
+    }
+    RETURN(c);
+}

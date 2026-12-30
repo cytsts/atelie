@@ -27,6 +27,7 @@ ALLOWED = {
     "dentro": OPEN,
     "ao lado": OPEN | {"MPL-2.0", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later", "LGPL-2.1-or-later", "LGPL-3.0-or-later"},
     "arte": {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"},
+    "letra": {"OFL-1.1", "CC0-1.0"},
     "texto": {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"} | OPEN,
 }
 FOREIGN = ("motor/forge/", "motor/sistema/")
@@ -64,7 +65,7 @@ def uses_blender(text):
 def may_be_foreign(folder):
     """Código de fora só mora dentro destas pastas: em outro lugar a exceção dispensaria as regras do nosso código."""
     folder = folder.rstrip("/") + "/"
-    return any(folder.startswith(home) and folder != home for home in FOREIGN)
+    return ".." not in folder.split("/") and any(folder.startswith(home) and folder != home for home in FOREIGN)
 
 
 def foreign(root=ROOT):
@@ -116,7 +117,7 @@ def write_credits(root=ROOT):
 
 
 def render_credits(root=ROOT):
-    kinds = {"dentro": "Dentro do programa", "ao lado": "Programas ao lado", "arte": "Arte", "texto": "Textos"}
+    kinds = {"dentro": "Dentro do programa", "ao lado": "Programas ao lado", "arte": "Arte", "letra": "Letras", "texto": "Textos"}
     notes = {"dentro": "Compilado junto. Só licença permissiva.",
              "ao lado": "Rodam separados, em outro processo. Nada deles entra no nosso programa."}
     pieces = read_toml(root / "licencas.toml")["peca"]

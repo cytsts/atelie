@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
-# cmake -S . -B build -G Ninja && cmake --build build
+# cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build --output-on-failure
 #
-# Para Android, o mesmo com o NDK: veja motor/forge/LEIA-ME.md.
+# Para Android, só a biblioteca do The Forge, por enquanto: veja motor/forge/LEIA-ME.md.
 cmake_minimum_required(VERSION 3.25)
 file(READ VERSAO ATELIE_VERSION)
 string(STRIP "${ATELIE_VERSION}" ATELIE_VERSION)
@@ -11,4 +11,15 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Tipo de compilação" FORCE)
 endif()
 
+option(ATELIE_TESTS "Compila os testes e os exemplos" ${PROJECT_IS_TOP_LEVEL})
+option(ATELIE_STRICT "Trata os avisos como erro" ${PROJECT_IS_TOP_LEVEL})
+
+if(NOT ANDROID)
+  find_package(Python3 REQUIRED COMPONENTS Interpreter)     # quem compila as sombras é um script do The Forge
+endif()
 add_subdirectory(motor)
+if(ATELIE_TESTS AND NOT ANDROID)
+  enable_testing()
+  add_subdirectory(exemplos/ola)
+  add_subdirectory(testes/motor)
+endif()

@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: MIT
+#include "Brush.srt.h"
+STRUCT(VSInput)
+{
+    DATA(float4, where, TEXCOORD0);                         // meio e tamanho, em pontos da tela
+    DATA(float4, color, TEXCOORD1);
+    DATA(float4, onSheet, TEXCOORD2);                       // canto e tamanho na folha
+    DATA(float4, how, TEXCOORD3);                           // giro, espelho na horizontal e na vertical, usa a folha
+};
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float4, color, TEXCOORD0);
+    DATA(float4, onSheet, TEXCOORD1);
+    DATA(float3, uv, TEXCOORD2);
+};
+ROOT_SIGNATURE(DefaultRootSignature)
+VSOutput VS_MAIN(VSInput In, SV_VertexID(uint) id)
+{
+    INIT_MAIN;
+    VSOutput Out;
+    float2 c = float2((id == 1 || id == 2 || id == 4) ? 1.0 : 0.0, (id == 2 || id == 4 || id == 5) ? 1.0 : 0.0);
+    float2 d = (c - 0.5) * In.where.zw;
+    float s = sin(In.how.x);
+    float k = cos(In.how.x);
+    float2 p = In.where.xy + float2(d.x * k - d.y * s, d.x * s + d.y * k);
+    Out.clip = float4(p.x * gSizes.screen.z * 2.0 - 1.0, 1.0 - p.y * gSizes.screen.w * 2.0, 0.0, 1.0);
+    Out.color = In.color;
+    Out.onSheet = In.onSheet;
+    Out.uv = float3(((c - 0.5) * In.how.yz + 0.5) * In.onSheet.zw, In.how.w);
+    RETURN(Out);
+}

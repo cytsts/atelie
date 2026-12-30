@@ -2,7 +2,8 @@
 #
 #   entra = "dentro"   compilado junto; só licença permissiva
 #   entra = "ao lado"  roda em outro processo; nada dele entra no nosso programa
-#   entra = "arte"     textura, modelo, som ou letra
+#   entra = "arte"     textura, modelo ou som
+#   entra = "letra"    arquivo de letra, com o texto da licença ao lado
 #   entra = "texto"    documento ou parte dele
 #   situacao = "em uso" quando já está no repositório; sem a linha, é "planejado"
 #   pasta    = onde o código de fora está guardado como veio; só dentro de motor/forge/ ou motor/sistema/, e ali não se cobra o nosso aviso de licença
@@ -130,6 +131,14 @@ licenca = "MIT"
 entra = "dentro"
 origem = "https://github.com/nothings/stb"
 para = "ler e gravar imagem, letras e listas"
+situacao = "em uso"
+
+[[peca]]
+nome = "Noto Sans"
+licenca = "OFL-1.1"
+entra = "letra"
+origem = "https://github.com/notofonts/latin-greek-cyrillic"
+para = "a letra das telas"
 situacao = "em uso"
 
 [[peca]]
