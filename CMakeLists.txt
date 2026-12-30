@@ -18,3 +18,8 @@ if(NOT ANDROID)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)     # quem compila as sombras é um script do The Forge
 endif()
 add_subdirectory(motor)
+if(ATELIE_TESTS AND NOT ANDROID)
+  enable_testing()
+  add_subdirectory(exemplos/ola)
+  add_subdirectory(testes/motor)
+endif()
