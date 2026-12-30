@@ -52,8 +52,10 @@ O `COMO-FOI-FEITO.md` é conferido por quem não escreveu: a pessoa, ou um agent
 Em todas: jogar do menu ao fim, com salvar e voltar, no Linux e no celular; e a mesma partida gravada termina no mesmo estado nos dois.
 
 **Contar sequências de lances.** Em damas e xadrez, um programa joga todos os lances possíveis até uma profundidade e conta as sequências; a
-mesma posição alcançada por dois caminhos conta duas vezes. Se a contagem bate com a conhecida, o gerador de lances acerta naquelas
-posições. No xadrez são as seis da [Chess Programming Wiki](https://www.chessprogramming.org/Perft_Results), que passam por roque, tomada de passagem e promoção:
+mesma posição alcançada por dois caminhos conta duas vezes. Contagem errada prova que há defeito. Contagem certa **não** prova que não há: um
+lance a menos e um a mais se compensam. Por isso são várias posições, em todas as profundidades até a da tabela, e cada regra tem ainda o
+teste dela. No xadrez são as seis posições da [Chess Programming Wiki](https://www.chessprogramming.org/Perft_Results), que passam por roque,
+tomada de passagem e promoção:
 
 | Posição | Profundidade | Sequências |
 |---|---|---|
@@ -64,10 +66,11 @@ posições. No xadrez são as seis da [Chess Programming Wiki](https://www.chess
 | 5 | 4 | 2.103.487 |
 | 6 | 4 | 3.894.594 |
 
-A contagem não vê fim de jogo. Por isso têm teste próprio, no xadrez, mate, afogamento, repetição, cinquenta lances e falta de peças; nas
-damas, captura obrigatória, lei da maioria, dama que anda longe, promoção e empate.
+Têm teste próprio, no xadrez, o lance de cada peça, roque, tomada de passagem, promoção, mate, afogamento, repetição, cinquenta lances e falta
+de peças; nas damas, captura obrigatória, lei da maioria, dama que anda longe, promoção e empate.
 
 **Níveis da máquina.** Em cem partidas, trocando de lado, cada nível faz pelo menos 60 pontos contra o de baixo: vitória vale um, empate, meio.
+A máquina pensa por número de contas, não por tempo. Assim ela joga igual num celular mais lento, e a partida gravada se repete.
 
 **Mão escondida.** Dominó, truco e pôquer: com a mesma semente, trocam-se só as cartas ou pedras que a máquina não vê. A decisão dela tem de
 ser a mesma. Se mudar, ela está espiando.

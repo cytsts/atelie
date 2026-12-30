@@ -2,6 +2,8 @@
 
 Criar tem de ser o caminho mais curto. O projeto novo já abre com uma cena que roda, e a pessoa muda o que está lá.
 
+Ainda é plano: a cena nasce no marco 0.3, e o jeito de montar, no 0.4.
+
 ## Uma cena só
 
 2D e 3D usam o **mesmo arquivo**, os mesmos comandos e o mesmo desfazer. O que muda são os padrões:

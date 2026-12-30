@@ -1,7 +1,9 @@
 # Versão final do jogo
 
-Vale para o jogo que sai do Ateliê, e para o próprio Ateliê quando publica uma versão. É outro certificado, mais forte que o do
-[dia a dia](certificado.md).
+Vale para o jogo que sai do Ateliê e para as versões do próprio Ateliê. É outro certificado, mais forte que o do [dia a dia](certificado.md).
+
+**Ainda é plano.** O certificado e as duas assinaturas chegam com a tarefa 5.28, a conferência da loja com a 5.29, e a proteção com a 5.30 e a
+9.5. Até a 5.28 entrar, as versões do Ateliê saem com o certificado do dia a dia, feito com `--versao`, e isso basta para elas.
 
 ## O certificado
 
@@ -34,7 +36,7 @@ O certificado do dia a dia usa o `ssh-keygen`. Ele ganha chave pós-quântica qu
 - É da pessoa, nunca de um agente. Não é a mesma do dia a dia.
 - Fica fora do computador, num aparelho ou pen drive cifrado, com senha de seis palavras sorteadas ou mais. Duas cópias, em lugares diferentes.
 - Nunca entra no repositório, na imagem Docker, num servidor nem numa conversa com IA.
-- O ensaio de chave perdida se faz **antes** da primeira publicação. Na Play, a chave de envio perdida se troca; a do aplicativo, se for você
+- O ensaio de chave perdida se faz **antes** da primeira publicação com ela. Na Play, a chave de envio perdida se troca; a do aplicativo, se for você
   quem guarda, não.
 
 ## De quem é a chave
@@ -45,8 +47,8 @@ Assinatura certa só diz que o pacote saiu de quem tem aquela chave. Falta saber
   lugares fora do pacote: no repositório e na página de quem fez.
 - **O comando pede essa impressão.** Sem ela, ele responde "inteiro, de chave desconhecida", e nunca "confere". Depois da primeira vez ele
   guarda, e avisa se mudar.
-- **A chave seguinte é anunciada desde o começo.** Ela nasce junto com a primeira, fica guardada em outro lugar, e a impressão dela sai no mesmo anúncio, assinado pelas duas.
-  Se a de hoje vazar ou se perder, só a anunciada vale: quem roubou não consegue indicar outra.
+- **A chave seguinte é anunciada desde o começo.** Ela nasce junto com a primeira, fica guardada em outro lugar, e a impressão dela sai no
+  mesmo anúncio, assinado pelas duas. Se a de hoje vazar ou se perder, só a anunciada vale: quem roubou não consegue indicar outra.
 - **Na troca,** a chave nova assina a lista dos pacotes antigos que continuam valendo e o anúncio da próxima. Pacote da chave velha fora dessa
   lista é recusado.
 
