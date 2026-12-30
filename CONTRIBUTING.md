@@ -12,7 +12,7 @@ Toda ajuda conta: código, arte, tradução, documentação, teste e relato de d
 
 O projeto segue o gitflow. Detalhes em [docs/fluxo.md](docs/fluxo.md).
 
-1. Crie o ramo `feature/<número>-assunto` a partir de `develop`.
+1. Crie o ramo `feature/<tarefa>-assunto` a partir de `develop`.
 2. Faça commits atômicos: um assunto por commit, e o projeto funciona em todos eles.
 3. Escreva o teste junto. Conserto de defeito leva um teste que falhava antes.
 4. Rode `ferramentas/gate`. Não peça revisão com ele vermelho.
@@ -42,7 +42,7 @@ Regras para o próprio agente: [AGENTS.md](AGENTS.md).
 
 | Como entra | Licenças aceitas |
 |---|---|
-| Dentro do programa | MIT, MIT-0, Apache 2.0, BSD, Zlib, ISC, Boost, CC0 e Unlicense |
+| Dentro do programa | MIT, MIT-0, Apache 2.0, BSD, Zlib, ISC, Boost (BSL-1.0), CC0 e Unlicense |
 | Programa ao lado, em outro processo | as de cima, MPL, LGPL e GPL |
 | Arte e texto | CC0, CC BY e CC BY-SA, sempre com crédito |
 

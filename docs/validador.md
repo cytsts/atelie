@@ -48,5 +48,14 @@ Regras do desenho:
 - **Primeiro pedido de alguém novo** espera a manutenção liberar, antes de rodar.
 - Não usamos o executor do GitHub Actions no nosso servidor: em repositório público, qualquer pedido rodaria código nele.
 
+## Quem cobra o quê
+
+| Regra | Quem cobra hoje |
+|---|---|
+| teste, roteiro, licença, link, segredo e título de commit | o validador |
+| revisor e modelo diferentes, hash no pedido | `conferir.py pr`, rodado pela manutenção antes de juntar |
+| `Implementado-por` nos commits de agente | quem revisa: um programa não sabe se foi pessoa ou IA |
+| envio direto a `main` e `develop` | a proteção de ramo do GitHub |
+
 O GitHub não deixa uma conta aprovar o próprio pedido. Enquanto os agentes usarem a conta da manutenção, a revisão entra como comentário e
 pelo aviso `atelie/revisao`, não pelo botão de aprovar.

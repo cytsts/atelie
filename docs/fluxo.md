@@ -7,7 +7,7 @@ O projeto segue o gitflow.
 | `main` | só versões publicadas, cada uma com etiqueta `vX.Y.Z` | — | — |
 | `develop` | o trabalho pronto da próxima versão | `main` | — |
 | `feature/<tarefa>-assunto` | uma tarefa do roteiro | `develop` | `develop` |
-| `release/X.Y.0` | fechar um marco: só conserto e texto | `develop` | `main` e `develop` |
+| `release/X.Y.0` | fechar o marco `X.Y`: só conserto e texto | `develop` | `main` e `develop` |
 | `hotfix/X.Y.Z` | defeito grave numa versão publicada | `main` | `main` e `develop` |
 
 `main` e `develop` só mudam por pedido de mudança. A junção guarda os commits (`--no-ff`): commit atômico que some na junção não serve.
@@ -21,7 +21,9 @@ O projeto segue o gitflow.
 4. **Validar.** `python3 ferramentas/validar.py rodar` grava o recibo. O hash vai no pedido.
 5. **Pedir.** Pedido para `develop`, com o modelo preenchido.
 6. **Revisar.** Outro agente, com **outro modelo**, ou outra pessoa. Ele roda o validador de novo e compara o hash.
-7. **Juntar.** Só a manutenção, com hash igual e revisão favorável. Depois: `python3 ferramentas/copia.py apagar 1.5 agente-a`.
+7. **Juntar.** Só a manutenção, com hash igual e revisão favorável. Antes, ela passa o texto do pedido por
+   `python3 ferramentas/conferir.py pr`, que recusa revisor ou modelo igual ao de quem escreveu. Isso fica fora do `gate`, porque o texto do
+   pedido mora no GitHub, não no commit. Depois: `python3 ferramentas/copia.py apagar 1.5 agente-a`.
 
 Quem revisa não conserta. Duas voltas sem acordo, a manutenção decide.
 

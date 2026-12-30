@@ -30,23 +30,16 @@ SECRETS = {
     "chave privada": r"-----BEGIN [A-Z ]*PRIVATE KEY",
     "senha do GitHub": r"\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}",
     "chave de serviço": r"\bsk-[A-Za-z0-9_-]{24,}|\bAKIA[0-9A-Z]{16}\b",
-    "caminho de máquina": r"/home/(?!usuario\b)[a-z_][\w-]*/|/run/media/\w+|/Users/[A-Za-z][\w-]*/",
+    "caminho de máquina": r"/home/(?!usuario\b)\w[\w.-]*/|/media/\w+|/Users/\w[\w.-]*/|\b[A-Za-z]:\\Users\\\w+",
     "e-mail": r"\b[\w.+-]+@(?!example\.|exemplo\.|github\.com\b|users\.noreply\.github\.com|noreply\.)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b",
 }
+# Também "import sys, bpy" e __import__("bpy"). Um comentário que cita bpy não conta.
+BPY = re.compile(r"""^\s*(import|from)\b[^#\n]*\bbpy\b|import\w*\(\s*["']bpy\b""", re.M)
 TITLE = re.compile(r"^(feat|fix|docs|style|refactor|perf|test|build|chore|revert)(\([\w.,-]+\))?!?: \S.*$")
 
 
-def check_licenses(root=ROOT):
+def check_pieces(root=ROOT):
     problems = []
-    for path in files(root, *CODE):
-        name = path.relative_to(root).as_posix()
-        text = path.read_text(encoding="utf-8", errors="replace")
-        found = re.search(r"SPDX-License-Identifier: ([\w.+-]+)", "\n".join(text.splitlines()[:5]))
-        wanted = "GPL-3.0-or-later" if name.startswith(BLENDER) else "MIT"
-        if not found or found.group(1) != wanted:
-            problems.append(f"{name}: falta 'SPDX-License-Identifier: {wanted}' nas cinco primeiras linhas")
-        if not name.startswith(BLENDER) and re.search(r"^\s*(import|from) bpy\b", text, re.M):
-            problems.append(f"{name}: usa o Python do Blender; só pode ficar em {BLENDER}")
     for piece in read_toml(root / "licencas.toml")["peca"]:
         label = piece.get("nome", "peça sem nome")
         problems += [f"{label}: falta '{f}'" for f in ("nome", "licenca", "entra", "origem", "para") if not piece.get(f)]
@@ -54,9 +47,30 @@ def check_licenses(root=ROOT):
             problems.append(f"{label}: 'entra' é um de {', '.join(ALLOWED)}")
         elif piece.get("licenca") not in ALLOWED[piece["entra"]]:
             problems.append(f"{label}: a licença {piece.get('licenca')} não pode entrar como '{piece['entra']}'")
+    return problems
+
+
+def check_licenses(root=ROOT):
+    problems = check_pieces(root)
+    for path in files(root, *CODE):
+        name = path.relative_to(root).as_posix()
+        text = path.read_text(encoding="utf-8", errors="replace")
+        found = re.search(r"SPDX-License-Identifier: ([\w.+-]+)", "\n".join(text.splitlines()[:5]))
+        wanted = "GPL-3.0-or-later" if name.startswith(BLENDER) else "MIT"
+        if not found or found.group(1) != wanted:
+            problems.append(f"{name}: falta 'SPDX-License-Identifier: {wanted}' nas cinco primeiras linhas")
+        if not name.startswith(BLENDER) and name.endswith(".py") and BPY.search(text):
+            problems.append(f"{name}: usa o Python do Blender; só pode ficar em {BLENDER}")
     credits = root / "CREDITOS.md"
     if not problems and (not credits.exists() or credits.read_text(encoding="utf-8") != render_credits(root)):
         problems.append("CREDITOS.md está velho: rode ferramentas/conferir.py creditos")
+    return problems
+
+
+def write_credits(root=ROOT):
+    problems = check_pieces(root)
+    if not problems:
+        (root / "CREDITOS.md").write_text(render_credits(root), encoding="utf-8")
     return problems
 
 
@@ -118,10 +132,12 @@ def field(text, name):
 
 
 def check_pull_request(text):
-    names = ("Implementado por", "Modelo de quem implementou", "Revisado por", "Modelo de quem revisou", "Tarefa")
+    names = ("Implementado por", "Modelo de quem implementou", "Revisado por", "Modelo de quem revisou", "Tarefa", "Hash do validador")
     values = {name: field(text, name) for name in names}
     problems = [f"falta preencher '{name}'" for name, value in values.items() if not value]
-    writer, writer_model, reviewer, reviewer_model, _ = values.values()
+    writer, writer_model, reviewer, reviewer_model, _, receipt = values.values()
+    if receipt and not re.fullmatch(r"[0-9a-f]{64}", receipt):
+        problems.append("o hash do validador tem 64 letras e números")
     if writer and writer == reviewer:
         problems.append("quem revisou é quem escreveu")
     # Entre duas pessoas o modelo é 'pessoa' nos dois lados, e isso vale.
@@ -145,8 +161,7 @@ def main(args):
     if len(args) == 1 and args[0] in simple:
         return report(args[0], simple[args[0]]())
     if args == ["creditos"]:
-        (ROOT / "CREDITOS.md").write_text(render_credits(), encoding="utf-8")
-        return 0
+        return report("creditos", write_credits())
     if len(args) == 3 and args[0] == "commits":
         return report("commits", check_commits(args[1], args[2]))
     if len(args) == 2 and args[0] == "pr":

@@ -85,9 +85,18 @@ tamanho = "P"
 
 [[marco.tarefa]]
 id = "1.9"
-titulo = "Imagem do validador"
-valor = "validar mudança de estranho sem risco"
-pronto = "roda sem rede e sem senha; código que tenta gravar fora ou gastar memória demais é parado; mesmo hash do validador direto"
+titulo = "Validação isolada em Docker"
+valor = "validar mudança de estranho com menos risco"
+pronto = "roda sem rede e sem senha; código que tenta gravar fora ou gastar memória demais é parado, e cada caso tem teste; mesmo hash da validação direta"
+depende = ["1.4"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "1.10"
+titulo = "Compilar e testar em Docker"
+valor = "contribuir de Linux, Windows ou Mac sem configurar a máquina"
+pronto = "um comando compila e testa o motor nos três sistemas, com o mesmo hash; a foto sai sem placa de vídeo"
 depende = ["1.4"]
 quem = "qualquer"
 tamanho = "M"

@@ -2,10 +2,13 @@
 
 <!-- Gerado por ferramentas/planejamento.py a partir de planejamento/marcos.toml. Não edite aqui. -->
 
-10 marcos e 68 tarefas. Cada marco é uma versão publicada, com teste de regressão.
+10 marcos e 69 tarefas. Cada marco é uma versão publicada, com teste de regressão.
 
 - **Quem:** "qualquer" é tarefa boa para quem chega, pessoa ou IA: um teste diz se está certa. "Manutenção" mexe em imagem, movimento ou na ligação entre as partes.
 - **Tamanho:** P, até meio dia; M, um ou dois dias; G, mais que isso; dividir se der.
+- **Foto aprovada:** comparada lado a lado com a anterior ou com a referência, e com nota 8 ou mais de quem não escreveu e usa outro modelo. A manutenção olha todas.
+- **Tempo e memória medidos:** o teto se escreve na tarefa antes de começar, com a máquina usada, e se confere no fim.
+- A versão `0.1` do marco sai como `0.1.0`; o terceiro número é dos consertos.
 - O andamento fica nas tarefas do GitHub, não aqui.
 
 ## 0.1 — Fundação
@@ -24,7 +27,8 @@
 | 1.6 | Cenas de prova livres | testar igual em qualquer máquina | duas cenas pequenas, uma de fora e uma de dentro, só com arte de licença aberta e com crédito | 1.3 | qualquer | M |
 | 1.7 | Painel de ajustes | mexer em luz e ver tempos sem recompilar | uma tecla abre e fecha; fechado, não muda a foto nem o tempo; acento do teclado brasileiro funciona | 1.3 | manutenção | M |
 | 1.8 | Mapa do código para IA | um agente acha o lugar certo lendo pouco | `mapa.json` é gerado; o validador reprova mapa velho | 1.3 | qualquer | P |
-| 1.9 | Imagem do validador | validar mudança de estranho sem risco | roda sem rede e sem senha; código que tenta gravar fora ou gastar memória demais é parado; mesmo hash do validador direto | 1.4 | qualquer | M |
+| 1.9 | Validação isolada em Docker | validar mudança de estranho com menos risco | roda sem rede e sem senha; código que tenta gravar fora ou gastar memória demais é parado, e cada caso tem teste; mesmo hash da validação direta | 1.4 | qualquer | M |
+| 1.10 | Compilar e testar em Docker | contribuir de Linux, Windows ou Mac sem configurar a máquina | um comando compila e testa o motor nos três sistemas, com o mesmo hash; a foto sai sem placa de vídeo | 1.4 | qualquer | M |
 
 ## 0.2 — Cena
 

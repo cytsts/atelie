@@ -1,10 +1,14 @@
 # SPDX-License-Identifier: MIT
 """Cada regra é quebrada de propósito uma vez. Regra que nunca reprova não serve."""
+import contextlib
 import copy
+import io
+import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "ferramentas"))
@@ -17,7 +21,7 @@ GOOD_REQUEST = """- Tarefa: 1.5
 - Modelo de quem implementou: modelo-x
 - Revisado por: agente-b
 - Modelo de quem revisou: modelo-y
-"""
+- Hash do validador: """ + "ab" * 32 + "\n"
 
 
 class Folder(unittest.TestCase):
@@ -64,6 +68,22 @@ class Licenses(Folder):
         self.write("pontes/blender/a.py", "# SPDX-License-Identifier: GPL-3.0-or-later\nimport bpy\n")
         self.assertEqual(self.problems(), [])
 
+    def test_blender_in_disguise(self):
+        for line in ("import sys, bpy", "import bpy.types as t", "from bpy import data", "x = __import__('bpy')", "import_module(\"bpy\")"):
+            with self.subTest(line=line):
+                self.write("editor/a.py", f"# SPDX-License-Identifier: MIT\n{line}\n")
+                self.assertTrue(self.problems())
+        self.write("editor/a.py", "# SPDX-License-Identifier: MIT\n# aqui não se usa bpy\nimport bpyx\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_credits_are_not_written_for_a_forbidden_license(self):
+        self.write("licencas.toml", PIECE.format("GPL-3.0-or-later", "dentro"))
+        self.assertTrue(conferir.write_credits(self.root))
+        self.assertFalse((self.root / "CREDITOS.md").exists())
+        self.write("licencas.toml", PIECE.format("MIT", "dentro"))
+        self.assertEqual(conferir.write_credits(self.root), [])
+        self.assertEqual(conferir.check_licenses(self.root), [])
+
     def test_old_credits(self):
         self.problems()
         self.write("CREDITOS.md", "velho")
@@ -81,7 +101,7 @@ class Texts(Folder):
     def test_private(self):
         # Montados aos pedaços para este arquivo não reprovar a si mesmo.
         for text in ("/ho" + "me/maria/projeto", "/run/me" + "dia/maria", "maria" + "@" + "correio.com", "gh" + "p_" + "a" * 36,
-                     "-----BEGIN " + "PRIVATE KEY-----", "sk" + "-" + "a1" * 15):
+                     "-----BEGIN " + "PRIVATE KEY-----", "sk" + "-" + "a1" * 15, "/me" + "dia/maria/disco", "/ho" + "me/Maria/x", "C:" + "\\Users\\maria\\x"):
             with self.subTest(text=text[:6]):
                 self.write("a.txt", f"linha\n{text}\n")
                 found = conferir.check_private(self.root)
@@ -116,7 +136,10 @@ class PullRequest(unittest.TestCase):
 
     def test_empty_template(self):
         template = (ROOT / ".github/PULL_REQUEST_TEMPLATE.md").read_text(encoding="utf-8")
-        self.assertEqual(len(conferir.check_pull_request(template)), 5)
+        self.assertEqual(len(conferir.check_pull_request(template)), 6)
+
+    def test_hash_must_look_like_one(self):
+        self.assertIn("hash", conferir.check_pull_request(GOOD_REQUEST.replace("ab" * 32, "aprovado, confia"))[0].lower())
 
 
 class Plan(unittest.TestCase):
@@ -128,11 +151,39 @@ class Plan(unittest.TestCase):
 
     def test_broken(self):
         for change, word in (({"valor": ""}, "falta 'valor'"), ({"tamanho": "X"}, "tamanho"), ({"quem": "eu"}, "quem"),
-                             ({"id": "1.1"}, "repetido"), ({"depende": ["9.1"]}, "não vem antes"), ({"id": "7.77"}, "não combina")):
+                             ({"id": ""}, "falta 'id'"), ({"id": "1.1"}, "repetido"), ({"depende": ["9.1"]}, "não vem antes"), ({"id": "7.77"}, "não combina")):
             with self.subTest(word=word):
                 plan = copy.deepcopy(self.plan)
                 plan[0]["tarefa"][1].update(change)
                 self.assertTrue(any(word in problem for problem in planejamento.check(plan)))
+
+    def test_milestone_without_fields(self):
+        for field in ("numero", "versao", "nome", "entrega", "prova", "tarefa"):
+            with self.subTest(field=field):
+                plan = copy.deepcopy(self.plan)
+                del plan[1][field]
+                self.assertTrue(any(f"falta '{field}'" in problem for problem in planejamento.check(plan)))
+
+    def test_github_creates_only_what_is_missing(self):
+        first = self.plan[0]
+        calls = []
+
+        def fake(*args):
+            calls.append(args)
+            if args[0] == "api" and "?" in args[1]:
+                return json.dumps([{"title": f"{first['versao']} {first['nome']}", "number": 1}])
+            return json.dumps([{"title": "[1.1] já existe"}, {"title": "defeito: outra coisa"}]) if args[:2] == ("issue", "list") else ""
+
+        total = len(planejamento.tasks(self.plan))
+        with mock.patch.object(planejamento, "gh", fake), contextlib.redirect_stdout(io.StringIO()) as out:
+            planejamento.github("a/b", False)
+            self.assertEqual(len(calls), 2)
+            self.assertIn(f"{total - 1} tarefa(s) a criar; nada foi enviado", out.getvalue())
+            planejamento.github("a/b", True)
+        made = [call for call in calls if call[:2] == ("issue", "create")]
+        self.assertEqual(len(made), total - 1)
+        self.assertFalse(any("[1.1]" in " ".join(call) for call in made))
+        self.assertEqual(sum(call[0] == "api" and "-f" in call for call in calls), len(self.plan) - 1)
 
 
 if __name__ == "__main__":

@@ -22,18 +22,20 @@ def load(root=ROOT):
 
 
 def tasks(milestones):
-    return [(milestone, task) for milestone in milestones for task in milestone["tarefa"]]
+    return [(milestone, task) for milestone in milestones for task in milestone.get("tarefa", [])]
 
 
 def check(milestones):
-    problems, order = [], {}
+    order = {}
+    problems = [f"marco {m.get('versao', position)}: falta '{f}'" for position, m in enumerate(milestones, 1)
+                for f in ("numero", "versao", "nome", "entrega", "prova", "tarefa") if not m.get(f)]
     for position, (milestone, task) in enumerate(tasks(milestones)):
-        name = task.get("id", f"tarefa {position + 1}")
+        name = task.get("id") or f"tarefa {position + 1}"
         problems += [f"{name}: falta '{field}'" for field in FIELDS if not str(task.get(field, "")).strip()]
         if name in order:
             problems.append(f"{name}: número repetido")
-        if not name.startswith(milestone["numero"] + "."):
-            problems.append(f"{name}: não combina com o marco {milestone['numero']}")
+        if not name.startswith(f"{milestone.get('numero')}."):
+            problems.append(f"{name}: não combina com o marco {milestone.get('numero')}")
         if task.get("tamanho") not in SIZES:
             problems.append(f"{name}: tamanho é P, M ou G")
         if task.get("quem") not in ("qualquer", "manutenção"):
@@ -41,7 +43,6 @@ def check(milestones):
         # A dependência vem antes na lista. Isso também impede volta em círculo.
         problems += [f"{name}: depende de {other}, que não vem antes" for other in task.get("depende", []) if other not in order]
         order[name] = position
-    problems += [f"marco {m['versao']}: falta '{f}'" for m in milestones for f in ("nome", "entrega", "prova") if not m.get(f)]
     return problems
 
 
@@ -56,6 +57,10 @@ def render(milestones):
            "- **Quem:** \"qualquer\" é tarefa boa para quem chega, pessoa ou IA: um teste diz se está certa. \"Manutenção\" mexe em imagem, "
            "movimento ou na ligação entre as partes.",
            "- **Tamanho:** " + "; ".join(f"{key}, {text}" for key, text in SIZES.items()) + ".",
+           "- **Foto aprovada:** comparada lado a lado com a anterior ou com a referência, e com nota 8 ou mais de quem não escreveu e usa outro "
+           "modelo. A manutenção olha todas.",
+           "- **Tempo e memória medidos:** o teto se escreve na tarefa antes de começar, com a máquina usada, e se confere no fim.",
+           "- A versão `0.1` do marco sai como `0.1.0`; o terceiro número é dos consertos.",
            "- O andamento fica nas tarefas do GitHub, não aqui.", ""]
     for milestone in milestones:
         out += [f"## {milestone['versao']} — {milestone['nome']}", "", f"**Entrega:** {milestone['entrega']}", "",
