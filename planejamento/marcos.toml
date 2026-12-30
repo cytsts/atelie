@@ -24,7 +24,7 @@ tamanho = "P"
 id = "1.2"
 titulo = "Cópia própria do The Forge"
 valor = "o motor não some nem muda sem a gente querer"
-pronto = "só o que se usa entra, com licença, commit de origem e lista do que mudamos; compila em pasta limpa"
+pronto = "só o que se usa entra, para Linux e Android, com licença, commit de origem e lista do que mudamos; compila em pasta limpa"
 depende = ["1.1"]
 quem = "manutenção"
 tamanho = "M"
@@ -128,42 +128,166 @@ depende = ["1.4", "1.5", "1.6", "1.11"]
 quem = "manutenção"
 tamanho = "M"
 
+[[marco.tarefa]]
+id = "1.14"
+titulo = "Plano para Linux e Android"
+valor = "o jogo nasce servindo aos dois"
+pronto = "plataformas, cenas e versão final escritas; o roteiro na ordem nova, conferido pelo programa"
+depende = ["1.1"]
+quem = "qualquer"
+tamanho = "P"
+
 [[marco]]
 numero = "2"
 versao = "0.2"
-nome = "Cena"
-entrega = "uma cena com luz e sombra, gravada em texto, que se muda por comandos."
-prova = "as duas cenas de prova abrem, mudam por comandos e voltam iguais, com fotos comparadas."
+nome = "Linux e Android"
+entrega = "a mesma cena abre no Linux e num celular, e vira pacote com um comando."
+prova = "o exemplo sai em pacote para Linux e em APK, abre nos dois, e as fotos são comparadas."
 
 [[marco.tarefa]]
 id = "2.1"
-titulo = "Entidades e cena em texto"
-valor = "a cena vai para o git e uma IA consegue lê-la"
-pronto = "gravar, ler e gravar de novo dá o mesmo arquivo; mudar uma peça muda só as linhas dela"
+titulo = "Compilar para Android"
+valor = "jogo no celular sem sair do Linux"
+pronto = "um comando gera o APK do exemplo, em arm64 e com páginas de 16 KB, e ele abre num Android 10 ou mais novo; aparelho sem Vulkan 1.1 recebe aviso claro"
 depende = ["1.3"]
-quem = "qualquer"
-tamanho = "M"
+quem = "manutenção"
+tamanho = "G"
 
 [[marco.tarefa]]
 id = "2.2"
-titulo = "Comandos com desfazer"
-valor = "botão, script e agente fazem as mesmas coisas"
-pronto = "cem comandos desfeitos devolvem a cena idêntica; parâmetro fora do limite é recusado com o motivo"
+titulo = "Pausar e voltar"
+valor = "atender uma ligação sem perder a partida"
+pronto = "sair, voltar, girar, dobrar e bloquear a tela, cem vezes, sem quebrar nem perder o estado"
 depende = ["2.1"]
 quem = "manutenção"
 tamanho = "M"
 
 [[marco.tarefa]]
 id = "2.3"
-titulo = "Resumo para IA"
-valor = "entender a cena sem abrir arquivo binário"
-pronto = "todo modelo e cena ganha resumo gerado; resumo velho é apontado; perguntas de contagem e medida se respondem só com ele"
-depende = ["2.1"]
+titulo = "Entrada única"
+valor = "jogar por toque, controle, mouse ou teclado"
+pronto = "a mesma ação responde aos quatro; uma gravação de toques se repete em teste, sem aparelho"
+depende = ["1.3"]
 quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
 id = "2.4"
+titulo = "Níveis de qualidade"
+valor = "cada efeito sabe onde cabe"
+pronto = "níveis celular, médio e alto; efeito sem nível é recusado; o jogo escolhe ao abrir e a pessoa pode trocar"
+depende = ["2.1"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "2.5"
+titulo = "Texturas por plataforma"
+valor = "menos memória e carga rápida"
+pronto = "ASTC no Android e BC7 no Linux saem da mesma imagem; foto comparada e tamanho medido"
+depende = ["1.3"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "2.6"
+titulo = "Medir no celular"
+valor = "saber se o jogo esquenta ou trava"
+pronto = "um comando instala, joga um percurso de dez minutos e traz quadros por segundo, memória e temperatura; acima do teto escrito, reprova"
+depende = ["2.1"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "2.7"
+titulo = "Exportar com um comando"
+valor = "entregar a outra pessoa"
+pronto = "um pacote abre num Linux sem o Ateliê e um APK instala num celular, os dois com os créditos das licenças dentro"
+depende = ["2.1", "2.5"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco]]
+numero = "3"
+versao = "0.3"
+nome = "Cena em 2D e 3D"
+entrega = "um projeto novo, em 2D ou 3D, abre com uma cena pronta para mexer."
+prova = "um projeto 2D e um 3D nascem de um comando, mudam por comandos, voltam iguais e abrem no Linux e no celular."
+
+[[marco.tarefa]]
+id = "3.1"
+titulo = "Entidades e cena em texto"
+valor = "a cena vai para o git e uma IA consegue lê-la"
+pronto = "o mesmo formato serve a 2D e 3D; gravar, ler e gravar de novo dá o mesmo arquivo; mudar uma peça muda só as linhas dela"
+depende = ["1.3"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "3.2"
+titulo = "Comandos com desfazer"
+valor = "botão, script e agente fazem as mesmas coisas"
+pronto = "cem comandos desfeitos devolvem a cena idêntica; parâmetro fora do limite é recusado com o motivo"
+depende = ["3.1"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "3.3"
+titulo = "Peça pronta"
+valor = "mudar uma vez e valer em todas"
+pronto = "uma cena entra dentro de outra; mudar a original muda todas, e cada cópia guarda só o que tem de diferente"
+depende = ["3.2"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "3.4"
+titulo = "Resumo para IA"
+valor = "entender a cena sem abrir arquivo binário"
+pronto = "todo modelo e cena ganha resumo gerado; resumo velho é apontado; perguntas de contagem e medida se respondem só com ele"
+depende = ["3.1"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "3.5"
+titulo = "Imagens, camadas e câmera 2D"
+valor = "a base de um jogo 2D"
+pronto = "dez mil imagens em camadas dentro do teto de tempo no celular; nada borra nem treme ao mover a câmera"
+depende = ["2.5", "2.6", "3.1"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "3.6"
+titulo = "Mapa de azulejos"
+valor = "fazer uma fase rápido"
+pronto = "pintar, preencher e acertar a borda sozinho; mudar um azulejo muda só as linhas dele no arquivo"
+depende = ["3.2", "3.5"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "3.7"
+titulo = "Animação em quadros"
+valor = "personagem 2D que se mexe"
+pronto = "uma folha de quadros vira animação com nome, tempo e aviso para o script; dura o mesmo no Linux e no celular"
+depende = ["3.5"]
+quem = "qualquer"
+tamanho = "P"
+
+[[marco.tarefa]]
+id = "3.8"
+titulo = "Projeto novo em 2D"
+valor = "começar criando, não configurando"
+pronto = "um comando cria o projeto; a cena abre com chão de azulejos, personagem que anda e câmera que o segue, e roda nos dois sem edição"
+depende = ["2.3", "3.3", "3.6", "3.7"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "3.9"
 titulo = "Malhas, materiais e cópias"
 valor = "muitas peças sem pesar"
 pronto = "mil cópias com versões de longe; tempo e memória medidos"
@@ -172,32 +296,235 @@ quem = "manutenção"
 tamanho = "G"
 
 [[marco.tarefa]]
-id = "2.5"
+id = "3.10"
 titulo = "Sol, sombra, céu e nuvens"
 valor = "luz de fora convincente"
-pronto = "as cenas de prova usam a mesma luz, com fotos aprovadas"
-depende = ["2.4"]
+pronto = "as cenas de prova usam a mesma luz, com fotos aprovadas nos três níveis de qualidade"
+depende = ["2.4", "3.9"]
 quem = "manutenção"
 tamanho = "G"
 
 [[marco.tarefa]]
-id = "2.6"
-titulo = "Cantos, junção de quadros, clarão e exposição"
-valor = "imagem estável e com profundidade"
-pronto = "cada efeito liga e desliga, com foto e tempo"
-depende = ["2.5"]
+id = "3.11"
+titulo = "Projeto novo em 3D"
+valor = "começar criando, não configurando"
+pronto = "um comando cria o projeto; a cena abre com chão, sol, céu, câmera e uma pessoa de 1,75 m, e roda nos dois sem edição"
+depende = ["2.3", "3.3", "3.10"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco]]
+numero = "4"
+versao = "0.4"
+nome = "Montar"
+entrega = "montar uma cena 2D ou 3D inteira, pela janela ou pedindo a um agente."
+prova = "uma pessoa que nunca usou o Ateliê monta uma fase 2D e uma sala 3D só com o guia; dois agentes de fabricantes diferentes montam as mesmas por MCP, e tudo se desfaz."
+
+[[marco.tarefa]]
+id = "4.1"
+titulo = "Janela com painéis"
+valor = "trabalhar do seu jeito"
+pronto = "painéis se encaixam e voltam no lugar ao reabrir"
+depende = ["1.7", "3.1"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "4.2"
+titulo = "Escolher, mover e alinhar"
+valor = "montar peças que encaixam"
+pronto = "mover, girar e alinhar na grade; dois módulos encostados não deixam fresta"
+depende = ["4.1"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "4.3"
+titulo = "Criar, apagar e desfazer"
+valor = "errar sem medo"
+pronto = "cem passos na janela desfeitos sem perda"
+depende = ["4.2"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "4.4"
+titulo = "Montar em 2D na janela"
+valor = "desenhar a fase olhando"
+pronto = "pintar azulejos, trocar de camada e ver a grade, tudo com desfazer"
+depende = ["3.6", "4.3"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "4.5"
+titulo = "Materiais e entrada de glTF"
+valor = "trazer modelo de fora"
+pronto = "um glTF entra, ganha material e aparece; arquivo estragado dá erro claro"
+depende = ["4.1"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "4.6"
+titulo = "Ver como no celular"
+valor = "descobrir cedo o que não cabe"
+pronto = "a janela mostra o formato de tela e o nível escolhidos; um botão põe a cena no celular ligado pelo cabo em até dez segundos"
+depende = ["2.4", "2.7", "4.1"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "4.7"
+titulo = "MCP do Ateliê"
+valor = "qualquer agente usa o editor"
+pronto = "todo comando aparece no MCP sem código a mais; criar, mover e desfazer funcionam por ele"
+depende = ["3.2"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "4.8"
+titulo = "Ver e medir por MCP"
+valor = "o agente confere o que fez"
+pronto = "foto da cena por câmera, medidas e resumo, com teto de tamanho na resposta"
+depende = ["3.4", "4.7"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "4.9"
+titulo = "Permissões"
+valor = "agente errado não estraga o trabalho"
+pronto = "ler é livre; script livre, apagar em massa e sair da pasta pedem o sim; cada recusa tem teste"
+depende = ["4.7"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "4.10"
+titulo = "Cena por pedido"
+valor = "descrever e receber uma base"
+pronto = "\"sala de 4 por 5 com porta\" e \"fase com três plataformas\" saem com as medidas certas por dois modelos diferentes, e um desfazer tira tudo"
+depende = ["3.8", "3.11", "4.8", "4.9"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "4.11"
+titulo = "Conversa com agentes no editor"
+valor = "falar com a IA sem trocar de janela"
+pronto = "dois agentes diferentes abrem por ACP e já recebem o MCP; dá para parar no meio"
+depende = ["1.7", "4.9"]
 quem = "manutenção"
 tamanho = "M"
 
 [[marco]]
-numero = "3"
-versao = "0.3"
-nome = "Ponte com o Blender"
-entrega = "mudar uma medida e ver a peça, feita pelo Blender, mudar na cena."
-prova = "uma parede com porta é gerada, ajustada por controles, conferida e posta na cena, sem sair do Ateliê."
+numero = "5"
+versao = "0.5"
+nome = "Primeiro jogo"
+entrega = "um jogo 2D pequeno e completo, no Linux e no Android."
+prova = "o jogo é jogado do menu ao fim nos dois, salvo no meio, e a versão final tem as duas assinaturas conferidas."
 
 [[marco.tarefa]]
-id = "3.1"
+id = "5.1"
+titulo = "Script em Lua"
+valor = "dar comportamento às peças"
+pronto = "um script cria peça e reage a evento; erro nele aponta a linha e não derruba a cena"
+depende = ["3.2"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.2"
+titulo = "Jogar no lugar"
+valor = "testar sem exportar"
+pronto = "jogar, parar e voltar à cena de antes, idêntica"
+depende = ["4.3", "5.1"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.3"
+titulo = "Física 2D com Box2D"
+valor = "pular, cair e empurrar"
+pronto = "caixas, rampas, plataformas e raios, com testes sem placa; o mesmo percurso termina igual no Linux e no celular"
+depende = ["3.1"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.4"
+titulo = "Som"
+valor = "ouvir o mundo"
+pronto = "tocar, repetir sem emenda, misturar, som 3D e música longa, com teste em arquivo; no celular, para na ligação e volta"
+depende = ["1.3", "2.2"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.5"
+titulo = "Telas do jogo"
+valor = "menu e placar"
+pronto = "botão, lista, texto e aba por toque, mouse, teclado e controle; nada fica sob o recorte da câmera"
+depende = ["2.2", "2.3"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "5.6"
+titulo = "Opções e idiomas"
+valor = "jogar do seu jeito e na sua língua"
+pronto = "vídeo, som, teclas e idioma, aplicados sem reabrir"
+depende = ["5.5"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.7"
+titulo = "Salvar"
+valor = "não perder a partida"
+pronto = "versão, conversão do formato antigo, cópia de segurança e arquivo estragado"
+depende = ["3.1"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.8"
+titulo = "Certificado da versão final"
+valor = "provar de quem é e que ninguém mexeu"
+pronto = "lista de arquivos, commit, certificado dele e licenças, com duas assinaturas, Ed25519 e ML-DSA-87; um byte trocado, uma assinatura a menos ou chave errada são recusados; gerar duas vezes dá o mesmo pacote"
+depende = ["1.11", "2.7"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.9"
+titulo = "Assinar e conferir para a loja"
+valor = "publicar sem recusa e atualizar sem susto"
+pronto = "um comando confere versão-alvo, 16 KB, 64 bits e permissões antes de enviar; a assinatura pós-quântica é conferida num Android 17; o ensaio de chave perdida foi feito"
+depende = ["5.8"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.10"
+titulo = "Proteção básica"
+valor = "não entregar o jogo aberto"
+pronto = "sem nomes nem mensagens de depuração, scripts compilados; o mapa de erros fica fora do pacote; licenças à vista; tamanho e tempo medidos"
+depende = ["5.1", "5.8"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco]]
+numero = "6"
+versao = "0.6"
+nome = "Ponte com o Blender"
+entrega = "mudar uma medida e ver a peça, feita pelo Blender, mudar na cena."
+prova = "uma parede com porta é gerada, ajustada por controles, conferida e posta na cena, sem sair do Ateliê, e aparece no celular."
+
+[[marco.tarefa]]
+id = "6.1"
 titulo = "Contrato de ferramenta"
 valor = "toda ferramenta se explica sozinha"
 pronto = "nome, medidas com limite e padrão, em arquivo lido por programa; ferramenta sem limite é recusada"
@@ -206,201 +533,97 @@ quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "3.2"
+id = "6.2"
 titulo = "Blender ao lado, sem janela"
 valor = "usar tudo o que o Blender sabe fazer"
 pronto = "roda script, sobrevive a erro no script, volta sozinho se cair e fecha junto com o Ateliê"
-depende = ["3.1"]
+depende = ["6.1"]
 quem = "manutenção"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "3.3"
+id = "6.3"
 titulo = "Peça direto na memória"
 valor = "ver a mudança na hora"
 pronto = "formato documentado; peça de 12 mil triângulos aparece na cena em até 50 ms"
-depende = ["3.2", "2.4"]
+depende = ["3.9", "6.2"]
 quem = "manutenção"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "3.4"
+id = "6.4"
 titulo = "Controles da peça"
 valor = "ajustar sem escrever código"
 pronto = "os controles nascem do contrato, sem código por peça"
-depende = ["3.3", "1.7"]
+depende = ["1.7", "6.3"]
 quem = "manutenção"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "3.5"
+id = "6.5"
 titulo = "Conferência de peça"
 valor = "peça ruim não entra na cena"
 pronto = "furo, face virada, UV, normal, encaixe na grade e resultado igual com a mesma seed; uma peça estragada por regra é recusada"
-depende = ["3.1"]
+depende = ["6.1"]
 quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "3.6"
+id = "6.6"
 titulo = "Primeiras ferramentas no catálogo"
 valor = "começar com peças úteis"
 pronto = "parede, piso, escada, telhado, terreno, pedra e árvore geram com o padrão e passam na conferência"
-depende = ["3.5"]
+depende = ["6.5"]
 quem = "qualquer"
 tamanho = "G"
 
 [[marco.tarefa]]
-id = "3.7"
+id = "6.7"
 titulo = "Criador de ferramentas"
 valor = "fazer a sua sem começar do zero"
 pronto = "um comando cria gerador, contrato e teste, e passa sem edição"
-depende = ["3.5"]
+depende = ["6.5"]
 quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "3.8"
+id = "6.8"
 titulo = "Catálogo com foto"
 valor = "achar a peça olhando"
 pronto = "uma página com foto, medidas, licença e situação de cada peça; foto só se refaz quando a peça muda"
-depende = ["3.6"]
+depende = ["6.6"]
 quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "3.9"
-titulo = "Saída para o motor"
+id = "6.9"
+titulo = "Peça pronta para jogo"
 valor = "peça pronta para jogo"
-pronto = "versões de longe, texturas comprimidas e caixa de colisão, com foto comparada à do Blender"
-depende = ["3.5"]
+pronto = "versões de longe, texturas de cada plataforma e caixa de colisão, com foto comparada à do Blender"
+depende = ["2.5", "6.5"]
 quem = "manutenção"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "3.10"
+id = "6.10"
 titulo = "Ida e volta com a janela do Blender"
 valor = "modelar à mão quando o script não basta"
 pronto = "salvar no Blender atualiza a cena e guarda posição e material"
-depende = ["3.2"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco]]
-numero = "4"
-versao = "0.4"
-nome = "MCP e agentes"
-entrega = "um agente de IA trabalha na cena, e tudo o que ele faz se desfaz."
-prova = "dois agentes de fabricantes diferentes montam a mesma sala por MCP, e as duas são desfeitas até a cena vazia."
-
-[[marco.tarefa]]
-id = "4.1"
-titulo = "MCP do Ateliê"
-valor = "qualquer agente usa o editor"
-pronto = "todo comando aparece no MCP sem código a mais; criar, mover e desfazer funcionam por ele"
-depende = ["2.2"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "4.2"
-titulo = "Ver e medir por MCP"
-valor = "o agente confere o que fez"
-pronto = "foto da cena por câmera, medidas e resumo, com teto de tamanho na resposta"
-depende = ["4.1", "2.3"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "4.3"
-titulo = "Permissões"
-valor = "agente errado não estraga o trabalho"
-pronto = "ler é livre; script livre, apagar em massa e sair da pasta pedem o sim; cada recusa tem teste"
-depende = ["4.1"]
+depende = ["6.2"]
 quem = "manutenção"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "4.4"
-titulo = "Conversa com agentes no editor"
-valor = "falar com a IA sem trocar de janela"
-pronto = "dois agentes diferentes abrem por ACP e já recebem o MCP; dá para parar no meio"
-depende = ["4.3", "1.7"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "4.5"
-titulo = "Programas ao lado por MCP"
-valor = "o agente usa Blender e PhotoCraft pela mesma porta"
-pronto = "os comandos deles aparecem com o nome do programa; programa fechado dá erro claro"
-depende = ["4.3"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "4.6"
-titulo = "Receitas de modelagem"
-valor = "o agente modela por etapas, não de uma vez"
-pronto = "três receitas, da medida à foto, feitas do começo ao fim por dois modelos diferentes"
-depende = ["4.2", "3.5"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "4.7"
-titulo = "Servidor certifica sozinho"
-valor = "certificar sem ocupar a máquina de ninguém"
-pronto = "pedido novo é validado e certificado sem ninguém mandar; sem revisão de outro modelo não junta; a chave nunca entra na imagem"
-depende = ["1.9", "1.12"]
+id = "6.11"
+titulo = "Luz calculada pelo Blender"
+valor = "luz bonita no celular, sem custo na hora"
+pronto = "a sala de prova com luz já calculada roda no celular dentro do teto; foto aprovada ao lado da do Linux"
+depende = ["2.6", "3.10", "6.3"]
 quem = "manutenção"
 tamanho = "G"
 
-[[marco]]
-numero = "5"
-versao = "0.5"
-nome = "Editor"
-entrega = "montar uma cena inteira pela janela."
-prova = "uma pessoa que nunca usou o Ateliê monta uma sala seguindo só o guia."
-
 [[marco.tarefa]]
-id = "5.1"
-titulo = "Janela com painéis"
-valor = "trabalhar do seu jeito"
-pronto = "painéis se encaixam e voltam no lugar ao reabrir"
-depende = ["1.7", "2.1"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "5.2"
-titulo = "Escolher, mover e alinhar"
-valor = "montar peças que encaixam"
-pronto = "mover, girar e alinhar na grade; dois módulos encostados não deixam fresta"
-depende = ["5.1"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "5.3"
-titulo = "Criar, apagar e desfazer"
-valor = "errar sem medo"
-pronto = "cem passos na janela desfeitos sem perda"
-depende = ["5.2"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "5.4"
-titulo = "Materiais e entrada de glTF"
-valor = "trazer modelo de fora"
-pronto = "um glTF entra, ganha material e aparece; arquivo estragado dá erro claro"
-depende = ["5.1"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "5.5"
+id = "6.12"
 titulo = "Ler arquivos de pintura"
 valor = "usar a textura sem exportar"
 pronto = "`.kra`, `.ora`, `.psd` e `.png` abrem sem o programa instalado; arquivo estragado não derruba nada"
@@ -409,117 +632,47 @@ quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "5.6"
+id = "6.13"
 titulo = "Textura viva"
 valor = "pintar no Krita, GIMP ou PhotoCraft e ver na cena"
 pronto = "salvar atualiza a cena em até um segundo, sem piscar"
-depende = ["5.4", "5.5"]
+depende = ["4.5", "6.12"]
 quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "5.7"
-titulo = "Script em Lua"
-valor = "dar comportamento às peças"
-pronto = "um script cria peça e reage a evento; erro nele aponta a linha e não derruba a cena"
-depende = ["2.2"]
+id = "6.14"
+titulo = "Programas ao lado por MCP"
+valor = "o agente usa Blender e PhotoCraft pela mesma porta"
+pronto = "os comandos deles aparecem com o nome do programa; programa fechado dá erro claro"
+depende = ["4.9"]
 quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "5.8"
-titulo = "Jogar no lugar"
-valor = "testar sem exportar"
-pronto = "jogar, parar e voltar à cena de antes, idêntica"
-depende = ["5.3", "5.7"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco]]
-numero = "6"
-versao = "0.6"
-nome = "Imagem"
-entrega = "interiores, noites e metais convincentes, também em placa média."
-prova = "fotos lado a lado com a versão anterior e tempo por efeito, em três qualidades."
-
-[[marco.tarefa]]
-id = "6.1"
-titulo = "Movimento de cada ponto"
-valor = "base para FSR e reflexos"
-pronto = "tudo o que se mexe diz de onde veio; prova com folha, água e pano"
-depende = ["2.6"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.2"
-titulo = "FSR 3.1 no Linux"
-valor = "mais quadros por segundo"
-pronto = "quatro modos de qualidade, com ganho medido"
-depende = ["6.1"]
-quem = "manutenção"
-tamanho = "G"
-
-[[marco.tarefa]]
-id = "6.3"
-titulo = "SMAA para placa fraca"
-valor = "borda lisa e barata"
-pronto = "liga e desliga, sem rastro em movimento"
-depende = ["2.6"]
+id = "6.15"
+titulo = "Receitas de modelagem"
+valor = "o agente modela por etapas, não de uma vez"
+pronto = "três receitas, da medida à foto, feitas do começo ao fim por dois modelos diferentes"
+depende = ["4.8", "6.5"]
 quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "6.4"
-titulo = "Muitas luzes com sombra"
-valor = "cena de noite"
-pronto = "cem luzes numa cena, com tempo medido"
-depende = ["2.5"]
-quem = "manutenção"
-tamanho = "G"
-
-[[marco.tarefa]]
-id = "6.5"
-titulo = "Luz rebatida"
-valor = "interior claro sem luz falsa"
-pronto = "uma sala clareia pela porta aberta"
-depende = ["6.4"]
-quem = "manutenção"
-tamanho = "G"
-
-[[marco.tarefa]]
-id = "6.6"
-titulo = "Reflexos na tela"
-valor = "água, metal e pedra molhada"
-pronto = "refletem a cena, com foto aprovada"
-depende = ["6.1"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.7"
-titulo = "Sombras melhores"
-valor = "peça assentada no chão"
-pronto = "sombra de contato e beira macia, escolhidas por foto"
-depende = ["2.5"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.8"
-titulo = "Não desenhar o que está tapado"
-valor = "cenas maiores"
-pronto = "a conta passa para a placa; nada pisca ao virar a câmera"
-depende = ["2.4"]
+id = "6.16"
+titulo = "Servidor certifica sozinho"
+valor = "certificar sem ocupar a máquina de ninguém"
+pronto = "pedido novo é validado e certificado sem ninguém mandar; sem revisão de outro modelo não junta; a chave nunca entra na imagem"
+depende = ["1.9", "1.12"]
 quem = "manutenção"
 tamanho = "G"
 
 [[marco]]
 numero = "7"
 versao = "0.7"
-nome = "Mundo"
+nome = "Mundo 3D"
 entrega = "personagem que anda, colide e se mexe num mundo com física."
-prova = "um personagem atravessa um percurso com escada, água e queda, igual em cem repetições."
+prova = "um personagem atravessa um percurso com escada, água e queda, igual em cem repetições, no Linux e no celular."
 
 [[marco.tarefa]]
 id = "7.1"
@@ -535,7 +688,7 @@ id = "7.2"
 titulo = "Cena vira colisão"
 valor = "não modelar duas vezes"
 pronto = "terreno e construções entram sozinhos, com tempo medido"
-depende = ["7.1", "2.1"]
+depende = ["3.1", "7.1"]
 quem = "qualquer"
 tamanho = "M"
 
@@ -559,165 +712,210 @@ tamanho = "M"
 
 [[marco.tarefa]]
 id = "7.5"
-titulo = "Partículas com colisão"
-valor = "fogo, poeira e folha"
-pronto = "batem no chão, também fora da tela para as que importam"
-depende = ["2.6"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "7.6"
 titulo = "Animação"
 valor = "movimento natural"
 pronto = "mistura de movimentos e pé que assenta no chão"
-depende = ["2.4"]
+depende = ["3.9"]
 quem = "manutenção"
 tamanho = "G"
 
 [[marco.tarefa]]
-id = "7.7"
+id = "7.6"
 titulo = "Pano e corpo mole"
 valor = "roupa e queda"
 pronto = "o pano não atravessa o corpo; o corpo cai conforme o terreno"
-depende = ["7.3", "7.6"]
+depende = ["7.3", "7.5"]
 quem = "manutenção"
 tamanho = "M"
+
+[[marco.tarefa]]
+id = "7.7"
+titulo = "Rever a partida"
+valor = "estudar e mostrar"
+pronto = "voltar, avançar e trocar de câmera; a repetição acaba no mesmo estado"
+depende = ["5.7", "7.3"]
+quem = "manutenção"
+tamanho = "G"
 
 [[marco]]
 numero = "8"
 versao = "0.8"
-nome = "Jogo"
-entrega = "fazer um jogo pequeno e completo."
-prova = "um jogo curto é jogado do menu ao fim, salvo no meio e revisto."
+nome = "Imagem"
+entrega = "interiores, noites e metais convincentes no computador, e leveza no celular."
+prova = "fotos lado a lado com a versão anterior e tempo por efeito, nos três níveis de qualidade."
 
 [[marco.tarefa]]
 id = "8.1"
-titulo = "Som"
-valor = "ouvir o mundo"
-pronto = "tocar, repetir sem emenda, misturar, som 3D e música longa, com teste em arquivo"
-depende = ["1.3"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "8.2"
-titulo = "Telas do jogo"
-valor = "menu e placar"
-pronto = "botão, lista, texto e aba por mouse, teclado e controle"
-depende = ["1.3"]
+titulo = "Não desenhar o que está tapado"
+valor = "cenas maiores"
+pronto = "a conta passa para a placa; nada pisca ao virar a câmera"
+depende = ["3.9"]
 quem = "manutenção"
 tamanho = "G"
 
 [[marco.tarefa]]
+id = "8.2"
+titulo = "Cantos, junção de quadros, clarão e exposição"
+valor = "imagem estável e com profundidade"
+pronto = "cada efeito liga e desliga, com foto e tempo"
+depende = ["3.10"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
 id = "8.3"
-titulo = "Opções e idiomas"
-valor = "jogar do seu jeito e na sua língua"
-pronto = "vídeo, som, teclas e idioma, aplicados sem reabrir"
+titulo = "Movimento de cada ponto"
+valor = "base para FSR e reflexos"
+pronto = "tudo o que se mexe diz de onde veio; prova com folha, água e pano"
 depende = ["8.2"]
 quem = "manutenção"
 tamanho = "M"
 
 [[marco.tarefa]]
 id = "8.4"
-titulo = "Salvar"
-valor = "não perder a partida"
-pronto = "versão, conversão do formato antigo, cópia de segurança e arquivo estragado"
-depende = ["2.1"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "8.5"
-titulo = "Rever a partida"
-valor = "estudar e mostrar"
-pronto = "voltar, avançar e trocar de câmera; a repetição acaba no mesmo estado"
-depende = ["8.4", "7.3"]
+titulo = "FSR 3.1 no Linux"
+valor = "mais quadros por segundo"
+pronto = "quatro modos de qualidade, com ganho medido"
+depende = ["8.3"]
 quem = "manutenção"
 tamanho = "G"
 
 [[marco.tarefa]]
-id = "8.6"
-titulo = "Exportar o jogo"
-valor = "entregar a outra pessoa"
-pronto = "um pacote abre em máquina sem o Ateliê, com os créditos das licenças dentro"
-depende = ["8.3"]
+id = "8.5"
+titulo = "SMAA para placa fraca"
+valor = "borda lisa e barata"
+pronto = "liga e desliga, sem rastro em movimento"
+depende = ["8.2"]
 quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "8.6"
+titulo = "Muitas luzes com sombra"
+valor = "cena de noite"
+pronto = "cem luzes numa cena, com tempo medido"
+depende = ["3.10"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "8.7"
+titulo = "Luz rebatida"
+valor = "interior claro sem luz falsa"
+pronto = "uma sala clareia pela porta aberta"
+depende = ["8.6"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "8.8"
+titulo = "Reflexos na tela"
+valor = "água, metal e pedra molhada"
+pronto = "refletem a cena, com foto aprovada"
+depende = ["8.3"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "8.9"
+titulo = "Sombras melhores"
+valor = "peça assentada no chão"
+pronto = "sombra de contato e beira macia, escolhidas por foto"
+depende = ["3.10"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "8.10"
+titulo = "Partículas com colisão"
+valor = "fogo, poeira e folha"
+pronto = "batem no chão, também fora da tela para as que importam"
+depende = ["8.2"]
+quem = "manutenção"
 tamanho = "M"
 
 [[marco]]
 numero = "9"
-versao = "0.9"
-nome = "Imagem avançada"
-entrega = "cabelo e raios, para quem tem placa que aguenta."
-prova = "tudo liga e desliga; desligado, o tempo é igual ao da versão anterior."
-
-[[marco.tarefa]]
-id = "9.1"
-titulo = "Cabelo"
-valor = "personagem de perto"
-pronto = "dois jeitos comparados no mesmo personagem; o melhor fica"
-depende = ["6.1", "7.6"]
-quem = "manutenção"
-tamanho = "G"
-
-[[marco.tarefa]]
-id = "9.2"
-titulo = "Sombra por raio"
-valor = "sombra exata"
-pronto = "tempo e memória medidos"
-depende = ["6.8"]
-quem = "manutenção"
-tamanho = "G"
-
-[[marco.tarefa]]
-id = "9.3"
-titulo = "Reflexo por raio"
-valor = "reflexo do que está fora da tela"
-pronto = "melhor que o de tela nas mesmas fotos"
-depende = ["9.2", "6.6"]
-quem = "manutenção"
-tamanho = "G"
-
-[[marco]]
-numero = "10"
 versao = "1.0"
 nome = "Primeira versão estável"
 entrega = "confiar o seu projeto ao Ateliê."
 prova = "todas as provas anteriores passam, e projetos feitos na 0.5 abrem sem perda."
 
 [[marco.tarefa]]
-id = "10.1"
+id = "9.1"
 titulo = "Formatos firmes"
 valor = "projeto de hoje abre amanhã"
 pronto = "cena, contrato e MCP com versão; mudança que quebra exige conversor testado"
-depende = ["8.4", "4.1"]
+depende = ["4.7", "5.7"]
 quem = "manutenção"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "10.2"
+id = "9.2"
 titulo = "Guia completo"
 valor = "aprender sozinho"
-pronto = "do zero a um jogo pequeno, em português e inglês, com cada passo testado"
-depende = ["8.6"]
+pronto = "do zero a um jogo pequeno em 2D e outro em 3D, no Linux e no celular, em português e inglês, com cada passo testado"
+depende = ["2.7"]
 quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "10.3"
+id = "9.3"
 titulo = "Pacotes para instalar"
 valor = "usar sem compilar"
 pronto = "pacote para Linux que abre em duas distribuições limpas"
-depende = ["8.6"]
+depende = ["2.7"]
 quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "10.4"
+id = "9.4"
 titulo = "Acessibilidade do editor"
 valor = "mais gente consegue usar"
 pronto = "tudo por teclado, letra que aumenta, cores com contraste medido e nada dito só pela cor"
-depende = ["5.8"]
+depende = ["5.2"]
 quem = "qualquer"
 tamanho = "M"
+
+[[marco.tarefa]]
+id = "9.5"
+titulo = "Proteção forte no Android"
+valor = "custar caro para quem copia"
+pronto = "funções escolhidas embaralhadas com O-MVLL e arquivos cifrados com AES-256; tempo e tamanho medidos; dois modelos de IA tentam recuperar uma função de prova, e o tempo que levaram fica escrito"
+depende = ["5.10"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco]]
+numero = "10"
+versao = "1.1"
+nome = "Imagem avançada"
+entrega = "cabelo e raios, para o computador que aguenta."
+prova = "tudo liga e desliga; desligado, o tempo é igual ao da versão anterior."
+
+[[marco.tarefa]]
+id = "10.1"
+titulo = "Cabelo"
+valor = "personagem de perto"
+pronto = "dois jeitos comparados no mesmo personagem; o melhor fica"
+depende = ["7.5", "8.3"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "10.2"
+titulo = "Sombra por raio"
+valor = "sombra exata"
+pronto = "tempo e memória medidos"
+depende = ["8.1"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "10.3"
+titulo = "Reflexo por raio"
+valor = "reflexo do que está fora da tela"
+pronto = "melhor que o de tela nas mesmas fotos"
+depende = ["8.8", "10.2"]
+quem = "manutenção"
+tamanho = "G"
