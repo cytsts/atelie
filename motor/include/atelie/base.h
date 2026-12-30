@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Small shared pieces: vectors, quaternions, rigid transforms, a worker pool.
+// Peças pequenas que todos usam: vetores, quatérnios, transformações rígidas e um grupo de trabalhadores.
 #pragma once
 #include <algorithm>
 #include <atomic>
@@ -62,7 +62,7 @@ inline Quat axis_angle(Vec3 axis, float radians) {
     float s = std::sin(radians / 2);
     return {axis.x * s, axis.y * s, axis.z * s, std::cos(radians / 2)};
 }
-inline Quat between(Vec3 a, Vec3 b) {                       // shortest turn that takes a to b
+inline Quat between(Vec3 a, Vec3 b) {                       // o giro mais curto que leva `a` até `b`
     a = normalize(a), b = normalize(b);
     float d = dot(a, b);
     if (d < -.99999f) return axis_angle(std::fabs(a.x) < .9f ? cross(a, {1, 0, 0}) : cross(a, {0, 1, 0}), 3.14159265f);
@@ -80,7 +80,7 @@ inline Quat slerp(Quat a, Quat b, float t) {
     return normalize(Quat{a.x * p + b.x * q, a.y * p + b.y * q, a.z * p + b.z * q, a.w * p + b.w * q});
 }
 
-struct Rigid {                                              // rotation, then translation
+struct Rigid {                                              // primeiro gira, depois anda
     Quat r;
     Vec3 t;
     Vec3 apply(Vec3 v) const { return r.rotate(v) + t; }
@@ -88,7 +88,7 @@ struct Rigid {                                              // rotation, then tr
 };
 inline Rigid inverse(const Rigid& a) { Quat q = conjugate(a.r); return {q, -q.rotate(a.t)}; }
 
-// Runs f(first, last) over [0, n) on a fixed set of workers; the caller works too.
+// Roda f(primeiro, último) sobre [0, n) num grupo fixo de trabalhadores; quem chama trabalha junto.
 class Pool {
 public:
     static Pool& get() { static Pool p; return p; }
