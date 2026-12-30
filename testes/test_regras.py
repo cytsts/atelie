@@ -85,7 +85,7 @@ class Licenses(Folder):
         self.write("pontes/blender/a.py", "import bpy\n")
         self.write("editor/a.py", "maria" + "@" + "correio.com\n")
         self.write("motor/forge/a.c", "int a;\n")
-        for folder in ("pontes/blender", "pontes", "editor", "motor", "motor/forge", "motor/forge/", "."):
+        for folder in ("pontes/blender", "pontes", "editor", "motor", "motor/forge", "motor/forge/", "motor/forge/../..", "."):
             with self.subTest(folder=folder):
                 self.write("licencas.toml", PIECE.format("MIT", "dentro") + f'pasta = "{folder}"\n')
                 found = " ".join(conferir.check_licenses(self.root))

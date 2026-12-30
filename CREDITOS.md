@@ -56,3 +56,9 @@ Rodam separados, em outro processo. Nada deles entra no nosso programa.
 | [GIMP](https://www.gimp.org) | edição de imagem | GPL-3.0-or-later | planejado |
 | [PhotoCraft](https://github.com/storytold/photocraft) | edição de imagem por linha de comando e MCP | Apache-2.0 | planejado |
 | [Material Maker](https://github.com/RodZill4/material-maker) | materiais procedurais | MIT | planejado |
+
+## Letras
+
+| Projeto | Para quê | Licença | Situação |
+|---|---|---|---|
+| [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) | a letra das telas | OFL-1.1 | em uso |
