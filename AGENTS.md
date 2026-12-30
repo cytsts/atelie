@@ -21,7 +21,7 @@ python3 ferramentas/conferir.py creditos              # depois de mudar licencas
 - Assine todo commit no rodapé: `Implementado-por: <programa> (<modelo>, esforço <nível>)`, como
   `Implementado-por: Claude Code (claude-opus-5-6, esforço xhigh)`. O modelo vai em minúsculas e sem espaço, como o fabricante escreve
   no programa dele. Use o nível com o nome que o seu programa dá. Se ele não disser o esforço, tire essa parte; nunca chute.
-- Antes de validar, traga a `develop` mais nova para o ramo. Trabalho pronto só entra com [certificado](docs/certificado.md).
+- Antes de validar, traga a `develop` mais nova para o ramo. O [certificado](docs/certificado.md) está pausado.
 - Teste junto com o código. Um teste que nunca falhou não prova nada: quebre de propósito uma vez.
 - Texto em português do Brasil, no projeto e nas demos; nomes no código em inglês. Medidas em metros.
 - Arquivo de código começa com `SPDX-License-Identifier: MIT`. Em `pontes/blender/`, `GPL-3.0-or-later`.

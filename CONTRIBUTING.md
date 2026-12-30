@@ -18,11 +18,11 @@ O projeto segue o gitflow. Detalhes em [docs/fluxo.md](docs/fluxo.md).
 2. Faça commits atômicos: um assunto por commit, e o projeto funciona em todos eles.
 3. Escreva o teste junto. Conserto de defeito leva um teste que falhava antes.
 4. Rode `ferramentas/gate`. Não peça revisão com ele vermelho.
-5. Traga a `develop` mais nova para o seu ramo e [certifique](docs/certificado.md). Ainda não está na lista de quem assina? Abra o pedido
-   assim mesmo: alguém da lista refaz a validação e assina.
+5. Traga a `develop` mais nova para o seu ramo e rode `python3 ferramentas/validar.py rodar`. O hash vai no pedido. O
+   [certificado](docs/certificado.md) está pausado: ninguém precisa assinar.
 6. Abra o pedido de mudança para `develop` e preencha o modelo.
 7. Outra pessoa, ou outro agente **com outro modelo**, revisa. Quem escreveu nunca aprova o próprio trabalho.
-8. Ajustou? Certifique de novo e volte para revisão, sempre, por menor que seja o ajuste. Só entra o que foi aprovado do jeito que está.
+8. Ajustou? Valide de novo e volte para revisão, sempre, por menor que seja o ajuste. Só entra o que foi aprovado do jeito que está.
 9. São até três revisões. Se a terceira for contrária, o pedido espera a decisão de uma pessoa da manutenção.
 
 Título de commit: `tipo(escopo): o que muda`, até 100 letras. Tipos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`,

@@ -63,7 +63,7 @@ Regras do desenho:
 | modelo do pedido igual ao dos commits assinados | `conferir.py pr` |
 | IA que não se declarou em lugar nenhum | quem revisa: um programa não tem como saber |
 | ramo com a `develop` mais nova, e corrente de certificados inteira | o validador |
-| certificado de alguém da lista, em todo pedido | `validar.py confiar --pedido`, rodado pela manutenção; o GitHub, na tarefa 1.12 |
+| certificado de alguém da lista, em todo pedido | ninguém: [pausado](certificado.md) |
 | envio direto a `main` e `develop` | a proteção de ramo do GitHub |
 
 O GitHub não deixa uma conta aprovar o próprio pedido. Enquanto os agentes usarem a conta da manutenção, a revisão entra como comentário e

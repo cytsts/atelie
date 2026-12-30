@@ -300,6 +300,46 @@ class Certificates(Repository):
         self.branch("dois")
         self.assertIn("devia ter certificado", self.tool("validar", "rodar").stderr)
 
+    def test_paused_and_back(self):
+        """Na pausa entra pedido sem certificado. Religar é um pedido como os outros, e dali em diante volta a cobrar."""
+        self.good(self.certify())
+        self.merge("feature/x")
+        self.branch("pausa")
+        self.write("validador/etapas.toml", 'certificado = "pausado"\n' + STEPS)
+        self.commit("chore(validador): pausa")
+        self.good(self.tool("validar", "rodar"))
+        self.merge("pausa")
+        for name in ("dois", "tres"):
+            self.branch(name)
+            self.good(self.tool("validar", "rodar"))
+        # Vários sobre a mesma base, juntos num ramo só.
+        self.branch("soma")
+        for name in ("dois", "tres"):
+            self.git("merge", "-q", "--no-ff", "--no-edit", name)
+        self.good(self.tool("validar", "rodar"))
+        self.merge("soma")
+        self.assertIn("está pausado", self.trust("develop").stderr)
+        self.branch("religa")
+        self.write("validador/etapas.toml", STEPS)
+        self.commit("chore(validador): religa")
+        self.good(self.certify())
+        self.merge("religa")
+        self.good(self.trust("develop"))
+        self.write("direto.txt", "x")
+        self.commit("feat: direto na develop")
+        self.branch("quatro")
+        self.assertIn("devia ter certificado", self.tool("validar", "rodar").stderr)
+
+    def test_a_request_cannot_pause_for_itself(self):
+        self.good(self.certify())
+        self.merge("feature/x")
+        self.write("direto.txt", "x")
+        self.commit("feat: direto na develop")
+        self.branch("pausa")
+        self.write("validador/etapas.toml", 'certificado = "pausado"\n' + STEPS)
+        self.commit("chore(validador): pausa")
+        self.assertIn("devia ter certificado", self.tool("validar", "rodar").stderr)
+
     def test_certificate_of_another_branch_does_not_hide_commits(self):
         """Os arquivos ficam iguais aos do pedido certificado, mas a história traz commit que ninguém conferiu."""
         self.good(self.certify())

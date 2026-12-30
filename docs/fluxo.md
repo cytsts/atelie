@@ -18,8 +18,8 @@ O projeto segue o gitflow.
 2. **Copiar.** `python3 ferramentas/copia.py criar 1.5 agente-a` faz um clone separado, já no ramo certo. `ATELIE_COPIAS` ou `--em` escolhem
    a pasta, que pode ficar em outro disco. Nada é dividido entre agentes, nem o `.git`.
 3. **Fazer.** Teste junto, `ferramentas/gate` verde, commits atômicos.
-4. **Certificar.** Trazer a `develop` mais nova para o ramo e rodar `python3 ferramentas/validar.py certificar`: ele valida, assina e
-   guarda o [certificado](certificado.md) no fim do ramo. O hash vai no pedido. Pedido sem certificado não entra.
+4. **Validar.** Trazer a `develop` mais nova para o ramo e rodar `python3 ferramentas/validar.py rodar`. O hash vai no pedido. O
+   [certificado](certificado.md) está pausado; quando voltar, `certificar` faz o mesmo e ainda assina.
 5. **Pedir.** Pedido para `develop`, com o modelo preenchido.
 6. **Revisar.** Outro agente, com **outro modelo**, ou outra pessoa. Ele roda o validador de novo e compara o hash.
 7. **Ajustar e revisar de novo.** Todo ajuste volta para revisão, sempre, mesmo o de uma linha e mesmo o que o revisor pediu. A revisão
@@ -29,8 +29,7 @@ O projeto segue o gitflow.
 9. **Juntar.** Só a manutenção, com parecer favorável para o hash atual. Antes, ela passa o texto do pedido por
    `python3 ferramentas/conferir.py pr`, com o recibo que ela mesma gerou. Parecer contrário, revisor ou modelo repetido, hash diferente e
    ajuste sem nova revisão são recusados. Campo escondido em comentário ou bloco de código é proibido. A decisão de uma pessoa também vale
-   para um hash só. Isso fica fora do `gate`, porque o texto do pedido mora no GitHub, não no commit. O certificado se confere com
-   `python3 ferramentas/validar.py confiar <ramo> --pedido`. Vários pedidos sobre a mesma base entram juntos, com um certificado da soma.
+   para um hash só. Isso fica fora do `gate`, porque o texto do pedido mora no GitHub, não no commit.
 10. **Limpar.** `python3 ferramentas/copia.py apagar 1.5 agente-a`.
 
 Quem revisa não conserta. Um programa não sabe se foi mesmo uma pessoa que decidiu: a proibição está no `AGENTS.md`, e a assinatura da
