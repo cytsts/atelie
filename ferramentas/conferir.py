@@ -22,7 +22,7 @@ from comum import ROOT, Problem, digest, files, git, read_toml, report
 CODE = (".py", ".sh", ".c", ".cc", ".cpp", ".h", ".hpp", ".fsl", ".lua", ".cmake", "CMakeLists.txt", "gate")
 BLENDER = "pontes/blender/"
 # Como cada peça entra decide o que a licença dela precisa permitir.
-OPEN = {"MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "Zlib", "ISC", "BSL-1.0", "CC0-1.0", "Unlicense"}
+OPEN = {"MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "Zlib", "ISC", "BSL-1.0", "CC0-1.0", "Unlicense", "domínio público"}
 ALLOWED = {
     "dentro": OPEN,
     "ao lado": OPEN | {"MPL-2.0", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later", "LGPL-2.1-or-later", "LGPL-3.0-or-later"},

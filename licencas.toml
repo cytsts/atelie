@@ -205,6 +205,14 @@ para = "saber o que o processador faz"
 situacao = "em uso"
 
 [[peca]]
+nome = "MurmurHash3"
+licenca = "domínio público"
+entra = "dentro"
+origem = "https://github.com/aappleby/smhasher"
+para = "achar coisas repetidas depressa"
+situacao = "em uso"
+
+[[peca]]
 nome = "HIDAPI"
 licenca = "BSD-3-Clause"
 entra = "dentro"

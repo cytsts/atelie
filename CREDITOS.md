@@ -36,6 +36,7 @@ Compilado junto. Só licença permissiva.
 | [Better String Library](https://github.com/websnarf/bstrlib) | textos em C | BSD-3-Clause | em uso |
 | [Vector Math, da Sony](https://github.com/glampert/vectormath) | vetores e matrizes | BSD-3-Clause | em uso |
 | [cpu_features](https://github.com/google/cpu_features) | saber o que o processador faz | Apache-2.0 | em uso |
+| [MurmurHash3](https://github.com/aappleby/smhasher) | achar coisas repetidas depressa | domínio público | em uso |
 | [HIDAPI](https://github.com/libusb/hidapi) | controle de jogo | BSD-3-Clause | em uso |
 | [Android Game Development Kit](https://developer.android.com/games/agdk) | ritmo dos quadros e controle no Android; só os cabeçalhos | Apache-2.0 | em uso |
 | [Cabeçalhos do X11](https://gitlab.freedesktop.org/xorg/lib/libx11) | janela, teclado e mouse no Linux | MIT | em uso |
