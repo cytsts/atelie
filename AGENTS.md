@@ -38,4 +38,5 @@ python3 ferramentas/conferir.py creditos              # depois de mudar licencas
 1. Leia a tarefa e o "pronto quando" antes da mudança.
 2. Rode `ferramentas/validar.py rodar` na sua cópia. O hash tem de ser igual ao do pedido.
 3. Escreva o que conferiu, o que não conferiu e cada problema com arquivo e linha.
-4. Não conserte: quem escreveu conserta. Depois de duas voltas sem acordo, a manutenção decide.
+4. Dê o parecer, favorável ou contrário, com o hash que você obteve. Ele vale só para esse hash.
+5. Não conserte: quem escreveu conserta. **Todo ajuste volta para revisão**, sempre, mesmo o que você mesmo pediu.

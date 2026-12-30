@@ -55,7 +55,7 @@ Regras do desenho:
 | Regra | Quem cobra hoje |
 |---|---|
 | teste, roteiro, licença, link, segredo e título de commit | o validador |
-| revisor e modelo diferentes, hash no pedido | `conferir.py pr`, rodado pela manutenção antes de juntar |
+| parecer favorável para o hash atual, de outro agente e outro modelo | `conferir.py pr`, rodado pela manutenção antes de juntar |
 | `Implementado-por` nos commits de agente | quem revisa: um programa não sabe se foi pessoa ou IA |
 | envio direto a `main` e `develop` | a proteção de ramo do GitHub |
 

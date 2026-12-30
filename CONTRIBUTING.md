@@ -18,6 +18,7 @@ O projeto segue o gitflow. Detalhes em [docs/fluxo.md](docs/fluxo.md).
 4. Rode `ferramentas/gate`. Não peça revisão com ele vermelho.
 5. Abra o pedido de mudança para `develop` e preencha o modelo.
 6. Outra pessoa, ou outro agente **com outro modelo**, revisa. Quem escreveu nunca aprova o próprio trabalho.
+7. Ajustou? Volta para revisão, sempre, por menor que seja o ajuste. Só entra o que foi aprovado do jeito que está.
 
 Título de commit: `tipo(escopo): o que muda`, até 100 letras. Tipos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`,
 `chore`, `revert`.

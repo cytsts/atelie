@@ -13,6 +13,9 @@ condenamos, deixa de ser aberta e impediria de usar quase tudo de que dependemos
 
 **30/12/2026 — MCP e ACP são a base dos agentes.** São abertos e já falados por agentes de fabricantes diferentes. O Ateliê tem MCP próprio.
 
+**30/12/2026 — Todo ajuste volta para revisão, sempre.** Conserto também traz defeito: logo no primeiro dia, um conserto pedido na revisão
+deixou o `gate` vermelho. Por isso o parecer vale para um hash, e não para o pedido.
+
 **30/12/2026 — Quem revisa usa outro modelo.** Dois agentes com o mesmo modelo tendem a errar igual.
 
 **30/12/2026 — Validador próprio, com hash que se repete.** Ainda não há servidor. Um recibo sem hora nem máquina deixa qualquer pessoa

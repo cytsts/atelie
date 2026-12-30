@@ -7,7 +7,7 @@
     conferir.py ligacoes            nenhum link quebrado entre os documentos
     conferir.py privado             nenhum segredo, e-mail ou caminho de máquina
     conferir.py commits BASE FIM    títulos dos commits no padrão
-    conferir.py pr CORPO.md RECIBO  revisor e modelo diferentes de quem escreveu, e o hash do pedido é o do recibo
+    conferir.py pr CORPO.md RECIBO  parecer favorável, de outro agente e outro modelo, para este hash exato
     conferir.py versao              VERSAO e CHANGELOG.md falam da mesma versão
 """
 import ast
@@ -153,14 +153,20 @@ def field(text, name):
 
 
 def check_pull_request(text, wanted=None):
-    names = ("Implementado por", "Modelo de quem implementou", "Revisado por", "Modelo de quem revisou", "Tarefa", "Hash do validador")
+    names = ("Implementado por", "Modelo de quem implementou", "Revisado por", "Modelo de quem revisou", "Tarefa", "Hash do validador",
+             "Hash revisado", "Parecer")
     values = {name: field(text, name) for name in names}
     problems = [f"falta preencher '{name}'" for name, value in values.items() if not value]
-    writer, writer_model, reviewer, reviewer_model, _, receipt = values.values()
+    writer, writer_model, reviewer, reviewer_model, _, receipt, reviewed, verdict = values.values()
     if receipt and not re.fullmatch(r"[0-9a-f]{64}", receipt):
         problems.append("o hash do validador tem 64 letras e números")
     elif receipt and wanted and receipt != wanted:
         problems.append("o hash do pedido não é o do recibo")
+    # A revisão vale para um hash só. Qualquer ajuste, por menor que seja, muda o hash e pede outra.
+    if receipt and reviewed and reviewed != receipt:
+        problems.append("o trabalho mudou depois da revisão: peça outra")
+    if verdict and verdict != "favorável":
+        problems.append("o parecer não é 'favorável'")
     if writer and writer == reviewer:
         problems.append("quem revisou é quem escreveu")
     # Entre duas pessoas o modelo é 'pessoa' nos dois lados, e isso vale.

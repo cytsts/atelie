@@ -21,7 +21,8 @@ GOOD_REQUEST = """- Tarefa: 1.5
 - Modelo de quem implementou: modelo-x
 - Revisado por: agente-b
 - Modelo de quem revisou: modelo-y
-- Hash do validador: """ + "ab" * 32 + "\n"
+- Parecer: favorável
+- Hash do validador: """ + "ab" * 32 + "\n- Hash revisado: " + "ab" * 32 + "\n"
 
 
 class Folder(unittest.TestCase):
@@ -136,11 +137,20 @@ class PullRequest(unittest.TestCase):
 
     def test_empty_template(self):
         template = (ROOT / ".github/PULL_REQUEST_TEMPLATE.md").read_text(encoding="utf-8")
-        self.assertEqual(len(conferir.check_pull_request(template)), 6)
+        self.assertEqual(len(conferir.check_pull_request(template)), 8)
 
     def test_hash_must_be_the_one_in_the_receipt(self):
         self.assertEqual(conferir.check_pull_request(GOOD_REQUEST, "ab" * 32), [])
         self.assertIn("recibo", conferir.check_pull_request(GOOD_REQUEST, "cd" * 32)[0])
+
+    def test_change_after_the_review_needs_a_new_review(self):
+        changed = GOOD_REQUEST.replace("Hash do validador: " + "ab" * 32, "Hash do validador: " + "cd" * 32)
+        self.assertIn("mudou depois da revisão", conferir.check_pull_request(changed, "cd" * 32)[0])
+
+    def test_only_a_favorable_review_passes(self):
+        for word in ("contrário", "favorável com ressalvas", "quase"):
+            with self.subTest(word=word):
+                self.assertIn("parecer", conferir.check_pull_request(GOOD_REQUEST.replace("favorável", word))[0])
 
     def test_hash_must_look_like_one(self):
         self.assertIn("hash", conferir.check_pull_request(GOOD_REQUEST.replace("ab" * 32, "aprovado, confia"))[0].lower())

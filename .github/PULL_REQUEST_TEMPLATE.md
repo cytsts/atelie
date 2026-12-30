@@ -5,9 +5,14 @@
 - Tarefa: <!-- número do roteiro, como 1.5 -->
 - Implementado por: <!-- pessoa ou agente -->
 - Modelo de quem implementou: <!-- modelo da IA, ou "pessoa" -->
-- Revisado por: <!-- quem revisa preenche -->
-- Modelo de quem revisou: <!-- quem revisa preenche; diferente do de cima -->
-- Hash do validador: <!-- de ferramentas/validar.py rodar -->
+- Hash do validador: <!-- de ferramentas/validar.py rodar; atualize a cada ajuste -->
+
+Quem revisa preenche. Todo ajuste muda o hash e pede nova revisão.
+
+- Revisado por: <!-- pessoa ou agente, diferente de quem implementou -->
+- Modelo de quem revisou: <!-- diferente do de cima, ou "pessoa" -->
+- Hash revisado: <!-- o que você obteve ao rodar o validador -->
+- Parecer: <!-- favorável ou contrário -->
 
 ## Como foi provado
 
