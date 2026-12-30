@@ -291,7 +291,7 @@ class Certificates(Repository):
         self.commit("feat: direto na develop")
         self.assertIn("não tem certificado", self.trust().stderr)
         self.branch("dois")
-        self.assertIn("não está certificada", self.tool("validar", "rodar").stderr)
+        self.assertIn("devia ter certificado", self.tool("validar", "rodar").stderr)
 
     def test_certificate_of_another_branch_does_not_hide_commits(self):
         """Os arquivos ficam iguais aos do pedido certificado, mas a história traz commit que ninguém conferiu."""
@@ -306,6 +306,147 @@ class Certificates(Repository):
         self.assertEqual(self.git("rev-parse", "HEAD^{tree}"), self.git("rev-parse", "bom^{tree}"))
         self.assertIn("não tem certificado", self.trust("--pedido").stderr)
         self.assertIn("FALHOU  commits", self.certify().stdout)
+
+    def test_the_list_of_develop_rules_every_path(self):
+        """Trocou a chave na develop, a nova assina e a velha não, em pedido, versão e conserto urgente. O que já entrou continua valendo."""
+        self.git("branch", "main", "develop")
+        self.good(self.certify())
+        self.merge("feature/x")
+
+        def release(number, key):
+            self.git("checkout", "-q", "-b", f"release/{number}", "develop")
+            self.write("versao.txt", number)
+            self.commit(f"chore(release): {number}")
+            if key == "estranho":
+                self.assertIn("não está em", self.certify("--versao", "--base", "main").stderr)
+            self.good(self.certify("--versao", "--base", "main", key=key))
+            self.git("checkout", "-q", "main")
+            self.git("merge", "-q", "--no-ff", "--no-edit", f"release/{number}")
+
+        release("0.1.0", "ana")
+        self.git("checkout", "-q", "-b", "volta", "develop")
+        self.git("merge", "-q", "--no-ff", "--no-edit", "main")
+        self.good(self.certify())
+        self.merge("volta")
+
+        self.branch("parado")
+        self.good(self.certify())
+        self.branch("troca")
+        self.write("validador/assinantes", self.line("estranho"))
+        self.commit("chore: troca de chave")
+        self.assertIn("não está em", self.certify(key="estranho").stderr)
+        self.good(self.certify())
+        self.merge("troca")
+        for branch in ("main", "develop"):
+            self.good(self.trust(branch))
+
+        # O que ainda não entrou precisa da lista nova, mesmo que já estivesse assinado.
+        self.assertIn("a lista de quem assina mudou", self.trust("parado").stderr)
+        self.git("checkout", "-q", "parado")
+        self.git("merge", "-q", "--no-edit", "develop")
+        self.good(self.certify(key="estranho"))
+        self.good(self.trust("--pedido"))
+        self.merge("parado")
+        self.good(self.trust("develop", "--refazer"))
+
+        self.git("checkout", "-q", "-b", "hotfix/0.1.1", "main")
+        self.write("urgente.txt", "u")
+        self.commit("fix: urgente")
+        self.assertIn("não está em", self.certify("--base", "main").stderr)
+        self.good(self.certify("--base", "main", key="estranho"))
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "--no-edit", "hotfix/0.1.1")
+        self.git("checkout", "-q", "-b", "volta2", "develop")
+        self.git("merge", "-q", "--no-ff", "--no-edit", "main")
+        self.good(self.certify(key="estranho"))
+        self.merge("volta2")
+        release("0.2.0", "estranho")
+        for branch in ("main", "develop"):
+            self.good(self.trust(branch))
+
+    def test_release_right_after_the_list_changed(self):
+        self.git("branch", "main", "develop")
+        self.good(self.certify())
+        self.merge("feature/x")
+        self.branch("troca")
+        self.write("validador/assinantes", self.line("estranho"))
+        self.commit("chore: troca de chave")
+        self.good(self.certify())
+        self.merge("troca")
+        self.git("checkout", "-q", "-b", "release/0.1.0")
+        self.write("versao.txt", "0.1.0")
+        self.commit("chore(release): 0.1.0")
+        self.good(self.certify("--versao", "--base", "main", key="estranho"))
+        self.good(self.trust("--refazer"))
+
+    def test_emptied_list_lets_nobody_sign(self):
+        self.good(self.certify())
+        self.merge("feature/x")
+        self.branch("depois")
+        self.good(self.certify())
+        self.git("checkout", "-q", "develop")
+        self.write("validador/assinantes", "# ninguém\n")
+        self.commit("chore: esvazia")
+        self.assertNotEqual(self.trust("depois").returncode, 0)
+
+    def test_receipt_only_names_commits(self):
+        """Nome de ramo muda de lugar, e texto com traço viraria opção do git."""
+        self.good(self.tool("validar", "rodar"))
+        path = next((self.root / "out/recibos").glob("*.json"))
+        receipt = json.loads(path.read_text())
+        for field, value in (("base", "develop"), ("lista", "develop"), ("lista", "--output=x"), ("commit", "HEAD"), ("lista", 3)):
+            with self.subTest(field=field, value=value):
+                data = {**{key: item for key, item in receipt.items() if key != "hash"}, field: value}
+                path.write_text(json.dumps({**data, "hash": digest(data)}))
+                self.assertIn("recibo ilegível", self.tool("validar", "conferir", str(path)).stderr)
+
+    def test_release_that_changes_the_list(self):
+        self.git("branch", "main", "develop")
+        self.good(self.certify())
+        self.merge("feature/x")
+        self.git("checkout", "-q", "-b", "release/0.1.0")
+        self.write("validador/assinantes", self.line("estranho"))
+        self.commit("chore(release): 0.1.0")
+        self.good(self.certify("--versao", "--base", "main"))
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "--no-edit", "release/0.1.0")
+        self.good(self.trust("main"))
+        self.git("checkout", "-q", "-b", "volta", "develop")
+        self.git("merge", "-q", "--no-ff", "--no-edit", "main")
+        self.good(self.certify())
+        self.merge("volta")
+        for branch in ("main", "develop"):
+            self.good(self.trust(branch))
+
+    def test_forged_certificate(self):
+        """Feito à mão, sem passar pelo comando: recibo com hash certo, assinatura boa, e uma lista escolhida por quem ataca."""
+        self.good(self.certify())
+        self.merge("feature/x")
+        self.git("checkout", "-q", "-b", "invasor")
+        self.write("validador/assinantes", self.line("estranho"))
+        self.commit("chore: me inclui")
+        mine = self.git("rev-parse", "HEAD")
+        self.good(self.tool("validar", "rodar"))
+        receipt = json.loads((self.root / f"out/recibos/{mine[:12]}.json").read_text())
+        code = ("import json, sys; sys.path.insert(0, 'ferramentas'); import certificado\n"
+                "data = {'recibo': json.loads(sys.argv[1]), 'sistema': 'x'}; certificado.store(data, certificado.sign(data, sys.argv[2]))")
+        for used, word in ((mine, "devia ter certificado"), ("", "mudou"), (receipt["lista"], "não está em")):
+            with self.subTest(used=used[:7]):
+                self.git("reset", "-q", "--hard", mine)
+                data = {**{key: value for key, value in receipt.items() if key != "hash"}, "lista": used}
+                done = self.call(sys.executable, "-c", code, json.dumps({**data, "hash": digest(data)}), str(self.base / "estranho"))
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertIn(word, self.trust().stderr)
+                # Nem empurrado direto para a develop: a exceção do primeiro certificado é só do primeiro.
+                before = self.git("rev-parse", "develop")
+                self.git("branch", "-q", "-f", "develop", "HEAD")
+                self.assertIn(word, self.trust("develop").stderr)
+                self.git("branch", "-q", "-f", "develop", before)
+
+    def test_who_does_not_trust_runs_again(self):
+        self.good(self.certify())
+        self.merge("feature/x")
+        self.assertIn("refeito aqui, com o mesmo hash", self.good(self.trust("develop", "--refazer")))
 
     def test_requests_joined_over_the_same_base(self):
         self.good(self.certify())

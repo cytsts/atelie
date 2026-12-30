@@ -13,7 +13,7 @@ python3 ferramentas/validar.py confiar develop    # a ponta de um ramo
 Enquanto [validador/assinantes](../validador/assinantes) estiver vazio, ninguém assina e não há certificado para conferir.
 
 A resposta diz quem assinou, o que passou, **o que não é coberto** e quantos certificados há na corrente até o começo do projeto. Quem não
-quer confiar em ninguém refaz: `python3 ferramentas/validar.py rodar` chega ao mesmo hash.
+quer confiar em ninguém acrescenta `--refazer`: roda tudo de novo e compara o hash.
 
 ## Para quem entrega
 
@@ -50,7 +50,7 @@ depois.
   e certifica a soma. Pedido sem certificado, ou feito sobre outra base, é recusado. Se a soma quebra, o culpado sai e volta com a base nova.
 - **A soma vira a base seguinte.** Commit direto na `develop`, sem certificado, trava todo o trabalho seguinte até alguém certificar.
 
-A junção guarda os commits. Juntar com "squash" ou "rebase" joga o certificado fora.
+A junção guarda os commits, sempre com commit de junção (`--no-ff`). Juntar com "squash" ou "rebase" joga o certificado fora.
 
 ## O que ele garante, e o que não
 
@@ -58,6 +58,10 @@ A junção guarda os commits. Juntar com "squash" ou "rebase" joga o certificado
 - Não prova que a máquina rodou mesmo as etapas: quem tem a chave pode mentir. Por isso a lista é curta, a mudança nela pede leitura da
   manutenção, e qualquer um pode refazer.
 - "Passou" quer dizer que tudo o que testamos passou, não que não há defeito. O que não é testado está escrito no próprio certificado.
-- Tirar alguém da lista vale dali para a frente. O que a pessoa certificou antes continua certificado.
-- Vale a lista de assinantes da base, não a do pedido: ninguém se inclui sozinho. A primeira lista é a única que se apresenta a si mesma.
+- Vale a lista de assinantes que está na `develop` na hora de assinar, em pedido, versão ou conserto urgente. Ninguém se inclui pela própria
+  mudança. A primeira lista é a única que se apresenta a si mesma.
+- Trocar a lista vale na hora. O que já entrou na `develop` ou na `main` continua certificado; o que ainda não entrou precisa ser assinado de
+  novo, por alguém da lista nova.
+- `confiar` acredita na `develop` do repositório que você clonou. Quem consegue escrever nela à força muda até o próprio comando; por isso
+  o ramo é protegido.
 - Chave sem senha é de quem alcançar o arquivo, inclusive um agente na mesma máquina.

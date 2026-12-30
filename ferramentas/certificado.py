@@ -64,19 +64,36 @@ def signers(commit):
     return [line for line in done.stdout.splitlines() if line.strip() and not line.lstrip().startswith("#")]
 
 
-def allowed(receipt):
-    """Vale a lista da base, não a do pedido: ninguém entra na lista pela própria mudança.
+def lists():
+    """Os commits da develop em que a lista de assinantes mudou, do mais novo ao mais velho, a partir da primeira com alguém."""
+    develop = tip("develop")
+    if not develop:
+        raise Problem("não achei a develop, que diz quem pode assinar: git fetch origin develop")
+    points = git("log", "--first-parent", "--format=%H", develop, "--", SIGNERS).split()
+    while points and not signers(points[-1]):
+        points.pop()
+    return points
 
-    Se a base é de antes de haver lista, vale a do ponto em que o trabalho saiu da develop: na primeira versão, a base é a main, ainda vazia.
-    Se nem ali havia, vale a da develop de agora. A primeira lista de todas não tem de onde vir, e se apresenta a si mesma."""
-    commit, develop = receipt["commit"], tip("develop")
-    if not signers(commit):
+
+def current_list():
+    return (lists() or [""])[0]
+
+
+def allowed(receipt):
+    """Vale a lista que está na develop quando se assina: em pedido, versão ou conserto urgente. Ninguém entra nela pela própria mudança.
+
+    O que já entrou na develop ou na main continua valendo com a lista da época. O primeiro certificado de todos não tem lista de onde vir, e
+    se apresenta a si mesmo."""
+    commit, used, known = receipt["commit"], receipt["lista"], lists()
+    if used != (known or [""])[0]:
+        entered = used in known and any(is_ancestor(commit, tip(name)) for name in ("develop", "main") if tip(name))
+        first = not used and is_ancestor(commit, known[-1])
+        if not entered and not first:
+            raise Problem("a lista de quem assina mudou: traga a develop e certifique de novo")
+    found = signers(used or commit)
+    if not found:
         raise Problem(f"{SIGNERS} está vazio: ninguém pode assinar")
-    found = signers(receipt["base"])
-    if not found and develop:
-        shared = subprocess.run(["git", "merge-base", develop, commit], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-        found = shared and signers(shared) or signers(develop)
-    return found or signers(commit)
+    return found
 
 
 def keygen(*args, data=None):
@@ -94,7 +111,7 @@ def signer(data, signature, names):
         signed.write_text(signature + "\n", encoding="utf-8")
         found = keygen("find-principals", "-s", str(signed), "-f", str(listed)).stdout.decode().splitlines()
         if not found:
-            raise Problem(f"a chave que assinou não está em {SIGNERS} da base")
+            raise Problem(f"a chave que assinou não está em {SIGNERS} da develop")
         done = keygen("verify", "-f", str(listed), "-I", found[0], "-n", SPACE, "-s", str(signed), data=digest(data).encode())
     if done.returncode:
         raise Problem("a assinatura não vale para este certificado: ele foi mexido")

@@ -7,14 +7,15 @@
     validar.py conferir RECIBO [--refazer] [--base RAMO] [--validador-novo]
     validar.py certificar [RECIBO] [--chave ARQUIVO] [--base RAMO] [--versao]
                                                   valida, assina e guarda o certificado num commit vazio
-    validar.py confiar [COMMIT] [--pedido] [--base RAMO] [--validador-novo]
-                                                  confere a corrente de certificados, sem rodar nada
+    validar.py confiar [COMMIT] [--refazer] [--pedido] [--base RAMO] [--validador-novo]
+                                                  confere a corrente de certificados; só roda tudo com --refazer
 """
 import argparse
 import io
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 import tarfile
@@ -52,11 +53,11 @@ def base_certificate(base):
     """O hash do certificado da base, que prende um no outro. Só falta no começo, antes de haver lista de assinantes."""
     found = certificado.find(base)
     if not found and certificado.signers(base):
-        raise Problem(f"a base {base[:12]} não está certificada: certifique-a antes de trabalhar sobre ela")
+        raise Problem(f"{base[:12]} devia ter certificado e não tem: certifique-o antes de trabalhar sobre ele")
     return found["recibo"]["hash"] if found else ""
 
 
-def joined(base, commit):
+def joined(base, commit, used):
     """Os certificados que este commit traz desde a base. Pedido sem certificado, ou feito sobre outra base, não junta.
 
     A exceção é a main, que volta para a develop depois de cada versão: ela já foi publicada, com certificado e base próprios."""
@@ -64,9 +65,9 @@ def joined(base, commit):
     for line in git("rev-list", "--first-parent", "--parents", f"{base}..{commit}").splitlines():
         current, *before = line.split()
         done = certificado.find(current)
-        if done:
-            # Daqui para trás já foi certificado.
-            check_certificate(done)
+        # Daqui para trás já foi certificado. Um que ficou para trás quando a lista mudou não conta: segue procurando.
+        # A pergunta é sobre a lista deste recibo, não a de hoje, para o hash se repetir.
+        if done and holds(done) and (done["recibo"]["lista"] == used or used and is_ancestor(done["recibo"]["commit"], used)):
             return [done["recibo"]["hash"], *found]
         for other in before[1:]:
             if is_ancestor(other, base):
@@ -106,11 +107,12 @@ def run_steps(folder, values, release):
     return passed, ok
 
 
-def validate(commit, base, release):
+def validate(commit, base, release, used=None):
     """Roda numa cópia limpa do commit e devolve o recibo, ou None se algo falhou."""
     if judge_at("HEAD") != judge_at(commit) or git("status", "--porcelain"):
         raise Problem("o validador desta pasta não é o do commit, ou há mudança não guardada: vá para o commit com a pasta limpa")
-    before, requests = base_certificate(base), joined(base, commit)
+    used = certificado.current_list() if used is None else used
+    before, requests = base_certificate(base), joined(base, commit, used)
     packed = subprocess.run(["git", "archive", "--format=tar", commit], cwd=ROOT, capture_output=True, check=True).stdout
     with tempfile.TemporaryDirectory(prefix="atelie-valida-") as place:
         with tarfile.open(fileobj=io.BytesIO(packed)) as tar:
@@ -120,6 +122,7 @@ def validate(commit, base, release):
         return None
     # Sem hora nem máquina: por isso o hash se repete.
     data = {"formato": 2, "commit": commit, "arvore": certificado.tree(commit), "base": base, "certificado_da_base": before,
+            "lista": used,
             "certificados": requests, "validador": judge_at(commit), "versao": release, "etapas": passed,
             "nao_cobre": steps_at(commit).get("nao_cobre", []), "resultado": "aprovado"}
     return {**data, "hash": digest(data)}
@@ -134,6 +137,8 @@ def check_receipt(receipt):
     try:
         data = {key: value for key, value in receipt.items() if key != "hash"}
         commit, base = data["commit"], data["base"]
+        if not all(re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", point) for point in (commit, base, data["lista"] or base)):
+            raise Problem("recibo ilegível: commit, base e lista são o hash completo de um commit")
         if digest(data) != receipt["hash"] or data["formato"] != 2 or data["resultado"] != "aprovado":
             raise Problem("o recibo foi alterado: o hash não bate")
         known = git("rev-parse", "--verify", f"{commit}^{{commit}}") == commit
@@ -147,6 +152,8 @@ def check_receipt(receipt):
             raise Problem("o recibo não traz todas as etapas")
         if data["certificado_da_base"] != base_certificate(base):
             raise Problem(f"a corrente se quebra: o certificado da base {base[:12]} é outro")
+        if data["lista"]:
+            base_certificate(data["lista"])
     except (KeyError, TypeError, AttributeError) as problem:
         raise Problem(f"recibo ilegível: {problem}") from None
     return commit, base
@@ -158,10 +165,19 @@ def check_certificate(found):
     return certificado.signer(found["dados"], found["assinatura"], certificado.allowed(found["recibo"]))
 
 
+def holds(found):
+    try:
+        return bool(check_certificate(found))
+    except Problem:
+        return False
+
+
 def check_request(receipt, options):
     """O que só vale para um pedido que ainda vai entrar: a base é a ponta de agora, e o validador não mudou."""
     if receipt["base"] != find_base(options.base, receipt["commit"]):
         raise Problem(f"a base mudou desde o recibo: valide de novo sobre '{options.base}'")
+    if receipt["lista"] != certificado.current_list():
+        raise Problem("a lista de quem assina mudou: traga a develop e valide de novo")
     if judge_at(receipt["base"]) != receipt["validador"] and not options.validador_novo:
         raise Problem("esta mudança mexe no validador: a manutenção precisa ler e usar --validador-novo")
 
@@ -197,19 +213,28 @@ def certify(options):
 
 
 def trust(options):
-    """Segue a corrente do commit até o começo. Não roda nada: confia em quem assinou."""
+    """Segue a corrente do commit até o começo. Confia em quem assinou; quem não confia usa --refazer."""
     commit = git("rev-parse", "--verify", f"{options.commit}^{{commit}}")
     found = certificado.find(commit)
     if not found:
         raise Problem(f"{commit[:12]} não tem certificado")
     if options.pedido:
         check_request(found["recibo"], options)
-    receipt, total, names = found["recibo"], 0, set()
-    name = check_certificate(found)
-    while found:
-        names.add(check_certificate(found))
-        total += 1
-        found = certificado.find(found["recibo"]["base"])
+    receipt, name = found["recibo"], check_certificate(found)
+    # Segue as duas pontas de cada um: a base, e o commit de onde veio a lista de quem assina.
+    waiting, seen, names = [found], set(), set()
+    while waiting:
+        found = waiting.pop()
+        if found and found["recibo"]["hash"] not in seen:
+            seen.add(found["recibo"]["hash"])
+            names.add(check_certificate(found))
+            waiting += [certificado.find(point) for point in (found["recibo"]["base"], found["recibo"]["lista"]) if point]
+    total = len(seen)
+    if options.refazer:
+        again = validate(receipt["commit"], receipt["base"], receipt["versao"], receipt["lista"])
+        if not again or again["hash"] != receipt["hash"]:
+            raise Problem("refeito aqui, o resultado foi outro")
+        print("refeito aqui, com o mesmo hash\n")
     print(f"CONFIÁVEL {commit[:12]}, assinado por {name}\n"
           f"passou     {', '.join(receipt['etapas'])}\n"
           f"não cobre  {', '.join(receipt['nao_cobre']) or 'nada declarado'}\n"
@@ -276,6 +301,7 @@ def main():
     fourth = commands.add_parser("confiar")
     fourth.add_argument("commit", nargs="?", default="HEAD")
     fourth.add_argument("--pedido", action="store_true")
+    fourth.add_argument("--refazer", action="store_true")
     fourth.add_argument("--base", default="develop")
     fourth.add_argument("--validador-novo", action="store_true")
     fourth.set_defaults(action=trust)

@@ -9,8 +9,8 @@ Diz se um commit cumpre as regras e entrega um **hash** que qualquer pessoa pode
 1. Recusa pasta com mudança não guardada.
 2. Extrai o commit numa pasta limpa e temporária. O que vale é o que está no git, não o que está na sua máquina.
 3. Roda as etapas de [validador/etapas.toml](../validador/etapas.toml).
-4. Grava o recibo em `out/recibos/`, com commit, árvore de arquivos, base e o certificado dela, versão do validador, etapas, o que não é
-   coberto e hash.
+4. Grava o recibo em `out/recibos/`, com commit, árvore de arquivos, base e o certificado dela, de onde vem a lista de quem
+   assina, versão do validador, etapas, o que não é coberto e hash.
 
 O recibo não guarda hora nem máquina. Por isso **o mesmo commit, com a mesma base, dá o mesmo hash em qualquer computador**, e quem revisa
 confere rodando de novo:
