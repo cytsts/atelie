@@ -163,7 +163,7 @@ def receipt_hash(path):
 
 def check_pull_request(text, wanted=None):
     names = ("Implementado por", "Modelo de quem implementou", "Revisado por", "Modelo de quem revisou", "Tarefa", "Hash do validador",
-             "Hash revisado", "Parecer")
+             "Hash revisado", "Parecer", "Volta da revisão", "Decisão humana")
     # O que o GitHub não mostra como texto não vale: comentário e bloco de código.
     text = re.sub(r"<!--.*?(-->|\Z)|^(```|~~~).*?(^\2|\Z)", "", text, flags=re.S | re.M)
     values, problems = {}, []
@@ -172,18 +172,24 @@ def check_pull_request(text, wanted=None):
         values[name] = found[0].strip(" \t\r*`_").casefold() if found else ""
         if len(found) > 1:
             problems.append(f"'{name}' aparece mais de uma vez")
-        elif not values[name]:
+        elif not values[name] and name != "Decisão humana":
             problems.append(f"falta preencher '{name}'")
-    writer, writer_model, reviewer, reviewer_model, _, receipt, reviewed, verdict = values.values()
+    writer, writer_model, reviewer, reviewer_model, _, receipt, reviewed, verdict, turn, decision = values.values()
     if receipt and not re.fullmatch(r"[0-9a-f]{64}", receipt):
         problems.append("o hash do validador tem 64 letras e números")
     elif receipt and wanted and receipt != wanted:
         problems.append("o hash do pedido não é o do recibo")
+    if turn and turn not in ("1", "2", "3"):
+        problems.append("a volta da revisão é 1, 2 ou 3: depois da terceira, quem decide é uma pessoa")
+    # Depois da terceira revisão contrária, só uma pessoa libera, e também para um hash só.
+    decided = bool(decision) and turn == "3" and bool(re.fullmatch(rf"aprovado por [^,]*\w[^,]*, {receipt or '-'}", decision))
+    if decision and not decided:
+        problems.append("a decisão humana só vale na terceira volta, como 'aprovado por NOME, HASH', com o hash atual")
     # A revisão vale para um hash só. Qualquer ajuste, por menor que seja, muda o hash e pede outra.
-    if receipt and reviewed and reviewed != receipt:
+    if receipt and reviewed and reviewed != receipt and not decided:
         problems.append("o trabalho mudou depois da revisão: peça outra")
-    if verdict and verdict != "favorável":
-        problems.append("o parecer não é 'favorável'")
+    if verdict and verdict != "favorável" and not decided:
+        problems.append("a terceira revisão foi contrária: o pedido espera uma pessoa" if turn == "3" else "o parecer não é 'favorável'")
     if writer and plain(writer) == plain(reviewer):
         problems.append("quem revisou é quem escreveu")
     # Entre duas pessoas o modelo é 'pessoa' nos dois lados, e isso vale.

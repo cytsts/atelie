@@ -23,13 +23,15 @@ O projeto segue o gitflow.
 6. **Revisar.** Outro agente, com **outro modelo**, ou outra pessoa. Ele roda o validador de novo e compara o hash.
 7. **Ajustar e revisar de novo.** Todo ajuste volta para revisão, sempre, mesmo o de uma linha e mesmo o que o revisor pediu. A revisão
    vale para um hash só: mudou o commit, ela deixou de valer.
-8. **Juntar.** Só a manutenção, com parecer favorável para o hash atual. Antes, ela passa o texto do pedido por
+8. **Terceira é a última.** Se duas revisões não aprovarem, vem uma terceira. Favorável, passa. Contrária, o trabalho para e espera uma
+   pessoa da manutenção, que aprova como está, abre uma rodada nova com o que ajustar ou fecha o pedido.
+9. **Juntar.** Só a manutenção, com parecer favorável para o hash atual. Antes, ela passa o texto do pedido por
    `python3 ferramentas/conferir.py pr`, com o recibo que ela mesma gerou. Parecer contrário, revisor ou modelo repetido, hash diferente e
-   ajuste sem nova revisão são recusados. Isso fica fora do `gate`, porque o texto do pedido mora no GitHub, não no commit.
-9. **Limpar.** `python3 ferramentas/copia.py apagar 1.5 agente-a`.
+   ajuste sem nova revisão são recusados. A decisão de uma pessoa também vale para um hash só. Isso fica fora do `gate`, porque o texto do pedido mora no GitHub, não no commit.
+10. **Limpar.** `python3 ferramentas/copia.py apagar 1.5 agente-a`.
 
-Quem revisa não conserta. Não há limite de voltas. Se os dois não concordarem sobre um ponto, a manutenção decide o ponto, e o ajuste que
-sair daí também é revisado.
+Quem revisa não conserta. Um programa não sabe se foi mesmo uma pessoa que decidiu: a proibição está no `AGENTS.md`, e a assinatura da
+manutenção vem com o validador do servidor.
 
 ## Uma versão
 

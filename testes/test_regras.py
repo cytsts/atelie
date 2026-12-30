@@ -22,6 +22,7 @@ GOOD_REQUEST = """- Tarefa: 1.5
 - Revisado por: agente-b
 - Modelo de quem revisou: modelo-y
 - Parecer: favorável
+- Volta da revisão: 1
 - Hash do validador: """ + "ab" * 32 + "\n- Hash revisado: " + "ab" * 32 + "\n"
 
 
@@ -137,7 +138,7 @@ class PullRequest(unittest.TestCase):
 
     def test_empty_template(self):
         template = (ROOT / ".github/PULL_REQUEST_TEMPLATE.md").read_text(encoding="utf-8")
-        self.assertEqual(len(conferir.check_pull_request(template)), 8)
+        self.assertEqual(len(conferir.check_pull_request(template)), 9)
 
     def test_hash_must_be_the_one_in_the_receipt(self):
         self.assertEqual(conferir.check_pull_request(GOOD_REQUEST, "ab" * 32), [])
@@ -154,9 +155,28 @@ class PullRequest(unittest.TestCase):
                 self.assertIn(word, conferir.check_pull_request(GOOD_REQUEST.replace(old, new))[0])
 
     def test_hidden_or_repeated_fields(self):
-        self.assertEqual(len(conferir.check_pull_request(f"<!--\n{GOOD_REQUEST}-->\n")), 8)
-        self.assertEqual(len(conferir.check_pull_request(f"```\n{GOOD_REQUEST}```\n")), 8)
+        self.assertEqual(len(conferir.check_pull_request(f"<!--\n{GOOD_REQUEST}-->\n")), 9)
+        self.assertEqual(len(conferir.check_pull_request(f"```\n{GOOD_REQUEST}```\n")), 9)
         self.assertEqual(conferir.check_pull_request(GOOD_REQUEST + "- Parecer: contrário\n"), ["'Parecer' aparece mais de uma vez"])
+
+    def test_third_review_is_the_last(self):
+        third = GOOD_REQUEST.replace("Volta da revisão: 1", "Volta da revisão: 3")
+        self.assertEqual(conferir.check_pull_request(third, "ab" * 32), [])
+        refused = third.replace("favorável", "contrário")
+        self.assertIn("espera uma pessoa", conferir.check_pull_request(refused)[0])
+        for number in ("4", "0", "terceira"):
+            with self.subTest(number=number):
+                self.assertIn("volta", conferir.check_pull_request(GOOD_REQUEST.replace("revisão: 1", f"revisão: {number}"))[0])
+
+    def test_a_person_may_decide_after_the_third(self):
+        refused = GOOD_REQUEST.replace("favorável", "contrário")
+        third = refused.replace("Volta da revisão: 1", "Volta da revisão: 3")
+        decision = "- Decisão humana: aprovado por ana, "
+        self.assertEqual(conferir.check_pull_request(third + decision + "ab" * 32 + "\n", "ab" * 32), [])
+        # Outro hash, antes da hora ou sem dizer quem: não vale.
+        self.assertTrue(conferir.check_pull_request(third + decision + "cd" * 32 + "\n"))
+        self.assertTrue(conferir.check_pull_request(refused + decision + "ab" * 32 + "\n"))
+        self.assertTrue(conferir.check_pull_request(third + "- Decisão humana: ok\n"))
 
     def test_only_a_favorable_review_passes(self):
         for word in ("contrário", "favorável com ressalvas", "quase"):

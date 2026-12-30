@@ -13,6 +13,9 @@ condenamos, deixa de ser aberta e impediria de usar quase tudo de que dependemos
 
 **30/12/2026 — MCP e ACP são a base dos agentes.** São abertos e já falados por agentes de fabricantes diferentes. O Ateliê tem MCP próprio.
 
+**30/12/2026 — A terceira revisão de IA é a última.** Se ela não aprovar, uma pessoa decide. Sem limite, dois agentes podem ficar trocando
+ajustes sem chegar a lugar nenhum, e ninguém fica sabendo.
+
 **30/12/2026 — Todo ajuste volta para revisão, sempre.** Conserto também traz defeito: logo no primeiro dia, um conserto pedido na revisão
 deixou o `gate` vermelho. Por isso o parecer vale para um hash, e não para o pedido.
 

@@ -7,12 +7,14 @@
 - Modelo de quem implementou: <!-- modelo da IA, ou "pessoa" -->
 - Hash do validador: <!-- de ferramentas/validar.py rodar; atualize a cada ajuste -->
 
-Quem revisa preenche. Todo ajuste muda o hash e pede nova revisão.
+Quem revisa preenche. Todo ajuste muda o hash e pede nova revisão. A terceira é a última.
 
 - Revisado por: <!-- pessoa ou agente, diferente de quem implementou -->
 - Modelo de quem revisou: <!-- diferente do de cima, ou "pessoa" -->
 - Hash revisado: <!-- o que você obteve ao rodar o validador -->
+- Volta da revisão: <!-- 1, 2 ou 3 -->
 - Parecer: <!-- favorável ou contrário -->
+- Decisão humana: <!-- só depois da terceira contrária, e só uma pessoa preenche: aprovado por NOME, HASH -->
 
 ## Como foi provado
 
