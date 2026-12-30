@@ -92,6 +92,24 @@ class Validator(Repository):
         self.commit("mexi numas coisas")
         self.assertIn("FALHOU  commits", self.tool("validar", "rodar").stdout)
 
+    def test_ai_commit_without_signature(self):
+        self.write("a.txt", "a")
+        self.commit("feat: a\n\nCo-Authored-By: Claude <noreply@anthropic.com>")
+        self.assertIn("falta a assinatura", self.tool("validar", "rodar").stdout)
+        self.git("commit", "-q", "--amend", "-m", "feat: a\n\nImplementado-por: Claude Code (modelo-x, esforço alto)\n"
+                 "Co-Authored-By: Claude <noreply@anthropic.com>")
+        path = str(self.receipt())
+
+        # O pedido é conferido contra as assinaturas dos commits de verdade.
+        code = json.loads(Path(path).read_text())["hash"]
+        text = (f"- Tarefa: 1.5\n- Implementado por: a\n- Modelo de quem implementou: modelo-x\n- Hash do validador: {code}\n- Revisado por: b\n"
+                f"- Modelo de quem revisou: modelo-y\n- Hash revisado: {code}\n- Volta da revisão: 1\n- Parecer: favorável\n")
+        (self.base / "pedido.md").write_text(text)
+        done = self.tool("conferir", "pr", str(self.base / "pedido.md"), path)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        (self.base / "pedido.md").write_text(text.replace("modelo-x", "pessoa"))
+        self.assertIn("feito por IA", self.tool("conferir", "pr", str(self.base / "pedido.md"), path).stdout)
+
     def test_only_what_is_committed_counts(self):
         self.write("nota.txt", "ruim\n")
         self.commit("feat: ruim")

@@ -56,7 +56,9 @@ Regras do desenho:
 |---|---|
 | teste, roteiro, licença, link, segredo e título de commit | o validador |
 | parecer favorável para o hash atual, de outro agente e outro modelo | `conferir.py pr`, rodado pela manutenção antes de juntar |
-| `Implementado-por` nos commits de agente | quem revisa: um programa não sabe se foi pessoa ou IA |
+| formato da assinatura, e assinatura quando a IA está como coautora | o validador |
+| assinatura em todo commit de pedido feito com IA, com o modelo que o pedido diz | `conferir.py pr` |
+| IA que não se declarou em lugar nenhum | quem revisa: um programa não tem como saber |
 | envio direto a `main` e `develop` | a proteção de ramo do GitHub |
 
 O GitHub não deixa uma conta aprovar o próprio pedido. Enquanto os agentes usarem a conta da manutenção, a revisão entra como comentário e

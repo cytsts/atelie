@@ -13,6 +13,9 @@ condenamos, deixa de ser aberta e impediria de usar quase tudo de que dependemos
 
 **30/12/2026 — MCP e ACP são a base dos agentes.** São abertos e já falados por agentes de fabricantes diferentes. O Ateliê tem MCP próprio.
 
+**30/12/2026 — Commit de IA leva assinatura: programa, modelo e esforço.** Mostra quem fez o quê, deixa comparar modelos com o tempo e faz
+a regra de "revisor com outro modelo" ser conferida contra os commits, não só contra o que o pedido diz.
+
 **30/12/2026 — A terceira revisão de IA é a última.** Se ela não aprovar, uma pessoa decide. Sem limite, dois agentes podem ficar trocando
 ajustes sem chegar a lugar nenhum, e ninguém fica sabendo.
 

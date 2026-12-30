@@ -6,7 +6,7 @@
     conferir.py creditos            escreve o CREDITOS.md a partir de licencas.toml
     conferir.py ligacoes            nenhum link quebrado entre os documentos
     conferir.py privado             nenhum segredo, e-mail ou caminho de máquina
-    conferir.py commits BASE FIM    títulos dos commits no padrão
+    conferir.py commits BASE FIM    título no padrão e assinatura de quem usou IA
     conferir.py pr CORPO.md RECIBO  parecer favorável, de outro agente e outro modelo, para este hash exato
     conferir.py versao              VERSAO e CHANGELOG.md falam da mesma versão
 """
@@ -34,7 +34,7 @@ SECRETS = {
     "senha do GitHub": r"\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}",
     "chave de serviço": r"\bsk-[A-Za-z0-9_-]{24,}|\bAKIA[0-9A-Z]{16}\b",
     "caminho de máquina": r"/home/(?!usuario\b)\w[\w.-]*/|/media/\w+|/Users/\w[\w.-]*/|\b[A-Za-z]:\\Users\\\w+",
-    "e-mail": r"\b[\w.+-]+@(?!example\.|exemplo\.|github\.com\b|users\.noreply\.github\.com|noreply\.)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b",
+    "e-mail": r"\b(?!noreply@)[\w.+-]+@(?!example\.|exemplo\.|github\.com\b|users\.noreply\.github\.com|noreply\.)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b",
 }
 TITLE = re.compile(r"^(feat|fix|docs|style|refactor|perf|test|build|chore|revert)(\([\w.,-]+\))?!?: \S.*$")
 
@@ -135,8 +135,29 @@ def check_private(root=ROOT):
     return problems
 
 
+# "Claude Code (claude-opus-5-6, esforço xhigh)": programa, modelo e, se ele disser, o esforço, com o nome que ele usa.
+SIGNATURE = re.compile(r"(?P<harness>[^(),]*\w[^(),]*) \((?P<model>[^(),]*\w[^(),]*)(, esforço (?P<effort>[^(),]*\w[^(),]*))?\)")
+AI = re.compile(r"\b(claude|anthropic|codex|openai|gpt|copilot|gemini|antigravity|deepseek|hermes|qwen|cursor|devin)\b", re.I)
+
+
+def check_signature(signatures, coauthors):
+    problems = [f"assinatura fora do padrão 'programa (modelo, esforço nível)' ou 'pessoa': {signature}"
+                for signature in signatures if signature != "pessoa" and not SIGNATURE.fullmatch(signature)]
+    if any(AI.search(name) for name in coauthors) and all(signature == "pessoa" for signature in signatures):
+        problems.append("a IA está como coautora, mas falta a assinatura 'Implementado-por: programa (modelo, esforço nível)'")
+    return problems
+
+
+def trailers(name, base, end, root=ROOT):
+    """O que cada commit diz no rodapé. Uma linha no meio do texto não é rodapé e não conta."""
+    text = git("log", "--no-merges", f"--format=%h%x1f%(trailers:key={name},valueonly,separator=%x1f)", f"{base}..{end}", cwd=root)
+    return [(line.split("\x1f")[0], [value.strip() for value in line.split("\x1f")[1:] if value.strip()]) for line in text.splitlines()]
+
+
 def check_commits(base, end, root=ROOT):
     problems = []
+    for (short, signatures), (_, coauthors) in zip(trailers("Implementado-por", base, end, root), trailers("Co-authored-by", base, end, root)):
+        problems += [f"{short}: {problem}" for problem in check_signature(signatures, coauthors)]
     for line in git("log", "--no-merges", "--format=%h %s", f"{base}..{end}", cwd=root).splitlines():
         short, _, title = line.partition(" ")
         if not TITLE.match(title):
@@ -151,17 +172,34 @@ def plain(name):
     return "".join(letter for letter in unicodedata.normalize("NFKD", name.casefold()) if letter.isalnum())
 
 
-def receipt_hash(path):
+def model(text):
+    """Só o modelo, sem o esforço: 'modelo-x, esforço alto' é o modelo-x."""
+    return plain(re.split(r"[,(]", text)[0])
+
+
+def read_receipt(path):
     try:
-        found = json.loads(Path(path).read_text(encoding="utf-8"))["hash"]
+        receipt = json.loads(Path(path).read_text(encoding="utf-8"))
+        found = [receipt[key] for key in ("hash", "base", "commit")]
     except (OSError, ValueError, KeyError, TypeError) as problem:
         raise Problem(f"recibo ilegível: {problem}") from None
-    if not isinstance(found, str):
-        raise Problem("recibo ilegível: o hash não é texto")
+    if not all(isinstance(value, str) and re.fullmatch(r"[0-9a-f]{40,64}", value) for value in found):
+        raise Problem("recibo ilegível: hash, base ou commit não é um hash")
     return found
 
 
-def check_pull_request(text, wanted=None):
+def check_authorship(writer_model, signatures):
+    """O que o pedido diz tem de bater com o que os commits dizem."""
+    by_ai = [(short, match) for short, names in signatures for match in map(SIGNATURE.fullmatch, names) if match]
+    if writer_model == "pessoa":
+        return [f"{short}: foi feito por IA, e o pedido diz 'pessoa'" for short, _ in by_ai]
+    problems = [f"{short}: falta a assinatura 'Implementado-por'" for short, names in signatures if not names]
+    if not problems and writer_model not in [plain(match["model"]) for _, match in by_ai]:
+        problems.append("nenhum commit foi assinado com o modelo que o pedido diz")
+    return problems
+
+
+def check_pull_request(text, wanted=None, signatures=None):
     names = ("Implementado por", "Modelo de quem implementou", "Revisado por", "Modelo de quem revisou", "Tarefa", "Hash do validador",
              "Hash revisado", "Parecer", "Volta da revisão", "Decisão humana")
     # O que o GitHub não mostra como texto não vale: comentário e bloco de código.
@@ -193,8 +231,10 @@ def check_pull_request(text, wanted=None):
     if writer and plain(writer) == plain(reviewer):
         problems.append("quem revisou é quem escreveu")
     # Entre duas pessoas o modelo é 'pessoa' nos dois lados, e isso vale.
-    if writer_model and plain(writer_model) == plain(reviewer_model) != "pessoa":
+    if writer_model and model(writer_model) == model(reviewer_model) != "pessoa":
         problems.append("o modelo que revisou é o mesmo que escreveu")
+    if writer_model and signatures is not None:
+        problems += check_authorship(model(writer_model), signatures)
     return problems
 
 
@@ -217,7 +257,9 @@ def main(args):
     if len(args) == 3 and args[0] == "commits":
         return report("commits", check_commits(args[1], args[2]))
     if len(args) == 3 and args[0] == "pr":
-        return report("pr", check_pull_request(Path(args[1]).read_text(encoding="utf-8"), receipt_hash(args[2])))
+        wanted, base, commit = read_receipt(args[2])
+        text = Path(args[1]).read_text(encoding="utf-8")
+        return report("pr", check_pull_request(text, wanted, trailers("Implementado-por", base, commit)))
     print(__doc__)
     return 2
 

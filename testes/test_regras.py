@@ -102,7 +102,7 @@ class Texts(Folder):
 
     def test_private(self):
         # Montados aos pedaços para este arquivo não reprovar a si mesmo.
-        for text in ("/ho" + "me/maria/projeto", "/run/me" + "dia/maria", "maria" + "@" + "correio.com", "gh" + "p_" + "a" * 36,
+        for text in ("/ho" + "me/maria/projeto", "/run/me" + "dia/maria", "maria" + "@" + "correio.com", "maria.noreply" + "@" + "correio.com", "gh" + "p_" + "a" * 36,
                      "-----BEGIN " + "PRIVATE KEY-----", "sk" + "-" + "a1" * 15, "/me" + "dia/maria/disco", "/ho" + "me/Maria/x", "C:" + "\\Users\\maria\\x"):
             with self.subTest(text=text[:6]):
                 self.write("a.txt", f"linha\n{text}\n")
@@ -110,7 +110,7 @@ class Texts(Folder):
                 self.assertEqual(len(found), 1)
                 self.assertIn("a.txt:2", found[0])
                 self.assertNotIn("maria", found[0])
-        self.write("a.txt", "git@github.com:a/b.git, alguem@example.com, /home/usuario/x")
+        self.write("a.txt", "git@github.com:a/b.git, alguem@example.com, /home/usuario/x, noreply@servico.com")
         self.assertEqual(conferir.check_private(self.root), [])
 
     def test_version(self):
@@ -186,16 +186,49 @@ class PullRequest(unittest.TestCase):
     def test_bad_receipt_is_a_clear_error(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "recibo.json"
-            for content in ("", "[]", "{}", '{"hash": 3}'):
+            for content in ("", "[]", "{}", '{"hash": 3, "base": 1, "commit": 2}', '{"hash": "ab"}'):
                 with self.subTest(content=content):
                     path.write_text(content)
                     with self.assertRaises(conferir.Problem):
-                        conferir.receipt_hash(path)
-            path.write_text(json.dumps({"hash": "ab" * 32}))
-            self.assertEqual(conferir.receipt_hash(path), "ab" * 32)
+                        conferir.read_receipt(path)
+            path.write_text(json.dumps({"hash": "ab" * 32, "base": "1" * 40, "commit": "2" * 40}))
+            self.assertEqual(conferir.read_receipt(path), ["ab" * 32, "1" * 40, "2" * 40])
 
     def test_hash_must_look_like_one(self):
         self.assertIn("hash", conferir.check_pull_request(GOOD_REQUEST.replace("ab" * 32, "aprovado, confia"))[0].lower())
+
+
+    def test_model_with_effort_is_still_the_same_model(self):
+        for text in ("modelo-x, esforço alto", "Modelo X (esforço alto)"):
+            with self.subTest(text=text):
+                self.assertIn("modelo", conferir.check_pull_request(GOOD_REQUEST.replace("modelo-y", text))[0])
+
+    def test_request_and_signatures_must_agree(self):
+        signed = [("a1", ["Agente (modelo-x, esforço alto)"]), ("a2", ["pessoa"])]
+        self.assertEqual(conferir.check_pull_request(GOOD_REQUEST, signatures=signed), [])
+        self.assertIn("a3: falta", conferir.check_pull_request(GOOD_REQUEST, signatures=[*signed, ("a3", [])])[0])
+        self.assertIn("nenhum commit", conferir.check_pull_request(GOOD_REQUEST, signatures=[("a1", ["Agente (modelo-z)"])])[0])
+        people = GOOD_REQUEST.replace("modelo-x", "pessoa")
+        self.assertIn("a1: foi feito por IA", conferir.check_pull_request(people, signatures=signed)[0])
+        self.assertEqual(conferir.check_pull_request(people, signatures=[("a1", []), ("a2", ["pessoa"])]), [])
+
+
+class Signatures(unittest.TestCase):
+    def test_format(self):
+        for good in ("Claude Code (claude-opus-5-6, esforço xhigh)", "hermes (deepseek-v4-flash)", "pessoa"):
+            with self.subTest(good=good):
+                self.assertEqual(conferir.check_signature([good], []), [])
+        for bad in ("Claude Code", "(claude-opus-5-6)", "Claude Code (claude-opus-5-6, xhigh)", "Claude Code ()", "eu"):
+            with self.subTest(bad=bad):
+                self.assertTrue(conferir.check_signature([bad], []))
+
+    def test_ai_as_coauthor_needs_a_signature(self):
+        for other in ("Claude Opus 5.6 <noreply@anthropic.com>", "Codex <codex@example.com>", "copilot-swe-agent[bot] <a@example.com>"):
+            with self.subTest(other=other):
+                self.assertTrue(conferir.check_signature([], [other]))
+                self.assertTrue(conferir.check_signature(["pessoa"], [other]))
+                self.assertEqual(conferir.check_signature(["Agente (modelo-x)"], [other]), [])
+        self.assertEqual(conferir.check_signature([], ["Claudete Souza <claudete@example.com>"]), [])
 
 
 class Plan(unittest.TestCase):

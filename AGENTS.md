@@ -17,7 +17,9 @@ python3 ferramentas/conferir.py creditos              # depois de mudar licencas
 
 - Uma tarefa do roteiro por vez, na **sua** cópia. Nunca trabalhe na pasta de outro agente nem na da manutenção.
 - Ramo `feature/<tarefa>-assunto`, a partir de `develop`. Commits atômicos, no padrão `tipo(escopo): o que muda`.
-- Todo commit feito por agente termina com `Implementado-por: <agente> (<modelo>)`.
+- Assine todo commit no rodapé: `Implementado-por: <programa> (<modelo>, esforço <nível>)`, como
+  `Implementado-por: Claude Code (claude-opus-5-6, esforço xhigh)`. Use o nível com o nome que o seu programa dá. Se ele não disser o
+  esforço, tire essa parte; nunca chute.
 - Teste junto com o código. Um teste que nunca falhou não prova nada: quebre de propósito uma vez.
 - Texto em português; nomes no código em inglês. Medidas em metros.
 - Arquivo de código começa com `SPDX-License-Identifier: MIT`. Em `pontes/blender/`, `GPL-3.0-or-later`.
