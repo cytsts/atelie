@@ -62,7 +62,7 @@ Regras do desenho:
 | formato da assinatura, e assinatura quando a IA está como coautora | o validador |
 | modelo do pedido igual ao dos commits assinados | `conferir.py pr` |
 | IA que não se declarou em lugar nenhum | quem revisa: um programa não tem como saber |
-| ramo com a `develop` mais nova, e corrente de certificados inteira | o validador |
+| ramo com a `develop` mais nova, e corrente de certificados inteira quando não está [pausada](certificado.md) | o validador |
 | certificado de alguém da lista, em todo pedido | ninguém: [pausado](certificado.md) |
 | envio direto a `main` e `develop` | a proteção de ramo do GitHub |
 

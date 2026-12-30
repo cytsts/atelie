@@ -22,13 +22,14 @@ from comum import ROOT, Problem, digest, files, git, read_toml, report
 CODE = (".py", ".sh", ".c", ".cc", ".cpp", ".h", ".hpp", ".fsl", ".lua", ".cmake", "CMakeLists.txt", "gate")
 BLENDER = "pontes/blender/"
 # Como cada peça entra decide o que a licença dela precisa permitir.
-OPEN = {"MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "Zlib", "ISC", "BSL-1.0", "CC0-1.0", "Unlicense"}
+OPEN = {"MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "Zlib", "ISC", "BSL-1.0", "CC0-1.0", "Unlicense", "domínio público"}
 ALLOWED = {
     "dentro": OPEN,
     "ao lado": OPEN | {"MPL-2.0", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later", "LGPL-2.1-or-later", "LGPL-3.0-or-later"},
     "arte": {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"},
     "texto": {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"} | OPEN,
 }
+FOREIGN = ("motor/forge/", "motor/sistema/")
 SECRETS = {
     "chave privada": r"-----BEGIN [A-Z ]*PRIVATE KEY",
     "senha do GitHub": r"\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}",
@@ -60,6 +61,19 @@ def uses_blender(text):
     return False
 
 
+def may_be_foreign(folder):
+    """Código de fora só mora dentro destas pastas: em outro lugar a exceção dispensaria as regras do nosso código."""
+    folder = folder.rstrip("/") + "/"
+    return any(folder.startswith(home) and folder != home for home in FOREIGN)
+
+
+def foreign(root=ROOT):
+    """As pastas com código de fora, guardado como veio. Quem as declara é licencas.toml."""
+    listed = root / "licencas.toml"
+    pieces = read_toml(listed)["peca"] if listed.exists() else []
+    return tuple(f"{piece['pasta'].rstrip('/')}/" for piece in pieces if may_be_foreign(piece.get("pasta", "")))
+
+
 def check_pieces(root=ROOT):
     problems = []
     for piece in read_toml(root / "licencas.toml")["peca"]:
@@ -69,17 +83,22 @@ def check_pieces(root=ROOT):
             problems.append(f"{label}: 'entra' é um de {', '.join(ALLOWED)}")
         elif piece.get("licenca") not in ALLOWED[piece["entra"]]:
             problems.append(f"{label}: a licença {piece.get('licenca')} não pode entrar como '{piece['entra']}'")
+        if piece.get("pasta") and not may_be_foreign(piece["pasta"]):
+            problems.append(f"{label}: a pasta {piece['pasta']} não pode ser de fora; só dentro de {' ou '.join(FOREIGN)}")
+        elif piece.get("pasta") and not (root / piece["pasta"]).is_dir():
+            problems.append(f"{label}: não existe a pasta {piece['pasta']}")
     return problems
 
 
 def check_licenses(root=ROOT):
     problems = check_pieces(root)
+    outside = foreign(root)
     for path in files(root, *CODE):
         name = path.relative_to(root).as_posix()
         text = path.read_text(encoding="utf-8", errors="replace")
         found = re.search(r"SPDX-License-Identifier: ([\w.+-]+)", "\n".join(text.splitlines()[:5]))
         wanted = "GPL-3.0-or-later" if name.startswith(BLENDER) else "MIT"
-        if not found or found.group(1) != wanted:
+        if not name.startswith(outside) and (not found or found.group(1) != wanted):
             problems.append(f"{name}: falta 'SPDX-License-Identifier: {wanted}' nas cinco primeiras linhas")
         if not name.startswith(BLENDER) and name.endswith(".py") and uses_blender(text):
             problems.append(f"{name}: usa o Python do Blender; só pode ficar em {BLENDER}")
@@ -99,7 +118,7 @@ def write_credits(root=ROOT):
 def render_credits(root=ROOT):
     kinds = {"dentro": "Dentro do programa", "ao lado": "Programas ao lado", "arte": "Arte", "texto": "Textos"}
     notes = {"dentro": "Compilado junto. Só licença permissiva.",
-             "ao lado": "Rodam separados, em outro processo. Nada deles é copiado para o Ateliê."}
+             "ao lado": "Rodam separados, em outro processo. Nada deles entra no nosso programa."}
     pieces = read_toml(root / "licencas.toml")["peca"]
     out = ["# Créditos", "", "<!-- Gerado por ferramentas/conferir.py a partir de licencas.toml. Não edite aqui. -->", "",
            "O Ateliê existe por causa do trabalho destas pessoas e projetos. Obrigado.", ""]
@@ -124,14 +143,16 @@ def check_links(root=ROOT):
 
 
 def check_private(root=ROOT):
-    problems = []
+    problems, outside = [], foreign(root)
     for path in files(root):
-        data = path.read_bytes()
+        data, name = path.read_bytes(), path.relative_to(root).as_posix()
         if b"\0" in data[:4096]:
             continue
+        # O e-mail e o caminho que o autor de fora pôs no código dele são públicos. Senha e chave contam em todo lugar.
+        rules = {kind: rule for kind, rule in SECRETS.items() if kind not in ("e-mail", "caminho de máquina") or not name.startswith(outside)}
         for number, line in enumerate(data.decode("utf-8", "replace").splitlines(), 1):
             # Diz onde está, nunca o que é: a saída vai para a tarefa pública.
-            problems += [f"{path.relative_to(root)}:{number}: {kind}" for kind, rule in SECRETS.items() if re.search(rule, line)]
+            problems += [f"{name}:{number}: {kind}" for kind, rule in rules.items() if re.search(rule, line)]
     return problems
 
 

@@ -1,0 +1,46 @@
+# A nossa cópia do The Forge
+
+O [The Forge](https://github.com/ConfettiFX/The-Forge) desenha na placa de vídeo, abre a janela e lê teclado, toque e controle. Ele está
+aqui, e não num endereço de fora, para o motor não sumir nem mudar sem a gente querer.
+
+- **Origem:** commit `8c368427e83831b380bfd75a785f8a9d01d81e03`, de 21/12/2026.
+- **Quanto veio:** 317 arquivos, 16 MB. O projeto inteiro tem mais de 500 MB, com outros sistemas, exemplos e ferramentas.
+- **Licença:** Apache 2.0, em [LICENSE](LICENSE). As peças que ele traz têm cada uma a sua, na própria pasta, e todas estão nos
+  [créditos](../../CREDITOS.md). A da HIDAPI não veio com ele: [LICENCA-hidapi.txt](LICENCA-hidapi.txt).
+
+## O que mudamos
+
+O commit que trouxe o motor tem os arquivos como vieram. Tudo o que mudou está nos commits seguintes desta pasta:
+
+| O quê | Por quê |
+|---|---|
+| nove sombras com outra grafia de maiúsculas no nome, como `FontStash.srt.h` | é assim que o próprio código as chama; no Linux o nome precisa ser igual |
+| `ALooper_pollOnce` no lugar de `ALooper_pollAll`, em `AndroidBase.cpp` | o NDK de hoje não aceita mais a antiga |
+| `glslangValidator` com permissão de execução | para compilar sombras direto daqui |
+| `ReloadClient.cpp` não veio; `no-reload.cpp` fica no lugar | ele recarrega sombras pela rede, e um acento no teclado brasileiro derrubava o programa |
+
+`gpu.cfg`, que escolhe a qualidade para cada placa, saiu do exemplo `01_Transformations`.
+
+## Compilar
+
+```
+cmake -S . -B build -G Ninja && cmake --build build
+```
+
+Para Android, com o NDK 29 na variável `ANDROID_NDK_HOME`:
+
+```
+cmake -S . -B build-android -G Ninja -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29
+cmake --build build-android
+```
+
+No Android sai só a biblioteca. Para virar aplicativo faltam o Swappy, o Paddleboat e o Memory Advice, da Google: aqui estão os cabeçalhos,
+não as bibliotecas prontas. Isso é do marco 0.2.
+
+No Linux, as bibliotecas do sistema (X11, GTK 3, libudev e Vulkan) já vêm num desktop comum. Os cabeçalhos estão em `motor/sistema/`, e
+ninguém precisa instalar pacote de desenvolvimento.
+
+## Trazer uma versão nova
+
+Um commit só com os arquivos novos como vieram, outro com os ajustes da tabela. Confira se o código passou a pedir algum arquivo que não
+está aqui e atualize a origem.
