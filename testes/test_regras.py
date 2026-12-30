@@ -61,6 +61,22 @@ class Licenses(Folder):
         self.write("a.py", "# SPDX-License-Identifier: MIT\n")
         self.assertEqual(self.problems(), [])
 
+    def test_foreign_folder(self):
+        """Código de fora fica como veio, só na pasta declarada. Senha não passa nem ali."""
+        mail = "maria" + "@" + "correio.com"
+        self.write("fora/a.c", f"// {mail}\n")
+        self.write("licencas.toml", PIECE.format("MIT", "dentro") + 'pasta = "fora"\n')
+        self.write("CREDITOS.md", conferir.render_credits(self.root))
+        self.assertEqual(conferir.check_licenses(self.root) + conferir.check_private(self.root), [])
+        self.write("fora/b.c", "gh" + "p_" + "a" * 36)
+        self.assertEqual(len(conferir.check_private(self.root)), 1)
+        (self.root / "fora/b.c").unlink()
+        self.write("fora2/a.c", f"// {mail}\n")
+        self.assertEqual(len(conferir.check_licenses(self.root)), 1)
+        self.assertEqual(len(conferir.check_private(self.root)), 1)
+        self.write("licencas.toml", PIECE.format("MIT", "dentro") + 'pasta = "sumiu"\n')
+        self.assertIn("sumiu", " ".join(conferir.check_licenses(self.root)))
+
     def test_blender_stays_in_its_folder(self):
         self.write("editor/a.py", "# SPDX-License-Identifier: MIT\nimport bpy\n")
         self.assertIn("Blender", self.problems()[0])

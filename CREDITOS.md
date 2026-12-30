@@ -29,7 +29,7 @@ Compilado junto. Só licença permissiva.
 
 ## Programas ao lado
 
-Rodam separados, em outro processo. Nada deles é copiado para o Ateliê.
+Rodam separados, em outro processo. Nada deles entra no nosso programa.
 
 | Projeto | Para quê | Licença | Situação |
 |---|---|---|---|

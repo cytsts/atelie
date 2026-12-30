@@ -1,10 +1,11 @@
 # Toda peça de fora, com a licença e o jeito como entra. O CREDITOS.md sai daqui: ferramentas/conferir.py creditos
 #
 #   entra = "dentro"   compilado junto; só licença permissiva
-#   entra = "ao lado"  roda em outro processo; nada dele é copiado para cá
+#   entra = "ao lado"  roda em outro processo; nada dele entra no nosso programa
 #   entra = "arte"     textura, modelo, som ou letra
 #   entra = "texto"    documento ou parte dele
 #   situacao = "em uso" quando já está no repositório; sem a linha, é "planejado"
+#   pasta    = onde o código de fora está guardado como veio; ali não se cobra o nosso aviso de licença
 
 [[peca]]
 nome = "The Forge"
