@@ -5,7 +5,7 @@
 #   entra = "arte"     textura, modelo, som ou letra
 #   entra = "texto"    documento ou parte dele
 #   situacao = "em uso" quando já está no repositório; sem a linha, é "planejado"
-#   pasta    = onde o código de fora está guardado como veio; ali não se cobra o nosso aviso de licença
+#   pasta    = onde o código de fora está guardado como veio; só dentro de motor/forge/ ou motor/sistema/, e ali não se cobra o nosso aviso de licença
 
 [[peca]]
 nome = "The Forge"

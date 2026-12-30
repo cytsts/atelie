@@ -29,6 +29,7 @@ ALLOWED = {
     "arte": {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"},
     "texto": {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"} | OPEN,
 }
+FOREIGN = ("motor/forge/", "motor/sistema/")
 SECRETS = {
     "chave privada": r"-----BEGIN [A-Z ]*PRIVATE KEY",
     "senha do GitHub": r"\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}",
@@ -60,11 +61,17 @@ def uses_blender(text):
     return False
 
 
+def may_be_foreign(folder):
+    """Código de fora só mora dentro destas pastas: em outro lugar a exceção dispensaria as regras do nosso código."""
+    folder = folder.rstrip("/") + "/"
+    return any(folder.startswith(home) and folder != home for home in FOREIGN)
+
+
 def foreign(root=ROOT):
     """As pastas com código de fora, guardado como veio. Quem as declara é licencas.toml."""
     listed = root / "licencas.toml"
     pieces = read_toml(listed)["peca"] if listed.exists() else []
-    return tuple(f"{piece['pasta'].rstrip('/')}/" for piece in pieces if piece.get("pasta"))
+    return tuple(f"{piece['pasta'].rstrip('/')}/" for piece in pieces if may_be_foreign(piece.get("pasta", "")))
 
 
 def check_pieces(root=ROOT):
@@ -76,7 +83,9 @@ def check_pieces(root=ROOT):
             problems.append(f"{label}: 'entra' é um de {', '.join(ALLOWED)}")
         elif piece.get("licenca") not in ALLOWED[piece["entra"]]:
             problems.append(f"{label}: a licença {piece.get('licenca')} não pode entrar como '{piece['entra']}'")
-        if piece.get("pasta") and not (root / piece["pasta"]).is_dir():
+        if piece.get("pasta") and not may_be_foreign(piece["pasta"]):
+            problems.append(f"{label}: a pasta {piece['pasta']} não pode ser de fora; só dentro de {' ou '.join(FOREIGN)}")
+        elif piece.get("pasta") and not (root / piece["pasta"]).is_dir():
             problems.append(f"{label}: não existe a pasta {piece['pasta']}")
     return problems
 

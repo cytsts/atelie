@@ -64,21 +64,34 @@ class Licenses(Folder):
     def test_foreign_folder(self):
         """Código de fora fica como veio, só na pasta declarada. Senha não passa nem ali."""
         mail = "maria" + "@" + "correio.com"
-        self.write("fora/a.c", f"// {mail}\n")
-        self.write("licencas.toml", PIECE.format("MIT", "dentro") + 'pasta = "fora"\n')
+        self.write("motor/forge/fora/a.c", f"// {mail}\n")
+        self.write("licencas.toml", PIECE.format("MIT", "dentro") + 'pasta = "motor/forge/fora"\n')
         self.write("CREDITOS.md", conferir.render_credits(self.root))
         self.assertEqual(conferir.check_licenses(self.root) + conferir.check_private(self.root), [])
-        self.write("fora/b.c", "gh" + "p_" + "a" * 36)
+        self.write("motor/forge/fora/b.c", "gh" + "p_" + "a" * 36)
         self.assertEqual(len(conferir.check_private(self.root)), 1)
-        (self.root / "fora/b.c").unlink()
-        self.write("fora2/a.c", f"// {mail}\n")
+        (self.root / "motor/forge/fora/b.c").unlink()
+        self.write("motor/forge/fora2/a.c", f"// {mail}\n")
         self.assertEqual(len(conferir.check_licenses(self.root)), 1)
         self.assertEqual(len(conferir.check_private(self.root)), 1)
-        (self.root / "fora2/a.c").unlink()
-        self.write("fora/a.py", "import bpy\n")
+        (self.root / "motor/forge/fora2/a.c").unlink()
+        self.write("motor/forge/fora/a.py", "import bpy\n")
         self.assertIn("Blender", " ".join(conferir.check_licenses(self.root)))
-        self.write("licencas.toml", PIECE.format("MIT", "dentro") + 'pasta = "sumiu"\n')
+        self.write("licencas.toml", PIECE.format("MIT", "dentro") + 'pasta = "motor/forge/sumiu"\n')
         self.assertIn("sumiu", " ".join(conferir.check_licenses(self.root)))
+
+    def test_foreign_folder_only_in_its_place(self):
+        """Em outro lugar, declarar a pasta não dispensa nada: nem o aviso GPL das pontes, nem o do nosso código."""
+        self.write("pontes/blender/a.py", "import bpy\n")
+        self.write("editor/a.py", "maria" + "@" + "correio.com\n")
+        self.write("motor/forge/a.c", "int a;\n")
+        for folder in ("pontes/blender", "pontes", "editor", "motor", "motor/forge", "motor/forge/", "."):
+            with self.subTest(folder=folder):
+                self.write("licencas.toml", PIECE.format("MIT", "dentro") + f'pasta = "{folder}"\n')
+                found = " ".join(conferir.check_licenses(self.root))
+                for part in ("não pode ser de fora", "GPL-3.0-or-later", "editor/a.py: falta", "motor/forge/a.c: falta"):
+                    self.assertIn(part, found)
+                self.assertEqual(len(conferir.check_private(self.root)), 1)
 
     def test_blender_stays_in_its_folder(self):
         self.write("editor/a.py", "# SPDX-License-Identifier: MIT\nimport bpy\n")
