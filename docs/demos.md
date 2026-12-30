@@ -47,6 +47,44 @@ faltou e o que ficou feio em Lua. É dela que saem os [requisitos da Seriema](se
 
 O `COMO-FOI-FEITO.md` é conferido por quem não escreveu: a pessoa, ou um agente, segue só o texto e chega ao mesmo jogo.
 
+## Como se confere
+
+Em todas: jogar do menu ao fim, com salvar e voltar, no Linux e no celular; e a mesma partida gravada termina no mesmo estado nos dois.
+
+**Contar sequências de lances.** Em damas e xadrez, um programa joga todos os lances possíveis até uma profundidade e conta as sequências; a
+mesma posição alcançada por dois caminhos conta duas vezes. Se a contagem bate com a conhecida, o gerador de lances está certo. No xadrez são
+as seis posições da [Chess Programming Wiki](https://www.chessprogramming.org/Perft_Results), que passam por roque, tomada de passagem e promoção:
+
+| Posição | Profundidade | Sequências |
+|---|---|---|
+| 1, a inicial | 5 | 4.865.609 |
+| 2 | 4 | 4.085.603 |
+| 3 | 4 | 43.238 |
+| 4 | 4 | 422.333 |
+| 5 | 4 | 2.103.487 |
+| 6 | 4 | 3.894.594 |
+
+A contagem não vê fim de jogo. Por isso têm teste próprio, no xadrez, mate, afogamento, repetição, cinquenta lances e falta de peças; nas
+damas, captura obrigatória, lei da maioria, dama que anda longe, promoção e empate.
+
+**Níveis da máquina.** Em cem partidas, trocando de lado, cada nível faz pelo menos 60 pontos contra o de baixo: vitória vale um, empate, meio.
+
+**Mão escondida.** Dominó, truco e pôquer: com a mesma semente, trocam-se só as cartas ou pedras que a máquina não vê. A decisão dela tem de
+ser a mesma. Se mudar, ela está espiando.
+
+**Blefe no truco.** Blefe é pedir com mão que ganha menos de uma em cada três, em mil sorteios das cartas que faltam. Abaixo de 5% dos pedidos,
+a máquina não blefa; acima de 30%, ela pede à toa.
+
+**Mãos do pôquer.** As 2.598.960 mãos de cinco cartas se dividem assim:
+
+| Mão | Quantas | Mão | Quantas |
+|---|---|---|---|
+| sequência real | 4 | sequência | 10.200 |
+| sequência do mesmo naipe | 36 | trinca | 54.912 |
+| quadra | 624 | dois pares | 123.552 |
+| trinca com par | 3.744 | um par | 1.098.240 |
+| mesmo naipe | 5.108 | carta alta | 1.302.540 |
+
 ## Limites
 
 - **Tudo escrito do zero**, com arte, letra e som de licença aberta e crédito. O adversário do xadrez também é nosso: o Stockfish é GPL, e o

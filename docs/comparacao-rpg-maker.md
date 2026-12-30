@@ -44,9 +44,11 @@ nossa coleção de começo é outra, de licença aberta.
 
 | | RPG Maker MZ | A nossa prova |
 |---|---|---|
-| Mapa | até 256 por 256 azulejos | 256 por 256, no celular, dentro do teto de tempo |
-| Chaves e variáveis | 5.000 de cada | sem número fixo |
-| Itens, inimigos e habilidades | 2.000 de cada | sem número fixo; medido com 2.000 |
-| Páginas por evento | 20 | sem número fixo |
+| Mapa | até 256 por 256 azulejos | 256 por 256, no celular, dentro do teto de tempo: 5.27 |
+| Chaves e variáveis | 5.000 de cada | 6.000 de cada: 5.24 |
+| Itens, inimigos e habilidades | 2.000 de cada | 2.000 de cada, todos juntos: 5.22 |
+| Páginas por evento | 20 | 25: 5.24 |
+
+São tamanhos provados, não limites.
 
 RPG Maker é marca da dona dele. O Ateliê não tem ligação com ela.
