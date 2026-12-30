@@ -95,10 +95,37 @@ tamanho = "M"
 [[marco.tarefa]]
 id = "1.10"
 titulo = "Compilar e testar em Docker"
-valor = "contribuir de Linux, Windows ou Mac sem configurar a máquina"
-pronto = "um comando compila e testa o motor nos três sistemas, com o mesmo hash; a nossa cópia do The Forge aceita placa imitada pelo processador, e a foto sai sem placa de vídeo"
+valor = "contribuir sem configurar a máquina"
+pronto = "um comando compila e testa o motor no Linux, com o mesmo hash de fora da imagem; a nossa cópia do The Forge aceita placa imitada pelo processador, e a foto sai sem placa de vídeo"
 depende = ["1.4"]
 quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "1.11"
+titulo = "Certificado assinado"
+valor = "outro dev confia no que passou sem rodar de novo"
+pronto = "ramo sem a `develop` mais nova, certificado mexido, assinatura de fora da lista e soma com pedido não certificado são recusados, cada caso com teste; `confiar` segue a corrente até o começo"
+depende = ["1.1"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "1.12"
+titulo = "GitHub só junta com certificado"
+valor = "pedido sem certificado não entra por descuido"
+pronto = "pedido sem certificado, ou com a base velha, não junta; a conferência usa a versão da base, não a do pedido, e leva menos de um minuto na máquina gratuita"
+depende = ["1.11"]
+quem = "manutenção"
+tamanho = "P"
+
+[[marco.tarefa]]
+id = "1.13"
+titulo = "Certificado com compilação e fotos"
+valor = "o que é certificado abre e tem a mesma imagem de antes"
+pronto = "certificado diz a placa de vídeo usada e a diferença de cada foto; diferença acima do limite escrito reprova"
+depende = ["1.4", "1.5", "1.6", "1.11"]
+quem = "manutenção"
 tamanho = "M"
 
 [[marco]]
@@ -322,10 +349,10 @@ tamanho = "M"
 
 [[marco.tarefa]]
 id = "4.7"
-titulo = "Validador assina e o GitHub cobra"
-valor = "juntar sem depender de alguém olhar"
-pronto = "pedido sem assinatura ou sem revisão de outro modelo não junta; a chave nunca entra na imagem"
-depende = ["1.9"]
+titulo = "Servidor certifica sozinho"
+valor = "certificar sem ocupar a máquina de ninguém"
+pronto = "pedido novo é validado e certificado sem ninguém mandar; sem revisão de outro modelo não junta; a chave nunca entra na imagem"
+depende = ["1.9", "1.12"]
 quem = "manutenção"
 tamanho = "G"
 

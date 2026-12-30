@@ -117,8 +117,8 @@ def validate(commit, base, release):
         return None
     # Sem hora nem máquina: por isso o hash se repete.
     data = {"formato": 2, "commit": commit, "arvore": certificado.tree(commit), "base": base, "certificado_da_base": before,
-            "pedidos": requests, "validador": judge_at(commit), "versao": release, "etapas": passed, "nao_cobre": steps_at(commit).get("nao_cobre", []),
-            "resultado": "aprovado"}
+            "pedidos": requests, "validador": judge_at(commit), "versao": release, "etapas": passed,
+            "nao_cobre": steps_at(commit).get("nao_cobre", []), "resultado": "aprovado"}
     return {**data, "hash": digest(data)}
 
 
@@ -133,7 +133,8 @@ def check_receipt(receipt):
         commit, base = data["commit"], data["base"]
         if digest(data) != receipt["hash"] or data["formato"] != 2 or data["resultado"] != "aprovado":
             raise Problem("o recibo foi alterado: o hash não bate")
-        if git("rev-parse", "--verify", f"{commit}^{{commit}}") != commit or certificado.tree(commit) != data["arvore"] or not is_ancestor(base, commit):
+        known = git("rev-parse", "--verify", f"{commit}^{{commit}}") == commit
+        if not known or certificado.tree(commit) != data["arvore"] or not is_ancestor(base, commit):
             raise Problem("o recibo não fala deste commit")
         if judge_at(commit) != data["validador"]:
             raise Problem("o recibo foi feito com outro validador")
@@ -166,6 +167,12 @@ def certify(options):
     commit = certificado.without(git("rev-parse", "HEAD"))
     if commit != git("rev-parse", "HEAD"):
         raise Problem("este commit já está certificado")
+    # Antes da parte demorada.
+    key = options.chave or subprocess.run(["git", "config", "user.signingkey"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    if not key:
+        raise Problem("diga a chave com --chave, ou uma vez com: git config user.signingkey ARQUIVO")
+    if not certificado.signers(commit):
+        raise Problem(f"{certificado.SIGNERS} está vazio: ninguém pode assinar")
     if options.recibo:
         receipt, where = read_receipt(options.recibo), "não informado: assinado a partir de um recibo pronto"
         if check_receipt(receipt) != (commit, find_base(options.base, commit)):
@@ -178,9 +185,6 @@ def certify(options):
         if not receipt:
             print("\nREPROVADO: sem certificado")
             return 1
-    key = options.chave or subprocess.run(["git", "config", "user.signingkey"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    if not key:
-        raise Problem("diga a chave com --chave, ou uma vez com: git config user.signingkey ARQUIVO")
     data = {"recibo": receipt, "sistema": where}
     signature = certificado.sign(data, key)
     name = certificado.signer(data, signature, certificado.allowed(receipt))

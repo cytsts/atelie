@@ -14,7 +14,7 @@ Quem faz um jogo sozinho ou em grupo pequeno vive pulando entre programas que n�
 - **Blender ao lado.** Um script em Python usa tudo o que o Blender sabe fazer, e a peça aparece na cena na hora, com controles de medida.
 - **Pintura onde você gosta.** Krita, GIMP ou PhotoCraft: salvou a textura, a cena atualiza.
 - **Agentes de verdade.** Claude, Codex, DeepSeek e outros trabalham na mesma cena que você. Tudo o que fazem dá para desfazer.
-- **Motor próprio e leve,** sobre o The Forge, primeiro no Linux.
+- **Motor próprio e leve,** sobre o The Forge. Por enquanto, só no Linux.
 
 ## Como é por dentro
 
@@ -29,6 +29,7 @@ Sem Docker, basta git e Python 3.11.4 ou mais novo.
 ```
 ferramentas/gate                                          # confere tudo
 python3 ferramentas/copia.py criar 1.5 meu-nome           # cópia de trabalho para uma tarefa
+python3 ferramentas/validar.py confiar develop            # esta versão está certificada? por quem?
 ```
 
 Pessoas começam por [CONTRIBUTING.md](CONTRIBUTING.md). Agentes de IA começam por [AGENTS.md](AGENTS.md).

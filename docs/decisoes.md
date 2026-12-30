@@ -2,6 +2,12 @@
 
 Uma por parágrafo, com o motivo. A mais nova em cima.
 
+**30/12/2026 — Tudo roda antes de subir, e o resultado vai assinado.** Compilar e fazer a regressão no GitHub pede máquina com placa de vídeo,
+que é paga. Quem entrega roda, assina e prende o certificado ao da base; quem baixa confere em segundos. Prova de conhecimento zero faria
+isso sem precisar confiar em ninguém, mas [hoje](https://arxiv.org/abs/2602.11887) compilar assim é milhares de vezes mais lento.
+
+**30/12/2026 — Só Linux, por enquanto.** Um sistema que funciona de verdade vale mais que três pela metade.
+
 **30/12/2026 — Um repositório só para motor, editor e pontes.** Uma mudança costuma tocar mais de uma parte. Com um repositório, ela é um
 pedido só, com um hash e uma regressão. As pontes GPL ficam em pasta própria, com a licença no topo de cada arquivo.
 

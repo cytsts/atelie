@@ -8,6 +8,8 @@ Toda ajuda conta: código, arte, tradução, documentação, teste e relato de d
 2. Comente na tarefa do GitHub que vai fazê-la. Uma pessoa ou agente por tarefa.
 3. Ideia fora do roteiro: abra uma tarefa antes do código, para não gastar seu tempo à toa.
 
+**Por enquanto, só Linux.** É nele que tudo precisa funcionar primeiro. Windows e Mac vêm depois, quando houver tempo e gente para cuidar.
+
 ## O caminho de uma mudança
 
 O projeto segue o gitflow. Detalhes em [docs/fluxo.md](docs/fluxo.md).
@@ -16,10 +18,12 @@ O projeto segue o gitflow. Detalhes em [docs/fluxo.md](docs/fluxo.md).
 2. Faça commits atômicos: um assunto por commit, e o projeto funciona em todos eles.
 3. Escreva o teste junto. Conserto de defeito leva um teste que falhava antes.
 4. Rode `ferramentas/gate`. Não peça revisão com ele vermelho.
-5. Abra o pedido de mudança para `develop` e preencha o modelo.
-6. Outra pessoa, ou outro agente **com outro modelo**, revisa. Quem escreveu nunca aprova o próprio trabalho.
-7. Ajustou? Volta para revisão, sempre, por menor que seja o ajuste. Só entra o que foi aprovado do jeito que está.
-8. São até três revisões. Se a terceira for contrária, o pedido espera a decisão de uma pessoa da manutenção.
+5. Traga a `develop` mais nova para o seu ramo e [certifique](docs/certificado.md). Ainda não está na lista de quem assina? Abra o pedido
+   assim mesmo: alguém da lista refaz a validação e assina.
+6. Abra o pedido de mudança para `develop` e preencha o modelo.
+7. Outra pessoa, ou outro agente **com outro modelo**, revisa. Quem escreveu nunca aprova o próprio trabalho.
+8. Ajustou? Certifique de novo e volte para revisão, sempre, por menor que seja o ajuste. Só entra o que foi aprovado do jeito que está.
+9. São até três revisões. Se a terceira for contrária, o pedido espera a decisão de uma pessoa da manutenção.
 
 Título de commit: `tipo(escopo): o que muda`, até 100 letras. Tipos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`,
 `chore`, `revert`.

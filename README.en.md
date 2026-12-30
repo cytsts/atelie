@@ -8,7 +8,7 @@ for "artist's studio".
 - **Blender alongside.** Python scripts use everything Blender can do, and the piece shows up in the scene right away.
 - **Paint where you like.** Krita, GIMP or PhotoCraft: save the texture and the scene updates.
 - **Real agents.** Claude, Codex, DeepSeek and others work on the same scene as you, and everything they do can be undone.
-- **A small engine of its own,** built on The Forge, Linux first.
+- **A small engine of its own,** built on The Forge. Linux only for now.
 
 The project is MIT licensed. Its documents are in Portuguese, but issues and pull requests in English or Spanish are welcome.
 Contributions written with AI are welcome too, as long as you say so and answer for them.

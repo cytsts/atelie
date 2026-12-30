@@ -2,7 +2,7 @@
 
 <!-- Gerado por ferramentas/planejamento.py a partir de planejamento/marcos.toml. Não edite aqui. -->
 
-10 marcos e 69 tarefas. Cada marco é uma versão publicada, com teste de regressão.
+10 marcos e 72 tarefas. Cada marco é uma versão publicada, com teste de regressão.
 
 - **Quem:** "qualquer" é tarefa boa para quem chega, pessoa ou IA: um teste diz se está certa. "Manutenção" mexe em imagem, movimento ou na ligação entre as partes.
 - **Tamanho:** P, até meio dia; M, um ou dois dias; G, mais que isso; dividir se der.
@@ -28,7 +28,10 @@
 | 1.7 | Painel de ajustes | mexer em luz e ver tempos sem recompilar | uma tecla abre e fecha; fechado, não muda a foto nem o tempo; acento do teclado brasileiro funciona | 1.3 | manutenção | M |
 | 1.8 | Mapa do código para IA | um agente acha o lugar certo lendo pouco | `mapa.json` é gerado; o validador reprova mapa velho | 1.3 | qualquer | P |
 | 1.9 | Validação isolada em Docker | validar mudança de estranho com menos risco | roda sem rede e sem senha; código que tenta gravar fora ou gastar memória demais é parado, e cada caso tem teste; mesmo hash da validação direta | 1.4 | qualquer | M |
-| 1.10 | Compilar e testar em Docker | contribuir de Linux, Windows ou Mac sem configurar a máquina | um comando compila e testa o motor nos três sistemas, com o mesmo hash; a nossa cópia do The Forge aceita placa imitada pelo processador, e a foto sai sem placa de vídeo | 1.4 | qualquer | M |
+| 1.10 | Compilar e testar em Docker | contribuir sem configurar a máquina | um comando compila e testa o motor no Linux, com o mesmo hash de fora da imagem; a nossa cópia do The Forge aceita placa imitada pelo processador, e a foto sai sem placa de vídeo | 1.4 | qualquer | M |
+| 1.11 | Certificado assinado | outro dev confia no que passou sem rodar de novo | ramo sem a `develop` mais nova, certificado mexido, assinatura de fora da lista e soma com pedido não certificado são recusados, cada caso com teste; `confiar` segue a corrente até o começo | 1.1 | manutenção | M |
+| 1.12 | GitHub só junta com certificado | pedido sem certificado não entra por descuido | pedido sem certificado, ou com a base velha, não junta; a conferência usa a versão da base, não a do pedido, e leva menos de um minuto na máquina gratuita | 1.11 | manutenção | P |
+| 1.13 | Certificado com compilação e fotos | o que é certificado abre e tem a mesma imagem de antes | certificado diz a placa de vídeo usada e a diferença de cada foto; diferença acima do limite escrito reprova | 1.4, 1.5, 1.6, 1.11 | manutenção | M |
 
 ## 0.2 — Cena
 
@@ -78,7 +81,7 @@
 | 4.4 | Conversa com agentes no editor | falar com a IA sem trocar de janela | dois agentes diferentes abrem por ACP e já recebem o MCP; dá para parar no meio | 4.3, 1.7 | manutenção | M |
 | 4.5 | Programas ao lado por MCP | o agente usa Blender e PhotoCraft pela mesma porta | os comandos deles aparecem com o nome do programa; programa fechado dá erro claro | 4.3 | qualquer | M |
 | 4.6 | Receitas de modelagem | o agente modela por etapas, não de uma vez | três receitas, da medida à foto, feitas do começo ao fim por dois modelos diferentes | 4.2, 3.5 | qualquer | M |
-| 4.7 | Validador assina e o GitHub cobra | juntar sem depender de alguém olhar | pedido sem assinatura ou sem revisão de outro modelo não junta; a chave nunca entra na imagem | 1.9 | manutenção | G |
+| 4.7 | Servidor certifica sozinho | certificar sem ocupar a máquina de ninguém | pedido novo é validado e certificado sem ninguém mandar; sem revisão de outro modelo não junta; a chave nunca entra na imagem | 1.9, 1.12 | manutenção | G |
 
 ## 0.5 — Editor
 
