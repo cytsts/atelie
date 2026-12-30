@@ -62,7 +62,8 @@ def unsaved(folder):
         reasons.append("há arquivo não guardado")
     if git("stash", "list", cwd=folder):
         reasons.append("há mudança no stash")
-    if git("log", "--oneline", "--branches", "--not", "--remotes", cwd=folder):
+    # HEAD e etiquetas também: um commit fora de ramo não aparece em --branches.
+    if git("log", "--oneline", "HEAD", "--branches", "--tags", "--not", "--remotes", cwd=folder):
         reasons.append("há commit que não foi enviado")
     return reasons
 

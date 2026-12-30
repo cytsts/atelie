@@ -150,6 +150,15 @@ class Copies(Repository):
         self.git("commit", "-q", "-m", "feat: novo", cwd=work)
         self.assertIn("não foi enviado", self.tool("copia", "apagar", "1.5", "agente-a", "--em", str(folder)).stderr)
         self.git("push", "-q", "origin", "HEAD", cwd=work)
+
+        # Commit solto, fora de qualquer ramo, e commit só com etiqueta: também são trabalho.
+        self.git("checkout", "-q", "--detach", cwd=work)
+        self.git("commit", "-q", "--allow-empty", "-m", "feat: solto", cwd=work)
+        self.assertIn("não foi enviado", self.tool("copia", "apagar", "1.5", "agente-a", "--em", str(folder)).stderr)
+        self.git("tag", "guardado", cwd=work)
+        self.git("checkout", "-q", "feature/1.5-comparador-fotos-tempos", cwd=work)
+        self.assertIn("não foi enviado", self.tool("copia", "apagar", "1.5", "agente-a", "--em", str(folder)).stderr)
+        self.git("tag", "-d", "guardado", cwd=work)
         self.assertEqual(self.tool("copia", "apagar", "1.5", "agente-a", "--em", str(folder)).returncode, 0)
         self.assertFalse(work.exists())
         self.assertTrue((folder / "agente-b" / "1.5" / "nota.txt").exists())
