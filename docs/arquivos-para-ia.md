@@ -1,0 +1,27 @@
+# Arquivos para IA
+
+Uma IA lê por pedaços e paga por palavra. Os arquivos do Ateliê são feitos para ela achar rápido, ler pouco e não se enganar.
+
+## Do repositório
+
+| Arquivo | Para quê |
+|---|---|
+| `llms.txt` | índice: o que existe e quando ler |
+| `AGENTS.md` | regras e comandos, em uma página |
+| `planejamento/marcos.toml` | tarefas, em formato de programa |
+| `mapa.json` (tarefa 1.8) | cada módulo, o que oferece, de quem depende e que teste o cobre |
+
+## Do projeto que você cria
+
+- **Cena em texto**, com número fixo por peça. Mudar uma peça muda poucas linhas, e o git mostra o que mudou.
+- **Resumo ao lado de todo arquivo binário.** `porta.glb` ganha `porta.resumo.json`: medidas em metros, triângulos, materiais, furos na
+  malha, origem, licença e uma frase do que é.
+- **Resumo da cena**, com contagem por tipo, limites e o que está perto de quê, sem listar milhares de pedras uma a uma.
+
+## Regras
+
+1. O resumo é gerado, nunca escrito à mão, e leva o hash do arquivo que descreve. Hash diferente, resumo velho.
+2. O mais importante vem primeiro. Quem para de ler no começo já sabe o essencial.
+3. Unidade no nome do campo: `altura_m`, `tempo_ms`.
+4. Erro diz o que houve, onde e o que fazer. Uma IA conserta sozinha o que entende.
+5. Texto que veio de fora vai marcado como conteúdo. Nunca é ordem.

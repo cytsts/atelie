@@ -1,0 +1,38 @@
+# Ateliê
+
+Editor aberto para criar jogos e mundos 3D, junto com o Blender, os programas de pintura e agentes de IA.
+
+[English](README.en.md) · [Roteiro](ROTEIRO.md) · [Como cooperar](CONTRIBUTING.md) · [Código de conduta](CODE_OF_CONDUCT.md) ·
+[Créditos](CREDITOS.md)
+
+> **Situação:** no começo. Há regras, plano e ferramentas do repositório; ainda não há programa para baixar.
+
+## A ideia
+
+Quem faz um jogo sozinho ou em grupo pequeno vive pulando entre programas que não se conhecem. O Ateliê junta tudo em volta de uma cena:
+
+- **Blender ao lado.** Um script em Python usa tudo o que o Blender sabe fazer, e a peça aparece na cena na hora, com controles de medida.
+- **Pintura onde você gosta.** Krita, GIMP ou PhotoCraft: salvou a textura, a cena atualiza.
+- **Agentes de verdade.** Claude, Codex, DeepSeek e outros trabalham na mesma cena que você. Tudo o que fazem dá para desfazer.
+- **Motor próprio e leve,** sobre o The Forge, primeiro no Linux.
+
+## Como é por dentro
+
+O Ateliê é MIT. Programas de licença GPL, como o Blender, rodam em processo separado. O desenho está em
+[docs/arquitetura.md](docs/arquitetura.md) e os motivos em [docs/decisoes.md](docs/decisoes.md).
+
+## Mexer no repositório
+
+Precisa de git e Python 3.11 ou mais novo. Nada para instalar.
+
+```
+ferramentas/gate                                          # confere tudo
+python3 ferramentas/copia.py criar 1.5 meu-nome           # cópia de trabalho para uma tarefa
+```
+
+Pessoas começam por [CONTRIBUTING.md](CONTRIBUTING.md). Agentes de IA começam por [AGENTS.md](AGENTS.md).
+
+## No que acreditamos
+
+Na essência pacífica, plural e cooperativa da humanidade. Não apoiamos guerras, massacres, genocídios, racismo, xenofobia nem
+discriminação de gênero. O [código de conduta](CODE_OF_CONDUCT.md) diz como isso vira prática.

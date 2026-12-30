@@ -1,0 +1,24 @@
+# Ateliê
+
+> Editor aberto (MIT) para criar jogos e mundos 3D, com o Blender ao lado e agentes de IA na mesma cena. Está no começo.
+
+Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
+
+## Trabalhar
+
+- [AGENTS.md](AGENTS.md): regras e comandos, em uma página
+- [ROTEIRO.md](ROTEIRO.md): marcos e tarefas; a fonte é planejamento/marcos.toml, mais fácil de ler por programa
+- [docs/fluxo.md](docs/fluxo.md): ramos, revisão e versões
+- [docs/validador.md](docs/validador.md): recibo, hash e o que ele não prova
+
+## Entender
+
+- [docs/arquitetura.md](docs/arquitetura.md): partes do programa e como se ligam
+- [docs/decisoes.md](docs/decisoes.md): o que foi decidido e por quê
+- [docs/arquivos-para-ia.md](docs/arquivos-para-ia.md): formato dos arquivos que a IA lê
+
+## Regras da casa
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): como cooperar
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): convivência
+- [licencas.toml](licencas.toml): cada peça de fora e a licença dela

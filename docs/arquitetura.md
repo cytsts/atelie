@@ -1,0 +1,74 @@
+# Arquitetura
+
+Desenho, ainda sem código. O que já foi medido está dito.
+
+```
+ pessoa ──► painéis ─┐                       ┌─► motor ──► tela
+ script Lua ─────────┼─► comandos ──► cena ──┤
+ agente ──► MCP ─────┘   (desfazer)          └─► arquivos em texto e resumo para IA
+                              │
+                              ├─► Blender ao lado   (memória dividida)
+                              ├─► Krita, GIMP, PhotoCraft   (arquivo vigiado, depois MCP)
+                              └─► agentes   (ACP)
+```
+
+## Uma porta só: os comandos
+
+Tudo o que muda a cena passa por um comando com nome, parâmetros com limites e jeito de desfazer. Botão, script e agente usam os mesmos.
+Um comando novo aparece nos três sem código a mais, e o que um agente fez se desfaz como o que uma pessoa fez.
+
+## Integração com outros programas
+
+Quanto mais perto, melhor. A ordem de preferência é:
+
+1. **Dentro:** biblioteca de licença permissiva, compilada junto.
+2. **Ao lado, ligado de verdade:** outro processo, com memória dividida e comandos. É o caso do Blender.
+3. **Arquivo vigiado:** o programa salva, o Ateliê relê. Serve para qualquer um, desde o primeiro dia.
+
+### Blender
+
+Todos os recursos dele ficam ao alcance do Ateliê: Python, Geometry Nodes, modificadores e render. Ele não entra no nosso processo por dois
+motivos: a GPL dele passaria a valer para o Ateliê inteiro, e um erro nele derrubaria a cena.
+
+- **Sem janela:** um Blender fica aberto esperando pedidos. O script manda a malha pela memória, sem gravar arquivo.
+- **Com janela:** abrir a peça, mexer à vontade e salvar. A cena atualiza e guarda posição e material.
+- O código que usa `bpy` fica em `pontes/blender/`, com GPL 3.0 ou mais nova. O formato da memória dividida é simples e documentado, para
+  que outro programa possa usá-lo.
+
+Medido em 30/12/2026, só o lado do Blender 5.3.1, já aberto, ao mudar uma medida da peça:
+
+| Triângulos | Pela memória | Gravando GLB |
+|---|---|---|
+| 12 mil | 5 ms | 80 ms |
+| 786 mil | 0,19 s | 1,5 s |
+| 3,1 milhões | 1,1 s | 8,9 s |
+
+### Pintura
+
+| Programa | Abre `.kra` | Camadas de volta ao Krita | Sem janela |
+|---|---|---|---|
+| Krita | sim | é o dono do formato | a testar |
+| PhotoCraft 0.23.1 | sim, sem camada vetorial | grava `.ora`, que o Krita abre | sim, com MCP |
+| GIMP 3 | a testar | por `.ora`, a testar | a testar |
+
+Para mostrar um `.kra` na cena não é preciso nenhum deles: o arquivo é um zip e traz a imagem pronta em `mergedimage.png`.
+
+### Agentes
+
+- **MCP:** o Ateliê oferece os comandos, a foto da cena e as medidas. Serve para qualquer agente.
+- **ACP:** protocolo aberto para conversar com o agente dentro do editor. Ao abrir a conversa, o editor já entrega o MCP a ele.
+- Ler é livre. Rodar script livre, apagar em massa e sair da pasta do projeto pedem o sim da pessoa.
+
+## Pastas
+
+| Pasta | O que tem | Licença |
+|---|---|---|
+| `motor/` | desenho, janela, som e arquivos | MIT |
+| `editor/` | painéis e telas | MIT |
+| `nucleo/` | comandos, cena, desfazer; roda sem placa de vídeo | MIT |
+| `mcp/` | servidor para agentes | MIT |
+| `pontes/blender/` | o que roda dentro do Blender | GPL 3.0 ou mais nova |
+| `pontes/pintura/` | leitura de `.kra` e `.ora`, vigia de arquivos | MIT |
+| `ferramentas/` | regras do repositório | MIT |
+
+As pastas nascem com a primeira tarefa que precisar delas.
