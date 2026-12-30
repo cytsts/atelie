@@ -325,6 +325,32 @@ class Certificates(Repository):
         self.assertIn("sem certificado sobre a base", self.certify().stderr)
 
 
+    def test_release_goes_to_main_and_back(self):
+        self.git("branch", "main", "develop")
+        self.good(self.certify())
+        self.merge("feature/x")
+        self.git("checkout", "-q", "-b", "release/0.1.0")
+        self.write("versao.txt", "0.1.0")
+        self.commit("chore(release): 0.1.0")
+        self.good(self.certify("--versao", "--base", "main"))
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--no-ff", "--no-edit", "release/0.1.0")
+        self.good(self.trust("main"))
+        # A develop andou enquanto isso. A volta é um pedido, e a main, já certificada, pode ter outra base.
+        self.branch("meio")
+        self.good(self.certify())
+        self.merge("meio")
+        self.git("checkout", "-q", "-b", "volta")
+        self.git("merge", "-q", "--no-edit", "main")
+        self.good(self.certify())
+        self.good(self.trust("--pedido"))
+        # Mas só a main: o mesmo trabalho, antes de ser publicado, ainda é um pedido sobre outra base.
+        self.git("checkout", "-q", "-b", "cedo", "develop")
+        self.git("merge", "-q", "--no-edit", "main")
+        self.git("branch", "-q", "-f", "main", "main^")
+        self.assertIn("sem certificado sobre a base", self.certify().stderr)
+
+
 class Copies(Repository):
     def test_life_of_a_copy(self):
         folder = self.base / "disco"

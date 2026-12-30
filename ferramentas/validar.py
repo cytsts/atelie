@@ -57,8 +57,10 @@ def base_certificate(base):
 
 
 def joined(base, commit):
-    """Os certificados dos pedidos que este commit junta. Pedido sem certificado, ou feito sobre outra base, não junta."""
-    found = []
+    """Os certificados dos pedidos que este commit junta. Pedido sem certificado, ou feito sobre outra base, não junta.
+
+    A exceção é a main, que volta para a develop depois de cada versão: ela já foi publicada, com certificado e base próprios."""
+    found, main = [], tip("main")
     for line in git("rev-list", "--first-parent", "--parents", f"{base}..{commit}").splitlines():
         current, *before = line.split()
         done = certificado.find(current)
@@ -70,7 +72,8 @@ def joined(base, commit):
             if is_ancestor(other, base):
                 continue
             request = certificado.find(other)
-            if not request or request["recibo"]["base"] != base:
+            published = bool(main) and is_ancestor(other, main)
+            if not request or request["recibo"]["base"] != base and not published:
                 raise Problem(f"{current[:12]} junta um pedido sem certificado sobre a base {base[:12]}")
             check_certificate(request)
             found.insert(0, request["recibo"]["hash"])
