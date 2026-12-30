@@ -7,11 +7,13 @@ Vale para o jogo que sai do Ateliê e para as versões do próprio Ateliê. É o
 
 ## O certificado
 
-Cada pacote leva um arquivo assinado com:
+Cada pacote sai com um certificado **ao lado**, não dentro: um arquivo não pode trazer o próprio hash. O certificado diz:
 
-- a lista de todos os arquivos, com o SHA-512 de cada um;
+- o SHA-512 do pacote pronto e o de cada arquivo que vai dentro dele;
 - o commit de onde saiu e o hash do certificado dele;
 - as versões do Ateliê e das ferramentas, e as licenças do que vai dentro.
+
+As duas assinaturas são do certificado, e ficam ao lado também. Arquivo trocado, a mais ou a menos no pacote é recusado.
 
 Gerar duas vezes o mesmo commit dá o mesmo pacote, antes de assinar. Quem recebe confere tudo com um comando, sem o Ateliê instalado.
 
