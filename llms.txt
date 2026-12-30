@@ -18,6 +18,9 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/arquitetura.md](docs/arquitetura.md): partes do programa e como se ligam
 - [docs/plataformas.md](docs/plataformas.md): o que o Linux e o Android exigem, e as regras de desempenho
 - [docs/cenas.md](docs/cenas.md): cenas em 2D e 3D e os jeitos de criar
+- [docs/demos.md](docs/demos.md): os onze jogos do marco 0.5 e o que cada um prova
+- [docs/comparacao-rpg-maker.md](docs/comparacao-rpg-maker.md): o que ele oferece e onde o plano cobre
+- [docs/seriema.md](docs/seriema.md): o que a linguagem Seriema precisa ter para servir ao projeto; nada dela entra ainda
 - [docs/versao-final.md](docs/versao-final.md): assinatura e proteção do jogo pronto
 - [docs/decisoes.md](docs/decisoes.md): o que foi decidido e por quê
 - [docs/arquivos-para-ia.md](docs/arquivos-para-ia.md): formato dos arquivos que a IA lê

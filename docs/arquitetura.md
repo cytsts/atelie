@@ -69,6 +69,7 @@ Para mostrar um `.kra` na cena não é preciso nenhum deles: o arquivo é um zip
 | `mcp/` | servidor para agentes | MIT |
 | `pontes/blender/` | o que roda dentro do Blender | GPL 3.0 ou mais nova |
 | `pontes/pintura/` | leitura de `.kra` e `.ora`, vigia de arquivos | MIT |
+| `demos/` | onze jogos pequenos, com testes e passo a passo: [demos.md](demos.md) | MIT; na arte, a licença de cada arquivo |
 | `ferramentas/` | regras do repositório | MIT |
 
 As pastas nascem com a primeira tarefa que precisar delas.

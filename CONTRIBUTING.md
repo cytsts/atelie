@@ -28,7 +28,8 @@ O projeto segue o gitflow. Detalhes em [docs/fluxo.md](docs/fluxo.md).
 Título de commit: `tipo(escopo): o que muda`, até 100 letras. Tipos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`,
 `chore`, `revert`.
 
-Texto em português; nomes no código em inglês. Se português não for a sua língua, escreva em inglês ou espanhol, e a gente traduz.
+Texto em português do Brasil, no projeto e nas demos; nomes no código em inglês. Se português não for a sua língua, escreva em inglês ou
+espanhol, e a gente traduz.
 
 ## Código feito com IA
 

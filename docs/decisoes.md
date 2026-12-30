@@ -2,8 +2,17 @@
 
 Uma por parágrafo, com o motivo. A mais nova em cima.
 
+**30/12/2026 — O marco 0.5 são onze demos, não um jogo só.** Cada uma prova uma parte diferente, do toque ao mapa com história, e todas ficam
+em `demos/` como exemplo e como teste. A documentação é em português do Brasil, como a do projeto. [Demos](demos.md).
+
+**30/12/2026 — Fazer RPG sem escrever código faz parte do plano.** A [comparação com o RPG Maker](comparacao-rpg-maker.md) mostrou o que
+faltava: mapa que o jogo entende, eventos, conversas e fichas. Tudo passa pelos mesmos comandos, então o agente também monta.
+
+**30/12/2026 — Lua agora; a Seriema, só em requisitos.** Ela é em português e pode vir a ser a linguagem do projeto. As demos dizem o
+que ela precisa ter, e as regras delas ficam separadas da tela para a troca não mexer no jogo. [Requisitos](seriema.md).
+
 **30/12/2026 — Os jogos saem para Linux e Android desde o começo.** Celular descoberto no fim obriga a refazer imagem, entrada e telas. Por isso
-o Android vem logo depois da fundação, e o primeiro jogo completo é em 2D, pequeno, nos dois. O mínimo é Android 10 com Vulkan 1.1.
+o Android vem logo depois da fundação, e os primeiros jogos completos são em 2D, pequenos, nos dois. O mínimo é Android 10 com Vulkan 1.1.
 [Plataformas](plataformas.md).
 
 **30/12/2026 — 2D e 3D são a mesma cena.** Um formato, um conjunto de comandos e um desfazer. O projeto novo abre com uma cena que já roda.

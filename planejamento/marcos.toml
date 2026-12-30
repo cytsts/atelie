@@ -166,7 +166,7 @@ tamanho = "M"
 id = "2.3"
 titulo = "Entrada única"
 valor = "jogar por toque, controle, mouse ou teclado"
-pronto = "a mesma ação responde aos quatro; uma gravação de toques se repete em teste, sem aparelho"
+pronto = "a mesma ação responde aos quatro; tocar, arrastar e deslizar com um ou dois dedos; uma gravação de toques se repete em teste, sem aparelho"
 depende = ["1.3"]
 quem = "qualquer"
 tamanho = "M"
@@ -422,48 +422,57 @@ tamanho = "M"
 [[marco]]
 numero = "5"
 versao = "0.5"
-nome = "Primeiro jogo"
-entrega = "um jogo 2D pequeno e completo, no Linux e no Android."
-prova = "o jogo é jogado do menu ao fim nos dois, salvo no meio, e a versão final tem as duas assinaturas conferidas."
+nome = "Primeiros jogos"
+entrega = "onze demos em 2D, completas e documentadas em português, no Linux e no Android."
+prova = "as onze são jogadas do menu ao fim nos dois, salvas no meio, com as partidas gravadas repetidas; a versão final leva as duas assinaturas conferidas."
 
 [[marco.tarefa]]
 id = "5.1"
 titulo = "Script em Lua"
 valor = "dar comportamento às peças"
-pronto = "um script cria peça e reage a evento; erro nele aponta a linha e não derruba a cena"
+pronto = "um script cria peça e reage a evento; erro nele aponta a linha e não derruba a cena; as funções do motor ficam numa lista só, que servirá a outra linguagem"
 depende = ["3.2"]
 quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
 id = "5.2"
-titulo = "Jogar no lugar"
-valor = "testar sem exportar"
-pronto = "jogar, parar e voltar à cena de antes, idêntica"
-depende = ["4.3", "5.1"]
-quem = "manutenção"
+titulo = "Sorteio, relógio e conta longa"
+valor = "a mesma partida se repete, e pensar muito não trava a tela"
+pronto = "a mesma semente dá a mesma sequência no Linux e no celular; uma conta de três segundos roda ao lado sem perder quadro; script não alcança arquivo nem rede sozinho"
+depende = ["5.1"]
+quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
 id = "5.3"
-titulo = "Física 2D com Box2D"
-valor = "pular, cair e empurrar"
-pronto = "caixas, rampas, plataformas e raios, com testes sem placa; o mesmo percurso termina igual no Linux e no celular"
-depende = ["3.1"]
+titulo = "Testar o jogo sem tela"
+valor = "saber que a regra está certa sem jogar tudo de novo"
+pronto = "um comando roda os testes das regras e repete partidas gravadas, sem placa de vídeo; uma regra errada de propósito reprova"
+depende = ["2.3", "5.2"]
 quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
 id = "5.4"
+titulo = "Jogar no lugar"
+valor = "testar sem exportar"
+pronto = "jogar, parar e voltar à cena de antes, idêntica; começa de qualquer mapa, evento ou batalha"
+depende = ["4.3", "5.1"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.5"
 titulo = "Som"
 valor = "ouvir o mundo"
-pronto = "tocar, repetir sem emenda, misturar, som 3D e música longa, com teste em arquivo; no celular, para na ligação e volta"
+pronto = "tocar, repetir sem emenda, som 3D e música longa, com teste em arquivo; música, ambiente, vinheta e efeito têm volume separado; no celular, para na ligação e volta"
 depende = ["1.3", "2.2"]
 quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "5.5"
+id = "5.6"
 titulo = "Telas do jogo"
 valor = "menu e placar"
 pronto = "botão, lista, texto e aba por toque, mouse, teclado e controle; nada fica sob o recorte da câmera"
@@ -472,25 +481,196 @@ quem = "manutenção"
 tamanho = "G"
 
 [[marco.tarefa]]
-id = "5.6"
+id = "5.7"
 titulo = "Opções e idiomas"
 valor = "jogar do seu jeito e na sua língua"
 pronto = "vídeo, som, teclas e idioma, aplicados sem reabrir"
-depende = ["5.5"]
+depende = ["5.6"]
 quem = "manutenção"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "5.7"
+id = "5.8"
 titulo = "Salvar"
 valor = "não perder a partida"
-pronto = "versão, conversão do formato antigo, cópia de segurança e arquivo estragado"
+pronto = "vários espaços e salvamento automático; versão, conversão do formato antigo, cópia de segurança e arquivo estragado"
 depende = ["3.1"]
 quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "5.8"
+id = "5.9"
+titulo = "Movimentos e efeitos em 2D"
+valor = "a peça desliza, a carta vira, a tela treme"
+pronto = "deslizar, virar, escurecer, tremer, mudar o tom, chuva e poeira, chamados do script; cada um desliga nas opções; tempo medido no celular"
+depende = ["2.6", "3.5", "5.1"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.10"
+titulo = "Arte e som de começo"
+valor = "começar um jogo sem parar para desenhar"
+pronto = "azulejos, personagem, peças, cartas, letras e sons que bastam para as demos; cada arquivo com autor, origem e licença aberta, e arquivo sem isso é recusado"
+depende = ["1.6", "3.6", "3.7"]
+quem = "qualquer"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "5.11"
+titulo = "Molde das demos"
+valor = "toda demo nasce completa e documentada"
+pronto = "um comando cria a pasta com menu, opções, salvar, testes e documentos em português, e ela roda nos dois sem edição; demo sem documento é recusada"
+depende = ["2.7", "3.8", "5.3", "5.7", "5.8"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.12"
+titulo = "Demo: jogo da velha"
+valor = "provar o caminho inteiro com o jogo mais simples"
+pronto = "a máquina difícil não perde em nenhuma partida possível; joga-se por toque, mouse, teclado e controle; outra pessoa, ou um agente, refaz o jogo só pelo passo a passo"
+depende = ["5.11"]
+quem = "qualquer"
+tamanho = "P"
+
+[[marco.tarefa]]
+id = "5.13"
+titulo = "Demo: pong"
+valor = "provar o tempo real"
+pronto = "dois no mesmo aparelho ou contra a máquina; a mesma gravação dá o mesmo placar no Linux e no celular; atraso do som medido"
+depende = ["5.5", "5.12"]
+quem = "qualquer"
+tamanho = "P"
+
+[[marco.tarefa]]
+id = "5.14"
+titulo = "Demo: 2048"
+valor = "provar gesto e peça que desliza"
+pronto = "deslizar com o dedo e com as setas; desfazer; o recorde sobrevive a fechar; em mil partidas sorteadas a soma sempre fecha"
+depende = ["5.9", "5.12"]
+quem = "qualquer"
+tamanho = "P"
+
+[[marco.tarefa]]
+id = "5.15"
+titulo = "Demo: Empurra-caixas"
+valor = "provar fase em arquivo de texto"
+pronto = "vinte fases nossas, cada uma com solução gravada que o teste repete; desfazer até o começo"
+depende = ["5.10", "5.12"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.16"
+titulo = "Demo: damas"
+valor = "provar regra com obrigação"
+pronto = "regra brasileira, com a fonte citada; o número de posições até a profundidade 8 bate com o de outro programa; três níveis"
+depende = ["5.12"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.17"
+titulo = "Demo: xadrez"
+valor = "provar conta pesada sem travar"
+pronto = "regra completa: 20, 400, 8.902, 197.281 e 4.865.609 lances nas cinco primeiras profundidades; lê e grava FEN e PGN; três níveis, com adversário nosso"
+depende = ["5.16"]
+quem = "qualquer"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "5.18"
+titulo = "Demo: dominó"
+valor = "provar informação escondida"
+pronto = "quatro jogadores, sozinho ou em dupla; um teste prova que a máquina não vê a mão dos outros; mil partidas acabam com a conta certa"
+depende = ["5.9", "5.10", "5.12"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.19"
+titulo = "Demo: truco"
+valor = "provar blefe e regra que varia"
+pronto = "truco paulista em dupla, com pedido, aumento e mão de onze; a variação da regra fica em arquivo; a máquina blefa, e isso se mede em mil partidas"
+depende = ["5.18"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.20"
+titulo = "Demo: pôquer"
+valor = "provar aposta e conta de mão"
+pronto = "Texas hold'em com fichas sem valor; a contagem das 2.598.960 mãos bate com a conhecida; pote dividido testado; sem compra, anúncio nem prêmio"
+depende = ["5.19"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.21"
+titulo = "Física 2D com Box2D"
+valor = "pular, cair e empurrar"
+pronto = "caixas, rampas, plataformas e raios, com testes sem placa; o mesmo percurso termina igual no Linux e no celular"
+depende = ["3.1"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.22"
+titulo = "Fichas do jogo"
+valor = "heróis, itens e inimigos numa tabela, não no código"
+pronto = "a tabela se edita na janela, em texto e por MCP; campo errado é recusado com o motivo; duas mil fichas abrem dentro do teto"
+depende = ["4.1", "4.7"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.23"
+titulo = "Mapa que o jogo entende"
+valor = "parede barra, lava machuca, porta leva a outro mapa"
+pronto = "passagem por lado, terreno, regiões, fundo com profundidade, mapa que dá a volta e ligação entre mapas; tudo pintado na janela e com desfazer"
+depende = ["4.4", "5.1"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.24"
+titulo = "Eventos sem código"
+valor = "fazer um baú, uma porta e uma missão sem programar"
+pronto = "páginas com condição, os gatilhos, rota de movimento, chaves e variáveis; o mesmo evento se escreve pela janela, em texto e por MCP; dá para procurar evento e mudar chave durante o teste"
+depende = ["5.4", "5.23"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "5.25"
+titulo = "Conversas"
+valor = "personagem fala, e a pessoa escolhe"
+pronto = "texto com rosto, escolha e número, em mais de um idioma; o texto cabe na tela do celular ou é apontado"
+depende = ["5.6", "5.7", "5.24"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.26"
+titulo = "Demo: minimetroidvania"
+valor = "provar física, câmera e mundo ligado"
+pronto = "três habilidades que abrem caminho, mapa, um chefe e pontos de salvar; um percurso gravado do começo ao fim termina igual nos dois"
+depende = ["5.4", "5.5", "5.9", "5.10", "5.12", "5.21", "5.23"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "5.27"
+titulo = "Demo: RPG pequeno"
+valor = "provar que se monta um RPG quase sem código"
+pronto = "vila, masmorra, conversa com escolha, itens, loja, batalha por turno e fim; script só na batalha; um mapa de 256 por 256 roda no celular dentro do teto"
+depende = ["5.5", "5.9", "5.10", "5.12", "5.22", "5.25"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "5.28"
 titulo = "Certificado da versão final"
 valor = "provar de quem é e que ninguém mexeu"
 pronto = "lista de arquivos, commit, certificado dele e licenças, com duas assinaturas, Ed25519 e ML-DSA-87; um byte trocado, uma assinatura a menos ou chave errada são recusados; gerar duas vezes dá o mesmo pacote"
@@ -499,22 +679,31 @@ quem = "manutenção"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "5.9"
+id = "5.29"
 titulo = "Assinar e conferir para a loja"
 valor = "publicar sem recusa e atualizar sem susto"
 pronto = "um comando confere versão-alvo, 16 KB, 64 bits e permissões antes de enviar; a assinatura pós-quântica é conferida num Android 17; o ensaio de chave perdida foi feito"
-depende = ["5.8"]
+depende = ["5.28"]
 quem = "manutenção"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "5.10"
+id = "5.30"
 titulo = "Proteção básica"
 valor = "não entregar o jogo aberto"
 pronto = "sem nomes nem mensagens de depuração, scripts compilados; o mapa de erros fica fora do pacote; licenças à vista; tamanho e tempo medidos"
-depende = ["5.1", "5.8"]
+depende = ["5.1", "5.28"]
 quem = "qualquer"
 tamanho = "M"
+
+[[marco.tarefa]]
+id = "5.31"
+titulo = "Requisitos da Seriema fechados"
+valor = "saber o que falta para a linguagem servir ao projeto"
+pronto = "cada requisito aponta a demo que o pediu e o teste que o prova; nada da Seriema entra no código"
+depende = ["5.13", "5.15", "5.17", "5.20", "5.26", "5.27"]
+quem = "manutenção"
+tamanho = "P"
 
 [[marco]]
 numero = "6"
@@ -667,6 +856,15 @@ depende = ["1.9", "1.12"]
 quem = "manutenção"
 tamanho = "G"
 
+[[marco.tarefa]]
+id = "6.17"
+titulo = "Personagem 2D por partes"
+valor = "muitos personagens sem desenhar cada um"
+pronto = "as camadas de um arquivo de pintura viram partes que se trocam e mudam de cor; sai a folha de quadros nas quatro direções, e as partes não se soltam em nenhum quadro"
+depende = ["3.7", "6.12"]
+quem = "qualquer"
+tamanho = "M"
+
 [[marco]]
 numero = "7"
 versao = "0.7"
@@ -733,7 +931,7 @@ id = "7.7"
 titulo = "Rever a partida"
 valor = "estudar e mostrar"
 pronto = "voltar, avançar e trocar de câmera; a repetição acaba no mesmo estado"
-depende = ["5.7", "7.3"]
+depende = ["5.8", "7.3"]
 quem = "manutenção"
 tamanho = "G"
 
@@ -839,14 +1037,14 @@ numero = "9"
 versao = "0.9"
 nome = "Firmeza"
 entrega = "confiar o seu projeto ao Ateliê."
-prova = "todas as provas anteriores passam, e projetos feitos na 0.5 abrem sem perda."
+prova = "todas as provas anteriores passam, e as onze demos da 0.5 abrem sem perda."
 
 [[marco.tarefa]]
 id = "9.1"
 titulo = "Formatos firmes"
 valor = "projeto de hoje abre amanhã"
 pronto = "cena, contrato e MCP com versão; mudança que quebra exige conversor testado"
-depende = ["4.7", "5.7"]
+depende = ["4.7", "5.8"]
 quem = "manutenção"
 tamanho = "M"
 
@@ -873,7 +1071,7 @@ id = "9.4"
 titulo = "Acessibilidade do editor"
 valor = "mais gente consegue usar"
 pronto = "tudo por teclado, letra que aumenta, cores com contraste medido e nada dito só pela cor"
-depende = ["5.2"]
+depende = ["5.4"]
 quem = "qualquer"
 tamanho = "M"
 
@@ -882,7 +1080,7 @@ id = "9.5"
 titulo = "Proteção forte no Android"
 valor = "custar caro para quem copia"
 pronto = "funções escolhidas embaralhadas com O-MVLL e arquivos cifrados com AES-256; tempo e tamanho medidos; dois modelos de IA tentam recuperar uma função de prova, e o tempo que levaram fica escrito"
-depende = ["5.10"]
+depende = ["5.30"]
 quem = "manutenção"
 tamanho = "M"
 

@@ -23,7 +23,7 @@ python3 ferramentas/conferir.py creditos              # depois de mudar licencas
   no programa dele. Use o nível com o nome que o seu programa dá. Se ele não disser o esforço, tire essa parte; nunca chute.
 - Antes de validar, traga a `develop` mais nova para o ramo. Trabalho pronto só entra com [certificado](docs/certificado.md).
 - Teste junto com o código. Um teste que nunca falhou não prova nada: quebre de propósito uma vez.
-- Texto em português; nomes no código em inglês. Medidas em metros.
+- Texto em português do Brasil, no projeto e nas demos; nomes no código em inglês. Medidas em metros.
 - Arquivo de código começa com `SPDX-License-Identifier: MIT`. Em `pontes/blender/`, `GPL-3.0-or-later`.
 - Peça de fora só com linha em `licencas.toml`. Na dúvida sobre a licença, pare e pergunte.
 - Diga o que não testou. "Não sei" é resposta boa.
