@@ -10,6 +10,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "ferramentas"))
+from comum import digest  # noqa: E402
+
 STEPS = """[[etapa]]
 nome = "nota"
 comando = ["grep", "-q", "boa", "nota.txt"]
@@ -124,6 +127,10 @@ class Validator(Repository):
         for change in ({"commit": "0" * 40}, {"etapas": ["nota"]}, {"hash": "0" * 64}):
             path.write_text(json.dumps({**good, **change}))
             self.assertIn("não bate", self.tool("validar", "conferir", str(path)).stderr)
+        # Hash refeito, mas com etapa a menos.
+        short = {**{key: value for key, value in good.items() if key != "hash"}, "etapas": ["nota"]}
+        path.write_text(json.dumps({**short, "hash": digest(short)}))
+        self.assertIn("todas as etapas", self.tool("validar", "conferir", str(path)).stderr)
         path.write_text("[]")
         self.assertIn("ilegível", self.tool("validar", "conferir", str(path)).stderr)
 
@@ -135,8 +142,6 @@ class Validator(Repository):
         forged = json.loads(path.read_text())
         forged.pop("hash")
         forged.update(commit=self.git("rev-parse", "HEAD"), arvore=self.git("rev-parse", "HEAD^{tree}"))
-        sys.path.insert(0, str(ROOT / "ferramentas"))
-        from validar import digest
         path.write_text(json.dumps({**forged, "hash": digest(forged)}))
         self.assertEqual(self.tool("validar", "conferir", str(path)).returncode, 0)
         self.assertIn("foi outro", self.tool("validar", "conferir", str(path), "--refazer").stderr)
@@ -169,6 +174,155 @@ class Validator(Repository):
     def test_release_runs_more(self):
         self.assertNotIn("versão", self.tool("validar", "rodar").stdout)
         self.assertIn("passou  versão", self.tool("validar", "rodar", "--versao").stdout)
+
+
+class Certificates(Repository):
+    """A corrente toda, com chaves feitas na hora. Cada jeito de enganar precisa ser recusado."""
+
+    def setUp(self):
+        super().setUp()
+        for name in ("ana", "estranho"):
+            self.call("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "", "-f", str(self.base / name))
+        self.write("validador/assinantes", "# lista\n" + self.line("ana"))
+        self.commit("chore: primeira lista")
+
+    def line(self, name):
+        return f"{name} {(self.base / name).with_suffix('.pub').read_text()}"
+
+    def certify(self, *args, key="ana"):
+        return self.tool("validar", "certificar", *args, "--chave", str(self.base / key))
+
+    def good(self, done):
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        return done.stdout
+
+    def trust(self, *args):
+        return self.tool("validar", "confiar", *args)
+
+    def merge(self, *branches):
+        self.git("checkout", "-q", "develop")
+        for branch in branches:
+            self.git("merge", "-q", "--no-ff", "--no-edit", branch)
+
+    def branch(self, name):
+        """Um ramo com um arquivo novo, a partir de develop."""
+        self.git("checkout", "-q", "-b", name, "develop")
+        self.write(f"{name}.txt", name)
+        self.commit(f"feat: {name}")
+
+    def test_chain(self):
+        before = self.good(self.tool("validar", "rodar"))
+        self.assertIn("por ana", self.good(self.certify()))
+        # O certificado não muda os arquivos nem o hash de quem revisa depois dele.
+        self.assertEqual(self.git("rev-parse", "HEAD^{tree}"), self.git("rev-parse", "HEAD^^{tree}"))
+        self.assertIn(before.split("hash   ")[1][:64], self.good(self.tool("validar", "rodar")))
+        self.assertIn("já está certificado", self.certify().stderr)
+        self.merge("feature/x")
+        self.assertIn("1 certificado(s)", self.good(self.trust("develop")))
+
+        self.branch("dois")
+        self.assertIn("não tem certificado", self.trust().stderr)
+        self.good(self.certify())
+        self.good(self.trust("--pedido"))
+        self.merge("dois")
+        # Quem clona confere tudo, sem servidor e sem rodar nada.
+        other = self.base / "outro"
+        self.git("clone", "-q", str(self.root), str(other))
+        self.assertIn("2 certificado(s) até o começo, por ana", self.good(self.tool("validar", "confiar", cwd=other)))
+
+    def test_ready_receipt_can_be_signed_elsewhere(self):
+        """A validação pesada roda na imagem; a chave fica fora dela."""
+        old = str(self.receipt())
+        self.write("a.txt", "a")
+        self.commit("feat: a")
+        self.assertIn("outro commit", self.certify(old).stderr)
+        self.good(self.tool("validar", "rodar"))
+        self.good(self.certify(f"out/recibos/{self.git('rev-parse', 'HEAD')[:12]}.json"))
+        self.assertIn("CONFIÁVEL", self.good(self.trust()))
+
+    def test_only_who_is_in_the_list_of_the_base(self):
+        self.assertIn("não está em", self.certify(key="estranho").stderr)
+        self.good(self.certify())
+        self.merge("feature/x")
+        # Entrar na lista pela própria mudança não vale; alguém da lista precisa assinar.
+        self.git("checkout", "-q", "-b", "invasor")
+        self.write("validador/assinantes", self.line("estranho"))
+        self.commit("chore: me inclui")
+        self.assertIn("não está em", self.certify(key="estranho").stderr)
+        self.good(self.certify())
+        self.assertIn("mexe no validador", self.trust("--pedido").stderr)
+        self.good(self.trust("--pedido", "--validador-novo"))
+        self.git("checkout", "-q", "-b", "apaga", "develop")
+        self.write("validador/assinantes", "# ninguém\n")
+        self.commit("chore: apaga a lista")
+        self.assertIn("vazio", self.certify().stderr)
+
+    def test_nobody_starts_a_chain_of_their_own(self):
+        """Partir de antes da lista e se pôr nela não faz de ninguém o primeiro assinante."""
+        start = self.git("rev-parse", "develop")
+        self.good(self.certify())
+        self.merge("feature/x")
+        self.git("checkout", "-q", "-b", "paralelo", start)
+        self.write("validador/assinantes", self.line("estranho"))
+        self.commit("chore: outra lista")
+        self.git("branch", "antiga", start)
+        self.assertIn("não está em", self.certify("--base", "antiga", key="estranho").stderr)
+        self.good(self.trust("develop"))
+
+    def test_changed_certificate(self):
+        self.good(self.certify())
+        message = self.git("log", "-1", "--format=%B")
+        for old, new in (('"sistema": "', '"sistema": "Windows '), ('"versao": false', '"versao": true'), ('"aprovado"', '"APROVADO"')):
+            with self.subTest(old=old):
+                self.assertIn(old, message)
+                self.git("commit", "-q", "--amend", "--allow-empty", "--cleanup=verbatim", "-m", message.replace(old, new))
+                self.assertEqual(self.trust().returncode, 1)
+        # Certificado bom, colado em cima de outro trabalho.
+        self.git("reset", "-q", "--hard", "HEAD^")
+        self.write("a.txt", "a")
+        self.commit("feat: sem validar")
+        self.git("commit", "-q", "--allow-empty", "--cleanup=verbatim", "-m", message)
+        self.assertIn("não tem certificado", self.trust().stderr)
+
+    def test_develop_without_certificate_stops_everything(self):
+        self.good(self.certify())
+        self.merge("feature/x")
+        self.write("direto.txt", "x")
+        self.commit("feat: direto na develop")
+        self.assertIn("não tem certificado", self.trust().stderr)
+        self.branch("dois")
+        self.assertIn("não está certificada", self.tool("validar", "rodar").stderr)
+
+    def test_requests_joined_over_the_same_base(self):
+        self.good(self.certify())
+        self.merge("feature/x")
+        for name in ("um", "dois", "antigo", "sem"):
+            self.branch(name)
+            if name != "sem":
+                self.good(self.certify())
+        self.git("checkout", "-q", "-b", "soma", "develop")
+        for name in ("um", "dois"):
+            self.git("merge", "-q", "--no-ff", "--no-edit", name)
+        self.good(self.certify())
+        data = self.git("log", "-1", "--format=%B")
+        self.assertEqual(len(json.loads(data[data.index("{"):data.index("-----BEGIN")])["recibo"]["pedidos"]), 2)
+        self.good(self.trust("--pedido"))
+
+        self.git("checkout", "-q", "-b", "soma-ruim", "develop")
+        for name in ("um", "sem"):
+            self.git("merge", "-q", "--no-ff", "--no-edit", name)
+        self.assertIn("sem certificado sobre a base", self.certify().stderr)
+
+        # A develop andou: pedido feito sobre a base antiga não entra, nem na soma.
+        self.merge("soma")
+        self.git("checkout", "-q", "um")
+        self.assertIn("não traz a 'develop' mais nova", self.trust("--pedido").stderr)
+        self.branch("tres")
+        self.good(self.certify())
+        self.git("checkout", "-q", "-b", "soma-velha", "develop")
+        for name in ("tres", "antigo"):
+            self.git("merge", "-q", "--no-ff", "--no-edit", name)
+        self.assertIn("sem certificado sobre a base", self.certify().stderr)
 
 
 class Copies(Repository):

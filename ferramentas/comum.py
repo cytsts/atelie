@@ -20,6 +20,19 @@ def git(*args, cwd=ROOT):
     return done.stdout.strip()
 
 
+def tip(name):
+    """A ponta de um ramo, ou vazio. O do servidor vale mais que o local, que pode estar velho."""
+    for candidate in (f"origin/{name}", name):
+        done = subprocess.run(["git", "rev-parse", "-q", "--verify", f"{candidate}^{{commit}}"], cwd=ROOT, capture_output=True, text=True)
+        if done.returncode == 0:
+            return done.stdout.strip()
+    return ""
+
+
+def is_ancestor(old, new):
+    return subprocess.run(["git", "merge-base", "--is-ancestor", old, new], cwd=ROOT, capture_output=True).returncode == 0
+
+
 def digest(data):
     text = json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(text.encode()).hexdigest()

@@ -8,10 +8,11 @@
 FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 
 # mesa-vulkan-drivers traz uma placa de vídeo imitada pelo processador (lavapipe), para foto sem placa. O motor ainda a recusa: tarefa 1.10.
+# O openssh-client confere a assinatura dos certificados. A chave de quem assina nunca entra aqui.
 # As bibliotecas são só as de rodar: o motor não usa os pacotes de desenvolvimento do X11 e do GTK.
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      ca-certificates git python3 \
+      ca-certificates git openssh-client python3 \
       cmake ninja-build g++ ccache \
       libx11-6 libxrandr2 libgtk-3-0t64 libglib2.0-0t64 libudev1 libvulkan1 \
       mesa-vulkan-drivers xvfb xauth \

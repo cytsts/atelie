@@ -1,0 +1,3 @@
+# Quem pode assinar certificado, um por linha: o nome no GitHub e a chave pública, como em
+#   ana ssh-ed25519 AAAA...
+# Para um pedido vale a lista que está na develop, não a do próprio pedido: ninguém se inclui sozinho.
