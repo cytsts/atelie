@@ -204,6 +204,13 @@ class Certificates(Repository):
         for branch in branches:
             self.git("merge", "-q", "--no-ff", "--no-edit", branch)
 
+    def forge(self, receipt, key):
+        """Um certificado feito à mão, sem passar pelo comando que recusa."""
+        code = ("import json, sys; sys.path.insert(0, 'ferramentas'); import certificado\n"
+                "data = {'recibo': json.loads(sys.argv[1]), 'sistema': 'x'}; certificado.store(data, certificado.sign(data, sys.argv[2]))")
+        done = self.call(sys.executable, "-c", code, json.dumps(receipt), str(self.base / key))
+        self.assertEqual(done.returncode, 0, done.stderr)
+
     def branch(self, name):
         """Um ramo com um arquivo novo, a partir de develop."""
         self.git("checkout", "-q", "-b", name, "develop")
@@ -379,6 +386,56 @@ class Certificates(Repository):
         self.good(self.certify("--versao", "--base", "main", key="estranho"))
         self.good(self.trust("--refazer"))
 
+    def test_removed_key_signs_nothing_new(self):
+        """Nem de novo um trabalho que já entrou: o que vale da época é o certificado que está lá, não outro feito agora."""
+        ready = []
+        for branch in ("feature/x", "outro"):
+            if branch == "outro":
+                self.branch(branch)
+            self.git("branch", "-f", f"base-{branch[:5]}", "develop")
+            self.good(self.tool("validar", "rodar"))
+            work = self.git("rev-parse", "HEAD")
+            ready.append((work, str(self.root / f"out/recibos/{work[:12]}.json"), f"base-{branch[:5]}"))
+            self.good(self.certify())
+            self.merge(branch)
+        self.branch("troca")
+        self.write("validador/assinantes", self.line("estranho"))
+        self.commit("chore: troca de chave")
+        self.good(self.certify())
+        self.merge("troca")
+        self.good(self.trust("develop"))
+        for work, path, base in ready:
+            with self.subTest(base=base):
+                self.git("checkout", "-q", "--detach", work)
+                done = self.tool("validar", "certificar", path, "--base", base, "--chave", str(self.base / "ana"))
+                self.assertIn("a lista de quem assina mudou", done.stderr)
+
+    def test_forged_certificate_inside_a_branch_changes_nothing(self):
+        """Quem saiu da lista assina de novo um trabalho antigo, e um ramo segue dali: não vale, e o hash do ramo se repete depois."""
+        self.good(self.certify())
+        self.merge("feature/x")
+        self.branch("antigo")
+        work = self.git("rev-parse", "HEAD")
+        self.good(self.tool("validar", "rodar"))
+        old = json.loads((self.root / f"out/recibos/{work[:12]}.json").read_text())
+        self.good(self.certify())
+        self.merge("antigo")
+        self.branch("troca")
+        self.write("validador/assinantes", self.line("estranho"))
+        self.commit("chore: troca de chave")
+        self.good(self.certify())
+        self.merge("troca")
+        self.git("checkout", "-q", "-b", "segue", work)
+        self.forge(old, "ana")
+        self.assertIn("a lista de quem assina mudou", self.trust().stderr)
+        self.write("mais.txt", "mais")
+        self.commit("feat: mais")
+        self.git("merge", "-q", "--no-ff", "--no-edit", "develop")
+        self.good(self.certify(key="estranho"))
+        self.good(self.trust("--pedido"))
+        self.merge("segue")
+        self.assertIn("refeito aqui, com o mesmo hash", self.good(self.trust("develop", "--refazer")))
+
     def test_emptied_list_lets_nobody_sign(self):
         self.good(self.certify())
         self.merge("feature/x")
@@ -428,14 +485,11 @@ class Certificates(Repository):
         mine = self.git("rev-parse", "HEAD")
         self.good(self.tool("validar", "rodar"))
         receipt = json.loads((self.root / f"out/recibos/{mine[:12]}.json").read_text())
-        code = ("import json, sys; sys.path.insert(0, 'ferramentas'); import certificado\n"
-                "data = {'recibo': json.loads(sys.argv[1]), 'sistema': 'x'}; certificado.store(data, certificado.sign(data, sys.argv[2]))")
         for used, word in ((mine, "devia ter certificado"), ("", "mudou"), (receipt["lista"], "não está em")):
             with self.subTest(used=used[:7]):
                 self.git("reset", "-q", "--hard", mine)
                 data = {**{key: value for key, value in receipt.items() if key != "hash"}, "lista": used}
-                done = self.call(sys.executable, "-c", code, json.dumps({**data, "hash": digest(data)}), str(self.base / "estranho"))
-                self.assertEqual(done.returncode, 0, done.stderr)
+                self.forge({**data, "hash": digest(data)}, "estranho")
                 self.assertIn(word, self.trust().stderr)
                 # Nem empurrado direto para a develop: a exceção do primeiro certificado é só do primeiro.
                 before = self.git("rev-parse", "develop")

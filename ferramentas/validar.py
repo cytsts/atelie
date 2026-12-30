@@ -67,7 +67,7 @@ def joined(base, commit, used):
         done = certificado.find(current)
         # Daqui para trás já foi certificado. Um que ficou para trás quando a lista mudou não conta: segue procurando.
         # A pergunta é sobre a lista deste recibo, não a de hoje, para o hash se repetir.
-        if done and holds(done) and (done["recibo"]["lista"] == used or used and is_ancestor(done["recibo"]["commit"], used)):
+        if done and holds(done) and (done["recibo"]["lista"] == used or used and is_ancestor(done["onde"], used)):
             return [done["recibo"]["hash"], *found]
         for other in before[1:]:
             if is_ancestor(other, base):
@@ -162,7 +162,7 @@ def check_receipt(receipt):
 def check_certificate(found):
     """Devolve quem assinou."""
     check_receipt(found["recibo"])
-    return certificado.signer(found["dados"], found["assinatura"], certificado.allowed(found["recibo"]))
+    return certificado.signer(found["dados"], found["assinatura"], certificado.allowed(found["recibo"], found["onde"]))
 
 
 def holds(found):

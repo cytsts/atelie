@@ -13,7 +13,8 @@ python3 ferramentas/validar.py confiar develop    # a ponta de um ramo
 Enquanto [validador/assinantes](../validador/assinantes) estiver vazio, ninguém assina e não há certificado para conferir.
 
 A resposta diz quem assinou, o que passou, **o que não é coberto** e quantos certificados há na corrente até o começo do projeto. Quem não
-quer confiar em ninguém acrescenta `--refazer`: roda tudo de novo e compara o hash.
+quer confiar em ninguém acrescenta `--refazer`: roda tudo de novo e compara o hash. Para isso é preciso estar naquele commit, com a pasta
+limpa, porque quem julga é o validador de lá: `git switch --detach <commit>`.
 
 ## Para quem entrega
 
@@ -60,8 +61,10 @@ A junção guarda os commits, sempre com commit de junção (`--no-ff`). Juntar 
 - "Passou" quer dizer que tudo o que testamos passou, não que não há defeito. O que não é testado está escrito no próprio certificado.
 - Vale a lista de assinantes que está na `develop` na hora de assinar, em pedido, versão ou conserto urgente. Ninguém se inclui pela própria
   mudança. A primeira lista é a única que se apresenta a si mesma.
-- Trocar a lista vale na hora. O que já entrou na `develop` ou na `main` continua certificado; o que ainda não entrou precisa ser assinado de
-  novo, por alguém da lista nova.
+- Trocar a lista vale na hora. O certificado que já entrou na `develop` ou na `main` continua valendo; o que ainda não entrou precisa ser feito
+  de novo, por alguém da lista nova. Quem saiu não assina mais nada, nem de novo um trabalho que já entrou.
+- Um certificado que ficou velho no meio de um ramo entra na história junto com ele, e passa a valer como os da época. Quem responde pelo ramo
+  é o último, feito com a lista de agora: é esse que `confiar --pedido` cobra.
 - `confiar` acredita na `develop` do repositório que você clonou. Quem consegue escrever nela à força muda até o próprio comando; por isso
   o ramo é protegido.
 - Chave sem senha é de quem alcançar o arquivo, inclusive um agente na mesma máquina.

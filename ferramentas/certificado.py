@@ -38,7 +38,7 @@ def read(commit):
         fits = receipt["commit"] == before[0] and receipt["arvore"] == tree(commit) == tree(before[0])
     except (ValueError, KeyError, TypeError):
         return None
-    return {"dados": data, "recibo": receipt, "assinatura": signature[0]} if fits else None
+    return {"dados": data, "recibo": receipt, "assinatura": signature[0], "onde": commit} if fits else None
 
 
 def without(commit):
@@ -79,15 +79,15 @@ def current_list():
     return (lists() or [""])[0]
 
 
-def allowed(receipt):
+def allowed(receipt, where=""):
     """Vale a lista que está na develop quando se assina: em pedido, versão ou conserto urgente. Ninguém entra nela pela própria mudança.
 
-    O que já entrou na develop ou na main continua valendo com a lista da época. O primeiro certificado de todos não tem lista de onde vir, e
-    se apresenta a si mesmo."""
+    'where' é o commit onde o certificado está, ou vazio se ainda vai ser feito. O que já entrou na develop ou na main continua valendo com a
+    lista da época; outro, feito agora sobre o mesmo trabalho, não. O primeiro de todos não tem lista de onde vir, e se apresenta a si mesmo."""
     commit, used, known = receipt["commit"], receipt["lista"], lists()
     if used != (known or [""])[0]:
-        entered = used in known and any(is_ancestor(commit, tip(name)) for name in ("develop", "main") if tip(name))
-        first = not used and is_ancestor(commit, known[-1])
+        entered = where and used in known and any(is_ancestor(where, tip(name)) for name in ("develop", "main") if tip(name))
+        first = where and not used and is_ancestor(where, known[-1])
         if not entered and not first:
             raise Problem("a lista de quem assina mudou: traga a develop e certifique de novo")
     found = signers(used or commit)
