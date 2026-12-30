@@ -10,8 +10,6 @@ python3 ferramentas/validar.py confiar            # o commit em que você está
 python3 ferramentas/validar.py confiar develop    # a ponta de um ramo
 ```
 
-Enquanto [validador/assinantes](../validador/assinantes) estiver vazio, ninguém assina e não há certificado para conferir.
-
 A resposta diz quem assinou, o que passou, **o que não é coberto** e quantos certificados há na corrente até o começo do projeto. Quem não
 quer confiar em ninguém acrescenta `--refazer`: roda tudo de novo e compara o hash. Para isso é preciso estar naquele commit, com a pasta
 limpa, porque quem julga é o validador de lá: `git switch --detach <commit>`.
