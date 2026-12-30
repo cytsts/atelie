@@ -210,7 +210,8 @@ class PullRequest(unittest.TestCase):
     def test_request_and_signatures_must_agree(self):
         signed = [("a1", ["Agente (modelo-x, esforço alto)"]), ("a2", ["pessoa"])]
         self.assertEqual(conferir.check_pull_request(GOOD_REQUEST, signatures=signed), [])
-        self.assertIn("a3: falta", conferir.check_pull_request(GOOD_REQUEST, signatures=[*signed, ("a3", [])])[0])
+        # Commit de pessoa não precisa de assinatura, nem no meio dos da IA.
+        self.assertEqual(conferir.check_pull_request(GOOD_REQUEST, signatures=[*signed, ("a3", [])]), [])
         self.assertIn("nenhum commit", conferir.check_pull_request(GOOD_REQUEST, signatures=[("a1", ["Agente (modelo-z)"])])[0])
         people = GOOD_REQUEST.replace("modelo-x", "pessoa")
         self.assertIn("a1: foi feito por IA", conferir.check_pull_request(people, signatures=signed)[0])
@@ -222,7 +223,8 @@ class Signatures(unittest.TestCase):
         for good in ("Claude Code (claude-opus-5-6, esforço xhigh)", "hermes (deepseek-v4-flash)", "pessoa"):
             with self.subTest(good=good):
                 self.assertEqual(conferir.check_signature([good], []), [])
-        for bad in ("Claude Code", "(claude-opus-5-6)", "Claude Code (claude-opus-5-6, xhigh)", "Claude Code ()", "eu"):
+        for bad in ("Claude Code", "(claude-opus-5-6)", "Claude Code (claude-opus-5-6, xhigh)", "Claude Code ()", "Claude Code (Claude Opus 5.6)",
+                    "Codex (GPT-6.1-terra)", "eu"):
             with self.subTest(bad=bad):
                 self.assertTrue(conferir.check_signature([bad], []))
 

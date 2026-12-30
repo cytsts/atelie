@@ -31,7 +31,9 @@ Texto em português; nomes no código em inglês. Se português não for a sua l
 É aceito, com quatro regras:
 
 1. **Diga.** Cada commit feito com IA leva no rodapé o programa, o modelo e, se ele disser, o esforço:
-   `Implementado-por: Codex (gpt-6.1-terra, esforço high)`. O pedido de mudança repete o modelo, e o programa confere se os dois batem. Código de IA não é julgado com mais dureza; esconder é que é problema.
+   `Implementado-por: Codex (gpt-6.1-terra, esforço high)`. O modelo vai em minúsculas e sem espaço, e o pedido de mudança repete o
+   mesmo nome. Commit feito por pessoa não precisa de assinatura: o git já diz de quem é. Código de IA não é julgado com mais dureza;
+   esconder é que é problema.
 2. **Você responde por ele.** Leia tudo e saiba explicar cada linha.
 3. **Nada copiado.** Se o agente trouxe trecho de outro projeto, diga de onde e confira a licença.
 4. **Um pedido por vez.** Pedidos em massa, sem leitura, são fechados.

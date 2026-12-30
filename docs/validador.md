@@ -57,7 +57,7 @@ Regras do desenho:
 | teste, roteiro, licença, link, segredo e título de commit | o validador |
 | parecer favorável para o hash atual, de outro agente e outro modelo | `conferir.py pr`, rodado pela manutenção antes de juntar |
 | formato da assinatura, e assinatura quando a IA está como coautora | o validador |
-| assinatura em todo commit de pedido feito com IA, com o modelo que o pedido diz | `conferir.py pr` |
+| modelo do pedido igual ao dos commits assinados | `conferir.py pr` |
 | IA que não se declarou em lugar nenhum | quem revisa: um programa não tem como saber |
 | envio direto a `main` e `develop` | a proteção de ramo do GitHub |
 

@@ -135,8 +135,8 @@ def check_private(root=ROOT):
     return problems
 
 
-# "Claude Code (claude-opus-5-6, esforço xhigh)": programa, modelo e, se ele disser, o esforço, com o nome que ele usa.
-SIGNATURE = re.compile(r"(?P<harness>[^(),]*\w[^(),]*) \((?P<model>[^(),]*\w[^(),]*)(, esforço (?P<effort>[^(),]*\w[^(),]*))?\)")
+# "Claude Code (claude-opus-5-6, esforço xhigh)": programa, modelo em minúsculas e sem espaço e, se ele disser, o esforço.
+SIGNATURE = re.compile(r"(?P<harness>[^(),]*\w[^(),]*) \((?P<model>[a-z0-9]+([.-][a-z0-9]+)*)(, esforço (?P<effort>[^(),]*\w[^(),]*))?\)")
 AI = re.compile(r"\b(claude|anthropic|codex|openai|gpt|copilot|gemini|antigravity|deepseek|hermes|qwen|cursor|devin)\b", re.I)
 
 
@@ -193,10 +193,9 @@ def check_authorship(writer_model, signatures):
     by_ai = [(short, match) for short, names in signatures for match in map(SIGNATURE.fullmatch, names) if match]
     if writer_model == "pessoa":
         return [f"{short}: foi feito por IA, e o pedido diz 'pessoa'" for short, _ in by_ai]
-    problems = [f"{short}: falta a assinatura 'Implementado-por'" for short, names in signatures if not names]
-    if not problems and writer_model not in [plain(match["model"]) for _, match in by_ai]:
-        problems.append("nenhum commit foi assinado com o modelo que o pedido diz")
-    return problems
+    if writer_model not in [plain(match["model"]) for _, match in by_ai]:
+        return ["nenhum commit foi assinado com o modelo que o pedido diz"]
+    return []
 
 
 def check_pull_request(text, wanted=None, signatures=None):
