@@ -52,8 +52,8 @@ O `COMO-FOI-FEITO.md` é conferido por quem não escreveu: a pessoa, ou um agent
 Em todas: jogar do menu ao fim, com salvar e voltar, no Linux e no celular; e a mesma partida gravada termina no mesmo estado nos dois.
 
 **Contar sequências de lances.** Em damas e xadrez, um programa joga todos os lances possíveis até uma profundidade e conta as sequências; a
-mesma posição alcançada por dois caminhos conta duas vezes. Se a contagem bate com a conhecida, o gerador de lances está certo. No xadrez são
-as seis posições da [Chess Programming Wiki](https://www.chessprogramming.org/Perft_Results), que passam por roque, tomada de passagem e promoção:
+mesma posição alcançada por dois caminhos conta duas vezes. Se a contagem bate com a conhecida, o gerador de lances acerta naquelas
+posições. No xadrez são as seis da [Chess Programming Wiki](https://www.chessprogramming.org/Perft_Results), que passam por roque, tomada de passagem e promoção:
 
 | Posição | Profundidade | Sequências |
 |---|---|---|
