@@ -1,0 +1,54 @@
+# Como cooperar
+
+Toda ajuda conta: código, arte, tradução, documentação, teste e relato de defeito. Leia antes o [código de conduta](CODE_OF_CONDUCT.md).
+
+## Por onde começar
+
+1. Escolha no [roteiro](ROTEIRO.md) uma tarefa marcada "qualquer" cujas dependências já estejam prontas.
+2. Comente na tarefa do GitHub que vai fazê-la. Uma pessoa ou agente por tarefa.
+3. Ideia fora do roteiro: abra uma tarefa antes do código, para não gastar seu tempo à toa.
+
+## O caminho de uma mudança
+
+O projeto segue o gitflow. Detalhes em [docs/fluxo.md](docs/fluxo.md).
+
+1. Crie o ramo `feature/<número>-assunto` a partir de `develop`.
+2. Faça commits atômicos: um assunto por commit, e o projeto funciona em todos eles.
+3. Escreva o teste junto. Conserto de defeito leva um teste que falhava antes.
+4. Rode `ferramentas/gate`. Não peça revisão com ele vermelho.
+5. Abra o pedido de mudança para `develop` e preencha o modelo.
+6. Outra pessoa, ou outro agente **com outro modelo**, revisa. Quem escreveu nunca aprova o próprio trabalho.
+
+Título de commit: `tipo(escopo): o que muda`, até 100 letras. Tipos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`,
+`chore`, `revert`.
+
+Texto em português; nomes no código em inglês. Se português não for a sua língua, escreva em inglês ou espanhol, e a gente traduz.
+
+## Código feito com IA
+
+É aceito, com quatro regras:
+
+1. **Diga.** O modelo do pedido de mudança pede o agente e o modelo. Código de IA não é julgado com mais dureza; esconder é que é problema.
+2. **Você responde por ele.** Leia tudo e saiba explicar cada linha.
+3. **Nada copiado.** Se o agente trouxe trecho de outro projeto, diga de onde e confira a licença.
+4. **Um pedido por vez.** Pedidos em massa, sem leitura, são fechados.
+
+Regras para o próprio agente: [AGENTS.md](AGENTS.md).
+
+## Licenças
+
+- Sua contribuição entra com a licença do arquivo: MIT, ou GPL 3.0 ou mais nova em `pontes/blender/`. Você continua dono do que fez.
+- Peça de fora só entra com uma linha em [licencas.toml](licencas.toml). O `gate` recusa licença que não pode.
+
+| Como entra | Licenças aceitas |
+|---|---|
+| Dentro do programa | MIT, MIT-0, Apache 2.0, BSD, Zlib, ISC, Boost, CC0 e Unlicense |
+| Programa ao lado, em outro processo | as de cima, MPL, LGPL e GPL |
+| Arte e texto | CC0, CC BY e CC BY-SA, sempre com crédito |
+
+Não entram: licença que proíbe uso comercial ou obra derivada, licença "só para pesquisa" e arte de origem desconhecida.
+
+## Relatar um defeito
+
+Conte o que fez, o que esperava e o que aconteceu, com versão, sistema e placa de vídeo. Falha de segurança não vai em tarefa pública:
+veja [SECURITY.md](SECURITY.md).
