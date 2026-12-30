@@ -3,6 +3,9 @@
 #   onde    "copia" roda numa pasta limpa, só com os arquivos do commit; "repositorio" roda onde há histórico do git
 #   quando  "sempre", ou "versao" para o que só roda com --versao
 
+# "obrigatorio" recusa trabalhar sobre uma develop sem certificado; "pausado" deixa. Como religar: docs/certificado.md
+certificado = "pausado"
+
 # O que ainda não é conferido. Vai escrito em cada certificado, para ninguém achar que ele promete mais.
 nao_cobre = ["compilação do motor", "fotos e tempos", "Windows e Mac"]
 

@@ -2,6 +2,9 @@
 
 Uma por parágrafo, com o motivo. A mais nova em cima.
 
+**30/12/2026 — O certificado fica pausado.** Ele funciona, mas o projeto ainda não abre uma janela: primeiro algo que se veja. Validador,
+hash e revisão por outro modelo continuam. [Como religar](certificado.md).
+
 **30/12/2026 — O marco 0.5 são onze demos, não um jogo só.** Cada uma prova uma parte diferente, do toque ao mapa com história, e todas ficam
 em `demos/` como exemplo e como teste. A documentação é em português do Brasil, como a do projeto. [Demos](demos.md).
 

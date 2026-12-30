@@ -5,7 +5,7 @@
 - Tarefa: <!-- número do roteiro, como 1.5 -->
 - Implementado por: <!-- pessoa ou agente -->
 - Modelo de quem implementou: <!-- o mesmo da assinatura dos commits, ou "pessoa" -->
-- Hash do validador: <!-- de ferramentas/validar.py certificar; atualize a cada ajuste -->
+- Hash do validador: <!-- de ferramentas/validar.py rodar; atualize a cada ajuste -->
 
 Quem revisa preenche. Todo ajuste muda o hash e pede nova revisão. A terceira é a última.
 
@@ -21,7 +21,7 @@ Quem revisa preenche. Todo ajuste muda o hash e pede nova revisão. A terceira �
 <!-- Comandos e resultado. O que não foi testado também entra aqui. -->
 
 - [ ] O "pronto quando" da tarefa está cumprido.
-- [ ] O ramo traz a `develop` mais nova e termina com o certificado, ou pedi que alguém da lista assine.
+- [ ] O ramo traz a `develop` mais nova.
 - [ ] Há teste, e ele falha quando o código é quebrado de propósito.
 - [ ] Posso licenciar isto. O que veio de fora está em `licencas.toml`.
 - [ ] Li tudo o que a IA escreveu, se houve IA.

@@ -31,7 +31,7 @@ Sem Docker, basta git e Python 3.11.4 ou mais novo.
 ```
 ferramentas/gate                                          # confere tudo
 python3 ferramentas/copia.py criar 1.5 meu-nome           # cópia de trabalho para uma tarefa
-python3 ferramentas/validar.py confiar develop            # esta versão está certificada? por quem?
+python3 ferramentas/validar.py rodar                      # valida o commit e dá o hash
 ```
 
 Pessoas começam por [CONTRIBUTING.md](CONTRIBUTING.md). Agentes de IA começam por [AGENTS.md](AGENTS.md).

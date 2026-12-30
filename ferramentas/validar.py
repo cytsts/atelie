@@ -49,10 +49,15 @@ def find_base(name, commit):
     return found
 
 
+def paused(base):
+    """Quem decide a pausa é a base, nunca a mudança que está sendo validada."""
+    return bool(git("ls-tree", base, "--", STEPS)) and steps_at(base).get("certificado") == "pausado"
+
+
 def base_certificate(base):
-    """O hash do certificado da base, que prende um no outro. Só falta no começo, antes de haver lista de assinantes."""
+    """O hash do certificado da base, que prende um no outro. Só falta no começo, antes de haver lista de assinantes, e na pausa."""
     found = certificado.find(base)
-    if not found and certificado.signers(base):
+    if not found and certificado.signers(base) and not paused(base):
         raise Problem(f"{base[:12]} devia ter certificado e não tem: certifique-o antes de trabalhar sobre ele")
     return found["recibo"]["hash"] if found else ""
 
@@ -70,7 +75,7 @@ def joined(base, commit, used):
         if done and holds(done) and (done["recibo"]["lista"] == used or used and is_ancestor(done["onde"], used)):
             return [done["recibo"]["hash"], *found]
         for other in before[1:]:
-            if is_ancestor(other, base):
+            if is_ancestor(other, base) or paused(base):
                 continue
             request = certificado.find(other)
             published = bool(main) and is_ancestor(other, main)
@@ -217,7 +222,7 @@ def trust(options):
     commit = git("rev-parse", "--verify", f"{options.commit}^{{commit}}")
     found = certificado.find(commit)
     if not found:
-        raise Problem(f"{commit[:12]} não tem certificado")
+        raise Problem(f"{commit[:12]} não tem certificado" + ("; ele está pausado, veja docs/certificado.md" if paused(commit) else ""))
     if options.pedido:
         check_request(found["recibo"], options)
     receipt, name = found["recibo"], check_certificate(found)

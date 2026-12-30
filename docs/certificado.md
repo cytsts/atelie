@@ -1,5 +1,9 @@
 # Certificado
 
+> **Pausado desde 30/12/2026**, até o Ateliê ter algo para mostrar. Nenhum pedido precisa de certificado: basta `validar.py rodar`, e o hash
+> dele vai no pedido, como sempre. O que já foi assinado continua valendo. Quem decide a pausa é a `develop`, não o pedido. Para religar,
+> um pedido certificado troca `certificado` para `"obrigatorio"` em [etapas.toml](../validador/etapas.toml), e a corrente recomeça dele.
+
 Compilar e fazer a regressão é pesado demais para rodar a cada pedido no GitHub. Aqui isso roda **antes de subir**, na máquina de quem
 entrega, e o resultado vai assinado junto com o código. Quem baixa confere em segundos, sem repetir nada.
 
