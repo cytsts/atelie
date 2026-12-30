@@ -23,7 +23,8 @@ O Ateliê é MIT. Programas de licença GPL, como o Blender, rodam em processo s
 
 ## Mexer no repositório
 
-Precisa de git e Python 3.11 ou mais novo. Nada para instalar.
+Com Docker, `docker compose run --rm atelie ferramentas/gate` funciona sem preparar a máquina: veja [docs/docker.md](docs/docker.md).
+Sem Docker, basta git e Python 3.11 ou mais novo.
 
 ```
 ferramentas/gate                                          # confere tudo

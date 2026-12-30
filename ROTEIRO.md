@@ -28,7 +28,7 @@
 | 1.7 | Painel de ajustes | mexer em luz e ver tempos sem recompilar | uma tecla abre e fecha; fechado, não muda a foto nem o tempo; acento do teclado brasileiro funciona | 1.3 | manutenção | M |
 | 1.8 | Mapa do código para IA | um agente acha o lugar certo lendo pouco | `mapa.json` é gerado; o validador reprova mapa velho | 1.3 | qualquer | P |
 | 1.9 | Validação isolada em Docker | validar mudança de estranho com menos risco | roda sem rede e sem senha; código que tenta gravar fora ou gastar memória demais é parado, e cada caso tem teste; mesmo hash da validação direta | 1.4 | qualquer | M |
-| 1.10 | Compilar e testar em Docker | contribuir de Linux, Windows ou Mac sem configurar a máquina | um comando compila e testa o motor nos três sistemas, com o mesmo hash; a foto sai sem placa de vídeo | 1.4 | qualquer | M |
+| 1.10 | Compilar e testar em Docker | contribuir de Linux, Windows ou Mac sem configurar a máquina | um comando compila e testa o motor nos três sistemas, com o mesmo hash; a nossa cópia do The Forge aceita placa imitada pelo processador, e a foto sai sem placa de vídeo | 1.4 | qualquer | M |
 
 ## 0.2 — Cena
 

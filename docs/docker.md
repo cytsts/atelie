@@ -29,7 +29,8 @@ em `/home`. Acrescente a pasta em **Settings → Resources → File sharing**.
 
 | Onde | Situação |
 |---|---|
-| Linux com Docker Desktop | testado: imagem, `gate`, validação isolada e compilação do motor |
+| Linux com Docker Desktop | testado: imagem, `gate`, validação isolada com o mesmo hash de fora, e compilação do motor com as sombras em um minuto |
+| Foto sem placa de vídeo | **não funciona ainda**: o The Forge recusa placa imitada pelo processador e quebra. Conserto na tarefa 1.10 |
 | Docker Engine, Podman, Rancher e Colima | não testado |
 | Windows e Mac | não testado |
 | Mac com processador Apple | não testado; a imagem é de Intel e AMD, e o Docker imita esse processador, o que é lento |
@@ -38,8 +39,7 @@ Testou em algum? Conte numa tarefa, ou mude esta tabela.
 
 ## O que o Docker não resolve
 
-- **Abrir a janela do editor.** A imagem compila, testa e tira foto com uma placa de vídeo imitada pelo processador. Para usar o editor de
-  verdade é preciso Linux com Vulkan. Windows e Mac dependem de levar o motor até lá, o que ainda não está no roteiro.
+- **Abrir a janela do editor.** A imagem compila e testa o que não precisa de placa de vídeo. Para usar o editor é preciso Linux com Vulkan. Windows e Mac dependem de levar o motor até lá, o que ainda não está no roteiro.
 - **Gerar programa para Windows.** Dá para fazer dentro do Docker com compilador livre, como o
   [llvm-mingw](https://github.com/mstorsjo/llvm-mingw), quando o motor tiver a parte do Windows.
 - **Gerar programa para Mac.** O kit da Apple é dela e tem termos próprios. Não vai dentro da nossa imagem; esse pacote se faz num Mac.

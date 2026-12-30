@@ -26,11 +26,13 @@ Se a mudança mexe no próprio validador, `conferir` avisa e para. Só a manuten
 Ele prova que o recibo está inteiro. **Não prova que alguém rodou os testes**: quem conhece o formato consegue calcular um hash de aprovado
 sem rodar nada. Até haver assinatura, a prova é refazer.
 
-O validador de hoje também **não isola** o código. Leia a mudança de quem você não conhece antes de rodar.
+Rodado direto, o validador **não isola** o código. Para mudança de fora, use `docker compose run --rm validar`: sem rede, com o projeto só
+para leitura e com teto de memória. Mesmo assim, leia antes a mudança de quem você não conhece.
 
 ## Depois: a imagem
 
-Quando houver servidor, o mesmo programa roda numa imagem de contêiner, sem depender de serviço de fora.
+A imagem já existe, em [docker/Dockerfile](../docker/Dockerfile). Quando houver servidor, ela passa a rodar sozinha, sem depender de serviço
+de fora.
 
 | Parte | O que faz |
 |---|---|

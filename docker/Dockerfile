@@ -7,7 +7,7 @@
 # A base é presa pelo resumo, não só pelo nome: "ubuntu:26.04" muda com o tempo, e o validador precisa ser sempre o mesmo.
 FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 
-# mesa-vulkan-drivers traz uma placa de vídeo feita no processador (lavapipe). É lenta, mas tira foto sem placa nenhuma.
+# mesa-vulkan-drivers traz uma placa de vídeo imitada pelo processador (lavapipe), para foto sem placa. O motor ainda a recusa: tarefa 1.10.
 # As bibliotecas são só as de rodar: o motor não usa os pacotes de desenvolvimento do X11 e do GTK.
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
