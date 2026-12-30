@@ -1,0 +1,32 @@
+# Ateliê
+
+> Editor aberto (MIT) para criar jogos em 2D e 3D, para Linux desktop e Android, com o Blender ao lado e agentes de IA na mesma cena. Está no começo.
+
+Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
+
+## Trabalhar
+
+- [AGENTS.md](AGENTS.md): regras e comandos, em uma página
+- [ROTEIRO.md](ROTEIRO.md): marcos e tarefas; a fonte é planejamento/marcos.toml, mais fácil de ler por programa
+- [docs/fluxo.md](docs/fluxo.md): ramos, revisão e versões
+- [docs/validador.md](docs/validador.md): recibo, hash e o que ele não prova
+- [docs/certificado.md](docs/certificado.md): assinar o que passou e confiar no que já foi assinado
+- [docs/docker.md](docs/docker.md): compilar e validar numa imagem, e o que já foi testado
+
+## Entender
+
+- [docs/arquitetura.md](docs/arquitetura.md): partes do programa e como se ligam
+- [docs/plataformas.md](docs/plataformas.md): o que o Linux desktop e o Android exigem, e as regras de desempenho
+- [docs/cenas.md](docs/cenas.md): cenas em 2D e 3D e os jeitos de criar
+- [docs/demos.md](docs/demos.md): os onze jogos do marco 0.5 e o que cada um prova
+- [docs/comparacao-rpg-maker.md](docs/comparacao-rpg-maker.md): o que ele oferece e onde o plano cobre
+- [docs/seriema.md](docs/seriema.md): o que a linguagem Seriema precisa ter para servir ao projeto; nada dela entra ainda
+- [docs/versao-final.md](docs/versao-final.md): assinatura e proteção do jogo pronto
+- [docs/decisoes.md](docs/decisoes.md): o que foi decidido e por quê
+- [docs/arquivos-para-ia.md](docs/arquivos-para-ia.md): formato dos arquivos que a IA lê
+
+## Regras da casa
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): como cooperar
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): convivência
+- [licencas.toml](licencas.toml): cada peça de fora e a licença dela

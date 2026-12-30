@@ -1,0 +1,61 @@
+# Decisões
+
+Uma por parágrafo, com o motivo. A mais nova em cima.
+
+**30/12/2026 — O marco 0.5 são onze demos, não um jogo só.** Cada uma prova uma parte diferente, do toque ao mapa com história, e todas ficam
+em `demos/` como exemplo e como teste. A documentação é em português do Brasil, como a do projeto. [Demos](demos.md).
+
+**30/12/2026 — Fazer RPG sem escrever código faz parte do plano.** A [comparação com o RPG Maker](comparacao-rpg-maker.md) mostrou o que
+faltava: mapa que o jogo entende, eventos, conversas e fichas. Tudo passa pelos mesmos comandos, então o agente também monta.
+
+**30/12/2026 — Lua agora; a Seriema, só em requisitos.** Ela é em português e pode vir a ser a linguagem do projeto. As demos dizem o
+que ela precisa ter, e as regras delas ficam separadas da tela para a troca não mexer no jogo. [Requisitos](seriema.md).
+
+**30/12/2026 — Os jogos saem para Linux desktop e Android desde o começo.** Celular descoberto no fim obriga a refazer imagem, entrada e telas. Por isso
+o Android vem logo depois da fundação, e os primeiros jogos completos são em 2D, pequenos, nos dois. O mínimo é Android 10 com Vulkan 1.1.
+[Plataformas](plataformas.md).
+
+**30/12/2026 — 2D e 3D são a mesma cena.** Um formato, um conjunto de comandos e um desfazer. O projeto novo abre com uma cena que já roda.
+[Cenas](cenas.md).
+
+**30/12/2026 — A versão final leva duas assinaturas, uma delas pós-quântica.** Ed25519 e ML-DSA-87, e as duas precisam conferir. Proteção contra
+cópia existe, mas atrasa, não impede: segredo que importa fica num servidor. [Versão final](versao-final.md).
+
+**30/12/2026 — A 1.0.0 é uma decisão, não um marco.** Ela diz que o projeto está maduro, e quem diz isso é quem o criou. Até lá a versão cresce
+em `0.x`, quantas vezes for preciso.
+
+**30/12/2026 — Cabelo e raios ficam por último.** Pedem placa que o celular não tem, e nenhum outro trabalho depende deles.
+
+**30/12/2026 — Tudo roda antes de subir, e o resultado vai assinado.** Compilar e fazer a regressão no GitHub pede máquina com placa de vídeo,
+que é paga. Quem entrega roda, assina e prende o certificado ao da base; quem baixa confere em segundos. Prova de conhecimento zero faria
+isso sem precisar confiar em ninguém, mas [hoje](https://arxiv.org/abs/2602.11887) compilar assim é milhares de vezes mais lento.
+
+**30/12/2026 — O editor roda só no Linux, por enquanto.** Um sistema que funciona de verdade vale mais que três pela metade.
+
+**30/12/2026 — Um repositório só para motor, editor e pontes.** Uma mudança costuma tocar mais de uma parte. Com um repositório, ela é um
+pedido só, com um hash e uma regressão. As pontes GPL ficam em pasta própria, com a licença no topo de cada arquivo.
+
+**30/12/2026 — O Blender fica ao lado, com a integração mais completa que a licença permite.** Dentro do nosso processo, a GPL dele valeria
+para o Ateliê inteiro. Ao lado, com memória dividida, uma peça de 12 mil triângulos sai em 5 ms.
+
+**30/12/2026 — A licença é MIT, e não proíbe usos.** Os valores do projeto estão no código de conduta. Licença que proíbe uso, mesmo o que
+condenamos, deixa de ser aberta e impediria de usar quase tudo de que dependemos.
+
+**30/12/2026 — MCP e ACP são a base dos agentes.** São abertos e já falados por agentes de fabricantes diferentes. O Ateliê tem MCP próprio.
+
+**30/12/2026 — Commit de IA leva assinatura: programa, modelo e esforço.** Mostra quem fez o quê, deixa comparar modelos com o tempo e faz
+a regra de "revisor com outro modelo" ser conferida contra os commits, não só contra o que o pedido diz.
+
+**30/12/2026 — A terceira revisão de IA é a última.** Se ela não aprovar, uma pessoa decide. Sem limite, dois agentes podem ficar trocando
+ajustes sem chegar a lugar nenhum, e ninguém fica sabendo.
+
+**30/12/2026 — Todo ajuste volta para revisão, sempre.** Conserto também traz defeito: logo no primeiro dia, um conserto pedido na revisão
+deixou o `gate` vermelho. Por isso o parecer vale para um hash, e não para o pedido.
+
+**30/12/2026 — Quem revisa usa outro modelo.** Dois agentes com o mesmo modelo tendem a errar igual.
+
+**30/12/2026 — Validador próprio, com hash que se repete.** Ainda não há servidor. Um recibo sem hora nem máquina deixa qualquer pessoa
+refazer a conta e comparar.
+
+**30/12/2026 — Ferramentas do repositório só com a biblioteca padrão do Python.** Quem chega roda tudo sem instalar nada, e há menos código
+de fora para confiar.

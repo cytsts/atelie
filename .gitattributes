@@ -1,0 +1,7 @@
+# Mesma quebra de linha em todo sistema: script com fim de linha do Windows não roda no contêiner.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ktx binary
+*.glb binary
+*.ttf binary

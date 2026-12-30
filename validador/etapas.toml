@@ -1,0 +1,37 @@
+# O que um commit precisa passar. Etapa que falha reprova tudo.
+#
+#   onde    "copia" roda numa pasta limpa, só com os arquivos do commit; "repositorio" roda onde há histórico do git
+#   quando  "sempre", ou "versao" para o que só roda com --versao
+
+# O que ainda não é conferido. Vai escrito em cada certificado, para ninguém achar que ele promete mais.
+nao_cobre = ["compilação do motor", "fotos e tempos", "Windows e Mac"]
+
+[[etapa]]
+nome = "testes"
+comando = ["python3", "-m", "unittest", "discover", "-s", "testes"]
+
+[[etapa]]
+nome = "planejamento"
+comando = ["python3", "ferramentas/planejamento.py", "conferir"]
+
+[[etapa]]
+nome = "licenças"
+comando = ["python3", "ferramentas/conferir.py", "licencas"]
+
+[[etapa]]
+nome = "ligações"
+comando = ["python3", "ferramentas/conferir.py", "ligacoes"]
+
+[[etapa]]
+nome = "privado"
+comando = ["python3", "ferramentas/conferir.py", "privado"]
+
+[[etapa]]
+nome = "commits"
+onde = "repositorio"
+comando = ["python3", "ferramentas/conferir.py", "commits", "{base}", "{commit}"]
+
+[[etapa]]
+nome = "versão"
+quando = "versao"
+comando = ["python3", "ferramentas/conferir.py", "versao"]
