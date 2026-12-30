@@ -21,16 +21,16 @@ de jogo ainda: tudo abaixo é plano.
 | Procurar evento; ver e mudar chaves durante o teste | não | **faltava**: 5.24 |
 | Conversa com rosto, escolha e número | só letras e formas | **faltava**: 5.25 |
 | [Banco de dados](https://rpgmakerofficial.com/product/MZ_help-en/01_08.html): heróis, classes, itens, inimigos | não | **faltava**: 5.22 |
-| Batalha por turno ou por tempo, vista de frente ou de lado | não | por turno, na demo do RPG: 5.27 |
-| Menu, loja, equipamento | só letras e formas | telas em 5.6; a loja e o menu, na demo do RPG |
+| Batalha por turno ou por tempo, vista de frente ou de lado | não | só por turno, na demo do RPG: 5.27 |
+| Menu, loja, equipamento | só letras e formas | telas em 5.6; comprar, vender e dar item, que **faltavam**, em 5.24; a loja pronta, em 5.27 |
 | Escurecer, tremer, mudar o tom, chuva, animação de golpe | não | **faltava**: 5.9 |
 | Música, ambiente, vinheta e efeito em separado | não | estava pela metade: 5.5 |
 | Salvamento automático e espaços | não | estava pela metade: 5.8 |
-| Testar o jogo, uma batalha ou um evento | não | estava pela metade: 5.4 começa de qualquer ponto |
+| Testar o jogo, uma batalha ou um evento | não | estava pela metade: 5.4 começa de qualquer cena, 5.24 testa um evento e 5.27, a batalha |
 | [Gerador de personagem](https://rpgmakerofficial.com/product/MZ_help-en/01_05.html) por partes | não | **faltava**: 6.17, com camadas do Krita |
 | Muita arte e som prontos | não | **faltava**: 5.10 |
 | [Sair para Windows, macOS e navegador](https://rpgmakerofficial.com/product/MZ_help-en/01_11_03.html) | Linux | Linux e aplicativo de Android: 2.7 |
-| Cifrar imagem e som | não | 5.30 e 9.5 |
+| Cifrar imagem e som | não | já estava: 9.5, no Android |
 | Ligar e desligar extensões | não | fica para depois; até lá, módulo de script |
 
 No Android, a ajuda dele só fala de jogar pelo navegador. No Ateliê, o jogo sai como aplicativo.
