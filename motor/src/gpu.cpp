@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "atelie/compress.h"
 #include "atelie/image.h"
 
 #include "Common_3/Resources/ResourceLoader/Interfaces/IResourceLoader.h"
@@ -65,12 +66,12 @@ Texture* make_texture(Renderer* renderer, TinyImageFormat format, uint32_t w, ui
 Texture* open_image(Renderer* renderer, const std::string& file, size_t* bytes) {
     static const TinyImageFormat from[] = {TinyImageFormat_DXBC7_SRGB, TinyImageFormat_DXBC7_UNORM, TinyImageFormat_DXBC5_UNORM, TinyImageFormat_DXBC4_UNORM};
     const auto b = load_file(file);
-    uint32_t c[7];                                          // IMG1, formato, largura, altura, tamanhos, camadas, bytes
-    if (b.size() < sizeof c) return nullptr;
-    memcpy(c, b.data(), sizeof c);
-    if (c[0] != 0x31474d49 || c[1] > 3 || b.size() < sizeof c + size_t(c[6])) return nullptr;
-    if (bytes) *bytes += c[6];
-    return make_texture(renderer, from[c[1]], c[2], c[3], c[4], c[5], b.data() + sizeof c);
+    ImageHeader h;
+    if (b.size() < sizeof h) return nullptr;
+    memcpy(&h, b.data(), sizeof h);
+    if (!h.fits(b.size() - sizeof h)) return nullptr;
+    if (bytes) *bytes += h.bytes;
+    return make_texture(renderer, from[h.format], h.width, h.height, h.mips, h.layers, b.data() + sizeof h);
 }
 
 RenderTarget* make_target(Renderer* renderer, TinyImageFormat format, int w, int h, const char* name, SampleCount samples) {

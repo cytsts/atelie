@@ -217,7 +217,7 @@ std::vector<std::string> read_options(int argc, char** argv, Options& o) {
         const std::string a = argv[i];
         int w = 0, h = 0;
         if (a == "--sem-janela") o.headless = true;
-        else if (a == "--tela" && i + 1 < argc) { if (sscanf(argv[++i], "%dx%d", &w, &h) == 2 && w > 0 && h > 0) o.width = w, o.height = h; else fprintf(stderr, "--tela pede LARGURAxALTURA, como 1280x720\n"); }
+        else if (a == "--tela" && i + 1 < argc) { if (sscanf(argv[++i], "%dx%d", &w, &h) == 2 && w > 0 && h > 0 && w <= 16384 && h <= 16384) o.width = w, o.height = h; else fprintf(stderr, "--tela pede LARGURAxALTURA, como 1280x720, até 16384\n"); }
         else rest.push_back(a);
     }
     return rest;

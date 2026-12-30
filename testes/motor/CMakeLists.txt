@@ -4,6 +4,8 @@ atelie_defaults(atelie_units)
 target_link_libraries(atelie_units PRIVATE atelie::engine)
 add_test(NAME units COMMAND atelie_units "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
 
+add_test(NAME images COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/images.py" $<TARGET_FILE:atelie_images>)
+
 # A compilação já fez as sombras uma vez; aqui é a segunda, como acontece com quem muda uma delas.
 add_test(NAME shaders COMMAND "${ATELIE_ENGINE_DIR}/assets.sh" "${CMAKE_BINARY_DIR}/input" "${ATELIE_ENGINE_DIR}/shaders/atelie.list")
 

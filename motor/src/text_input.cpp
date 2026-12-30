@@ -23,8 +23,8 @@ std::vector<char32_t> TextInput::decode(const std::string& s) {
     std::vector<char32_t> r;
     for (size_t i = 0; i < s.size();) {
         const auto c = uint8_t(s[i]);
-        const size_t n = c < 0x80 ? 1 : c >> 5 == 6 ? 2 : c >> 4 == 14 ? 3 : 0;
-        char32_t v = n == 1 ? c : n == 2 ? c & 31u : c & 15u;
+        const size_t n = c < 0x80 ? 1 : c >> 5 == 6 ? 2 : c >> 4 == 14 ? 3 : c >> 3 == 30 ? 4 : 0;
+        char32_t v = n == 1 ? c : n == 2 ? c & 31u : n == 3 ? c & 15u : c & 7u;
         bool whole = n && i + n <= s.size();
         for (size_t k = 1; whole && k < n; k++) whole = (uint8_t(s[i + k]) & 0xC0) == 0x80, v = v << 6 | (uint8_t(s[i + k]) & 63u);
         r.push_back(whole ? v : c), i += whole ? n : 1;

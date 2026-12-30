@@ -63,11 +63,13 @@ int main(int argc, char** argv) {
         std::getline(s, role, '|'), std::getline(s, largest, '|'), std::getline(s, name, '|');
         const std::string output = std::string(argv[2]) + "/" + name + ".img";
         if (std::filesystem::exists(output)) continue;
-        uint32_t header[7] = {0x31474d49, 0, 0, 0, 0, 0, 0};  // IMG1, formato, largura, altura, tamanhos, camadas
+        const int limit = atoi(largest.c_str());
+        if (limit < 1 || name.empty()) { fprintf(stderr, "a linha é papel|maior lado|nome|arquivo: %s\n", line.c_str()); return 1; }
+        ImageHeader header;
         std::vector<uint8_t> all;
         while (std::getline(s, file, '|')) {
             const bool single = role == "opacidade";
-            Pixels p = open_image(file, 3, std::stoi(largest));
+            Pixels p = open_image(file, 3, limit);
             if (single) {                                   // o recorte está no vermelho: há arquivo com os outros canais vazios
                 for (size_t i = 0; i < p.data.size() / 3; i++) p.data[i] = p.data[3 * i];
                 p.data.resize(p.data.size() / 3), p.channels = 1;
@@ -75,13 +77,15 @@ int main(int argc, char** argv) {
             if (!p.width) { fprintf(stderr, "não abriu: %s\n", file.c_str()); return 1; }
             if (role == "normal_dx") for (size_t i = 1; i < p.data.size(); i += 3) p.data[i] = uint8_t(255 - p.data[i]);
             const Packed q = single ? cutout(p) : role.starts_with("normal") ? pack_normals(p) : pack_color(p);
-            header[1] = single ? 3 : role.starts_with("normal") ? 2 : role == "orm" ? 1 : 0;
-            header[2] = uint32_t(q.width), header[3] = uint32_t(q.height), header[4] = uint32_t(q.mips), header[5]++;
+            if (header.layers && (header.width != uint32_t(q.width) || header.height != uint32_t(q.height))) { fprintf(stderr, "as camadas de %s têm tamanhos diferentes: %s\n", name.c_str(), file.c_str()); return 1; }
+            header.format = single ? 3 : role.starts_with("normal") ? 2 : role == "orm" ? 1 : 0;
+            header.width = uint32_t(q.width), header.height = uint32_t(q.height), header.mips = uint32_t(q.mips), header.layers++;
             all.insert(all.end(), q.data.begin(), q.data.end());
         }
-        header[6] = uint32_t(all.size());
+        header.bytes = uint32_t(all.size());
+        if (!header.fits(all.size())) { fprintf(stderr, "não dá para gravar: %s\n", name.c_str()); return 1; }
         std::vector<uint8_t> f(sizeof header);
-        memcpy(f.data(), header, sizeof header);
+        memcpy(f.data(), &header, sizeof header);
         f.insert(f.end(), all.begin(), all.end());
         if (!save_file(output, f.data(), f.size())) return 1;
         made++;

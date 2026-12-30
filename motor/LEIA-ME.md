@@ -34,6 +34,7 @@ ctest --test-dir build --output-on-failure
 | Teste | O que confere | Precisa de |
 |---|---|---|
 | `units` | imagem, acento, pincel e opções | nada |
+| `images` | a ferramenta que comprime imagens, com listas certas e erradas | nada |
 | `shaders` | as sombras compilam de novo | nada |
 | `window` | a janela mostra o mesmo que a foto sem janela, ponto por ponto | placa de vídeo e `Xvfb` |
 | `input` | teclas, acento de tecla morta e mouse preso | placa de vídeo, `Xvfb` e `setxkbmap` |

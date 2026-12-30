@@ -9,20 +9,20 @@
 
 namespace atelie {
 
-// One channel of a 4 x 4 block: two ends and sixteen steps between them.
+// Um canal de um bloco de 4 × 4: duas pontas e oito passos entre elas.
 static void block4(const uint8_t* v, uint8_t* out) {
     auto [lo, hi] = std::minmax_element(v, v + 16);
     const int a = *hi, b = *lo;
     out[0] = uint8_t(a), out[1] = uint8_t(b);
     uint64_t bits = 0;
     if (a > b) for (int i = 0; i < 16; i++) {
-        const int step = ((v[i] - b) * 14 + (a - b)) / (2 * (a - b));  // 0 at b, 7 at a
+        const int step = ((v[i] - b) * 14 + (a - b)) / (2 * (a - b));  // 0 em b, 7 em a
         bits |= uint64_t(step == 7 ? 0 : step == 0 ? 1 : 8 - step) << (3 * i);
     }
     for (int k = 0; k < 6; k++) out[2 + k] = uint8_t(bits >> (8 * k));
 }
 
-// Colour block, BC7 mode 6: two ends of 7 bits (plus one shared) and sixteen steps on the line between them.
+// Bloco de cor, BC7 modo 6: duas pontas de 7 bits, mais um repartido, e dezesseis passos na linha entre elas.
 static void block7(const Vec3* c, uint8_t* out) {
     static const int step[16] = {0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64};
     Vec3 mean{}, axis{1, 1, 1};
@@ -47,7 +47,7 @@ static void block7(const Vec3* c, uint8_t* out) {
         const float l = dot(d, d);
         for (int i = 0; i < 16; i++) at[i] = l > 0 ? std::clamp(int(std::lround(dot(c[i] - a, d) / l * 15)), 0, 15) : 0;
         if (pass) break;
-        float aa = 0, ab = 0, bb = 0;                       // best ends for these steps
+        float aa = 0, ab = 0, bb = 0;                       // as melhores pontas para estes passos
         Vec3 p{}, q{};
         for (int i = 0; i < 16; i++) { const float t = float(step[at[i]]) / 64, s = 1 - t; aa += s * s, ab += s * t, bb += t * t, p += c[i] * s, q += c[i] * t; }
         const float det = aa * bb - ab * ab;
@@ -68,7 +68,7 @@ static void block7(const Vec3* c, uint8_t* out) {
 static float to_light(float c) { return c <= .04045f ? c / 12.92f : std::pow((c + .055f) / 1.055f, 2.4f); }
 static float to_screen(float c) { return c <= .0031308f ? c * 12.92f : 1.055f * std::pow(c, 1 / 2.4f) - .055f; }
 
-// Every size of a picture, halved until it is one block: each(width, height, pixels)
+// Todos os tamanhos de uma imagem, pela metade até caber num bloco: each(largura, altura, pontos)
 template <class T, class F> static void sizes(std::vector<T> now, int w, int h, F&& each) {
     for (;; w /= 2, h /= 2) {
         each(w, h, now);
@@ -89,7 +89,7 @@ Packed pack_color(const Pixels& p) {
     float light[256];
     std::vector<float> screen(4097);
     for (int i = 0; i < 256; i++) light[i] = to_light(float(i) / 255);
-    for (int i = 0; i <= 4096; i++) screen[size_t(i)] = 255 * to_screen(float(i) / 4096 * float(i) / 4096);  // looked up by the root: even steps for dark colours
+    for (int i = 0; i <= 4096; i++) screen[size_t(i)] = 255 * to_screen(float(i) / 4096 * float(i) / 4096);  // procurado pela raiz: passos iguais para as cores escuras
     std::vector<Vec3> now(size_t(p.width) * size_t(p.height));
     parallel(now.size(), [&](size_t a, size_t b) { for (size_t i = a; i < b; i++) { auto* q = &p.data[i * size_t(p.channels)]; now[i] = {light[q[0]], light[q[1]], light[q[2]]}; } });
     sizes(std::move(now), p.width, p.height, [&](int w, int h, const std::vector<Vec3>& v) {
@@ -168,6 +168,13 @@ Packed pack_normals(const Pixels& p) {
         }, 8);
         now = std::move(half);
     }
+}
+
+size_t ImageHeader::expected() const {
+    if (format > 3 || !width || !height || width > 16384 || height > 16384 || !layers || layers > 2048 || !mips || mips > 15 || !(std::max(width, height) >> (mips - 1))) return 0;
+    size_t blocks = 0;
+    for (uint32_t n = 0; n < mips; n++) blocks += size_t((std::max(width >> n, 1u) + 3) / 4) * ((std::max(height >> n, 1u) + 3) / 4);
+    return blocks * (format == 3 ? 8 : 16) * layers;
 }
 
 }  // namespace atelie

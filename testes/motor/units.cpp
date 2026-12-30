@@ -32,10 +32,19 @@ static void images() {
     for (int n = 0; n < bc7.mips; n++) bytes += size_t((std::max(16 >> n, 1) + 3) / 4) * size_t((std::max(8 >> n, 1) + 3) / 4) * 16;
     check(bc7.width == 16 && bc7.height == 8 && bc7.mips >= 1 && bc7.data.size() == bytes, "a textura comprimida tem o tamanho dos seus níveis");
 }
+static void image_files() {
+    ImageHeader h;
+    h.width = 16, h.height = 8, h.mips = 2, h.layers = 2, h.bytes = (8 + 2) * 16 * 2;
+    check(h.expected() == h.bytes && h.fits(h.bytes) && !h.fits(h.bytes - 1), "o arquivo cortado é recusado");
+    const auto refused = [&](auto change) { ImageHeader bad = h; change(bad); return !bad.fits(1 << 30); };
+    check(refused([](ImageHeader& x) { x.bytes -= 16; }) && refused([](ImageHeader& x) { x.width = 32; }) && refused([](ImageHeader& x) { x.layers = 3; }), "medida que não bate com os bytes é recusada");
+    check(refused([](ImageHeader& x) { x.mips = 40; }) && refused([](ImageHeader& x) { x.height = 0, x.bytes = 0; }) && refused([](ImageHeader& x) { x.format = 9; }) && refused([](ImageHeader& x) { x.magic = 0; }), "medida sem sentido é recusada");
+}
 static void letters() {
     check(TextInput::combine(U'´', U'I') == U'Í' && TextInput::combine(U'~', U'a') == U'ã' && TextInput::combine(U'^', U'x') == U'x', "o acento só junta onde existe");
     check(TextInput::decode("fundação") == std::vector<char32_t>{U'f', U'u', U'n', U'd', U'a', U'ç', U'ã', U'o'}, "lê UTF-8");
     check(TextInput::decode("\xE3") == std::vector<char32_t>{U'ã'}, "o que não é UTF-8 vale como Latin-1");
+    check(TextInput::decode("🏠a") == std::vector<char32_t>{U'🏠', U'a'}, "a letra de quatro bytes chega inteira");
     TextInput l;
     l.accent = U'~';
     check(l.compose({U'~'}).empty() && l.compose({U'a', U'o'}) == std::vector<char32_t>{U'ã', U'o'}, "o acento espera a letra seguinte e vale para uma só");
@@ -70,10 +79,12 @@ static void options() {
     const char* b[] = {"jogo", "--tela", "grande"};
     Options p;
     check(read_options(3, const_cast<char**>(b), p).empty() && p.width == 1920 && !p.headless, "tela sem medida não muda nada");
+    const char* c[] = {"jogo", "--tela", "99999x10"};
+    check(read_options(3, const_cast<char**>(c), p).empty() && p.width == 1920, "tela maior que a placa aguenta não muda nada");
 }
 
 int main(int argc, char** argv) {
-    images(), letters(), options();
+    images(), image_files(), letters(), options();
     if (argc > 1) brushes(argv[1]);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;

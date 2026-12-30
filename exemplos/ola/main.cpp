@@ -173,7 +173,7 @@ int main(int argc, char** argv) {
     auto requests = read_options(argc, argv, options);
     static Landscape landscape;
     if (!requests.empty() && requests[0] == "--ensaio") requests.erase(requests.begin()), landscape.rehearsal = "?";
-    if (requests.size() > 1) landscape.hour = std::clamp(float(atof(requests[1].c_str())), 0.f, 23.99f);
+    if (requests.size() > 1) landscape.hour = std::fmin(std::fmax(float(atof(requests[1].c_str())), 0.f), 23.99f);
     if (!requests.empty()) requests[0] = std::filesystem::absolute(requests[0]).string();
     if (!landscape.rehearsal.empty()) landscape.rehearsal = requests.empty() ? "" : requests[0];
     return run(argc, argv, landscape, options, requests);
