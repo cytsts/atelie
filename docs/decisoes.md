@@ -2,11 +2,23 @@
 
 Uma por parágrafo, com o motivo. A mais nova em cima.
 
+**30/12/2026 — Os jogos saem para Linux e Android desde o começo.** Celular descoberto no fim obriga a refazer imagem, entrada e telas. Por isso
+o Android vem logo depois da fundação, e o primeiro jogo completo é em 2D, pequeno, nos dois. O mínimo é Android 10 com Vulkan 1.1.
+[Plataformas](plataformas.md).
+
+**30/12/2026 — 2D e 3D são a mesma cena.** Um formato, um conjunto de comandos e um desfazer. O projeto novo abre com uma cena que já roda.
+[Cenas](cenas.md).
+
+**30/12/2026 — A versão final leva duas assinaturas, uma delas pós-quântica.** Ed25519 e ML-DSA-87, e as duas precisam conferir. Proteção contra
+cópia existe, mas atrasa, não impede: segredo que importa fica num servidor. [Versão final](versao-final.md).
+
+**30/12/2026 — Cabelo e raios ficam para depois da 1.0.** Pedem placa que o celular não tem, e nenhum outro trabalho depende deles.
+
 **30/12/2026 — Tudo roda antes de subir, e o resultado vai assinado.** Compilar e fazer a regressão no GitHub pede máquina com placa de vídeo,
 que é paga. Quem entrega roda, assina e prende o certificado ao da base; quem baixa confere em segundos. Prova de conhecimento zero faria
 isso sem precisar confiar em ninguém, mas [hoje](https://arxiv.org/abs/2602.11887) compilar assim é milhares de vezes mais lento.
 
-**30/12/2026 — Só Linux, por enquanto.** Um sistema que funciona de verdade vale mais que três pela metade.
+**30/12/2026 — O editor roda só no Linux, por enquanto.** Um sistema que funciona de verdade vale mais que três pela metade.
 
 **30/12/2026 — Um repositório só para motor, editor e pontes.** Uma mudança costuma tocar mais de uma parte. Com um repositório, ela é um
 pedido só, com um hash e uma regressão. As pontes GPL ficam em pasta própria, com a licença no topo de cada arquivo.

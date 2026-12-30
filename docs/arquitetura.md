@@ -1,6 +1,6 @@
 # Arquitetura
 
-Desenho, ainda sem código. O que já foi medido está dito.
+Desenho, ainda sem código. O que já foi medido está dito. Os alvos estão em [plataformas.md](plataformas.md), e a cena em [cenas.md](cenas.md).
 
 ```
  pessoa ──► painéis ─┐                       ┌─► motor ──► tela

@@ -1,0 +1,60 @@
+# Plataformas
+
+O editor roda no **Linux**. Os jogos saem para **Linux** e **Android**, desde o começo. Windows, Mac e iPhone ficam para depois.
+
+## O mínimo
+
+| | Linux | Android |
+|---|---|---|
+| Sistema | 64 bits, x86-64 | Android 10 (API 29), só arm64 |
+| Placa | Vulkan 1.1 | Vulkan 1.1 |
+| Versão-alvo | — | a que a Play exige no ano; em 2026, API 36 |
+| Texturas | BC7 | ASTC |
+| Entrada | teclado, mouse e controle | toque e controle |
+
+**Por que Android 10 e Vulkan 1.1.** É o [mínimo que o Google recomenda](https://developer.android.com/games/develop/vulkan/native-engine-support)
+para jogo com Vulkan. Na [última medida publicada](https://developer.android.com/about/dashboards), de novembro de 2025, 88,8% dos celulares e
+tablets tinham Vulkan 1.1 ou mais novo. Para alcançar o resto seria preciso um segundo desenho em OpenGL ES, que o The Forge já tirou do código.
+
+## Regras que valem para tudo o que se faz
+
+1. **Todo efeito diz o nível em que cabe.** São três: `celular`, `medio` e `alto`. Efeito sem nível é recusado. O jogo tem de funcionar e ficar
+   bonito no nível `celular`; os outros só acrescentam.
+2. **Todo teto se mede no celular de verdade.** Meta: 60 quadros por segundo em 2D e 30 em 3D, por dez minutos, sem cair pelo calor. A memória
+   ganha teto quando o primeiro aparelho for medido. O Android 17 limita a memória de cada aplicativo conforme o aparelho.
+3. **O jogo pode parar a qualquer momento.** Ligação, tela bloqueada, giro e outro aplicativo na frente: ele pausa, guarda e volta igual.
+4. **A tela pode ter qualquer formato.** Nada importante fica sob o recorte da câmera nem nas bordas de gesto.
+5. **A regra do jogo não conhece o aparelho.** Ela recebe "pular", não "tecla espaço" nem "toque no canto".
+
+## O que pesa no celular, e o que fazemos
+
+| Peso | Resposta |
+|---|---|
+| pintar o mesmo ponto várias vezes | desenhar da frente para trás, juntar imagens numa folha só, pouca transparência empilhada |
+| resolução alta demais | desenhar menor e ampliar; a tela de botões fica na resolução cheia |
+| luz e sombra na hora | luz calculada antes, pelo Blender, e poucas sombras vivas |
+| textura grande | ASTC e tamanho por nível |
+| malha pesada | versões de longe, escolhidas mais cedo que no computador |
+| calor e bateria | teto de quadros, e trabalho dividido entre os núcleos |
+
+## Exigências de fora
+
+- **Páginas de memória de 16 KB.** A Play [já exige](https://developer.android.com/guide/practices/page-sizes) de quem mira a API 35 ou mais nova,
+  e a partir de 01/02/2027 recusa atualização sem isso. O NDK r28 e os mais novos já saem certos.
+- **Só arm64.** A Play exige 64 bits, e não obriga a ter 32.
+- **Quem instala fora da loja.** Desde 30/09/2026 o Brasil está nos primeiros países da
+  [verificação de desenvolvedor](https://developer.android.com/developer-verification), por enquanto só para as lojas participantes; em 2027
+  vale para todos. Há conta gratuita, com limite de 50 aparelhos. Instalar pelo cabo continua livre.
+- **O kit do Android não é aberto.** Os [termos](https://developer.android.com/studio/terms) não deixam redistribuir. A nossa imagem Docker não o
+  traz pronto: ela o baixa na máquina de quem compila, que aceita os termos. É a única peça assim.
+
+## O que já foi medido
+
+Em 30/12/2026, no Linux, com o NDK r29:
+
+- Dos 88 arquivos do The Forge que o Ateliê vai usar no Android, 85 compilam para arm64 sem mudança. Os outros três têm causa conhecida: uma
+  função que o NDK novo tirou, uma declaração que não combina e um leitor de controle que é só do Linux.
+- As sombras do exemplo compilam no formato do Android.
+- O pacote que vem com o The Forge só se monta no Windows. O nosso é tarefa própria.
+
+**Nada rodou ainda num celular.**

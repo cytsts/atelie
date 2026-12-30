@@ -42,6 +42,13 @@ origem = "https://github.com/jrouwe/JoltPhysics"
 para = "colisão, pano e corpo mole"
 
 [[peca]]
+nome = "Box2D"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/erincatto/box2d"
+para = "colisão em 2D"
+
+[[peca]]
 nome = "Recast Navigation"
 licenca = "Zlib"
 entra = "dentro"
@@ -131,6 +138,13 @@ licenca = "GPL-3.0-or-later"
 entra = "ao lado"
 origem = "https://github.com/ahujasid/mcp-for-blender"
 para = "agentes no Blender com janela"
+
+[[peca]]
+nome = "O-MVLL"
+licenca = "Apache-2.0"
+entra = "ao lado"
+origem = "https://github.com/open-obfuscator/o-mvll"
+para = "embaralhar funções do jogo no Android, para quem quiser"
 
 [[peca]]
 nome = "Krita"

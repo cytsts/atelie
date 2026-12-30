@@ -1,0 +1,59 @@
+# Versão final do jogo
+
+Vale para o jogo que sai do Ateliê, e para o próprio Ateliê quando publica uma versão. É outro certificado, mais forte que o do
+[dia a dia](certificado.md).
+
+## O certificado
+
+Cada pacote leva um arquivo assinado com:
+
+- a lista de todos os arquivos, com o SHA-512 de cada um;
+- o commit de onde saiu e o hash do certificado dele;
+- as versões do Ateliê e das ferramentas, e as licenças do que vai dentro.
+
+Gerar duas vezes o mesmo commit dá o mesmo pacote. Quem recebe confere tudo com um comando, sem o Ateliê instalado.
+
+## Duas assinaturas, sempre
+
+| Assinatura | Por quê |
+|---|---|
+| Ed25519 | usada e atacada há mais de dez anos |
+| ML-DSA-87 | padrão do governo americano (FIPS 204) contra computador quântico, no nível mais alto; ainda nova |
+
+**As duas precisam conferir.** Se um dia uma cair, a outra segura. Em teste nosso, com o OpenSSL 3.5, as duas juntas saem em um centésimo de
+segundo e recusam arquivo mexido.
+
+**No Android** quem manda no formato é o sistema. Em aplicativo novo, a Play já assina com [RSA 4096 e ML-DSA-65](https://support.google.com/googleplay/android-developer/answer/9842756)
+para o Android 17 em diante, e com a clássica para os anteriores. Fora da Play, a assinatura clássica funciona aqui; a dupla ainda não: o
+`apksigner` 37 falhou nos nossos dois testes.
+
+O certificado do dia a dia usa o `ssh-keygen`. Ele ganha chave pós-quântica quando o OpenSSH 10.6 ou mais novo chegar às distribuições.
+
+## A chave
+
+- É da pessoa, nunca de um agente. Não é a mesma do dia a dia.
+- Fica fora do computador, num aparelho ou pen drive cifrado, com senha de seis palavras sorteadas ou mais. Duas cópias, em lugares diferentes.
+- Nunca entra no repositório, na imagem Docker, num servidor nem numa conversa com IA.
+- A chave seguinte nasce junto com a primeira e é assinada por ela. Se a de hoje vazar ou se perder, já há para onde ir.
+- O ensaio de chave perdida se faz **antes** da primeira publicação. Na Play, a chave de envio perdida se troca; a do aplicativo, se for você
+  quem guarda, não.
+
+## Proteção contra cópia
+
+**Não existe proteção à prova de engenharia reversa.** O jogo roda no aparelho de outra pessoa, e quem tem o aparelho tem o código. Os modelos de
+IA já [desembaralham código compilado](https://arxiv.org/abs/2604.08083), e melhoram a cada ano. O que dá para fazer é custar mais caro.
+
+| Nível | O que faz | Custo |
+|---|---|---|
+| nenhum | para jogo aberto | — |
+| básico, o padrão | tira nomes e mensagens de depuração, compila os scripts | quase nada |
+| forte, só Android | embaralha funções escolhidas com o O-MVLL e cifra os arquivos com AES-256 | mais lento e maior; mede-se cada função |
+
+- **Segredo que importa não vai no jogo.** Placar, compra e moeda se conferem num servidor. A chave que abre os arquivos cifrados vai junto com o
+  jogo, então isso atrasa, não impede.
+- O mapa que traduz os erros fica guardado fora do pacote; sem ele não há como consertar defeito de jogador.
+- A proteção nunca esconde os créditos nem as licenças.
+- O Ateliê é aberto: a proteção é para o jogo de quem quiser, não para ele.
+
+**O que a assinatura dá, e a proteção não:** prova de quem fez e de que o pacote é o original. Isso não depende de esconder nada, e é o que
+continua valendo com IA e com computador quântico.

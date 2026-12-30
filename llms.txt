@@ -1,6 +1,6 @@
 # Ateliê
 
-> Editor aberto (MIT) para criar jogos e mundos 3D, com o Blender ao lado e agentes de IA na mesma cena. Está no começo.
+> Editor aberto (MIT) para criar jogos em 2D e 3D, para Linux e Android, com o Blender ao lado e agentes de IA na mesma cena. Está no começo.
 
 Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 
@@ -16,6 +16,9 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 ## Entender
 
 - [docs/arquitetura.md](docs/arquitetura.md): partes do programa e como se ligam
+- [docs/plataformas.md](docs/plataformas.md): o que o Linux e o Android exigem, e as regras de desempenho
+- [docs/cenas.md](docs/cenas.md): cenas em 2D e 3D e os jeitos de criar
+- [docs/versao-final.md](docs/versao-final.md): assinatura e proteção do jogo pronto
 - [docs/decisoes.md](docs/decisoes.md): o que foi decidido e por quê
 - [docs/arquivos-para-ia.md](docs/arquivos-para-ia.md): formato dos arquivos que a IA lê
 
