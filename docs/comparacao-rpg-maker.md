@@ -29,7 +29,7 @@ de jogo ainda: tudo abaixo é plano.
 | Testar o jogo, uma batalha ou um evento | não | estava pela metade: 5.4 começa de qualquer cena, 5.24 testa um evento e 5.27, a batalha |
 | [Gerador de personagem](https://rpgmakerofficial.com/product/MZ_help-en/01_05.html) por partes | não | **faltava**: 6.17, com camadas do Krita |
 | Muita arte e som prontos | não | **faltava**: 5.10 |
-| [Sair para Windows, macOS e navegador](https://rpgmakerofficial.com/product/MZ_help-en/01_11_03.html) | Linux | Linux e aplicativo de Android: 2.7 |
+| [Sair para Windows, macOS e navegador](https://rpgmakerofficial.com/product/MZ_help-en/01_11_03.html) | Linux | Linux desktop e aplicativo de Android: 2.7 |
 | Cifrar imagem e som | não | já estava: 9.5, no Android |
 | Ligar e desligar extensões | não | fica para depois; até lá, módulo de script |
 

@@ -11,7 +11,7 @@ faltava: mapa que o jogo entende, eventos, conversas e fichas. Tudo passa pelos 
 **30/12/2026 — Lua agora; a Seriema, só em requisitos.** Ela é em português e pode vir a ser a linguagem do projeto. As demos dizem o
 que ela precisa ter, e as regras delas ficam separadas da tela para a troca não mexer no jogo. [Requisitos](seriema.md).
 
-**30/12/2026 — Os jogos saem para Linux e Android desde o começo.** Celular descoberto no fim obriga a refazer imagem, entrada e telas. Por isso
+**30/12/2026 — Os jogos saem para Linux desktop e Android desde o começo.** Celular descoberto no fim obriga a refazer imagem, entrada e telas. Por isso
 o Android vem logo depois da fundação, e os primeiros jogos completos são em 2D, pequenos, nos dois. O mínimo é Android 10 com Vulkan 1.1.
 [Plataformas](plataformas.md).
 

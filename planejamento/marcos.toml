@@ -130,7 +130,7 @@ tamanho = "M"
 
 [[marco.tarefa]]
 id = "1.14"
-titulo = "Plano para Linux e Android"
+titulo = "Plano para Linux desktop e Android"
 valor = "o jogo nasce servindo aos dois"
 pronto = "plataformas, cenas e versão final escritas; o roteiro na ordem nova, conferido pelo programa"
 depende = ["1.1"]
@@ -141,7 +141,7 @@ tamanho = "P"
 numero = "2"
 versao = "0.2"
 nome = "Linux e Android"
-entrega = "a mesma cena abre no Linux e num celular, e vira pacote com um comando."
+entrega = "a mesma cena abre no Linux desktop e num celular, e vira pacote com um comando."
 prova = "o exemplo sai em pacote para Linux e em APK, abre nos dois, e as fotos são comparadas."
 
 [[marco.tarefa]]
@@ -202,7 +202,7 @@ tamanho = "M"
 id = "2.7"
 titulo = "Exportar com um comando"
 valor = "entregar a outra pessoa"
-pronto = "um pacote abre num Linux sem o Ateliê e um APK instala num celular, os dois com os créditos das licenças dentro"
+pronto = "um pacote abre num Linux desktop sem o Ateliê, em janela e em tela cheia, e um APK instala num celular, os dois com os créditos das licenças dentro"
 depende = ["2.1", "2.5"]
 quem = "qualquer"
 tamanho = "M"
@@ -423,7 +423,7 @@ tamanho = "M"
 numero = "5"
 versao = "0.5"
 nome = "Primeiros jogos"
-entrega = "onze demos em 2D, completas e documentadas em português, no Linux e no Android."
+entrega = "onze demos em 2D, completas e documentadas em português, no Linux desktop e no Android."
 prova = "as onze são jogadas do menu ao fim nos dois, salvas no meio, com as partidas gravadas repetidas; a versão final leva as duas assinaturas conferidas."
 
 [[marco.tarefa]]

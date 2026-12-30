@@ -33,11 +33,11 @@
 | 1.11 | Certificado assinado | outro dev confia no que passou sem rodar de novo | ramo sem a `develop` mais nova, certificado mexido, assinatura de fora da lista e soma com pedido não certificado são recusados, cada caso com teste; `confiar` segue a corrente até o começo | 1.1 | manutenção | M |
 | 1.12 | GitHub só junta com certificado | pedido sem certificado não entra por descuido | pedido sem certificado, ou com a base velha, não junta; a conferência usa a versão da base, não a do pedido, e leva menos de um minuto na máquina gratuita | 1.11 | manutenção | P |
 | 1.13 | Certificado com compilação e fotos | o que é certificado abre e tem a mesma imagem de antes | certificado diz a placa de vídeo usada e a diferença de cada foto; diferença acima do limite escrito reprova | 1.4, 1.5, 1.6, 1.11 | manutenção | M |
-| 1.14 | Plano para Linux e Android | o jogo nasce servindo aos dois | plataformas, cenas e versão final escritas; o roteiro na ordem nova, conferido pelo programa | 1.1 | qualquer | P |
+| 1.14 | Plano para Linux desktop e Android | o jogo nasce servindo aos dois | plataformas, cenas e versão final escritas; o roteiro na ordem nova, conferido pelo programa | 1.1 | qualquer | P |
 
 ## 0.2 — Linux e Android
 
-**Entrega:** a mesma cena abre no Linux e num celular, e vira pacote com um comando.
+**Entrega:** a mesma cena abre no Linux desktop e num celular, e vira pacote com um comando.
 
 **Prova da versão:** o exemplo sai em pacote para Linux e em APK, abre nos dois, e as fotos são comparadas.
 
@@ -49,7 +49,7 @@
 | 2.4 | Níveis de qualidade | cada efeito sabe onde cabe | níveis celular, médio e alto; efeito sem nível é recusado; o jogo escolhe ao abrir e a pessoa pode trocar | 2.1 | manutenção | M |
 | 2.5 | Texturas por plataforma | menos memória e carga rápida | ASTC no Android e BC7 no Linux saem da mesma imagem; foto comparada e tamanho medido | 1.3 | qualquer | M |
 | 2.6 | Medir no celular | saber se o jogo esquenta ou trava | um comando instala, joga um percurso de dez minutos e traz quadros por segundo, memória e temperatura; acima do teto escrito, reprova | 2.1 | qualquer | M |
-| 2.7 | Exportar com um comando | entregar a outra pessoa | um pacote abre num Linux sem o Ateliê e um APK instala num celular, os dois com os créditos das licenças dentro | 2.1, 2.5 | qualquer | M |
+| 2.7 | Exportar com um comando | entregar a outra pessoa | um pacote abre num Linux desktop sem o Ateliê, em janela e em tela cheia, e um APK instala num celular, os dois com os créditos das licenças dentro | 2.1, 2.5 | qualquer | M |
 
 ## 0.3 — Cena em 2D e 3D
 
@@ -93,7 +93,7 @@
 
 ## 0.5 — Primeiros jogos
 
-**Entrega:** onze demos em 2D, completas e documentadas em português, no Linux e no Android.
+**Entrega:** onze demos em 2D, completas e documentadas em português, no Linux desktop e no Android.
 
 **Prova da versão:** as onze são jogadas do menu ao fim nos dois, salvas no meio, com as partidas gravadas repetidas; a versão final leva as duas assinaturas conferidas.
 

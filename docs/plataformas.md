@@ -1,16 +1,21 @@
 # Plataformas
 
-O editor roda no **Linux**. Os jogos saem para **Linux** e **Android**, desde o começo. Windows, Mac e iPhone ficam para depois.
+Os jogos saem para **Linux desktop** e **Android**, desde o começo, e **só estão prontos quando rodam nos dois**. O editor roda só no Linux
+desktop. Windows, Mac e iPhone ficam para depois.
+
+Linux desktop é o computador comum, com janela, teclado e mouse. Onde os documentos dizem só "Linux", é dele que falam.
 
 ## O mínimo
 
-| | Linux | Android |
+| | Linux desktop | Android |
 |---|---|---|
 | Sistema | 64 bits, x86-64 | Android 10 (API 29), só arm64 |
 | Placa | Vulkan 1.1 | Vulkan 1.1 |
 | Versão-alvo | — | a que a Play exige no ano; em 2026, API 36 |
 | Texturas | BC7 | ASTC |
 | Entrada | teclado, mouse e controle | toque e controle |
+| Tela | janela de qualquer tamanho e tela cheia | a tela toda, deitada ou em pé, como o jogo pedir |
+| Entrega | um pacote que abre sem instalar o Ateliê | um APK, ou o formato da loja |
 
 **Por que Android 10 e Vulkan 1.1.** É o [mínimo que o Google recomenda](https://developer.android.com/games/develop/vulkan/native-engine-support)
 para jogo com Vulkan. Na [última medida publicada](https://developer.android.com/about/dashboards), de novembro de 2025, 88,8% dos celulares e

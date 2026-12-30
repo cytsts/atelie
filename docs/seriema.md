@@ -36,7 +36,7 @@ abaixo.
 | S13 | Segurar uma peça do motor sem ser dona dela | todas | peça apagada vira erro claro, nunca queda |
 | S14 | A mesma lista de funções que o Lua usa | todas | a lista fica num arquivo só, e as duas ligações saem dele: função nova aparece nas duas sem código a mais |
 | S15 | Trocar o script com o jogo aberto | todas | muda-se a regra com a partida em curso: a nova vale na jogada seguinte, e o placar continua |
-| S16 | Linux x86-64 e Android arm64, com páginas de 16 KB | todas | a mesma partida gravada termina igual nos dois; o pacote passa na conferência de 16 KB |
+| S16 | Linux desktop x86-64 e Android arm64, com páginas de 16 KB | todas | a mesma partida gravada termina igual nos dois; o pacote passa na conferência de 16 KB |
 
 ### Segurança e velocidade
 

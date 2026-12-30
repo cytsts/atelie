@@ -1,7 +1,7 @@
 # Demos
 
 Onze jogos pequenos em 2D, na pasta `demos/`, junto com o Ateliê. São a prova do marco 0.5: ele só fecha quando os onze se jogam do menu ao
-fim, no Linux e no Android.
+fim, no Linux desktop e no Android.
 
 Servem para três coisas: mostrar que o Ateliê faz jogo de verdade, ensinar como se faz e virar teste. A cada versão, todas são compiladas e
 têm as partidas gravadas repetidas.
