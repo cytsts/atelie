@@ -10,6 +10,7 @@
     conferir.py pr CORPO.md         quem escreveu e quem revisou são agentes e modelos diferentes
     conferir.py versao              VERSAO e CHANGELOG.md falam da mesma versão
 """
+import ast
 import re
 import sys
 from pathlib import Path
@@ -33,9 +34,26 @@ SECRETS = {
     "caminho de máquina": r"/home/(?!usuario\b)\w[\w.-]*/|/media/\w+|/Users/\w[\w.-]*/|\b[A-Za-z]:\\Users\\\w+",
     "e-mail": r"\b[\w.+-]+@(?!example\.|exemplo\.|github\.com\b|users\.noreply\.github\.com|noreply\.)[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}\b",
 }
-# Também "import sys, bpy" e __import__("bpy"). Um comentário que cita bpy não conta.
-BPY = re.compile(r"""^\s*(import|from)\b[^#\n]*\bbpy\b|import\w*\(\s*["']bpy\b""", re.M)
 TITLE = re.compile(r"^(feat|fix|docs|style|refactor|perf|test|build|chore|revert)(\([\w.,-]+\))?!?: \S.*$")
+
+
+def uses_blender(text):
+    """Lê o código, não o texto: comentário e frase que citam bpy não contam; "import sys, bpy" e __import__("bpy") contam."""
+    try:
+        nodes = list(ast.walk(ast.parse(text)))
+    except (SyntaxError, ValueError):
+        return "bpy" in text
+    for node in nodes:
+        names = []
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            names = [node.module or ""]
+        elif isinstance(node, ast.Call) and "import" in ast.unparse(node.func) and node.args and isinstance(node.args[0], ast.Constant):
+            names = [str(node.args[0].value)]
+        if any(name.split(".")[0] == "bpy" for name in names):
+            return True
+    return False
 
 
 def check_pieces(root=ROOT):
@@ -59,7 +77,7 @@ def check_licenses(root=ROOT):
         wanted = "GPL-3.0-or-later" if name.startswith(BLENDER) else "MIT"
         if not found or found.group(1) != wanted:
             problems.append(f"{name}: falta 'SPDX-License-Identifier: {wanted}' nas cinco primeiras linhas")
-        if not name.startswith(BLENDER) and name.endswith(".py") and BPY.search(text):
+        if not name.startswith(BLENDER) and name.endswith(".py") and uses_blender(text):
             problems.append(f"{name}: usa o Python do Blender; só pode ficar em {BLENDER}")
     credits = root / "CREDITOS.md"
     if not problems and (not credits.exists() or credits.read_text(encoding="utf-8") != render_credits(root)):
