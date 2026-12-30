@@ -1,0 +1,161 @@
+# Toda peça de fora, com a licença e o jeito como entra. O CREDITOS.md sai daqui: ferramentas/conferir.py creditos
+#
+#   entra = "dentro"   compilado junto; só licença permissiva
+#   entra = "ao lado"  roda em outro processo; nada dele é copiado para cá
+#   entra = "arte"     textura, modelo, som ou letra
+#   entra = "texto"    documento ou parte dele
+#   situacao = "em uso" quando já está no repositório; sem a linha, é "planejado"
+
+[[peca]]
+nome = "The Forge"
+licenca = "Apache-2.0"
+entra = "dentro"
+origem = "https://github.com/ConfettiFX/The-Forge"
+para = "motor de desenho e janela"
+
+[[peca]]
+nome = "flecs"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/SanderMertens/flecs"
+para = "entidades da cena"
+
+[[peca]]
+nome = "Dear ImGui"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/ocornut/imgui"
+para = "painéis do editor"
+
+[[peca]]
+nome = "ImGuizmo"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/CedricGuillemet/ImGuizmo"
+para = "setas de mover e girar"
+
+[[peca]]
+nome = "Jolt Physics"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/jrouwe/JoltPhysics"
+para = "colisão, pano e corpo mole"
+
+[[peca]]
+nome = "Recast Navigation"
+licenca = "Zlib"
+entra = "dentro"
+origem = "https://github.com/recastnavigation/recastnavigation"
+para = "achar caminho"
+
+[[peca]]
+nome = "miniaudio"
+licenca = "MIT-0"
+entra = "dentro"
+origem = "https://github.com/mackron/miniaudio"
+para = "som"
+
+[[peca]]
+nome = "FidelityFX SDK 1.1.4"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK"
+para = "FSR, luz rebatida e redutor de ruído"
+
+[[peca]]
+nome = "SMAA"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/iryoku/smaa"
+para = "suavização de bordas"
+
+[[peca]]
+nome = "meshoptimizer"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/zeux/meshoptimizer"
+para = "malhas leves e versões de longe"
+
+[[peca]]
+nome = "TressFX"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/GPUOpen-Effects/TressFX"
+para = "cabelo"
+
+[[peca]]
+nome = "ozz-animation"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/guillaumeblanc/ozz-animation"
+para = "animação"
+
+[[peca]]
+nome = "Lua"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://www.lua.org"
+para = "script dos jogos"
+
+[[peca]]
+nome = "Clay"
+licenca = "Zlib"
+entra = "dentro"
+origem = "https://github.com/nicbarker/clay"
+para = "disposição das telas de jogo"
+
+[[peca]]
+nome = "Zstandard"
+licenca = "BSD-3-Clause"
+entra = "dentro"
+origem = "https://github.com/meta/zstd"
+para = "compressão"
+
+[[peca]]
+nome = "Blender"
+licenca = "GPL-3.0-or-later"
+entra = "ao lado"
+origem = "https://www.blender.org"
+para = "modelagem e geração procedural"
+
+[[peca]]
+nome = "nodebpy"
+licenca = "GPL-3.0-or-later"
+entra = "ao lado"
+origem = "https://github.com/BradyAJohnston/nodebpy"
+para = "Geometry Nodes escritos em Python"
+
+[[peca]]
+nome = "MCP for Blender"
+licenca = "GPL-3.0-or-later"
+entra = "ao lado"
+origem = "https://github.com/ahujasid/mcp-for-blender"
+para = "agentes no Blender com janela"
+
+[[peca]]
+nome = "Krita"
+licenca = "GPL-3.0-only"
+entra = "ao lado"
+origem = "https://krita.org"
+para = "pintura de texturas"
+
+[[peca]]
+nome = "GIMP"
+licenca = "GPL-3.0-or-later"
+entra = "ao lado"
+origem = "https://www.gimp.org"
+para = "edição de imagem"
+
+[[peca]]
+nome = "PhotoCraft"
+licenca = "Apache-2.0"
+entra = "ao lado"
+origem = "https://github.com/storytold/photocraft"
+para = "edição de imagem por linha de comando e MCP"
+
+[[peca]]
+nome = "Material Maker"
+licenca = "MIT"
+entra = "ao lado"
+origem = "https://github.com/RodZill4/material-maker"
+para = "materiais procedurais"
