@@ -147,10 +147,32 @@ class PullRequest(unittest.TestCase):
         changed = GOOD_REQUEST.replace("Hash do validador: " + "ab" * 32, "Hash do validador: " + "cd" * 32)
         self.assertIn("mudou depois da revisão", conferir.check_pull_request(changed, "cd" * 32)[0])
 
+    def test_same_name_written_in_another_way(self):
+        for old, new, word in (("modelo-y", "Modelo X", "modelo"), ("agente-b", "@agente-a", "quem escreveu"), ("agente-b", "Agente A", "quem escreveu"),
+                               ("agente-b", "agênte-a", "quem escreveu")):
+            with self.subTest(new=new):
+                self.assertIn(word, conferir.check_pull_request(GOOD_REQUEST.replace(old, new))[0])
+
+    def test_hidden_or_repeated_fields(self):
+        self.assertEqual(len(conferir.check_pull_request(f"<!--\n{GOOD_REQUEST}-->\n")), 8)
+        self.assertEqual(len(conferir.check_pull_request(f"```\n{GOOD_REQUEST}```\n")), 8)
+        self.assertEqual(conferir.check_pull_request(GOOD_REQUEST + "- Parecer: contrário\n"), ["'Parecer' aparece mais de uma vez"])
+
     def test_only_a_favorable_review_passes(self):
         for word in ("contrário", "favorável com ressalvas", "quase"):
             with self.subTest(word=word):
                 self.assertIn("parecer", conferir.check_pull_request(GOOD_REQUEST.replace("favorável", word))[0])
+
+    def test_bad_receipt_is_a_clear_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "recibo.json"
+            for content in ("", "[]", "{}", '{"hash": 3}'):
+                with self.subTest(content=content):
+                    path.write_text(content)
+                    with self.assertRaises(conferir.Problem):
+                        conferir.receipt_hash(path)
+            path.write_text(json.dumps({"hash": "ab" * 32}))
+            self.assertEqual(conferir.receipt_hash(path), "ab" * 32)
 
     def test_hash_must_look_like_one(self):
         self.assertIn("hash", conferir.check_pull_request(GOOD_REQUEST.replace("ab" * 32, "aprovado, confia"))[0].lower())

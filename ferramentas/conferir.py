@@ -14,6 +14,7 @@ import ast
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 from comum import ROOT, Problem, files, git, read_toml, report
@@ -145,18 +146,34 @@ def check_commits(base, end, root=ROOT):
     return problems
 
 
-def field(text, name):
-    # Só espaço e tabulação: o modelo em branco não pode pegar a linha de baixo nem a dica entre <!-- -->.
-    found = re.search(rf"^[ \t*-]*{re.escape(name)}[ \t*]*:(.*)$", text, re.M | re.I)
-    value = re.sub(r"<!--.*?(-->|$)", "", found.group(1)) if found else ""
-    return value.strip(" \t\r*`_").casefold()
+def plain(name):
+    """Nome sem enfeite: 'Claude Opus 5.6' e 'claude-opus-5-6' são o mesmo modelo, e '@ana' é 'ana'."""
+    return "".join(letter for letter in unicodedata.normalize("NFKD", name.casefold()) if letter.isalnum())
+
+
+def receipt_hash(path):
+    try:
+        found = json.loads(Path(path).read_text(encoding="utf-8"))["hash"]
+    except (OSError, ValueError, KeyError, TypeError) as problem:
+        raise Problem(f"recibo ilegível: {problem}") from None
+    if not isinstance(found, str):
+        raise Problem("recibo ilegível: o hash não é texto")
+    return found
 
 
 def check_pull_request(text, wanted=None):
     names = ("Implementado por", "Modelo de quem implementou", "Revisado por", "Modelo de quem revisou", "Tarefa", "Hash do validador",
              "Hash revisado", "Parecer")
-    values = {name: field(text, name) for name in names}
-    problems = [f"falta preencher '{name}'" for name, value in values.items() if not value]
+    # O que o GitHub não mostra como texto não vale: comentário e bloco de código.
+    text = re.sub(r"<!--.*?(-->|\Z)|^(```|~~~).*?(^\2|\Z)", "", text, flags=re.S | re.M)
+    values, problems = {}, []
+    for name in names:
+        found = re.findall(rf"^[ \t*-]*{re.escape(name)}[ \t*]*:(.*)$", text, re.M | re.I)
+        values[name] = found[0].strip(" \t\r*`_").casefold() if found else ""
+        if len(found) > 1:
+            problems.append(f"'{name}' aparece mais de uma vez")
+        elif not values[name]:
+            problems.append(f"falta preencher '{name}'")
     writer, writer_model, reviewer, reviewer_model, _, receipt, reviewed, verdict = values.values()
     if receipt and not re.fullmatch(r"[0-9a-f]{64}", receipt):
         problems.append("o hash do validador tem 64 letras e números")
@@ -167,10 +184,10 @@ def check_pull_request(text, wanted=None):
         problems.append("o trabalho mudou depois da revisão: peça outra")
     if verdict and verdict != "favorável":
         problems.append("o parecer não é 'favorável'")
-    if writer and writer == reviewer:
+    if writer and plain(writer) == plain(reviewer):
         problems.append("quem revisou é quem escreveu")
     # Entre duas pessoas o modelo é 'pessoa' nos dois lados, e isso vale.
-    if writer_model and writer_model == reviewer_model != "pessoa":
+    if writer_model and plain(writer_model) == plain(reviewer_model) != "pessoa":
         problems.append("o modelo que revisou é o mesmo que escreveu")
     return problems
 
@@ -194,8 +211,7 @@ def main(args):
     if len(args) == 3 and args[0] == "commits":
         return report("commits", check_commits(args[1], args[2]))
     if len(args) == 3 and args[0] == "pr":
-        wanted = json.loads(Path(args[2]).read_text(encoding="utf-8"))["hash"]
-        return report("pr", check_pull_request(Path(args[1]).read_text(encoding="utf-8"), wanted))
+        return report("pr", check_pull_request(Path(args[1]).read_text(encoding="utf-8"), receipt_hash(args[2])))
     print(__doc__)
     return 2
 
