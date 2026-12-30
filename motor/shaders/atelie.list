@@ -1,0 +1,22 @@
+#include "@FORGE@/Common_3/Graphics/FSL/defaults.h"
+
+#vert atelie-brush.vert
+#include "@HERE@/Brush.vert.fsl"
+#end
+
+#frag atelie-brush.frag
+#include "@HERE@/Brush.frag.fsl"
+#end
+
+#vert atelie-window.vert
+#include "@HERE@/Window.vert.fsl"
+#end
+
+#frag atelie-window.frag
+#include "@HERE@/Window.frag.fsl"
+#end
+
+#frag atelie-window-srgb.frag
+#define UNDO_SRGB
+#include "@HERE@/Window.frag.fsl"
+#end

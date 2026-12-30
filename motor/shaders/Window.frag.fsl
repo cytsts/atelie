@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MIT
+#include "Window.srt.h"
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float2, uv, TEXCOORD0);
+};
+ROOT_SIGNATURE(DefaultRootSignature)
+float4 PS_MAIN(VSOutput In)
+{
+    INIT_MAIN;
+    float3 c = SampleLvlTex2D(gImage, gSamplerBilinearClamp, In.uv, 0).rgb;
+#ifdef UNDO_SRGB
+    c = lerp(c / 12.92, pow((c + 0.055) / 1.055, f3(2.4)), step(f3(0.04045), c));  // a janela converte de novo
+#endif
+    RETURN(float4(c, 1.0));
+}
