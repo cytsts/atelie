@@ -2,7 +2,7 @@
 
 Criar tem de ser o caminho mais curto. O projeto novo já abre com uma cena que roda, e a pessoa muda o que está lá.
 
-Ainda é plano: a cena nasce no marco 0.3, e o jeito de montar, no 0.4.
+Ainda é plano: a cena nasce no marco 0.3, o jeito de montar no 0.4, e a colisão no 0.5, em 2D, e no 0.7, em 3D.
 
 ## Uma cena só
 

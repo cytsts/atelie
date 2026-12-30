@@ -26,7 +26,7 @@
 | 1.4 | Validador compila e testa o motor | defeito no C++ não passa | teste quebrado de propósito reprova; duas validações juntas não se atropelam; há teto de memória | 1.3 | manutenção | M |
 | 1.5 | Comparador de fotos e tempos | ver na hora se uma mudança estragou a imagem | foto contra ela mesma dá zero; um ponto trocado aparece; tempos com a variação de três voltas | 1.1 | qualquer | M |
 | 1.6 | Cenas de prova livres | testar igual em qualquer máquina | duas cenas pequenas, uma de fora e uma de dentro, só com arte de licença aberta e com crédito | 1.3 | qualquer | M |
-| 1.7 | Painel de ajustes | mexer em luz e ver tempos sem recompilar | uma tecla abre e fecha; fechado, não muda a foto nem o tempo; acento do teclado brasileiro funciona | 1.3 | manutenção | M |
+| 1.7 | Painel de ajustes | mexer em luz e ver tempos sem recompilar | uma tecla abre e fecha; fechado, não muda a foto nem o tempo; acento do teclado brasileiro funciona | 1.3, 1.5 | manutenção | M |
 | 1.8 | Mapa do código para IA | um agente acha o lugar certo lendo pouco | `mapa.json` é gerado; o validador reprova mapa velho | 1.3 | qualquer | P |
 | 1.9 | Validação isolada em Docker | validar mudança de estranho com menos risco | roda sem rede e sem senha; código que tenta gravar fora ou gastar memória demais é parado, e cada caso tem teste; mesmo hash da validação direta | 1.4 | qualquer | M |
 | 1.10 | Compilar e testar em Docker | contribuir sem configurar a máquina | um comando compila e testa o motor no Linux, com o mesmo hash de fora da imagem; a nossa cópia do The Forge aceita placa imitada pelo processador, e a foto sai sem placa de vídeo | 1.4 | qualquer | M |
@@ -45,9 +45,9 @@
 |---|---|---|---|---|---|---|
 | 2.1 | Compilar para Android | jogo no celular sem sair do Linux | um comando gera o APK do exemplo, em arm64 e com páginas de 16 KB, e ele abre num Android 10 ou mais novo; aparelho sem Vulkan 1.1 recebe aviso claro | 1.3 | manutenção | G |
 | 2.2 | Pausar e voltar | atender uma ligação sem perder a partida | sair, voltar, girar, dobrar e bloquear a tela, cem vezes, sem quebrar nem perder o estado | 2.1 | manutenção | M |
-| 2.3 | Entrada única | jogar por toque, controle, mouse ou teclado | a mesma ação responde aos quatro; tocar, arrastar e deslizar com um ou dois dedos; uma gravação de toques se repete em teste, sem aparelho | 1.3 | qualquer | M |
+| 2.3 | Entrada única | jogar por toque, controle, mouse ou teclado | a mesma ação responde a toque, mouse, teclado e controle; tocar, arrastar e deslizar com um ou dois dedos; uma gravação de toques se repete em teste, sem aparelho | 1.3 | qualquer | M |
 | 2.4 | Níveis de qualidade | cada efeito sabe onde cabe | níveis celular, médio e alto; efeito sem nível é recusado; o jogo escolhe ao abrir e a pessoa pode trocar; cada nível tem teto de quadros, e a cena pode ser desenhada menor, com os botões na resolução cheia | 2.1 | manutenção | M |
-| 2.5 | Texturas por plataforma | menos memória e carga rápida | ASTC no Android e BC7 no Linux saem da mesma imagem; foto comparada e tamanho medido | 1.3 | qualquer | M |
+| 2.5 | Texturas por plataforma | menos memória e carga rápida | ASTC no Android e BC7 no Linux saem da mesma imagem; foto comparada e tamanho medido | 1.5, 2.1 | qualquer | M |
 | 2.6 | Medir no celular | saber se o jogo esquenta ou trava | um comando instala, joga um percurso de dez minutos e traz quadros por segundo, memória e temperatura; acima do teto escrito, reprova | 2.1 | qualquer | M |
 | 2.7 | Exportar com um comando | entregar a outra pessoa | um pacote abre num Linux desktop sem o Ateliê, em janela e em tela cheia, e um APK instala num celular, os dois com os créditos das licenças dentro | 2.1, 2.5 | qualquer | M |
 
@@ -65,9 +65,9 @@
 | 3.4 | Resumo para IA | entender a cena sem abrir arquivo binário | todo modelo e cena ganha resumo gerado; resumo velho é apontado; perguntas de contagem e medida se respondem só com ele | 3.1 | qualquer | M |
 | 3.5 | Imagens, camadas e câmera 2D | a base de um jogo 2D | dez mil imagens em camadas dentro do teto de tempo no celular; nada borra nem treme ao mover a câmera | 2.5, 2.6, 3.1 | manutenção | M |
 | 3.6 | Mapa de azulejos | fazer uma fase rápido | pintar, preencher e acertar a borda sozinho; mudar um azulejo muda só as linhas dele no arquivo | 3.2, 3.5 | qualquer | M |
-| 3.7 | Animação em quadros | personagem 2D que se mexe | uma folha de quadros vira animação com nome, tempo e aviso para o script; dura o mesmo no Linux e no celular | 3.5 | qualquer | P |
-| 3.8 | Projeto novo em 2D | começar criando, não configurando | um comando cria o projeto; a cena abre com chão de azulejos, personagem que anda e câmera que o segue, e roda nos dois sem edição | 2.3, 3.3, 3.6, 3.7 | qualquer | M |
-| 3.9 | Malhas, materiais e cópias | muitas peças sem pesar | mil cópias com versões de longe; tempo e memória medidos | 1.6 | manutenção | G |
+| 3.7 | Animação em quadros | personagem 2D que se mexe | uma folha de quadros vira animação com nome, tempo e aviso no quadro marcado; dura o mesmo no Linux e no celular | 3.5 | qualquer | P |
+| 3.8 | Projeto novo em 2D | começar criando, não configurando | um comando cria o projeto; a cena abre com fundo, chão de azulejos, personagem que anda e câmera que o segue, e roda nos dois sem edição; o projeto diz quantos pontos valem um metro | 2.3, 3.3, 3.6, 3.7 | qualquer | M |
+| 3.9 | Malhas, materiais e cópias | muitas peças sem pesar | mil cópias com versões de longe; tempo e memória medidos | 1.5, 1.6, 3.1 | manutenção | G |
 | 3.10 | Sol, sombra, céu e nuvens | luz de fora convincente | as cenas de prova usam a mesma luz, com fotos aprovadas nos três níveis de qualidade | 2.4, 3.9 | manutenção | G |
 | 3.11 | Projeto novo em 3D | começar criando, não configurando | um comando cria o projeto; a cena abre com chão, sol, céu, câmera e uma pessoa de 1,75 m, e roda nos dois sem edição; uma imagem 2D dentro da cena 3D e uma peça 3D dentro de uma cena 2D aparecem certas nos dois | 2.3, 3.3, 3.8, 3.10 | qualquer | M |
 
@@ -80,14 +80,14 @@
 | Tarefa | O quê | Para quê | Pronto quando | Depende de | Quem | Tam. |
 |---|---|---|---|---|---|---|
 | 4.1 | Janela com painéis | trabalhar do seu jeito | painéis se encaixam e voltam no lugar ao reabrir | 1.7, 3.1 | manutenção | M |
-| 4.2 | Escolher, mover e alinhar | montar peças que encaixam | mover, girar e alinhar na grade; dois módulos encostados não deixam fresta | 4.1 | manutenção | M |
+| 4.2 | Escolher, mover e alinhar | montar peças que encaixam | mover, girar e alinhar na grade e nos pontos de encaixe; dois módulos encostados não deixam fresta | 4.1 | manutenção | M |
 | 4.3 | Criar, apagar e desfazer | errar sem medo | cem passos na janela desfeitos sem perda | 4.2 | manutenção | M |
 | 4.4 | Montar em 2D na janela | desenhar a fase olhando | pintar azulejos, trocar de camada e ver a grade, tudo com desfazer | 3.6, 4.3 | manutenção | M |
-| 4.5 | Materiais e entrada de glTF | trazer modelo de fora | um glTF entra, ganha material e aparece; arquivo estragado dá erro claro | 4.1 | manutenção | M |
+| 4.5 | Materiais e entrada de glTF | trazer modelo de fora | um glTF entra, ganha material e aparece; arquivo estragado dá erro claro | 3.9, 4.1 | manutenção | M |
 | 4.6 | Ver como no celular | descobrir cedo o que não cabe | a janela mostra o formato de tela e o nível escolhidos; um botão põe a cena no celular ligado pelo cabo em até dez segundos; o que passa do teto do celular vira aviso na hora de pôr | 2.4, 2.6, 2.7, 4.1 | manutenção | M |
 | 4.7 | MCP do Ateliê | qualquer agente usa o editor | todo comando aparece no MCP sem código a mais; criar, mover e desfazer funcionam por ele | 3.2 | qualquer | M |
 | 4.8 | Ver e medir por MCP | o agente confere o que fez | foto da cena por câmera, medidas e resumo, com teto de tamanho na resposta | 3.4, 4.7 | qualquer | M |
-| 4.9 | Permissões | agente errado não estraga o trabalho | ler é livre; script livre, apagar em massa e sair da pasta pedem o sim; cada recusa tem teste | 4.7 | manutenção | M |
+| 4.9 | Permissões | agente errado não estraga o trabalho | ler é livre; rodar código livre, apagar em massa e sair da pasta pedem o sim; cada recusa tem teste | 4.7 | manutenção | M |
 | 4.10 | Cena por pedido | descrever e receber uma base | "sala de 4 por 5 com porta" e "fase com três plataformas" saem com as medidas certas por dois modelos diferentes, e um desfazer tira tudo | 3.8, 3.11, 4.8, 4.9 | qualquer | M |
 | 4.11 | Conversa com agentes no editor | falar com a IA sem trocar de janela | dois agentes diferentes abrem por ACP e já recebem o MCP; dá para parar no meio | 1.7, 4.9 | manutenção | M |
 
@@ -100,17 +100,17 @@
 | Tarefa | O quê | Para quê | Pronto quando | Depende de | Quem | Tam. |
 |---|---|---|---|---|---|---|
 | 5.1 | Script em Lua | dar comportamento às peças | um script cria peça e reage a evento; erro nele aponta a linha e não derruba a cena; as funções do motor ficam numa lista só, que servirá a outra linguagem | 3.2 | qualquer | M |
-| 5.2 | Sorteio, relógio e conta longa | a mesma partida se repete, e pensar muito não trava a tela | a mesma semente dá a mesma sequência no Linux e no celular; uma conta de três segundos roda ao lado sem perder quadro; script não alcança arquivo nem rede sozinho; a máquina que joga pensa por número de contas, e não por tempo | 5.1 | qualquer | M |
+| 5.2 | Sorteio, relógio e conta longa | a mesma partida se repete, e pensar muito não trava a tela | a mesma semente dá a mesma sequência no Linux e no celular; uma conta de três segundos roda ao lado sem perder quadro; script não alcança arquivo nem rede sozinho; a máquina que joga pensa por número de contas, e não por tempo | 2.6, 5.1 | qualquer | M |
 | 5.3 | Testar o jogo sem tela | saber que a regra está certa sem jogar tudo de novo | um comando roda os testes das regras e repete partidas gravadas, sem placa de vídeo; uma regra errada de propósito reprova | 2.3, 5.2 | qualquer | M |
 | 5.4 | Jogar no lugar | testar sem exportar | jogar, parar e voltar à cena de antes, idêntica; começa de qualquer cena e posição, com o estado que se pedir | 4.3, 5.1 | manutenção | M |
 | 5.5 | Som | ouvir o mundo | tocar, repetir sem emenda, som 3D e música longa, com teste em arquivo; música, ambiente, vinheta e efeito têm volume separado; no celular, para na ligação e volta | 1.3, 2.2 | qualquer | M |
-| 5.6 | Telas do jogo | menu e placar | botão, lista, texto e aba por toque, mouse, teclado e controle; nada fica sob o recorte da câmera; a tela se ajeita em janela de qualquer tamanho | 2.2, 2.3 | manutenção | G |
-| 5.7 | Opções e idiomas | jogar do seu jeito e na sua língua | vídeo, som, teclas e idioma, aplicados sem reabrir | 5.6 | manutenção | M |
+| 5.6 | Telas do jogo | menu e placar | botão, lista, texto e aba por toque, mouse, teclado e controle; nada fica sob o recorte da câmera nem nas bordas de gesto; a tela se ajeita em janela de qualquer tamanho | 2.2, 2.3 | manutenção | G |
+| 5.7 | Opções e idiomas | jogar do seu jeito e na sua língua | vídeo, som, teclas e idioma, aplicados sem reabrir | 2.4, 5.5, 5.6 | manutenção | M |
 | 5.8 | Salvar | não perder a partida | vários espaços e salvamento automático; versão, conversão do formato antigo, cópia de segurança e arquivo estragado | 3.1 | qualquer | M |
 | 5.9 | Movimentos e efeitos em 2D | a peça desliza, a carta vira, a tela treme | deslizar, virar, escurecer, tremer, mudar o tom, chuva, poeira e animação de golpe por cima da cena, chamados do script; cada um desliga nas opções; tempo medido no celular | 2.6, 3.5, 3.7, 5.1, 5.7 | qualquer | M |
 | 5.10 | Arte e som de começo | começar um jogo sem parar para desenhar | pelo menos: azulejos com borda, personagem que anda nas quatro direções, peças de tabuleiro, baralho, pedras de dominó, letras com acento e vinte sons; cada arquivo com autor, origem e licença aberta, e arquivo sem isso é recusado | 1.6, 3.6, 3.7 | qualquer | G |
-| 5.11 | Molde das demos | toda demo nasce completa e documentada | um comando cria a pasta com menu, opções, salvar, testes e documentos em português, e ela roda nos dois sem edição; demo sem documento é recusada | 2.7, 3.8, 5.3, 5.7, 5.8 | qualquer | M |
-| 5.12 | Demo: jogo da velha | provar o caminho inteiro com o jogo mais simples | contra a máquina ou outra pessoa; a máquina difícil não perde em nenhuma partida possível; joga-se por toque, mouse, teclado e controle; menu, opções, salvar e exportar funcionam nos dois; outra pessoa, ou um agente, refaz o jogo só pelo passo a passo | 5.11 | qualquer | P |
+| 5.11 | Molde das demos | toda demo nasce completa e documentada | um comando cria a pasta com menu, opções, salvar, testes e documentos em português, e ela roda nos dois sem edição; o molde traz a conferência que vale para todas: do menu ao fim, com salvar e voltar, e a mesma partida gravada terminando igual no Linux e no celular; demo que não passa nela, ou sem documento, é recusada; em cada demo, quem não a escreveu, pessoa ou agente, refaz o jogo só pelo passo a passo | 2.7, 3.8, 5.3, 5.7, 5.8 | qualquer | M |
+| 5.12 | Demo: jogo da velha | provar o caminho inteiro com o jogo mais simples | contra a máquina ou outra pessoa, com placar; a máquina difícil não perde em nenhuma partida possível; joga-se por toque, mouse, teclado e controle; menu, opções, salvar e exportar funcionam nos dois | 5.11 | qualquer | P |
 | 5.13 | Demo: pong | provar o tempo real | dois no mesmo aparelho, com dois dedos ao mesmo tempo e cada um na sua raquete, ou contra a máquina; a mesma gravação dá o mesmo placar no Linux e no celular; atraso do som medido | 5.5, 5.12 | qualquer | P |
 | 5.14 | Demo: 2048 | provar gesto e peça que desliza | deslizar com o dedo e com as setas; o recorde sobrevive a fechar; em mil partidas sorteadas, a soma das peças na mesa é sempre a das que foram sorteadas; desfazer devolve mesa, pontos e sorteio de antes; a mesma semente dá a mesma partida nos dois | 5.9, 5.12 | qualquer | P |
 | 5.15 | Demo: Empurra-caixas | provar fase em arquivo de texto | vinte fases nossas, em arquivo de texto; a solução gravada de cada uma termina com todas as caixas no lugar; desfazer até o começo devolve a fase inicial | 5.10, 5.12 | qualquer | M |
@@ -119,7 +119,7 @@
 | 5.18 | Demo: dominó | provar informação escondida | quatro jogadores, sozinho ou em dupla; em mil partidas cada pedra aparece uma vez só e os pontos batem com as mãos; trocar as pedras que a máquina não vê não muda a jogada dela; números em docs/demos.md | 5.9, 5.10, 5.12 | qualquer | M |
 | 5.19 | Demo: truco | provar blefe e regra que varia | truco paulista em dupla, com pedido, aumento e mão de onze; o truco mineiro sai de outro arquivo de regra, sem mudar o código; trocar as cartas que a máquina não vê não muda a decisão dela; em mil partidas, de 5% a 30% dos pedidos dela são blefe; números em docs/demos.md | 5.18 | qualquer | M |
 | 5.20 | Demo: pôquer | provar aposta e conta de mão | Texas hold'em com fichas sem valor; a contagem das 2.598.960 mãos bate nas dez categorias; a melhor de sete cartas e o pote dividido com teste; as fichas da mesa somam sempre o mesmo; trocar as cartas que a máquina não vê não muda a decisão dela; sem compra, anúncio nem prêmio; números em docs/demos.md | 5.19 | qualquer | M |
-| 5.21 | Física 2D com Box2D | pular, cair e empurrar | caixas, rampas, plataformas e raios, com testes sem placa; o mesmo percurso termina igual no Linux e no celular | 3.1 | qualquer | M |
+| 5.21 | Física 2D com Box2D | pular, cair e empurrar | caixas, rampas, plataformas e raios, com testes sem placa; o mesmo percurso termina igual no Linux e no celular | 2.1, 3.1 | qualquer | M |
 | 5.22 | Fichas do jogo | heróis, itens e inimigos numa tabela, não no código | a tabela se edita na janela, em texto e por MCP; campo errado é recusado com o motivo; duas mil fichas de cada tipo, com heróis, itens, habilidades e inimigos juntos, abrem dentro do teto | 4.1, 4.7 | qualquer | M |
 | 5.23 | Mapa que o jogo entende | parede barra, lava machuca, porta leva a outro mapa | passagem por lado; terreno que machuca, balcão e escada; regiões com encontros; fundo com profundidade; mapa que dá a volta; árvore de mapas e passagem de um para outro; tudo pintado na janela e com desfazer | 4.4, 5.1 | qualquer | M |
 | 5.24 | Eventos sem código | fazer um baú, uma porta e uma missão sem programar | páginas com condição, os cinco gatilhos, rota de movimento, chaves, variáveis e evento que outros chamam; comandos prontos para dar, tirar, comprar e vender item, abrir tela, tocar som, mudar de mapa e começar batalha; o mesmo evento se escreve pela janela, em texto e por MCP, e se testa sozinho; dá para procurar evento e mudar chave durante o teste; seis mil chaves, seis mil variáveis e um evento de 25 páginas funcionam | 5.4, 5.5, 5.6, 5.22, 5.23 | manutenção | G |
@@ -129,7 +129,7 @@
 | 5.28 | Certificado da versão final | provar de quem é e que ninguém mexeu | lista de arquivos, commit, certificado dele, versões do Ateliê e das ferramentas, e licenças, com duas assinaturas, Ed25519 e ML-DSA-87; um byte trocado, uma assinatura a menos ou chave errada são recusados; chave que a pessoa não conhece é dita como desconhecida, nunca como certa; a troca vale para a chave anunciada e só para ela; gerar duas vezes dá o mesmo pacote, antes de assinar; a versão do Ateliê que traz isto já sai assim; a conferência roda sem o Ateliê instalado | 1.11, 2.7 | manutenção | M |
 | 5.29 | Assinar e conferir para a loja | publicar sem recusa e atualizar sem susto | um comando gera o pacote da loja (AAB) e confere versão-alvo, 16 KB, 64 bits e permissões antes de enviar; a assinatura pós-quântica é conferida num Android 17; o ensaio de chave perdida foi feito | 5.28 | manutenção | M |
 | 5.30 | Proteção básica | não entregar o jogo aberto | sem nomes nem mensagens de depuração, scripts compilados; o mapa de erros fica fora do pacote; licenças à vista; tamanho e tempo medidos | 5.1, 5.28 | qualquer | M |
-| 5.31 | Requisitos da Seriema fechados | saber o que falta para a linguagem servir ao projeto | cada requisito aponta quem o pediu, demo ou ferramenta do Ateliê, e o teste que o prova por inteiro; nada da Seriema entra no código | 5.13, 5.15, 5.17, 5.20, 5.26, 5.27 | manutenção | P |
+| 5.31 | Requisitos da Seriema fechados | saber o que falta para a linguagem servir ao projeto | cada requisito aponta quem o pediu, demo ou ferramenta do Ateliê, e o teste que o prova por inteiro; nada da Seriema entra no código | 5.13, 5.14, 5.15, 5.17, 5.20, 5.26, 5.27 | manutenção | P |
 
 ## 0.6 — Ponte com o Blender
 
@@ -143,12 +143,12 @@
 | 6.2 | Blender ao lado, sem janela | usar tudo o que o Blender sabe fazer | roda script, sobrevive a erro no script, volta sozinho se cair e fecha junto com o Ateliê | 6.1 | manutenção | M |
 | 6.3 | Peça direto na memória | ver a mudança na hora | formato documentado; peça de 12 mil triângulos aparece na cena em até 50 ms | 3.9, 6.2 | manutenção | M |
 | 6.4 | Controles da peça | ajustar sem escrever código | os controles nascem do contrato, sem código por peça | 1.7, 6.3 | manutenção | M |
-| 6.5 | Conferência de peça | peça ruim não entra na cena | furo, face virada, UV, normal, encaixe na grade e resultado igual com a mesma seed; uma peça estragada por regra é recusada | 6.1 | qualquer | M |
+| 6.5 | Conferência de peça | peça ruim não entra na cena | furo, face virada, UV, normal, encaixe na grade e resultado igual com a mesma seed; uma peça estragada por regra é recusada | 6.2 | qualquer | M |
 | 6.6 | Primeiras ferramentas no catálogo | começar com peças úteis | parede, piso, escada, telhado, terreno, pedra e árvore geram com o padrão e passam na conferência | 6.5 | qualquer | G |
 | 6.7 | Criador de ferramentas | fazer a sua sem começar do zero | um comando cria gerador, contrato e teste, e passa sem edição | 6.5 | qualquer | M |
 | 6.8 | Catálogo com foto | achar a peça olhando | uma página com foto, medidas, licença e situação de cada peça; foto só se refaz quando a peça muda | 6.6 | qualquer | M |
-| 6.9 | Peça pronta para jogo | peça pronta para jogo | versões de longe, texturas de cada plataforma e caixa de colisão, com foto comparada à do Blender | 2.5, 6.5 | manutenção | M |
-| 6.10 | Ida e volta com a janela do Blender | modelar à mão quando o script não basta | salvar no Blender atualiza a cena e guarda posição e material | 6.2 | manutenção | M |
+| 6.9 | Peça pronta para jogo | peça pronta para jogo | versões de longe, texturas de cada plataforma e caixa de colisão, com foto comparada à do Blender | 2.5, 3.9, 6.5 | manutenção | M |
+| 6.10 | Ida e volta com a janela do Blender | modelar à mão quando o script não basta | salvar no Blender atualiza a cena e guarda posição e material | 6.3 | manutenção | M |
 | 6.11 | Luz calculada pelo Blender | luz bonita no celular, sem custo na hora | a sala de prova com luz já calculada roda no celular dentro do teto; foto aprovada ao lado da do Linux | 2.6, 3.10, 6.3 | manutenção | G |
 | 6.12 | Ler arquivos de pintura | usar a textura sem exportar | `.kra`, `.ora`, `.psd` e `.png` abrem sem o programa instalado; arquivo estragado não derruba nada | 1.1 | qualquer | M |
 | 6.13 | Textura viva | pintar no Krita, GIMP ou PhotoCraft e ver na cena | salvar atualiza a cena em até um segundo, sem piscar | 4.5, 6.12 | qualquer | M |
@@ -166,8 +166,8 @@
 | Tarefa | O quê | Para quê | Pronto quando | Depende de | Quem | Tam. |
 |---|---|---|---|---|---|---|
 | 7.1 | Física com Jolt | colisão confiável | caixas, terreno, raios e consultas, com testes sem placa | 1.3 | qualquer | M |
-| 7.2 | Cena vira colisão | não modelar duas vezes | terreno e construções entram sozinhos, com tempo medido | 3.1, 7.1 | qualquer | M |
-| 7.3 | Personagem | andar bem | andar, escada, nado e queda no percurso de prova | 7.2 | manutenção | M |
+| 7.2 | Cena vira colisão | não modelar duas vezes | terreno e construções entram sozinhos, com tempo medido | 1.5, 3.1, 7.1 | qualquer | M |
+| 7.3 | Personagem | andar bem | andar, escada, nado e queda no percurso de prova | 2.1, 2.3, 7.2 | manutenção | M |
 | 7.4 | Achar caminho | bichos e pessoas que não travam | o caminho desvia de uma parede recém-posta | 7.2 | qualquer | M |
 | 7.5 | Animação | movimento natural | mistura de movimentos e pé que assenta no chão | 3.9 | manutenção | G |
 | 7.6 | Pano e corpo mole | roupa e queda | o pano não atravessa o corpo; o corpo cai conforme o terreno | 7.3, 7.5 | manutenção | M |
@@ -200,9 +200,9 @@
 
 | Tarefa | O quê | Para quê | Pronto quando | Depende de | Quem | Tam. |
 |---|---|---|---|---|---|---|
-| 9.1 | Formatos firmes | projeto de hoje abre amanhã | cena, contrato e MCP com versão; mudança que quebra exige conversor testado | 4.7, 5.8 | manutenção | M |
-| 9.2 | Guia completo | aprender sozinho | do zero a um jogo pequeno em 2D e outro em 3D, no Linux e no celular, em português e inglês, com cada passo testado | 2.7 | qualquer | M |
-| 9.3 | Pacotes para instalar | usar sem compilar | pacote para Linux que abre em duas distribuições limpas | 2.7 | qualquer | M |
+| 9.1 | Formatos firmes | projeto de hoje abre amanhã | cena, contrato e MCP com versão; mudança que quebra exige conversor testado | 4.7, 5.8, 6.1 | manutenção | M |
+| 9.2 | Guia completo | aprender sozinho | do zero a um jogo pequeno em 2D e outro em 3D, no Linux e no celular, em português e inglês, com cada passo testado | 3.11, 5.12, 7.3 | qualquer | M |
+| 9.3 | Pacotes para instalar | usar sem compilar | pacote para Linux que abre em duas distribuições limpas | 2.7, 4.3 | qualquer | M |
 | 9.4 | Acessibilidade do editor | mais gente consegue usar | tudo por teclado, letra que aumenta, cores com contraste medido e nada dito só pela cor | 5.4 | qualquer | M |
 | 9.5 | Proteção forte no Android | custar caro para quem copia | funções escolhidas embaralhadas com O-MVLL e arquivos cifrados com AES-256; tempo e tamanho medidos; dois modelos de IA tentam recuperar uma função de prova, e o tempo que levaram fica escrito | 5.30 | manutenção | M |
 

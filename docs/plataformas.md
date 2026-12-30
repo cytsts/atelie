@@ -36,6 +36,8 @@ entrada na 2.3.
 
 ## O que pesa no celular, e o que fazemos
 
+São os caminhos conhecidos. Cada um entra quando a medida no celular pedir.
+
 | Peso | Resposta |
 |---|---|
 | pintar o mesmo ponto várias vezes | desenhar da frente para trás, juntar imagens numa folha só, pouca transparência empilhada |
@@ -53,8 +55,8 @@ entrada na 2.3.
 - **Quem instala fora da loja.** Desde 30/09/2026 o Brasil está nos primeiros países da
   [verificação de desenvolvedor](https://developer.android.com/developer-verification), por enquanto só para as lojas participantes; em 2027
   vale para todos. Há conta gratuita, com limite de 50 aparelhos. Instalar pelo cabo continua livre.
-- **O kit do Android não é aberto.** Os [termos](https://developer.android.com/studio/terms) não deixam redistribuir. A nossa imagem Docker não o
-  traz pronto: ela o baixa na máquina de quem compila, que aceita os termos. É a única peça assim.
+- **O kit do Android não é aberto.** Os [termos](https://developer.android.com/studio/terms) não deixam redistribuir. Por isso a nossa
+  imagem Docker nunca o traz pronto: quem compila para Android baixa o kit na própria máquina e aceita os termos. É a única peça assim.
 
 ## O que já foi medido
 
