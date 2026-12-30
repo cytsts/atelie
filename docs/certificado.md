@@ -58,5 +58,6 @@ A junção guarda os commits. Juntar com "squash" ou "rebase" joga o certificado
 - Não prova que a máquina rodou mesmo as etapas: quem tem a chave pode mentir. Por isso a lista é curta, a mudança nela pede leitura da
   manutenção, e qualquer um pode refazer.
 - "Passou" quer dizer que tudo o que testamos passou, não que não há defeito. O que não é testado está escrito no próprio certificado.
+- Tirar alguém da lista vale dali para a frente. O que a pessoa certificou antes continua certificado.
 - Vale a lista de assinantes da base, não a do pedido: ninguém se inclui sozinho. A primeira lista é a única que se apresenta a si mesma.
 - Chave sem senha é de quem alcançar o arquivo, inclusive um agente na mesma máquina.

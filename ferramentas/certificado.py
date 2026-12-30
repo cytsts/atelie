@@ -49,29 +49,34 @@ def without(commit):
 
 
 def find(commit):
-    """O certificado que vale para um commit: o dele, ou o do pedido juntado, se a junção deu exatamente os mesmos arquivos."""
-    for candidate in [commit, *parents(commit)[1:]]:
-        if tree(candidate) == tree(commit) and (found := read(candidate)):
-            return found
-    return None
+    """O certificado que vale para um commit: o dele, ou o do pedido que ele junta.
+
+    O do pedido só vale se a junção não acrescenta nada: os mesmos arquivos, e nenhum commit de fora na história."""
+    first, *others = parents(commit) or [""]
+    if len(others) == 1 and tree(others[0]) == tree(commit) and is_ancestor(first, others[0]):
+        commit = others[0]
+    return read(commit)
 
 
 def signers(commit):
     """Quem podia assinar naquele commit, no formato 'allowed_signers' do ssh-keygen."""
     done = subprocess.run(["git", "show", f"{commit}:{SIGNERS}"], cwd=ROOT, capture_output=True, text=True)
-    return [line for line in done.stdout.splitlines() if line.strip() and not line.startswith("#")]
+    return [line for line in done.stdout.splitlines() if line.strip() and not line.lstrip().startswith("#")]
 
 
 def allowed(receipt):
     """Vale a lista da base, não a do pedido: ninguém entra na lista pela própria mudança.
 
-    A primeira de todas não tem de onde vir. Depois que a develop tem uma, quem parte de antes dela usa a da develop."""
-    before, now, develop = signers(receipt["base"]), signers(receipt["commit"]), tip("develop")
-    if not now:
+    Se a base é de antes de haver lista, vale a do ponto em que o trabalho saiu da develop: na primeira versão, a base é a main, ainda vazia.
+    Se nem ali havia, vale a da develop de agora. A primeira lista de todas não tem de onde vir, e se apresenta a si mesma."""
+    commit, develop = receipt["commit"], tip("develop")
+    if not signers(commit):
         raise Problem(f"{SIGNERS} está vazio: ninguém pode assinar")
-    if not before and develop and not is_ancestor(receipt["commit"], develop):
-        before = signers(develop)
-    return before or now
+    found = signers(receipt["base"])
+    if not found and develop:
+        shared = subprocess.run(["git", "merge-base", develop, commit], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        found = shared and signers(shared) or signers(develop)
+    return found or signers(commit)
 
 
 def keygen(*args, data=None):

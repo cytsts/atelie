@@ -57,7 +57,7 @@ def base_certificate(base):
 
 
 def joined(base, commit):
-    """Os certificados dos pedidos que este commit junta. Pedido sem certificado, ou feito sobre outra base, não junta.
+    """Os certificados que este commit traz desde a base. Pedido sem certificado, ou feito sobre outra base, não junta.
 
     A exceção é a main, que volta para a develop depois de cada versão: ela já foi publicada, com certificado e base próprios."""
     found, main = [], tip("main")
@@ -67,7 +67,7 @@ def joined(base, commit):
         if done:
             # Daqui para trás já foi certificado.
             check_certificate(done)
-            return [done["recibo"]["hash"], *found] if len(before) > 1 else found
+            return [done["recibo"]["hash"], *found]
         for other in before[1:]:
             if is_ancestor(other, base):
                 continue
@@ -120,7 +120,7 @@ def validate(commit, base, release):
         return None
     # Sem hora nem máquina: por isso o hash se repete.
     data = {"formato": 2, "commit": commit, "arvore": certificado.tree(commit), "base": base, "certificado_da_base": before,
-            "pedidos": requests, "validador": judge_at(commit), "versao": release, "etapas": passed,
+            "certificados": requests, "validador": judge_at(commit), "versao": release, "etapas": passed,
             "nao_cobre": steps_at(commit).get("nao_cobre", []), "resultado": "aprovado"}
     return {**data, "hash": digest(data)}
 

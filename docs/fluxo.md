@@ -45,7 +45,7 @@ Cada marco do [roteiro](../ROTEIRO.md) vira uma versão. Ela só sai com o **tes
 3. A **prova da versão**, escrita no marco. As provas dos marcos anteriores rodam de novo e têm de continuar passando.
 4. Fotos e tempos comparados com os da versão anterior, quando o marco 0.1 trouxer o comparador.
 5. Cenas e arquivos salvos na versão anterior abrem na nova.
-6. Outro modelo revisa o resultado, e de novo a cada conserto. A manutenção junta em `main`, põe a etiqueta e leva de volta a `develop`,
-   por um pedido certificado como os outros.
+6. Outro modelo revisa o resultado, e de novo a cada conserto. A manutenção junta em `main`, põe a etiqueta e leva de volta a `develop`
+   por um pedido certificado como os outros: um ramo a partir da `develop`, que junta a `main`.
 
 Regressão reprovada não vira nota de rodapé: ou conserta, ou a versão espera.

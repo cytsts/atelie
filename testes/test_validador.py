@@ -183,7 +183,7 @@ class Certificates(Repository):
         super().setUp()
         for name in ("ana", "estranho"):
             self.call("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "", "-f", str(self.base / name))
-        self.write("validador/assinantes", "# lista\n" + self.line("ana"))
+        self.write("validador/assinantes", "# lista\n  # recuado\n" + self.line("ana"))
         self.commit("chore: primeira lista")
 
     def line(self, name):
@@ -293,6 +293,20 @@ class Certificates(Repository):
         self.branch("dois")
         self.assertIn("não está certificada", self.tool("validar", "rodar").stderr)
 
+    def test_certificate_of_another_branch_does_not_hide_commits(self):
+        """Os arquivos ficam iguais aos do pedido certificado, mas a história traz commit que ninguém conferiu."""
+        self.good(self.certify())
+        self.merge("feature/x")
+        self.branch("bom")
+        self.good(self.certify())
+        self.branch("escondido")
+        self.git("rm", "-q", "escondido.txt")
+        self.git("commit", "-q", "-m", "mexi e desfiz")
+        self.git("merge", "-q", "--no-ff", "--no-edit", "bom")
+        self.assertEqual(self.git("rev-parse", "HEAD^{tree}"), self.git("rev-parse", "bom^{tree}"))
+        self.assertIn("não tem certificado", self.trust("--pedido").stderr)
+        self.assertIn("FALHOU  commits", self.certify().stdout)
+
     def test_requests_joined_over_the_same_base(self):
         self.good(self.certify())
         self.merge("feature/x")
@@ -305,8 +319,14 @@ class Certificates(Repository):
             self.git("merge", "-q", "--no-ff", "--no-edit", name)
         self.good(self.certify())
         data = self.git("log", "-1", "--format=%B")
-        self.assertEqual(len(json.loads(data[data.index("{"):data.index("-----BEGIN")])["recibo"]["pedidos"]), 2)
+        self.assertEqual(len(json.loads(data[data.index("{"):data.index("-----BEGIN")])["recibo"]["certificados"]), 2)
         self.good(self.trust("--pedido"))
+        # Juntado sem commit de junção, o primeiro pedido também é citado.
+        self.git("checkout", "-q", "-b", "soma-direta", "um")
+        self.git("merge", "-q", "--no-ff", "--no-edit", "dois")
+        self.good(self.certify())
+        data = self.git("log", "-1", "--format=%B")
+        self.assertEqual(len(json.loads(data[data.index("{"):data.index("-----BEGIN")])["recibo"]["certificados"]), 2)
 
         self.git("checkout", "-q", "-b", "soma-ruim", "develop")
         for name in ("um", "sem"):
@@ -336,6 +356,16 @@ class Certificates(Repository):
         self.git("checkout", "-q", "main")
         self.git("merge", "-q", "--no-ff", "--no-edit", "release/0.1.0")
         self.good(self.trust("main"))
+        # Trocar quem assina, na develop, não derruba o que já foi certificado.
+        self.git("checkout", "-q", "-b", "troca", "develop")
+        self.write("validador/assinantes", self.line("estranho"))
+        self.commit("chore: troca de chave")
+        self.good(self.certify())
+        self.git("branch", "guardada", "develop")
+        self.merge("troca")
+        self.good(self.trust("main"))
+        self.git("branch", "-q", "-f", "troca", "guardada")
+        self.git("reset", "-q", "--hard", "guardada")
         # A develop andou enquanto isso. A volta é um pedido, e a main, já certificada, pode ter outra base.
         self.branch("meio")
         self.good(self.certify())
