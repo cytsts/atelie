@@ -17,6 +17,9 @@ As duas assinaturas são do certificado, e ficam ao lado também. Arquivo trocad
 
 Gerar duas vezes o mesmo commit dá o mesmo pacote, antes de assinar. Quem recebe confere tudo com um comando, sem o Ateliê instalado.
 
+**Pela Play é diferente:** a loja remonta o pacote e assina com a chave que ela guarda. Ali o certificado vale para o que foi enviado, não para o
+que chega ao aparelho.
+
 ## Duas assinaturas, sempre
 
 | Assinatura | Por quê |
