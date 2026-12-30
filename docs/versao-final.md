@@ -11,7 +11,7 @@ Cada pacote leva um arquivo assinado com:
 - o commit de onde saiu e o hash do certificado dele;
 - as versões do Ateliê e das ferramentas, e as licenças do que vai dentro.
 
-Gerar duas vezes o mesmo commit dá o mesmo pacote. Quem recebe confere tudo com um comando, sem o Ateliê instalado.
+Gerar duas vezes o mesmo commit dá o mesmo pacote, antes de assinar. Quem recebe confere tudo com um comando, sem o Ateliê instalado.
 
 ## Duas assinaturas, sempre
 
@@ -34,9 +34,23 @@ O certificado do dia a dia usa o `ssh-keygen`. Ele ganha chave pós-quântica qu
 - É da pessoa, nunca de um agente. Não é a mesma do dia a dia.
 - Fica fora do computador, num aparelho ou pen drive cifrado, com senha de seis palavras sorteadas ou mais. Duas cópias, em lugares diferentes.
 - Nunca entra no repositório, na imagem Docker, num servidor nem numa conversa com IA.
-- A chave seguinte nasce junto com a primeira e é assinada por ela. Se a de hoje vazar ou se perder, já há para onde ir.
 - O ensaio de chave perdida se faz **antes** da primeira publicação. Na Play, a chave de envio perdida se troca; a do aplicativo, se for você
   quem guarda, não.
+
+## De quem é a chave
+
+Assinatura certa só diz que o pacote saiu de quem tem aquela chave. Falta saber de quem ela é, e **isso o pacote não pode dizer sobre si mesmo**.
+
+- **Impressão digital.** As duas chaves públicas juntas dão uma só, curta o bastante para ler em voz alta. Ela é publicada em pelo menos dois
+  lugares fora do pacote: no repositório e na página de quem fez.
+- **O comando pede essa impressão.** Sem ela, ele responde "inteiro, de chave desconhecida", e nunca "confere". Depois da primeira vez ele
+  guarda, e avisa se mudar.
+- **A chave seguinte é anunciada desde o começo.** Ela nasce junto com a primeira, fica guardada em outro lugar, e a impressão dela sai no mesmo anúncio, assinado pelas duas.
+  Se a de hoje vazar ou se perder, só a anunciada vale: quem roubou não consegue indicar outra.
+- **Na troca,** a chave nova assina a lista dos pacotes antigos que continuam valendo e o anúncio da próxima. Pacote da chave velha fora dessa
+  lista é recusado.
+
+Dois limites: quem só tem o pacote não tem como saber de quem ele é, e quem não recebeu o aviso da troca continua aceitando a chave velha.
 
 ## Proteção contra cópia
 
@@ -55,5 +69,5 @@ IA já [desembaralham código compilado](https://arxiv.org/abs/2604.08083), e me
 - A proteção nunca esconde os créditos nem as licenças.
 - O Ateliê é aberto: a proteção é para o jogo de quem quiser, não para ele.
 
-**O que a assinatura dá, e a proteção não:** prova de quem fez e de que o pacote é o original. Isso não depende de esconder nada, e é o que
-continua valendo com IA e com computador quântico.
+**O que a assinatura dá, e a proteção não:** prova de que o pacote é o original e saiu de quem tem a chave anunciada.
+Isso não depende de esconder nada, e é o que continua valendo com IA e com computador quântico.
