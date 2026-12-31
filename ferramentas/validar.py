@@ -28,7 +28,7 @@ import pesado
 from comum import ROOT, Problem, digest, git, is_ancestor, read_toml, tip
 
 STEPS = "validador/etapas.toml"
-# Tudo o que decide o resultado. Mudou um destes, mudou o validador.
+# Tudo o que decide o resultado. Mudou um destes, mudou o validador. Arquivo novo na lista não muda o resumo de commit antigo, que não o tem.
 JUDGES = (STEPS, certificado.SIGNERS, "ferramentas/certificado.py", "ferramentas/comum.py", "ferramentas/conferir.py",
           "ferramentas/pesado.py", "ferramentas/planejamento.py", "ferramentas/testes.py", "ferramentas/validar.py")
 LIMIT_S = 600
@@ -110,7 +110,7 @@ def run_steps(folder, values, release):
                 if step.get("pesada"):
                     turn.take()
                 command = [part.format(**values, montagem=build, vagas=pesado.jobs()) for part in step["comando"]]
-                good, output, most = pesado.run(command, ROOT if in_repository else folder, env, LIMIT_S)
+                good, output, most = pesado.run(command, ROOT if in_repository else folder, env, LIMIT_S, turn)
                 print(f"{'passou ' if good else 'FALHOU '} {name}" + (f", com até {most / pesado.GIGA:.1f} GB" if step.get("pesada") else ""), flush=True)
                 if good:
                     passed.append(name)
@@ -341,6 +341,7 @@ def main():
 
 
 if __name__ == "__main__":
+    pesado.close_when_told()
     try:
         sys.exit(main())
     except Problem as problem:

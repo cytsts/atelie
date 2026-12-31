@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: MIT
 """O teto de memória e de tempo, a vez de cada um, e as etapas que dependem de outra ou de placa de vídeo."""
 import contextlib
+import fcntl
 import io
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -74,14 +76,52 @@ comando = ["sh", "-c", "echo entra >> '{log}'; sleep 1; echo sai >> '{log}'"]
         self.commit("feat: pesada")
         other = self.base / "outro"
         self.git("clone", "-q", str(self.root), str(other))
-        (self.base / "tmp").mkdir()
-        both = [subprocess.Popen([sys.executable, "ferramentas/validar.py", "rodar"], cwd=folder, env={**os.environ, "TMPDIR": str(self.base / "tmp")},
-                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for folder in (self.root, other)]
+        both = []
+        for folder in (self.root, other):                  # cada uma com a sua pasta temporária, como dois programas diferentes
+            (folder.parent / f"tmp-{folder.name}").mkdir()
+            both.append(self.start(folder, TMPDIR=str(folder.parent / f"tmp-{folder.name}")))
         said = [process.communicate()[0] for process in both]
         self.assertEqual([process.returncode for process in both], [0, 0], said)
         self.assertEqual(log.read_text().split(), ["entra", "sai"] * 2)
         self.assertEqual(sum("outra validação" in text for text in said), 1, said)
         self.assertEqual(len({line for text in said for line in text.splitlines() if line.startswith("hash")}), 1)
+
+    def start(self, folder, **env):
+        return subprocess.Popen([sys.executable, "ferramentas/validar.py", "rodar"], cwd=folder, env={**os.environ, "ATELIE_VEZ": str(self.base / "vez"), **env},
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+    def test_queue_is_the_same_for_everyone(self):
+        said = {subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, 'ferramentas'); import pesado; print(pesado.QUEUE)"], cwd=ROOT, text=True, capture_output=True,
+                               env={key: value for key, value in os.environ.items() if key != "ATELIE_VEZ"} | {"TMPDIR": folder}).stdout for folder in ("/tmp", "/var/tmp", str(self.base))}
+        self.assertEqual(len(said), 1, said)
+
+    def test_stopped_in_the_middle(self):
+        """Mandado parar, o validador fecha o que abriu. Morto à força, não consegue, e por isso a vez fica com quem ainda trabalha."""
+        note = self.base / "quem.txt"
+        self.write("validador/etapas.toml", STEPS + f'\n[[etapa]]\nnome = "longa"\npesada = true\ncomando = ["sh", "-c", "echo $$ > \'{note}\'; exec sleep 60"]\n')
+        self.commit("feat: longa")
+        for how, lives in ((signal.SIGTERM, False), (signal.SIGKILL, True)):
+            note.unlink(missing_ok=True)
+            process = self.start(self.root)
+            self.addCleanup(process.stdout.close)
+            self.wait(lambda: note.exists() and note.read_text().strip())
+            worker = int(note.read_text())
+            process.send_signal(how)
+            process.wait(10)
+            self.assertEqual(Path(f"/proc/{worker}").exists(), lives, how)
+            with open(self.base / "vez", "a", encoding="ascii") as file:
+                if lives:
+                    with self.assertRaises(BlockingIOError):
+                        fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    os.kill(worker, signal.SIGKILL)
+                    self.wait(lambda: not Path(f"/proc/{worker}").exists())
+                fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def wait(self, ready):
+        end = time.monotonic() + 20
+        while not ready():
+            self.assertLess(time.monotonic(), end, "demorou demais")
+            time.sleep(0.05)
 
     def test_who_depends_on_a_failure_stops(self):
         self.write("validador/etapas.toml", STEPS + '\n[[etapa]]\nnome = "segunda"\ndepois = "nota"\ncomando = ["true"]\n')

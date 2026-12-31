@@ -9,6 +9,7 @@ import os
 import re
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -16,6 +17,8 @@ from pathlib import Path
 from comum import Problem
 
 GIGA = 1 << 30
+# Um lugar só para todas as cópias. Não sai de TMPDIR, que muda de um programa para outro e daria duas filas. ATELIE_VEZ é para os testes.
+QUEUE = os.environ.get("ATELIE_VEZ") or f"/tmp/atelie-pesado-{os.getuid()}.vez"
 
 
 def ceiling():
@@ -69,12 +72,21 @@ def stop(session):
         time.sleep(0.05)
 
 
-def run(command, folder, env, seconds):
-    """Devolve se deu certo, o que o comando escreveu e o máximo de memória que gastou."""
+def close_when_told():
+    """Quem manda o validador parar não pode deixar a compilação rodando sozinha: o pedido vira saída, e `run` fecha tudo."""
+    for number in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(number, lambda number, _frame: sys.exit(128 + number))
+
+
+def run(command, folder, env, seconds, turn=None):
+    """Devolve se deu certo, o que o comando escreveu e o máximo de memória que gastou.
+
+    O comando herda a vez: se o validador for morto à força, a fila só anda quando o que ele abriu acabar."""
     limit, most, reason = ceiling(), 0, ""
     with tempfile.TemporaryFile() as output:
         try:
-            process = subprocess.Popen(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
+            process = subprocess.Popen(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
+                                       start_new_session=True, pass_fds=[turn.file.fileno()] if turn and turn.file else [])
         except OSError as problem:
             return False, str(problem), 0
         end = time.monotonic() + seconds
@@ -108,7 +120,7 @@ class Turn:
     def take(self):
         if self.file:
             return
-        self.file = open(Path(tempfile.gettempdir()) / f"atelie-pesado-{os.getuid()}.vez", "a", encoding="ascii")
+        self.file = open(QUEUE, "a", encoding="ascii")
         try:
             fcntl.flock(self.file, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:

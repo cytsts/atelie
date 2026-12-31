@@ -27,7 +27,7 @@ Se a mudança mexe no próprio validador, ou na lista de quem pode assinar, `con
 
 ### Placa de vídeo
 
-Onde há placa, os testes de janela, teclado e foto rodam numa tela virtual, e se um falha não há recibo. Onde não há, como no Docker e na
+Onde há placa e `Xvfb`, os testes de janela, teclado e foto rodam numa tela virtual, e se um falha não há recibo. Onde não há, como no Docker e na
 caixa de alguns agentes, eles são pulados com um aviso. O recibo não conta esses testes, para o hash ser o mesmo nos dois casos.
 
 ### Memória e fila
@@ -36,7 +36,8 @@ caixa de alguns agentes, eles são pulados com um aviso. O recibo não conta ess
 - **Quantos arquivos compilar juntos** sai do teto e da memória livre na hora.
 - **Uma compilação por vez na máquina.** Duas validações em cópias diferentes não se atropelam: a segunda avisa e espera. Entre o Docker e o
   lado de fora não há fila.
-- **Dez minutos** por etapa. O que ela deixar aberto é fechado.
+- **Dez minutos** por etapa. O que ela deixar aberto é fechado, também quando alguém manda o validador parar. Morto à força, com `kill -9`, ele
+  não fecha nada, e a fila só anda quando a compilação que sobrou acabar.
 
 O `ferramentas/gate` faz o mesmo na pasta como está, guarda o compilado em `build-validador/` e só refaz o que mudou.
 
