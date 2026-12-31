@@ -8,3 +8,4 @@ Regras, roteiro e ferramentas do repositório. O motor abre uma janela no Linux,
 Duas cenas de prova em 3D, um vale e a sala de uma casa, por onde se anda a qualquer hora do dia.
 O programa não congela mais ao abrir quando não há gerente de janelas.
 Um comando diz se uma mudança mexeu na foto ou no tempo dos exemplos: `ferramentas/comparar.py`.
+Painel de ajustes nas cenas de prova: **F1** abre, e dá para mexer na luz, na névoa, nas nuvens e no vento e ver o tempo de cada etapa.
