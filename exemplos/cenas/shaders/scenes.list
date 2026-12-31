@@ -1,0 +1,47 @@
+#include "@FORGE@/Common_3/Graphics/FSL/defaults.h"
+
+#vert scene-mesh.vert
+#include "@HERE@/Mesh.vert.fsl"
+#end
+
+#vert scene-depth.vert
+#define ONLY_DEPTH
+#include "@HERE@/Mesh.vert.fsl"
+#end
+
+#frag scene-mesh.frag
+#include "@HERE@/Mesh.frag.fsl"
+#end
+
+#frag scene-mirror.frag
+#define MIRROR
+#include "@HERE@/Mesh.frag.fsl"
+#end
+
+#vert scene-water.vert
+#include "@HERE@/Water.vert.fsl"
+#end
+
+#frag scene-water.frag
+#include "@HERE@/Water.frag.fsl"
+#end
+
+#vert scene-screen.vert
+#include "@HERE@/Screen.vert.fsl"
+#end
+
+#frag scene-sky.frag
+#include "@HERE@/Sky.frag.fsl"
+#end
+
+#frag scene-corners.frag
+#include "@HERE@/Corners.frag.fsl"
+#end
+
+#frag scene-glow.frag
+#include "@HERE@/Glow.frag.fsl"
+#end
+
+#frag scene-final.frag
+#include "@HERE@/Final.frag.fsl"
+#end

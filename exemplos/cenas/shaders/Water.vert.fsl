@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MIT
+#include "Scene.srt.h"
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float3, world, TEXCOORD0);
+};
+ROOT_SIGNATURE(DefaultRootSignature)
+VSOutput VS_MAIN(SV_VertexID(uint) id)
+{
+    INIT_MAIN;
+    VSOutput Out;
+    float2 c = float2((id == 1 || id == 2 || id == 4) ? 1.0 : -1.0, (id == 2 || id == 4 || id == 5) ? 1.0 : -1.0);
+    Out.world = float3(c * 140.0 + float2(24.0, 48.0), 0.0);
+    Out.clip = mul(gFrame.view[0], float4(Out.world, 1.0));
+    RETURN(Out);
+}
