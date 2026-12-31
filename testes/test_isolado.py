@@ -60,8 +60,8 @@ class Outside(Isolated):
         path = f"{folder}:{os.environ['PATH']}"
         return self.isolate(PATH=path) if wait else self.start(PATH=path)
 
-    def start(self, **env):
-        process = subprocess.Popen([sys.executable, "ferramentas/isolado.py"], cwd=self.root, env={**os.environ, **PERSON, "ATELIE_VEZ": str(self.base / "vez"), **env}, stderr=subprocess.DEVNULL)
+    def start(self, stderr=subprocess.DEVNULL, **env):
+        process = subprocess.Popen([sys.executable, "ferramentas/isolado.py"], cwd=self.root, env={**os.environ, **PERSON, "ATELIE_VEZ": str(self.base / "vez"), **env}, stderr=stderr)
         self.addCleanup(process.kill)
         return process
 
@@ -122,6 +122,17 @@ class Outside(Isolated):
         start = time.monotonic()
         self.assertIn("passou de 0 minutos", self.pretend("", delay=30).stderr)
         self.assertLess(time.monotonic() - start, 15)
+
+    def test_nobody_reads_the_screen(self):
+        """Com `| head`, a tela some no meio. O que a mudança escreve continua a ser recolhido, e o programa acaba."""
+        self.pretend("")
+        fake = self.base / "falso/docker"
+        fake.write_text(fake.read_text().replace('    sys.stdout.write(', '    sys.stderr.write("muito\\n" * 100000)\n    sys.stdout.write('))
+        reader, writer = os.pipe()
+        os.close(reader)
+        process = self.start(PATH=f"{fake.parent}:{os.environ['PATH']}", stderr=writer)
+        os.close(writer)
+        self.assertIn(process.wait(20), (1, 120))          # 120: nem o fim ele conseguiu dizer
 
     def test_new_file_beside_the_validator(self):
         """Um json.py em ferramentas/ tomaria o lugar do que vem com o Python."""

@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: MIT
 #include "atelie/text_input.h"
 
-#include <X11/XKBlib.h>
-#include <X11/Xlib.h>
 #include <X11/keysym.h>
 
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 
 void inputGetCharInput(char32_t** letters, uint32_t* count);  // do motor
 
@@ -31,38 +28,39 @@ std::vector<char32_t> TextInput::decode(const std::string& s) {
     }
     return r;
 }
-std::vector<char32_t> TextInput::read(Display* d) {
-    char now[32] = {};
-    if (d) {
-        XQueryKeymap(d, now);
-        XkbStateRec e = {};
-        bool asked = false;
-        for (int k = 8; k < 256; k++) {
-            if (!(now[k / 8] >> (k % 8) & 1) || (before[k / 8] >> (k % 8) & 1)) continue;
-            if (!asked) XkbGetState(d, XkbUseCoreKbd, &e), asked = true;
-            switch (XkbKeycodeToKeysym(d, KeyCode(k), e.group, e.mods & ShiftMask ? 1 : 0)) {
-                case XK_dead_acute: accent = U'´'; break;
-                case XK_dead_grave: accent = U'`'; break;
-                case XK_dead_circumflex: accent = U'^'; break;
-                case XK_dead_tilde: accent = U'~'; break;
-                case XK_dead_diaeresis: accent = U'¨'; break;
-                default: break;
-            }
-        }
-        memcpy(before, now, sizeof before);
+static bool is_dead(char32_t key) { return key >= XK_dead_grave && key <= XK_dead_diaeresis; }  // a tecla morta chega com o número dela no X11
+static char32_t accent_of(char32_t key) {                    // zero para as que o português não usa, como o mácron: a letra seguinte sai sem acento
+    switch (key) {
+        case XK_dead_acute: return U'´';
+        case XK_dead_grave: return U'`';
+        case XK_dead_circumflex: return U'^';
+        case XK_dead_tilde: return U'~';
+        case XK_dead_diaeresis: return U'¨';
+        default: return 0;
     }
+}
+std::vector<char32_t> TextInput::read() {
     char32_t* b = nullptr;
     uint32_t n = 0;
     inputGetCharInput(&b, &n);
+    std::vector<char32_t> r;
     std::string bytes;
-    for (uint32_t i = 0; i < n; i++) bytes += char(b[i] & 255);
-    auto r = decode(bytes);
-    return compose(std::move(r));
+    for (uint32_t i = 0; i <= n; i++) {
+        if (i < n && !is_dead(b[i])) { bytes += char(b[i] & 255); continue; }
+        for (const char32_t c : decode(bytes)) r.push_back(c);
+        bytes.clear();
+        if (i < n) r.push_back(b[i]);
+    }
+    return compose(r);
 }
 
-std::vector<char32_t> TextInput::compose(std::vector<char32_t> r) {
-    std::erase_if(r, [&](char32_t c) { return accent && c == accent; });  // a tecla morta também chega como letra
-    for (auto& c : r) if (accent && c >= 32) c = c == 32 ? accent : combine(accent, c), accent = 0;
+std::vector<char32_t> TextInput::compose(const std::vector<char32_t>& typed) {
+    std::vector<char32_t> r;
+    for (char32_t c : typed) {
+        if (is_dead(c)) { accent = accent_of(c); continue; }
+        if (accent && c >= 32) c = c == 32 ? accent : combine(accent, c), accent = 0;
+        r.push_back(c);
+    }
     return r;
 }
 

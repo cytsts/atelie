@@ -10,7 +10,7 @@
 #include "atelie/keyboard.h"
 #include "atelie/mouse.h"
 
-struct Cmd; struct Queue; struct Renderer; struct RenderTarget; struct WindowDesc; struct _XDisplay;
+struct Cmd; struct Queue; struct Renderer; struct RenderTarget; struct WindowDesc;
 namespace atelie {
 struct Options {
     std::string name = "atelie";                            // o título da janela e o nome do registro
@@ -53,7 +53,6 @@ public:
     bool fail(const std::string& why);                      // diz a quem usa por que não abriu; devolve falso, para `return fail(...)`
     bool has_window() const { return window; }
     int width() const, height() const;
-    _XDisplay* native_display() const;                      // para `TextInput::read`
 
     Renderer* renderer = nullptr;
     Queue* queue = nullptr;

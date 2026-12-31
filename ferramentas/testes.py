@@ -25,6 +25,7 @@ def run(name):
 
 
 def main(part=""):
+    os.environ["ATELIE_TEMPOS"] = os.devnull                # as validações de mentira não entram na conta de tempo
     sys.path.insert(0, FOLDER)
     chosen = [name for name in names(unittest.defaultTestLoader.discover(FOLDER)) if part in name]
     if not chosen:

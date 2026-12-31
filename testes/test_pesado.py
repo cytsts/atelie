@@ -134,13 +134,47 @@ comando = ["sh", "-c", "echo entra >> '{log}'; sleep 1; echo sai >> '{log}'"]
         self.assertEqual(done.returncode, 1)
         self.assertIn("parada  segunda", done.stdout)
 
+    def test_docker_builds_in_its_own_folder(self):
+        """Lá o projeto está noutro caminho, e o CMake recusa a pasta que outro caminho fez. A validação de um commit é sempre na pasta limpa."""
+        self.write("validador/etapas.toml", '[[etapa]]\nnome = "onde"\ncomando = ["sh", "-c", "echo {montagem}; false"]\n')
+        for values, expected in (({}, "build-docker"), ({"base": "", "commit": ""}, "build-validador")):
+            with mock.patch.dict(os.environ, ATELIE_MONTAGEM="build-docker"), contextlib.redirect_stdout(io.StringIO()) as said:
+                validar.run_steps(self.root, values, False)
+            self.assertIn(f"{self.root}/{expected}\n", said.getvalue())
+
+    def test_time_of_each_step(self):
+        """Uma linha por etapa, também da que falha, com a espera na fila à parte. Sem onde gravar, valida do mesmo jeito."""
+        self.write("validador/etapas.toml", STEPS + '\n[[etapa]]\nnome = "lenta"\npesada = true\ncomando = ["sleep", "1.2"]\n\n[[etapa]]\nnome = "ruim"\ncomando = ["false"]\n')
+        self.commit("feat: lenta")
+        note = self.base / "conta/tempos.csv"
+        with open(self.base / "vez", "a", encoding="ascii") as file:
+            fcntl.flock(file, fcntl.LOCK_EX)
+            process = self.start(self.root, ATELIE_TEMPOS=str(note))
+            self.wait(lambda: note.exists())
+            time.sleep(1.5)
+        said = process.communicate()[0]
+        self.assertRegex(said, r"passou  lenta, em 1\.[2-9] s, com até")
+        rows = [line.split(",") for line in note.read_text().splitlines()]
+        self.assertEqual([row[2] for row in rows], ["nota", "commits", "espera na fila", "lenta", "ruim"])
+        self.assertEqual([row[-1] for row in rows], ["passou"] * 4 + ["falhou"])
+        self.assertEqual({row[1] for row in rows}, {self.git("rev-parse", "HEAD")[:12]})
+        with open(note, "a", encoding="utf-8") as file:
+            file.write("cortada,no me\n2026-12-31 10:00:00,abc,nota,,0.10,passou\n\n")  # como a de quem desligou a máquina no meio
+        with mock.patch.object(validar, "TIMES", note), contextlib.redirect_stdout(io.StringIO()) as said:
+            validar.show_times(None)
+        table = said.getvalue().splitlines()
+        self.assertEqual({line[:36].strip() for line in table[1:3]}, {"espera na fila", "lenta"})  # o que mais gasta vem primeiro
+        self.assertEqual(len(table), 1 + 5 + 2)
+        self.assertIn("passou  nota", self.start(self.root, ATELIE_TEMPOS="/proc/nada/tempos.csv").communicate()[0])
+
     def test_card(self):
         """Onde há placa, a etapa dela reprova; onde não há, é pulada. No recibo não entra nunca, para o hash ser um só."""
-        self.write("validador/etapas.toml", STEPS + '\n[[etapa]]\nnome = "na placa"\nprecisa = "placa"\ncomando = ["false"]\n')
-        for card in (True, False):
-            with mock.patch.object(validar, "has_card", lambda card=card: card), contextlib.redirect_stdout(io.StringIO()) as said:
-                self.assertEqual(validar.run_steps(self.root, {}, False), (["nota"], not card))
-            self.assertIn("FALHOU  na placa" if card else "pulada  na placa", said.getvalue())
+        for need, function in (("placa", "has_card"), ("placa imitada", "has_software_card")):
+            self.write("validador/etapas.toml", STEPS + f'\n[[etapa]]\nnome = "na placa"\nprecisa = "{need}"\ncomando = ["false"]\n')
+            for card in (True, False):
+                with mock.patch.object(validar, "has_card", lambda: False), mock.patch.object(validar, function, lambda card=card: card), contextlib.redirect_stdout(io.StringIO()) as said:
+                    self.assertEqual(validar.run_steps(self.root, {}, False), (["nota"], not card))
+                self.assertIn("FALHOU  na placa" if card else "pulada  na placa", said.getvalue())
         self.write("validador/etapas.toml", STEPS + '\n[[etapa]]\nnome = "na placa"\nprecisa = "placa"\ncomando = ["true"]\n')
         self.commit("feat: placa")
         path = self.receipt()

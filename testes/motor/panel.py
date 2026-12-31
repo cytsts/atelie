@@ -12,8 +12,11 @@ with Screen() as t:
     p = Program(sys.argv[1], t)
     count = lambda what: p.said().count(what)
     p.expect(lambda: "PRONTO" in p.said(), "o programa abriu", 20)
-    t.connect(), t.focus(), t.move_to(100, 300), t.move_to(120, 320)
+    t.connect(), t.focus(), t.move_to(100, 300)
     p.expect(lambda: p.last("mouse") not in ("", "mouse 0 0"), "o mouse está na janela")
+    before = p.last("mouse")
+    t.move_to(120, 320)
+    p.expect(lambda: p.last("mouse") != before, "e anda")
     x, y = (int(v) for v in p.last("mouse").split()[1:])
     left, top = 120 - x, 320 - y                           # onde a janela ficou na tela
     t.tap("w")

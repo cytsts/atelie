@@ -14,7 +14,6 @@ public:
     static float x(), y();                                  // onde está o cursor, em pontos da janela
 
 private:
-    float was_x = 0, was_y = 0;
-    bool returning = false;
+    float was_x = 0, was_y = 0;                             // onde ele estava, já contando o empurrão de volta
 };
 }  // namespace atelie

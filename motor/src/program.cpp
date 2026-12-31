@@ -244,7 +244,6 @@ void Program::photograph_window(const std::string& png) { shell->photo = png; }
 bool Program::fail(const std::string& why) { shell->reason = why, shell->ShowUnsupportedMessage(shell->reason.c_str()); return false; }
 int Program::width() const { return shell->mSettings.mWidth; }
 int Program::height() const { return shell->mSettings.mHeight; }
-_XDisplay* Program::native_display() const { return window ? window->handle.display : nullptr; }
 
 std::filesystem::path program_folder() { return std::filesystem::canonical("/proc/self/exe").parent_path(); }
 std::vector<std::string> read_options(int argc, char** argv, Options& o) {

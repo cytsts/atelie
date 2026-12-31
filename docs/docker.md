@@ -24,8 +24,8 @@ em `/home`. Acrescente a pasta em **Settings → Resources → File sharing**.
 
 | Onde | Situação |
 |---|---|
-| Linux com Docker Desktop | testado, com o motor junto: imagem, `gate` em 1min40, e validação isolada com o mesmo hash de fora, em 3min30 |
-| Foto sem placa de vídeo | **não funciona ainda**: o The Forge recusa placa imitada pelo processador e quebra. Conserto na tarefa 1.10 |
+| Linux com Docker Desktop | testado, com o motor junto: imagem, `gate` em 3min40, e validação isolada com o mesmo hash de fora, em 3 minutos |
+| Foto e janela sem placa de vídeo | testado: `docker compose run --rm atelie ./build-docker/ola/ola --sem-janela foto.png`, depois do `gate`, grava a foto na sua pasta |
 | Docker Engine e Podman | não testado |
 | Placa de vídeo de verdade dentro do Docker Engine | não testado. O Docker Desktop no Linux não repassa a placa |
 
@@ -33,7 +33,7 @@ Testou em algum? Conte numa tarefa, ou mude esta tabela.
 
 ## O que o Docker não resolve
 
-- **Abrir a janela do editor.** A imagem compila e testa o que não precisa de placa de vídeo. Para usar o editor é preciso Linux com Vulkan.
+- **Abrir a janela do editor.** A imagem compila e testa, com uma placa imitada pelo processador. Para usar o editor é preciso Linux com Vulkan.
 - **Windows e Mac.** O motor ainda não tem a parte deles. Quando tiver, dá para gerar o programa de Windows daqui mesmo, com compilador livre;
   o de Mac se faz num Mac, porque o kit da Apple tem termos próprios.
 
@@ -54,7 +54,7 @@ da validação direta. Lá dentro:
 |---|---|
 | usar a rede | não há rede |
 | ler senha, chave ou arquivo seu | não estão lá: nem as variáveis do seu terminal, nem o endereço do seu repositório |
-| gravar fora | só a pasta temporária e a `/dev/shm` aceitam escrita, e as duas somem no fim |
+| gravar fora | só a pasta temporária e a memória dividida (`/dev/shm` e `/dev/mqueue`) aceitam escrita, e somem no fim |
 | gastar memória demais | para em 5 GB, contando também o que grava. Muda-se com `ATELIE_MEMORIA=8g` |
 | abrir programas sem parar, ou não acabar nunca | para em 512 processos, e em 30 minutos. O relógio fica aqui fora, onde ela não o alcança |
 | devolver um recibo inventado | aqui fora se confere se ele fala do commit pedido, com todas as etapas e nenhum campo a mais |
