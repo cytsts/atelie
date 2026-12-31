@@ -64,7 +64,7 @@ static ReloadDesc gReloadDescriptor = { RELOAD_TYPE_ALL };
 static bool       gShutdownRequested = false;
 static bool       gShowPlatformUI = true;
 
-static ThermalStatus               gThermalStatus = THERMAL_STATUS_NONE;
+static std::atomic<ThermalStatus>  gThermalStatus{ THERMAL_STATUS_NONE }; // muda na thread da tela, em Java
 static MemoryState                 gMemoryState = MEMORY_STATE_UNKNOWN;
 static errorMessagePopupCallbackFn gErrorMessagePopupCallback = NULL;
 

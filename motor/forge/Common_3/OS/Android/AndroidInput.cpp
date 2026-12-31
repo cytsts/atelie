@@ -138,12 +138,14 @@ static void MapKeyCodes()
 static int32_t gPadDevice[MAX_GAMEPADS] = {};
 static float   gPadAxis[MAX_GAMEPADS][GPAD_AXIS_COUNT] = {}; // como veio; a folga do meio é descontada uma vez por quadro
 static float   gPadHat[MAX_GAMEPADS][2] = {};
+static bool    gPadTrigger[MAX_GAMEPADS][2] = {}; // L2 e R2 como tecla
 
 static void PadClear(InputPortIndex p)
 {
     GamepadResetState(p);
     memset(gPadAxis[p], 0, sizeof(gPadAxis[p]));
     memset(gPadHat[p], 0, sizeof(gPadHat[p]));
+    memset(gPadTrigger[p], 0, sizeof(gPadTrigger[p]));
 }
 
 static InputPortIndex PadPort(int32_t device)
@@ -192,12 +194,19 @@ static InputEnum PadButton(int32_t keyCode, bool gamepad)
 static bool PadKey(const AInputEvent* event)
 {
     const bool      gamepad = (AInputEvent_getSource(event) & AINPUT_SOURCE_GAMEPAD) == AINPUT_SOURCE_GAMEPAD;
-    const InputEnum button = PadButton(AKeyEvent_getKeyCode(event), gamepad);
-    if (button == INPUT_NONE)
+    const int32_t   code = AKeyEvent_getKeyCode(event);
+    const bool      trigger = code == AKEYCODE_BUTTON_L2 || code == AKEYCODE_BUTTON_R2;
+    const InputEnum button = PadButton(code, gamepad);
+    if (button == INPUT_NONE && !trigger)
         return false;
     const InputPortIndex p = PadPort(AInputEvent_getDeviceId(event));
-    if (p != PORT_INDEX_INVALID)
-        gGamepads[p].mButtons[button - GPAD_BTN_FIRST] = AKeyEvent_getAction(event) == AKEY_EVENT_ACTION_DOWN;
+    if (p == PORT_INDEX_INVALID)
+        return true;
+    const bool down = AKeyEvent_getAction(event) == AKEY_EVENT_ACTION_DOWN;
+    if (trigger)
+        gPadTrigger[p][code == AKEYCODE_BUTTON_R2] = down;
+    else
+        gGamepads[p].mButtons[button - GPAD_BTN_FIRST] = down;
     return true;
 }
 
@@ -235,6 +244,13 @@ static void PadUpdate(InputPortIndex p)
     if (!gGamepads[p].mActive)
         return;
     memcpy(gGamepads[p].mAxis, gPadAxis[p], sizeof(gPadAxis[p]));
+    // Há controle que só tem o gatilho como tecla, e há o que manda os dois: a tecla vale quando o eixo está parado.
+    for (int side = 0; side < 2; ++side)
+    {
+        float& pull = gGamepads[p].mAxis[(side ? GPAD_R2 : GPAD_L2) - GPAD_AXIS_FIRST];
+        if (gPadTrigger[p][side] && pull == 0.0f)
+            pull = 1.0f;
+    }
     GamepadProcessStick(p, GPAD_LX);
     GamepadProcessStick(p, GPAD_RX);
     GamepadProcessTrigger(p, GPAD_L2);
@@ -261,6 +277,7 @@ static void PadsGone(JNIEnv* env, float dt)
         if (here)
             continue;
         PadClear(p);
+        gGamepads[p].pName = gGamepadDisconnectedName;
         if (gGamepadRemovedCb)
             gGamepadRemovedCb(p);
     }

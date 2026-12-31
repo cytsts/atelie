@@ -23,7 +23,7 @@ O commit que trouxe o motor tem os arquivos como vieram. Tudo o que mudou está 
 | no Android, saíram o Swappy, o Paddleboat e o Memory Advice, da Google; `AndroidInput.cpp` lê o controle do sistema, e pergunta duas vezes por segundo se ele ainda está lá | só existem prontos, compilados por outros; o ritmo dos quadros fica com a tela |
 | `AndroidInput.cpp` entrega os dedos a `motor/src/android.cpp`, e o botão de voltar chega como Esc | cada dedo ganha número próprio, e quem decide sair é o jogo |
 | `Config.h` e `AndroidBase.cpp` chamam a nossa parte em Java, `motor/android/AtelieActivity.java`; o aviso leva o nome do jogo | a deles pede outra biblioteca da Google e só se monta com o Gradle |
-| `AndroidBase.cpp` espera o aviso com uma variável atômica | ele fecha em outra thread |
+| em `AndroidBase.cpp`, o fim do aviso e o estado de calor são variáveis atômicas | os dois mudam em outra thread, a da tela |
 | `ReloadClient.cpp` não veio; `no-reload.cpp` fica no lugar | ele recarrega sombras pela rede, e um acento no teclado brasileiro derrubava o programa |
 
 `gpu.cfg`, que escolhe a qualidade para cada placa, saiu do exemplo `01_Transformations`.
