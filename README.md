@@ -18,7 +18,7 @@ No Linux, com placa de vídeo que tenha Vulkan 1.1, git, Python 3, CMake 3.25, N
 cmake -S . -B build -G Ninja && cmake --build build && build/ola/ola
 ```
 
-Abre a paisagem da foto. **A** e **D** andam, **W** e **S** mudam a hora, o botão do mouse solta uma lanterna, **F11** enche a tela e
+Abre a paisagem da foto. **A** e **D** andam, **W** e **S** mudam a hora, **Espaço** solta uma lanterna, **F11** enche a tela e
 **Esc** sai. O programa inteiro é [um arquivo](exemplos/ola/main.cpp), e [motor/LEIA-ME.md](motor/LEIA-ME.md) mostra como começar o seu.
 
 ![O vale de manhã e à noite; a sala da casa à tarde e à noite](docs/imagens/cenas.jpg)
