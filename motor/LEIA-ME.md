@@ -23,7 +23,8 @@ Copie [exemplos/ola](../exemplos/ola/main.cpp) para outra pasta de `exemplos/`, 
 - `check`: o que fazer quando roda sem janela.
 
 `atelie_program`, no CMake, compila as sombras e monta a pasta de onde o programa roda. Todo programa entende `--sem-janela` e
-`--tela 1280x720`. O exemplo guarda uma foto assim: `build/ola/ola --sem-janela foto.png 18.5`.
+`--tela 1280x720`. O exemplo guarda uma foto assim: `build/ola/ola --sem-janela foto.png 18.5`. Para ver um programa maior, com 3D, sombra e reflexo, há as
+[cenas de prova](../exemplos/cenas/LEIA-ME.md).
 
 ## Testes
 
@@ -37,6 +38,8 @@ ctest --test-dir build --output-on-failure
 | `images` | a ferramenta que comprime imagens, com listas certas e erradas | nada |
 | `shaders` | as sombras compilam de novo | nada |
 | `window` | a janela mostra o mesmo que a foto sem janela, ponto por ponto | placa de vídeo e `Xvfb` |
+| `scenes` | as cenas de prova: malha sem ponto perdido, céu possível em toda hora, e quem anda não atravessa parede nem entra no lago | nada |
+| `photos` | as cenas de prova saem iguais em duas voltas, e a sala na janela é a mesma da foto | placa de vídeo e `Xvfb` |
 | `input` | teclas, acento de tecla morta e mouse preso | placa de vídeo, `Xvfb` e `setxkbmap` |
 
-`window` e `input` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
+`window`, `photos` e `input` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
