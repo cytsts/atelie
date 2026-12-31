@@ -68,6 +68,7 @@ O que se perde: a ordem e os espaços de quem escreveu à mão. Comentário só 
 ```
 build/nucleo/cena fase.cena.toml               # confere e diz cada defeito
 build/nucleo/cena --arrumar fase.cena.toml     # e grava como o Ateliê gravaria
+build/nucleo/cena --fazer fase.cena.toml ...   # muda por comandos
 ```
 
 ```
@@ -81,4 +82,4 @@ Tabela dentro de tabela, lista dentro de lista, data, texto entre aspas simples 
 
 ## O que ainda não faz
 
-Saber quais partes existem e os limites de cada campo é da tarefa 3.2; cena dentro de cena, da 3.3; desenhar a cena, da 3.5 em diante.
+O arquivo aceita qualquer campo; o limite de cada um vale nos [comandos](comandos.md). Cena dentro de cena é da tarefa 3.3; desenhar a cena, da 3.5 em diante.
