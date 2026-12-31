@@ -108,14 +108,17 @@ void Actions::finish(float mm) {
 }
 
 // ---- os dedos do sistema ----
-void Touches::down(int number, float x, float y) { up(number), list.push_back({number, {next++, x, y}, false, false}); }
+void Touches::down(int number, float x, float y) { up(number), list.push_back({number, {next++, x, y}, false, false, turn++, 0}); }
 void Touches::move(int number, float x, float y) { for (One& o : list) if (o.number == number && !o.gone) o.finger.x = x, o.finger.y = y; }
-void Touches::up(int number) { for (One& o : list) if (o.number == number) o.gone = true; }
+void Touches::up(int number) { for (One& o : list) if (o.number == number && !o.gone) o.gone = true, o.ended = turn++; }
 std::vector<Finger> Touches::take(bool& lost) {
     lost = std::exchange(cancelled, false);
     std::erase_if(list, [](const One& o) { return o.gone && o.seen; });
     std::vector<Finger> now;
-    for (One& o : list) now.push_back(o.finger), o.seen = true;
+    for (One& o : list) {                                   // dois toques seguidos entre dois quadros são dois toques, e não um de dois dedos
+        const bool early = std::any_of(list.begin(), list.end(), [&](const One& other) { return other.gone && other.ended < o.began; });
+        if (!early) now.push_back(o.finger), o.seen = true;
+    }
     return now;
 }
 

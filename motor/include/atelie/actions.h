@@ -38,12 +38,12 @@ class Touches {
 public:
     void down(int number, float x, float y), move(int number, float x, float y), up(int number);
     void cancel() { list.clear(), cancelled = true; }       // o sistema tomou o gesto para ele
-    std::vector<Finger> take(bool& lost);                   // os deste quadro; `lost` diz que houve um `cancel`
+    std::vector<Finger> take(bool& lost);                   // os deste quadro; `lost` diz que houve um `cancel`. Quem encosta depois de outro sair espera o quadro seguinte
 
 private:
-    struct One { int number; Finger finger; bool seen, gone; };
+    struct One { int number; Finger finger; bool seen, gone; int began, ended; };  // começo e fim na ordem em que os avisos chegaram
     std::vector<One> list;
-    int next = 0;
+    int next = 0, turn = 0;
     bool cancelled = false;
 };
 

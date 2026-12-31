@@ -147,11 +147,12 @@ static void touches() {
     auto now = t.take(lost);
     check(now.size() == 1 && now[0].x == 12 && t.take(lost).empty(), "o dedo que encosta e sai entre dois quadros aparece num deles");
     t.down(0, 1, 1), t.up(0), t.down(0, 490, 1), t.move(0, 500, 1), t.down(1, 7, 7);
+    const auto first = t.take(lost);
     now = t.take(lost);
-    check(now.size() == 3 && now[0].id != now[1].id && now[0].x == 1 && now[1].x == 500 && now[2].id != now[1].id, "o mesmo número, de novo no mesmo quadro, é outro dedo");
+    check(first.size() == 1 && first[0].x == 1 && now.size() == 2 && now[0].id != first[0].id && now[0].x == 500 && now[1].id != now[0].id, "o mesmo número, de novo no mesmo quadro, é outro dedo, e fica para o seguinte");
     t.move(0, 600, 1);
     const auto later = t.take(lost);
-    check(later.size() == 2 && later[0].id == now[1].id && later[0].x == 600 && later[1].x == 7 && !lost, "e quem fica continua o mesmo, onde está agora");
+    check(later.size() == 2 && later[0].id == now[0].id && later[0].x == 600 && later[1].x == 7 && !lost, "e quem fica continua o mesmo, onde está agora");
     t.cancel();
     check(t.take(lost).empty() && lost && t.take(lost).empty() && !lost, "o gesto que o sistema toma para ele acaba, e avisa uma vez só");
 
@@ -160,6 +161,11 @@ static void touches() {
     for (int i = 0; i < 3; i++) t.down(0, 300, 900), t.up(0), pass();
     pass();
     check(h.jumps == 3, "três toques em três quadros são três pulos");
+    for (int i = 0; i < 3; i++) t.down(0, 300, 900), t.up(0);
+    for (int i = 0; i < 5; i++) pass();
+    check(h.jumps == 6 && !h.two_taps, "e três no mesmo quadro também, um depois do outro");
+    t.down(0, 300, 900), t.down(1, 700, 900), t.up(0), t.up(1), pass(), pass(), pass();
+    check(h.jumps == 6 && h.two_taps == 1, "dois dedos juntos continuam juntos");
 }
 
 static void recordings() {
