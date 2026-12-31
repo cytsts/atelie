@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "3d"
+nome = "Rua"
+
+[poste-1]
+nome = "Poste da esquina"
+cena.arquivo = "poste.cena.toml"
+lugar.em = [0, 5, 0]
+
+[poste-2]
+nome = "Poste apagado"
+cena.arquivo = "poste.cena.toml"
+lugar.em = [12, 5, 0]
+lugar.giro = [0, 0, 180]
+
+["poste-2/lampada"]
+nota = "queimou"
+luz.forca = 0

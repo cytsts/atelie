@@ -3,16 +3,42 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace atelie {
 constexpr const char* TheScene = "cena";
+static bool inner(const std::string& id) { return id.find('/') != id.npos; }
 
 void Change::keep(const std::string& id) {
     if (before.contains(id)) return;
     const auto i = live.pieces.find(id);
     before[id] = id == TheScene ? std::optional(live.self) : i == live.pieces.end() ? std::nullopt : std::optional(i->second);
 }
-Piece& Change::edit(const std::string& id) { keep(id); return id == TheScene ? live.self : live.pieces[id]; }
+Piece& Change::edit(const std::string& id) {
+    keep(id);
+    if (id == TheScene) return live.self;
+    if (!inner(id) || !library) return live.pieces[id];
+    opened.push_back(id);
+    if (auto p = library->piece(live, id)) return live.pieces[id] = std::move(*p);
+    return live.pieces[id];
+}
+void Change::same_changes(const std::string& from, const std::string& to) {
+    std::vector<std::pair<std::string, Piece>> list;
+    for (auto i = live.pieces.lower_bound(from + "/"); i != live.pieces.end() && i->first.starts_with(from + "/"); ++i) list.emplace_back(to + i->first.substr(from.size()), i->second);
+    for (auto& [id, p] : list) keep(id), live.pieces[id] = std::move(p);
+}
+std::string Change::trim() {
+    for (const std::string& id : std::exchange(opened, {})) {
+        const auto i = live.pieces.find(id);
+        if (i == live.pieces.end()) continue;               // o comando a tirou, e ela volta a ser a original
+        const auto was = library->original(live, id);
+        if (!was) return "não há peça " + id;
+        if (i->second.parent != was->parent && !i->second.parent.empty()) return id + ", pai: a peça de dentro fica onde a original a pôs";
+        i->second = difference(i->second, *was);
+        if (i->second == Piece{}) live.pieces.erase(i);
+    }
+    return "";
+}
 void Change::remove(const std::string& id) { for (auto& [gone, p] : live.remove(id)) if (!before.contains(gone)) before[gone] = std::move(p); }
 
 // ---- os que já vêm ----
@@ -38,11 +64,20 @@ static std::string copy(Change& c, const Arguments& a) {
         Piece p = c.scene().pieces.at(id);                  // a original fica: isto é outra
         const std::string made = c.scene().new_id(p.name);
         if (const auto up = twin.find(p.parent); up != twin.end()) p.parent = up->second;
-        twin[id] = made, c.edit(made) = std::move(p);
+        twin[id] = made, c.edit(made) = std::move(p), c.same_changes(id, made);
         for (const std::string& child : inside[id]) next.push_back(child);
     }
     c.made = twin[from];
     if (const auto at = a.find("em"); at != a.end()) c.edit(c.made).fields.insert_or_assign("lugar.em", at->second);
+    return "";
+}
+static std::string use(Change& c, const Arguments& a) {
+    const std::string file = text(a, "arquivo"), name = file.substr(file.rfind('/') + 1);
+    Arguments with = a;
+    with.erase("arquivo");
+    if (!a.contains("nome")) with.insert_or_assign("nome", name.substr(0, name.find('.')));
+    if (const std::string wrong = create(c, with); !wrong.empty()) return wrong;
+    c.edit(c.made).fields.insert_or_assign("cena.arquivo", file);
     return "";
 }
 static Command placing(const char* name, const char* about, const char* parameter, const char* field) {
@@ -53,26 +88,30 @@ static Command wording(const char* name, const char* about, Rule rule, std::stri
     const std::string parameter = rule.name;
     return {name, about, {{"peca", "a peça, ou cena", Rule::PieceOrScene}, std::move(rule)}, [parameter, what](Change& c, const Arguments& a) { c.edit(text(a, "peca")).*what = text(a, parameter); return std::string(); }};
 }
-Editor::Editor(Scene scene) : live(std::move(scene)) {
+Editor::Editor(Scene scene, Library* l, std::string f) : live(std::move(scene)), library(l), file(std::move(f)) {
     teach(Rule{"lugar.em", "o lugar a partir do pai: [x, y] em pontos na cena 2D, [x, y, z] em metros na 3D"});
     teach(Rule{"lugar.giro", "o giro em graus: um número na cena 2D, [x, y, z] na 3D", Rule::Any, -36000, 36000});
     teach(Rule{"lugar.escala", "quantas vezes maior: um número, ou um para cada lado; negativo espelha", Rule::Any, -10000, 10000});
     const Rule name{"nome", "como a pessoa a chama", Rule::Text, 0, 200};
-    teach(Command{"criar", "Cria uma peça e diz o número dela.", {name, {"numero", "o número fixo dela, se quiser escolher", Rule::Text, 0, 80, false}, {"pai", "a peça em que ela fica", Rule::OnePiece, 0, 0, false}, {"em", "", Rule::Any, 0, 0, false, "lugar.em"}}, create});
-    teach(Command{"copiar", "Faz outra igual, com tudo o que está nela, e diz o número da nova.", {{"peca", "a peça", Rule::OnePiece}, {"em", "", Rule::Any, 0, 0, false, "lugar.em"}}, copy});
-    teach(Command{"apagar", "Tira a peça e tudo o que está nela.", {{"peca", "a peça", Rule::OnePiece}}, [](Change& c, const Arguments& a) { c.remove(text(a, "peca")); return std::string(); }});
+    const Rule number{"numero", "o número fixo dela, se quiser escolher", Rule::Text, 0, 80, false}, parent{"pai", "a peça em que ela fica", Rule::OwnPiece, 0, 0, false}, at{"em", "", Rule::Any, 0, 0, false, "lugar.em"}, own{"peca", "a peça", Rule::OwnPiece};
+    Rule nickname = name;
+    nickname.needed = false;
+    teach(Command{"criar", "Cria uma peça e diz o número dela.", {name, number, parent, at}, create});
+    teach(Command{"usar", "Põe uma cena dentro desta, como peça pronta, e diz o número dela.", {{"arquivo", "a cena, como \"pecas/porta.cena.toml\"", Rule::Text, 0, 1000}, nickname, number, parent, at}, use});
+    teach(Command{"copiar", "Faz outra igual, com tudo o que está nela, e diz o número da nova.", {own, at}, copy});
+    teach(Command{"apagar", "Tira a peça e tudo o que está nela.", {own}, [](Change& c, const Arguments& a) { c.remove(text(a, "peca")); return std::string(); }});
     teach(placing("mover", "Põe a peça num lugar.", "em", "lugar.em"));
     teach(placing("girar", "Vira a peça para um lado.", "giro", "lugar.giro"));
     teach(placing("escalar", "Muda o tamanho da peça.", "escala", "lugar.escala"));
     teach(wording("nomear", "Muda o nome. O número continua o mesmo.", name, &Piece::name));
     teach(wording("anotar", "Deixa um recado na peça. Vazio tira o que havia.", {"nota", "o recado", Rule::Text, 0, 10000}, &Piece::note));
-    teach(Command{"prender", "Põe a peça dentro de outra. Ela passa a ser medida a partir do novo pai.", {{"peca", "a peça", Rule::OnePiece}, {"pai", "a outra; sem isto, a peça fica solta na cena", Rule::OnePiece, 0, 0, false}},
+    teach(Command{"prender", "Põe a peça dentro de outra. Ela passa a ser medida a partir do novo pai.", {own, {"pai", "a outra; sem isto, a peça fica solta na cena", Rule::OwnPiece, 0, 0, false}},
                   [](Change& c, const Arguments& a) { c.edit(text(a, "peca")).parent = text(a, "pai"); return std::string(); }});
     const Rule field{"campo", "parte.campo, como vida.maxima", Rule::Text, 0, 80};
     teach(Command{"mudar", "Dá um valor a um campo da peça, ou da cena.", {{"peca", "a peça, ou cena", Rule::PieceOrScene}, field, {"valor", "conforme o campo", Rule::Any, -1e300, 1e300}},
                   [](Change& c, const Arguments& a) { c.edit(text(a, "peca")).fields.insert_or_assign(text(a, "campo"), a.find("valor")->second); return std::string(); }});
-    teach(Command{"tirar", "Tira um campo da peça, ou da cena.", {{"peca", "a peça, ou cena", Rule::PieceOrScene}, field},
-                  [](Change& c, const Arguments& a) { return c.edit(text(a, "peca")).fields.erase(text(a, "campo")) ? std::string() : "campo: ela não tem " + text(a, "campo"); }});
+    teach(Command{"tirar", "Tira um campo da peça, ou da cena. Na de dentro de uma peça pronta, volta ao da original.", {{"peca", "a peça, ou cena", Rule::PieceOrScene}, field},
+                  [](Change& c, const Arguments& a) { return c.edit(text(a, "peca")).fields.erase(text(a, "campo")) || inner(text(a, "peca")) ? std::string() : "campo: ela não tem " + text(a, "campo"); }});
 }
 
 void Editor::teach(Command c) {
@@ -89,7 +128,10 @@ std::string Editor::check(const Rule& r, const Value& v) const {
     if (r.kind >= Rule::Text && !t) return r.kind == Rule::Text ? "é um \"texto\"" : "é o \"numero\" de uma peça";
     if (r.kind == Rule::Whole && *n != std::floor(*n)) return "é um número inteiro, sem vírgula";
     if (r.kind == Rule::PieceOrScene && *t == TheScene) return "";
-    if (r.kind >= Rule::OnePiece) return live.pieces.contains(*t) ? "" : "não há peça " + *t;
+    if (r.kind >= Rule::OwnPiece) {
+        if (!(inner(*t) ? library && library->original(live, *t) : live.pieces.contains(*t))) return "não há peça " + *t;
+        return r.kind == Rule::OwnPiece && inner(*t) ? *t + " é de dentro de uma peça pronta: isto se faz na original" : "";
+    }
     const auto far = [&](double x) { return !(x >= r.least && x <= r.most); };
     const auto limits = [&](double x) { return Value(x).write() + " passa do limite, que vai de " + Value(r.least).write() + " a " + Value(r.most).write(); };
     if (n && far(*n)) return limits(*n);
@@ -114,11 +156,17 @@ std::string Editor::apply(Change& change, std::string_view name, const Arguments
     }
     if (const auto known_field = fields.find(text(with, "campo")); known_field != fields.end() && with.contains("valor"))
         if (const std::string wrong = check(known_field->second, with.find("valor")->second); !wrong.empty()) return at + known_field->first + ": " + wrong;
-    if (const std::string wrong = c->run(change, with); !wrong.empty()) return at + wrong;
+    if (std::string wrong = c->run(change, with); !wrong.empty() || !(wrong = change.trim()).empty()) return at + wrong;
     std::vector<std::string> touched;
     for (const auto& [id, p] : change.before) touched.push_back(id);
-    const Flaws flaws = live.flaws(touched);
-    return flaws.empty() ? "" : at + flaws[0].say();
+    if (const Flaws flaws = live.flaws(touched); !flaws.empty()) return at + flaws[0].say();
+    if (library) for (const auto& [id, was] : change.before) {
+        const auto now = live.pieces.find(id);
+        const std::string* source = now == live.pieces.end() ? nullptr : now->second.original();
+        const std::string* old = was ? was->original() : nullptr;
+        if (source && (!old || *old != *source)) if (const std::string wrong = library->refuses(live, file, *source); !wrong.empty()) return at + id + ", cena.arquivo: " + wrong;
+    }
+    return "";
 }
 std::string Editor::apply(Change& change, std::string_view line) const {
     const auto space = [&] { while (!line.empty() && (line[0] == ' ' || line[0] == '\t')) line.remove_prefix(1); };
@@ -152,10 +200,10 @@ Answer Editor::finish(Change& change, std::string wrong, std::string what) {
     if (!step.pieces.empty()) steps.resize(now), steps.push_back(std::move(step)), now++;  // o que não mudou nada não vira passo
     return {true, change.made};
 }
-Answer Editor::run(std::string_view name, const Arguments& with) { Change c(live); std::string wrong = apply(c, name, with); return finish(c, std::move(wrong), std::string(name)); }
+Answer Editor::run(std::string_view name, const Arguments& with) { Change c(live, library); std::string wrong = apply(c, name, with); return finish(c, std::move(wrong), std::string(name)); }
 Answer Editor::run(std::string_view line) { return run(std::vector<std::string>{std::string(line)}); }
 Answer Editor::run(const std::vector<std::string>& lines) {
-    Change c(live);
+    Change c(live, library);
     std::string wrong, what;
     for (size_t i = 0; i < lines.size() && wrong.empty(); i++) {
         wrong = apply(c, lines[i]), what += (i ? "; " : "") + lines[i];

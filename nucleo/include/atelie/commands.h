@@ -7,13 +7,13 @@
 #include <string>
 #include <vector>
 
-#include "atelie/scene.h"
+#include "atelie/library.h"
 
 namespace atelie {
 
 // O que vale num parâmetro de comando, ou num campo de peça: o tipo, os limites e para que serve.
 struct Rule {
-    enum Kind { Any, Yes, Number, Whole, Text, OnePiece, PieceOrScene };
+    enum Kind { Any, Yes, Number, Whole, Text, OwnPiece, OnePiece, PieceOrScene };  // OwnPiece não aceita as de dentro de uma peça pronta
     std::string name, about;
     Kind kind = Any;
     double least = -1e6, most = 1e6;                        // do número, e de cada um da lista; no texto, `most` é quantas letras cabem
@@ -25,17 +25,23 @@ using Arguments = std::map<std::string, Value, std::less<>>;
 // A cena na mão de um comando. Guarda cada peça como estava antes de mexer nela: por isso todo comando se desfaz, sem escrever como.
 class Change {
 public:
-    explicit Change(Scene& s) : live(s) {}
+    explicit Change(Scene& s, Library* l = nullptr) : live(s), library(l) {}
     const Scene& scene() const { return live; }
-    Piece& edit(const std::string& id);                     // cria se não há; "cena" é a cena inteira. Não use depois de tirar a peça com remove()
+    // Cria se não há; "cena" é a cena inteira. A de dentro de uma peça pronta vem inteira, e só o que mudar fica guardado.
+    // Não use a referência depois de tirar a peça com remove().
+    Piece& edit(const std::string& id);
     void remove(const std::string& id);                     // com tudo o que está nela
+    void same_changes(const std::string& from, const std::string& to);  // a peça pronta `to` fica com as mesmas diferenças de `from`
     std::string made;                                       // o número da peça que o comando criou, para quem o chamou
 
 private:
     friend class Editor;
     void keep(const std::string& id);
+    std::string trim();                                     // das que vieram inteiras, deixa só a diferença
     Scene& live;
+    Library* library;
     std::map<std::string, std::optional<Piece>> before;
+    std::vector<std::string> opened;
 };
 
 struct Command {
@@ -51,7 +57,8 @@ struct Answer {
 
 class Editor {
 public:
-    explicit Editor(Scene scene = {});
+    // A biblioteca vive mais que o editor. `file` é o caminho desta cena no projeto, para ela não entrar em si mesma.
+    explicit Editor(Scene scene = {}, Library* library = nullptr, std::string file = {});
     const Scene& scene() const { return live; }
     const std::vector<Command>& commands() const { return known; }
     void teach(Command c);                                  // um comando do jogo; com o nome de outro, fica no lugar dele
@@ -74,6 +81,8 @@ private:
     void put(const std::string& id, const std::optional<Piece>& p);
 
     Scene live;
+    Library* library;
+    std::string file;
     std::vector<Command> known;
     std::map<std::string, Rule, std::less<>> fields;
     std::vector<Step> steps;

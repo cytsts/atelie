@@ -44,7 +44,7 @@ static void refusals(const Scene& yard) {
     e.teach(Rule{"vida.maxima", "quanto aguenta", Rule::Whole, 1, 100});
     const std::string before = e.scene().write();
     const std::pair<const char*, const char*> list[] = {
-        {"voar peca=\"mesa\"", "não há o comando voar. Há criar, copiar, apagar, mover"},
+        {"voar peca=\"mesa\"", "não há o comando voar. Há criar, usar, copiar, apagar, mover"},
         {"", "não há o comando "},
         {"mover peca=\"mesa\"", "mover: falta em, o lugar a partir do pai"},
         {"mover em=[1, 2, 3]", "mover: falta peca, a peça"},

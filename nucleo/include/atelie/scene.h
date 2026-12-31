@@ -44,6 +44,7 @@ struct Piece {
     double number(std::string_view field, double otherwise = 0) const;  // `otherwise` quando falta ou é de outro tipo
     std::string text(std::string_view field, std::string_view otherwise = "") const;
     bool yes(std::string_view field, bool otherwise = false) const;
+    const std::string* original() const { const Value* v = find("cena.arquivo"); return v ? v->as<std::string>() : nullptr; }  // a cena que entra aqui, se for uma peça pronta
     bool operator==(const Piece&) const = default;
 };
 
@@ -67,6 +68,7 @@ public:
     std::string heading;                                    // os comentários do topo do arquivo, como o da licença
     Piece self;                                             // o que é da cena inteira
     std::map<std::string, Piece, std::less<>> pieces;       // pelo número fixo de cada uma, que não muda quando o nome muda
+                                                            // "porta/trinco" guarda só o que esta porta tem de diferente da original
 
     std::string new_id(std::string_view name) const;        // "Árvore grande" vira algo como "arvore-grande-k3f9q", que ninguém usa
     std::vector<std::string> children(std::string_view id) const;  // "" dá as que não têm pai
