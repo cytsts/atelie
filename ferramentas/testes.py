@@ -5,6 +5,7 @@ import io
 import os
 import sys
 import unittest
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
 from pathlib import Path
@@ -20,19 +21,24 @@ def names(suite):
 def run(name):
     output = io.StringIO()
     done = unittest.TextTestRunner(stream=output).run(unittest.defaultTestLoader.loadTestsFromName(name))
-    return name, done.wasSuccessful() and done.testsRun == 1, output.getvalue()
+    return name, done.wasSuccessful() and done.testsRun == 1, output.getvalue(), [reason for _, reason in done.skipped]
 
 
 def main(part=""):
+    os.environ["ATELIE_TEMPOS"] = os.devnull                # as validações de mentira não entram na conta de tempo
     sys.path.insert(0, FOLDER)
     chosen = [name for name in names(unittest.defaultTestLoader.discover(FOLDER)) if part in name]
     if not chosen:
         sys.exit(f"nenhum teste com '{part}' no nome")
     # Com fork não se abre socket: as caixas de isolamento dos agentes o bloqueiam.
     with ProcessPoolExecutor(min(8, os.cpu_count() or 1), mp_context=get_context("fork")) as pool:
-        failed = [(name, text) for name, good, text in pool.map(run, chosen) if not good]
-    for name, text in failed:
-        print(f"{name}\n{text}")
+        done = list(pool.map(run, chosen))
+    failed = [name for name, good, _text, _reasons in done if not good]
+    for name, good, text, _reasons in done:
+        if not good:
+            print(f"{name}\n{text}")
+    for reason, times in Counter(reason for *_, reasons in done for reason in reasons).items():
+        print(f"{times} pulado(s): {reason}")
     print(f"{len(chosen)} testes, {len(failed)} com erro")
     return 1 if failed else 0
 

@@ -1,41 +1,26 @@
 # SPDX-License-Identifier: MIT
-# Compilar, testar e validar sem instalar nada além do Docker. Guia em docs/docker.md.
+# Compilar e testar sem instalar nada além do Docker. Guia em docs/docker.md.
+# Mudança de quem você não conhece não se abre aqui, com a sua pasta à mostra: é com ferramentas/isolado.py.
 name: atelie
 
-x-imagem: &imagem
-  image: atelie:local
-  build: {context: docker}
-  # O motor usa instruções de processador Intel e AMD (AVX2).
-  platform: linux/amd64
-  # Teto para a máquina de quem usa não travar. Mude com ATELIE_MEMORIA.
-  mem_limit: ${ATELIE_MEMORIA:-5g}
-  security_opt: ["no-new-privileges:true"]
-  cap_drop: [ALL]
-
 services:
-  # Dia a dia: a sua pasta, com escrita. O compilado e o cache ficam em volumes, fora da pasta do projeto.
+  # A sua pasta, com escrita. O que o gate compila aqui fica em build-docker/, longe do que você compila fora.
   atelie:
-    <<: *imagem
+    image: atelie:local
+    build: {context: docker}
+    # O motor usa instruções de processador Intel e AMD (AVX2).
+    platform: linux/amd64
+    # Teto para a máquina de quem usa não travar. Mude com ATELIE_MEMORIA.
+    mem_limit: ${ATELIE_MEMORIA:-5g}
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    init: true                                             # recolhe os programas que terminam sem dono
+    environment: {ATELIE_MONTAGEM: build-docker}
     volumes:
       - .:/projeto
-      - compilado:/compilado
       - cache:/cache
     stdin_open: true
     tty: true
 
-  # Validação: sem rede, projeto só para leitura. Só a pasta dos recibos aceita escrita.
-  validar:
-    <<: *imagem
-    network_mode: none
-    read_only: true
-    pids_limit: 512
-    tmpfs: ["/tmp:exec,mode=1777"]
-    volumes:
-      - .:/projeto:ro
-      - ./out:/projeto/out
-    entrypoint: ["python3", "ferramentas/validar.py"]
-    command: ["rodar"]
-
 volumes:
-  compilado:
   cache:

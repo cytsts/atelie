@@ -104,6 +104,7 @@ ctest --test-dir build --output-on-failure
 | `images` | a ferramenta que comprime imagens, com listas certas e erradas | nada |
 | `compare` | o comparador de fotos: a mesma dá zero, e um ponto trocado aparece no lugar certo | nada |
 | `shaders` | as sombras compilam de novo | nada |
+| `no-driver` | sem driver de Vulkan, o programa diz o que falta em vez de quebrar | nada |
 | `window` | a janela mostra o mesmo que a foto sem janela, ponto por ponto | placa de vídeo e `Xvfb` |
 | `scenes` | as cenas de prova: malha sem ponto perdido, céu possível em toda hora, e quem anda não atravessa parede nem entra no lago | nada |
 | `photos` | as cenas de prova saem iguais em duas voltas e diferentes uma da outra, e a sala na janela é a mesma da foto | placa de vídeo e `Xvfb` |
@@ -111,6 +112,13 @@ ctest --test-dir build --output-on-failure
 | `panel` | o painel de ajustes: abre, procura com acento, muda um valor e fecha; fechado, a foto não muda | placa de vídeo, `Xvfb` e `setxkbmap` |
 
 `window`, `photos`, `input` e `panel` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
+
+Sem placa de vídeo, `window`, `input` e `panel` rodam numa imitada pelo processador, o lavapipe do Mesa, com `-no-card` no nome. Ela desenha quase
+igual, e devagar: 0,4 segundo para o exemplo, meio minuto para uma foto do vale. Por isso `photos` fica de fora. Para usá-la à mão:
+
+```
+VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json build/ola/ola --sem-janela foto.png
+```
 
 O validador roda todos os que a máquina puder: veja [docs/validador.md](../docs/validador.md). Para saber se uma mudança mexeu na foto ou no
 tempo dos exemplos, há o [comparador](../docs/comparar.md).

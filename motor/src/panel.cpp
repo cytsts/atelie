@@ -109,7 +109,7 @@ void Panel::read_input(Program& p) {
     else io.AddMousePosEvent(Mouse::x(), Mouse::y());
     io.AddMouseButtonEvent(0, !p.mouse.captured && k.down(MOUSE_1)), io.AddMouseButtonEvent(1, !p.mouse.captured && k.down(MOUSE_2));
     if (const float turn = float(k.down(MOUSE_WHEEL_UP)) - float(k.down(MOUSE_WHEEL_DOWN)); turn != 0) io.AddMouseWheelEvent(0, turn);
-    for (char32_t c : typed.read(p.native_display())) if (c >= 32 && c != 127) io.AddInputCharacter(unsigned(c));  // o apagar e o colar já vão como teclas
+    for (char32_t c : typed.read()) if (c >= 32 && c != 127) io.AddInputCharacter(unsigned(c));  // o apagar e o colar já vão como teclas
 }
 bool Panel::begin(Program& p, float seconds) {
     keyboard_taken = mouse_taken = false;

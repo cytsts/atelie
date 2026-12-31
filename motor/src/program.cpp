@@ -111,7 +111,12 @@ public:
         const auto t = Clock::now();
         const float seconds = started ? std::chrono::duration<float>(t - before).count() : dt;  // o motor troca o quadro longo por um curto; o gesto precisa do tempo de verdade
         started = true, before = t, p.spent.loop += double(seconds) * 1000;
-        p.keyboard.read(p.native_display(), mSettings.mFocused), p.mouse.read(pWindow, mSettings.mWidth, mSettings.mHeight, p.keyboard.focused);
+#ifdef __ANDROID__
+        _XDisplay* const display = nullptr;                 // só o X11 tem
+#else
+        _XDisplay* const display = pWindow->handle.display;
+#endif
+        p.keyboard.read(display, mSettings.mFocused), p.mouse.read(pWindow, mSettings.mWidth, mSettings.mHeight, p.keyboard.focused);
         const Moment m = moment(seconds);
         if (recording.is_open()) recording << write_moment(m, last) << std::flush, last = m;  // sem guardar para depois: se o jogo cair, a gravação mostra como
         p.actions.read(m), p.update(m.step()), p.spent.update += since(t);
@@ -258,10 +263,8 @@ bool Program::fail(const std::string& why) { shell->reason = why, shell->ShowUns
 int Program::width() const { return shell->mSettings.mWidth; }
 int Program::height() const { return shell->mSettings.mHeight; }
 #ifdef __ANDROID__
-_XDisplay* Program::native_display() const { return nullptr; }
 std::filesystem::path program_folder() { return std::filesystem::current_path(); }  // a pasta de dados do jogo
 #else
-_XDisplay* Program::native_display() const { return window ? window->handle.display : nullptr; }
 std::filesystem::path program_folder() { return std::filesystem::canonical("/proc/self/exe").parent_path(); }
 #endif
 std::vector<std::string> read_options(int argc, char** argv, Options& o) {

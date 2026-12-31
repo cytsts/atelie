@@ -27,8 +27,11 @@ Se a mudança mexe no próprio validador, ou na lista de quem pode assinar, `con
 
 ### Placa de vídeo
 
-Onde há placa e `Xvfb`, os testes de janela, teclado e foto rodam numa tela virtual, e se um falha não há recibo. Onde não há, como no Docker e na
-caixa de alguns agentes, eles são pulados com um aviso. O recibo não conta esses testes, para o hash ser o mesmo nos dois casos.
+Onde há placa e `Xvfb`, os testes de janela, teclado e foto rodam numa tela virtual, e se um falha não há recibo. Onde não há placa, como no Docker e
+na caixa de alguns agentes, eles são pulados com um aviso. O recibo não conta esses testes, para o hash ser o mesmo nos dois casos.
+
+Os de janela, teclado e painel rodam também numa **placa imitada pelo processador**, onde o Mesa a instalou. Assim quem não tem placa ainda vê se o
+motor desenha. Se um falha, também não há recibo, e o recibo também não os conta.
 
 ### Kit do Android
 
@@ -39,20 +42,31 @@ propósito, em `testes/test_android.py`, também só rodam onde há o kit.
 
 - **Teto de 5 GB** para cada etapa, somando tudo o que ela abre. Passou, ela para e reprova. Muda-se com `ATELIE_MEMORIA=8g`.
 - **Quantos arquivos compilar juntos** sai do teto e da memória livre na hora.
-- **Uma compilação por vez na máquina.** Duas validações em cópias diferentes não se atropelam: a segunda avisa e espera. Entre o Docker e o
-  lado de fora não há fila.
+- **Uma compilação por vez na máquina.** Duas validações em cópias diferentes não se atropelam: a segunda avisa e espera. A isolada, no Docker,
+  entra na mesma fila.
 - **Dez minutos** por etapa. O que ela deixar aberto é fechado, também quando alguém manda o validador parar.
 - **Limite:** morto à força, com `kill -9`, o validador não fecha nada e larga a vez. Pare o que sobrou antes de validar de novo.
 
 O `ferramentas/gate` faz o mesmo na pasta como está, guarda o compilado em `build-validador/` e só refaz o que mudou.
+
+### Tempo
+
+Cada etapa diz quanto demorou, e a conta fica guardada nesta máquina, em `~/.local/state/atelie/tempos.csv`, uma linha por etapa. No recibo não
+entra, porque o hash precisa ser igual em todo lugar. Para saber o que mais demora:
+
+```
+python3 ferramentas/validar.py tempos
+```
+
+A espera na fila conta à parte. O que roda dentro do Docker mostra o tempo na tela, mas não o guarda.
 
 ### O que o hash não prova
 
 Ele prova que o recibo está inteiro. **Não prova que alguém rodou os testes**: quem conhece o formato consegue calcular um hash de aprovado
 sem rodar nada. Quem responde pelo resultado assina: é o [certificado](certificado.md). Quem não quer confiar na assinatura refaz.
 
-Rodado direto, o validador **não isola** o código. Para mudança de fora, use `docker compose run --rm validar`: sem rede, com o projeto só
-para leitura e com teto de memória. Mesmo assim, leia antes a mudança de quem você não conhece.
+Rodado direto, o validador **não isola** o código. Para mudança de fora, use `python3 ferramentas/isolado.py`, que a roda no Docker sem rede,
+sem senha e sem ver as suas pastas: [como funciona](docker.md#mudança-de-quem-você-não-conhece).
 
 ## Depois: a imagem
 

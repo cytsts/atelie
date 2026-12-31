@@ -13,4 +13,8 @@ Painel de ajustes nas cenas de prova: **F1** abre, e dá para mexer na luz, na n
 O jogo pergunta pela ação, e não pela tecla: ela responde igual a teclado, mouse, controle e dedo, e uma gravação se repete em teste.
 O exemplo vira aplicativo de Android com um comando, `ferramentas/android.py`. Falta abri-lo num aparelho.
 Cena em texto, a mesma para 2D e 3D: cada peça num trecho, cada campo numa linha. `build/nucleo/cena` confere e arruma.
+Mudança de quem você não conhece se valida isolada, sem rede, sem senha e sem ver as suas pastas: `ferramentas/isolado.py`.
 A cena muda por comandos com nome, limites e desfazer: `build/nucleo/cena --fazer` já os usa num arquivo.
+Sem placa de vídeo, o motor desenha com uma imitada pelo processador: devagar, mas dá para tirar foto e rodar os testes.
+Cada etapa da validação diz quanto demorou, e `validar.py tempos` mostra o que mais gasta nesta máquina.
+Com o quadro lento, nenhuma tecla se perde e o olhar com o mouse não para mais na borda da tela.

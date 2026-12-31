@@ -4,7 +4,7 @@
 #   quando  "sempre", ou "versao" para o que só roda com --versao
 #   depois  a etapa que precisa ter passado antes
 #   pesada  uma por vez na máquina, entre todas as cópias
-#   precisa "placa" só roda onde há placa de vídeo, e "android", onde há o kit do Android.
+#   precisa "placa" só roda onde há placa de vídeo; "placa imitada", onde há a do processador (lavapipe, do Mesa); e "android", onde há o kit do Android.
 #           Ali, se falha, reprova; mas não vai no recibo, que é igual em toda máquina
 #
 # No comando, {base} e {commit} são os da validação, {montagem} é a pasta onde se compila e {vagas} é quanto compilar junto.
@@ -58,7 +58,7 @@ comando = ["sh", "-c", "cmake -S . -B '{montagem}' -G Ninja -DATELIE_STRICT=ON &
 nome = "motor: testes"
 depois = "motor: compila"
 pesada = true
-comando = ["ctest", "--test-dir", "{montagem}", "-LE", "gpu", "-j{vagas}", "--output-on-failure", "--no-tests=error"]
+comando = ["ctest", "--test-dir", "{montagem}", "-LE", "gpu|software", "-j{vagas}", "--output-on-failure", "--no-tests=error"]
 
 [[etapa]]
 nome = "motor: testes com placa de vídeo"
@@ -66,6 +66,13 @@ depois = "motor: compila"
 precisa = "placa"
 pesada = true
 comando = ["ctest", "--test-dir", "{montagem}", "-L", "gpu", "--output-on-failure", "--no-tests=error"]
+
+[[etapa]]
+nome = "motor: testes sem placa de vídeo"
+depois = "motor: compila"
+precisa = "placa imitada"
+pesada = true
+comando = ["ctest", "--test-dir", "{montagem}", "-L", "software", "--output-on-failure", "--no-tests=error"]
 
 [[etapa]]
 nome = "android: APK do exemplo"
