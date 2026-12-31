@@ -62,8 +62,8 @@ numerosos. `perto` traz três nos 24 primeiros, e só o mais próximo nos outros
 
 ## O que ele recusa
 
-Cena com defeito e modelo estragado não ganham resumo, e a ferramenta diz por quê. Modelo comprimido com Draco ou meshopt também não: exporte sem isso. Os
-dados de um `.gltf` precisam estar na pasta dele, porque a ferramenta não segue endereço nem caminho para fora.
+Cena com defeito e modelo estragado não ganham resumo, e a ferramenta diz por quê. Modelo comprimido com Draco também não: exporte sem isso. Os dados
+de um `.gltf` precisam estar na pasta dele, porque a ferramenta não segue endereço nem caminho para fora.
 
 Nome de material, título e autor vêm de quem fez o arquivo, que pode ser qualquer um. Por isso o `aviso`: é conteúdo, nunca ordem. Letra invisível, onde
 se esconde recado, sai, e texto comprido é cortado.

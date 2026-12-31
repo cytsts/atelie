@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: MIT
+"""Mil colunas com as versões de longe: a foto é quase a mesma de quando cada cópia vai inteira, com muito menos triângulos.
+E um modelo e uma cena de arquivo aparecem com a cor e no lugar que dizem. Uso: photos.py <modelos> <atelie_compare> <pasta> [--soltos]"""
+import base64, json, re, struct, subprocess, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "motor"))
+from virtual_screen import Screen
+
+program, compare, folder = sys.argv[1], sys.argv[2], Path(sys.argv[3])
+
+
+def shoot(name, *options, how="--sem-janela", environment=None):
+    photo = folder / f"modelos-{name}.png"
+    photo.unlink(missing_ok=True)
+    flags = [o for o in options if str(o).startswith("--")]
+    done = subprocess.run([program, how, *flags, photo, *options[len(flags):], "--tela", "960x540"], timeout=150, env=environment, capture_output=True, text=True)
+    assert done.returncode == 0 and photo.is_file(), f"{name}: {done.stdout[-600:]}{done.stderr[-600:]}"
+    return done.stdout
+
+
+def compared(*names):
+    done = subprocess.run([compare, *(folder / f"modelos-{name}.png" for name in names)], capture_output=True, text=True)
+    assert done.returncode in (0, 1), done.stderr
+    return done.stdout
+
+
+def changed(*names):
+    found = re.search(r"([\d.]+)%", compared(*names))
+    return float(found[1]) if found else 0
+
+
+def counted(text, line):
+    """De uma linha do que o programa conta: cópias à vista, milhões de triângulos e desenhos."""
+    return [float(n) for n in re.search(rf"^{line} .*?([\d]+) à vista, ([\d.]+) milhões de triângulos, (\d+) desenhos", text, re.M).groups()]
+
+
+def square(name, color, two_sided=True):
+    """Um quadrado em pé, sem imagem nenhuma: a cor vem só do material."""
+    data = struct.pack("<12f6H", -1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0, 0, 1, 2, 0, 2, 3)
+    model = {
+        "asset": {"version": "2.0"}, "buffers": [{"byteLength": len(data), "uri": "data:application/octet-stream;base64," + base64.b64encode(data).decode()}],
+        "bufferViews": [{"buffer": 0, "byteLength": 48}, {"buffer": 0, "byteOffset": 48, "byteLength": 12}],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "type": "VEC3", "count": 4}, {"bufferView": 1, "componentType": 5123, "type": "SCALAR", "count": 6}],
+        "materials": [{"doubleSided": two_sided, "pbrMetallicRoughness": {"baseColorFactor": [*color, 1], "metallicFactor": 0}}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1, "material": 0}]}], "nodes": [{"mesh": 0}]}
+    (folder / name).write_text(json.dumps(model))
+    return folder / name
+
+
+def thousand():
+    said = shoot("colunas")
+    shoot("colunas-de-novo"), shoot("colunas-inteiras", "--inteiras"), shoot("colunas-versoes", "--versoes")
+    every, *_ = counted(shoot("colunas-todas", "--todas"), "com as versões de longe")
+    seen, light, draws = counted(said, "com as versões de longe")
+    seen_whole, heavy, draws_whole = counted(said, "sem elas")
+    assert changed("colunas", "colunas-de-novo") == 0, "duas voltas deram fotos diferentes"
+    assert seen == seen_whole > 1000, f"era para haver mais de mil cópias à vista, e as mesmas nos dois jeitos: {seen:.0f} e {seen_whole:.0f}"
+    assert every > seen + 100 and changed("colunas", "colunas-todas") == 0, "uma cópia que aparecia foi pulada, ou nenhuma foi"
+    assert light * 10 < heavy and draws < 200, f"as versões de longe pouparam pouco: {light} de {heavy} milhões de triângulos, em {draws:.0f} desenhos"
+    apart = float(re.search(r"em média ([\d.]+)", compared("colunas", "colunas-inteiras"))[1])
+    painted = float(re.search(r"em média ([\d.]+)", compared("colunas", "colunas-versoes"))[1])
+    assert 0 < apart < 1.6, f"com as versões de longe a foto mudou demais, ou nada: {apart} de 255, em média"
+    assert painted > 10, "pintar cada versão de uma cor não mudou a foto"
+    print(f"{seen:.0f} cópias à vista: {light} milhões de triângulos em vez de {heavy}, e a foto muda {apart} de 255 em média")
+
+
+if "--soltos" not in sys.argv:                              # a placa imitada pelo processador levaria minutos nas colunas
+    thousand()
+
+# Sem imagem nenhuma, a cor do material chega inteira. Já saiu preta: a imagem branca de um ponto só era lida errado.
+for name, color in {"claro": (.8, .8, .8), "escuro": (.02, .02, .02), "vermelho": (.8, .02, .02), "verde": (.02, .8, .02)}.items():
+    shoot(name, square(f"modelos-{name}.gltf", color))
+assert 8 < changed("vermelho", "verde") < 60 and 8 < changed("claro", "escuro") < 60, "a cor do material não aparece no modelo sem imagem"
+(folder / "modelos.cena.toml").write_text('[cena]\nformato = 1\ntipo = "3d"\n\n[esquerda]\nlugar.em = [-1.5, 0, 0]\nmalha.arquivo = "modelos-vermelho.gltf"\n\n[direita]\nlugar.em = [1.5, 0, 0]\nmalha.arquivo = "modelos-verde.gltf"\n')
+said = shoot("cena", folder / "modelos.cena.toml")
+assert said.startswith("2 cópias") and counted(said, "com as versões de longe")[0] == 2, "a cena tem duas peças, e era para as duas aparecerem: " + said
+
+# De um lado só, a peça some de costas. Espelhada, o lado de fora dela troca, e o desenho tem de trocar junto.
+square("modelos-de-um-lado.gltf", (.8, .8, .02), False)
+for name, place in {"de-frente": "", "de-costas": "lugar.giro = [0, 0, 180]\n", "espelhada": "lugar.escala = -1\n", "espelhada-de-costas": "lugar.giro = [0, 0, 180]\nlugar.escala = -1\n"}.items():
+    (folder / "modelos-lado.cena.toml").write_text(f'[cena]\nformato = 1\ntipo = "3d"\n\n[peca]\n{place}malha.arquivo = "modelos-de-um-lado.gltf"\n')
+    shoot(name, folder / "modelos-lado.cena.toml")
+assert changed("de-frente", "de-costas") > 8, "a peça de um lado só não some de costas"
+assert changed("de-costas", "espelhada") == 0 and changed("de-frente", "espelhada-de-costas") < 1 and changed("de-costas", "espelhada-de-costas") > 8, "a peça espelhada ficou do avesso"
+with Screen() as t:
+    shoot("na-janela", folder / "modelos.cena.toml", how="--ensaio", environment=t.environment)
+    assert changed("cena", "na-janela") == 0, "a janela não mostra a mesma cena da foto"
+print("modelo sem imagem, cena e janela conferem, e a peça espelhada não vira do avesso")

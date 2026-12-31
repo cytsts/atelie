@@ -18,7 +18,7 @@ nao_cobre = ["testes com placa de vídeo, onde não há placa", "fotos e tempos"
 
 [[etapa]]
 nome = "testes"
-olha = ["ferramentas", "planejamento", ".github/PULL_REQUEST_TEMPLATE.md", "testes/*.py"]
+olha = ["ferramentas", "planejamento", ".github/PULL_REQUEST_TEMPLATE.md", "testes/*.py", "exemplos/*/CMakeLists.txt"]
 comando = ["python3", "ferramentas/testes.py", "--lembrar", "{montagem}"]
 
 [[etapa]]

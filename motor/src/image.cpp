@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 #include "atelie/image.h"
 
+#include <climits>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 
 #define STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_STATIC
@@ -36,11 +38,18 @@ std::vector<uint8_t> encode_jpeg(const uint8_t* d, int w, int h, int c, int q) {
 Pixels decode_image(const uint8_t* f, size_t n, int c) {
     Pixels p;
     int had = 0;
+    if (n > INT_MAX) return {};
     unsigned char* d = stbi_load_from_memory(f, int(n), &p.width, &p.height, &had, c);
     if (!d) return {};
     p.channels = c;
     p.data.assign(d, d + size_t(p.width) * size_t(p.height) * size_t(c));
     stbi_image_free(d);
+    return p;
+}
+
+Pixels image_size(const uint8_t* f, size_t n) {
+    Pixels p;
+    if (n > INT_MAX || !stbi_info_from_memory(f, int(n), &p.width, &p.height, &p.channels)) return {};
     return p;
 }
 
@@ -57,6 +66,8 @@ bool save_file(const std::string& path, const void* data, size_t size) {
 
 std::vector<uint8_t> load_file(const std::string& path) {
     std::vector<uint8_t> v;
+    std::error_code bad;
+    if (std::filesystem::is_directory(path, bad)) return v;  // o Linux abre uma pasta como se fosse arquivo, e diz que ela não tem fim
     FILE* f = fopen(path.c_str(), "rb");
     if (!f) return v;
     fseek(f, 0, SEEK_END);

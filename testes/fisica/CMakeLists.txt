@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+add_executable(atelie_physics_test physics.cpp)
+atelie_defaults(atelie_physics_test)
+target_link_libraries(atelie_physics_test PRIVATE atelie::physics)
+add_test(NAME physics COMMAND atelie_physics_test)
+add_executable(atelie_solids_test solids.cpp)
+atelie_defaults(atelie_solids_test)
+target_link_libraries(atelie_solids_test PRIVATE atelie::solids)
+add_test(NAME solids COMMAND atelie_solids_test)
+add_test(NAME collision COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/colisao.py" $<TARGET_FILE:colisao>)
