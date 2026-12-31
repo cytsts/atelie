@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: MIT
+#include "Scene.srt.h"
+#include "light.h.fsl"
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float2, uv, TEXCOORD0);
+};
+// O que brilha demais vaza em volta: primeiro se separa, num quarto do tamanho, e depois se borra deitado e em pé.
+ROOT_SIGNATURE(DefaultRootSignature)
+float4 PS_MAIN(VSOutput In)
+{
+    INIT_MAIN;
+    float3 c = f3(0.0);
+    if (gPass.a.x < 0.5)
+    {
+        for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++)
+        {
+            float3 one = min(LoadTex2DMS(gColor, NO_SAMPLER, int2(In.clip.xy) * 4 + int2(x, y), 0).rgb * gFrame.light.w, f3(30.0));
+            c += one / (1.0 + max(one.r, max(one.g, one.b)) * 0.2);
+        }
+        RETURN(float4(c / 16.0, 1.0));
+    }
+    float all = 0.0;
+    for (int i = -10; i <= 10; i++)
+    {
+        float w = exp(-float(i * i) / 34.0);
+        float2 o = (gPass.a.x < 1.5 ? float2(1.0, 0.0) : float2(0.0, 1.0)) * gFrame.screen.zw * (4.0 * 1.6 * float(i));
+        c += (gPass.a.x < 1.5 ? SampleLvlTex2D(gGlowA, gSamplerBilinearClamp, In.uv + o, 0).rgb : SampleLvlTex2D(gGlowB, gSamplerBilinearClamp, In.uv + o, 0).rgb) * w;
+        all += w;
+    }
+    RETURN(float4(c / all, 1.0));
+}

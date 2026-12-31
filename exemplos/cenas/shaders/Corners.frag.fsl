@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: MIT
+#include "Scene.srt.h"
+#include "light.h.fsl"
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float2, uv, TEXCOORD0);
+};
+float depthAt(float2 uv) { return farOf(SampleLvlTex2D(gDepth, gSamplerPointClamp, uv, 0).x); }
+float3 placeAt(float2 uv) { return rayOf(uv) * depthAt(uv); }          // a partir de quem olha
+float turnOf(float c) { return acos(clamp(c, -1.0, 1.0)); }
+
+// Quanto do céu cada ponto vê, pelos horizontes: em três cortes, procura dos dois lados o que mais sobe e soma o arco que sobra.
+// A conta é a de Jimenez e outros, "Practical Real-Time Strategies for Accurate Indirect Occlusion" (2016).
+float openness(float2 uv, float2 pixel)
+{
+    float3 p = placeAt(uv);
+    float far = length(p);
+    if (far > 400.0) return 1.0;
+    float3 v = -p / far;
+    float2 one = gFrame.screen.zw;
+    float3 l = p - placeAt(uv - float2(one.x, 0.0));
+    float3 r = placeAt(uv + float2(one.x, 0.0)) - p;
+    float3 a = p - placeAt(uv - float2(0.0, one.y));
+    float3 b = placeAt(uv + float2(0.0, one.y)) - p;
+    float3 n = normalize(cross(length(l) < length(r) ? l : r, length(a) < length(b) ? a : b));
+    if (dot(n, v) < 0.0) n = -n;
+
+    float reach = clamp(far * 0.12, 0.5, 3.0);
+    float2 onScreen = min(reach / (far * gFrame.front.w * 2.0), 0.18) * float2(1.0 / gFrame.right.w, 1.0);
+    float luck = spread(pixel);
+    float other = spread(pixel.yx + 37.0);
+    float sum = 0.0;
+    for (int cut = 0; cut < 3; cut++)
+    {
+        float angle = (float(cut) + luck) * PI / 3.0;
+        float2 way = float2(cos(angle), sin(angle));
+        float3 along = gFrame.right.xyz * way.x + gFrame.up.xyz * way.y;
+        float3 flat_ = along - v * dot(along, v);
+        float3 axis = normalize(cross(flat_, v));
+        float3 inCut = n - axis * dot(n, axis);
+        float size = max(length(inCut), 0.0001);
+        float lean = (dot(flat_, inCut) < 0.0 ? -1.0 : 1.0) * turnOf(dot(inCut, v) / size);
+        float2 horizon = float2(-1.0, -1.0);                // o cosseno do que mais sobe, de cada lado
+        for (int k = 0; k < 4; k++)
+        {
+            float2 o = way * float2(1.0, -1.0) * onScreen * pow((float(k) + 0.3 + 0.7 * other) / 4.0, 1.6);
+            float3 d = placeAt(uv + o) - p;
+            float3 e = placeAt(uv - o) - p;
+            float2 long_ = float2(length(d), length(e)) + 0.0001;
+            float2 high = float2(dot(d, v), dot(e, v)) / long_;
+            horizon = max(horizon, lerp(high, f2(-1.0), saturate(long_ / reach * 1.4 - 0.4)));    // o que está longe conta menos
+        }
+        float h1 = lean + min(turnOf(horizon.x) - lean, PI * 0.5);
+        float h2 = lean + max(-turnOf(horizon.y) - lean, -PI * 0.5);
+        sum += size * 0.25 * (2.0 * cos(lean) + 2.0 * (h1 + h2) * sin(lean) - cos(2.0 * h1 - lean) - cos(2.0 * h2 - lean));
+    }
+    return saturate(sum / 3.0);
+}
+
+ROOT_SIGNATURE(DefaultRootSignature)
+float4 PS_MAIN(VSOutput In)
+{
+    INIT_MAIN;
+    if (gPass.a.x < 0.5)
+    {
+        RETURN(f4(openness(In.uv, In.clip.xy)));
+    }
+    // o segundo passe alisa o primeiro sem passar por cima das beiras
+    float far = depthAt(In.uv);
+    float2 sum = float2(0.0001 * SampleLvlTex2D(gCorners, gSamplerPointClamp, In.uv, 0).r, 0.0001);
+    for (int k = 0; k < 16; k++)
+    {
+        float2 uv = In.uv + (float2(float(k & 3), float(k >> 2)) - 1.5) * gFrame.screen.zw;
+        float w = exp(-abs(depthAt(uv) - far) * 60.0 / (far + 0.5));
+        sum += float2(SampleLvlTex2D(gCorners, gSamplerPointClamp, uv, 0).r, 1.0) * w;
+    }
+    RETURN(f4(sum.x / sum.y));
+}

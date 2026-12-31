@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: MIT
+#include "Scene.srt.h"
+#include "light.h.fsl"
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float3, world, TEXCOORD0);
+};
+float2 ripple(float2 p, float scale, float2 drift, float size)
+{
+    float2 q = p * scale + drift * gFrame.now.x;
+    float e = 2.0 / 512.0;
+    float h = noiseAt(q, size * scale).r;
+    return float2(noiseAt(q + float2(e, 0.0), size * scale).r - h, noiseAt(q + float2(0.0, e), size * scale).r - h) / e;
+}
+ROOT_SIGNATURE(DefaultRootSignature)
+float4 PS_MAIN(VSOutput In)
+{
+    INIT_MAIN;
+    float3 p = In.world;
+    float3 toEye = gFrame.eye.xyz - p;
+    float away = length(toEye);
+    float3 v = toEye / away;
+    float2 uv = In.clip.xy * gFrame.screen.zw;
+    float size = away * 2.0 * gFrame.front.w * gFrame.screen.w / max(v.z, 0.12);
+    float calm = 0.35 + 0.65 * smoothstep(0.42, 0.62, noiseAt(p.xy * 0.011 + gFrame.now.x * 0.001, size * 0.011).r);   // a brisa enruga a água em manchas
+    float2 slope = ripple(p.xy, 0.12, float2(0.010, 0.006), size) * 0.0040 + ripple(p.xy * float2(1.0, 0.8), 0.43, float2(-0.012, 0.019), size) * 0.0036;
+    slope *= calm * gFrame.now.y;
+    float3 n = normalize(float3(-slope, 1.0));
+
+    float bottom = farOf(SampleLvlTex2D(gDepth, gSamplerPointClamp, uv, 0).x) / max(dot(-v, gFrame.front.xyz), 0.05);
+    float thick = max(bottom - away, 0.0);
+    float3 lost = exp(-thick * float3(0.62, 0.30, 0.36));
+    float3 sunk = (aroundAt(float3(0.0, 0.0, 1.0)) + gFrame.light.rgb * saturate(gFrame.toLight.z) * 0.22) * float3(0.026, 0.050, 0.036);
+
+    float nv = saturate(dot(n, v));
+    float f = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
+    float2 bent = uv + float2(dot(n.xy, gFrame.right.xy), -dot(n.xy, normalize(gFrame.front.xy)) * 1.4) * (0.45 / (1.0 + away * 0.012));
+    float3 mirror = SampleLvlTex2D(gMirror, gSamplerBilinearClamp, clamp(bent, f2(0.001), f2(0.999)), 0).rgb;
+    float sun = sunAt(p, float3(0.0, 0.0, 1.0), In.clip.xy);
+    float3 h = normalize(v + gFrame.toLight.xyz);
+    float r = 0.10 + min(size * 0.5, 0.10);
+    float3 glint = gFrame.light.rgb * (sun * saturate(gFrame.toLight.z * 8.0) * (0.02 + 0.98 * pow(1.0 - saturate(dot(v, h)), 5.0)) * shine(saturate(dot(n, h)), r) * hide(max(nv, 0.05), max(dot(n, gFrame.toLight.xyz), 0.01), r) * max(dot(n, gFrame.toLight.xyz), 0.0));
+    float edge = smoothstep(0.0, 0.06, thick);
+    float pass = dot(lost, f3(0.3333));
+    float3 c = (mirror * f + sunk * (1.0 - pass) * (1.0 - f)) + glint;
+    float3 aired = throughAir(c, p);
+    float cover = (1.0 - (1.0 - f) * pass) * edge;
+    RETURN(float4(aired * edge, cover));
+}

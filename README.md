@@ -5,8 +5,8 @@ Editor aberto para criar jogos em 2D e 3D, para Linux desktop e Android, junto c
 [English](README.en.md) · [Roteiro](ROTEIRO.md) · [Como cooperar](CONTRIBUTING.md) · [Código de conduta](CODE_OF_CONDUCT.md) ·
 [Créditos](CREDITOS.md)
 
-> **Situação:** no começo. Há regras, plano e ferramentas do repositório; o motor já abre uma janela com o primeiro exemplo. Ainda não há editor
-> nem programa para baixar.
+> **Situação:** no começo. Há regras, plano e ferramentas do repositório; o motor já abre uma janela, com um exemplo simples e duas cenas de
+> prova. Ainda não há editor nem programa para baixar.
 
 ![A mesma cena do exemplo ao amanhecer, ao meio-dia, ao anoitecer e à noite](docs/imagens/ola.jpg)
 
@@ -20,6 +20,11 @@ cmake -S . -B build -G Ninja && cmake --build build && build/ola/ola
 
 Abre a paisagem da foto. **A** e **D** andam, **W** e **S** mudam a hora, o botão do mouse solta uma lanterna, **F11** enche a tela e
 **Esc** sai. O programa inteiro é [um arquivo](exemplos/ola/main.cpp), e [motor/LEIA-ME.md](motor/LEIA-ME.md) mostra como começar o seu.
+
+![O vale de manhã e à noite; a sala da casa à tarde e à noite](docs/imagens/cenas.jpg)
+
+As [cenas de prova](exemplos/cenas/LEIA-ME.md) são maiores: um vale e a sala de uma casa, em 3D, com luz de qualquer hora do dia. Para andar por elas,
+`build/cenas/cenas`. Toda a arte é feita por código; nada foi baixado.
 
 ## A ideia
 

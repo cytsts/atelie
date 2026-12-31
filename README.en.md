@@ -3,11 +3,15 @@
 An open editor for making 2D and 3D games for desktop Linux and Android, working side by side with Blender, painting programs and AI agents. "Ateliê" is Portuguese
 for "artist's studio".
 
-> **Status:** just starting. The engine opens a window with its first example; there is no editor and nothing to download yet.
+> **Status:** just starting. The engine opens a window with a simple example and two test scenes; there is no editor and nothing to download yet.
 
 ![The example scene at dawn, noon, dusk and night](docs/imagens/ola.jpg)
 
 To see it on Linux, with a Vulkan 1.1 graphics card: `cmake -S . -B build -G Ninja && cmake --build build && build/ola/ola`
+
+![A valley in the morning and at night; the living room of its house in the afternoon and at night](docs/imagens/cenas.jpg)
+
+`build/cenas/cenas` opens two 3D test scenes you can walk through, at any hour of the day. All of their art is made by code; nothing was downloaded.
 
 - **Blender alongside.** Python scripts use everything Blender can do, and the piece shows up in the scene right away.
 - **Paint where you like.** Krita, GIMP or PhotoCraft: save the texture and the scene updates.
