@@ -35,11 +35,16 @@ with Screen() as t, tempfile.TemporaryDirectory() as folder:
     t.button(3), time.sleep(.1)
     assert len(actions()) == 4, "o botão da direita não é dedo"
     t.button(1), time.sleep(.2)
-    for _ in range(60):
-        t.move_by(50, 0)                                  # 3000 pontos para o lado, numa tela de 1280
+    def walk(times, dx, dy):
+        """Espera o programa de 200 em 200 pontos: num quadro que demora, o cursor bate na borda da tela antes de voltar ao meio."""
+        for i in range(1, times + 1):
+            start = moved()[0] if i % 4 == 1 else start
+            t.move_by(dx, dy)
+            if i % 4 == 0:
+                p.wait(lambda: abs(moved()[0] - start) >= abs(dx) * 4 - 20, 1)
+    walk(60, 50, 0)                                       # 3000 pontos para o lado, numa tela de 1280
     p.expect(lambda: abs(moved()[0] - 3000) <= 60 and abs(moved()[1]) <= 5, "olhar para além da borda da tela")
-    for _ in range(40):
-        t.move_by(-50, 10)
+    walk(40, -50, 10)
     p.expect(lambda: abs(moved()[0] - 1000) <= 60 and abs(moved()[1] - 400) <= 20, "e voltar, também para baixo")
     t.tap("F5"), t.tap("F5")
     p.expect(lambda: "solto" in p.said(), "o mouse solta")

@@ -85,15 +85,14 @@ class Program:
     def last(self, which):
         return next((line for line in reversed(self.said()) if line.startswith(which)), "")
 
-    def expect(self, right, what, limit=5.):
+    def wait(self, right, limit=5.):
         end = time.time() + limit
-        while time.time() < end:
-            if right():
-                return print("certo:", what)
-            if self.p.poll() is not None:
-                break
+        while time.time() < end and not right() and self.p.poll() is None:
             time.sleep(.02)
-        if right():
+        return right()
+
+    def expect(self, right, what, limit=5.):
+        if self.wait(right, limit):
             return print("certo:", what)
         self.p.kill()
         sys.exit(f"ERRO: {what}\nsaída {self.p.poll()}, últimas linhas: {[line for line in self.said() if not line.startswith('20')][-12:]}")
