@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Uma lanterna por cima dos morros, como na cena. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <path android:fillColor="#9c5a62" android:pathData="M0,72 C18,58 34,60 50,70 S88,60 108,66 V108 H0 Z"/>
+  <path android:fillColor="#1b2236" android:pathData="M0,84 C24,74 44,78 62,84 S94,80 108,82 V108 H0 Z"/>
+  <path android:fillColor="#33ffb84d" android:pathData="M54,22 a22,22 0 1,0 0.01,0 Z"/>
+  <path android:fillColor="#ffc766" android:pathData="M48,33 h12 a4,4 0 0,1 4,4 v14 a4,4 0 0,1 -4,4 h-12 a4,4 0 0,1 -4,-4 v-14 a4,4 0 0,1 4,-4 Z"/>
+  <path android:fillColor="#fff3d0" android:pathData="M51,42 h6 a2,2 0 0,1 2,2 v9 a2,2 0 0,1 -2,2 h-6 a2,2 0 0,1 -2,-2 v-9 a2,2 0 0,1 2,-2 Z"/>
+</vector>

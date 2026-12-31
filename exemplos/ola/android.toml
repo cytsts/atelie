@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# O que o Android precisa saber do jogo. Quem lê: ferramentas/android.py
+id = "io.github.cytsts.atelie.ola"        # único no aparelho e na loja; não muda depois de publicado
+nome = "Olá, Ateliê"
+tela = "deitada"                          # deitada, em-pe ou livre
+icone = "icone.xml"                       # desenho em vetor do Android, de 108 × 108; só os 66 do meio aparecem sempre
+fundo = "#232a5c"
