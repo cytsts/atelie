@@ -4,7 +4,7 @@
 name: atelie
 
 services:
-  # A sua pasta, com escrita. O compilado e o cache ficam em volumes, fora da pasta do projeto.
+  # A sua pasta, com escrita. O que o gate compila aqui fica em build-docker/, longe do que você compila fora.
   atelie:
     image: atelie:local
     build: {context: docker}
@@ -15,13 +15,12 @@ services:
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     init: true                                             # recolhe os programas que terminam sem dono
+    environment: {ATELIE_MONTAGEM: build-docker}
     volumes:
       - .:/projeto
-      - compilado:/compilado
       - cache:/cache
     stdin_open: true
     tty: true
 
 volumes:
-  compilado:
   cache:

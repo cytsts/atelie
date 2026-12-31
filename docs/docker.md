@@ -33,7 +33,7 @@ Testou em algum? Conte numa tarefa, ou mude esta tabela.
 
 ## O que o Docker não resolve
 
-- **Abrir a janela do editor.** A imagem compila e testa o que não precisa de placa de vídeo. Para usar o editor é preciso Linux com Vulkan.
+- **Abrir a janela do editor.** A imagem compila e testa, com uma placa imitada pelo processador. Para usar o editor é preciso Linux com Vulkan.
 - **Windows e Mac.** O motor ainda não tem a parte deles. Quando tiver, dá para gerar o programa de Windows daqui mesmo, com compilador livre;
   o de Mac se faz num Mac, porque o kit da Apple tem termos próprios.
 
