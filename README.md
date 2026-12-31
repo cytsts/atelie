@@ -23,6 +23,8 @@ Abre a paisagem da foto. **A** e **D** andam, **W** e **S** mudam a hora, **Espa
 
 ![O vale de manhã e à noite; a sala da casa à tarde e à noite](docs/imagens/cenas.jpg)
 
+O mesmo exemplo vira aplicativo de Android com `python3 ferramentas/android.py exemplos/ola`: veja [docs/android.md](docs/android.md).
+
 As [cenas de prova](exemplos/cenas/LEIA-ME.md) são maiores: um vale e a sala de uma casa, em 3D, com luz de qualquer hora do dia. Para andar por elas,
 `build/cenas/cenas`; **F1** abre o painel que mexe na luz e mostra os tempos. Toda a arte é feita por código; nada foi baixado.
 

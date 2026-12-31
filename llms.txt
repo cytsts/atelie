@@ -21,6 +21,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [motor/LEIA-ME.md](motor/LEIA-ME.md): partes do motor e como fazer um programa com ele
 - [exemplos/cenas/LEIA-ME.md](exemplos/cenas/LEIA-ME.md): as duas cenas de prova em 3D, com as teclas e onde está cada coisa
 - [docs/plataformas.md](docs/plataformas.md): o que o Linux desktop e o Android exigem, e as regras de desempenho
+- [docs/android.md](docs/android.md): fazer o APK de um jogo, o que ele confere e o que falta
 - [docs/cenas.md](docs/cenas.md): cenas em 2D e 3D e os jeitos de criar
 - [docs/demos.md](docs/demos.md): os onze jogos do marco 0.5 e o que cada um prova
 - [docs/comparacao-rpg-maker.md](docs/comparacao-rpg-maker.md): o que ele oferece e onde o plano cobre

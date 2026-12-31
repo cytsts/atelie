@@ -1,6 +1,6 @@
 # O motor
 
-C++20 sobre a [nossa cópia do The Forge](forge/LEIA-ME.md). Hoje roda no Linux: o Android é do marco 0.2.
+C++20 sobre a [nossa cópia do The Forge](forge/LEIA-ME.md). Roda no Linux; para o Android [já sai um aplicativo](../docs/android.md), que falta abrir num aparelho.
 
 | Arquivo em `include/atelie/` | O que faz |
 |---|---|
@@ -13,7 +13,7 @@ C++20 sobre a [nossa cópia do The Forge](forge/LEIA-ME.md). Hoje roda no Linux:
 | `proof.h` | provas: a foto e o tempo de lugares e horas fixos, para comparar |
 | `base.h`, `image.h`, `compress.h` | matemática, tarefas em paralelo, PNG e JPEG, compressão de textura |
 
-As sombras ficam em `shaders/`, a letra em `fonts/` e a ferramenta que comprime imagens em `tools/`.
+As sombras ficam em `shaders/`, a letra em `fonts/`, a parte em Java do Android em `android/` e a ferramenta que comprime imagens em `tools/`.
 
 ## O seu primeiro programa
 
@@ -75,7 +75,7 @@ Um quadro que travou chega ao jogo como 1/20 de segundo, ao vivo e na repetiçã
 
 A gravação só se repete na tela do mesmo tamanho. Onde o mouse está sem botão apertado e o que se digita num campo de texto não ficam nela.
 
-**Falta:** no Linux, a tela de toque vale só pelo primeiro dedo, que o sistema entrega como mouse. Os dedos do celular chegam na tarefa 2.1.
+**Falta:** no Linux, a tela de toque vale só pelo primeiro dedo, que o sistema entrega como mouse. No Android chegam todos.
 
 ## Painel de ajustes
 
@@ -100,7 +100,7 @@ ctest --test-dir build --output-on-failure
 
 | Teste | O que confere | Precisa de |
 |---|---|---|
-| `units` | imagem, acento, pincel, opções, gestos de um e dois dedos e a gravação deles | nada |
+| `units` | imagem, acento, pincel, opções, gestos de um e dois dedos, os avisos de toque do Android e a gravação deles | nada |
 | `images` | a ferramenta que comprime imagens, com listas certas e erradas | nada |
 | `compare` | o comparador de fotos: a mesma dá zero, e um ponto trocado aparece no lugar certo | nada |
 | `shaders` | as sombras compilam de novo | nada |

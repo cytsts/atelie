@@ -30,6 +30,10 @@ Se a mudança mexe no próprio validador, ou na lista de quem pode assinar, `con
 Onde há placa e `Xvfb`, os testes de janela, teclado e foto rodam numa tela virtual, e se um falha não há recibo. Onde não há, como no Docker e na
 caixa de alguns agentes, eles são pulados com um aviso. O recibo não conta esses testes, para o hash ser o mesmo nos dois casos.
 
+### Kit do Android
+
+Do mesmo jeito, onde há o kit o validador faz o [APK do exemplo](android.md) e o confere; onde não há, avisa e segue.
+
 ### Memória e fila
 
 - **Teto de 5 GB** para cada etapa, somando tudo o que ela abre. Passou, ela para e reprova. Muda-se com `ATELIE_MEMORIA=8g`.

@@ -65,6 +65,6 @@ Em 30/12/2026, no Linux, com o NDK r29:
 - Dos 88 arquivos do The Forge que o Ateliê vai usar no Android, 85 compilam para arm64 sem mudança. Os outros três têm causa conhecida: uma
   função que o NDK novo tirou, uma declaração que não combina e um leitor de controle que é só do Linux.
 - As sombras do exemplo compilam no formato do Android.
-- O pacote que vem com o The Forge só se monta no Windows. O nosso é tarefa própria.
+- O pacote que vem com o The Forge só se monta no Windows. O nosso está em [android.md](android.md): o exemplo sai com 4 MB.
 
 **Nada rodou ainda num celular.**
