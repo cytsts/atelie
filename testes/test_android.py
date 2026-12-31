@@ -95,10 +95,10 @@ class Package(unittest.TestCase):
         cls.apk = android.pack(cls.kit, game, android.read_game(game), cls.base / "build")
 
     @classmethod
-    def library(cls, name, *options, target="aarch64", names=tuple(android.ENTRIES)):
-        source = "".join(f"void {n}(void) {{}}\n" for n in names)
+    def library(cls, name, *options, target="aarch64", names=tuple(android.ENTRIES), calls="", api=android.MINIMUM):
+        source = "".join(f"void {n}(void) {{}}\n" for n in names) + (f"void {calls}(void);\nvoid use(void) {{ {calls}(); }}\n" if calls else "")
         out = cls.base / name
-        clang = cls.kit.llvm("strip").parent / f"{target}-linux-android{android.MINIMUM}-clang"
+        clang = cls.kit.llvm("strip").parent / f"{target}-linux-android{api}-clang"
         subprocess.run([clang, "-shared", "-x", "c", "-", "-o", out, *(options or ["-Wl,-z,max-page-size=16384"])], input=source, text=True, check=True)
         return out.read_bytes()
 
@@ -141,6 +141,10 @@ class Package(unittest.TestCase):
 
     def test_asks_what_android_lacks(self):
         self.refused(r"pede o que o Android não tem: libEGL\.so", change=self.library("pede.so", "-Wl,-z,max-page-size=16384", "-Wl,--no-as-needed", "-lEGL"))
+
+    def test_calls_what_came_later(self):
+        data = self.library("nova.so", "-Wl,-z,max-page-size=16384", "-landroid", target="aarch64", calls="AChoreographer_postVsyncCallback", api=33)
+        self.refused("chama o que o Android 10 não tem: AChoreographer_postVsyncCallback", change=data)
 
     def test_lost_name(self):
         self.refused("não oferece .*nativeThermalEvent", change=self.library("falta.so", "-Wl,-z,max-page-size=16384", names=android.ENTRIES[:-1]))

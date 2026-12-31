@@ -44,7 +44,8 @@ nem vê o jogo.
 O validador faz o APK onde há o kit. Reprova se:
 
 - houver outro processador além do arm64, ou se a biblioteca não servir a páginas de 16 KB;
-- ela pedir algo que o Android 10 não tem, ou não oferecer um nome que o sistema procura: nos dois casos o jogo fecharia ao abrir;
+- ela pedir uma biblioteca ou uma função que o Android 10 não tem, ou não oferecer um nome que o sistema procura: nos dois casos o jogo
+  fecharia ao abrir;
 - faltar sombra, letra ou a lista de placas;
 - o jogo pedir qualquer permissão;
 - a assinatura não valer.

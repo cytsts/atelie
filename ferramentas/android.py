@@ -150,11 +150,18 @@ def pack(kit, folder, game, build):
 
 
 def look_inside(kit, library):
-    """Do arquivo .so: se é arm64, o menor alinhamento, as bibliotecas que ele pede e os nomes que oferece."""
+    """Do arquivo .so: se é arm64, o menor alinhamento, as bibliotecas que ele pede, os nomes que oferece e os que espera achar no sistema."""
     said = run(kit.llvm("readelf"), "--file-header", "--program-headers", "--needed-libs", "--dyn-syms", "--wide", library)
     aligned = [int(line.split()[-1], 16) for line in said.splitlines() if line.split()[:1] == ["LOAD"]]
-    offered = {words[7] for line in said.splitlines() if len(words := line.split()) > 7 and words[4] == "GLOBAL" and words[6] != "UND"}
-    return "AArch64" in said, min(aligned), set(re.findall(r"^\s+(\S+\.so)$", said, re.M)), offered
+    names = [(words[4], words[6] == "UND", words[7].split("@")[0]) for line in said.splitlines() if len(words := line.split()) > 7 and words[4] in ("GLOBAL", "WEAK")]
+    offered, expected = {name for _, out, name in names if not out}, {name for bind, out, name in names if out and bind == "GLOBAL"}
+    return "AArch64" in said, min(aligned, default=0), set(re.findall(r"^\s+(\S+\.so)$", said, re.M)), offered, expected
+
+
+def system_names(kit):
+    """Tudo o que o Android 10 oferece naquelas bibliotecas, segundo o kit."""
+    folder = kit.llvm("strip").parents[1] / f"sysroot/usr/lib/aarch64-linux-android/{MINIMUM}"
+    return set().union(*(look_inside(kit, folder / name)[3] for name in SYSTEM_LIBRARIES))
 
 
 def check(kit, apk):
@@ -171,13 +178,15 @@ def check(kit, apk):
                 wrong.append(f"{i.filename} tem de ir sem compressão e começar numa página de 16 KB")
             with tempfile.NamedTemporaryFile(suffix=".so") as copy:
                 copy.write(z.read(i)), copy.flush()
-                arm, aligned, asked, offered = look_inside(kit, copy.name)
+                arm, aligned, asked, offered, expected = look_inside(kit, copy.name)
             if not arm:
                 wrong.append(f"{i.filename} não é arm64")
             if aligned < PAGE:
                 wrong.append(f"{i.filename} não serve a aparelho com páginas de 16 KB")
             if asked - SYSTEM_LIBRARIES:
                 wrong.append(f"{i.filename} pede o que o Android não tem: {', '.join(sorted(asked - SYSTEM_LIBRARIES))}")
+            if arm and (new := expected - system_names(kit)):
+                wrong.append(f"{i.filename} chama o que o Android 10 não tem: {', '.join(sorted(new)[:5])}")
             if lost := [name for name in ENTRIES if name not in offered]:
                 wrong.append(f"{i.filename} não oferece {', '.join(lost)}")
         inside = set(z.namelist())
