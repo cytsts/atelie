@@ -4,6 +4,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#ifdef __ANDROID__
+#include <android/asset_manager.h>
+#endif
 
 #define STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_STATIC
@@ -55,8 +58,26 @@ bool save_file(const std::string& path, const void* data, size_t size) {
     return false;
 }
 
+#ifdef __ANDROID__
+AAssetManager* package_files;                               // android.cpp diz qual é, antes de o jogo começar
+static std::vector<uint8_t> load_packed(const std::string& path) {
+    std::vector<uint8_t> v;
+    AAsset* a = package_files && !path.starts_with('/') ? AAssetManager_open(package_files, path.c_str(), AASSET_MODE_STREAMING) : nullptr;
+    if (!a) return v;
+    v.resize(size_t(AAsset_getLength64(a)));
+    size_t got = 0;
+    for (int n; got < v.size() && (n = AAsset_read(a, v.data() + got, v.size() - got)) > 0;) got += size_t(n);
+    AAsset_close(a);
+    if (got != v.size()) v.clear();
+    return v;
+}
+#endif
+
 std::vector<uint8_t> load_file(const std::string& path) {
     std::vector<uint8_t> v;
+#ifdef __ANDROID__
+    if (v = load_packed(path); !v.empty()) return v;        // o que veio dentro do aplicativo; o que o jogo gravou é arquivo comum
+#endif
     FILE* f = fopen(path.c_str(), "rb");
     if (!f) return v;
     fseek(f, 0, SEEK_END);

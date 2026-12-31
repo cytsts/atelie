@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 #include "atelie/text_input.h"
 
+#ifndef __ANDROID__
 #include <X11/XKBlib.h>
 #include <X11/Xlib.h>
 #include <X11/keysym.h>
+#endif
 
 #include <cstdint>
 #include <cstdio>
@@ -31,7 +33,8 @@ std::vector<char32_t> TextInput::decode(const std::string& s) {
     }
     return r;
 }
-std::vector<char32_t> TextInput::read(Display* d) {
+std::vector<char32_t> TextInput::read([[maybe_unused]] _XDisplay* d) {
+#ifndef __ANDROID__
     char now[32] = {};
     if (d) {
         XQueryKeymap(d, now);
@@ -51,6 +54,7 @@ std::vector<char32_t> TextInput::read(Display* d) {
         }
         memcpy(before, now, sizeof before);
     }
+#endif
     char32_t* b = nullptr;
     uint32_t n = 0;
     inputGetCharInput(&b, &n);
@@ -66,6 +70,10 @@ std::vector<char32_t> TextInput::compose(std::vector<char32_t> r) {
     return r;
 }
 
+#ifdef __ANDROID__                                          // a área de cópia do Android só se alcança por Java: ainda não
+std::string read_clipboard() { return {}; }
+bool write_clipboard(const std::string&) { return false; }
+#else
 static bool on_wayland() { const char* w = getenv("WAYLAND_DISPLAY"); return w && *w; }
 std::string read_clipboard() {
     std::string s;
@@ -82,4 +90,5 @@ bool write_clipboard(const std::string& s) {
     const bool done = fwrite(s.data(), 1, s.size(), f) == s.size();
     return pclose(f) == 0 && done;
 }
+#endif
 }  // namespace atelie

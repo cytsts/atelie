@@ -4,6 +4,7 @@
 #include <charconv>
 #include <set>
 #include <sstream>
+#include <utility>
 
 #include "atelie/keyboard.h"
 
@@ -104,6 +105,18 @@ void Actions::finish(float mm) {
     if (gesture.far && gesture.seconds <= quick_swipe && size(all) >= long_swipe * mm)
         swipe = {gesture.fingers, std::fabs(all.x) > std::fabs(all.y) ? (all.x < 0 ? Way::Left : Way::Right) : (all.y < 0 ? Way::Up : Way::Down)};
     gesture = {};
+}
+
+// ---- os dedos do sistema ----
+void Touches::down(int number, float x, float y) { up(number), list.push_back({number, {next++, x, y}, false, false}); }
+void Touches::move(int number, float x, float y) { for (One& o : list) if (o.number == number && !o.gone) o.finger.x = x, o.finger.y = y; }
+void Touches::up(int number) { for (One& o : list) if (o.number == number) o.gone = true; }
+std::vector<Finger> Touches::take(bool& lost) {
+    lost = std::exchange(cancelled, false);
+    std::erase_if(list, [](const One& o) { return o.gone && o.seen; });
+    std::vector<Finger> now;
+    for (One& o : list) now.push_back(o.finger), o.seen = true;
+    return now;
 }
 
 // ---- a gravação ----

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 #include "atelie/keyboard.h"
 
+#ifndef __ANDROID__
 #include <X11/XKBlib.h>
 #include <X11/Xlib.h>
 #include <X11/keysym.h>
+#endif
 
 #include <algorithm>
 #include <cmath>
@@ -19,6 +21,7 @@ static const char* const Names[] = {
 };
 const char* Keyboard::name(InputEnum k) { return Names[k]; }
 
+#ifndef __ANDROID__
 static int key_of(KeySym s) {
     if (s >= XK_a && s <= XK_z) return K_A + int(s - XK_a);
     if (s >= XK_0 && s <= XK_9) return K_0 + int(s - XK_0);
@@ -39,6 +42,7 @@ static int key_of(KeySym s) {
     }
 }
 static_assert(K_Z - K_A == 25 && K_9 - K_0 == 9 && K_F12 - K_F1 == 11);
+#endif
 
 float Keyboard::axis(InputEnum k) {
     constexpr float DeadZone = .18f;
@@ -46,9 +50,10 @@ float Keyboard::axis(InputEnum k) {
     return a < DeadZone ? 0 : std::copysign(std::min((a - DeadZone) / (1 - DeadZone), 1.f), v);
 }
 
-void Keyboard::read(Display* d, bool has_focus) {
+void Keyboard::read(_XDisplay* d, bool has_focus) {
     had_focus |= has_focus, focused = has_focus || !had_focus;
     bool physical[Count] = {};
+#ifndef __ANDROID__
     if (d) {
         if (!mapped) for (int c = 8; c < 256; c++) if (const int k = key_of(XkbKeycodeToKeysym(d, KeyCode(c), 0, 0))) from_code[c] = (unsigned char)k, known[k] = true;
         mapped = true;
@@ -56,6 +61,7 @@ void Keyboard::read(Display* d, bool has_focus) {
         XQueryKeymap(d, map);
         for (int c = 8; c < 256; c++) if (from_code[c] && (map[c / 8] >> (c % 8) & 1)) physical[from_code[c]] = true;
     }
+#endif
     stuck.clear(), memcpy(before, now, sizeof before);
     for (int i = 1; i < Count; i++) {
         const auto k = InputEnum(i);

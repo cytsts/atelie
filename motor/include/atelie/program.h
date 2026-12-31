@@ -12,6 +12,11 @@
 
 struct Cmd; struct Queue; struct Renderer; struct RenderTarget; struct WindowDesc; struct _XDisplay;
 namespace atelie {
+#ifdef __ANDROID__
+inline constexpr bool OnPhone = true;                       // só para o que se escreve na tela, como as teclas: a regra do jogo não conhece o aparelho
+#else
+inline constexpr bool OnPhone = false;
+#endif
 struct Options {
     std::string name = "atelie";                            // o título da janela e o nome do registro
     std::string no_gpu = "Este programa precisa de uma placa de vídeo com Vulkan 1.1 ou mais novo.";

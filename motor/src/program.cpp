@@ -20,10 +20,14 @@
 #include "Common_3/Graphics/FSL/defaults.h"
 #include "shaders/Window.srt.h"
 
+#ifdef __ANDROID__
+#include "android.h"
+#else
 // Do motor, que não os declara nas interfaces.
 extern MonitorDesc* gMonitors;
 extern uint32_t gMonitorCount;
 extern bool gCaptureCursorOnMouseDown;
+#endif
 extern "C" bool initMemAlloc(const char*);
 extern "C" void exitMemAlloc(void);
 
@@ -39,6 +43,9 @@ public:
     bool Init() override {
         setlocale(LC_NUMERIC, "C");                         // o GTK liga a língua do sistema, e os números passariam a sair com vírgula
         mSettings.mVSyncEnabled = o.vsync, mSettings.mShowPlatformUI = false;
+#ifdef __ANDROID__
+        if (!android::has_vulkan()) return p.fail(o.no_gpu);  // antes de abrir a placa: numa antiga, o motor cairia sem dizer nada
+#endif
         RendererDesc rd;
         memset(&rd, 0, sizeof rd);
         initGPUConfiguration(rd.pExtendedSettings), initRenderer(GetName(), &rd, &p.renderer);
@@ -104,7 +111,7 @@ public:
         const auto t = Clock::now();
         const float seconds = started ? std::chrono::duration<float>(t - before).count() : dt;  // o motor troca o quadro longo por um curto; o gesto precisa do tempo de verdade
         started = true, before = t, p.spent.loop += double(seconds) * 1000;
-        p.keyboard.read(pWindow->handle.display, mSettings.mFocused), p.mouse.read(pWindow, mSettings.mWidth, mSettings.mHeight, p.keyboard.focused);
+        p.keyboard.read(p.native_display(), mSettings.mFocused), p.mouse.read(pWindow, mSettings.mWidth, mSettings.mHeight, p.keyboard.focused);
         const Moment m = moment(seconds);
         if (recording.is_open()) recording << write_moment(m, last) << std::flush, last = m;  // sem guardar para depois: se o jogo cair, a gravação mostra como
         p.actions.read(m), p.update(m.step()), p.spent.update += since(t);
@@ -113,10 +120,14 @@ public:
     Moment moment(float seconds) const {
         Moment m;
         m.seconds = seconds, m.width = mSettings.mWidth, m.height = mSettings.mHeight, m.lost = !p.keyboard.focused, m.look = {p.mouse.moved_x, p.mouse.moved_y};
-        if (const uint32_t i = getActiveMonitorIdx(); i < gMonitorCount && gMonitors[i].dpi[0] >= 50 && gMonitors[i].dpi[0] <= 1000) m.mm = float(gMonitors[i].dpi[0]) / 25.4f;
+        if (const uint32_t i = getActiveMonitorIdx(); i < getMonitorCount()) if (const auto dpi = float(getMonitor(i)->dpi[0]); dpi >= 50 && dpi <= 1000) m.mm = dpi / 25.4f;
         for (int i = 1; i < Keyboard::Count; i++) if (p.keyboard.down(InputEnum(i))) m.held.push_back(InputEnum(i));
         for (const InputEnum a : {GPAD_LX, GPAD_LY, GPAD_RX, GPAD_RY}) if (const float v = Keyboard::axis(a); v != 0) m.sticks.push_back({a, v});
         if (p.keyboard.down(MOUSE_1) && !p.mouse.captured) m.fingers.push_back({-1, Mouse::x(), Mouse::y()});
+#ifdef __ANDROID__
+        bool taken = false;
+        m.fingers = android::take_fingers(taken), m.lost |= taken;
+#endif
         return m;
     }
     void Draw() override {
@@ -173,9 +184,11 @@ public:
         fd.pAppName = GetName();
         if (!initFileSystem(&fd)) return 1;
         initLog(GetName(), eERROR);
+#ifndef __ANDROID__
         static MonitorDesc monitor = {};
         monitor.monitorRect = monitor.workRect = {0, 0, mSettings.mWidth, mSettings.mHeight}, monitor.dpi[0] = monitor.dpi[1] = 96;
         gMonitors = &monitor, gMonitorCount = 1;
+#endif
         ReloadDesc all = {};
         all.mType = RELOAD_TYPE_ALL;
         if (!Init() || !Load(&all)) { fprintf(stderr, "%s\n", pUnsupportedReason ? pUnsupportedReason : "O programa não abriu."); return 1; }
@@ -244,9 +257,13 @@ void Program::photograph_window(const std::string& png) { shell->photo = png; }
 bool Program::fail(const std::string& why) { shell->reason = why, shell->ShowUnsupportedMessage(shell->reason.c_str()); return false; }
 int Program::width() const { return shell->mSettings.mWidth; }
 int Program::height() const { return shell->mSettings.mHeight; }
+#ifdef __ANDROID__
+_XDisplay* Program::native_display() const { return nullptr; }
+std::filesystem::path program_folder() { return std::filesystem::current_path(); }  // a pasta de dados do jogo
+#else
 _XDisplay* Program::native_display() const { return window ? window->handle.display : nullptr; }
-
 std::filesystem::path program_folder() { return std::filesystem::canonical("/proc/self/exe").parent_path(); }
+#endif
 std::vector<std::string> read_options(int argc, char** argv, Options& o) {
     std::vector<std::string> rest;
     for (int i = 1; i < argc; i++) {
@@ -259,11 +276,16 @@ std::vector<std::string> read_options(int argc, char** argv, Options& o) {
     }
     return rest;
 }
-int run(int argc, char** argv, Program& p, const Options& o, const std::vector<std::string>& requests) {
+int run(int argc, char** argv, Program& p, const Options& o, [[maybe_unused]] const std::vector<std::string>& requests) {
     std::filesystem::current_path(program_folder());        // o motor procura as pastas dele a partir daqui
     IApp::argc = argc, IApp::argv = const_cast<const char**>(argv);
+#ifdef __ANDROID__
+    static Shell shell(p, o);
+    return android::run(&shell);                            // no celular não há linha de comando, nem jeito de rodar sem tela
+#else
     gCaptureCursorOnMouseDown = false;                      // aqui o clique prende o cursor até o programa soltar, e não só enquanto o botão está apertado
     static Shell shell(p, o);
     return o.headless ? shell.headless(requests) : LinuxMain(argc, argv, &shell);
+#endif
 }
 }  // namespace atelie

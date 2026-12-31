@@ -173,6 +173,7 @@ private:
         char clock[8];
         snprintf(clock, sizeof clock, "%02d:%02d", minutes / 60 % 24, minutes % 60);
         brush.text("Olá, Ateliê", ink, brush.width / 2, 70, 84, Face::Title, Align::Center, true), brush.text(clock, with(ink, .85f), brush.width / 2, 182, 30, Face::Body, Align::Center, true);
+        if (OnPhone) return brush.floating_phrase("Arraste para os lados para andar, e para cima ou para baixo para mudar a hora. Toque para soltar uma lanterna.", ink, brush.width / 2, brush.height - 80, 34);
         brush.floating_phrase("[A] [D] ou arraste: andar  [W] [S] mudar a hora  [Espaço] [Botão esquerdo] soltar uma lanterna  [F11] tela cheia  [Esc] sair", ink, brush.width / 2, brush.height - 52, 22);
     }
 

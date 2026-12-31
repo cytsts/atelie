@@ -24,7 +24,8 @@ public:
 
 private:
     bool now[Count] = {}, before[Count] = {}, was_stuck[Count] = {};
-    unsigned char from_code[256] = {};                      // a tecla do motor de cada tecla do teclado; zero é nenhuma
-    bool known[Count] = {}, mapped = false, had_focus = false;
+    [[maybe_unused]] unsigned char from_code[256] = {};     // a tecla do motor de cada tecla do teclado; zero é nenhuma. No Android o sistema já diz
+    [[maybe_unused]] bool mapped = false;
+    bool known[Count] = {}, had_focus = false;
 };
 }  // namespace atelie

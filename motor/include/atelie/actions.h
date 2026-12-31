@@ -32,6 +32,21 @@ struct Moment {
     bool lost = false;                                      // a janela perdeu a vez: solta tudo, e o que foi solto não conta como toque
 };
 
+// Os dedos como o sistema os conta: um aviso por vez, com números que se repetem. Aqui cada dedo que encosta ganha um número só dele, e
+// o que encosta e sai entre dois quadros ainda aparece num deles, para o toque rápido não se perder.
+class Touches {
+public:
+    void down(int number, float x, float y), move(int number, float x, float y), up(int number);
+    void cancel() { list.clear(), cancelled = true; }       // o sistema tomou o gesto para ele
+    std::vector<Finger> take(bool& lost);                   // os deste quadro; `lost` diz que houve um `cancel`
+
+private:
+    struct One { int number; Finger finger; bool seen, gone; };
+    std::vector<One> list;
+    int next = 0;
+    bool cancelled = false;
+};
+
 enum class Way { Left, Right, Up, Down };
 struct Area {                                               // em pontos da tela; sem largura é a tela inteira
     float x = 0, y = 0, width = 0, height = 0;

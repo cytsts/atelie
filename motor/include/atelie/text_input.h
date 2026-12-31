@@ -17,7 +17,7 @@ public:
     char32_t accent = 0;
 
 private:
-    char before[32] = {};
+    [[maybe_unused]] char before[32] = {};
 };
 std::string read_clipboard();
 bool write_clipboard(const std::string&);

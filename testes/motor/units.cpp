@@ -139,6 +139,29 @@ static void actions() {
     h.fingers({{1, 400, 900}});
     check(stopped && !h.actions.drag.fingers, "e o arrasto do meio não continua depois");
 }
+// Os dedos como o sistema os conta, um aviso por vez, com número que se repete.
+static void touches() {
+    Touches t;
+    bool lost = false;
+    t.down(0, 10, 20), t.move(0, 12, 20), t.up(0);
+    auto now = t.take(lost);
+    check(now.size() == 1 && now[0].x == 12 && t.take(lost).empty(), "o dedo que encosta e sai entre dois quadros aparece num deles");
+    t.down(0, 1, 1), t.up(0), t.down(0, 490, 1), t.move(0, 500, 1), t.down(1, 7, 7);
+    now = t.take(lost);
+    check(now.size() == 3 && now[0].id != now[1].id && now[0].x == 1 && now[1].x == 500 && now[2].id != now[1].id, "o mesmo número, de novo no mesmo quadro, é outro dedo");
+    t.move(0, 600, 1);
+    const auto later = t.take(lost);
+    check(later.size() == 2 && later[0].id == now[1].id && later[0].x == 600 && later[1].x == 7 && !lost, "e quem fica continua o mesmo, onde está agora");
+    t.cancel();
+    check(t.take(lost).empty() && lost && t.take(lost).empty() && !lost, "o gesto que o sistema toma para ele acaba, e avisa uma vez só");
+
+    Hand h;
+    const auto pass = [&] { Moment m = h.empty(); m.fingers = t.take(m.lost), h.read(m); };
+    for (int i = 0; i < 3; i++) t.down(0, 300, 900), t.up(0), pass();
+    pass();
+    check(h.jumps == 3, "três toques em três quadros são três pulos");
+}
+
 static void recordings() {
     Moment a, b;
     a.seconds = 1 / 60.f, a.width = 1080, a.height = 2400, a.mm = 16.1f, a.held = {K_W, GPAD_A}, a.sticks = {{GPAD_LX, -.337f}}, a.fingers = {{0, 512.25f, 900}, {2000000007, 1, 2}};
@@ -191,7 +214,7 @@ static void options() {
 }
 
 int main(int argc, char** argv) {
-    images(), image_files(), letters(), actions(), recordings(), options();
+    images(), image_files(), letters(), actions(), touches(), recordings(), options();
     if (argc > 1) brushes(argv[1]);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
