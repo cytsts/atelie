@@ -156,7 +156,7 @@ raise SystemExit(1)
 """, SENHA_DE_TESTE="abre-te-sesamo", SSH_AUTH_SOCK=str(self.base / "agente"))
         self.assertNotIn("SENHA_DE_TESTE", said)
         self.assertNotIn("SSH_AUTH_SOCK", said)
-        self.assertIn("montado: / /etc/hostname /etc/hosts /etc/resolv.conf /tmp\n", said)
+        self.assertIn("montado: / /etc/hostname /etc/hosts /etc/resolv.conf /tmp /usr/sbin/docker-init\n", said)  # o último é do Docker, só para leitura
 
     def test_too_much_memory(self):
         """Sai da vista do validador com setsid: quem o para é o Docker."""

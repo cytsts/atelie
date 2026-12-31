@@ -24,7 +24,7 @@ em `/home`. Acrescente a pasta em **Settings → Resources → File sharing**.
 
 | Onde | Situação |
 |---|---|
-| Linux com Docker Desktop | testado: imagem, `gate`, validação isolada com o mesmo hash de fora. Isso foi antes de o validador compilar o motor: com ele junto, ainda não foi repetido (tarefas 1.9 e 1.10) |
+| Linux com Docker Desktop | testado, com o motor junto: imagem, `gate` em 1min40, e validação isolada com o mesmo hash de fora, em 3min30 |
 | Foto sem placa de vídeo | **não funciona ainda**: o The Forge recusa placa imitada pelo processador e quebra. Conserto na tarefa 1.10 |
 | Docker Engine e Podman | não testado |
 | Placa de vídeo de verdade dentro do Docker Engine | não testado. O Docker Desktop no Linux não repassa a placa |
