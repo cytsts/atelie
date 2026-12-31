@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# atelie::common   matemática, imagens, compressão de textura e o pincel das telas; não precisa de placa de vídeo
+# atelie::common   matemática, imagens, arquivos de pintura, compressão de textura e o pincel das telas; não precisa de placa de vídeo
 # atelie::engine   tudo: placa, janela, teclado e mouse, por cima da nossa cópia do The Forge
 add_subdirectory(forge)
 if(ANDROID)
@@ -13,7 +13,7 @@ function(atelie_defaults target)
   target_compile_options(${target} PUBLIC -mavx2 -mfma)     # como em forge/CMakeLists.txt
 endfunction()
 
-add_library(atelie_common STATIC src/brush.cpp src/compress.cpp src/image.cpp src/symbols.cpp)
+add_library(atelie_common STATIC src/brush.cpp src/compress.cpp src/image.cpp src/painting.cpp src/symbols.cpp)
 add_library(atelie::common ALIAS atelie_common)
 atelie_defaults(atelie_common)
 target_include_directories(atelie_common PUBLIC include)
@@ -45,6 +45,9 @@ target_link_libraries(atelie_images PRIVATE atelie_common)
 add_executable(atelie_compare tools/compare.cpp)
 atelie_defaults(atelie_compare)
 target_link_libraries(atelie_compare PRIVATE atelie_common)
+add_executable(atelie_painting tools/painting.cpp)
+atelie_defaults(atelie_painting)
+target_link_libraries(atelie_painting PRIVATE atelie_common)
 
 # Liga o programa ao motor e monta a pasta de onde ele roda, com as sombras compiladas e as letras.
 #   FOLDER   onde o executável fica
