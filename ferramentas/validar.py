@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 """Valida um commit e entrega um hash que se repete em qualquer máquina. Limites em docs/validador.md.
 
-    validar.py rodar [--base RAMO] [--versao]     valida o commit atual e grava o recibo
+    validar.py rodar [--base RAMO] [--versao]     valida o commit atual e grava o recibo; refaz só o que mudou desde a última vez
+    validar.py rodar --completa                   o mesmo, do zero: é a que vale antes de juntar
     validar.py rodar --aqui                       confere a pasta como está, sem recibo
     validar.py conferir RECIBO [--refazer] [--base RAMO] [--validador-novo]
     validar.py certificar [RECIBO] [--chave ARQUIVO] [--base RAMO] [--versao]
@@ -12,12 +13,15 @@
     validar.py tempos                             quanto cada etapa tem demorado nesta máquina
 """
 import argparse
+import contextlib
 import csv
+import fcntl
 import io
 import json
 import os
 import platform
 import re
+import shutil
 import statistics
 import subprocess
 import sys
@@ -30,11 +34,12 @@ from pathlib import Path
 import certificado
 import pesado
 from comum import ROOT, Problem, digest, git, is_ancestor, read_toml, tip
+from lembranca import Memory, mark
 
 STEPS = "validador/etapas.toml"
 # Tudo o que decide o resultado. Mudou um destes, mudou o validador. Arquivo novo na lista não muda o resumo de commit antigo, que não o tem.
-JUDGES = (STEPS, certificado.SIGNERS, "ferramentas/certificado.py", "ferramentas/comum.py", "ferramentas/conferir.py",
-          "ferramentas/mapa.py", "ferramentas/pesado.py", "ferramentas/planejamento.py", "ferramentas/testes.py", "ferramentas/validar.py")
+JUDGES = (STEPS, certificado.SIGNERS, "ferramentas/certificado.py", "ferramentas/comum.py", "ferramentas/conferir.py", "ferramentas/ctest.py",
+          "ferramentas/lembranca.py", "ferramentas/mapa.py", "ferramentas/pesado.py", "ferramentas/planejamento.py", "ferramentas/testes.py", "ferramentas/validar.py")
 RECEIPT = {"formato", "commit", "arvore", "base", "certificado_da_base", "lista", "certificados", "validador", "versao", "etapas", "nao_cobre", "resultado"}
 LIMIT_S = 600
 TIMES = Path(os.environ.get("ATELIE_TEMPOS") or Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "atelie/tempos.csv")
@@ -120,14 +125,32 @@ def show_times(_options):
     return 0
 
 
-def run_steps(folder, values, release):
+def only(folder, wanted, place):
+    """Põe em `place` só o que a etapa diz que olha. Se ela precisar de mais alguma coisa, falha, e a lista se corrige."""
+    for pattern in wanted:
+        found = [path for path in folder.glob(pattern) if "__pycache__" not in path.parts]
+        if not found:
+            raise Problem(f"{STEPS}: não há nada em '{pattern}'")
+        for file in [file for path in found for file in (path.rglob("*") if path.is_dir() else [path])]:
+            if file.is_file() and "__pycache__" not in file.parts:
+                copy = Path(place, file.relative_to(folder))
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(file, copy)
+
+
+def run_steps(folder, values, release, build=None):
     """Roda tudo mesmo se algo falhar, para mostrar todos os problemas de uma vez."""
     passed, ok, turn = [], True, pesado.Turn()
     commit = values.get("commit", "") or "pasta"
     # Na pasta de quem programa, fica ao lado da build dele e só compila o que mudou. No Docker o caminho é outro, e o CMake não divide a mesma.
-    build = folder / (not values and os.environ.get("ATELIE_MONTAGEM") or "build-validador")
+    build = build or folder / (not values and os.environ.get("ATELIE_MONTAGEM") or "build-validador")
+    memory, here = Memory(build), {"máquina": mark("máquina", [], build)}
+    if (build / "CMakeCache.txt").exists() and not memory.has("máquina", here["máquina"]):
+        shutil.rmtree(build)                               # trocou o compilador ou o driver: o ninja não percebe
+    memory.keep(here)
     with tempfile.TemporaryDirectory(prefix="atelie-casa-") as home:
-        env = {"PATH": os.environ["PATH"], "HOME": home, "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}
+        env = {"PATH": os.environ["PATH"], "HOME": home, "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1", "GIT_CEILING_DIRECTORIES": str(folder.parent),  # sem isto, o git acharia o repositório de fora
+               **{name: os.environ[name] for name in ("ATELIE_MEMORIA", "ATELIE_PROCESSADORES") if name in os.environ}}
         try:
             for step in read_toml(folder / STEPS)["etapa"]:
                 if step.get("quando", "sempre") == "versao" and not release:
@@ -148,12 +171,22 @@ def run_steps(folder, values, release):
                     turn.take()
                     if time.monotonic() - start > 1:
                         note_time(commit, "espera na fila", time.monotonic() - start, 0, True)
+                if need == "placa" and not pesado.card_is_free():
+                    ok = False
+                    print(f"FALHOU  {name}: outro programa está usando a placa de vídeo. Tente de novo quando ele acabar")
+                    continue
                 command = [part.format(**values, montagem=build, vagas=pesado.jobs()) for part in step["comando"]]
                 start = time.monotonic()
-                good, output, most = pesado.run(command, ROOT if in_repository else folder, env, LIMIT_S)
+                with tempfile.TemporaryDirectory(prefix="atelie-etapa-") as place:
+                    where = ROOT if in_repository else folder
+                    if "olha" in step:
+                        only(folder, step["olha"], place)
+                        where = place
+                    good, output, most = pesado.run(command, where, env, LIMIT_S)
                 spent = time.monotonic() - start
                 note_time(commit, name, spent, most, good)
-                print(f"{'passou ' if good else 'FALHOU '} {name}, em {spent:.1f} s" + (f", com até {most / pesado.GIGA:.1f} GB" if step.get("pesada") else ""), flush=True)
+                said = output.splitlines()[-1:] if good and step["comando"][1:2] in (["ferramentas/ctest.py"], ["ferramentas/testes.py"]) else []  # quantos rodou, e quantos já tinham passado
+                print(", ".join([f"{'passou ' if good else 'FALHOU '} {name}", f"em {spent:.1f} s", *([f"com até {most / pesado.GIGA:.1f} GB"] if step.get("pesada") else []), *said]), flush=True)
                 if good:
                     passed.append(name)
                 else:
@@ -185,17 +218,49 @@ def promised(steps, release):
     return [step["nome"] for step in steps["etapa"] if (step.get("quando", "sempre") == "sempre" or release) and not step.get("precisa")]
 
 
-def validate(commit, base, release, used=None):
-    """Roda numa cópia limpa do commit e devolve o recibo, ou None se algo falhou."""
+def unpack(tar, place):
+    """Deixa em `place` só os arquivos do commit. O que não mudou fica como estava, com a hora de antes: é por ela que o ninja sabe o que refazer."""
+    members = {member.name.rstrip("/"): member for member in tar.getmembers()}
+    for path in sorted(place.rglob("*"), reverse=True):
+        member = members.get(path.relative_to(place).as_posix())
+        if not member or path.is_symlink() != member.issym() or path.is_dir() != member.isdir():
+            path.rmdir() if path.is_dir() and not path.is_symlink() else path.unlink()
+    for name, member in members.items():
+        path = place / name
+        if member.isfile() and path.is_file() and path.stat().st_size == member.size and bool(path.stat().st_mode & 0o100) == bool(member.mode & 0o100) \
+                and path.read_bytes() == tar.extractfile(member).read() or member.issym() and path.is_symlink() and os.readlink(path) == member.linkname:
+            continue
+        path.unlink(missing_ok=True) if not member.isdir() else None
+        # A hora do commit é mais velha que a do compilado, e a mudança passaria despercebida: fica a de agora.
+        tar.extract(member.replace(mtime=time.time()), place, filter="data")
+
+
+@contextlib.contextmanager
+def workplace(fresh):
+    """Onde se põe o commit e onde se compila: numa pasta nova, que some no fim, ou na desta cópia, que guarda o que já passou."""
+    if fresh:
+        with tempfile.TemporaryDirectory(prefix="atelie-valida-") as place:
+            yield Path(place) / "fonte", Path(place) / "montagem"
+        return
+    place = ROOT / "out/validador"
+    (place / "fonte").mkdir(parents=True, exist_ok=True)
+    with open(place / "vez", "a", encoding="ascii") as file:  # duas ao mesmo tempo, na mesma cópia, trocariam os arquivos uma da outra
+        fcntl.flock(file, fcntl.LOCK_EX)
+        yield place / "fonte", place / "montagem"
+
+
+def validate(commit, base, release, used=None, fresh=True):
+    """Roda só com os arquivos do commit e devolve o recibo, ou None se algo falhou. Sem `fresh`, refaz só o que mudou desde a última vez."""
     if judge_at("HEAD") != judge_at(commit) or git("status", "--porcelain"):
         raise Problem("o validador desta pasta não é o do commit, ou há mudança não guardada: vá para o commit com a pasta limpa")
     used = certificado.current_list() if used is None else used
     before, requests = base_certificate(base), joined(base, commit, used)
     packed = subprocess.run(["git", "archive", "--format=tar", commit], cwd=ROOT, capture_output=True, check=True).stdout
-    with tempfile.TemporaryDirectory(prefix="atelie-valida-") as place:
+    with workplace(fresh) as (source, build):
         with tarfile.open(fileobj=io.BytesIO(packed)) as tar:
-            tar.extractall(place, filter="data")
-        passed, ok = run_steps(Path(place), {"base": base, "commit": commit}, release)
+            source.mkdir(exist_ok=True)
+            unpack(tar, source)
+        passed, ok = run_steps(source, {"base": base, "commit": commit}, release, build)
     if not ok:
         return None
     # Sem hora nem máquina: por isso o hash se repete.
@@ -327,14 +392,15 @@ def run(options):
     if options.aqui:
         return 0 if run_steps(ROOT, {}, options.versao)[1] else 1
     commit = certificado.without(git("rev-parse", "HEAD"))
-    receipt = validate(commit, find_base(options.base, commit), options.versao)
+    fresh = options.completa or options.versao             # uma versão nunca sai de resultado guardado
+    receipt = validate(commit, find_base(options.base, commit), options.versao, fresh=fresh)
     if not receipt:
         print("\nREPROVADO: sem recibo")
         return 1
     path = ROOT / "out" / "recibos" / f"{commit[:12]}{'-versao' if options.versao else ''}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(receipt, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"\nAPROVADO {commit[:12]}\nhash   {receipt['hash']}\nrecibo {path.relative_to(ROOT)}")
+    print(f"\nAPROVADO {commit[:12]}\nhash   {receipt['hash']}\nrecibo {path.relative_to(ROOT)}\nmodo   {'do zero' if fresh else 'só o que mudou; antes de juntar, rode com --completa'}")
     return 0
 
 
@@ -365,6 +431,7 @@ def main():
     first.add_argument("--base", default="develop")
     first.add_argument("--versao", action="store_true")
     first.add_argument("--aqui", action="store_true")
+    first.add_argument("--completa", action="store_true")
     first.set_defaults(action=run)
     second = commands.add_parser("conferir")
     second.add_argument("recibo")
@@ -392,6 +459,7 @@ def main():
 
 if __name__ == "__main__":
     pesado.close_when_told()
+    pesado.give_way()
     try:
         sys.exit(main())
     except Problem as problem:

@@ -22,7 +22,7 @@ O projeto segue o gitflow.
    [certificado](certificado.md) está pausado; quando voltar, `certificar` faz o mesmo e ainda assina.
 5. **Pedir.** Pedido para `develop`, com o modelo preenchido.
 6. **Revisar.** Um revisor só: outra pessoa, ou outro agente com **outro modelo**. Pode ser o mesmo programa, em outra instância que não viu a
-   conversa de quem escreveu. Ele roda o validador de novo e compara o hash.
+   conversa de quem escreveu. Ele roda o validador do zero, com `--completa`, e compara o hash.
 7. **Ajustar e revisar de novo.** Todo ajuste volta para revisão, sempre, mesmo o de uma linha e mesmo o que o revisor pediu. A revisão
    vale para um hash só: mudou o commit, ela deixou de valer.
 8. **Terceira é a última.** Se duas revisões não aprovarem, vem uma terceira. Favorável, passa. Contrária, o trabalho para e espera uma
