@@ -26,54 +26,76 @@ def bare(code):
     return re.sub(r"^[ \t]*#(?:[^\n]*\\\n)*[^\n]*", "", code, flags=re.M)
 
 
-def statements(code):
-    """As declarações de fora das chaves, uma a uma. Só `namespace` se abre."""
-    text, depth, start, spaces, round_ = bare(code), 0, 0, [], 0
+def statements(text):
+    """As declarações de fora das chaves, uma a uma, cada uma com o que há dentro das suas. Só `namespace` se abre."""
+    depth, start, opened, rounds = 0, 0, 0, 0
     for position, letter in enumerate(text):
-        round_ += (letter == "(") - (letter == ")")
-        if round_ and not depth:
-            continue                                        # o {} de um valor de partida não abre nada
+        if not depth:
+            rounds += (letter == "(") - (letter == ")")
+            if rounds:
+                continue                                    # o {} de um valor de partida não abre nada
         if letter == "{":
             if not depth and re.search(r"\bnamespace\b[^;{}]*$", text[start:position]):
-                spaces.append(depth)
                 start = position + 1
                 continue
             if not depth:
-                yield text[start:position]
+                opened = position
             depth += 1
         elif letter == "}":
-            if depth:
-                depth -= 1
-            elif spaces:
-                spaces.pop()
-            start = position + 1
+            if depth == 1:
+                yield text[start:opened], text[opened + 1:position]
+            depth = max(depth - 1, 0)
+            if not depth:
+                start = position + 1
         elif letter == ";" and not depth:
             if text[start:position].strip():
-                yield text[start:position] + ";"
+                yield text[start:position] + ";", ""
             start = position + 1
+
+
+def functions(part):
+    flat = part
+    while (shorter := re.sub(r"\([^()]*\)", "§", flat)) != flat:            # só os nomes de fora dos parênteses
+        flat = shorter
+    return [name for name in re.findall(r"(?<![~\w])(\w+)\s*§", flat) if name not in ("decltype", "noexcept", "alignas", "void")]
+
+
+def methods(kind, name, body):
+    """As funções públicas de uma classe. Nela, o que vem antes do primeiro aviso é fechado; numa struct, é aberto."""
+    found, public = [], kind != "class"
+    for part, _inside in statements(body):
+        for label in re.findall(r"\b(public|private|protected)\s*:(?!:)", part):
+            public = label == "public"
+        part = re.sub(r"\b(?:public|private|protected)\s*:(?!:)", "", part)
+        if public and "(" in part and not re.match(r"\s*(?:class|struct|union|enum|using|friend|static_assert)\b", part) and "operator" not in part and "=" not in part.split("(")[0]:
+            found += [one for one in functions(part) if one != name]
+    return list(dict.fromkeys(found))
 
 
 def offers_cpp(code):
     names = []
-    for part in statements(code):
+    for part, body in statements(bare(code)):
         part = re.sub(r"^\s*template\s*<[^{}]*?>\s*(?=[a-z])", "", part)
-        kind = re.match(r"\s*(?:class|struct|union|enum(?:\s+class)?)\s+(\w+)\s*(?:final\s*)?(?::[^;]*)?$", part)
+        kind = re.match(r"\s*(class|struct|union|enum(?:\s+class)?)\s+(\w+)\s*(?:final\s*)?(?::[^;]*)?$", part)
         if kind:
-            names.append(kind[1])
+            inside = [] if kind[1].startswith("enum") else methods(kind[1], kind[2], body)
+            names.append(f"{kind[2]}: {', '.join(inside)}" if inside else kind[2])
         elif re.match(r"\s*(?:class|struct|union|enum|using|typedef|extern|static_assert)\b", part):
             continue
         elif "(" in part and "=" not in part.split("(")[0]:
-            flat = part
-            while (shorter := re.sub(r"\([^()]*\)", "§", flat)) != flat:  # só os nomes de fora dos parênteses
-                flat = shorter
-            names += [name for name in re.findall(r"(\w+)\s*§", flat) if name not in ("decltype", "noexcept", "alignas")]
+            names += functions(part)
         else:
             names += re.findall(r"\b(\w+)\s*=", part)
     return names
 
 
 def offers_python(code):
-    return [node.name for node in ast.parse(code).body if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and not node.name.startswith("_") and node.name != "main"]
+    names = []
+    for node in ast.parse(code).body:
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef)) and not node.name.startswith("_") and node.name != "main":
+            inside = [one.name for one in getattr(node, "body", []) if isinstance(node, ast.ClassDef) and isinstance(one, ast.FunctionDef) and not one.name.startswith("_")]
+            names.append(f"{node.name}: {', '.join(inside)}" if inside else node.name)
+    return names
 
 
 def purpose(name, code):
@@ -95,9 +117,12 @@ def purpose(name, code):
     return re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-Ý`<-])", " ".join(text.split()))[0]
 
 
-def home(name):
+def home(name, sources):
     """De que módulo o arquivo é: cabeçalho e código juntos, e as sombras de uma pasta numa coisa só."""
     path = Path(name)
+    if str(path.parent) == "motor/src" and f"motor/include/atelie/{path.stem}.h" not in sources:
+        made = set(offers_cpp(sources[name]))               # sem cabeçalho seu, é do que promete uma função que está aqui
+        path = path.with_name(next((Path(used).name for used in included(name, sources) if used.endswith(".h") and made & set(offers_cpp(sources[used]))), path.name))
     if path.parent.name == "shaders":
         return str(path.parent)
     return str(path.with_suffix("")).replace("motor/include/atelie/", "motor/src/")
@@ -136,7 +161,8 @@ def included(name, sources):
     text, folder, found = sources[name] if name in sources else "", Path(name).parent, []
     if name.endswith(".py"):
         for line in re.findall(r"^\s*(?:from (\w+) import|import ([\w, ]+))", text, re.M):
-            found += [f"{folder}/{part.strip()}.py" for part in (line[0] or line[1]).split(",")]
+            found += [f"{place}/{part.strip()}.py" for part in (line[0] or line[1]).split(",") for place in (folder, "ferramentas")]
+        return list(dict.fromkeys(part for part in found if part in sources))
     for part in re.findall(r'^\s*#include "([^"]+)"', text, re.M):
         near = [place for place in (f"{folder}/{part}", f"motor/include/{part}", f"motor/{part}") if place in sources]
         found += near[:1] or (["motor/forge/"] if part.startswith("Common_3/") else [other for other in sources if other.endswith(f"/{part}")][:1])
@@ -151,7 +177,7 @@ def build(root=ROOT):
     groups = {}
     for name in sources:
         if not name.endswith("CMakeLists.txt"):
-            groups.setdefault(home(name), []).append(name)
+            groups.setdefault(home(name, sources), []).append(name)
     order = (".list", ".h", ".py", ".cpp")
     for group in groups.values():
         group.sort(key=lambda name: (next((k for k, end in enumerate(order) if name.endswith(end)), 9), name))
@@ -160,7 +186,7 @@ def build(root=ROOT):
         first, inside = group[0], set(group)
         shaders = Path(first).parent.name == "shaders"
         offers = [] if shaders or first.startswith("testes/test_") else offers_python(sources[first]) if first.endswith(".py") else offers_cpp(sources[first]) if first.endswith(".h") else []
-        uses = {home(used) if used != "motor/forge/" else used for name in group for used in included(name, sources)} - {home(first)}
+        uses = {home(used, sources) if used != "motor/forge/" else used for name in group for used in included(name, sources)} - {home(first, sources)}
         module = {
             "arquivo": first, "com": group[1:], "para": SHADERS if shaders else purpose(first, sources[first]),
             "oferece": list(dict.fromkeys(offers)),
