@@ -2,16 +2,21 @@
 #
 #   onde    "copia" roda numa pasta limpa, só com os arquivos do commit; "repositorio" roda onde há histórico do git
 #   quando  "sempre", ou "versao" para o que só roda com --versao
+#   depois  a etapa que precisa ter passado antes
+#   pesada  uma por vez na máquina, entre todas as cópias
+#   precisa "placa": só roda onde há placa de vídeo. Ali, se falha, reprova; mas não vai no recibo, que é igual em toda máquina
+#
+# No comando, {base} e {commit} são os da validação, {montagem} é a pasta onde se compila e {vagas} é quanto compilar junto.
 
 # "obrigatorio" recusa trabalhar sobre uma develop sem certificado; "pausado" deixa. Como religar: docs/certificado.md
 certificado = "pausado"
 
 # O que ainda não é conferido. Vai escrito em cada certificado, para ninguém achar que ele promete mais.
-nao_cobre = ["compilação do motor", "fotos e tempos", "Windows e Mac"]
+nao_cobre = ["testes com placa de vídeo, onde não há placa", "fotos e tempos", "Android", "Windows e Mac"]
 
 [[etapa]]
 nome = "testes"
-comando = ["python3", "-m", "unittest", "discover", "-s", "testes"]
+comando = ["python3", "ferramentas/testes.py"]
 
 [[etapa]]
 nome = "planejamento"
@@ -38,3 +43,21 @@ comando = ["python3", "ferramentas/conferir.py", "commits", "{base}", "{commit}"
 nome = "versão"
 quando = "versao"
 comando = ["python3", "ferramentas/conferir.py", "versao"]
+
+[[etapa]]
+nome = "motor: compila"
+pesada = true
+comando = ["sh", "-c", "cmake -S . -B '{montagem}' -G Ninja -DATELIE_STRICT=ON && nice cmake --build '{montagem}' -j{vagas}"]
+
+[[etapa]]
+nome = "motor: testes"
+depois = "motor: compila"
+pesada = true
+comando = ["ctest", "--test-dir", "{montagem}", "-LE", "gpu", "-j{vagas}", "--output-on-failure", "--no-tests=error"]
+
+[[etapa]]
+nome = "motor: testes com placa de vídeo"
+depois = "motor: compila"
+precisa = "placa"
+pesada = true
+comando = ["ctest", "--test-dir", "{montagem}", "-L", "gpu", "--output-on-failure", "--no-tests=error"]

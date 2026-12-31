@@ -17,6 +17,8 @@ O commit que trouxe o motor tem os arquivos como vieram. Tudo o que mudou está 
 | nove sombras com outra grafia de maiúsculas no nome, como `FontStash.srt.h` | é assim que o próprio código as chama; no Linux o nome precisa ser igual |
 | `ALooper_pollOnce` no lugar de `ALooper_pollAll`, em `AndroidBase.cpp` | o NDK de hoje não aceita mais a antiga |
 | `glslangValidator` com permissão de execução | para compilar sombras direto daqui |
+| `getWindowDecorations`, em `LinuxWindow.cpp`, espera até meio segundo | sem gerente de janelas que diga o tamanho das bordas, o programa congelava ao abrir |
+| `fsl.py` divide o trabalho com `fork` | o jeito novo do Python abre um socket local, que as caixas de isolamento bloqueiam; assim um agente isolado também compila as sombras |
 | `ReloadClient.cpp` não veio; `no-reload.cpp` fica no lugar | ele recarrega sombras pela rede, e um acento no teclado brasileiro derrubava o programa |
 
 `gpu.cfg`, que escolhe a qualidade para cada placa, saiu do exemplo `01_Transformations`.

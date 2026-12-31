@@ -26,7 +26,7 @@ FSL shader generator tool
 
 import os, sys, argparse
 from inspect import currentframe, getframeinfo
-from multiprocessing import Pool, cpu_count
+from multiprocessing import cpu_count, get_context
 import traceback
 
 # add fsl roots to path
@@ -198,7 +198,7 @@ def main():
         nprocess = cpu_count() if args.mp == -1 else args.mp
         for stagejobs in jobs.values():
             if not stagejobs: continue
-            with Pool( processes=nprocess ) as pool:
+            with get_context( 'fork' if os.name == 'posix' else None ).Pool( processes=nprocess ) as pool:
                 ret = pool.map(process_binary_declaration, stagejobs)
                 pool.close()
                 pool.join()

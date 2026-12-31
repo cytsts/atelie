@@ -8,7 +8,8 @@ Diz se um commit cumpre as regras e entrega um **hash** que qualquer pessoa pode
 
 1. Recusa pasta com mudança não guardada.
 2. Extrai o commit numa pasta limpa e temporária. O que vale é o que está no git, não o que está na sua máquina.
-3. Roda as etapas de [validador/etapas.toml](../validador/etapas.toml).
+3. Roda as etapas de [validador/etapas.toml](../validador/etapas.toml): regras do repositório, compilação do motor e dos exemplos do zero, e
+   os testes deles.
 4. Grava o recibo em `out/recibos/`, com commit, árvore de arquivos, base e o certificado dela, de onde vem a lista de quem
    assina, versão do validador, etapas, o que não é coberto e hash.
 
@@ -23,6 +24,22 @@ python3 ferramentas/validar.py conferir recibo.json --refazer  # e o resultado s
 O ramo precisa trazer a ponta da `develop`: só assim o que foi testado é igual ao que fica depois da junção.
 
 Se a mudança mexe no próprio validador, ou na lista de quem pode assinar, `conferir` avisa e para. Só a manutenção segue, com `--validador-novo`, depois de ler.
+
+### Placa de vídeo
+
+Onde há placa e `Xvfb`, os testes de janela, teclado e foto rodam numa tela virtual, e se um falha não há recibo. Onde não há, como no Docker e na
+caixa de alguns agentes, eles são pulados com um aviso. O recibo não conta esses testes, para o hash ser o mesmo nos dois casos.
+
+### Memória e fila
+
+- **Teto de 5 GB** para cada etapa, somando tudo o que ela abre. Passou, ela para e reprova. Muda-se com `ATELIE_MEMORIA=8g`.
+- **Quantos arquivos compilar juntos** sai do teto e da memória livre na hora.
+- **Uma compilação por vez na máquina.** Duas validações em cópias diferentes não se atropelam: a segunda avisa e espera. Entre o Docker e o
+  lado de fora não há fila.
+- **Dez minutos** por etapa. O que ela deixar aberto é fechado, também quando alguém manda o validador parar.
+- **Limite:** morto à força, com `kill -9`, o validador não fecha nada e larga a vez. Pare o que sobrou antes de validar de novo.
+
+O `ferramentas/gate` faz o mesmo na pasta como está, guarda o compilado em `build-validador/` e só refaz o que mudou.
 
 ### O que o hash não prova
 
@@ -58,6 +75,7 @@ Regras do desenho:
 | Regra | Quem cobra hoje |
 |---|---|
 | teste, roteiro, licença, link, segredo e título de commit | o validador |
+| o motor e os exemplos compilam sem aviso, e os testes deles passam | o validador; os que pedem placa de vídeo, só onde há uma |
 | parecer favorável para o hash atual, de outro agente e outro modelo | `conferir.py pr`, rodado pela manutenção antes de juntar |
 | formato da assinatura, e assinatura quando a IA está como coautora | o validador |
 | modelo do pedido igual ao dos commits assinados | `conferir.py pr` |
