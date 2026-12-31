@@ -36,8 +36,8 @@ caixa de alguns agentes, eles são pulados com um aviso. O recibo não conta ess
 - **Quantos arquivos compilar juntos** sai do teto e da memória livre na hora.
 - **Uma compilação por vez na máquina.** Duas validações em cópias diferentes não se atropelam: a segunda avisa e espera. Entre o Docker e o
   lado de fora não há fila.
-- **Dez minutos** por etapa. O que ela deixar aberto é fechado, também quando alguém manda o validador parar. Morto à força, com `kill -9`, ele
-  não fecha nada, e a fila só anda quando a compilação que sobrou acabar.
+- **Dez minutos** por etapa. O que ela deixar aberto é fechado, também quando alguém manda o validador parar.
+- **Limite:** morto à força, com `kill -9`, o validador não fecha nada e larga a vez. Pare o que sobrou antes de validar de novo.
 
 O `ferramentas/gate` faz o mesmo na pasta como está, guarda o compilado em `build-validador/` e só refaz o que mudou.
 

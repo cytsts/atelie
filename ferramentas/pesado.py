@@ -78,15 +78,12 @@ def close_when_told():
         signal.signal(number, lambda number, _frame: sys.exit(128 + number))
 
 
-def run(command, folder, env, seconds, turn=None):
-    """Devolve se deu certo, o que o comando escreveu e o máximo de memória que gastou.
-
-    O comando herda a vez: se o validador for morto à força, a fila só anda quando o que ele abriu acabar."""
+def run(command, folder, env, seconds):
+    """Devolve se deu certo, o que o comando escreveu e o máximo de memória que gastou."""
     limit, most, reason = ceiling(), 0, ""
     with tempfile.TemporaryFile() as output:
         try:
-            process = subprocess.Popen(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
-                                       start_new_session=True, pass_fds=[turn.file.fileno()] if turn and turn.file else [])
+            process = subprocess.Popen(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
         except OSError as problem:
             return False, str(problem), 0
         end = time.monotonic() + seconds
@@ -112,7 +109,9 @@ def run(command, folder, env, seconds, turn=None):
 
 
 class Turn:
-    """A vez de usar a máquina. Quem chega depois espera; se quem estava nela cai, o sistema a libera sozinho."""
+    """A vez de usar a máquina. Quem chega depois espera; se quem estava nela cai, o sistema a libera sozinho.
+
+    Morto com kill -9, o validador larga a vez e deixa aberto o que abriu: não há como evitar daqui."""
 
     def __init__(self):
         self.file = None

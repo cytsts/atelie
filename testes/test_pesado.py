@@ -96,25 +96,20 @@ comando = ["sh", "-c", "echo entra >> '{log}'; sleep 1; echo sai >> '{log}'"]
         self.assertEqual(len(said), 1, said)
 
     def test_stopped_in_the_middle(self):
-        """Mandado parar, o validador fecha o que abriu. Morto à força, não consegue, e por isso a vez fica com quem ainda trabalha."""
+        """Mandado parar, o validador fecha também o que o comando abriu, e larga a vez."""
         note = self.base / "quem.txt"
-        self.write("validador/etapas.toml", STEPS + f'\n[[etapa]]\nnome = "longa"\npesada = true\ncomando = ["sh", "-c", "echo $$ > \'{note}\'; exec sleep 60"]\n')
+        self.write("validador/etapas.toml", STEPS + f'\n[[etapa]]\nnome = "longa"\npesada = true\ncomando = ["sh", "-c", "sleep 60 & echo $! > \'{note}\'; wait"]\n')
         self.commit("feat: longa")
-        for how, lives in ((signal.SIGTERM, False), (signal.SIGKILL, True)):
+        for how in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
             note.unlink(missing_ok=True)
             process = self.start(self.root)
             self.addCleanup(process.stdout.close)
             self.wait(lambda: note.exists() and note.read_text().strip())
-            worker = int(note.read_text())
+            worker = Path("/proc", note.read_text().strip())
             process.send_signal(how)
             process.wait(10)
-            self.assertEqual(Path(f"/proc/{worker}").exists(), lives, how)
+            self.assertFalse(worker.exists(), how)
             with open(self.base / "vez", "a", encoding="ascii") as file:
-                if lives:
-                    with self.assertRaises(BlockingIOError):
-                        fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    os.kill(worker, signal.SIGKILL)
-                    self.wait(lambda: not Path(f"/proc/{worker}").exists())
                 fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
     def wait(self, ready):

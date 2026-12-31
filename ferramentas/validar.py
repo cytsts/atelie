@@ -110,7 +110,7 @@ def run_steps(folder, values, release):
                 if step.get("pesada"):
                     turn.take()
                 command = [part.format(**values, montagem=build, vagas=pesado.jobs()) for part in step["comando"]]
-                good, output, most = pesado.run(command, ROOT if in_repository else folder, env, LIMIT_S, turn)
+                good, output, most = pesado.run(command, ROOT if in_repository else folder, env, LIMIT_S)
                 print(f"{'passou ' if good else 'FALHOU '} {name}" + (f", com até {most / pesado.GIGA:.1f} GB" if step.get("pesada") else ""), flush=True)
                 if good:
                     passed.append(name)
