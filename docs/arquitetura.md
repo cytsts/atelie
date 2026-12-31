@@ -74,7 +74,7 @@ Para mostrar um `.kra` na cena não é preciso nenhum deles: o arquivo é um zip
 |---|---|---|
 | `motor/` | desenho, janela, som e arquivos | MIT |
 | `editor/` | painéis e telas | MIT |
-| `nucleo/` | cena, peça pronta, comandos e desfazer; roda sem placa de vídeo | MIT |
+| `nucleo/` | cena, peça pronta, comandos, desfazer e resumos para IA; roda sem placa de vídeo | MIT |
 | `mcp/` | servidor para agentes | MIT |
 | `pontes/blender/` | o que roda dentro do Blender | GPL 3.0 ou mais nova |
 | `pontes/pintura/` | leitura de `.kra` e `.ora`, vigia de arquivos | MIT |
