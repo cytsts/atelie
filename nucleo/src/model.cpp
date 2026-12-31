@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT
 #include <array>
+#include <cstdlib>
+#include <cstring>
 #include <map>
 #include <memory>
 
 #include "atelie/image.h"
+#include "atelie/model.h"
 #include "atelie/summary.h"
 
 #define CGLTF_IMPLEMENTATION
@@ -113,15 +116,17 @@ static std::string extra(const cgltf_extras& e, std::string_view key) {
 }
 
 constexpr cgltf_size Much = 1 << 27;
+static bool beside(std::string_view uri) { return !uri.starts_with("/") && uri.find("..") == uri.npos && uri.find_first_of(":%\\") == uri.npos; }  // na mesma pasta do modelo, com nome simples
+
 static std::string unreadable(const cgltf_data& d) {
-    const std::string_view known[] = {"KHR_mesh_quantization", "KHR_lights_punctual", "KHR_texture_transform", "KHR_texture_basisu", "EXT_texture_webp"};
+    const std::string_view known[] = {"KHR_mesh_quantization", "KHR_lights_punctual", "KHR_texture_transform", "KHR_texture_basisu", "EXT_texture_webp", "EXT_meshopt_compression"};
     for (size_t i = 0; i < d.extensions_required_count; i++) {
         const std::string_view name = d.extensions_required[i];
         if (!name.starts_with("KHR_materials_") && std::find(std::begin(known), std::end(known), name) == std::end(known)) return "o modelo só se lê com " + std::string(name) + ", que o Ateliê ainda não tem: exporte de novo sem isso";
     }
     for (size_t i = 0; i < d.buffers_count; i++) {
         const std::string_view uri = d.buffers[i].uri ? d.buffers[i].uri : "";
-        if (!uri.starts_with("data:") && (uri.starts_with("/") || uri.find("..") != uri.npos || uri.find(':') != uri.npos || uri.find('%') != uri.npos || uri.find('\\') != uri.npos))
+        if (!uri.starts_with("data:") && !beside(uri))
             return "os dados do modelo estão em " + std::string(uri) + ": ponha na mesma pasta dele, com nome simples";
     }
     // Números que dariam a volta nas contas do cgltf, ou pediriam memória sem haver dado nenhum no arquivo.
@@ -134,33 +139,62 @@ static std::string unreadable(const cgltf_data& d) {
     return {};
 }
 
-std::optional<Model> measure(const std::string& path, std::string& why) {
-    const auto file = load_file(path);
-    if (file.empty()) return why = "não consegui ler, ou está vazio", std::nullopt;
+struct File {                                               // o leitor aponta para os bytes do .glb, e para o que abrimos dele: tudo vive junto
+    std::vector<uint8_t> bytes;
+    std::vector<std::vector<uint8_t>> opened;
+    std::vector<cgltf_buffer> buffers;
+    std::unique_ptr<cgltf_data, void (*)(cgltf_data*)> data{nullptr, cgltf_free};
+};
+
+// Troca cada lista comprimida pela aberta. O resto do programa não precisa saber que ela veio assim.
+static bool unpack(File& f) {
+    cgltf_data& d = *f.data;
+    f.buffers.resize(d.buffer_views_count), f.opened.resize(d.buffer_views_count);
+    for (size_t i = 0; i < d.buffer_views_count; i++) if (cgltf_buffer_view& v = d.buffer_views[i]; v.has_meshopt_compression) {
+        const cgltf_meshopt_compression& m = v.meshopt_compression;
+        if (!m.buffer->data || v.size > (size_t(1) << 30) || m.offset > m.buffer->size) return false;
+        f.opened[i].resize(v.size);
+        const Squeeze kind = m.mode == cgltf_meshopt_compression_mode_triangles ? Squeeze::Triangles : m.mode == cgltf_meshopt_compression_mode_indices ? Squeeze::Indices : Squeeze::Points;
+        if (!unsqueeze(f.opened[i].data(), m.count, m.stride, static_cast<const uint8_t*>(m.buffer->data) + m.offset, m.size, kind, Filter(m.filter))) return false;
+        f.buffers[i].data = f.opened[i].data(), f.buffers[i].size = v.size;
+        v.buffer = &f.buffers[i], v.offset = 0, v.has_meshopt_compression = false;
+    }
+    return true;
+}
+
+static File open(const std::string& path, std::string& why) {  // conferido, com todos os dados; `data` nulo se não deu
+    File f{load_file(path)};
+    if (f.bytes.empty()) return why = "não consegui ler, ou está vazio", File();
     cgltf_options options{};
     cgltf_data* raw = nullptr;
-    if (cgltf_parse(&options, file.data(), file.size(), &raw) != cgltf_result_success) return why = "não é um glTF 2.0 inteiro", std::nullopt;
-    const std::unique_ptr<cgltf_data, void (*)(cgltf_data*)> data(raw, cgltf_free);
-    if (why = unreadable(*data); !why.empty()) return std::nullopt;
-    if (cgltf_load_buffers(&options, raw, path.c_str()) != cgltf_result_success) return why = "faltam os dados do modelo, que ficam num arquivo ao lado", std::nullopt;
-    for (size_t i = 0; i < data->buffers_count; i++) if (!data->buffers[i].data) return why = "faltam os dados do modelo", std::nullopt;
-    if (cgltf_validate(raw) != cgltf_result_success) return why = "o modelo aponta para dados que não existem: exporte de novo", std::nullopt;
+    if (cgltf_parse(&options, f.bytes.data(), f.bytes.size(), &raw) != cgltf_result_success) return why = "não é um glTF 2.0 inteiro", File();
+    f.data.reset(raw);
+    if (why = unreadable(*raw); !why.empty()) return File();
+    if (cgltf_load_buffers(&options, raw, path.c_str()) != cgltf_result_success) return why = "faltam os dados do modelo, que ficam num arquivo ao lado", File();
+    // Antes de abrir o comprimido, confere as medidas dele; depois, também o que saiu.
+    if (cgltf_validate(raw) != cgltf_result_success) return why = "o modelo aponta para dados que não existem: exporte de novo", File();
+    if (!unpack(f)) return why = "a parte comprimida do modelo está estragada: exporte de novo", File();
+    for (size_t i = 0; i < raw->buffer_views_count; i++) if (!raw->buffer_views[i].buffer->data) return why = "faltam os dados do modelo", File();
+    if (cgltf_validate(raw) != cgltf_result_success) return why = "o modelo aponta para dados que não existem: exporte de novo", File();
+    return f;
+}
 
-    Model out;
-    std::vector<Affine> world(data->nodes_count);
+struct Seen { const cgltf_node* node; Affine at; std::vector<Affine> bones; };  // uma malha que aparece na cena do arquivo, e onde
+
+static std::vector<Seen> seen(const cgltf_data& data, std::string& why) {  // vazio, com o motivo, se é demais
+    std::vector<Affine> world(data.nodes_count);
     std::vector<const cgltf_node*> order;                   // os pais antes dos filhos
-    for (size_t i = 0; i < data->nodes_count; i++) if (!data->nodes[i].parent) order.push_back(&data->nodes[i]);
+    for (size_t i = 0; i < data.nodes_count; i++) if (!data.nodes[i].parent) order.push_back(&data.nodes[i]);
     for (size_t i = 0; i < order.size(); i++) {
         float local[16];
         cgltf_node_transform_local(order[i], local);
-        world[size_t(order[i] - data->nodes)] = order[i]->parent ? world[size_t(order[i]->parent - data->nodes)] * affine(local) : affine(local);
+        world[size_t(order[i] - data.nodes)] = order[i]->parent ? world[size_t(order[i]->parent - data.nodes)] * affine(local) : affine(local);
         order.insert(order.end(), order[i]->children, order[i]->children + order[i]->children_count);
     }
-    const cgltf_scene* scene = data->scene ? data->scene : data->scenes_count ? data->scenes : nullptr;
+    const cgltf_scene* scene = data.scene ? data.scene : data.scenes_count ? data.scenes : nullptr;
     if (scene) order.assign(scene->nodes, scene->nodes + scene->nodes_count);
     else std::erase_if(order, [](const cgltf_node* n) { return n->parent; });
-
-    std::map<const cgltf_mesh*, Skin> sewn;
+    std::vector<Seen> out;
     size_t drawn = 0;                                       // a mesma lista pode ser pedida muitas vezes
     for (size_t i = 0; i < order.size(); i++) {
         const cgltf_node& node = *order[i];
@@ -169,23 +203,43 @@ std::optional<Model> measure(const std::string& path, std::string& why) {
         for (size_t k = 0; k < node.mesh->primitives_count; k++) {
             const cgltf_primitive& p = node.mesh->primitives[k];
             const auto* at = find(p, cgltf_attribute_type_position);
-            if ((drawn += (at ? at->count : 0) + (p.indices ? p.indices->count : 0)) > Much) return why = "o modelo é grande demais", std::nullopt;
+            if ((drawn += (at ? at->count : 0) + (p.indices ? p.indices->count : 0)) > Much) return why = "o modelo é grande demais", std::vector<Seen>();
         }
-        std::vector<Affine> bones;
+        Seen s{&node, node.skin ? Affine{} : world[size_t(&node - data.nodes)], {}};
         for (size_t k = 0; node.skin && k < node.skin->joints_count; k++) {
             float back[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
             if (node.skin->inverse_bind_matrices) cgltf_accessor_read_float(node.skin->inverse_bind_matrices, k, back, 16);
-            bones.push_back(world[size_t(node.skin->joints[k] - data->nodes)] * affine(back));
+            s.bones.push_back(world[size_t(node.skin->joints[k] - data.nodes)] * affine(back));
         }
-        for (size_t k = 0; k < node.mesh->primitives_count; k++) {
-            const auto* at = find(node.mesh->primitives[k], cgltf_attribute_type_position);
-            if (!at) continue;
-            auto all = points(*at);
-            if (all.size() != at->count) return why = "há no modelo uma posição sem três números", std::nullopt;
-            if (node.skin) pose(all, node.mesh->primitives[k], bones);
-            for (const Vec3 p : all) {
-                if (!out.box.add(upright(node.skin ? p : world[size_t(&node - data->nodes)].apply(p)))) return why = "há no modelo uma posição que não é número, ou longe demais", std::nullopt;
-            }
+        out.push_back(std::move(s));
+    }
+    return out;
+}
+
+// Os pontos de um trecho, onde ele aparece, já com z para cima. Vazio, com o motivo, se não servem.
+static std::vector<Vec3> placed(const cgltf_primitive& p, const cgltf_accessor& at, const Seen& s, std::string& why) {
+    auto all = points(at);
+    if (all.size() != at.count) return why = "há no modelo uma posição sem três números", std::vector<Vec3>();
+    if (!s.bones.empty()) pose(all, p, s.bones);
+    Box box;
+    for (Vec3& q : all) if (q = upright(s.at.apply(q)); !box.add(q)) return why = "há no modelo uma posição que não é número, ou longe demais", std::vector<Vec3>();
+    return all;
+}
+
+std::optional<Model> measure(const std::string& path, std::string& why) {
+    const File file = open(path, why);
+    if (!file.data) return std::nullopt;
+    const cgltf_data* const data = file.data.get();
+    Model out;
+    std::map<const cgltf_mesh*, Skin> sewn;
+    const auto all_seen = seen(*data, why);
+    if (!why.empty()) return std::nullopt;
+    for (const Seen& s : all_seen) {
+        const cgltf_node& node = *s.node;
+        for (size_t k = 0; k < node.mesh->primitives_count; k++) if (const auto* at = find(node.mesh->primitives[k], cgltf_attribute_type_position)) {
+            const auto all = placed(node.mesh->primitives[k], *at, s, why);
+            if (!why.empty()) return std::nullopt;
+            for (const Vec3 q : all) (void)out.box.add(q);  // já conferidos
         }
         const auto [skin, fresh] = sewn.try_emplace(node.mesh);
         if (fresh) skin->second = sew(*node.mesh);
@@ -206,6 +260,102 @@ std::optional<Model> measure(const std::string& path, std::string& why) {
     const cgltf_extras& e = data->asset.extras;
     out.about = extra(e, "title"), out.author = extra(e, "author"), out.license = extra(e, "license"), out.origin = extra(e, "source"), out.program = plain(data->asset.generator);
     if (out.author.empty()) out.author = plain(data->asset.copyright);
+    return out;
+}
+
+// ---- a malha para desenhar ----
+static Pixels picture(const cgltf_image& i, const std::string& folder) {
+    const std::string uri = i.uri ? i.uri : "";
+    if (i.buffer_view) return decode_image(static_cast<const uint8_t*>(i.buffer_view->buffer->data) + i.buffer_view->offset, i.buffer_view->size, 4);
+    if (const size_t comma = uri.find(";base64,"); uri.starts_with("data:") && comma != uri.npos) {
+        const char* text = uri.c_str() + comma + 8;
+        const size_t length = strlen(text), size = length / 4 * 3 - (length > 1 && text[length - 1] == '=') - (length > 1 && text[length - 2] == '=');
+        void* bytes = nullptr;
+        cgltf_options options{};
+        if (length < 4 || cgltf_load_buffer_base64(&options, size, text, &bytes) != cgltf_result_success) return {};
+        const std::unique_ptr<void, void (*)(void*)> own(bytes, free);
+        return decode_image(static_cast<const uint8_t*>(bytes), size, 4);
+    }
+    if (uri.empty() || !beside(uri)) return {};
+    const auto file = load_file(folder + uri);
+    return decode_image(file.data(), file.size(), 4);
+}
+
+static Material material(const cgltf_data& data, const cgltf_material& m) {
+    const auto image = [&](const cgltf_texture_view& v) { return v.texture && v.texture->image ? int(v.texture->image - data.images) : -1; };
+    Material out;
+    out.name = plain(m.name), out.two_sided = m.double_sided;
+    if (m.has_pbr_metallic_roughness) {
+        const auto& p = m.pbr_metallic_roughness;
+        out.color = {p.base_color_factor[0], p.base_color_factor[1], p.base_color_factor[2], p.base_color_factor[3]}, out.rough = p.roughness_factor, out.metal = p.metallic_factor;
+        out.color_image = image(p.base_color_texture), out.surface_image = image(p.metallic_roughness_texture);
+    }
+    const float strength = m.has_emissive_strength ? m.emissive_strength.emissive_strength : 1;
+    out.glow = Vec3{m.emissive_factor[0], m.emissive_factor[1], m.emissive_factor[2]} * strength, out.glow_image = image(m.emissive_texture);
+    out.normal_image = image(m.normal_texture), out.bump = m.normal_texture.scale;
+    if (m.alpha_mode != cgltf_alpha_mode_opaque) out.cut = m.alpha_mode == cgltf_alpha_mode_mask ? std::max(m.alpha_cutoff, .004f) : .5f;  // vidro ainda não: vira recorte
+    return out;
+}
+
+std::optional<Mesh> load_mesh(const std::string& path, std::string& why) {
+    const File file = open(path, why);
+    if (!file.data) return std::nullopt;
+    const cgltf_data* const data = file.data.get();
+    Mesh out;
+    std::map<int, std::vector<uint32_t>> faces;             // por material; -1 é quem não tem
+    const auto all_seen = seen(*data, why);
+    if (!why.empty()) return std::nullopt;
+    for (const Seen& s : all_seen) for (size_t k = 0; k < s.node->mesh->primitives_count; k++) {
+        const cgltf_primitive& p = s.node->mesh->primitives[k];
+        const auto* at = find(p, cgltf_attribute_type_position);
+        if (!at) continue;
+        const auto all = placed(p, *at, s, why);
+        if (!why.empty()) return std::nullopt;
+        const auto *normal = find(p, cgltf_attribute_type_normal), *uv = find(p, cgltf_attribute_type_texcoord), *color = find(p, cgltf_attribute_type_color);
+        auto normals = normal ? points(*normal) : std::vector<Vec3>();
+        if (!s.bones.empty()) { for (Affine& b : const_cast<Seen&>(s).bones) b.at = {}; pose(normals, p, s.bones); }
+        const auto uvs = uv ? floats(*uv, 2) : std::vector<float>();
+        const size_t channels = color ? cgltf_num_components(color->type) : 0;
+        const auto colors = channels == 3 || channels == 4 ? floats(*color, channels) : std::vector<float>();
+
+        // A normal de uma peça esticada não gira como a peça: usa os eixos cruzados.
+        const Vec3 nx = cross(s.at.y, s.at.z), ny = cross(s.at.z, s.at.x), nz = cross(s.at.x, s.at.y);
+        const bool mirrored = dot(s.at.x, nx) < 0;          // peça espelhada: as faces viram do avesso
+        const auto point = [&](size_t i, Vec3 n) {
+            Point q{.p = all[i]};
+            const float l = length(n);
+            for (size_t c = 0; c < 3; c++) q.n[c] = int8_t(std::lround(n[int(c)] / (l > 0 ? l : 1) * 127));
+            if (i * 2 + 1 < uvs.size()) q.uv = {uvs[i * 2], uvs[i * 2 + 1]};
+            for (size_t c = 0; c < channels && (i + 1) * channels <= colors.size(); c++) q.color[c] = uint8_t(std::lround(std::clamp(colors[i * channels + c], 0.f, 1.f) * 255));
+            return q;
+        };
+        auto& to = faces[p.material ? int(p.material - data->materials) : -1];
+        const size_t count = p.indices ? p.indices->count : all.size(), first = out.points.size();
+        const auto corner = [&](size_t i) { return p.indices ? cgltf_accessor_read_index(p.indices, i) : i; };
+        const bool given = normals.size() == all.size();
+        if (given) for (size_t i = 0; i < all.size(); i++) { const Vec3 n = normals[i]; out.points.push_back(point(i, upright(nx * n.x + ny * n.y + nz * n.z) * (mirrored ? -1.f : 1.f))); }
+        const auto face = [&](size_t a, size_t b, size_t c) {
+            if (mirrored) std::swap(b, c);
+            if (given) return void(to.insert(to.end(), {uint32_t(first + a), uint32_t(first + b), uint32_t(first + c)}));
+            const Vec3 n = cross(all[b] - all[a], all[c] - all[a]);  // sem normal no arquivo, cada face é chata
+            for (const size_t i : {a, b, c}) to.push_back(uint32_t(out.points.size())), out.points.push_back(point(i, n));
+        };
+        if (p.type == cgltf_primitive_type_triangles) for (size_t i = 0; i + 2 < count; i += 3) face(corner(i), corner(i + 1), corner(i + 2));
+        if (p.type == cgltf_primitive_type_triangle_strip) for (size_t i = 0; i + 2 < count; i++) face(corner(i), corner(i + 1 + i % 2), corner(i + 2 - i % 2));
+        if (p.type == cgltf_primitive_type_triangle_fan) for (size_t i = 1; i + 1 < count; i++) face(corner(0), corner(i), corner(i + 1));
+    }
+    for (size_t i = 0; i < data->materials_count; i++) out.materials.push_back(material(*data, data->materials[i]));
+    out.levels.emplace_back();
+    for (auto& [which, list] : faces) if (!list.empty()) {
+        if (which < 0) out.materials.push_back({.name = "sem material"});
+        out.levels[0].parts.push_back({which < 0 ? int(out.materials.size()) - 1 : which, uint32_t(out.indices.size()), uint32_t(list.size())});
+        out.indices.insert(out.indices.end(), list.begin(), list.end());
+    }
+    if (out.indices.empty()) return why = "o modelo não tem nenhuma face", std::nullopt;
+    const size_t slash = path.rfind('/');
+    out.images.resize(data->images_count);
+    parallel(data->images_count, [&](size_t from, size_t to) { for (size_t i = from; i < to; i++) out.images[i] = picture(data->images[i], slash == path.npos ? "" : path.substr(0, slash + 1)); }, 1);
+    finish(out);
     return out;
 }
 
