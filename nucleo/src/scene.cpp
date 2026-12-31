@@ -337,6 +337,7 @@ std::optional<Scene> Scene::read(std::string_view text, Flaws& out) {
     double format = 0;
     const auto wrong = [&](std::string field, std::string what) { out.push_back({id, std::move(field), std::move(what), n}); };
     Reader r{text};
+    if (text.starts_with("\xEF\xBB\xBF")) { out.push_back({"", "", "o arquivo começa com uma marca invisível, a BOM: grave em UTF-8 sem ela", 1}); return std::nullopt; }
     while (r.next()) {
         const std::string_view whole = r.s;
         n = r.line, r.why.clear();
@@ -386,11 +387,12 @@ std::optional<Scene> Scene::read(std::string_view text, Flaws& out) {
     }
     n = 0, id = "cena";
     const auto line_of = [&](const std::string& key) { const auto i = lines.find(key); return i == lines.end() ? 0 : i->second; };
+    const auto or_top = [&](const std::string& key) { return lines.contains(key) ? line_of(key) : line_of("cena"); };  // o que falta se põe embaixo de [cena]
     if (!lines.contains("cena")) id.clear(), wrong("", "falta a linha [cena], com formato = 1 e tipo = \"2d\" ou \"3d\"");
-    else if (n = line_of("cena formato"); format != Format) {
+    else if (n = or_top("cena formato"); format != Format) {
         if (format > Format) out.clear();                   // o resto pode ser novidade, e não defeito
         wrong("formato", format > Format ? "foi gravada por um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Format) : "falta formato = " + std::to_string(Format));
-    } else if (n = line_of("cena tipo"); kind != "2d" && kind != "3d") wrong("tipo", "é \"2d\" ou \"3d\"");
+    } else if (n = or_top("cena tipo"); kind != "2d" && kind != "3d") wrong("tipo", "é \"2d\" ou \"3d\"");
     scene.flat = kind == "2d";
     if (out.empty()) for (Flaw& f : out = scene.flaws()) f.line = line_of(f.field.empty() ? f.piece : f.piece + " " + f.field);
     std::stable_sort(out.begin(), out.end(), [](const Flaw& a, const Flaw& b) { return a.line < b.line; });

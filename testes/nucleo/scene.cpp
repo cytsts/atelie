@@ -91,8 +91,9 @@ static void refusals() {
     refused("", 0, "falta a linha [cena]");
     refused("[a]\nx.y = 1\n", 0, "falta a linha [cena]");
     refused("x.y = 1\n" + top, 1, "antes dos campos vem a linha [cena]");
-    refused("[cena]\ntipo = \"2d\"\n", 0, "falta formato = 1");
-    refused("[cena]\nformato = 1\n", 0, "\"2d\" ou \"3d\"");
+    refused("[cena]\ntipo = \"2d\"\n", 1, "falta formato = 1");
+    refused("# um\n[cena]\nformato = 1\n", 2, "\"2d\" ou \"3d\"");
+    refused("\xEF\xBB\xBF" + top, 1, "marca invisível");
     refused("[cena]\nformato = 1\ntipo = \"4d\"\n", 3, "\"2d\" ou \"3d\"");
     refused("[cena]\nformato = 2\ntipo = \"2d\"\n[a]\nx = {}\n", 2, "mais novo");
     refused(top + "x.y = 1\nx.y = 2\n", 7, "já está na linha 6");

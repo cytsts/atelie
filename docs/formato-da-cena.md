@@ -59,7 +59,8 @@ Tudo é medido a partir do pai. Uma cena 3D pode ter imagem, e uma 2D pode ter m
 - **Gravar, ler e gravar de novo dá o mesmo arquivo.** As peças vão em ordem de número, os campos em ordem de letra e os números na forma mais curta.
 - **Mudar um campo de uma peça muda uma linha.** Tirar ou pôr uma peça só mexe nas linhas dela.
 - Cena com defeito não se grava, e a que estava no disco fica.
-- Arquivo estragado é recusado com a linha, a peça, o campo e o que fazer. Os defeitos vêm todos de uma vez.
+- Arquivo estragado é recusado com a linha, a peça, o campo e o que fazer. Primeiro vêm os de escrita, todos juntos;
+  sem eles, os de conteúdo, como um pai que não existe.
 
 O que se perde: a ordem e os espaços de quem escreveu à mão. Comentário só no topo do arquivo; no meio é recusado, para não sumir calado. Use `nota`.
 
