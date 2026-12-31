@@ -35,7 +35,7 @@ cat out/recibos/*.json"""
 def fence(name):
     """As grades. O teto de memória vale para tudo o que houver lá dentro, também a pasta de trabalho, e não há troca com o disco."""
     memory = str(pesado.ceiling())
-    return ["docker", "run", "--rm", "--interactive", "--name", name, "--pull", "never", "--network", "none", "--read-only", "--tmpfs", "/tmp:exec,mode=1777",
+    return ["docker", "run", "--rm", "--interactive", "--init", "--name", name, "--pull", "never", "--network", "none", "--read-only", "--tmpfs", "/tmp:exec,mode=1777",
             "--memory", memory, "--memory-swap", memory, "--pids-limit", "512", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--env", f"ATELIE_MEMORIA={pesado.ceiling() >> 20}m", IMAGE]
 

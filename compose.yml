@@ -14,6 +14,7 @@ services:
     mem_limit: ${ATELIE_MEMORIA:-5g}
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
+    init: true                                             # recolhe os programas que terminam sem dono
     volumes:
       - .:/projeto
       - compilado:/compilado

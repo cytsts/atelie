@@ -63,6 +63,14 @@ class Limits(unittest.TestCase):
                 pesado.ceiling()
 
 
+def ended(stat):
+    """Se o programa acabou. Num contêiner, o que perdeu o dono pode ficar na lista já morto, com a letra Z."""
+    try:
+        return stat.read_text().rsplit(")", 1)[1].split()[0] == "Z"
+    except OSError:
+        return True
+
+
 class Steps(Repository):
     def test_one_at_a_time(self):
         """Duas validações juntas, em duas cópias: a segunda só entra depois que a primeira sai."""
@@ -105,10 +113,10 @@ comando = ["sh", "-c", "echo entra >> '{log}'; sleep 1; echo sai >> '{log}'"]
             process = self.start(self.root)
             self.addCleanup(process.stdout.close)
             self.wait(lambda: note.exists() and note.read_text().strip())
-            worker = Path("/proc", note.read_text().strip())
+            worker = Path("/proc", note.read_text().strip(), "stat")
             process.send_signal(how)
             process.wait(10)
-            self.assertFalse(worker.exists(), how)
+            self.wait(lambda worker=worker: ended(worker))
             with open(self.base / "vez", "a", encoding="ascii") as file:
                 fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
