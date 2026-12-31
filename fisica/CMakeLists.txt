@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# atelie::physics   corpos, colisão, raios e consultas; não precisa de placa de vídeo. O Jolt fica todo aqui dentro
+file(GLOB_RECURSE sources CONFIGURE_DEPENDS externos/jolt/Jolt/*.cpp)
+add_library(atelie_jolt STATIC ${sources})
+target_compile_features(atelie_jolt PUBLIC cxx_std_20)
+target_include_directories(atelie_jolt SYSTEM PUBLIC externos/jolt)
+# Igual em toda máquina: sem juntar conta de multiplicar com a de somar, que cada processador arredonda de um jeito.
+target_compile_definitions(atelie_jolt PUBLIC JPH_CROSS_PLATFORM_DETERMINISTIC JPH_OBJECT_LAYER_BITS=32)
+target_compile_options(atelie_jolt PRIVATE -w PUBLIC -ffp-contract=off "$<$<NOT:$<BOOL:${ANDROID}>>:-mavx2;-mbmi;-mpopcnt;-mlzcnt;-mf16c>")
+set_target_properties(atelie_jolt PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 12)  # compila em um terço do tempo
+
+add_library(atelie_physics STATIC src/jolt.cpp)
+add_library(atelie::physics ALIAS atelie_physics)
+atelie_defaults(atelie_physics)
+target_include_directories(atelie_physics PUBLIC include)
+target_link_libraries(atelie_physics PUBLIC atelie_common PRIVATE atelie_jolt)

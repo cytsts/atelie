@@ -45,6 +45,8 @@ licenca = "MIT"
 entra = "dentro"
 origem = "https://github.com/jrouwe/JoltPhysics"
 para = "colisão, pano e corpo mole"
+situacao = "em uso"
+pasta = "fisica/externos/jolt"
 
 [[peca]]
 nome = "Box2D"

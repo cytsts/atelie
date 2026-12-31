@@ -93,6 +93,21 @@ class Licenses(Folder):
                     self.assertIn(part, found)
                 self.assertEqual(len(conferir.check_private(self.root)), 1)
 
+    def test_library_behind_our_interface(self):
+        """O Jolt, por exemplo, só se inclui em fisica/src: nem o jogo, nem o nosso cabeçalho, que o levaria a todos."""
+        ours = "// SPDX-License-Identifier: MIT\n"
+        self.write("fisica/externos/jolt/Jolt/Jolt.h", "#include <Jolt/Core/Core.h>\n")
+        self.write("fisica/src/jolt.cpp", ours + "#include <Jolt/Jolt.h>\n")
+        self.write("jogo/a.cpp", ours + '#include "atelie/physics.h"\n// #include <Jolt/Jolt.h>\n')
+        self.write("licencas.toml", PIECE.format("MIT", "dentro") + 'pasta = "fisica/externos/jolt"\n')
+        self.write("CREDITOS.md", conferir.render_credits(self.root))
+        self.assertEqual(conferir.check_licenses(self.root), [])
+        for name, line in (("jogo/a.cpp", "#include <Jolt/Jolt.h>"), ("nucleo/src/a.cpp", '#  include "../../fisica/externos/jolt/Jolt/Jolt.h"'), ("fisica/include/atelie/a.h", "#include <Jolt/Jolt.h>")):
+            with self.subTest(name=name):
+                self.write(name, f"{ours}{line}\n")
+                self.assertIn(f"{name}: inclui", " ".join(conferir.check_licenses(self.root)))
+                (self.root / name).unlink()
+
     def test_blender_stays_in_its_folder(self):
         self.write("editor/a.py", "# SPDX-License-Identifier: MIT\nimport bpy\n")
         self.assertIn("Blender", self.problems()[0])
