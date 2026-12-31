@@ -31,17 +31,17 @@ cat > /tmp/pedido
 git init -q -b vazio /tmp/atelie && cd /tmp/atelie
 git fetch -q /tmp/pedido 'refs/*:refs/*' && rm /tmp/pedido
 git checkout -q pedido
-python3 ferramentas/validar.py rodar "$@" >&2
+python3 ferramentas/validar.py rodar --completa "$@" >&2
 cat out/recibos/*.json"""
 
 
 def fence(name):
-    """As grades. O teto de memória vale para tudo o que houver lá dentro, também a pasta de trabalho, e não há troca com o disco."""
-    memory = str(pesado.ceiling())
+    """As grades. Os tetos são os mesmos de fora. O de memória vale para tudo o que houver lá dentro, também a pasta de trabalho, e não há troca com o disco."""
+    memory, threads = str(pesado.ceiling()), str(pesado.processors())
     return ["docker", "run", "--rm", "--interactive", "--init", "--name", name, "--pull", "never", "--network", "none", "--log-driver", "none", "--read-only",
             "--tmpfs", "/tmp:exec,mode=1777",
-            "--memory", memory, "--memory-swap", memory, "--pids-limit", "512", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-            "--env", f"ATELIE_MEMORIA={pesado.ceiling() >> 20}m", IMAGE]
+            "--memory", memory, "--memory-swap", memory, "--cpus", threads, "--cpu-shares", "256", "--pids-limit", "512", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+            "--env", f"ATELIE_MEMORIA={pesado.ceiling() >> 20}m", "--env", f"ATELIE_PROCESSADORES={threads}", IMAGE]
 
 
 def pack(commit, base, name, file):
@@ -120,6 +120,7 @@ def main():
     parser.add_argument("--versao", action="store_true")
     options = parser.parse_args()
     pesado.close_when_told()
+    pesado.give_way()
     commit = git("rev-parse", "--verify", f"{options.commit}^{{commit}}")
     base = validar.find_base(options.base, commit)
     changed = git("diff", "--name-only", base, commit, "--", "ferramentas", "validador")  # também arquivo novo, que pode tomar o lugar de um conhecido

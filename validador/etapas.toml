@@ -3,6 +3,7 @@
 #   onde    "copia" roda numa pasta limpa, só com os arquivos do commit; "repositorio" roda onde há histórico do git
 #   quando  "sempre", ou "versao" para o que só roda com --versao
 #   depois  a etapa que precisa ter passado antes
+#   olha    o que a etapa usa do repositório. Ela roda numa pasta só com isso: se precisar de mais alguma coisa, falha
 #   pesada  uma por vez na máquina, entre todas as cópias
 #   precisa "placa" só roda onde há placa de vídeo, e "placa imitada", onde há a do processador (lavapipe, do Mesa).
 #           Ali, se falha, reprova; mas não vai no recibo, que é igual em toda máquina
@@ -17,7 +18,8 @@ nao_cobre = ["testes com placa de vídeo, onde não há placa", "fotos e tempos"
 
 [[etapa]]
 nome = "testes"
-comando = ["python3", "ferramentas/testes.py"]
+olha = ["ferramentas", "planejamento", ".github/PULL_REQUEST_TEMPLATE.md", "testes/*.py"]
+comando = ["python3", "ferramentas/testes.py", "--lembrar", "{montagem}"]
 
 [[etapa]]
 nome = "planejamento"
@@ -52,24 +54,24 @@ comando = ["python3", "ferramentas/conferir.py", "versao"]
 [[etapa]]
 nome = "motor: compila"
 pesada = true
-comando = ["sh", "-c", "cmake -S . -B '{montagem}' -G Ninja -DATELIE_STRICT=ON && nice cmake --build '{montagem}' -j{vagas}"]
+comando = ["sh", "-c", "cmake --fresh -S . -B '{montagem}' -G Ninja -DATELIE_STRICT=ON && cmake --build '{montagem}' -j{vagas}"]
 
 [[etapa]]
 nome = "motor: testes"
 depois = "motor: compila"
 pesada = true
-comando = ["ctest", "--test-dir", "{montagem}", "-LE", "gpu|software", "-j{vagas}", "--output-on-failure", "--no-tests=error"]
+comando = ["python3", "ferramentas/ctest.py", "{montagem}", "-LE", "gpu|software"]
 
 [[etapa]]
 nome = "motor: testes com placa de vídeo"
 depois = "motor: compila"
 precisa = "placa"
 pesada = true
-comando = ["ctest", "--test-dir", "{montagem}", "-L", "gpu", "--output-on-failure", "--no-tests=error"]
+comando = ["python3", "ferramentas/ctest.py", "{montagem}", "-L", "gpu"]
 
 [[etapa]]
 nome = "motor: testes sem placa de vídeo"
 depois = "motor: compila"
 precisa = "placa imitada"
 pesada = true
-comando = ["ctest", "--test-dir", "{montagem}", "-L", "software", "--output-on-failure", "--no-tests=error"]
+comando = ["python3", "ferramentas/ctest.py", "{montagem}", "-L", "software"]

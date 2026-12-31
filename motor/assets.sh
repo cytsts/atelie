@@ -6,6 +6,7 @@
 set -euo pipefail
 export PYTHONWARNINGS=ignore
 forge=$(cd "$(dirname "$0")/forge" && pwd) out=$1; shift
+rm -rf "$out"/{Shaders,CompiledShaders}                    # a que saiu da lista não pode ficar servindo
 mkdir -p "$out"/{Shaders,CompiledShaders,PipelineCaches,Debug,Logs,GPUCfg,Fonts}
 compiler="$forge/Common_3/Graphics/ThirdParty/OpenSource/VulkanSDK/bin/Linux"
 export FSL_COMPILER_VK="$compiler" FSL_COMPILER_LINUX_VK="$compiler"
