@@ -17,10 +17,10 @@ static Pixels open_image(const std::string& file, int channels, int largest) {
     auto raw = load_file(file);
     Pixels p = decode_image(raw.data(), raw.size(), channels);
     while (p.width > largest || p.height > largest) {
-        Pixels m{p.width / 2, p.height / 2, channels, {}};
+        Pixels m{std::max(1, p.width / 2), std::max(1, p.height / 2), channels, {}};  // a imagem fina para em um ponto e só encurta
         m.data.resize(size_t(m.width) * size_t(m.height) * size_t(channels));
         for (int y = 0; y < m.height; y++) for (int x = 0; x < m.width; x++) for (int c = 0; c < channels; c++) {
-            auto read = [&](int dx, int dy) { return int(p.data[(size_t(2 * y + dy) * size_t(p.width) + size_t(2 * x + dx)) * size_t(channels) + size_t(c)]); };
+            auto read = [&](int dx, int dy) { return int(p.data[(size_t(std::min(2 * y + dy, p.height - 1)) * size_t(p.width) + size_t(std::min(2 * x + dx, p.width - 1))) * size_t(channels) + size_t(c)]); };
             m.data[(size_t(y) * size_t(m.width) + size_t(x)) * size_t(channels) + size_t(c)] = uint8_t((read(0, 0) + read(1, 0) + read(0, 1) + read(1, 1) + 2) / 4);
         }
         p = std::move(m);
