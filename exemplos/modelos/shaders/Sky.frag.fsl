@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MIT
+#include "View.srt.h"
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float2, at, TEXCOORD0);
+};
+ROOT_SIGNATURE(DefaultRootSignature)
+float4 PS_MAIN(VSOutput In)
+{
+    INIT_MAIN;
+    float3 d = normalize(gView.front.xyz + gView.right.xyz * In.at.x + gView.up.xyz * In.at.y);
+    float3 c = lerp(gView.haze.rgb, gView.sky.rgb, pow(saturate(d.z), 0.55));
+    c = lerp(c, gView.ground.rgb * 0.8, saturate(-d.z * 3.0));
+    float near = saturate(dot(d, gView.toSun.xyz));
+    c += gView.sun.rgb * (0.05 * pow(near, 8.0) + 0.12 * pow(near, 90.0) + 6.0 * smoothstep(0.99985, 0.99992, near));
+    RETURN(float4(c, 1.0));
+}

@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+add_test(NAME models COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/photos.py" $<TARGET_FILE:modelos> $<TARGET_FILE:atelie_compare> "${CMAKE_BINARY_DIR}")
+set_tests_properties(models PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RUN_SERIAL TRUE LABELS gpu)
+
+# As peças soltas também na placa imitada pelo processador, onde ela está instalada. As duas mil cópias levariam minutos nela.
+file(GLOB lavapipe /usr/share/vulkan/icd.d/lvp_icd*.json)
+if(lavapipe)
+  list(GET lavapipe 0 lavapipe)
+  add_test(NAME models-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/photos.py" $<TARGET_FILE:modelos> $<TARGET_FILE:atelie_compare> "${CMAKE_BINARY_DIR}" --soltos)
+  set_tests_properties(models-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RUN_SERIAL TRUE LABELS software ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+endif()
