@@ -36,6 +36,8 @@ struct Range { float base, tall, wide, speed, haze, step; };
 static constexpr Range Ranges[] = {{610, 90, 520, .15f, .72f, 0}, {700, 52, 440, .35f, .5f, 95}, {800, 45, 460, .65f, .26f, 210}, {930, 38, 620, 1, 0, 150}};
 static float ground_at(const Range& r, float x) { return r.base - r.tall * (std::sin(x / r.wide * 2) + .5f * std::sin(x / r.wide * 5.3f + r.base) + .2f * std::sin(x / r.wide * 11 + 2)); }
 
+static constexpr Effect Painting{"pincel", Level::Phone};
+
 class Landscape : public Program {
 public:
     std::string rehearsal;
@@ -44,7 +46,8 @@ public:
 
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
-        on_gpu.open(renderer, brush), gpu_clock.open(renderer, queue);
+        on_gpu.open(renderer, brush), gpu_clock.open(renderer, queue, quality);
+        quality.limits.phone = {60, 1};                     // é tudo em 2D e leve: o celular dá conta da tela inteira
         // Cada coisa que se pode fazer, no teclado, no controle e no dedo; o mouse apertado vale como dedo.
         actions.bind(Left, {K_A, K_LEFTARROW, GPAD_LEFT, Source::stick(GPAD_LX, -1), Source::pull(Way::Left)});
         actions.bind(Right, {K_D, K_RIGHTARROW, GPAD_RIGHT, Source::stick(GPAD_LX, 1), Source::pull(Way::Right)});
@@ -83,7 +86,7 @@ public:
     RenderTarget* draw(Cmd* cmd, int frame) override {
         brush.begin(width(), height()), paint(), gpu_clock.begin(cmd, frame);
         transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
-        gpu_clock.measure(cmd, "pincel", [&] { on_gpu.draw(cmd, frame, brush, width(), height()); });
+        gpu_clock.measure(cmd, Painting, [&] { on_gpu.draw(cmd, frame, brush, width(), height()); });
         unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}}), gpu_clock.end(cmd);
         return image;
     }

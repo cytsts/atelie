@@ -27,7 +27,7 @@ public:
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"}) || !panel.open(renderer, "Fonts/NotoSans-Regular.ttf")) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
         world = build_world(), go(inside);
         if (hour >= 0) view.hour = hour;
-        stage.open(renderer, queue, world), on_gpu.open(renderer, brush);
+        stage.open(renderer, queue, quality, world), on_gpu.open(renderer, brush);
         return true;
     }
     void close() override { panel.close(), on_gpu.close(), stage.close(); }
@@ -70,11 +70,12 @@ public:
         view.eye.x = next.x, view.eye.y = next.y, view.eye.z += (std::max(floor_at(next.x, next.y), -.5f) + 1.62f - view.eye.z) * std::min(1.f, dt * 8);
     }
     RenderTarget* draw(Cmd* cmd, int frame) override {
-        return stage.draw(cmd, frame, view, [&] {
-            brush.begin(width(), height());
-            if (has_window() && words && rehearsal.empty()) paint_words();
-            on_gpu.draw(cmd, frame, brush, width(), height()), panel.draw(cmd, frame);
-        });
+        return stage.draw(cmd, frame, view);
+    }
+    void draw_on_top(Cmd* cmd, int frame) override {
+        brush.begin(width(), height());
+        if (has_window() && words && rehearsal.empty()) paint_words();
+        on_gpu.draw(cmd, frame, brush, width(), height()), panel.draw(cmd, frame);
     }
     int check(const std::vector<std::string>& requests) override {
         if (proofs) {
@@ -95,7 +96,7 @@ private:
     void adjust(float seconds) {
         Tuning& t = stage.tuning;
         panel.show(*this, seconds, [&] {
-            panel.times(stage.clock);
+            panel.quality(*this), panel.times(stage.clock);
             panel.setting("hora", view.hour, 0, 23.99f, "%.1f"), panel.setting("lente", view.lens, 20, 110, "%.0f°"), panel.setting("exposição", t.exposure, .2f, 4);
             panel.setting("sol e lua", t.sun, 0, 4), panel.setting("luz do céu", t.sky, 0, 4), panel.setting("lâmpadas", t.lamps, 0, 4);
             panel.setting("névoa", t.fog, 0, 12), panel.setting("céu limpo", t.clouds, .2f, .9f), panel.setting("vento", t.wind, 0, 4);

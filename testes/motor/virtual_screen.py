@@ -37,6 +37,12 @@ class Screen:
         """Deixa a tela como se um programa já tivesse falado das bordas da janela: sem gerente de janelas, ninguém vai dizer o tamanho delas."""
         self.X.XInternAtom(self.d, b"_NET_FRAME_EXTENTS", 0), self.X.XSync(self.d, 0)
 
+    def resize(self, wide, high):
+        """Como quem puxa o canto da janela. O foco tem de estar nela."""
+        who, how = c.c_ulong(), c.c_int()
+        self.X.XGetInputFocus(self.d, c.byref(who), c.byref(how))
+        self.X.XResizeWindow(self.d, who, wide, high), self.settle()
+
     def focus(self):
         """Sem gerente de janelas ninguém dá o foco: é preciso pedir. Há janelas de ajuda que nunca aparecem, e pedir para elas é erro que não importa."""
         ignore = c.CFUNCTYPE(c.c_int, c.c_void_p, c.c_void_p)(lambda *_: 0)

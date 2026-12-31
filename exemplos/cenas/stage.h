@@ -2,8 +2,6 @@
 // Leva um `World` para a placa de vídeo e o desenha: sombras do sol em quatro faixas, reflexo na água, cantos escuros, céu e brilho.
 // É o bastante para as cenas de prova; o desenho de verdade do Ateliê é do marco 0.3.
 #pragma once
-#include <functional>
-
 #include "atelie/gpu.h"
 #include "sky.h"
 #include "world.h"
@@ -15,11 +13,11 @@ struct Tuning { float exposure = 1, sun = 1, sky = 1, lamps = 1, fog = 1, clouds
 
 class Stage {
 public:
-    void open(Renderer*, Queue*, const World&), close();
+    void open(Renderer*, Queue*, const Quality&, const World&), close();
     void add_shaders(), remove_shaders();
     void add_targets(int width, int height), remove_targets();
     void add_pipelines(), remove_pipelines();
-    RenderTarget* draw(Cmd*, int frame, const View&, const std::function<void()>& on_top);  // `on_top` desenha por cima da imagem pronta
+    RenderTarget* draw(Cmd*, int frame, const View&);
     Tuning tuning;
     GpuClock clock;
     size_t triangles = 0;                                   // do último quadro, com as sombras e o reflexo
@@ -38,6 +36,7 @@ private:
 
     Renderer* renderer = nullptr;
     const World* world = nullptr;
+    const Quality* quality = nullptr;
     Sky sky;
     float sky_hour = -1;
     bool indoors = false;                                   // quem olha está na sala

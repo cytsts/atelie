@@ -26,7 +26,7 @@ tablets tinham Vulkan 1.1 ou mais novo. Para alcançar o resto seria preciso um 
 Cada uma passa a ser cobrada quando a tarefa dela entra: níveis na 2.4, medida no celular na 2.6, pausa na 2.2, formato de tela na 5.6 e
 entrada na 2.3.
 
-1. **Todo efeito diz o nível em que cabe.** São três: `celular`, `medio` e `alto`. Efeito sem nível é recusado. O jogo tem de funcionar e ficar
+1. **Todo efeito diz o nível em que cabe.** São três: `celular`, `medio` e `alto`. Efeito sem nível é [recusado](qualidade.md). O jogo tem de funcionar e ficar
    bonito no nível `celular`; os outros só acrescentam.
 2. **Todo teto se mede no celular de verdade.** Meta: 60 quadros por segundo em 2D e 30 em 3D, por dez minutos, sem cair pelo calor. A memória
    ganha teto quando o primeiro aparelho for medido. O Android 17 limita a memória de cada aplicativo conforme o aparelho.

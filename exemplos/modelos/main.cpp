@@ -34,6 +34,7 @@ using namespace atelie;
 static constexpr TinyImageFormat Light = TinyImageFormat_R16G16B16A16_SFLOAT, Far = TinyImageFormat_D32_SFLOAT, Ready = TinyImageFormat_R8G8B8A8_UNORM;
 static constexpr auto Read = RESOURCE_STATE_SHADER_RESOURCE, Paint = RESOURCE_STATE_RENDER_TARGET, Sink = RESOURCE_STATE_DEPTH_WRITE;
 static constexpr float Degree = 3.14159265f / 180;
+static constexpr Effect Shapes{"modelos", Level::Phone}, Final{"tela", Level::Phone};
 static double now_ms() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 class Viewer : public Program {
@@ -45,7 +46,7 @@ public:
 
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
-        on_gpu.open(renderer, brush), clock.open(renderer, queue), models.open(renderer, queue);
+        on_gpu.open(renderer, brush), clock.open(renderer, queue, quality), models.open(renderer, queue);
         for (auto*& n : numbers) n = make_buffer(DESCRIPTOR_TYPE_UNIFORM_BUFFER, sizeof(ViewNumbers), nullptr, true, "céu");
         const double start = now_ms();
         std::string why;
@@ -122,14 +123,14 @@ public:
         const auto cover = [&](int k) { cmdBindPipeline(cmd, pipelines[k]), cmdBindDescriptorSet(cmd, uint32_t(f), descriptors), cmdDraw(cmd, 3, 0); };
 
         clock.begin(cmd, f);
-        clock.measure(cmd, "modelos", [&] {
+        clock.measure(cmd, Shapes, [&] {
             transition(cmd, {{light, Read, Paint}, {depth, Read, Sink}});
             const double start = now_ms();
             models.draw(cmd, f, camera, day, copies, light, depth), choosing = now_ms() - start;  // limpa as telas e as deixa presas
             cover(0);
             unbind_targets(cmd), transition(cmd, {{light, Paint, Read}, {depth, Sink, Read}});
         });
-        clock.measure(cmd, "tela", [&] {
+        clock.measure(cmd, Final, [&] {
             transition(cmd, {{image, Read, Paint}}), bind_targets(cmd, {image}, LOAD_ACTION_DONTCARE), cover(1);
             brush.begin(width(), height());
             if (has_window() && words && rehearsal.empty()) paint_words();

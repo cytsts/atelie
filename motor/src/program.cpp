@@ -3,9 +3,11 @@
 
 #include <chrono>
 #include <clocale>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <thread>
 
 #include "atelie/image.h"
 #include "atelie/gpu.h"
@@ -54,24 +56,29 @@ public:
         RootSignatureDesc rs = {};
         INIT_RS_DESC(rs, "default.rootsig", "compute.rootsig");
         initRootSignature(p.renderer, &rs);
-        p.window = o.headless ? nullptr : pWindow;
+        p.window = o.headless ? nullptr : pWindow, wanted = p.quality.level = o.level.value_or(suggested());
         if (p.window && !o.record.empty()) {
             recording.open(o.record), recording << MomentsHeader;
             if (!recording) return p.fail("Não consegui gravar em " + o.record);
         }
-        return p.open();
+        if (!p.open()) return false;
+        const std::string why = p.quality.wrong();
+        return why.empty() || p.fail(why);
     }
     void Exit() override {
         waitQueueIdle(p.queue), p.close();
         exitGpuCmdRing(p.renderer, &ring), exitSemaphore(p.renderer, acquired), exitRootSignature(p.renderer), exitResourceLoaderInterface(p.renderer);
         exitQueue(p.renderer, p.queue), exitRenderer(p.renderer), exitGPUConfiguration(), p.renderer = nullptr, p.queue = nullptr;
     }
+    // O tamanho e o nível mudam telas, e quem lê uma tela a prende na montagem: as duas se refazem juntas.
+    static bool screens(const ReloadDesc* desc) { return desc->mType & (RELOAD_TYPE_RESIZE | RELOAD_TYPE_RENDERTARGET); }
     bool Load(ReloadDesc* desc) override {
+        p.quality.level = wanted;
         if (desc->mType & RELOAD_TYPE_SHADER) {
-            if (p.window) add_shaders();
+            add_shaders();
             p.add_shaders();
         }
-        if (desc->mType & (RELOAD_TYPE_RESIZE | RELOAD_TYPE_RENDERTARGET)) {
+        if (screens(desc)) {
             if (p.window) {
                 SwapChainDesc sd = {};
                 sd.mWindowHandle = pWindow->handle, sd.mPresentQueueCount = 1, sd.ppPresentQueues = &p.queue, sd.mWidth = uint32_t(mSettings.mWidth), sd.mHeight = uint32_t(mSettings.mHeight);
@@ -79,21 +86,16 @@ public:
                 sd.mEnableVsync = mSettings.mVSyncEnabled, ::addSwapChain(p.renderer, &sd, &swapchain);
                 if (!swapchain) return false;
             }
-            finished = nullptr, p.add_targets(mSettings.mWidth, mSettings.mHeight);
+            finished = nullptr, p.add_targets(p.scene_width(), p.scene_height());
         }
-        if (desc->mType & (RELOAD_TYPE_SHADER | RELOAD_TYPE_RENDERTARGET)) {
-            if (swapchain) add_pipeline(swapchain->ppRenderTargets[0]->mFormat);
-            p.add_pipelines();
-        }
-        return true;
+        if (swapchain) pipeline = make_pipeline(shaders[TinyImageFormat_IsSRGB(swapchain->ppRenderTargets[0]->mFormat) ? 1 : 0], swapchain->ppRenderTargets[0]->mFormat);
+        enlarge = make_pipeline(shaders[2], Finished), p.add_pipelines();
+        return loaded = true;
     }
     void Unload(ReloadDesc* desc) override {
-        waitQueueIdle(p.queue);
-        if (desc->mType & (RELOAD_TYPE_SHADER | RELOAD_TYPE_RENDERTARGET)) {
-            p.remove_pipelines();
-            if (pipeline) removePipeline(p.renderer, pipeline), pipeline = nullptr;
-        }
-        if (desc->mType & (RELOAD_TYPE_RESIZE | RELOAD_TYPE_RENDERTARGET)) { if (swapchain) removeSwapChain(p.renderer, swapchain), swapchain = nullptr; p.remove_targets(); }
+        waitQueueIdle(p.queue), p.remove_pipelines();
+        for (auto** q : {&pipeline, &enlarge}) if (*q) removePipeline(p.renderer, *q), *q = nullptr;
+        if (screens(desc)) { if (swapchain) removeSwapChain(p.renderer, swapchain), swapchain = nullptr; release(p.renderer, whole), p.remove_targets(); }
         if (desc->mType & RELOAD_TYPE_SHADER) {
             p.remove_shaders();
             for (auto*& s : shaders) if (s) removeShader(p.renderer, s), s = nullptr;
@@ -133,10 +135,24 @@ public:
         resetCmdPool(p.renderer, e.pCmdPool);
         Cmd* cmd = e.pCmds[0];
         beginCmd(cmd), finished = p.draw(cmd, frame);
-        if (swapchain && finished) { DescriptorData d = {}; d.mIndex = SRT_RES_IDX(Window, PerFrame, gImage), d.ppTextures = &finished->pTexture, updateDescriptorSet(p.renderer, uint32_t(frame), descriptors, 1, &d); }
+        const auto bring = [&](RenderTarget* from, Pipeline* how, int step) {  // `from` inteira, na tela que está presa
+            const uint32_t set = uint32_t(frame * 2 + step);
+            DescriptorData d = {};
+            d.mIndex = SRT_RES_IDX(Window, PerFrame, gImage), d.ppTextures = &from->pTexture, updateDescriptorSet(p.renderer, set, descriptors, 1, &d);
+            cmdBindPipeline(cmd, how), cmdBindDescriptorSet(cmd, set, descriptors), cmdDraw(cmd, 3, 0);
+        };
+        if (finished) {                                     // os botões, na imagem do jogo ou, se ela é menor que a tela, na ampliada
+            RenderTarget* scene = finished;
+            const bool small = int(scene->mWidth) != mSettings.mWidth || int(scene->mHeight) != mSettings.mHeight;
+            if (small && !whole) whole = make_target(p.renderer, Finished, mSettings.mWidth, mSettings.mHeight, "tela inteira");
+            if (small) finished = whole;
+            transition(cmd, {{finished, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {finished}, small ? LOAD_ACTION_DONTCARE : LOAD_ACTION_LOAD);
+            if (small) bring(scene, enlarge, 0);
+            p.draw_on_top(cmd, frame), unbind_targets(cmd), transition(cmd, {{finished, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}});
+        }
         auto show = [&](RenderTarget* where, ResourceState state) {
             transition(cmd, {{where, state, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {where}, LOAD_ACTION_CLEAR);
-            if (finished) cmdBindPipeline(cmd, pipeline), cmdBindDescriptorSet(cmd, uint32_t(frame), descriptors), cmdDraw(cmd, 3, 0);
+            if (finished) bring(finished, pipeline, 1);
             unbind_targets(cmd), transition(cmd, {{where, RESOURCE_STATE_RENDER_TARGET, state}});
         };
         if (swapchain) show(swapchain->ppRenderTargets[image], RESOURCE_STATE_PRESENT);
@@ -155,9 +171,23 @@ public:
             queuePresent(p.queue, &d);
         }
         p.spent.present += since(t), p.spent.frames++, frame = (frame + 1) % FramesInFlight;
-        if (!copy) return;
-        if (!save(copy, photo)) fprintf(stderr, "A foto da janela não saiu: %s\n", photo.c_str());
-        photo.clear(), release(p.renderer, copy);
+        if (copy) {
+            if (!save(copy, photo)) fprintf(stderr, "A foto da janela não saiu: %s\n", photo.c_str());
+            photo.clear(), release(p.renderer, copy);
+        }
+        if (!p.window) return;                              // a prova sem janela anda o mais depressa que puder
+        t = Clock::now();                                   // a espera fica no fim: o próximo quadro começa lendo o que acabou de chegar
+        std::this_thread::sleep_for(std::chrono::duration<double>(p.quality.rest(std::chrono::duration<double>(t.time_since_epoch()).count())));
+        p.spent.rest += since(t);
+    }
+    void change(Level to) {
+        if (to == wanted) return;
+        wanted = to;
+        if (!loaded) { p.quality.level = to; return; }
+        ReloadDesc d = {};
+        d.mType = RELOAD_TYPE_RENDERTARGET;
+        if (p.window) requestReload(&d);
+        else Unload(&d), Load(&d);
     }
 
     bool save(RenderTarget* t, const std::string& file) const {
@@ -190,26 +220,37 @@ public:
     RenderTarget* finished = nullptr;
 
 private:
-    // Uma sombra para cada tipo de janela: há a que guarda a cor como vem e a que converte para sRGB por conta própria.
+    // Sem medida nenhuma, o que se sabe é o tipo da placa. A escolha é só a primeira: quem joga troca.
+    Level suggested() const {
+        const auto type = p.renderer->pGpu->mVk.mGpuProperties.properties.deviceType;
+        return type == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? Level::High : type == VK_PHYSICAL_DEVICE_TYPE_CPU ? Level::Phone : Level::Medium;
+    }
+    // Uma sombra para cada tipo de janela, a que guarda a cor como vem e a que converte para sRGB por conta própria; e a que amplia a cena.
     void add_shaders() {
-        for (int i = 0; i < 2; i++) { ShaderLoadDesc s = {}; s.mVert.pFileName = "atelie-window.vert", s.mFrag.pFileName = i ? "atelie-window-srgb.frag" : "atelie-window.frag", addShader(p.renderer, &s, &shaders[i]); }
-        DescriptorSetDesc d = SRT_SET_DESC(Window, PerFrame, FramesInFlight, 0);
+        static const char* const names[] = {"atelie-window.frag", "atelie-window-srgb.frag", "atelie-enlarge.frag"};
+        for (int i = 0; i < 3; i++) { ShaderLoadDesc s = {}; s.mVert.pFileName = "atelie-window.vert", s.mFrag.pFileName = names[i], addShader(p.renderer, &s, &shaders[i]); }
+        DescriptorSetDesc d = SRT_SET_DESC(Window, PerFrame, FramesInFlight * 2, 0);
         addDescriptorSet(p.renderer, &d, &descriptors);
     }
-    void add_pipeline(TinyImageFormat window_format) {
+    Pipeline* make_pipeline(Shader* shader, TinyImageFormat to) {
         RasterizerStateDesc r = {};
         r.mCullMode = CULL_MODE_NONE;
         PipelineDesc d = {};
         d.mType = PIPELINE_TYPE_GRAPHICS;
         PIPELINE_LAYOUT_DESC(d, NULL, SRT_LAYOUT_DESC(Window, PerFrame), NULL, NULL);
         auto& g = d.mGraphicsDesc;
-        g.mPrimitiveTopo = PRIMITIVE_TOPO_TRI_LIST, g.mRenderTargetCount = 1, g.pColorFormats = &window_format, g.mSampleCount = SAMPLE_COUNT_1, g.mDepthStencilFormat = TinyImageFormat_UNDEFINED;
-        g.pRasterizerState = &r, g.pShaderProgram = shaders[TinyImageFormat_IsSRGB(window_format) ? 1 : 0];
-        addPipeline(p.renderer, &d, &pipeline);
+        g.mPrimitiveTopo = PRIMITIVE_TOPO_TRI_LIST, g.mRenderTargetCount = 1, g.pColorFormats = &to, g.mSampleCount = SAMPLE_COUNT_1, g.mDepthStencilFormat = TinyImageFormat_UNDEFINED;
+        g.pRasterizerState = &r, g.pShaderProgram = shader;
+        Pipeline* made = nullptr;
+        return addPipeline(p.renderer, &d, &made), made;
     }
-    Shader* shaders[2] = {};
+    static constexpr TinyImageFormat Finished = TinyImageFormat_R8G8B8A8_UNORM;
+    Shader* shaders[3] = {};
     DescriptorSet* descriptors = nullptr;
-    Pipeline* pipeline = nullptr;
+    Pipeline *pipeline = nullptr, *enlarge = nullptr;
+    RenderTarget* whole = nullptr;                          // a cena ampliada, com os botões; só existe quando ela é menor que a tela
+    Level wanted = Level::High;
+    bool loaded = false;
     GpuCmdRing ring = {};
     Semaphore* acquired = nullptr;
     SwapChain* swapchain = nullptr;
@@ -244,7 +285,9 @@ void Program::photograph_window(const std::string& png) { shell->photo = png; }
 bool Program::fail(const std::string& why) { shell->reason = why, shell->ShowUnsupportedMessage(shell->reason.c_str()); return false; }
 int Program::width() const { return shell->mSettings.mWidth; }
 int Program::height() const { return shell->mSettings.mHeight; }
-
+int Program::scene_width() const { return std::max(1, int(std::lround(float(width()) * quality.pick(quality.limits).scene))); }
+int Program::scene_height() const { return std::max(1, int(std::lround(float(height()) * quality.pick(quality.limits).scene))); }
+void Program::set_level(Level l) { shell->change(l); }
 std::filesystem::path program_folder() { return std::filesystem::canonical("/proc/self/exe").parent_path(); }
 std::vector<std::string> read_options(int argc, char** argv, Options& o) {
     std::vector<std::string> rest;
@@ -253,6 +296,7 @@ std::vector<std::string> read_options(int argc, char** argv, Options& o) {
         int w = 0, h = 0;
         if (a == "--sem-janela") o.headless = true;
         else if (a == "--tela" && i + 1 < argc) { if (sscanf(argv[++i], "%dx%d", &w, &h) == 2 && w > 0 && h > 0 && w <= 16384 && h <= 16384) o.width = w, o.height = h; else fprintf(stderr, "--tela pede LARGURAxALTURA, como 1280x720, até 16384\n"); }
+        else if (a == "--nivel" && i + 1 < argc) { Level l; if (read_level(argv[++i], l)) o.level = l; else fprintf(stderr, "--nivel pede celular, medio ou alto\n"); }
         else if (a == "--gravar" && i + 1 < argc) o.record = std::filesystem::absolute(argv[++i]).string();
         else rest.push_back(a);
     }

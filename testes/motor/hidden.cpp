@@ -63,7 +63,7 @@ public:
     size_t many = 960;
 
     bool open() override {
-        models.open(renderer, queue), clock.open(renderer, queue);
+        models.open(renderer, queue), clock.open(renderer, queue, quality);
         const int wall = models.add(box({.55f, .55f, .55f}));
         for (Vec3 color : {Vec3{.8f, .1f, .1f}, Vec3{.1f, .7f, .1f}, Vec3{.1f, .2f, .9f}}) models.add(box(color));
         const int round = models.add(pillar({.9f, .8f, .1f}));
@@ -93,7 +93,7 @@ public:
 
     RenderTarget* draw(Cmd* cmd, int f) override {
         clock.begin(cmd, f);
-        clock.measure(cmd, "modelos", [&] {
+        clock.measure(cmd, Effect("modelos", Level::Phone), [&] {
             transition(cmd, {{image, Read, Paint}, {depth, Read, Sink}});
             const auto start = std::chrono::steady_clock::now();
             models.draw(cmd, f, camera, day, copies, image, depth);

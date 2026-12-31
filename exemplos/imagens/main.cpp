@@ -19,6 +19,7 @@
 
 using namespace atelie;
 static constexpr float Tall = 180, Ground = 56;             // quantos pontos da cena cabem na altura da tela, e onde fica o chão
+static constexpr Effect Pictures{"imagens", Level::Phone}, Words{"letras", Level::Phone};
 static double now_ms() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 class Village : public Program {
@@ -28,7 +29,7 @@ public:
 
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
-        on_gpu.open(renderer, queue), words.open(renderer, brush), clock.open(renderer, queue);
+        on_gpu.open(renderer, queue), words.open(renderer, brush), clock.open(renderer, queue, quality);
         // Pixel art com filtro de ponto; o que é liso, com o linear.
         sheet = on_gpu.add(paint_sheet(), Filter::Point), sky = on_gpu.add(paint_sky(), Filter::Linear), hills = on_gpu.add(paint_hills(), Filter::Linear), glow = on_gpu.add(paint_glow(), Filter::Linear);
         // De trás para a frente. A camada 0, que já existe, é o chão; quanto mais longe, menos acompanha a câmera.
@@ -84,11 +85,11 @@ public:
         stage(), sprites.arrange(camera, on_gpu.sheets, width(), height());
         clock.begin(cmd, frame);
         transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
-        clock.measure(cmd, "imagens", [&] { on_gpu.draw(cmd, frame, sprites, width(), height()); });
+        clock.measure(cmd, Pictures, [&] { on_gpu.draw(cmd, frame, sprites, width(), height()); });
         arranging = now_ms() - start;
         brush.begin(width(), height());
         if (has_window() && rehearsal.empty()) paint_words();
-        clock.measure(cmd, "letras", [&] { words.draw(cmd, frame, brush, width(), height()); });
+        clock.measure(cmd, Words, [&] { words.draw(cmd, frame, brush, width(), height()); });
         unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}}), clock.end(cmd);
         return image;
     }

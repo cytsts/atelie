@@ -39,3 +39,5 @@ Montar a cena no editor: a vista mostra a cena em 3D, e a peça escolhida se mov
 Dois módulos grudados não deixam fresta: giro de 90 em 90 graus sai exato, e as faces ficam no mesmo plano, bit a bit.
 Animação em quadros: a folha de quadros vira animações com nome, tempo por quadro e aviso no quadro marcado, e dura o mesmo com qualquer número de quadros por segundo.
 Mapa de azulejos: pintar, preencher e apagar por comandos, com a borda que se acerta sozinha, num arquivo em que mudar um azulejo muda uma linha. Veja com `build/azulejos/azulejos`.
+Três níveis de qualidade, que se trocam com o jogo aberto. Cada um tem teto de quadros, e a cena pode ser menor que a tela sem borrar os botões.
+As cenas de prova não congelam mais quando a janela muda de tamanho.
