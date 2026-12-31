@@ -5,7 +5,7 @@ Editor aberto para criar jogos em 2D e 3D, para Linux desktop e Android, junto c
 [English](README.en.md) · [Roteiro](ROTEIRO.md) · [Como cooperar](CONTRIBUTING.md) · [Código de conduta](CODE_OF_CONDUCT.md) ·
 [Créditos](CREDITOS.md)
 
-> **Situação:** no começo. Há regras, plano e ferramentas do repositório; o motor já abre uma janela, com um exemplo simples e duas cenas de
+> **Situação:** no começo. Há regras, plano e ferramentas do repositório; o motor já abre uma janela, com um exemplo simples, mil colunas e duas cenas de
 > prova. Ainda não há editor nem programa para baixar.
 
 ![A mesma cena do exemplo ao amanhecer, ao meio-dia, ao anoitecer e à noite](docs/imagens/ola.jpg)
@@ -25,6 +25,11 @@ Abre a paisagem da foto. **A** e **D** andam, **W** e **S** mudam a hora, **Espa
 
 As [cenas de prova](exemplos/cenas/LEIA-ME.md) são maiores: um vale e a sala de uma casa, em 3D, com luz de qualquer hora do dia. Para andar por elas,
 `build/cenas/cenas`; **F1** abre o painel que mexe na luz e mostra os tempos. Toda a arte é feita por código; nada foi baixado.
+
+![Duas mil cópias de colunas em ruínas; e as mesmas, com cada versão de longe de uma cor](docs/imagens/colunas.jpg)
+
+`build/modelos/modelos` desenha duas mil cópias em 0,44 ms, trocando a malha de cada uma por outra mais leve conforme a distância. Ele também abre um
+`.glb` seu. [Como funciona](docs/modelos.md).
 
 ## A ideia
 
