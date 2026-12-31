@@ -16,6 +16,7 @@ option(ATELIE_STRICT "Trata os avisos como erro" ${PROJECT_IS_TOP_LEVEL})
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)       # quem compila as sombras é um script do The Forge
 add_subdirectory(motor)
+add_subdirectory(nucleo)
 if(ATELIE_TESTS)
   add_subdirectory(exemplos/ola)
 endif()
@@ -24,4 +25,5 @@ if(ATELIE_TESTS AND NOT ANDROID)                            # as cenas de prova 
   add_subdirectory(exemplos/cenas)
   add_subdirectory(testes/motor)
   add_subdirectory(testes/cenas)
+  add_subdirectory(testes/nucleo)
 endif()

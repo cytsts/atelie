@@ -120,12 +120,12 @@ def purpose(name, code):
 def home(name, sources):
     """De que módulo o arquivo é: cabeçalho e código juntos, e as sombras de uma pasta numa coisa só."""
     path = Path(name)
-    if str(path.parent) == "motor/src" and f"motor/include/atelie/{path.stem}.h" not in sources:
+    if path.parent.name == "src" and f"{path.parent.parent}/include/atelie/{path.stem}.h" not in sources:
         made = set(offers_cpp(sources[name]))               # sem cabeçalho seu, é do que promete uma função que está aqui
         path = path.with_name(next((Path(used).name for used in included(name, sources) if used.endswith(".h") and made & set(offers_cpp(sources[used]))), path.name))
     if path.parent.name == "shaders":
         return str(path.parent)
-    return str(path.with_suffix("")).replace("motor/include/atelie/", "motor/src/")
+    return str(path.with_suffix("")).replace("/include/atelie/", "/src/")
 
 
 def tests_of(sources):

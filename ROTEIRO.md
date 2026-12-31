@@ -119,7 +119,7 @@
 | 5.18 | Demo: dominó | provar informação escondida | quatro jogadores, sozinho ou em dupla; em mil partidas cada pedra aparece uma vez só e os pontos batem com as mãos; trocar as pedras que a máquina não vê não muda a jogada dela; números em docs/demos.md | 5.9, 5.10, 5.12 | qualquer | M |
 | 5.19 | Demo: truco | provar blefe e regra que varia | truco paulista em dupla, com pedido, aumento e mão de onze; o truco mineiro sai de outro arquivo de regra, sem mudar o código; trocar as cartas que a máquina não vê não muda a decisão dela; em mil partidas, de 5% a 30% dos pedidos dela são blefe; números em docs/demos.md | 5.18 | qualquer | M |
 | 5.20 | Demo: pôquer | provar aposta e conta de mão | Texas hold'em com fichas sem valor; a contagem das 2.598.960 mãos bate nas dez categorias; a melhor de sete cartas e o pote dividido com teste; as fichas da mesa somam sempre o mesmo; trocar as cartas que a máquina não vê não muda a decisão dela; sem compra, anúncio nem prêmio; números em docs/demos.md | 5.19 | qualquer | M |
-| 5.21 | Física 2D com Box2D | pular, cair e empurrar | caixas, rampas, plataformas e raios, com testes sem placa; o mesmo percurso termina igual no Linux e no celular | 2.1, 3.1 | qualquer | M |
+| 5.21 | Física 2D com Box2D | pular, cair e empurrar | caixas, rampas, plataformas e raios, com testes sem placa; o mesmo percurso termina igual no Linux e no celular; o jogo e a cena só veem a nossa interface, e um teste reprova quem incluir o Box2D fora do módulo dele | 2.1, 3.1 | qualquer | M |
 | 5.22 | Fichas do jogo | heróis, itens e inimigos numa tabela, não no código | a tabela se edita na janela, em texto e por MCP; campo errado é recusado com o motivo; duas mil fichas de cada tipo, com heróis, itens, habilidades e inimigos juntos, abrem dentro do teto | 4.1, 4.7 | qualquer | M |
 | 5.23 | Mapa que o jogo entende | parede barra, lava machuca, porta leva a outro mapa | passagem por lado; terreno que machuca, balcão e escada; regiões com encontros; fundo com profundidade; mapa que dá a volta; árvore de mapas e passagem de um para outro; tudo pintado na janela e com desfazer | 4.4, 5.1 | qualquer | M |
 | 5.24 | Eventos sem código | fazer um baú, uma porta e uma missão sem programar | páginas com condição, os cinco gatilhos, rota de movimento, chaves, variáveis e evento que outros chamam; comandos prontos para dar, tirar, comprar e vender item, abrir tela, tocar som, mudar de mapa e começar batalha; o mesmo evento se escreve pela janela, em texto e por MCP, e se testa sozinho; dá para procurar evento e mudar chave durante o teste; seis mil chaves, seis mil variáveis e um evento de 25 páginas funcionam | 5.4, 5.5, 5.6, 5.22, 5.23 | manutenção | G |
@@ -165,7 +165,7 @@
 
 | Tarefa | O quê | Para quê | Pronto quando | Depende de | Quem | Tam. |
 |---|---|---|---|---|---|---|
-| 7.1 | Física com Jolt | colisão confiável | caixas, terreno, raios e consultas, com testes sem placa | 1.3 | qualquer | M |
+| 7.1 | Física com Jolt | colisão confiável | caixas, terreno, raios e consultas, com testes sem placa; o jogo e a cena só veem a nossa interface, e um teste reprova quem incluir o Jolt fora do módulo dele | 1.3 | qualquer | M |
 | 7.2 | Cena vira colisão | não modelar duas vezes | terreno e construções entram sozinhos, com tempo medido | 1.5, 3.1, 7.1 | qualquer | M |
 | 7.3 | Personagem | andar bem | andar, escada, nado e queda no percurso de prova | 2.1, 2.3, 7.2 | manutenção | M |
 | 7.4 | Achar caminho | bichos e pessoas que não travam | o caminho desvia de uma parede recém-posta | 7.2 | qualquer | M |

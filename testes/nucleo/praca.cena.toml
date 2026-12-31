@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Praça"
+ceu.hora = 18.5
+
+[arvore-1]
+nome = "Árvore da esquina"
+pai = "fundo"
+imagem.arquivo = "arte/arvore.png"
+lugar.em = [120, 48]
+
+[arvore-2]
+nome = "Árvore caída"
+pai = "fundo"
+imagem.arquivo = "arte/arvore.png"
+imagem.espelhada = true
+lugar.em = [310.5, 60]
+lugar.escala = 0.8
+lugar.giro = 90
+
+[camera]
+camera.segue = "heroi"
+
+[fundo]
+nome = "Fundo"
+lugar.em = [0, -200]
+
+[heroi]
+nome = "Heroína"
+nota = "Anda até a fonte e volta.\nNão passa da cerca."
+fala.linhas = ["Oi!", "Você viu o \"gato\"?"]
+lugar.em = [16, 0]
+vida.maxima = 3

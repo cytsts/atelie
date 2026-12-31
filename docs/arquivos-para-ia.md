@@ -22,7 +22,7 @@ velho e arquivo sem essa frase. Se dois ramos mudarem o mapa e o git reclamar, j
 
 ## Do projeto que você cria
 
-- **Cena em texto**, com número fixo por peça. Mudar uma peça muda poucas linhas, e o git mostra o que mudou.
+- **[Cena em texto](formato-da-cena.md)**, com número fixo por peça. Mudar um campo muda uma linha, e o git mostra o que mudou.
 - **Resumo ao lado de todo arquivo binário.** `porta.glb` ganha `porta.resumo.json`: medidas em metros, triângulos, materiais, furos na
   malha, origem, licença e uma frase do que é.
 - **Resumo da cena**, com contagem por tipo, limites e o que está perto de quê, sem listar milhares de pedras uma a uma.
