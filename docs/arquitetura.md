@@ -25,6 +25,15 @@ Quanto mais perto, melhor. A ordem de preferência é:
 2. **Ao lado, ligado de verdade:** outro processo, com memória dividida e comandos. É o caso do Blender.
 3. **Arquivo vigiado:** o programa salva, o Ateliê relê. Serve para qualquer um, desde o primeiro dia.
 
+### Biblioteca que se pode trocar
+
+Biblioteca de fora que entra a partir de agora, como o Jolt, o Box2D e o som, fica num módulo só, atrás de uma interface nossa. O jogo, a cena e os
+comandos falam com a interface, e nada fora do módulo inclui o cabeçalho dela. Trocar é escrever outro módulo com a mesma interface e passar nos
+mesmos testes.
+
+A troca não sai de graça: dois motores de física nunca dão o mesmo pulo, e os jogos prontos pedem reajuste. O desenho não segue esta regra: o motor é
+feito em cima do The Forge, que aparece nos nossos cabeçalhos.
+
 ### Blender
 
 Todos os recursos dele ficam ao alcance do Ateliê: Python, Geometry Nodes, modificadores e render. Ele não entra no nosso processo por dois
