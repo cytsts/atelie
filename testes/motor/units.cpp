@@ -164,8 +164,10 @@ static void touches() {
     for (int i = 0; i < 3; i++) t.down(0, 300, 900), t.up(0);
     for (int i = 0; i < 5; i++) pass();
     check(h.jumps == 6 && !h.two_taps, "e três no mesmo quadro também, um depois do outro");
+    t.down(0, 300, 900), t.cancel(), t.down(0, 300, 900), t.up(0), pass(), pass(), pass();
+    check(h.jumps == 7, "o toque que vem logo depois do gesto tomado não se perde");
     t.down(0, 300, 900), t.down(1, 700, 900), t.up(0), t.up(1), pass(), pass(), pass();
-    check(h.jumps == 6 && h.two_taps == 1, "dois dedos juntos continuam juntos");
+    check(h.jumps == 7 && h.two_taps == 1, "dois dedos juntos continuam juntos");
 }
 
 static void recordings() {

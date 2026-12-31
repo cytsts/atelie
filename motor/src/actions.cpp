@@ -112,7 +112,7 @@ void Touches::down(int number, float x, float y) { up(number), list.push_back({n
 void Touches::move(int number, float x, float y) { for (One& o : list) if (o.number == number && !o.gone) o.finger.x = x, o.finger.y = y; }
 void Touches::up(int number) { for (One& o : list) if (o.number == number && !o.gone) o.gone = true, o.ended = turn++; }
 std::vector<Finger> Touches::take(bool& lost) {
-    lost = std::exchange(cancelled, false);
+    if (lost = std::exchange(cancelled, false); lost) return {};  // o jogo não olha os dedos deste quadro: quem já encostou de novo fica para o seguinte
     std::erase_if(list, [](const One& o) { return o.gone && o.seen; });
     std::vector<Finger> now;
     for (One& o : list) {                                   // dois toques seguidos entre dois quadros são dois toques, e não um de dois dedos
