@@ -10,6 +10,7 @@ namespace atelie {
 class Library {
 public:
     explicit Library(std::string folder) : root(std::move(folder)) {}  // a pasta do projeto: os caminhos contam a partir dela
+    std::string path(const std::string& file) const { return root.empty() ? file : root + "/" + file; }  // onde ele está no disco
     const Scene* find(const std::string& file, std::string& why);      // lê do disco na primeira vez; nulo se não deu
     void put(const std::string& file, Scene scene) { read.insert_or_assign(file, std::move(scene)); }  // a que está aberta vale mais que a do disco
     void forget(const std::string& file) { read.erase(file); }         // lê de novo na próxima vez

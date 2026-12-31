@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MIT
+// O resumo de um modelo ou de uma cena, para uma IA contar e medir sem abrir o arquivo. O que há nele está em docs/resumos.md.
+#pragma once
+#include "atelie/library.h"
+
+namespace atelie {
+
+struct Box {                                                // vazia até receber o primeiro ponto
+    Vec3 from{INFINITY, INFINITY, INFINITY}, to{-INFINITY, -INFINITY, -INFINITY};
+    bool empty() const { return from.x > to.x; }
+    void add(Vec3 p);
+};
+
+struct Model {                                              // em metros, com z para cima, na pose em que o arquivo o guarda
+    Box box;
+    size_t triangles = 0, vertices = 0, meshes = 0;         // uma malha que aparece duas vezes conta duas
+    size_t contours = 0, crowded = 0;                       // contornos abertos, e beiradas com mais de duas faces
+    size_t bones = 0, images = 0;
+    std::vector<std::string> materials, animations;
+    std::vector<double> seconds;                            // de cada animação
+    std::string about, author, license, origin, program;    // o que o arquivo diz de si
+};
+std::optional<Model> measure(const std::string& path, std::string& why);  // .glb ou .gltf
+
+inline std::string summary_name(const std::string& file) { return file + ".resumo.json"; }  // fica ao lado do arquivo
+bool has_summary(std::string_view file);                    // se é modelo ou cena
+std::string summarize(const std::string& file, Library& library, std::string& why);  // o texto do resumo; vazio se não deu. O caminho conta a partir da pasta do projeto
+
+}  // namespace atelie
