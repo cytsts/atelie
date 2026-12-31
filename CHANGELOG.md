@@ -19,3 +19,4 @@ Cada etapa da validação diz quanto demorou, e `validar.py tempos` mostra o que
 Com o quadro lento, nenhuma tecla se perde e o olhar com o mouse não para mais na borda da tela.
 Peça pronta: uma cena entra dentro de outra, mudar a original muda todas, e cada cópia guarda só o que tem de diferente.
 Resumo para IA: `build/nucleo/resumo .` escreve ao lado de cada modelo e cena quantos são, que tamanho têm e o que está perto de quê.
+Validar não trava mais a máquina: um quarto das threads, prioridade baixa, e uma prova por vez na placa de vídeo.

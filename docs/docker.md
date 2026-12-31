@@ -9,6 +9,9 @@ docker compose run --rm atelie                         # terminal dentro da imag
 python3 ferramentas/isolado.py                         # valida o commit isolado de tudo, e grava o recibo
 ```
 
+A imagem usa no máximo **5 GB de memória e 4 threads**, para não travar o resto da máquina. Mude com `ATELIE_MEMORIA=8g` e
+`ATELIE_PROCESSADORES=8` na frente do comando. O Docker Desktop tem ainda os tetos dele, em **Settings → Resources**: vale o menor.
+
 ## O que instalar
 
 **Por enquanto, só Linux.** Use o Docker Engine (Apache 2.0) ou o Docker Desktop. Windows e Mac ficam para depois: a imagem talvez abra
@@ -56,6 +59,7 @@ da validação direta. Lá dentro:
 | ler senha, chave ou arquivo seu | não estão lá: nem as variáveis do seu terminal, nem o endereço do seu repositório |
 | gravar fora | só a pasta temporária e a memória dividida (`/dev/shm` e `/dev/mqueue`) aceitam escrita, e somem no fim |
 | gastar memória demais | para em 5 GB, contando também o que grava. Muda-se com `ATELIE_MEMORIA=8g` |
+| tomar o processador | usa um quarto das suas threads, e dá a vez aos seus programas. Muda-se com `ATELIE_PROCESSADORES=8` |
 | abrir programas sem parar, ou não acabar nunca | para em 512 processos, e em 30 minutos. O relógio fica aqui fora, onde ela não o alcança |
 | devolver um recibo inventado | aqui fora se confere se ele fala do commit pedido, com todas as etapas e nenhum campo a mais |
 | apagar a sua tela, ou mexer no que você copiou | o que ela escreve chega sem os códigos de terminal |

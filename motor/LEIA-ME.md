@@ -95,7 +95,7 @@ jogo não reagir ao que é do painel, confira `uses_keyboard` e `uses_mouse` ant
 ## Testes
 
 ```
-ctest --test-dir build --output-on-failure
+ferramentas/pesado.py ctest --test-dir build --output-on-failure
 ```
 
 | Teste | O que confere | Precisa de |

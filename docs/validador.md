@@ -33,16 +33,28 @@ na caixa de alguns agentes, eles são pulados com um aviso. O recibo não conta 
 Os de janela, teclado e painel rodam também numa **placa imitada pelo processador**, onde o Mesa a instalou. Assim quem não tem placa ainda vê se o
 motor desenha. Se um falha, também não há recibo, e o recibo também não os conta.
 
-### Memória e fila
+Testes de programas diferentes rodam juntos, cada um na sua tela. Se outro programa estiver usando a placa, a etapa espera até dez minutos e depois
+reprova: dois juntos nela atrasam os dois.
 
+### Não travar a máquina
+
+- **Um quarto das threads**, e no mínimo duas, para tudo o que o validador abre, com prioridade baixa: os seus programas passam na frente. Muda-se com
+  `ATELIE_PROCESSADORES=8`.
 - **Teto de 5 GB** para cada etapa, somando tudo o que ela abre. Passou, ela para e reprova. Muda-se com `ATELIE_MEMORIA=8g`.
-- **Quantos arquivos compilar juntos** sai do teto e da memória livre na hora.
+- **Quantos arquivos compilar juntos** sai desses tetos e da memória livre na hora.
 - **Uma compilação por vez na máquina.** Duas validações em cópias diferentes não se atropelam: a segunda avisa e espera. A isolada, no Docker,
   entra na mesma fila.
 - **Dez minutos** por etapa. O que ela deixar aberto é fechado, também quando alguém manda o validador parar.
 - **Limite:** morto à força, com `kill -9`, o validador não fecha nada e larga a vez. Pare o que sobrou antes de validar de novo.
 
 O `ferramentas/gate` faz o mesmo na pasta como está, guarda o compilado em `build-validador/` e só refaz o que mudou.
+
+Compilar ou testar à mão entra nos mesmos tetos e na mesma fila com `ferramentas/pesado.py` na frente:
+
+```
+ferramentas/pesado.py cmake --build build
+ferramentas/pesado.py ctest --test-dir build -R input
+```
 
 ### Tempo
 

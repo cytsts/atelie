@@ -9,6 +9,7 @@ ferramentas/gate                                      # confere a pasta como est
 python3 ferramentas/copia.py criar <tarefa> <agente>  # cópia própria, em outra pasta ou disco
 python3 ferramentas/validar.py rodar                  # valida o commit e grava o recibo com hash
 python3 ferramentas/comparar.py rodar                 # mexeu no motor ou num exemplo? diz o que mudou na foto e no tempo
+ferramentas/pesado.py COMANDO                         # o que você compilar ou testar à mão: não trava a máquina e espera a vez
 python3 ferramentas/validar.py conferir <recibo>      # confere o recibo de outro
 python3 ferramentas/validar.py confiar <commit>       # confere a corrente de certificados, sem rodar nada
 python3 ferramentas/mapa.py escrever                  # depois de criar arquivo, função ou teste, e depois de trazer a develop

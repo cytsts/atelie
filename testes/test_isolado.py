@@ -43,7 +43,7 @@ def has_image():
 
 class Isolated(Repository):
     def isolate(self, *args, **env):
-        return subprocess.run([sys.executable, "ferramentas/isolado.py", *args], cwd=self.root, env={**os.environ, **PERSON, "ATELIE_VEZ": str(self.base / "vez"), **env}, capture_output=True, text=True)
+        return subprocess.run([sys.executable, "ferramentas/isolado.py", *args], cwd=self.root, env={**os.environ, **PERSON, "ATELIE_VEZ": str(self.base / "vez"), "ATELIE_PROCESSADORES": "1", **env}, capture_output=True, text=True)
 
 
 class Outside(Isolated):
@@ -61,7 +61,7 @@ class Outside(Isolated):
         return self.isolate(PATH=path) if wait else self.start(PATH=path)
 
     def start(self, stderr=subprocess.DEVNULL, **env):
-        process = subprocess.Popen([sys.executable, "ferramentas/isolado.py"], cwd=self.root, env={**os.environ, **PERSON, "ATELIE_VEZ": str(self.base / "vez"), **env}, stderr=stderr)
+        process = subprocess.Popen([sys.executable, "ferramentas/isolado.py"], cwd=self.root, env={**os.environ, **PERSON, "ATELIE_VEZ": str(self.base / "vez"), "ATELIE_PROCESSADORES": "1", **env}, stderr=stderr)
         self.addCleanup(process.kill)
         return process
 
@@ -82,11 +82,12 @@ class Outside(Isolated):
         self.git("branch", "segredo-de-outro-ramo")
         self.pretend("")
         said = (self.base / "falso/comando").read_text().split("\n")
-        for option, value in (("--network", "none"), ("--log-driver", "none"), ("--cap-drop", "ALL"), ("--security-opt", "no-new-privileges"), ("--memory", str(5 << 30)), ("--memory-swap", str(5 << 30)), ("--pids-limit", "512")):
+        for option, value in (("--network", "none"), ("--log-driver", "none"), ("--cap-drop", "ALL"), ("--security-opt", "no-new-privileges"), ("--memory", str(5 << 30)), ("--memory-swap", str(5 << 30)), ("--pids-limit", "512"),
+                              ("--cpus", "1"), ("--cpu-shares", "256")):
             self.assertEqual(said[said.index(option) + 1], value)
         self.assertIn("--read-only", said)
         self.assertEqual([part for part in said if part in ("-v", "--volume", "--mount", "--privileged", "--device") or str(self.base) in part], [])
-        self.assertEqual([said[i + 1] for i, part in enumerate(said) if part == "--env"], ["ATELIE_MEMORIA=5120m"])
+        self.assertEqual([said[i + 1] for i, part in enumerate(said) if part == "--env"], ["ATELIE_MEMORIA=5120m", "ATELIE_PROCESSADORES=1"])
         package = (self.base / "falso/pedido").read_bytes()
         self.assertIn(b"refs/heads/pedido", package)
         self.assertNotIn(b"senha", package)

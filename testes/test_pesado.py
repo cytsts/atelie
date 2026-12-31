@@ -63,6 +63,50 @@ class Limits(unittest.TestCase):
                 pesado.ceiling()
 
 
+class Machine(unittest.TestCase):
+    def shell(self, *command, **env):
+        return subprocess.run([sys.executable, str(ROOT / "ferramentas/pesado.py"), *command], env={**os.environ, "ATELIE_NA_VEZ": "1", **env}, capture_output=True, text=True)
+
+    def test_processors(self):
+        """Quem abre um programa por outro também fica preso: é o que segura o ninja e o que ele chama."""
+        done = self.shell("sh", "-c", "sh -c 'nproc; nice; echo $CMAKE_BUILD_PARALLEL_LEVEL'; exit 3", ATELIE_PROCESSADORES="1")
+        self.assertEqual(done.stdout.split()[:3], ["1", "15", "1"], done.stderr)
+        self.assertEqual(done.returncode, 1)
+        for text in ("0", "-1", "dois", "1.5"):
+            self.assertIn("ATELIE_PROCESSADORES", self.shell("true", ATELIE_PROCESSADORES=text).stderr)
+
+    def test_a_quarter_of_the_machine(self):
+        with mock.patch.dict(os.environ), mock.patch.object(os, "sched_getaffinity", lambda _who: set(range(64))):
+            os.environ.pop("ATELIE_PROCESSADORES", None)
+            for all_, some in ((1, 2), (4, 2), (16, 4), (64, 16)):
+                with mock.patch.object(os, "cpu_count", lambda all_=all_: all_):
+                    self.assertEqual(pesado.processors(), some)
+
+    def test_memory_by_hand(self):
+        done = self.shell(sys.executable, "-c", "import time; kept = b'x' * (400 << 20); time.sleep(5)", ATELIE_MEMORIA="200m")
+        self.assertIn("teto de memória", done.stdout)
+        self.assertEqual(done.returncode, 1)
+
+    def test_busy_card(self):
+        """Um pico não segura ninguém; ocupada de verdade, espera; e não espera para sempre."""
+        def wait(*readings, limit=5):
+            left = iter(readings)
+            with mock.patch.object(pesado, "card", lambda: next(left, readings[-1])), contextlib.redirect_stdout(io.StringIO()) as said:
+                return pesado.card_is_free(limit, .01), said.getvalue()
+        room = 4 << 30
+        self.assertEqual(wait((0, room)), (True, ""))
+        self.assertEqual(wait((30, room), (40, room)), (True, ""))
+        free, said = wait((99, room), (99, room), (10, room), (10, room))
+        self.assertTrue(free)
+        self.assertEqual(said.count("espera"), 1)
+        self.assertFalse(wait((99, room), limit=.05)[0])
+        self.assertFalse(wait((0, 100 << 20), limit=.05)[0], "sem memória na placa também não cabe")
+
+    def test_card_that_does_not_answer(self):
+        with mock.patch.dict(os.environ, PATH="/nada"):
+            self.assertEqual(len(pesado.card()), 2)
+
+
 def ended(stat):
     """Se o programa acabou. Num contêiner, o que perdeu o dono pode ficar na lista já morto, com a letra Z."""
     try:

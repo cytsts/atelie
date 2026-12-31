@@ -127,7 +127,8 @@ def run_steps(folder, values, release):
     # Na pasta de quem programa, fica ao lado da build dele e só compila o que mudou. No Docker o caminho é outro, e o CMake não divide a mesma.
     build = folder / (not values and os.environ.get("ATELIE_MONTAGEM") or "build-validador")
     with tempfile.TemporaryDirectory(prefix="atelie-casa-") as home:
-        env = {"PATH": os.environ["PATH"], "HOME": home, "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}
+        env = {"PATH": os.environ["PATH"], "HOME": home, "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1",
+               **{name: os.environ[name] for name in ("ATELIE_MEMORIA", "ATELIE_PROCESSADORES") if name in os.environ}}
         try:
             for step in read_toml(folder / STEPS)["etapa"]:
                 if step.get("quando", "sempre") == "versao" and not release:
@@ -148,6 +149,10 @@ def run_steps(folder, values, release):
                     turn.take()
                     if time.monotonic() - start > 1:
                         note_time(commit, "espera na fila", time.monotonic() - start, 0, True)
+                if need == "placa" and not pesado.card_is_free():
+                    ok = False
+                    print(f"FALHOU  {name}: outro programa está usando a placa de vídeo. Tente de novo quando ele acabar")
+                    continue
                 command = [part.format(**values, montagem=build, vagas=pesado.jobs()) for part in step["comando"]]
                 start = time.monotonic()
                 good, output, most = pesado.run(command, ROOT if in_repository else folder, env, LIMIT_S)
@@ -392,6 +397,7 @@ def main():
 
 if __name__ == "__main__":
     pesado.close_when_told()
+    pesado.give_way()
     try:
         sys.exit(main())
     except Problem as problem:

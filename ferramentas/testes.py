@@ -10,6 +10,8 @@ from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
 from pathlib import Path
 
+import pesado
+
 FOLDER = str(Path(__file__).resolve().parent.parent / "testes")
 
 
@@ -25,13 +27,14 @@ def run(name):
 
 
 def main(part=""):
+    pesado.give_way()
     os.environ["ATELIE_TEMPOS"] = os.devnull                # as validações de mentira não entram na conta de tempo
     sys.path.insert(0, FOLDER)
     chosen = [name for name in names(unittest.defaultTestLoader.discover(FOLDER)) if part in name]
     if not chosen:
         sys.exit(f"nenhum teste com '{part}' no nome")
     # Com fork não se abre socket: as caixas de isolamento dos agentes o bloqueiam.
-    with ProcessPoolExecutor(min(8, os.cpu_count() or 1), mp_context=get_context("fork")) as pool:
+    with ProcessPoolExecutor(pesado.processors(), mp_context=get_context("fork")) as pool:
         done = list(pool.map(run, chosen))
     failed = [name for name, good, _text, _reasons in done if not good]
     for name, good, text, _reasons in done:
