@@ -218,13 +218,20 @@ static RectDesc getWindowDecorations(Display* display, Window window)
     unsigned long  items_count = 0;
     unsigned long  bytes_remaining = 0;
     unsigned char* data = NULL;
+    int            waits = 0;
 
     while (XGetWindowProperty(display, window, frameExtentsProperty, 0, 4, False, AnyPropertyType, &type, &format, &items_count,
                               &bytes_remaining, &data) != Success ||
            items_count != 4 || bytes_remaining != 0)
     {
+        // Ateliê: sem gerente de janelas, ou com um que não responde, isto esperava para sempre. Agora, até meio segundo.
         XEvent event;
-        XNextEvent(display, &event);
+        if (XPending(display))
+            XNextEvent(display, &event);
+        else if (++waits > 100)
+            return result;
+        else
+            usleep(5000);
     }
 
     // Failed to find proper extents

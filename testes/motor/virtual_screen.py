@@ -27,13 +27,25 @@ class Screen:
         self.X.XStringToKeysym.restype = c.c_ulong
         self.d = c.c_void_p(self.X.XOpenDisplay(self.name.encode()))
 
+    def promise_borders(self):
+        """Deixa a tela como se um programa já tivesse falado das bordas da janela: sem gerente de janelas, ninguém vai dizer o tamanho delas."""
+        self.X.XInternAtom(self.d, b"_NET_FRAME_EXTENTS", 0), self.X.XSync(self.d, 0)
+
     def focus(self):
-        """Sem gerente de janelas ninguém dá o foco: é preciso pedir."""
-        root, parent, children, n = c.c_ulong(), c.c_ulong(), c.POINTER(c.c_ulong)(), c.c_uint()
-        self.X.XQueryTree(self.d, c.c_ulong(self.X.XDefaultRootWindow(self.d)), c.byref(root), c.byref(parent), c.byref(children), c.byref(n))
-        for i in range(n.value):
-            self.X.XSetInputFocus(self.d, c.c_ulong(children[i]), 1, 0)
-        self.X.XSync(self.d, 0)
+        """Sem gerente de janelas ninguém dá o foco: é preciso pedir. Há janelas de ajuda que nunca aparecem, e pedir para elas é erro que não importa."""
+        ignore = c.CFUNCTYPE(c.c_int, c.c_void_p, c.c_void_p)(lambda *_: 0)
+        self.X.XSetErrorHandler.restype = c.c_void_p
+        before = self.X.XSetErrorHandler(ignore)
+        root, parent, children, n, who, how = c.c_ulong(), c.c_ulong(), c.POINTER(c.c_ulong)(), c.c_uint(), c.c_ulong(), c.c_int()
+        for _ in range(40):
+            self.X.XQueryTree(self.d, c.c_ulong(self.X.XDefaultRootWindow(self.d)), c.byref(root), c.byref(parent), c.byref(children), c.byref(n))
+            for i in range(n.value):
+                self.X.XSetInputFocus(self.d, c.c_ulong(children[i]), 1, 0)
+            self.X.XSync(self.d, 0), self.X.XGetInputFocus(self.d, c.byref(who), c.byref(how))
+            if who.value in children[:n.value]:
+                break
+            time.sleep(.05)
+        self.X.XSetErrorHandler(c.c_void_p(before))
 
     def key(self, name, down):
         code = self.X.XKeysymToKeycode(self.d, c.c_ulong(self.X.XStringToKeysym(name.encode())))
