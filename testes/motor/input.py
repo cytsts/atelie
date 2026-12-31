@@ -54,6 +54,11 @@ with Screen() as t, tempfile.TemporaryDirectory() as folder:
     t.hold(1, True), t.move_by(60, 0), t.move_by(60, 0), t.hold(1, False)
     p.expect(lambda: "ação desliza acabou" in actions(), "arrastar depressa e soltar desliza")
     assert sum(line.startswith("ação desliza") for line in actions()) == 2, "devagar também deslizou"
+    before = len(actions())
+    t.hold(1, True), time.sleep(.1), t.key("F7", True)
+    p.expect(lambda: "travou" in p.said(), "o programa trava por um segundo")
+    t.key("F7", False), t.hold(1, False), time.sleep(1.2)
+    assert len(actions()) == before, "segurar enquanto o programa trava contou como toque"
     t.tap("Escape")
     p.ends_well()
 
@@ -63,3 +68,6 @@ with Screen() as t, tempfile.TemporaryDirectory() as folder:
     print(f"certo: as {len(actions())} linhas de ação se repetem da gravação, sem tela")
     wrong = subprocess.run([sys.argv[1], "--sem-janela", "--tela", "640x480", record], capture_output=True, text=True, timeout=30)
     assert wrong.returncode == 1 and "foi gravado em 800x600" in wrong.stderr, wrong.stderr
+    record.write_text(record.read_text() + "0.016 tela 1280 720 4\n")
+    wrong = subprocess.run([sys.argv[1], "--sem-janela", "--tela", "800x600", record], capture_output=True, text=True, timeout=30)
+    assert wrong.returncode == 1 and "mudou de tamanho no meio" in wrong.stderr, wrong.stderr

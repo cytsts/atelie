@@ -21,7 +21,8 @@ struct Finger { int id; float x, y; };                      // em pontos da tela
 // Tudo o que chegou num quadro. É isto que se grava.
 struct Moment {
     struct Stick { InputEnum axis; float value; };
-    float seconds = 0;                                      // desde o quadro anterior
+    float seconds = 0;                                      // de verdade, desde o quadro anterior: é por ele que se sabe se o dedo demorou
+    float step() const { return seconds > .15f ? .05f : seconds; }  // o que o jogo anda: um quadro que travou não faz ninguém atravessar a parede
     int width = 0, height = 0;
     float mm = 96 / 25.4f;                                  // quantos pontos da tela cabem num milímetro: o dedo tem o mesmo tamanho em todo aparelho
     std::vector<InputEnum> held;                            // teclas e botões, do teclado, do mouse e do controle

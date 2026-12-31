@@ -67,8 +67,7 @@ void Actions::follow(const Moment& m) {
         tracks.push_back({f.id, at, at, at, button, true, true});
     }
 
-    // O tempo de antes do dedo encostar não é do gesto; e um quadro demorado não transforma um toque em espera.
-    if (gesture.on) gesture.seconds += std::min(m.seconds, .1f);
+    if (gesture.on) gesture.seconds += m.seconds;           // o tempo de antes do dedo encostar não é do gesto
     int stayed = 0, here = 0;
     for (const Track& t : tracks) {
         if (t.button || t.fresh) continue;

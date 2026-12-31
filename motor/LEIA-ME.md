@@ -56,6 +56,7 @@ x += (actions.value(Right) - actions.value(Left)) * speed * seconds;
 - Um gesto vale pelo maior número de dedos que teve: quem levanta um de dois ainda está no gesto de dois. Assim a câmera não vira passo no fim.
 - O mouse com o botão da esquerda vale como um dedo. Assim o jogo de celular se joga no computador.
 - As distâncias são em milímetros, para o dedo valer igual em toda tela.
+- Dois dedos que se encontram na tela são um gesto só. Para bater depressa com os dois polegares, use botões: cada um responde ao seu dedo.
 
 ### Gravar e repetir
 
@@ -69,6 +70,8 @@ atelie-momentos 1
 0.016 dedo 0 420 900 dedo 1 700 900
 0.016 tecla K_SPACE eixo GPAD_LX -0.5
 ```
+
+Um quadro que travou chega ao jogo como 1/20 de segundo, ao vivo e na repetição; só os gestos contam o tempo de verdade.
 
 A gravação só se repete na tela do mesmo tamanho. Onde o mouse está sem botão apertado e o que se digita num campo de texto não ficam nela.
 

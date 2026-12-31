@@ -102,16 +102,17 @@ public:
     }
     void Update(float dt) override {
         const auto t = Clock::now();
-        p.spent.loop += double(dt) * 1000;
+        const float seconds = started ? std::chrono::duration<float>(t - before).count() : dt;  // o motor troca o quadro longo por um curto; o gesto precisa do tempo de verdade
+        started = true, before = t, p.spent.loop += double(seconds) * 1000;
         p.keyboard.read(pWindow->handle.display, mSettings.mFocused), p.mouse.read(pWindow, mSettings.mWidth, mSettings.mHeight, p.keyboard.focused);
-        const Moment m = moment(dt);
+        const Moment m = moment(seconds);
         if (recording.is_open()) recording << write_moment(m, last) << std::flush, last = m;  // sem guardar para depois: se o jogo cair, a gravação mostra como
-        p.actions.read(m), p.update(dt), p.spent.update += since(t);
+        p.actions.read(m), p.update(m.step()), p.spent.update += since(t);
     }
     // O que chegou neste quadro. O mouse com o botão da esquerda, quando não está preso, é um dedo.
-    Moment moment(float dt) const {
+    Moment moment(float seconds) const {
         Moment m;
-        m.seconds = dt, m.width = mSettings.mWidth, m.height = mSettings.mHeight, m.lost = !p.keyboard.focused, m.look = {p.mouse.moved_x, p.mouse.moved_y};
+        m.seconds = seconds, m.width = mSettings.mWidth, m.height = mSettings.mHeight, m.lost = !p.keyboard.focused, m.look = {p.mouse.moved_x, p.mouse.moved_y};
         if (const uint32_t i = getActiveMonitorIdx(); i < gMonitorCount && gMonitors[i].dpi[0] >= 50 && gMonitors[i].dpi[0] <= 1000) m.mm = float(gMonitors[i].dpi[0]) / 25.4f;
         for (int i = 1; i < Keyboard::Count; i++) if (p.keyboard.down(InputEnum(i))) m.held.push_back(InputEnum(i));
         for (const InputEnum a : {GPAD_LX, GPAD_LY, GPAD_RX, GPAD_RY}) if (const float v = Keyboard::axis(a); v != 0) m.sticks.push_back({a, v});
@@ -214,6 +215,8 @@ private:
     SwapChain* swapchain = nullptr;
     int frame = 0;
     std::ofstream recording;
+    Clock::time_point before;
+    bool started = false;
     Moment last;
 };
 
@@ -224,9 +227,12 @@ bool Program::replay(const std::string& file) {
     std::string why;
     if (bytes.empty()) why = "não consegui ler";
     else if (read_moments({bytes.begin(), bytes.end()}, list, why) && list.empty()) why = "não tem nenhum momento";
-    for (const Moment& m : list) if (m.width != width() || m.height != height()) why = "foi gravado em " + std::to_string(m.width) + "x" + std::to_string(m.height) + ": abra com --tela desse tamanho";
+    for (const Moment& m : list) {
+        if (m.width != list[0].width || m.height != list[0].height) { why = "a janela mudou de tamanho no meio da gravação, e isso não se repete"; break; }
+        if (m.width != width() || m.height != height()) why = "foi gravado em " + std::to_string(m.width) + "x" + std::to_string(m.height) + ": abra com --tela desse tamanho";
+    }
     if (!why.empty()) { fprintf(stderr, "%s: %s\n", file.c_str(), why.c_str()); return false; }
-    for (const Moment& m : list) keyboard.repeat(m.held), mouse.moved_x = m.look.x, mouse.moved_y = m.look.y, actions.read(m), update(m.seconds);
+    for (const Moment& m : list) keyboard.repeat(m.held), mouse.moved_x = m.look.x, mouse.moved_y = m.look.y, actions.read(m), update(m.step());
     return true;
 }
 void Program::quit() { if (window) requestShutdown(); }

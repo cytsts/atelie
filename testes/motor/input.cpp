@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Escreve na saída o que o teclado e o mouse dizem, para `input.py` conferir. Sem janela, repete uma gravação: atelie_input --sem-janela <arquivo>
+#include <chrono>
 #include <cstdio>
+#include <thread>
 
 #include "atelie/text_input.h"
 #include "atelie/gpu.h"
@@ -33,6 +35,7 @@ public:
         for (char32_t c : letters.read(native_display())) printf("letra %u\n", unsigned(c));
         if (const auto a = keyboard.held(); a != before) printf("teclas %s\n", a.c_str()), before = a;
         if (keyboard.pressed(K_F6)) free = true;
+        if (keyboard.pressed(K_F7)) puts("travou"), fflush(stdout), std::this_thread::sleep_for(std::chrono::seconds(1));
         if (keyboard.pressed(MOUSE_1) && !free) capture_mouse(true);
         if (keyboard.pressed(K_F5)) { if (mouse.captured) capture_mouse(false); else puts("solto"); }
         x += mouse.moved_x, y += mouse.moved_y;

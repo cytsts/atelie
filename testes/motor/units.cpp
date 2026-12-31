@@ -78,8 +78,11 @@ static void actions() {
     h.fingers({{4, 500, 900}}, 40), h.fingers({});
     check(h.jumps == 3, "dedo que demora não é toque");
     Moment slow = h.empty();
-    slow.seconds = 2, slow.fingers = {{4, 500, 900}}, h.read(slow), slow.fingers.clear(), h.read(slow);
-    check(h.jumps == 4, "o toque vale mesmo em quadros demorados");
+    slow.seconds = 2, slow.fingers = {{4, 500, 900}}, h.read(slow), h.fingers({});
+    check(h.jumps == 4, "o quadro demorado de antes do dedo encostar não conta");
+    h.fingers({{4, 500, 900}}), slow.fingers.clear(), h.read(slow);
+    check(h.jumps == 4, "segurar por dois segundos não é toque, nem num quadro só");
+    check(slow.step() == .05f && h.empty().step() == h.empty().seconds, "o jogo anda pouco num quadro que travou");
     h.jumps = 3, h.fingers({});
 
     h.stick(.4f);
