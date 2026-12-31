@@ -25,7 +25,7 @@ Copie [exemplos/ola](../exemplos/ola/main.cpp) para outra pasta de `exemplos/`, 
 - `draw`: desenha e devolve a imagem pronta;
 - `check`: o que fazer quando roda sem janela.
 
-`atelie_program`, no CMake, compila as sombras e monta a pasta de onde o programa roda. Todo programa entende `--sem-janela` e
+`atelie_program`, no CMake, cria o programa a partir dos arquivos dele, compila as sombras e monta a pasta de onde ele roda. Todo programa entende `--sem-janela` e
 `--tela 1280x720`. O exemplo guarda uma foto assim: `build/ola/ola --sem-janela foto.png 18.5`. Para ver um programa maior, com 3D, sombra e reflexo, há as
 [cenas de prova](../exemplos/cenas/LEIA-ME.md).
 
