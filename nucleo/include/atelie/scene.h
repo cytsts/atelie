@@ -55,13 +55,6 @@ struct Flaw {                                               // o que está errad
 };
 using Flaws = std::vector<Flaw>;
 
-struct Affine {                                             // giro, escala e lugar juntos: os eixos da peça e a origem dela
-    Vec3 x{1, 0, 0}, y{0, 1, 0}, z{0, 0, 1}, at;
-    Vec3 turn(Vec3 v) const { return x * v.x + y * v.y + z * v.z; }
-    Vec3 apply(Vec3 v) const { return turn(v) + at; }
-    Affine operator*(const Affine& b) const { return {turn(b.x), turn(b.y), turn(b.z), apply(b.at)}; }
-};
-
 class Scene {
 public:
     bool flat = false;                                      // 2D: em pontos, com y para baixo. 3D: em metros, com z para cima

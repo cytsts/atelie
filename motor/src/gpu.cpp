@@ -51,7 +51,7 @@ void write_texture(Texture* t, TinyImageFormat format, uint32_t w, uint32_t h, u
 Texture* make_texture(Renderer* renderer, TinyImageFormat format, uint32_t w, uint32_t h, uint32_t levels, uint32_t layers, const void* data) {
     TextureDesc d = {};
     d.mWidth = w, d.mHeight = h, d.mDepth = 1, d.mArraySize = layers, d.mMipLevels = levels, d.mSampleCount = SAMPLE_COUNT_1;
-    d.mFormat = format, d.mDescriptors = DESCRIPTOR_TYPE_TEXTURE, d.mStartState = RESOURCE_STATE_SHADER_RESOURCE;
+    d.mFormat = format, d.mDescriptors = DESCRIPTOR_TYPE_TEXTURE, d.mStartState = RESOURCE_STATE_SHADER_RESOURCE, d.mFlags = TEXTURE_CREATION_FLAG_FORCE_2D;  // com altura 1, o motor faria uma linha, e a sombra leria preto
     Texture* t = nullptr;
     TextureLoadDesc c = {};
     c.pDesc = &d, c.ppTexture = &t;

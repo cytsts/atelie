@@ -88,6 +88,13 @@ struct Rigid {                                              // primeiro gira, de
 };
 inline Rigid inverse(const Rigid& a) { Quat q = conjugate(a.r); return {q, -q.rotate(a.t)}; }
 
+struct Affine {                                             // giro, escala e lugar juntos: os eixos da peça e a origem dela
+    Vec3 x{1, 0, 0}, y{0, 1, 0}, z{0, 0, 1}, at;
+    Vec3 turn(Vec3 v) const { return x * v.x + y * v.y + z * v.z; }
+    Vec3 apply(Vec3 v) const { return turn(v) + at; }
+    Affine operator*(const Affine& b) const { return {turn(b.x), turn(b.y), turn(b.z), apply(b.at)}; }
+};
+
 // Roda f(primeiro, último) sobre [0, n) num grupo fixo de trabalhadores; quem chama trabalha junto.
 class Pool {
 public:

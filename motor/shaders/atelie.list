@@ -28,3 +28,16 @@
 #frag atelie-panel.frag
 #include "@HERE@/Panel.frag.fsl"
 #end
+
+#vert atelie-models.vert
+#include "@HERE@/Models.vert.fsl"
+#end
+
+#frag atelie-models.frag
+#include "@HERE@/Models.frag.fsl"
+#end
+
+#frag atelie-models-cut.frag
+#define CUT
+#include "@HERE@/Models.frag.fsl"
+#end
