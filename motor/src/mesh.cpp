@@ -55,16 +55,22 @@ void add_levels(Mesh& m) {
     while (m.levels.size() < Most && m.levels.back().triangles() > Least) {
         const Mesh::Level last = m.levels.back();
         Mesh::Level next;
-        for (const auto& part : last.parts) {
-            std::vector<uint32_t> fewer(part.count);
-            float error = 0;
-            const size_t left = meshopt_simplifyWithAttributes(fewer.data(), m.indices.data() + part.first, part.count, &m.points[0].p.x, m.points.size(), sizeof(Point), looks.data(), 5 * sizeof(float), weights, 5, stays.data(),
-                                                               part.count / 6 * 3, m.radius * .1f, meshopt_SimplifyErrorAbsolute | meshopt_SimplifyPrune, &error);
-            next.error = std::max(next.error, error);
-            if (!left) continue;
-            next.parts.push_back({part.material, uint32_t(m.indices.size()), uint32_t(left)});
-            meshopt_optimizeVertexCache(fewer.data(), fewer.data(), left, m.points.size());
-            m.indices.insert(m.indices.end(), fewer.begin(), fewer.begin() + long(left));
+        std::vector<std::vector<uint32_t>> fewer(last.parts.size());
+        std::vector<float> errors(last.parts.size());
+        parallel(last.parts.size(), [&](size_t from, size_t to) {  // cada parte só olha os pontos dela: num modelo de quarenta materiais, é o que mais conta
+            for (size_t i = from; i < to; i++) {
+                const auto& part = last.parts[i];
+                fewer[i].resize(part.count);
+                fewer[i].resize(meshopt_simplifyWithAttributes(fewer[i].data(), m.indices.data() + part.first, part.count, &m.points[0].p.x, m.points.size(), sizeof(Point), looks.data(), 5 * sizeof(float), weights, 5, stays.data(),
+                                                               part.count / 6 * 3, m.radius * .1f, meshopt_SimplifyErrorAbsolute | meshopt_SimplifyPrune | meshopt_SimplifySparse, &errors[i]));
+                meshopt_optimizeVertexCache(fewer[i].data(), fewer[i].data(), fewer[i].size(), m.points.size());
+            }
+        }, 1);
+        for (size_t i = 0; i < fewer.size(); i++) {
+            next.error = std::max(next.error, errors[i]);
+            if (fewer[i].empty()) continue;
+            next.parts.push_back({last.parts[i].material, uint32_t(m.indices.size()), uint32_t(fewer[i].size())});
+            m.indices.insert(m.indices.end(), fewer[i].begin(), fewer[i].end());
         }
         if (next.parts.empty() || next.triangles() * 5 > last.triangles() * 4) {  // tirou pouco: não paga a troca
             m.indices.resize(last.parts.back().first + last.parts.back().count);
