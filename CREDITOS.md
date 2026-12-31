@@ -20,6 +20,7 @@ Compilado junto. Só licença permissiva.
 | [miniaudio](https://github.com/mackron/miniaudio) | som | MIT-0 | planejado |
 | [FidelityFX SDK 1.1.4](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) | FSR, luz rebatida e redutor de ruído | MIT | planejado |
 | [SMAA](https://github.com/iryoku/smaa) | suavização de bordas | MIT | planejado |
+| [cgltf](https://github.com/jkuhlmann/cgltf) | ler modelos glTF e GLB | MIT | em uso |
 | [meshoptimizer](https://github.com/zeux/meshoptimizer) | malhas leves e versões de longe | MIT | planejado |
 | [TressFX](https://github.com/GPUOpen-Effects/TressFX) | cabelo | MIT | planejado |
 | [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | animação | MIT | planejado |

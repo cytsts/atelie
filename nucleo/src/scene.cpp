@@ -45,6 +45,24 @@ static bool control(char c) { return (uint8_t(c) < 0x20 && c != '\t') || c == 0x
 static bool good_id(std::string_view s) {
     return !s.empty() && s.size() <= 80 && lower(s[0]) && std::all_of(s.begin(), s.end(), [](char c) { return lower(c) || digit(c) || c == '-' || c == '_'; });
 }
+static bool good_path(std::string_view s) {                 // peca/de-dentro/mais-de-dentro
+    for (;;) {
+        const size_t cut = s.find('/');
+        if (!good_id(s.substr(0, cut)) || s.substr(0, cut) == "cena") return false;
+        if (cut == s.npos) return true;
+        s.remove_prefix(cut + 1);
+    }
+}
+static bool good_file(std::string_view s) {                 // um jeito só de escrever cada caminho, e nenhum que saia da pasta do projeto
+    if (!s.ends_with(".cena.toml") || s.find('\\') != s.npos || std::any_of(s.begin(), s.end(), control)) return false;
+    for (;;) {
+        const size_t cut = s.find('/');
+        const std::string_view part = s.substr(0, cut);
+        if (part.empty() || part == "." || part == "..") return false;
+        if (cut == s.npos) return part != ".cena.toml";
+        s.remove_prefix(cut + 1);
+    }
+}
 static bool good_field(std::string_view s) {                // parte.campo
     const size_t dot = s.find('.');
     const auto word = [](std::string_view w) { return !w.empty() && lower(w[0]) && std::all_of(w.begin(), w.end(), [](char c) { return lower(c) || digit(c) || c == '_'; }); };
@@ -96,7 +114,7 @@ std::string Scene::new_id(std::string_view name) const {
 
 std::vector<std::string> Scene::children(std::string_view id) const {
     std::vector<std::string> found;
-    for (const auto& [other, p] : pieces) if (p.parent == id) found.push_back(other);
+    for (const auto& [other, p] : pieces) if (p.parent == id && (!id.empty() || other.find('/') == other.npos)) found.push_back(other);
     return found;
 }
 std::map<std::string, Piece, std::less<>> Scene::remove(const std::string& id) {
@@ -109,6 +127,7 @@ std::map<std::string, Piece, std::less<>> Scene::remove(const std::string& id) {
         next.pop_back();
         if (!node) continue;
         for (std::string& child : inside[node.key()]) next.push_back(std::move(child));
+        for (auto i = pieces.lower_bound(node.key() + "/"); i != pieces.end() && i->first.starts_with(node.key() + "/"); i = pieces.erase(i)) out.insert(*i);
         out.insert(std::move(node));
     }
     return out;
@@ -152,6 +171,13 @@ static void check_piece(const Scene& s, const std::string& id, const Piece& p, F
         if (list && !std::all_of(list->begin(), list->end(), [](double n) { return std::isfinite(n); })) wrong(field, "há na lista um número que não se pode gravar");
         if (const auto* t = value.as<std::string>(); t && !utf8(*t)) wrong(field, "o texto não é UTF-8");
         if (const auto* t = value.as<Value::Texts>(); t && !std::all_of(t->begin(), t->end(), utf8)) wrong(field, "há na lista um texto que não é UTF-8");
+        if (field.starts_with("cena.")) {
+            const auto* file = value.as<std::string>();
+            if (field != "cena.arquivo") wrong(field, "de uma peça pronta só se diz cena.arquivo");
+            else if (id == "cena") wrong(field, "é uma peça que recebe outra cena, e não a cena inteira");
+            else if (id.find('/') != id.npos) wrong(field, "troque na original");
+            else if (!file || !good_file(*file)) wrong(field, "é o caminho a partir da pasta do projeto, como \"pecas/porta.cena.toml\", sem .. nem barra no começo");
+        }
         if (!field.starts_with("lugar.")) continue;
         const auto shape = std::find_if(Shapes.begin(), Shapes.end(), [&](const Shape& x) { return x.field == field; });
         if (shape == Shapes.end()) { wrong(field, "o lugar só tem em, giro e escala"); continue; }
@@ -162,9 +188,18 @@ static void check_piece(const Scene& s, const std::string& id, const Piece& p, F
     }
 }
 static void check_one(const Scene& s, const std::string& id, const Piece& p, Flaws& out) {
+    if (const size_t cut = id.find('/'); cut != id.npos) {
+        const std::string owner = id.substr(0, cut);
+        const auto own = s.pieces.find(owner);
+        if (!good_path(id)) out.push_back({id, "", "a peça de dentro se escreve \"peca/de-dentro\", com os números das duas"});
+        else if (own == s.pieces.end() || !own->second.original()) out.push_back({id, "", own == s.pieces.end() ? "não há peça " + owner : owner + " não é uma peça pronta: falta nela cena.arquivo"});
+        if (!p.parent.empty()) out.push_back({id, "pai", "a peça de dentro fica onde a original a pôs"});
+        return check_piece(s, id, p, out);
+    }
     if (id == "cena" || !good_id(id)) out.push_back({id, "", id == "cena" ? "este número é da própria cena: use outro" : "o número da peça tem só minúsculas sem acento, algarismos, - e _, e começa por letra"});
     check_piece(s, id, p, out);
-    if (!p.parent.empty() && !s.pieces.contains(p.parent)) out.push_back({id, "pai", "não há peça " + p.parent});
+    if (p.parent.find('/') != p.parent.npos) out.push_back({id, "pai", "é de dentro de uma peça pronta: prenda à peça inteira, ou mude a original"});
+    else if (!p.parent.empty() && !s.pieces.contains(p.parent)) out.push_back({id, "pai", "não há peça " + p.parent});
 }
 static void check_self(const Scene& s, Flaws& out) {
     if (!s.self.parent.empty()) out.push_back({"cena", "pai", "a cena não tem pai"});
@@ -177,6 +212,7 @@ Flaws Scene::flaws(const std::vector<std::string>& changed) const {
         const auto i = pieces.find(id);
         if (i == pieces.end()) continue;                    // saiu por remove(), que leva junto o que está nela
         check_one(*this, id, i->second, out);
+        if (const auto inner = pieces.lower_bound(id + "/"); id.find('/') == id.npos && !i->second.original() && inner != pieces.end() && inner->first.starts_with(id + "/")) out.push_back({id, "", "deixou de ser peça pronta, e ainda há o que mudou em " + inner->first});
         size_t steps = 0;
         for (auto up = i; up != pieces.end() && steps <= pieces.size(); up = pieces.find(up->second.parent)) steps++;
         if (steps > pieces.size()) out.push_back({id, "pai", i->second.parent == id ? "ela é pai dela mesma" : "ela está dentro dela mesma, por " + i->second.parent});
@@ -234,7 +270,7 @@ static void write_piece(std::string& s, const Piece& p) {
 std::string Scene::write() const {
     std::string s = heading + "[cena]\nformato = " + std::to_string(Format) + "\ntipo = " + (flat ? "\"2d\"" : "\"3d\"") + "\n";
     write_piece(s, self);
-    for (const auto& [id, p] : pieces) s += "\n[" + id + "]\n", write_piece(s, p);
+    for (const auto& [id, p] : pieces) s += "\n[" + (id.find('/') == id.npos ? id : quoted(id)) + "]\n", write_piece(s, p);
     return s;
 }
 bool Scene::save(const std::string& path, Flaws& out) const {
@@ -355,11 +391,18 @@ std::optional<Scene> Scene::read(std::string_view text, Flaws& out) {
         }
         if (r.s.starts_with("<<<<<<<") || r.s.starts_with("=======") || r.s.starts_with(">>>>>>>")) { wrong("", "sobrou aqui uma briga do git: escolha um dos lados"); continue; }
         if (r.take('[')) {
-            const size_t close = r.s.find(']');
-            const std::string name(r.s.substr(0, close));
-            r.s.remove_prefix(close == r.s.npos ? r.s.size() : close + 1), r.space();
-            id = name, piece = nullptr;
-            if (close == whole.npos || !good_id(name) || !r.s.empty()) { id.clear(), wrong("", "a peça começa por uma linha só com [numero-dela]: minúsculas sem acento, algarismos, - e _"); lines.emplace("?", n); continue; }
+            std::string name;
+            const bool quotes = r.s.starts_with('"');
+            if (quotes) r.text(name);
+            else name = r.s.substr(0, r.s.find(']')), r.s.remove_prefix(name.size());
+            const bool closed = r.take(']');
+            r.space(), piece = nullptr;
+            if (!closed || !r.s.empty() || !(quotes ? good_path(name) : good_id(name))) {
+                id.clear(), lines.emplace("?", n);
+                wrong("", closed && good_path(name) && name.find('/') != name.npos && !quotes ? "a peça de dentro vai entre aspas: [\"" + name + "\"]" : "a peça começa por uma linha só com [numero-dela]: minúsculas sem acento, algarismos, - e _");
+                continue;
+            }
+            id = name;
             const auto [was, fresh] = lines.emplace(name, n);
             if (!fresh) { wrong("", "este número já é da peça da linha " + std::to_string(was->second) + ": dê outro a uma das duas"); continue; }
             piece = name == "cena" ? &scene.self : &scene.pieces[name];

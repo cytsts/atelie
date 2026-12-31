@@ -82,6 +82,15 @@ origem = "https://github.com/iryoku/smaa"
 para = "suavização de bordas"
 
 [[peca]]
+nome = "cgltf"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/jkuhlmann/cgltf"
+para = "ler modelos glTF e GLB"
+situacao = "em uso"
+pasta = "nucleo/externos/cgltf"
+
+[[peca]]
 nome = "meshoptimizer"
 licenca = "MIT"
 entra = "dentro"

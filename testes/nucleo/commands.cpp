@@ -44,7 +44,7 @@ static void refusals(const Scene& yard) {
     e.teach(Rule{"vida.maxima", "quanto aguenta", Rule::Whole, 1, 100});
     const std::string before = e.scene().write();
     const std::pair<const char*, const char*> list[] = {
-        {"voar peca=\"mesa\"", "não há o comando voar. Há criar, copiar, apagar, mover"},
+        {"voar peca=\"mesa\"", "não há o comando voar. Há criar, usar, copiar, apagar, mover"},
         {"", "não há o comando "},
         {"mover peca=\"mesa\"", "mover: falta em, o lugar a partir do pai"},
         {"mover em=[1, 2, 3]", "mover: falta peca, a peça"},
@@ -157,6 +157,10 @@ static void clumsy(const Scene& yard) {
         e.teach(Command{"errar", "", {}, [&breaks](Change& c, const Arguments&) { breaks(c); return std::string(); }});
         check(!broken.flaws().empty() && !e.run("errar").ok && e.scene() == yard, name);
     }
+    Scene ring = yard;                                      // só se monta no código: arquivo assim é recusado
+    ring.pieces["mesa"].parent = "vaso";
+    Editor e(ring);
+    check(!e.run("copiar peca=\"mesa\"").ok && e.scene() == ring && e.run("apagar peca=\"mesa\"").ok && !e.scene().pieces.contains("vaso"), "copiar e apagar terminam, mesmo com pais em círculo");
 }
 
 // Cem comandos ao acaso, e a volta por todos eles: a cena de cada passo tem de ser a mesma, letra por letra.
@@ -223,6 +227,13 @@ static void tool(const std::string& folder, const std::string& program) {
     check(s && !s->pieces.contains("placa") && *s->pieces.at("mesa").find("lugar.em") == Value(Vec3{1, 2, 0}), "e grava o que fizeram");
     check(run("--comandos") && !run("--fazer") && !run("--fazer '" + file + "'") && !run("--outra"), "e diz como se usa");
     fs::remove(file);
+
+    // A mesma cena por outro caminho escrito: ela não entra em si mesma por nenhum deles.
+    const fs::path project = file + "-projeto";
+    fs::create_directories(project / "fases"), fs::copy_file(folder + "/patio.cena.toml", project / "fases/casa.cena.toml");
+    const auto inside = [&](const std::string& path) { return std::system(("cd '" + project.string() + "' && '" + program + "' --fazer '" + path + "' 'usar arquivo=\"fases/casa.cena.toml\"' > /dev/null 2>&1").c_str()) == 0; };
+    for (const std::string& path : {std::string("fases/casa.cena.toml"), std::string("./fases/casa.cena.toml"), std::string("fases/../fases//casa.cena.toml"), "../" + project.filename().string() + "/fases/casa.cena.toml", (project / "fases/casa.cena.toml").string()}) check(!inside(path), "a cena não entra nela mesma, chamada de " + path);
+    fs::remove_all(project);
     const auto guide = load_file(folder + "/../../docs/comandos.md");
     const std::string page(guide.begin(), guide.end());
     const Editor editor;
