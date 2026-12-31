@@ -11,6 +11,7 @@ Um teste depende do programa e do que há ao lado dele, das pastas do repositór
 alguma coisa, diga no CMakeLists.txt dele, com REQUIRED_FILES.
 """
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -69,9 +70,11 @@ def main(build, *chosen):
     if new:
         with tempfile.TemporaryDirectory(prefix="atelie-ctest-") as place:
             note = Path(place) / "junto.xml"
-            code = subprocess.run(["ctest", "--test-dir", build, "-R", f"^({'|'.join(new)})$", f"-j{pesado.jobs()}", "--output-on-failure", "--no-tests=error", "--output-junit", note]).returncode
-            passed = {case.get("name") for case in xml.parse(note).getroot().iter("testcase") if case.get("status") == "run"} if note.exists() else set()
-        memory.keep({name: marks[name] for name in new if name in passed})  # o pulado não passou: tenta de novo na próxima
+            code = subprocess.run(["ctest", "--test-dir", build, "-R", f"^({'|'.join(map(re.escape, new))})$", f"-j{pesado.jobs()}", "--output-on-failure", "--no-tests=error", "--output-junit", note]).returncode
+            said = {case.get("name"): case.get("status") for case in xml.parse(note).getroot().iter("testcase")} if note.exists() else {}
+        memory.keep({name: marks[name] for name in new if said.get(name) == "run"})  # o pulado não passou: tenta de novo na próxima
+        if lost := [name for name in new if name not in said]:
+            raise Problem(f"o ctest não rodou {', '.join(lost)}")
     print(f"{len(new)} de {len(marks)} testes rodados" + (f"; os outros já tinham passado assim, em {NAME}" if len(new) < len(marks) else ""))
     return code
 

@@ -20,7 +20,7 @@ def content(path, known={}):                               # noqa: B006  a mesma
 
 def machine():
     """O que muda o resultado sem estar no repositório. Trocar o driver, o Python ou o compilador faz tudo rodar de novo."""
-    said = [platform.platform(), platform.python_version(), platform.libc_ver()]
+    said = [os.uname().release, os.uname().machine, platform.python_version(), platform.libc_ver()]
     try:
         said.append(Path("/proc/driver/nvidia/version").read_text(encoding="utf-8"))
     except OSError:

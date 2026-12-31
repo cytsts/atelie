@@ -21,6 +21,7 @@ add_test(NAME um COMMAND um)
 add_test(NAME dois COMMAND dois)
 add_test(NAME dado COMMAND dois "${CMAKE_CURRENT_SOURCE_DIR}/dados/a.txt")
 add_test(NAME roteiro COMMAND python3 -B "${CMAKE_CURRENT_SOURCE_DIR}/testes/x/roteiro.py" $<TARGET_FILE:dois>)
+add_test(NAME "sinal+no.nome" COMMAND dois)
 add_test(NAME pulado COMMAND sh -c "exit 77")
 set_tests_properties(pulado PROPERTIES SKIP_RETURN_CODE 77)
 set_tests_properties(um PROPERTIES REQUIRED_FILES "${CMAKE_CURRENT_SOURCE_DIR}/longe/guia.md")
@@ -72,20 +73,20 @@ class ByContent(Repository):
         return self.validate()
 
     def test_only_what_changed(self):
-        self.assertEqual(self.validate(), {"um", "dois", "dado", "roteiro"})
+        self.assertEqual(self.validate(), {"um", "dois", "dado", "roteiro", "sinal+no.nome"})
         first = self.said
-        self.assertIn("5 de 5 testes rodados", first)
+        self.assertIn("6 de 6 testes rodados", first)
         self.assertEqual(self.validate(), set())
-        self.assertIn("1 de 5 testes rodados", self.said)      # o pulado não passou: tenta sempre
+        self.assertIn("1 de 6 testes rodados", self.said)      # o pulado não passou: tenta sempre
         self.assertEqual([line for line in self.said.splitlines() if line.startswith("hash")], [line for line in first.splitlines() if line.startswith("hash")])
 
         self.assertEqual(self.change("base.cpp", '#include "base.h"\nint base() { return 1 - 1 * 1 + 0 * __LINE__; }\n// nada\n'), set(), "o programa pronto é o mesmo")
         self.assertEqual(self.change("base.cpp", '#include "base.h"\n#include <cstdio>\nint base() { return puts("oi") < 0; }\n'), {"um"})
-        self.assertEqual(self.change("dois.cpp", PROJECT["dois.cpp"] + "int more() { return 7; }\n"), {"dois", "dado", "roteiro"})
+        self.assertEqual(self.change("dois.cpp", PROJECT["dois.cpp"] + "int more() { return 7; }\n"), {"dois", "dado", "roteiro", "sinal+no.nome"})
         self.assertEqual(self.change("dados/b.txt", "outro\n"), {"dado"}, "o vizinho do arquivo pode ser lido também")
         self.assertEqual(self.change("testes/y/ajuda.py", "x = 1\n"), {"roteiro"}, "um roteiro usa os de outra pasta")
         self.assertEqual(self.change("longe/guia.md", "outro\n"), {"um"}, "o que o teste diz que lê")
-        self.assertEqual(self.change("CMakeLists.txt", PROJECT["CMakeLists.txt"].replace("COMMAND dois)", "COMMAND dois /dev/null)")), {"dois"})
+        self.assertEqual(self.change("CMakeLists.txt", PROJECT["CMakeLists.txt"].replace("NAME dois COMMAND dois)", "NAME dois COMMAND dois /dev/null)")), {"dois"})
 
     def test_what_fails_is_not_remembered(self):
         """Falhou, roda de novo até passar. E quem volta ao que era não aproveita um resultado mais velho por engano."""
@@ -103,7 +104,7 @@ class ByContent(Repository):
         self.write("dois.cpp", PROJECT["dois.cpp"] + "int more() { return 7; }\n")
         with mock.patch.dict(os.environ, GIT_COMMITTER_DATE="2020-01-01T10:00:00", GIT_AUTHOR_DATE="2020-01-01T10:00:00"):
             self.commit("feat: antigo")
-        self.assertEqual(self.validate(), {"dois", "dado", "roteiro"})
+        self.assertEqual(self.validate(), {"dois", "dado", "roteiro", "sinal+no.nome"})
 
     def test_deleted_file(self):
         """O commit que apaga um arquivo não o acha na pasta guardada da volta anterior."""
@@ -134,7 +135,7 @@ class ByContent(Repository):
         self.validate()
         mark = (self.root / "out/validador/montagem/build.ninja").stat().st_mtime_ns
         self.assertEqual(self.validate("--completa"), set())
-        self.assertIn("5 de 5 testes rodados", self.said)
+        self.assertIn("6 de 6 testes rodados", self.said)
         self.assertIn("do zero", self.said)
         self.assertEqual((self.root / "out/validador/montagem/build.ninja").stat().st_mtime_ns, mark, "a completa não usa nem mexe na guardada")
 
@@ -144,7 +145,7 @@ class ByContent(Repository):
         note = self.root / "out/validador/montagem/passou.json"
         note.write_text(json.dumps(json.loads(note.read_text()) | {"máquina": "outra"}))
         self.validate()
-        self.assertIn("5 de 5 testes rodados", self.said)
+        self.assertIn("6 de 6 testes rodados", self.said)
 
 
 class Tools(Repository):
