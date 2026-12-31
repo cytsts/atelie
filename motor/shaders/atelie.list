@@ -20,3 +20,11 @@
 #define UNDO_SRGB
 #include "@HERE@/Window.frag.fsl"
 #end
+
+#vert atelie-panel.vert
+#include "@HERE@/Panel.vert.fsl"
+#end
+
+#frag atelie-panel.frag
+#include "@HERE@/Panel.frag.fsl"
+#end
