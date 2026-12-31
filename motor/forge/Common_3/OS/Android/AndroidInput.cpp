@@ -137,6 +137,14 @@ static void MapKeyCodes()
 /************************************************************************/
 static int32_t gPadDevice[MAX_GAMEPADS] = {};
 static float   gPadAxis[MAX_GAMEPADS][GPAD_AXIS_COUNT] = {}; // como veio; a folga do meio é descontada uma vez por quadro
+static float   gPadHat[MAX_GAMEPADS][2] = {};
+
+static void PadClear(InputPortIndex p)
+{
+    GamepadResetState(p);
+    memset(gPadAxis[p], 0, sizeof(gPadAxis[p]));
+    memset(gPadHat[p], 0, sizeof(gPadHat[p]));
+}
 
 static InputPortIndex PadPort(int32_t device)
 {
@@ -150,8 +158,7 @@ static InputPortIndex PadPort(int32_t device)
     }
     if (empty == PORT_INDEX_INVALID)
         return empty;
-    GamepadResetState(empty);
-    memset(gPadAxis[empty], 0, sizeof(gPadAxis[empty]));
+    PadClear(empty);
     gPadDevice[empty] = device;
     gGamepads[empty].mActive = true;
     gGamepads[empty].pName = "Android";
@@ -213,14 +220,13 @@ static bool PadMotion(const AInputEvent* event)
     to[GPAD_L2 - GPAD_AXIS_FIRST] = fmaxf(axis(AMOTION_EVENT_AXIS_LTRIGGER), axis(AMOTION_EVENT_AXIS_BRAKE));
     to[GPAD_R2 - GPAD_AXIS_FIRST] = fmaxf(axis(AMOTION_EVENT_AXIS_RTRIGGER), axis(AMOTION_EVENT_AXIS_GAS));
     // A cruz vem como eixo em muitos controles, e como tecla nos outros. Só mexe nos botões quando o eixo muda.
-    static float hats[MAX_GAMEPADS][2] = {};
-    const float  hat[2] = { axis(AMOTION_EVENT_AXIS_HAT_X), axis(AMOTION_EVENT_AXIS_HAT_Y) };
-    bool*        button = gGamepads[p].mButtons;
-    if (hat[0] != hats[p][0])
+    const float hat[2] = { axis(AMOTION_EVENT_AXIS_HAT_X), axis(AMOTION_EVENT_AXIS_HAT_Y) };
+    bool*       button = gGamepads[p].mButtons;
+    if (hat[0] != gPadHat[p][0])
         button[GPAD_LEFT - GPAD_BTN_FIRST] = hat[0] < -0.5f, button[GPAD_RIGHT - GPAD_BTN_FIRST] = hat[0] > 0.5f;
-    if (hat[1] != hats[p][1])
+    if (hat[1] != gPadHat[p][1])
         button[GPAD_UP - GPAD_BTN_FIRST] = hat[1] < -0.5f, button[GPAD_DOWN - GPAD_BTN_FIRST] = hat[1] > 0.5f;
-    hats[p][0] = hat[0], hats[p][1] = hat[1];
+    gPadHat[p][0] = hat[0], gPadHat[p][1] = hat[1];
     return true;
 }
 
@@ -233,6 +239,31 @@ static void PadUpdate(InputPortIndex p)
     GamepadProcessStick(p, GPAD_RX);
     GamepadProcessTrigger(p, GPAD_L2);
     GamepadProcessTrigger(p, GPAD_R2);
+}
+
+// O controle que se desliga some sem mandar nada para cá. Pergunta ao sistema por cada um, duas vezes por segundo.
+static void PadsGone(JNIEnv* env, float dt)
+{
+    static float wait = 0.0f;
+    if ((wait += dt) < 0.5f)
+        return;
+    wait = 0.0f;
+    for (InputPortIndex p = 0; p < MAX_GAMEPADS; ++p)
+    {
+        if (!gGamepads[p].mActive)
+            continue;
+        jclass    devices = env->FindClass("android/view/InputDevice");
+        jmethodID get = env->GetStaticMethodID(devices, "getDevice", "(I)Landroid/view/InputDevice;");
+        jobject   device = env->CallStaticObjectMethod(devices, get, (jint)gPadDevice[p]);
+        const bool here = device != NULL;
+        env->DeleteLocalRef(device);
+        env->DeleteLocalRef(devices);
+        if (here)
+            continue;
+        PadClear(p);
+        if (gGamepadRemovedCb)
+            gGamepadRemovedCb(p);
+    }
 }
 /************************************************************************/
 // Keyboard
@@ -280,6 +311,7 @@ void platformUpdateLastInputState(android_app* app)
 
 void platformUpdateInput(android_app* app, JNIEnv* env, uint32_t width, uint32_t height, float dt)
 {
+    PadsGone(env, dt);
     for (InputPortIndex portIndex = 0; portIndex < MAX_GAMEPADS; ++portIndex)
         PadUpdate(portIndex);
 

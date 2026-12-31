@@ -27,6 +27,7 @@
 #include <android/looper.h>
 #include <android/native_activity.h>
 #include <android/native_window_jni.h>
+#include <atomic>
 #include <ctime>
 #include <sys/system_properties.h>
 #include <unistd.h>
@@ -461,7 +462,8 @@ void setupPlatformUI(int32_t width, int32_t height)
 #endif
 }
 
-void processAllEvents(android_app* app, bool* windowReady, int* cancelationToken)
+template<typename Token> // int do próprio laço, ou std::atomic do aviso, que fecha em outra thread
+static void processAllEvents(android_app* app, bool* windowReady, Token* cancelationToken)
 {
     ASSERT(app);
     ASSERT(windowReady);
@@ -640,7 +642,7 @@ int AndroidMain(void* param, IApp* app)
         {
             android_app->onAppCmd = NULL;
             android_app->onInputEvent = NULL;
-            static int popupClosed = 0;
+            static std::atomic<int> popupClosed{ 0 };
             errorMessagePopup(pApp->GetName(), pApp->pUnsupportedReason ? pApp->pUnsupportedReason : "", &pApp->pWindow->handle,
                               []() { popupClosed = 1; });
             processAllEvents(android_app, &windowReady, &popupClosed);
@@ -764,7 +766,7 @@ int AndroidMain(void* param, IApp* app)
                     {
                         android_app->onAppCmd = NULL;
                         android_app->onInputEvent = NULL;
-                        static int popupClosed = 0;
+                        static std::atomic<int> popupClosed{ 0 };
                         errorMessagePopup(pApp->GetName(), pApp->pUnsupportedReason ? pApp->pUnsupportedReason : "",
                                           &pApp->pWindow->handle, []() { popupClosed = 1; });
                         processAllEvents(android_app, &windowReady, &popupClosed);
