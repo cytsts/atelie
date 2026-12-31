@@ -2,6 +2,9 @@
 
 Uma por parágrafo, com o motivo. A mais nova em cima.
 
+**31/12/2026 — A física se pode trocar.** O Jolt e o Box2D ficam cada um num módulo, atrás de uma interface nossa. Biblioteca de fora pode parar,
+mudar de licença ou não servir no celular, e o jogo não deve ser refeito por isso. [Arquitetura](arquitetura.md).
+
 **31/12/2026 — A cena é TOML, com um campo por linha e as peças em ordem de número.** Todo programa e toda IA já leem TOML. A ordem fixa faz o
 mesmo desenho dar sempre o mesmo arquivo, desfazer devolver letra por letra e o git juntar dois ramos sem briga. O preço é a peça não ficar perto
 do pai no arquivo. [Formato](formato-da-cena.md).

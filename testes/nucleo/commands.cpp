@@ -1,0 +1,248 @@
+// SPDX-License-Identifier: MIT
+// Os comandos: desfazem sem perda, recusam com o motivo, e o que é recusado não muda nada.
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <random>
+
+#include "atelie/commands.h"
+#include "atelie/image.h"
+
+using namespace atelie;
+static int errors = 0, done = 0;
+static void check(bool ok, const std::string& what) { done++; if (!ok) errors++, printf("ERRO: %s\n", what.c_str()); }
+
+static void each(const Scene& yard) {
+    Editor e(yard);
+    const auto does = [&](const std::string& line) { const Answer a = e.run(line); if (!a.ok) check(false, line + " → " + a.said); return a.said; };
+    const auto at = [&](const std::string& id) -> const Piece& { return e.scene().pieces.at(id); };
+    const std::string jar = does("criar nome=\"Jarro de água\" pai=\"mesa\" em=[0, 0.5, 0.75]");
+    check(jar.starts_with("jarro-de-agua-") && at(jar).name == "Jarro de água" && at(jar).parent == "mesa" && *at(jar).find("lugar.em") == Value(Vec3{0, .5f, .75f}), "criar diz o número da peça nova");
+    check(does("criar nome=\"Banco\" numero=\"banco\"") == "banco" && at("banco").parent.empty() && at("banco").fields.empty(), "e aceita um número escolhido");
+    does("mover peca=\"banco\" em=[1, 2, 0]"), does("girar   peca = \"banco\"\tgiro=[0, 0, 90]"), does("escalar peca=\"banco\" escala=2"), does("nomear peca=\"banco\" nome=\"Banco de praça\""), does("anotar peca=\"banco\" nota=\"range\\nao sentar\"");
+    does("mudar peca=\"banco\" campo=\"vida.maxima\" valor=3"), does("prender peca=\"banco\" pai=\"mesa\""), does("mudar peca=\"cena\" campo=\"sol.altura\" valor=60"), does("nomear peca=\"cena\" nome=\"Pátio de tarde\"");
+    Piece bench{"Banco de praça", "mesa", "range\nao sentar", {{"lugar.em", Vec3{1, 2, 0}}, {"lugar.giro", Vec3{0, 0, 90}}, {"lugar.escala", 2}, {"vida.maxima", 3}}};
+    check(at("banco") == bench, "cada comando muda só o que diz");
+    check(e.scene().self.number("sol.altura") == 60 && e.scene().self.name == "Pátio de tarde", "a cena também muda por comando");
+    does("prender peca=\"banco\""), does("tirar peca=\"banco\" campo=\"vida.maxima\""), does("anotar peca=\"banco\" nota=\"\"");
+    check(at("banco").parent.empty() && !at("banco").find("vida.maxima") && at("banco").note.empty(), "e tira o que pôs");
+
+    const Scene before = e.scene();
+    const std::string twin = does("copiar peca=\"mesa\" em=[5, 0, 0]");
+    const auto in = e.scene().children(twin), was = before.children("mesa");
+    check(e.scene().pieces.size() == before.pieces.size() + 3 && in.size() == 2 && was.size() == 2, "copiar leva o que está na peça");
+    check(*at(twin).find("lugar.em") == Value(Vec3{5, 0, 0}) && *at(twin).find("lugar.giro") == *at("mesa").find("lugar.giro") && at("mesa") == before.pieces.at("mesa"), "a cópia vai para o lugar pedido, e a original fica");
+    for (const std::string& child : in) check(std::any_of(was.begin(), was.end(), [&](const std::string& w) { Piece p = before.pieces.at(w); p.parent = twin; return p == at(child); }), "o que está na cópia é igual ao que está na original");
+    does("apagar peca=\"" + twin + "\"");
+    check(e.scene() == before, "apagar leva o que está na peça");
+    check(e.undo() == "apagar peca=\"" + twin + "\"" && e.scene().pieces.size() == before.pieces.size() + 3 && e.scene().children(twin) == in, "e desfazer traz tudo de volta");
+}
+
+static void refusals(const Scene& yard) {
+    Editor e(yard);
+    e.teach(Rule{"vida.maxima", "quanto aguenta", Rule::Whole, 1, 100});
+    const std::string before = e.scene().write();
+    const std::pair<const char*, const char*> list[] = {
+        {"voar peca=\"mesa\"", "não há o comando voar. Há criar, copiar, apagar, mover"},
+        {"", "não há o comando "},
+        {"mover peca=\"mesa\"", "mover: falta em, o lugar a partir do pai"},
+        {"mover em=[1, 2, 3]", "mover: falta peca, a peça"},
+        {"mover peca=\"mesa\" em=[1, 2, 3] rapido=true", "mover: não usa rapido"},
+        {"mover peca=\"sofa\" em=[1, 2, 3]", "mover: peca: não há peça sofa"},
+        {"mover peca=3 em=[1, 2, 3]", "mover: peca: é o \"numero\" de uma peça"},
+        {"mover peca=\"cena\" em=[1, 2, 3]", "mover: peca: não há peça cena"},
+        {"mover peca=\"mesa\" em=[0, 1000001, 0]", "mover: em: 1000001 passa do limite, que vai de -1000000 a 1000000"},
+        {"mover peca=\"mesa\" em=[0, -1000001, 0]", "mover: em: -1000001 passa do limite"},
+        {"mover peca=\"mesa\" em=[1, 2]", "mover: mesa, lugar.em: "},
+        {"mover peca=\"mesa\" em=true", "mover: mesa, lugar.em: "},
+        {"girar peca=\"mesa\" giro=[0, 0, 36001]", "girar: giro: 36001 passa do limite, que vai de -36000 a 36000"},
+        {"escalar peca=\"mesa\" escala=10001", "escalar: escala: 10001 passa do limite"},
+        {"mudar peca=\"mesa\" campo=\"lugar.em\" valor=[0, 0, 2e6]", "mudar: lugar.em: 2000000 passa do limite"},
+        {"mudar peca=\"mesa\" campo=\"vida.maxima\" valor=101", "mudar: vida.maxima: 101 passa do limite, que vai de 1 a 100"},
+        {"mudar peca=\"mesa\" campo=\"vida.maxima\" valor=2.5", "mudar: vida.maxima: é um número inteiro, sem vírgula"},
+        {"mudar peca=\"mesa\" campo=\"vida.maxima\" valor=\"muita\"", "mudar: vida.maxima: é um número"},
+        {"mudar peca=\"mesa\" campo=\"Vida\" valor=1", "mudar: mesa, Vida: o campo se escreve parte.campo"},
+        {"mudar peca=\"mesa\" campo=\"lugar.cor\" valor=1", "mudar: mesa, lugar.cor: o lugar só tem"},
+        {"tirar peca=\"mesa\" campo=\"vida.maxima\"", "tirar: campo: ela não tem vida.maxima"},
+        {"criar nome=3", "criar: nome: é um \"texto\""},
+        {"criar nome=\"Outra\" numero=\"mesa\"", "criar: numero: já há uma peça mesa"},
+        {"criar nome=\"Outra\" numero=\"cena\"", "criar: numero: este é o da própria cena"},
+        {"criar nome=\"Outra\" numero=\"Mesa 2\"", "criar: Mesa 2: o número da peça tem só minúsculas"},
+        {"criar nome=\"Outra\" pai=\"sala\"", "criar: pai: não há peça sala"},
+        {"criar nome=\"Outra\" em=[1]", "criar: "},
+        {"prender peca=\"mesa\" pai=\"mesa\"", "prender: mesa, pai: ela é pai dela mesma"},
+        {"prender peca=\"mesa\" pai=\"vaso\"", "prender: mesa, pai: ela está dentro dela mesma, por vaso"},
+        {"mover peca=\"mesa\" peca=\"vaso\" em=[1, 2, 3]", "mover: peca veio duas vezes"},
+        {"mover \"mesa\"", "mover: depois do comando vem nome=valor"},
+        {"mover peca", "mover: depois do comando vem nome=valor"},
+        {"mover peca=", "mover: peca: "},
+        {"mover peca=mesa em=[1, 2, 3]", "mover: peca: "},
+        {"mover peca=\"mesa\"em=[1, 2, 3]", "mover: peca: sobrou algo depois do valor"},
+        {"mover peca=\"mesa\" em=[1, 2,", "mover: em: "},
+    };
+    for (const auto& [line, why] : list) {
+        const Answer a = e.run(line);
+        check(!a.ok && a.said.starts_with(why) && a.said.size() > 8, std::string(line) + " → " + a.said);
+        check(e.scene().write() == before, std::string(line) + " não mudou nada");
+    }
+    std::string letters;
+    for (int i = 0; i < 200; i++) letters += "ã";
+    check(e.run("criar", {{"nome", letters}}).ok && e.undo() == "criar" && e.run("criar", {{"nome", letters + "o"}}).said == "criar: nome: tem 201 letras, e cabem 200", "o limite do texto é em letras, e não em bytes");
+    check(!e.run("nomear", {{"peca", "mesa"}, {"nome", "\xC3"}}).ok && !e.run("mudar", {{"peca", "mesa"}, {"campo", "vida.resto"}, {"valor", INFINITY}}).ok && !e.run("mover", {{"peca", "mesa"}, {"em", Vec3{0, NAN, 0}}}).ok, "o que o arquivo não guarda também é recusado");
+    check(e.scene().write() == before && e.undo().empty() && !e.redo().empty() && e.undo() == "criar", "o que foi recusado não entra no desfazer, nem apaga o que se podia refazer");
+    check(e.run("mudar peca=\"mesa\" campo=\"vida.maxima\" valor=100").ok && e.run("mudar peca=\"mesa\" campo=\"vida.maxima\" valor=1").ok, "o próprio limite vale");
+    check(e.run("mover peca=\"mesa\" em=[1000000, -1000000, 0]").ok, "nos dois lados");
+}
+
+static void together(const Scene& yard) {
+    Editor e(yard);
+    Answer a = e.run(std::vector<std::string>{"criar nome=\"Sala\" numero=\"sala\"", "criar nome=\"Porta\" numero=\"porta\" pai=\"sala\"", "apagar peca=\"placa\"", "prender peca=\"mesa\" pai=\"sala\""});
+    check(a.ok && a.said == "porta" && e.scene().pieces.size() == 4 && e.scene().pieces.at("mesa").parent == "sala", "um comando usa o que o anterior criou");
+    const Scene after = e.scene();
+    check(!e.undo().empty() && e.scene() == yard && e.undo().empty(), "um desfazer tira todos");
+    check(!e.redo().empty() && e.scene() == after && e.redo().empty(), "e um refazer põe todos");
+    a = e.run(std::vector<std::string>{"apagar peca=\"mesa\"", "criar nome=\"Mesa\" numero=\"mesa\"", "mover peca=\"cadeira\" em=[0, 0, 0]"});
+    check(!a.ok && a.said == "comando 3, mover: peca: não há peça cadeira" && e.scene() == after, "se um não dá, nenhum vale");
+    a = e.run(std::vector<std::string>{"nomear peca=\"mesa\" nome=\"Outra\"", "apagar peca=\"sofa\"", "nomear peca=\"vaso\" nome=\"Outro\""});
+    check(!a.ok && a.said.starts_with("comando 2, ") && e.scene() == after, "nem os que viriam depois");
+    check(e.run(std::vector<std::string>{"criar nome=\"Breve\" numero=\"breve\"", "apagar peca=\"breve\""}).ok && e.scene() == after, "o que nasce e morre no mesmo passo não deixa rastro");
+    check(e.run(std::vector<std::string>{"nomear peca=\"mesa\" nome=\"Outra\"", "apagar peca=\"mesa\""}).ok && e.undo().starts_with("nomear") && e.scene() == after, "e o que muda antes de sair volta como era");
+    check(!e.redo().empty() && !e.undo().empty(), "indo e vindo");
+    check(e.run(std::vector<std::string>{}).ok && !e.undo().empty() && e.scene() == yard, "nenhum comando não vira passo");
+    check(e.run("nomear peca=\"mesa\" nome=\"Mesa de pedra\"").ok && !e.redo().empty() && e.scene() == after, "o que não muda nada também não, e o refazer continua lá");
+}
+
+static void taught(const Scene& yard) {
+    Editor e(yard);
+    e.teach(Command{"fileira", "Põe peças iguais em fila.", {{"nome", "de cada uma", Rule::Text, 0, 200}, {"quantas", "peças", Rule::Whole, 1, 50}, {"vazio", "sem peça", Rule::Yes, 0, 0, false}, {"passo", "entre elas", Rule::Number, 0.1, 10}},
+                    [](Change& c, const Arguments& with) {
+                        const int n = int(*with.at("quantas").as<double>());
+                        const float step = float(*with.at("passo").as<double>());
+                        for (int i = 0; i < n; i++) {
+                            Piece& p = c.edit("fila-" + std::to_string(i));
+                            p.name = *with.at("nome").as<std::string>(), p.fields.insert_or_assign("lugar.em", Vec3{step * float(i), 0, 0});
+                        }
+                        return n == 13 ? std::string("treze não") : std::string();
+                    }});
+    check(e.run("fileira nome=\"Poste\" quantas=5 passo=2.5").ok && e.scene().pieces.size() == yard.pieces.size() + 5 && *e.scene().pieces.at("fila-4").find("lugar.em") == Value(Vec3{10, 0, 0}), "o jogo ensina os comandos dele");
+    check(e.undo().starts_with("fileira") && e.scene() == yard, "e eles se desfazem sem ninguém escrever como");
+    check(e.run("fileira nome=\"Poste\" quantas=13 passo=1").said == "fileira: treze não" && e.scene() == yard, "o que ele recusa no meio volta atrás");
+    check(!e.run("fileira nome=\"Poste\" quantas=51 passo=1").ok && !e.run("fileira nome=\"Poste\" quantas=1.5 passo=1").ok && !e.run("fileira nome=\"Poste\" quantas=2 passo=0").ok && !e.run("fileira nome=\"P\" quantas=2 passo=1 vazio=0").ok, "e os limites dele valem");
+    const size_t count = e.commands().size();
+    e.teach(Command{"fileira", "Outra.", {}, [](Change& c, const Arguments&) { c.edit("vaso").parent = "sumiu"; return std::string(); }});
+    check(e.commands().size() == count && e.run("fileira").said == "fileira: vaso, pai: não há peça sumiu" && e.scene() == yard, "um comando que deixaria a cena com defeito é recusado");
+}
+
+// Um comando do jogo pode errar de qualquer jeito: o que não se gravaria tem de ser recusado na hora.
+static void clumsy(const Scene& yard) {
+    const std::pair<const char*, std::function<void(Change&)>> list[] = {
+        {"pai na cena", [](Change& c) { c.edit("cena").parent = "mesa"; }},
+        {"campo torto na cena", [](Change& c) { c.edit("cena").fields.insert_or_assign("Sol", 1); }},
+        {"lugar na cena", [](Change& c) { c.edit("cena").fields.insert_or_assign("lugar.em", 1); }},
+        {"número torto", [](Change& c) { c.edit("Mesa 2"); }},
+        {"pai que não há", [](Change& c) { c.edit("vaso").parent = "sala"; }},
+        {"pai de quem saiu", [](Change& c) { c.remove("mesa"), c.edit("placa").parent = "mesa"; }},
+        {"pai dela mesma", [](Change& c) { c.edit("mesa").parent = "mesa"; }},
+        {"círculo de duas", [](Change& c) { c.edit("mesa").parent = "vaso"; }},
+        {"círculo de novas", [](Change& c) { c.edit("a").parent = "b", c.edit("b").parent = "a"; }},
+        {"texto que não é UTF-8", [](Change& c) { c.edit("mesa").note = "\xFF"; }},
+        {"número sem fim", [](Change& c) { c.edit("mesa").fields.insert_or_assign("a.b", INFINITY); }},
+    };
+    for (const auto& [name, breaks] : list) {
+        Scene broken = yard;
+        Change raw(broken);
+        breaks(raw);
+        Editor e(yard);
+        e.teach(Command{"errar", "", {}, [&breaks](Change& c, const Arguments&) { breaks(c); return std::string(); }});
+        check(!broken.flaws().empty() && !e.run("errar").ok && e.scene() == yard, name);
+    }
+}
+
+// Cem comandos ao acaso, e a volta por todos eles: a cena de cada passo tem de ser a mesma, letra por letra.
+static void hundred(const Scene& start, unsigned seed) {
+    std::mt19937 dice(seed);
+    const auto roll = [&](int n) { return int(dice() % unsigned(n)); };
+    Editor e(start);
+    std::vector<std::string> seen{start.write()};
+    const auto some = [&]() -> std::string { if (e.scene().pieces.empty()) return "nada"; auto i = e.scene().pieces.begin(); std::advance(i, roll(int(e.scene().pieces.size()))); return i->first; };
+    const auto place = [&]() -> Value { const float x = float(roll(2001) - 1000) / 8, y = float(roll(2001) - 1000) / 8; return start.flat ? Value(Vec2{x, y}) : Value(Vec3{x, y, float(roll(80)) / 8}); };
+    for (int tries = 0; seen.size() <= 100 && tries < 5000; tries++) {
+        const std::string id = some();
+        Answer a;
+        switch (roll(12)) {
+        case 0: case 1: case 2: a = e.run("criar", {{"nome", "Peça " + std::to_string(roll(9))}, {"em", place()}}); break;
+        case 3: a = e.run("copiar", {{"peca", id}}); break;
+        case 4: a = e.run("apagar", {{"peca", id}}); break;
+        case 5: a = e.run("mover", {{"peca", id}, {"em", place()}}); break;
+        case 6: a = e.run("escalar", {{"peca", id}, {"escala", 1 + roll(40) / 10.}}); break;
+        case 7: a = e.run("prender", {{"peca", id}, {"pai", some()}}); break;
+        case 8: a = e.run("mudar", {{"peca", roll(4) ? id : "cena"}, {"campo", "vida.resto"}, {"valor", roll(100)}}); break;
+        case 9: a = e.run("tirar", {{"peca", id}, {"campo", roll(2) ? "vida.resto" : "lugar.em"}}); break;
+        case 10: a = e.run("anotar", {{"peca", roll(4) ? id : "cena"}, {"nota", "nota\n\"" + std::to_string(roll(99)) + "\""}}); break;
+        case 11: a = e.run(std::vector<std::string>{"apagar peca=\"" + id + "\"", "criar nome=\"De novo\" numero=\"" + id + "\""}); break;
+        }
+        const std::string now = e.scene().write();
+        if (!a.ok) { if (now != seen.back()) check(false, "recusado, e mudou: " + a.said); continue; }
+        if (now != seen.back()) seen.push_back(now);
+        if (!e.scene().flaws().empty()) check(false, "um comando deixou passar um defeito: " + e.scene().flaws()[0].say());
+    }
+    check(seen.size() == 101, "cem comandos que mudam a cena");
+    const Scene end = e.scene();
+    bool same = true;
+    for (size_t i = seen.size() - 1; i-- > 0;) same &= !e.undo().empty() && e.scene().write() == seen[i];
+    check(same && e.scene() == start && e.undo().empty(), "cem desfeitos devolvem a cena idêntica, passo por passo");
+    for (size_t i = 1; i < seen.size(); i++) same &= !e.redo().empty() && e.scene().write() == seen[i];
+    check(same && e.scene() == end && e.redo().empty(), "e cem refeitos também");
+    for (int i = 0; i < 40; i++) e.undo();
+    check(e.run("criar nome=\"Outro rumo\"").ok && e.redo().empty() && !e.undo().empty() && e.scene().write() == seen[60], "um comando novo toma o lugar dos desfeitos");
+}
+
+static void big() {
+    Scene s;
+    for (int i = 0; i < 10000; i++) s.pieces["p" + std::to_string(i)] = {"Peça", i % 10 ? "p" + std::to_string(i - i % 10) : "", "", {{"lugar.em", Vec3{float(i), 0, 0}}}};
+    Editor e(s);
+    const auto start = std::chrono::steady_clock::now();
+    for (int i = 0; i < 1000; i++) if (!e.run("mover", {{"peca", "p" + std::to_string(i * 7)}, {"em", Vec3{0, 0, float(i + 1)}}}).ok) check(false, "mover em cena grande");
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    printf("mil comandos em cena de dez mil peças: %.1f ms\n", ms);
+    check(ms < 1000, "um comando não confere a cena inteira");
+}
+
+static void tool(const std::string& folder, const std::string& program) {
+    namespace fs = std::filesystem;
+    const std::string file = (fs::temp_directory_path() / ("atelie-comandos-" + std::to_string(std::random_device{}()) + ".cena.toml")).string();
+    fs::copy_file(folder + "/patio.cena.toml", file);
+    const auto text = [&] { const auto b = load_file(file); return std::string(b.begin(), b.end()); };
+    const auto run = [&](const std::string& with) { return std::system(("'" + program + "' " + with + " > /dev/null 2>&1").c_str()) == 0; };
+    const std::string before = text();
+    check(!run("--fazer '" + file + "' 'mover peca=\"mesa\" em=[1, 2, 0]' 'apagar peca=\"sofa\"'") && text() == before, "na ferramenta, um comando recusado deixa o arquivo como estava");
+    check(run("--fazer '" + file + "' 'mover peca=\"mesa\" em=[1, 2, 0]' 'apagar peca=\"placa\"'"), "a ferramenta faz comandos num arquivo");
+    Flaws f;
+    const auto s = Scene::load(file, f);
+    check(s && !s->pieces.contains("placa") && *s->pieces.at("mesa").find("lugar.em") == Value(Vec3{1, 2, 0}), "e grava o que fizeram");
+    check(run("--comandos") && !run("--fazer") && !run("--fazer '" + file + "'") && !run("--outra"), "e diz como se usa");
+    fs::remove(file);
+    const auto guide = load_file(folder + "/../../docs/comandos.md");
+    const std::string page(guide.begin(), guide.end());
+    const Editor editor;
+    for (const Command& c : editor.commands()) {
+        const size_t at = page.find("| `" + c.name + "` |");
+        const std::string row = at == std::string::npos ? "" : page.substr(at, page.find('\n', at) - at);
+        check(!row.empty(), "o guia conta o comando " + c.name);
+        for (const Rule& r : c.rules) check(row.find("`" + r.name + "`") != std::string::npos, "e o parâmetro " + r.name);
+    }
+}
+
+int main(int argc, char** argv) {
+    if (argc != 3) return 2;
+    Flaws f;
+    const std::string folder = argv[1];
+    const auto yard = Scene::load(folder + "/patio.cena.toml", f), square = Scene::load(folder + "/praca.cena.toml", f);
+    if (!yard || !square) return 2;
+    each(*yard), refusals(*yard), together(*yard), taught(*yard), clumsy(*yard);
+    for (unsigned seed = 1; seed <= 20; seed++) hundred(seed % 2 ? *yard : *square, seed);
+    hundred(Scene{}, 21), big(), tool(folder, argv[2]);
+    printf("%d conferências, %d erros\n", done, errors);
+    return errors ? 1 : 0;
+}

@@ -1,0 +1,82 @@
+# Comandos
+
+Um comando é o único jeito de mudar uma cena. Tem nome, parâmetros com limites e desfazer. Botão, script e agente usam os mesmos.
+
+```
+criar nome="Banco" em=[2, 1, 0]
+mover peca="banco-k3f9q" em=[3, 1, 0]
+```
+
+O comando vem primeiro, e depois `nome=valor`, em qualquer ordem. O valor se escreve como na [cena](formato-da-cena.md): texto entre aspas, número com
+ponto, lista entre colchetes. Os exemplos deste guia são de uma cena 3D; numa 2D, o lugar tem dois números, e o giro, um só.
+
+## Os que já vêm
+
+Entre parênteses, o que pode faltar.
+
+| Comando | Parâmetros | O que faz |
+|---|---|---|
+| `criar` | `nome` (`numero`, `pai`, `em`) | cria uma peça e diz o número dela |
+| `copiar` | `peca` (`em`) | faz outra igual, com tudo o que está nela, e diz o número da nova |
+| `apagar` | `peca` | tira a peça e tudo o que está nela |
+| `mover` | `peca`, `em` | põe num lugar |
+| `girar` | `peca`, `giro` | vira, em graus |
+| `escalar` | `peca`, `escala` | muda o tamanho |
+| `nomear` | `peca`, `nome` | muda o nome; o número continua |
+| `anotar` | `peca`, `nota` | deixa um recado; vazio tira o que havia |
+| `prender` | `peca` (`pai`) | põe dentro de outra; sem `pai`, fica solta na cena |
+| `mudar` | `peca`, `campo`, `valor` | dá um valor a um campo, como `campo="vida.maxima"` |
+| `tirar` | `peca`, `campo` | tira um campo |
+
+Em `nomear`, `anotar`, `mudar` e `tirar`, `peca="cena"` é a cena inteira.
+
+`mover`, `girar` e `escalar` dizem como a peça fica, e não quanto ela anda. Repetir o mesmo comando não muda mais nada. Ao mudar de pai, os números do
+lugar continuam os mesmos e passam a contar do pai novo.
+
+## Limites
+
+Cada parâmetro é conferido antes. Se algo não serve, a resposta diz o quê, e a cena fica como estava:
+
+```
+mover: em: 2000000 passa do limite, que vai de -1000000 a 1000000
+girar: falta giro, o giro em graus: um número na cena 2D, [x, y, z] na 3D
+prender: mesa, pai: ela está dentro dela mesma, por vaso
+```
+
+O limite é do campo, e não do comando: `mudar` com `campo="lugar.em"` obedece ao mesmo limite de `mover`. Os campos que ainda não têm regra aceitam
+qualquer valor que caiba no arquivo.
+
+## Desfazer
+
+- Desfazer devolve a cena idêntica, e refazer também.
+- Vários comandos mandados juntos valem todos ou nenhum, e um desfazer tira todos. É assim que o pedido inteiro de um agente sai de uma vez.
+- O que foi recusado, ou não mudou nada, não conta como passo.
+- Um comando novo depois de desfazer toma o lugar do que se podia refazer.
+
+Os passos ficam na memória e se perdem ao fechar. Guardar a história é papel do git.
+
+## Num arquivo, sem abrir o editor
+
+```
+build/nucleo/cena --comandos
+build/nucleo/cena --fazer fase.cena.toml 'criar nome="Banco" numero="banco"' 'mover peca="banco" em=[2, 1, 0]'
+```
+
+Se um comando for recusado, o arquivo fica como estava. Se der certo, ele é gravado arrumado, como em `--arrumar`.
+
+## Um comando do jogo
+
+```cpp
+#include "atelie/commands.h"
+
+editor.teach(atelie::Rule{"vida.maxima", "quanto aguenta", atelie::Rule::Whole, 1, 100});      // o limite de um campo
+editor.teach(atelie::Command{"curar", "Enche a vida.", {{"peca", "a peça", atelie::Rule::OnePiece}},
+    [](atelie::Change& change, const atelie::Arguments& with) {
+        atelie::Piece& piece = change.edit(*with.at("peca").as<std::string>());
+        piece.fields.insert_or_assign("vida.resto", piece.number("vida.maxima", 1));
+        return std::string();                                                             // ou por que não deu
+    }});
+```
+
+Não é preciso escrever como se desfaz: `Change` guarda cada peça antes de entregá-la. O que o comando recebe já foi conferido, e a cena é conferida
+depois dele. Os botões e o MCP vão ler a mesma lista, nos marcos 0.4 e seguintes.

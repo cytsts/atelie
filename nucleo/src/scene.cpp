@@ -161,6 +161,28 @@ static void check_piece(const Scene& s, const std::string& id, const Piece& p, F
             wrong(field, std::string("numa cena ") + (s.flat ? "2D" : "3D") + " pede " + (shape->one ? "um número, ou uma lista de " + std::to_string(want) : want == 1 ? "um número" : "uma lista de " + count(want)));
     }
 }
+static void check_one(const Scene& s, const std::string& id, const Piece& p, Flaws& out) {
+    if (id == "cena" || !good_id(id)) out.push_back({id, "", id == "cena" ? "este número é da própria cena: use outro" : "o número da peça tem só minúsculas sem acento, algarismos, - e _, e começa por letra"});
+    check_piece(s, id, p, out);
+    if (!p.parent.empty() && !s.pieces.contains(p.parent)) out.push_back({id, "pai", "não há peça " + p.parent});
+}
+static void check_self(const Scene& s, Flaws& out) {
+    if (!s.self.parent.empty()) out.push_back({"cena", "pai", "a cena não tem pai"});
+    check_piece(s, "cena", s.self, out);
+}
+Flaws Scene::flaws(const std::vector<std::string>& changed) const {
+    Flaws out;
+    for (const std::string& id : changed) {
+        if (id == "cena") { check_self(*this, out); continue; }
+        const auto i = pieces.find(id);
+        if (i == pieces.end()) continue;                    // saiu por remove(), que leva junto o que está nela
+        check_one(*this, id, i->second, out);
+        size_t steps = 0;
+        for (auto up = i; up != pieces.end() && steps <= pieces.size(); up = pieces.find(up->second.parent)) steps++;
+        if (steps > pieces.size()) out.push_back({id, "pai", i->second.parent == id ? "ela é pai dela mesma" : "ela está dentro dela mesma, por " + i->second.parent});
+    }
+    return out;
+}
 Flaws Scene::flaws() const {
     Flaws out;
     for (std::string_view left = heading; !left.empty();) {
@@ -169,13 +191,8 @@ Flaws Scene::flaws() const {
         if (end == left.npos || (!line.empty() && line[0] != '#') || !utf8(line) || std::any_of(line.begin(), line.end(), control)) { out.push_back({"", "", "no topo só vão linhas de comentário, começadas por # e em UTF-8"}); break; }
         left.remove_prefix(end + 1);
     }
-    if (!self.parent.empty()) out.push_back({"cena", "pai", "a cena não tem pai"});
-    check_piece(*this, "cena", self, out);
-    for (const auto& [id, p] : pieces) {
-        if (id == "cena" || !good_id(id)) out.push_back({id, "", id == "cena" ? "este número é da própria cena: use outro" : "o número da peça tem só minúsculas sem acento, algarismos, - e _, e começa por letra"});
-        check_piece(*this, id, p, out);
-        if (!p.parent.empty() && !pieces.contains(p.parent)) out.push_back({id, "pai", "não há peça " + p.parent});
-    }
+    check_self(*this, out);
+    for (const auto& [id, p] : pieces) check_one(*this, id, p, out);
     std::map<std::string_view, bool> known;                 // falso enquanto se sobe por ela; verdadeiro quando já se sabe onde acaba
     for (const auto& start : pieces) {
         std::vector<std::string_view> path;
@@ -199,20 +216,20 @@ static std::string quoted(std::string_view t) {
     }
     return s + '"';
 }
-static std::string written(const Value& v) {
-    if (const auto* b = v.as<bool>()) return *b ? "true" : "false";
-    if (const auto* n = v.as<double>()) return number(*n);
-    if (const auto* t = v.as<std::string>()) return quoted(*t);
+std::string Value::write() const {
+    if (const auto* b = as<bool>()) return *b ? "true" : "false";
+    if (const auto* n = as<double>()) return number(*n);
+    if (const auto* t = as<std::string>()) return quoted(*t);
     std::string s;
-    if (const auto* list = v.as<Value::Numbers>()) for (const double n : *list) s += (s.empty() ? "" : ", ") + number(n);
-    if (const auto* list = v.as<Value::Texts>()) for (const std::string& t : *list) s += (s.empty() ? "" : ", ") + quoted(t);
+    if (const auto* list = as<Numbers>()) for (const double n : *list) s += (s.empty() ? "" : ", ") + number(n);
+    if (const auto* list = as<Texts>()) for (const std::string& t : *list) s += (s.empty() ? "" : ", ") + quoted(t);
     return "[" + s + "]";
 }
 static void write_piece(std::string& s, const Piece& p) {
     if (!p.name.empty()) s += "nome = " + quoted(p.name) + "\n";
     if (!p.parent.empty()) s += "pai = " + quoted(p.parent) + "\n";
     if (!p.note.empty()) s += "nota = " + quoted(p.note) + "\n";
-    for (const auto& [field, value] : p.fields) s += field + " = " + written(value) + "\n";
+    for (const auto& [field, value] : p.fields) s += field + " = " + value.write() + "\n";
 }
 std::string Scene::write() const {
     std::string s = heading + "[cena]\nformato = " + std::to_string(Format) + "\ntipo = " + (flat ? "\"2d\"" : "\"3d\"") + "\n";
@@ -305,6 +322,13 @@ struct Reader {
     }
 };
 
+std::optional<Value> Value::read(std::string_view& text, std::string& why) {
+    Reader r{{}, 0, text, {}};
+    auto v = r.value();
+    text = r.s, why = r.why;
+    return v;
+}
+
 std::optional<Scene> Scene::read(std::string_view text, Flaws& out) {
     out.clear();
     Scene scene;
@@ -316,6 +340,7 @@ std::optional<Scene> Scene::read(std::string_view text, Flaws& out) {
     double format = 0;
     const auto wrong = [&](std::string field, std::string what) { out.push_back({id, std::move(field), std::move(what), n}); };
     Reader r{text};
+    if (text.starts_with("\xEF\xBB\xBF")) { out.push_back({"", "", "o arquivo começa com uma marca invisível, a BOM: grave em UTF-8 sem ela", 1}); return std::nullopt; }
     while (r.next()) {
         const std::string_view whole = r.s;
         n = r.line, r.why.clear();
@@ -365,11 +390,12 @@ std::optional<Scene> Scene::read(std::string_view text, Flaws& out) {
     }
     n = 0, id = "cena";
     const auto line_of = [&](const std::string& key) { const auto i = lines.find(key); return i == lines.end() ? 0 : i->second; };
+    const auto or_top = [&](const std::string& key) { return lines.contains(key) ? line_of(key) : line_of("cena"); };  // o que falta se põe embaixo de [cena]
     if (!lines.contains("cena")) id.clear(), wrong("", "falta a linha [cena], com formato = 1 e tipo = \"2d\" ou \"3d\"");
-    else if (n = line_of("cena formato"); format != Format) {
+    else if (n = or_top("cena formato"); format != Format) {
         if (format > Format) out.clear();                   // o resto pode ser novidade, e não defeito
         wrong("formato", format > Format ? "foi gravada por um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Format) : "falta formato = " + std::to_string(Format));
-    } else if (n = line_of("cena tipo"); kind != "2d" && kind != "3d") wrong("tipo", "é \"2d\" ou \"3d\"");
+    } else if (n = or_top("cena tipo"); kind != "2d" && kind != "3d") wrong("tipo", "é \"2d\" ou \"3d\"");
     scene.flat = kind == "2d";
     if (out.empty()) for (Flaw& f : out = scene.flaws()) f.line = line_of(f.field.empty() ? f.piece : f.piece + " " + f.field);
     std::stable_sort(out.begin(), out.end(), [](const Flaw& a, const Flaw& b) { return a.line < b.line; });

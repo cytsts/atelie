@@ -59,7 +59,8 @@ Tudo é medido a partir do pai. Uma cena 3D pode ter imagem, e uma 2D pode ter m
 - **Gravar, ler e gravar de novo dá o mesmo arquivo.** As peças vão em ordem de número, os campos em ordem de letra e os números na forma mais curta.
 - **Mudar um campo de uma peça muda uma linha.** Tirar ou pôr uma peça só mexe nas linhas dela.
 - Cena com defeito não se grava, e a que estava no disco fica.
-- Arquivo estragado é recusado com a linha, a peça, o campo e o que fazer. Os defeitos vêm todos de uma vez.
+- Arquivo estragado é recusado com a linha, a peça, o campo e o que fazer. Primeiro vêm os de escrita, todos juntos;
+  sem eles, os de conteúdo, como um pai que não existe.
 
 O que se perde: a ordem e os espaços de quem escreveu à mão. Comentário só no topo do arquivo; no meio é recusado, para não sumir calado. Use `nota`.
 
@@ -68,6 +69,7 @@ O que se perde: a ordem e os espaços de quem escreveu à mão. Comentário só 
 ```
 build/nucleo/cena fase.cena.toml               # confere e diz cada defeito
 build/nucleo/cena --arrumar fase.cena.toml     # e grava como o Ateliê gravaria
+build/nucleo/cena --fazer fase.cena.toml ...   # muda por comandos
 ```
 
 ```
@@ -81,4 +83,4 @@ Tabela dentro de tabela, lista dentro de lista, data, texto entre aspas simples 
 
 ## O que ainda não faz
 
-Saber quais partes existem e os limites de cada campo é da tarefa 3.2; cena dentro de cena, da 3.3; desenhar a cena, da 3.5 em diante.
+O arquivo aceita qualquer campo; o limite de cada um vale nos [comandos](comandos.md). Cena dentro de cena é da tarefa 3.3; desenhar a cena, da 3.5 em diante.
