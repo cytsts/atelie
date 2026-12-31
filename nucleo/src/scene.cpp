@@ -161,6 +161,24 @@ static void check_piece(const Scene& s, const std::string& id, const Piece& p, F
             wrong(field, std::string("numa cena ") + (s.flat ? "2D" : "3D") + " pede " + (shape->one ? "um número, ou uma lista de " + std::to_string(want) : want == 1 ? "um número" : "uma lista de " + count(want)));
     }
 }
+static void check_one(const Scene& s, const std::string& id, const Piece& p, Flaws& out) {
+    if (id == "cena" || !good_id(id)) out.push_back({id, "", id == "cena" ? "este número é da própria cena: use outro" : "o número da peça tem só minúsculas sem acento, algarismos, - e _, e começa por letra"});
+    check_piece(s, id, p, out);
+    if (!p.parent.empty() && !s.pieces.contains(p.parent)) out.push_back({id, "pai", "não há peça " + p.parent});
+}
+Flaws Scene::flaws(const std::vector<std::string>& changed) const {
+    Flaws out;
+    for (const std::string& id : changed) {
+        if (id == "cena") { check_piece(*this, id, self, out); continue; }
+        const auto i = pieces.find(id);
+        if (i == pieces.end()) continue;                    // saiu por remove(), que leva junto o que está nela
+        check_one(*this, id, i->second, out);
+        size_t steps = 0;
+        for (auto up = i; up != pieces.end() && steps <= pieces.size(); up = pieces.find(up->second.parent)) steps++;
+        if (steps > pieces.size()) out.push_back({id, "pai", i->second.parent == id ? "ela é pai dela mesma" : "ela está dentro dela mesma, por " + i->second.parent});
+    }
+    return out;
+}
 Flaws Scene::flaws() const {
     Flaws out;
     for (std::string_view left = heading; !left.empty();) {
@@ -171,11 +189,7 @@ Flaws Scene::flaws() const {
     }
     if (!self.parent.empty()) out.push_back({"cena", "pai", "a cena não tem pai"});
     check_piece(*this, "cena", self, out);
-    for (const auto& [id, p] : pieces) {
-        if (id == "cena" || !good_id(id)) out.push_back({id, "", id == "cena" ? "este número é da própria cena: use outro" : "o número da peça tem só minúsculas sem acento, algarismos, - e _, e começa por letra"});
-        check_piece(*this, id, p, out);
-        if (!p.parent.empty() && !pieces.contains(p.parent)) out.push_back({id, "pai", "não há peça " + p.parent});
-    }
+    for (const auto& [id, p] : pieces) check_one(*this, id, p, out);
     std::map<std::string_view, bool> known;                 // falso enquanto se sobe por ela; verdadeiro quando já se sabe onde acaba
     for (const auto& start : pieces) {
         std::vector<std::string_view> path;
@@ -199,20 +213,20 @@ static std::string quoted(std::string_view t) {
     }
     return s + '"';
 }
-static std::string written(const Value& v) {
-    if (const auto* b = v.as<bool>()) return *b ? "true" : "false";
-    if (const auto* n = v.as<double>()) return number(*n);
-    if (const auto* t = v.as<std::string>()) return quoted(*t);
+std::string Value::write() const {
+    if (const auto* b = as<bool>()) return *b ? "true" : "false";
+    if (const auto* n = as<double>()) return number(*n);
+    if (const auto* t = as<std::string>()) return quoted(*t);
     std::string s;
-    if (const auto* list = v.as<Value::Numbers>()) for (const double n : *list) s += (s.empty() ? "" : ", ") + number(n);
-    if (const auto* list = v.as<Value::Texts>()) for (const std::string& t : *list) s += (s.empty() ? "" : ", ") + quoted(t);
+    if (const auto* list = as<Numbers>()) for (const double n : *list) s += (s.empty() ? "" : ", ") + number(n);
+    if (const auto* list = as<Texts>()) for (const std::string& t : *list) s += (s.empty() ? "" : ", ") + quoted(t);
     return "[" + s + "]";
 }
 static void write_piece(std::string& s, const Piece& p) {
     if (!p.name.empty()) s += "nome = " + quoted(p.name) + "\n";
     if (!p.parent.empty()) s += "pai = " + quoted(p.parent) + "\n";
     if (!p.note.empty()) s += "nota = " + quoted(p.note) + "\n";
-    for (const auto& [field, value] : p.fields) s += field + " = " + written(value) + "\n";
+    for (const auto& [field, value] : p.fields) s += field + " = " + value.write() + "\n";
 }
 std::string Scene::write() const {
     std::string s = heading + "[cena]\nformato = " + std::to_string(Format) + "\ntipo = " + (flat ? "\"2d\"" : "\"3d\"") + "\n";
@@ -304,6 +318,13 @@ struct Reader {
         return texts.empty() ? Value(std::move(numbers)) : Value(std::move(texts));
     }
 };
+
+std::optional<Value> Value::read(std::string_view& text, std::string& why) {
+    Reader r{{}, 0, text, {}};
+    auto v = r.value();
+    text = r.s, why = r.why;
+    return v;
+}
 
 std::optional<Scene> Scene::read(std::string_view text, Flaws& out) {
     out.clear();

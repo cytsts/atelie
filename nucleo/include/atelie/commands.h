@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: MIT
+// O único caminho para mudar a cena: comandos com nome, limites e desfazer. Botão, script e agente usam os mesmos.
+#pragma once
+#include <functional>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "atelie/scene.h"
+
+namespace atelie {
+
+// O que vale num parâmetro de comando, ou num campo de peça: o tipo, os limites e para que serve.
+struct Rule {
+    enum Kind { Any, Yes, Number, Whole, Text, OnePiece, PieceOrScene };
+    std::string name, about;
+    Kind kind = Any;
+    double least = -1e6, most = 1e6;                        // do número, e de cada um da lista; no texto, `most` é quantas letras cabem
+    bool needed = true;                                     // só nos comandos
+    std::string field;                                      // só nos comandos: vale a regra deste campo, como "lugar.em"
+};
+using Arguments = std::map<std::string, Value, std::less<>>;
+
+// A cena na mão de um comando. Guarda cada peça como estava antes de mexer nela: por isso todo comando se desfaz, sem escrever como.
+class Change {
+public:
+    explicit Change(Scene& s) : live(s) {}
+    const Scene& scene() const { return live; }
+    Piece& edit(const std::string& id);                     // cria se não há; "cena" é a cena inteira
+    void remove(const std::string& id);                     // com tudo o que está nela
+    std::string made;                                       // o número da peça que o comando criou, para quem o chamou
+
+private:
+    friend class Editor;
+    void keep(const std::string& id);
+    Scene& live;
+    std::map<std::string, std::optional<Piece>> before;
+};
+
+struct Command {
+    std::string name, about;
+    std::vector<Rule> rules;                                // conferidas antes de rodar
+    std::function<std::string(Change&, const Arguments&)> run;  // devolve por que não deu, ou nada
+};
+
+struct Answer {
+    bool ok = false;
+    std::string said;                                       // o número da peça criada, ou por que não deu
+};
+
+class Editor {
+public:
+    explicit Editor(Scene scene = {});
+    const Scene& scene() const { return live; }
+    const std::vector<Command>& commands() const { return known; }
+    void teach(Command c);                                  // um comando do jogo; com o nome de outro, fica no lugar dele
+    void teach(Rule field) { fields.insert_or_assign(field.name, std::move(field)); }  // um campo de peça do jogo, com limites
+
+    // Se um comando não dá certo, ou deixaria a cena com defeito, nada muda.
+    Answer run(std::string_view name, const Arguments& with);
+    Answer run(std::string_view line);                      // mover peca="mesa" em=[1, 2, 0]
+    Answer run(const std::vector<std::string>& lines);      // todos ou nenhum, e um desfazer tira todos
+
+    std::string undo();                                     // o que foi desfeito, ou nada se não havia o que desfazer
+    std::string redo();
+
+private:
+    struct Step { std::string what; std::map<std::string, std::pair<std::optional<Piece>, std::optional<Piece>>> pieces; };
+    std::string apply(Change& change, std::string_view name, const Arguments& with) const;
+    std::string apply(Change& change, std::string_view line) const;
+    Answer finish(Change& change, std::string wrong, std::string what);
+    std::string check(const Rule& rule, const Value& v) const;
+    void put(const std::string& id, const std::optional<Piece>& p);
+
+    Scene live;
+    std::vector<Command> known;
+    std::map<std::string, Rule, std::less<>> fields;
+    std::vector<Step> steps;
+    size_t now = 0;                                         // quantos passos valem; os de depois são os desfeitos
+};
+
+}  // namespace atelie
