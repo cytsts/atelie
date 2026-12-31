@@ -41,7 +41,7 @@ public:
         x += mouse.moved_x, y += mouse.moved_y;
         if (mouse.moved_x != 0 || mouse.moved_y != 0) printf("andou %.0f %.0f\n", double(x), double(y));
         if (keyboard.pressed(K_ESCAPE)) quit();
-        fflush(stdout);
+        printf("quadro %d\n", ++frames), fflush(stdout);       // quem bate as teclas espera por isto
     }
     RenderTarget* draw(Cmd*, int) override { return finished; }
 
@@ -50,6 +50,7 @@ private:
     TextInput letters;
     std::string before;
     float elapsed = 0, x = 0, y = 0;
+    int frames = 0;
     bool ready = false, free = false;
 };
 int main(int argc, char** argv) {

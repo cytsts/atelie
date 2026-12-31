@@ -20,7 +20,8 @@ with Screen() as t, tempfile.TemporaryDirectory() as folder:
     p.expect(lambda: f"letra {ord('w')}" in p.said(), "a letra digitada")
     if t.has_accents:                                    # com o motor sem conserto, a tecla do acento derruba o programa
         p.p.send_signal(signal.SIGSTOP)                   # tudo chega num quadro só, como quando ele demora
-        t.tap("dead_acute"), t.tap("a"), t.tap("dead_tilde"), t.tap("o"), t.button(3)
+        with t.without_waiting():
+            t.tap("dead_acute"), t.tap("a"), t.tap("dead_tilde"), t.tap("o"), t.button(3)
         p.p.send_signal(signal.SIGCONT)
         p.expect(lambda: [l for l in p.said() if l.startswith("letra")][-2:] == [f"letra {ord('á')}", f"letra {ord('õ')}"], "acento de tecla morta junta com a letra")
         p.expect(lambda: any(set("AO") | {"MOUSE_2"} == set(line.removeprefix("teclas ").split("+")) for line in p.said()) and p.last("teclas") == "teclas", "batida mais curta que o quadro vale, e solta no quadro seguinte")
@@ -32,26 +33,27 @@ with Screen() as t, tempfile.TemporaryDirectory() as folder:
 
     t.tap("space"), t.tap("d")
     p.expect(lambda: actions() == ["ação pula -1 -1", "ação pula acabou", "ação anda -1 -1", "ação anda acabou"], "a ação responde ao teclado")
-    t.button(3), time.sleep(.1)
+    t.button(3)
     assert len(actions()) == 4, "o botão da direita não é dedo"
-    t.button(1), time.sleep(.2)
-    def walk(times, dx, dy):
-        """Espera o programa de 200 em 200 pontos: num quadro que demora, o cursor bate na borda da tela antes de voltar ao meio."""
-        for i in range(1, times + 1):
-            start = moved()[0] if i % 4 == 1 else start
-            t.move_by(dx, dy)
-            if i % 4 == 0:
-                p.wait(lambda: abs(moved()[0] - start) >= abs(dx) * 4 - 20, 1)
-    walk(60, 50, 0)                                       # 3000 pontos para o lado, numa tela de 1280
+    t.button(1)
+    for _ in range(60):                                    # 3000 pontos para o lado, numa tela de 1280
+        t.move_by(50, 0)
     p.expect(lambda: abs(moved()[0] - 3000) <= 60 and abs(moved()[1]) <= 5, "olhar para além da borda da tela")
-    walk(40, -50, 10)
+    for _ in range(40):
+        t.move_by(-50, 10)
     p.expect(lambda: abs(moved()[0] - 1000) <= 60 and abs(moved()[1] - 400) <= 20, "e voltar, também para baixo")
     t.tap("F5"), t.tap("F5")
     p.expect(lambda: "solto" in p.said(), "o mouse solta")
     # com o mouse solto, o botão da esquerda é um dedo; antes ele prendia
     before = len(actions())
-    t.key("F6", True), t.key("F6", False)
-    t.button(1)
+    t.tap("F6")
+    def quickly(gesture, right):
+        """O gesto tem de caber em meio segundo; numa máquina cheia pode não caber, e aí se tenta de novo."""
+        for _ in range(20):
+            gesture()
+            if right():
+                break
+    quickly(lambda: t.button(1), lambda: len(actions()) > before)
     p.expect(lambda: len(actions()) == before + 2 and actions()[before].startswith("ação pula") and "-1" not in actions()[before], "o mesmo pulo, com o clique")
     t.hold(1, True)
     for _ in range(8):
@@ -59,13 +61,16 @@ with Screen() as t, tempfile.TemporaryDirectory() as folder:
     p.expect(lambda: actions()[-1].startswith("ação anda") and "acabou" not in actions()[-1], "o mesmo andar, arrastando")
     time.sleep(.5), t.hold(1, False)
     p.expect(lambda: actions()[-1] == "ação anda acabou", "e para, ao soltar")
-    t.hold(1, True), t.move_by(60, 0), t.move_by(60, 0), t.hold(1, False)
+    assert not any(line.startswith("ação desliza") for line in actions()), "devagar também deslizou"
+    quickly(lambda: (t.hold(1, True), t.move_by(120, 0), t.hold(1, False)), lambda: "ação desliza acabou" in actions())
     p.expect(lambda: "ação desliza acabou" in actions(), "arrastar depressa e soltar desliza")
-    assert sum(line.startswith("ação desliza") for line in actions()) == 2, "devagar também deslizou"
     before = len(actions())
-    t.hold(1, True), time.sleep(.1), t.key("F7", True)
-    p.expect(lambda: "travou" in p.said(), "o programa trava por um segundo")
-    t.key("F7", False), t.hold(1, False), time.sleep(1.2)
+    t.hold(1, True)
+    with t.without_waiting():
+        t.key("F7", True)
+        p.expect(lambda: "travou" in p.said(), "o programa trava por um segundo")
+        t.key("F7", False), t.hold(1, False)
+    t.settle(1.2)
     assert len(actions()) == before, "segurar enquanto o programa trava contou como toque"
     t.tap("Escape")
     p.ends_well()

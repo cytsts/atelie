@@ -33,10 +33,9 @@ public:
         say("procurar ", panel.search(), search), say("mudou ", panel.changed(), changes);
         say("mouse ", std::to_string(int(Mouse::x())) + " " + std::to_string(int(Mouse::y())), at);
         if (panel.uses_keyboard() != writing) writing = !writing, puts(writing ? "escreve" : "não escreve");
-        if (panel.uses_keyboard()) return fflush(stdout), void();
-        if (keyboard.pressed(K_W)) puts("anda");
-        if (keyboard.pressed(K_ESCAPE)) puts("sai"), quit();
-        fflush(stdout);
+        if (!panel.uses_keyboard() && keyboard.pressed(K_W)) puts("anda");
+        if (!panel.uses_keyboard() && keyboard.pressed(K_ESCAPE)) puts("sai"), quit();
+        printf("quadro %d\n", ++frames), fflush(stdout);       // quem bate as teclas espera por isto
     }
     RenderTarget* draw(Cmd* cmd, int frame) override {
         transition(cmd, {{finished, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {finished}, LOAD_ACTION_CLEAR);
@@ -68,7 +67,7 @@ private:
     std::string search, changes, at;
     char where[64] = {};
     float elapsed = 0, sun = 1, fog = 1, first_y = 0;
-    int called = 0;
+    int called = 0, frames = 0;
     bool ready = false, was = false, told = false, writing = false;
 };
 int main(int argc, char** argv) {

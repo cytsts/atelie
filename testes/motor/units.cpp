@@ -50,6 +50,7 @@ static void letters() {
     constexpr char32_t acute = 0xFE51, tilde = 0xFE53;      // as teclas mortas, com o número delas no X11
     check(l.compose({tilde}).empty() && l.compose({U'a', U'o'}) == std::vector<char32_t>{U'ã', U'o'}, "o acento espera a letra seguinte e vale para uma só");
     check(l.compose({acute, U'a', tilde, U'o', acute, U' ', U'~', U'o'}) == std::vector<char32_t>{U'á', U'õ', U'´', U'~', U'o'}, "num quadro só, cada acento vai para a letra dele, e o ~ que não é tecla morta fica sozinho");
+    check(l.compose({acute, 0xFE54, U'a', 0xFE56, U' '}) == std::vector<char32_t>{U'a', U' '}, "tecla morta que não conhecemos não vira letra nem acento");
     check(std::string(Keyboard::name(K_W)) == "K_W" && std::string(Keyboard::name(MOUSE_1)) == "MOUSE_1", "as teclas têm nome");
 }
 // Dedos de mentira numa tela de celular: 16 pontos por milímetro, como numa de 1080 pontos de largura.

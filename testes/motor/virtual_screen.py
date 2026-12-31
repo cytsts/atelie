@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: MIT
 """Uma tela virtual (Xvfb) com teclado brasileiro, e quem aperta as teclas dela."""
-import ctypes as c, os, shutil, subprocess, sys, threading, time
+import contextlib, ctypes as c, os, shutil, subprocess, sys, threading, time
 
 SKIP = 77
 
 
 class Screen:
+    program = None                                         # quem a usa e conta os quadros; cada batida espera ele a ver
+
     def __enter__(self):
         if not shutil.which("Xvfb"):
             print("pulado: não há Xvfb"), sys.exit(SKIP)
@@ -50,10 +52,25 @@ class Screen:
             time.sleep(.05)
         self.X.XSetErrorHandler(c.c_void_p(before))
 
+    def settle(self, seconds):
+        """Dois quadros depois da batida: o que já estava no meio pode não a ter visto. Numa máquina cheia um quadro demora, e só esperar um tempo não bastava."""
+        self.X.XSync(self.d, 0)
+        if not self.program or not self.program.frame:
+            return time.sleep(seconds)
+        until = self.program.frame + 2
+        self.program.wait(lambda: self.program.frame >= until)
+
+    @contextlib.contextmanager
+    def without_waiting(self):
+        """Para bater enquanto o programa está parado, ou ver várias batidas num quadro só."""
+        program, self.program = self.program, None
+        yield
+        self.program = program
+
     def key(self, name, down):
         code = self.X.XKeysymToKeycode(self.d, c.c_ulong(self.X.XStringToKeysym(name.encode())))
         assert code, name
-        self.T.XTestFakeKeyEvent(self.d, c.c_uint(code), int(down), 0), self.X.XSync(self.d, 0), time.sleep(.06)
+        self.T.XTestFakeKeyEvent(self.d, c.c_uint(code), int(down), 0), self.settle(.06)
 
     def tap(self, name):
         self.key(name, True), self.key(name, False)
@@ -63,21 +80,28 @@ class Screen:
             self.hold(n, down)
 
     def hold(self, n, down):
-        self.T.XTestFakeButtonEvent(self.d, n, int(down), 0), self.X.XSync(self.d, 0), time.sleep(.06)
+        self.T.XTestFakeButtonEvent(self.d, n, int(down), 0), self.settle(.06)
 
     def move_to(self, x, y):
-        self.T.XTestFakeMotionEvent(self.d, -1, x, y, 0), self.X.XSync(self.d, 0), time.sleep(.06)
+        self.T.XTestFakeMotionEvent(self.d, -1, x, y, 0), self.settle(.06)
 
     def move_by(self, dx, dy):
-        self.T.XTestFakeRelativeMotionEvent(self.d, dx, dy, 0), self.X.XSync(self.d, 0), time.sleep(.04)
+        self.T.XTestFakeRelativeMotionEvent(self.d, dx, dy, 0), self.settle(.04)
 
 
 class Program:
-    """Um programa aberto na tela virtual, que conta o que entendeu."""
+    """Um programa aberto na tela virtual, que conta o que entendeu e, com "quadro 1", "quadro 2", quantos já fez."""
     def __init__(self, path, screen, *options):
         self.p = subprocess.Popen([path, *options], env=screen.environment, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-        self.lines = []
-        threading.Thread(target=lambda: self.lines.extend(iter(self.p.stdout.readline, "")), daemon=True).start()
+        self.lines, self.frame, screen.program = [], 0, self
+        threading.Thread(target=self.listen, daemon=True).start()
+
+    def listen(self):
+        for line in self.p.stdout:
+            if line.startswith("quadro "):
+                self.frame = int(line.split()[1])
+            else:
+                self.lines.append(line)
 
     def said(self):
         return [line.strip() for line in list(self.lines)]

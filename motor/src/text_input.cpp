@@ -28,7 +28,8 @@ std::vector<char32_t> TextInput::decode(const std::string& s) {
     }
     return r;
 }
-static char32_t accent_of(char32_t key) {                    // a tecla morta chega com o número dela no X11
+static bool is_dead(char32_t key) { return key >= XK_dead_grave && key <= XK_dead_diaeresis; }  // a tecla morta chega com o número dela no X11
+static char32_t accent_of(char32_t key) {                    // zero para as que o teclado brasileiro não tem, como o mácron: a letra seguinte sai sem acento
     switch (key) {
         case XK_dead_acute: return U'´';
         case XK_dead_grave: return U'`';
@@ -45,7 +46,7 @@ std::vector<char32_t> TextInput::read() {
     std::vector<char32_t> r;
     std::string bytes;
     for (uint32_t i = 0; i <= n; i++) {
-        if (i < n && !accent_of(b[i])) { bytes += char(b[i] & 255); continue; }
+        if (i < n && !is_dead(b[i])) { bytes += char(b[i] & 255); continue; }
         for (const char32_t c : decode(bytes)) r.push_back(c);
         bytes.clear();
         if (i < n) r.push_back(b[i]);
@@ -56,7 +57,7 @@ std::vector<char32_t> TextInput::read() {
 std::vector<char32_t> TextInput::compose(const std::vector<char32_t>& typed) {
     std::vector<char32_t> r;
     for (char32_t c : typed) {
-        if (const char32_t mark = accent_of(c)) { accent = mark; continue; }
+        if (is_dead(c)) { accent = accent_of(c); continue; }
         if (accent && c >= 32) c = c == 32 ? accent : combine(accent, c), accent = 0;
         r.push_back(c);
     }
