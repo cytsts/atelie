@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Uma tela virtual (Xvfb) com teclado brasileiro, e quem aperta as teclas dela."""
-import ctypes as c, os, shutil, subprocess, sys, time
+import ctypes as c, os, shutil, subprocess, sys, threading, time
 
 SKIP = 77
 
@@ -64,3 +64,35 @@ class Screen:
 
     def move_by(self, dx, dy):
         self.T.XTestFakeRelativeMotionEvent(self.d, dx, dy, 0), self.X.XSync(self.d, 0), time.sleep(.04)
+
+
+class Program:
+    """Um programa aberto na tela virtual, que conta o que entendeu."""
+    def __init__(self, path, screen):
+        self.p = subprocess.Popen([path], env=screen.environment, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        self.lines = []
+        threading.Thread(target=lambda: self.lines.extend(iter(self.p.stdout.readline, "")), daemon=True).start()
+
+    def said(self):
+        return [line.strip() for line in list(self.lines)]
+
+    def last(self, which):
+        return next((line for line in reversed(self.said()) if line.startswith(which)), "")
+
+    def expect(self, right, what, limit=5.):
+        end = time.time() + limit
+        while time.time() < end:
+            if right():
+                return print("certo:", what)
+            if self.p.poll() is not None:
+                break
+            time.sleep(.02)
+        if right():
+            return print("certo:", what)
+        self.p.kill()
+        sys.exit(f"ERRO: {what}\nsaída {self.p.poll()}, últimas linhas: {[line for line in self.said() if not line.startswith('20')][-12:]}")
+
+    def ends_well(self):
+        self.p.wait(10)
+        assert self.p.returncode == 0, f"fechou com {self.p.returncode}"
+        print("tudo certo")
