@@ -11,8 +11,10 @@
 
 namespace atelie {
 
-void Box::add(Vec3 p) {
+bool Box::add(Vec3 p) {
+    if (!(std::fabs(p.x) + std::fabs(p.y) + std::fabs(p.z) < 1e9f)) return false;
     for (int i = 0; i < 3; i++) from[i] = std::min(from[i], p[i]), to[i] = std::max(to[i], p[i]);
+    return true;
 }
 
 static Affine affine(const float* m) { return {{m[0], m[1], m[2]}, {m[4], m[5], m[6]}, {m[8], m[9], m[10]}, {m[12], m[13], m[14]}}; }
@@ -110,6 +112,7 @@ static std::string extra(const cgltf_extras& e, std::string_view key) {
     return to < all.size() ? plain(std::string(all.substr(from, to - from)).c_str()) : std::string();
 }
 
+constexpr cgltf_size Much = 1 << 27;
 static std::string unreadable(const cgltf_data& d) {
     const std::string_view known[] = {"KHR_mesh_quantization", "KHR_lights_punctual", "KHR_texture_transform", "KHR_texture_basisu", "EXT_texture_webp"};
     for (size_t i = 0; i < d.extensions_required_count; i++) {
@@ -122,7 +125,7 @@ static std::string unreadable(const cgltf_data& d) {
             return "os dados do modelo estão em " + std::string(uri) + ": ponha na mesma pasta dele, com nome simples";
     }
     // Números que dariam a volta nas contas do cgltf, ou pediriam memória sem haver dado nenhum no arquivo.
-    constexpr cgltf_size Much = 1 << 27, Far = cgltf_size(1) << 40;
+    constexpr cgltf_size Far = cgltf_size(1) << 40;
     for (size_t i = 0; i < d.accessors_count; i++) {
         const cgltf_accessor& a = d.accessors[i];
         if (a.count > (a.buffer_view ? Much : Much >> 7) || a.stride > 65536 || a.offset > Far || a.sparse.count > Much || a.sparse.indices_byte_offset > Far || a.sparse.values_byte_offset > Far) return "há no modelo uma lista grande demais";
@@ -158,10 +161,16 @@ std::optional<Model> measure(const std::string& path, std::string& why) {
     else std::erase_if(order, [](const cgltf_node* n) { return n->parent; });
 
     std::map<const cgltf_mesh*, Skin> sewn;
+    size_t drawn = 0;                                       // a mesma lista pode ser pedida muitas vezes
     for (size_t i = 0; i < order.size(); i++) {
         const cgltf_node& node = *order[i];
         order.insert(order.end(), node.children, node.children + node.children_count);
         if (!node.mesh) continue;
+        for (size_t k = 0; k < node.mesh->primitives_count; k++) {
+            const cgltf_primitive& p = node.mesh->primitives[k];
+            const auto* at = find(p, cgltf_attribute_type_position);
+            if ((drawn += (at ? at->count : 0) + (p.indices ? p.indices->count : 0)) > Much) return why = "o modelo é grande demais", std::nullopt;
+        }
         std::vector<Affine> bones;
         for (size_t k = 0; node.skin && k < node.skin->joints_count; k++) {
             float back[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
@@ -175,9 +184,7 @@ std::optional<Model> measure(const std::string& path, std::string& why) {
             if (all.size() != at->count) return why = "há no modelo uma posição sem três números", std::nullopt;
             if (node.skin) pose(all, node.mesh->primitives[k], bones);
             for (const Vec3 p : all) {
-                const Vec3 q = upright(node.skin ? p : world[size_t(&node - data->nodes)].apply(p));
-                if (!std::isfinite(q.x + q.y + q.z)) return why = "há no modelo uma posição que não é número", std::nullopt;
-                out.box.add(q);
+                if (!out.box.add(upright(node.skin ? p : world[size_t(&node - data->nodes)].apply(p)))) return why = "há no modelo uma posição que não é número, ou longe demais", std::nullopt;
             }
         }
         const auto [skin, fresh] = sewn.try_emplace(node.mesh);

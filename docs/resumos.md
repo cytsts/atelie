@@ -51,14 +51,14 @@ Lê `.glb` e `.gltf`. As medidas são em metros, com z para cima, na pose em que
 | `pecas`, `pecas_no_arquivo` | com as de dentro das peças prontas, e sem |
 | `largura_m` … `ate_m` | os limites, com o tamanho dos modelos. Em 2D, são `largura_pontos`, `altura_pontos`, `de_pontos` e `ate_pontos` |
 | `tipos` | do mais numeroso ao menos: quantas, uma de exemplo, de onde até onde vão |
-| `perto`, em cada tipo | os três tipos mais próximos, a distância e as duas peças. Mede de lugar a lugar, e não de parede a parede |
+| `perto`, em cada tipo | os três tipos mais próximos, entre todos os da cena, com a distância e as duas peças. Mede de lugar a lugar, e não de parede a parede |
 | `faltam` | modelos que a cena usa e não deu para ler |
 
 O **tipo** é o arquivo que a peça mostra: `cena.arquivo`, `malha.arquivo` ou `imagem.arquivo`. Sem arquivo, é o nome sem o número do fim: "Pedra 12" e
 "Pedra.001" são Pedra.
 
 Peça virada conta com a caixa dela virada, que pode ser um pouco maior que a forma. O resumo não cresce com a cena: vão os 200 tipos mais
-numerosos, e `perto` só nos 24 primeiros. `quantos_tipos` diz se ficou algum de fora.
+numerosos. `perto` traz três nos 24 primeiros, e só o mais próximo nos outros. `quantos_tipos` diz se ficou algum de fora.
 
 ## O que ele recusa
 

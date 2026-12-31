@@ -8,7 +8,7 @@ namespace atelie {
 struct Box {                                                // vazia até receber o primeiro ponto
     Vec3 from{INFINITY, INFINITY, INFINITY}, to{-INFINITY, -INFINITY, -INFINITY};
     bool empty() const { return from.x > to.x; }
-    void add(Vec3 p);
+    [[nodiscard]] bool add(Vec3 p);                         // não, e não guarda, se não for número ou passar de um milhão de quilômetros
 };
 
 struct Model {                                              // em metros, com z para cima, na pose em que o arquivo o guarda

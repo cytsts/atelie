@@ -8,7 +8,7 @@
 
 namespace atelie {
 
-constexpr size_t MostTypes = 200, MostCompared = 24, MostNear = 3, MostNames = 40, MostLetters = 80;
+constexpr size_t MostTypes = 200, MostDetailed = 24, MostNear = 3, MostNames = 40, MostLetters = 80;
 
 // ---- escrever ----
 static std::string number(double v) {                       // até o décimo de milímetro
@@ -26,8 +26,9 @@ static std::string quoted(std::string_view t, size_t most = MostLetters) {
         size = c < 0x80 ? 1 : c >> 5 == 6 ? 2 : c >> 4 == 14 ? 3 : c >> 3 == 30 ? 4 : 1;
         bool good = i + size <= t.size() && (c < 0x80 || size > 1);
         for (size_t k = 1; good && k < size; k++) good = (uint8_t(t[i + k]) & 0xC0) == 0x80, code = code << 6 | (uint8_t(t[i + k]) & 63);
+        good = good && code <= 0x10FFFF && code >> 11 != 0x1B && code >= (size == 1 ? 0 : size == 2 ? 0x80 : size == 3 ? 0x800 : 0x10000);
         if (!good) { out += '?', size = 1; continue; }
-        const bool hidden = code < 32 || (code >= 0x7F && code < 0xA0) || code == 0xAD || (code >= 0x200B && code <= 0x200F) || (code >= 0x2028 && code <= 0x202E) ||
+        const bool hidden = code < 32 || (code >= 0x7F && code < 0xA0) || code == 0xAD || code == 0x34F || code == 0x61C || code == 0x115F || code == 0x1160 || code == 0x180E || code == 0x3164 || code == 0xFFA0 || (code >= 0x200B && code <= 0x200F) || (code >= 0x2028 && code <= 0x202E) ||
                             (code >= 0x2060 && code <= 0x206F) || (code >= 0xFE00 && code <= 0xFE0F) || code == 0xFEFF || (code >= 0xE0000 && code <= 0xE0FFF);
         if (hidden) { if (code == '\n' || code == '\t') out += ' '; continue; }
         if (++letters > most) { out += "…"; break; }
@@ -144,6 +145,11 @@ struct Tree {                                               // os lugares de um 
 };
 struct Type { std::string name; Tree tree; Box box; };
 struct Near { size_t other; float far; const std::string *here, *there; };
+static float gap(const Box& a, const Box& b) {              // nada de uma está mais perto da outra que isto
+    Vec3 d;
+    for (int i = 0; i < 3; i++) d[i] = std::max({0.f, a.from[i] - b.to[i], b.from[i] - a.to[i]});
+    return length(d);
+}
 
 // O arquivo que ela mostra; se não mostra nenhum, o nome sem o número do fim: "Pedra 12" e "Pedra.001" são Pedra.
 static std::string type_of(const std::string& id, const Piece& p) {
@@ -169,7 +175,8 @@ static std::string of_scene(const std::string& file, const std::string& sum, Lib
     for (const auto& [id, piece] : all.pieces) {
         const Affine a = all.place(id);
         Type& t = types[type_of(id, piece)];
-        t.tree.all.push_back({a.at, &id}), t.box.add(a.at), box.add(a.at);
+        if (!box.add(a.at) || !t.box.add(a.at)) return why = id + ": está num lugar que não é número, ou longe demais", std::string();
+        t.tree.all.push_back({a.at, &id});
         const std::string mesh = piece.text("malha.arquivo");
         if (mesh.empty() || all.flat) continue;
         const auto [model, fresh] = models.try_emplace(mesh);
@@ -179,24 +186,32 @@ static std::string of_scene(const std::string& file, const std::string& sum, Lib
         const Box& b = model->second->box;
         for (int i = 0; i < 8; i++) {
             const Vec3 corner = a.apply({(i & 1 ? b.to : b.from).x, (i & 2 ? b.to : b.from).y, (i & 4 ? b.to : b.from).z});
-            t.box.add(corner), box.add(corner);
+            if (!box.add(corner) || !t.box.add(corner)) return why = id + ": está grande ou longe demais", std::string();
         }
     }
     std::vector<Type*> order;
     for (auto& [name, t] : types) t.name = name, order.push_back(&t);
     std::stable_sort(order.begin(), order.end(), [](const Type* a, const Type* b) { return a->tree.all.size() > b->tree.all.size(); });
-    const size_t compared = std::min(MostCompared, order.size());
-    std::vector<std::vector<Near>> near(compared);
-    for (size_t i = 0; i < compared; i++) order[i]->tree.sort(0, order[i]->tree.all.size(), 0);
-    for (size_t i = 0; i < compared; i++) for (size_t k = i + 1; k < compared; k++) {
+    // Os três tipos mais perto de cada um, contando todos. Os que não cabem no resumo só são olhados, e não ganham lista.
+    const size_t listed = std::min(MostTypes, order.size());
+    std::vector<std::vector<Near>> near(listed);
+    const auto limit = [&](size_t i) { return i >= listed ? 0 : near[i].size() < MostNear ? INFINITY : near[i].back().far; };
+    const auto keep = [&](size_t i, const Near& n) {
+        if (!(n.far < limit(i))) return;
+        near[i].insert(std::upper_bound(near[i].begin(), near[i].end(), n, [](const Near& a, const Near& b) { return a.far < b.far; }), n);
+        near[i].resize(std::min(MostNear, near[i].size()));
+    };
+    for (size_t i = 0; i < listed; i++) order[i]->tree.sort(0, order[i]->tree.all.size(), 0);
+    for (size_t i = 0; i < listed; i++) for (size_t k = i + 1; k < order.size(); k++) {
         const auto &many = order[i]->tree, &few = order[k]->tree;  // `order` vai do mais numeroso ao menos
-        Near n{k, INFINITY, nullptr, nullptr};
+        Near n{k, std::max(limit(i), limit(k)), nullptr, nullptr};
+        if (gap(order[i]->box, order[k]->box) >= n.far) continue;
         for (const auto& spot : few.all) {
             const Tree::Spot* which = nullptr;
             many.near(spot.at, 0, many.all.size(), 0, n.far, which);
             if (which) n.here = which->id, n.there = spot.id;
         }
-        if (n.here) near[i].push_back(n), near[k].push_back({i, n.far, n.there, n.here});
+        if (n.here) keep(i, n), keep(k, {i, n.far, n.there, n.here});
     }
 
     Json j;
@@ -209,16 +224,13 @@ static std::string of_scene(const std::string& file, const std::string& sum, Lib
     if (!box.empty()) j.box(box, all.flat);
     j.count("pecas", all.pieces.size()), j.count("pecas_no_arquivo", mine), j.count("quantos_tipos", types.size());
     std::vector<std::string> lines;
-    for (size_t i = 0; i < std::min(MostTypes, order.size()); i++) {
+    for (size_t i = 0; i < listed; i++) {
         const Type& t = *order[i];
         const std::string* sample = nullptr;                // a de número menor, para não mudar com a ordem da busca
         for (const auto& s : t.tree.all) if (!sample || *s.id < *sample) sample = s.id;
         std::string line = "{\"tipo\": " + quoted(t.name) + ", \"quantas\": " + std::to_string(t.tree.all.size()) + ", \"exemplo\": " + quoted(*sample, 200) + ", \"de\": " + point(t.box.from, all.flat) + ", \"ate\": " + point(t.box.to, all.flat);
-        if (i < compared) {
-            std::stable_sort(near[i].begin(), near[i].end(), [](const Near& a, const Near& b) { return a.far < b.far; });
-            near[i].resize(std::min(MostNear, near[i].size()));
-            line += ", \"perto\": " + list(near[i], [&](const Near& n) { return "{\"tipo\": " + quoted(order[n.other]->name) + ", \"" + unit + "\": " + number(n.far) + ", \"desta\": " + quoted(*n.here, 200) + ", \"desse\": " + quoted(*n.there, 200) + "}"; });
-        }
+        if (i >= MostDetailed) near[i].resize(std::min<size_t>(1, near[i].size()));
+        line += ", \"perto\": " + list(near[i], [&](const Near& n) { return "{\"tipo\": " + quoted(order[n.other]->name) + ", \"" + unit + "\": " + number(n.far) + ", \"desta\": " + quoted(*n.here, 200) + ", \"desse\": " + quoted(*n.there, 200) + "}"; });
         lines.push_back(line + "}");
     }
     std::string rows;                                       // um tipo por linha, para o git mostrar só o que mudou
@@ -229,8 +241,11 @@ static std::string of_scene(const std::string& file, const std::string& sum, Lib
     return j.text + "\n}\n";
 }
 
+static bool ends(std::string_view file, std::string_view how) {     // MESA.GLB também é modelo
+    return file.size() > how.size() && std::equal(how.rbegin(), how.rend(), file.rbegin(), [](char a, char b) { return a == (b >= 'A' && b <= 'Z' ? b + 32 : b); });
+}
 static bool is_scene(std::string_view file) { return file.ends_with(".cena.toml"); }
-bool has_summary(std::string_view file) { return is_scene(file) || file.ends_with(".glb") || file.ends_with(".gltf"); }
+bool has_summary(std::string_view file) { return is_scene(file) || ends(file, ".glb") || ends(file, ".gltf"); }
 
 std::string summarize(const std::string& file, Library& library, std::string& why) {
     const auto bytes = load_file(library.path(file));
