@@ -1,6 +1,6 @@
 # Ateliê: regras para agentes de IA
 
-Leia isto inteiro. É curto de propósito. Mapa dos documentos em [llms.txt](llms.txt).
+Leia isto inteiro. É curto de propósito. Mapa dos documentos em [llms.txt](llms.txt); do código, em `mapa.json`: procure nele com `grep` antes de abrir arquivos.
 
 ## Comandos
 
@@ -11,6 +11,7 @@ python3 ferramentas/validar.py rodar                  # valida o commit e grava 
 python3 ferramentas/comparar.py rodar                 # mexeu no motor ou num exemplo? diz o que mudou na foto e no tempo
 python3 ferramentas/validar.py conferir <recibo>      # confere o recibo de outro
 python3 ferramentas/validar.py confiar <commit>       # confere a corrente de certificados, sem rodar nada
+python3 ferramentas/mapa.py escrever                  # depois de criar arquivo, função ou teste, e depois de trazer a develop
 python3 ferramentas/planejamento.py gerar             # depois de mudar planejamento/marcos.toml
 python3 ferramentas/conferir.py creditos              # depois de mudar licencas.toml
 ```
