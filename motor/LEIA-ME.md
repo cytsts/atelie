@@ -6,6 +6,7 @@ C++20 sobre a [nossa cópia do The Forge](forge/LEIA-ME.md). Hoje roda no Linux:
 |---|---|
 | `program.h` | abre placa e janela, chama o jogo a cada quadro, roda sem janela e tira fotos |
 | `brush.h`, `brush_renderer.h` | o pincel das telas: retângulos, símbolos, figuras e textos, em unidades de 1920 × 1080 em qualquer janela |
+| `actions.h` | o que o jogador quer fazer, venha do dedo, do mouse, do teclado ou do controle; gestos, gravação e repetição |
 | `keyboard.h`, `mouse.h`, `text_input.h` | teclas, mouse e texto digitado, com acento |
 | `gpu.h` | atalhos da placa de vídeo: texturas, telas, leitura de imagem e relógio |
 | `panel.h` | o painel de ajustes: uma tecla abre e fecha, e nele se mexe em números e se veem os tempos |
@@ -20,13 +21,57 @@ Copie [exemplos/ola](../exemplos/ola/main.cpp) para outra pasta de `exemplos/`, 
 `CMakeLists.txt` da raiz. O programa herda de `Program` e diz o que desenhar:
 
 - `open` e `close`: o que existe do começo ao fim;
-- `update`: uma vez por quadro, com teclado e mouse já lidos;
+- `update`: uma vez por quadro, com as ações, o teclado e o mouse já lidos;
 - `draw`: desenha e devolve a imagem pronta;
 - `check`: o que fazer quando roda sem janela.
 
 `atelie_program`, no CMake, compila as sombras e monta a pasta de onde o programa roda. Todo programa entende `--sem-janela` e
 `--tela 1280x720`. O exemplo guarda uma foto assim: `build/ola/ola --sem-janela foto.png 18.5`. Para ver um programa maior, com 3D, sombra e reflexo, há as
 [cenas de prova](../exemplos/cenas/LEIA-ME.md).
+
+## Ações: teclado, mouse, controle e dedo
+
+O jogo não pergunta pela tecla, e sim pelo que o jogador quer fazer. Diga uma vez de onde vem cada ação e use só ela:
+
+```cpp
+enum { Jump, Left, Right };
+actions.bind(Jump, {K_SPACE, GPAD_A, Source::tap()});                                        // em open()
+actions.bind(Left, {K_A, GPAD_LEFT, Source::stick(GPAD_LX, -1), Source::pull(Way::Left)});
+
+if (actions.pressed(Jump)) jump();                                                           // em update()
+x += (actions.value(Right) - actions.value(Left)) * speed * seconds;
+```
+
+| Origem | O que é |
+|---|---|
+| `K_SPACE`, `MOUSE_2`, `GPAD_A` | tecla, botão do mouse ou do controle |
+| `Source::stick(GPAD_LX, -1)` | a alavanca para um lado, de 0 a 1 |
+| `Source::tap()` | encostar e soltar logo |
+| `Source::swipe(Way::Left)` | arrastar depressa e soltar |
+| `Source::pull(Way::Left)` | arrastar e segurar, como uma alavanca |
+| `Source::touch(area)` | botão desenhado na tela, enquanto o dedo não sai |
+
+- `tap`, `swipe` e `pull` aceitam dois dedos: `Source::tap(2)`. `actions.place(Jump)` diz onde o dedo está.
+- `actions.drag` traz o arrasto inteiro, para mapa e câmera, e quanto dois dedos se afastaram.
+- O mouse com o botão da esquerda vale como um dedo. Assim o jogo de celular se joga no computador.
+- As distâncias são em milímetros, para o dedo valer igual em toda tela.
+
+### Gravar e repetir
+
+`--gravar toques.txt`, em qualquer programa, grava tudo o que chega, quadro a quadro. No `check`, `replay("toques.txt")` chama o mesmo `update` com a
+gravação, sem janela nem aparelho: serve de teste, e de prova de um defeito. O jogo dá o mesmo resultado se não depender de outra hora nem de outro
+sorteio além dos que recebe. É texto, um quadro por linha, e pode ser escrito à mão:
+
+```
+atelie-momentos 1
+0.016 tela 1080 2400 16 dedo 0 500 900
+0.016 dedo 0 420 900 dedo 1 700 900
+0.016 tecla K_SPACE eixo GPAD_LX -0.5
+```
+
+A gravação só se repete na tela do mesmo tamanho. Onde o mouse está sem botão apertado e o que se digita num campo de texto não ficam nela.
+
+**Falta:** no Linux, a tela de toque vale só pelo primeiro dedo, que o sistema entrega como mouse. Os dedos do celular chegam na tarefa 2.1.
 
 ## Painel de ajustes
 
@@ -51,14 +96,14 @@ ctest --test-dir build --output-on-failure
 
 | Teste | O que confere | Precisa de |
 |---|---|---|
-| `units` | imagem, acento, pincel e opções | nada |
+| `units` | imagem, acento, pincel, opções, gestos de um e dois dedos e a gravação deles | nada |
 | `images` | a ferramenta que comprime imagens, com listas certas e erradas | nada |
 | `compare` | o comparador de fotos: a mesma dá zero, e um ponto trocado aparece no lugar certo | nada |
 | `shaders` | as sombras compilam de novo | nada |
 | `window` | a janela mostra o mesmo que a foto sem janela, ponto por ponto | placa de vídeo e `Xvfb` |
 | `scenes` | as cenas de prova: malha sem ponto perdido, céu possível em toda hora, e quem anda não atravessa parede nem entra no lago | nada |
 | `photos` | as cenas de prova saem iguais em duas voltas e diferentes uma da outra, e a sala na janela é a mesma da foto | placa de vídeo e `Xvfb` |
-| `input` | teclas, acento de tecla morta e mouse preso | placa de vídeo, `Xvfb` e `setxkbmap` |
+| `input` | teclas, acento de tecla morta, mouse preso, a mesma ação por tecla e por mouse, e a gravação disso repetida sem tela | placa de vídeo, `Xvfb` e `setxkbmap` |
 | `panel` | o painel de ajustes: abre, procura com acento, muda um valor e fecha; fechado, a foto não muda | placa de vídeo, `Xvfb` e `setxkbmap` |
 
 `window`, `photos`, `input` e `panel` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
