@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: MIT
+# O exemplo do contrato de ferramenta: uma parede reta, com ou sem o vão de uma porta.
+[ferramenta]
+formato = 1
+nome = "Parede com porta"
+faz = "Levanta uma parede reta, com ou sem o vão de uma porta."
+script = "parede.py"
+
+[medidas.largura]
+nome = "Largura"
+tipo = "metros"
+de = 1
+ate = 12
+padrao = 4
+passo = 0.25
+
+[medidas.altura]
+nome = "Altura"
+tipo = "metros"
+de = 2
+ate = 6
+padrao = 2.8
+passo = 0.1
+
+[medidas.fiadas]
+nome = "Fiadas de pedra"
+sobre = "quantas fileiras de pedra aparecem na face"
+tipo = "inteiro"
+de = 4
+ate = 40
+padrao = 12
+
+[medidas.porta]
+nome = "Com porta"
+tipo = "sim"
+padrao = true
+
+[medidas.inclinacao]
+nome = "Inclinação do topo"
+tipo = "graus"
+de = -15
+ate = 15
+padrao = 0
+
+[medidas.material]
+nome = "Material"
+tipo = "escolha"
+opcoes = ["pedra", "tijolo", "taipa"]   # a primeira não precisa ser o padrão
+padrao = "pedra"
+
+[medidas.semente]
+sobre = "a mesma semente dá sempre a mesma parede"
+tipo = "inteiro"
+de = 0
+ate = 999999
+padrao = 1
