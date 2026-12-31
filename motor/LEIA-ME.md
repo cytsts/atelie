@@ -43,3 +43,5 @@ ctest --test-dir build --output-on-failure
 | `input` | teclas, acento de tecla morta e mouse preso | placa de vídeo, `Xvfb` e `setxkbmap` |
 
 `window`, `photos` e `input` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
+
+O validador roda todos os que a máquina puder: veja [docs/validador.md](../docs/validador.md).

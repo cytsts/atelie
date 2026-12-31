@@ -2,6 +2,9 @@
 
 Uma por parágrafo, com o motivo. A mais nova em cima.
 
+**30/12/2026 — Teste de placa de vídeo reprova, mas não entra no recibo.** Nem toda máquina tem placa, e o hash precisa ser um só. Quem tem
+placa pega o defeito antes de pedir a junção; quem não tem ainda confere o resto. A foto certificada vem na tarefa 1.13.
+
 **30/12/2026 — O certificado fica pausado.** Ele funciona, mas o projeto ainda não abre uma janela: primeiro algo que se veja. Validador,
 hash e revisão por outro modelo continuam. [Como religar](certificado.md).
 
