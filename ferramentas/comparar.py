@@ -70,7 +70,7 @@ def measure(build, folder, what):
             raise Problem(f"{what}: '{program}' ainda não sabia fazer as provas; escolha uma base mais nova com --base")
         for line in report.read_text(encoding="utf-8").splitlines():
             proof, step, ms = line.split("|")
-            times[proof, step] = float(ms)
+            times[f"{program}/{proof}", step] = float(ms)
     return times
 
 
@@ -82,6 +82,8 @@ def judge(before, now):
 
 
 def spread(values):
+    if not values:
+        return " " * 13
     return f"{statistics.mean(values):7.2f} ±{(max(values) - min(values)) / 2:.2f}"
 
 
@@ -91,7 +93,7 @@ def same_every_time(rounds, side):
     for name in names:
         if len({(folder / name).read_bytes() for folder in rounds}) > 1:
             raise Problem(f"a foto {name} {side} muda de uma volta para outra, sem ninguém mexer")
-    return {name.stem: rounds[0] / name for name in names}
+    return {str(name.with_suffix("")): rounds[0] / name for name in names}
 
 
 def run(options):
@@ -127,21 +129,26 @@ def show(photos, times, build):
         both = [photos[side].get(name) for side in ("antes", "agora")]
         if None in both:
             changed = True
-            print(f"  {name:16} {'nova' if both[0] is None else 'sumiu'}")
+            print(f"  {name:22} {'nova' if both[0] is None else 'sumiu'}")
             continue
+        (OUT / name).parent.mkdir(exist_ok=True)
         for side, path in zip(("antes", "agora"), both):
             shutil.copy(path, OUT / f"{name}-{side}.png")
         different, said = compare_photos(build, *both, OUT / f"{name}-diferenca.png")
         changed |= different
-        print(f"  {name:16} {said}")
+        print(f"  {name:22} {said}")
         if not different:
             (OUT / f"{name}-diferenca.png").unlink()
     print("\nTEMPOS, em ms na placa de vídeo: média das voltas e metade da variação entre elas")
-    for key in sorted({key for lap in times["antes"] for key in lap} & {key for lap in times["agora"] for key in lap}, key=lambda key: (key[0], key[1] == "tudo", key[1])):
-        before, now = [lap[key] for lap in times["antes"]], [lap[key] for lap in times["agora"]]
-        a, b, moved = judge(before, now)
+    for key in sorted({key for laps in times.values() for lap in laps for key in lap}, key=lambda key: (key[0], key[1] == "tudo", key[1])):
+        before, now = ([lap[key] for lap in times[side] if key in lap] for side in ("antes", "agora"))
+        if before and now:
+            a, b, moved = judge(before, now)
+            said = (f"mudou {(b - a) / a * 100:+.0f}%" if a else "mudou") if moved else ""
+        else:
+            moved, said = True, "sumiu" if before else "nova"
         changed |= moved
-        print(f"  {key[0]:16} {key[1]:16} {spread(before)}  {spread(now)}  {f'mudou {(b - a) / a * 100:+.0f}%' if moved else ''}".rstrip())
+        print(f"  {key[0]:22} {key[1]:16} {spread(before)}  {spread(now)}  {said}".rstrip())
     print(f"\n{'ALGO MUDOU' if changed else 'NADA MUDOU'}; fotos em {OUT.relative_to(ROOT)}/")
     return 1 if changed else 0
 

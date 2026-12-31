@@ -20,7 +20,8 @@ class Times(unittest.TestCase):
                                    ([5, 5.1, 4.9], [4, 4.1, 3.9], True),        # mais rápido também se diz
                                    ([5, 7, 4], [6, 6.1, 5.9], False),           # varia tanto que não dá para saber
                                    ([5, 5, 5], [5.2, 5.2, 5.2], False),         # 4% não se nota
-                                   ([.10, .10, .10], [.14, .14, .14], False)):  # 40% de quase nada
+                                   ([.10, .10, .10], [.14, .14, .14], False),   # 40% de quase nada
+                                   ([0, 0, 0], [3, 3, 3], True)):               # de nada para alguma coisa
             self.assertEqual(comparar.judge(before, now)[2], moved, (before, now))
 
 
@@ -50,13 +51,23 @@ class Report(unittest.TestCase):
         code, said = self.show(self.shots("1", a="x"), self.shots("2", a="x"))
         self.assertEqual(code, 0)
         self.assertIn("NADA MUDOU", said)
-        self.assertFalse((self.base / "saida/a-diferenca.png").exists())
+        self.assertFalse((self.base / "saida/ola/a-diferenca.png").exists())
 
     def test_photo_changed(self):
         code, said = self.show(self.shots("1", a="x"), self.shots("2", a="y"))
         self.assertEqual(code, 1)
         self.assertIn("ALGO MUDOU", said)
-        self.assertEqual({path.name for path in (self.base / "saida").iterdir()}, {"a-antes.png", "a-agora.png", "a-diferenca.png"})
+        self.assertEqual({path.name for path in (self.base / "saida/ola").iterdir()}, {"a-antes.png", "a-agora.png", "a-diferenca.png"})
+
+    def test_same_name_in_two_programs(self):
+        before, now = self.shots("1", a="x"), self.shots("2", a="x")
+        for side, text in ((before, "x"), (now, "y")):
+            (side / "cenas").mkdir()
+            (side / "cenas/a.png").write_text(text)
+        code, said = self.show(before, now)
+        self.assertEqual(code, 1)
+        self.assertIn("ola/a", said)
+        self.assertIn("cenas/a", said)
 
     def test_photo_came_or_went(self):
         for before, now, said in ({"a": "x"}, {"a": "x", "b": "x"}, "nova"), ({"a": "x", "b": "x"}, {"a": "x"}, "sumiu"):
@@ -68,6 +79,13 @@ class Report(unittest.TestCase):
         code, said = self.show(self.shots("1", a="x"), self.shots("2", a="x"), ({("a", "tudo"): 5.0}, {("a", "tudo"): 7.5}))
         self.assertEqual(code, 1)
         self.assertIn("mudou +50%", said)
+
+    def test_step_came_or_went_or_was_zero(self):
+        two = {("a", "tudo"): 5.0, ("a", "sombras"): 3.0}
+        for before, now, text in ((two, {("a", "tudo"): 5.0}, "sumiu"), ({("a", "tudo"): 5.0}, two, "nova"), ({("a", "tudo"): 0.0}, {("a", "tudo"): 5.0}, "mudou")):
+            code, said = self.show(self.shots(f"{text}-1", a="x"), self.shots(f"{text}-2", a="x"), (before, now))
+            self.assertEqual(code, 1, said)
+            self.assertIn(text, said)
 
     def test_photo_that_changes_by_itself(self):
         with self.assertRaisesRegex(comparar.Problem, "sem ninguém mexer"):
