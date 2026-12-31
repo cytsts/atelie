@@ -163,7 +163,10 @@ void Stage::aim(const View& v, Frame& f) {
     f.eye = as4(eye.p, Near), f.front = as4(eye.front, eye.tall), f.right = as4(eye.right, aspect), f.up = as4(eye.up, 0), f.bands = four(halves), f.reach = four(Reach);
     f.screen = float4(float(image->mWidth), float(image->mHeight), 1 / float(image->mWidth), 1 / float(image->mHeight));
 
-    const Vec3 open = sky.on({0, 0, 1}), direct = sky.light * (std::max(sky.to_light.z, .12f) / Pi);
+    const Tuning& t = tuning;
+    const Vec3 light = sky.light * t.sun;
+    const auto from_sky = [&](Vec3 n) { return sky.on(n) * t.sky; };
+    const Vec3 open = from_sky({0, 0, 1}), direct = light * (std::max(sky.to_light.z, .12f) / Pi);
     const float day = bright(open) + bright(direct), lit = 1 - smooth(.10f, .75f, day);
     const Vec3 at = inverse(world->room).apply(eye.p);
     indoors = std::fabs(at.x) < world->room_half.x && std::fabs(at.y) < world->room_half.y && at.z > 0 && at.z < world->room_half.z;
@@ -172,20 +175,20 @@ void Stage::aim(const View& v, Frame& f) {
     Vec3 inside;
     float opening = 0;
     for (auto& a : world->room_lamps) {
-        if (a.when != Lamp::FromSky) { inside += a.color * ((a.when == Lamp::AllDay ? 1 : lit) * 4 * .013f); continue; }
+        if (a.when != Lamp::FromSky) { inside += a.color * ((a.when == Lamp::AllDay ? 1 : lit) * 4 * .013f * t.lamps); continue; }
         const float sun = std::max(0.f, -dot(a.facing, sky.to_light)) * a.color.x;
-        inside += sky.on(-a.facing) * (a.color.x * .0095f) + sky.light * (sun * .0040f), opening += a.color.x;
+        inside += from_sky(-a.facing) * (a.color.x * .0095f) + light * (sun * .0040f), opening += a.color.x;
     }
     f.toLight = as4(sky.to_light, lit), f.roomLight = as4(inside, opening);
-    f.light = as4(sky.light, indoors ? 1.05f / std::pow(bright(inside) * 3.4f + .02f, .80f) : 1.0f / std::pow(day * .8f + bright(open) * .9f + .065f, .80f));
-    for (int k = 0; k < 9; k++) f.around[k] = as4(sky.around[k], 0);
-    f.air = float4(.00105f, .011f, .575f, sky.night), f.now = float4(v.now, 1.f, sky.from, indoors ? 1.f : 0.f);
+    f.light = as4(light, t.exposure * (indoors ? 1.05f / std::pow(bright(inside) * 3.4f + .02f, .80f) : 1.0f / std::pow(day * .8f + bright(open) * .9f + .065f, .80f)));
+    for (int k = 0; k < 9; k++) f.around[k] = as4(sky.around[k] * t.sky, 0);
+    f.air = float4(.00105f * t.fog, .011f, t.clouds, sky.night), f.now = float4(v.now, t.wind, sky.from, indoors ? 1.f : 0.f);
     const Vec3 turn = world->room.r.rotate({1, 0, 0});
     f.room = as4(world->room.t, turn.y), f.roomHalf = as4(world->room_half, turn.x);
     for (size_t k = 0; k < 8; k++) {
         if (k >= lamps.size()) { f.lamp[k] = float4(0.f, 0.f, 0.f, 0.f); continue; }
         const Lamp& a = lamps[k];
-        const Vec3 color = a.when == Lamp::FromSky ? (sky.on(-a.facing) + sky.light * .012f) * (a.color.x * 1.5f) : a.color * (a.when == Lamp::AllDay ? 1 : lit);
+        const Vec3 color = a.when == Lamp::FromSky ? (from_sky(-a.facing) + light * .012f) * (a.color.x * 1.5f) : a.color * ((a.when == Lamp::AllDay ? 1 : lit) * t.lamps);
         f.lamp[k] = as4(a.p, a.reach), f.lampColor[k] = as4(color, a.size), f.lampFacing[k] = as4(a.facing, 0);
     }
 }
