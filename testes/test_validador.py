@@ -88,7 +88,7 @@ class Validator(Repository):
         done = self.tool("validar", "rodar")
         self.assertEqual(done.returncode, 1)
         self.assertIn("FALHOU  nota", done.stdout)
-        self.assertFalse((self.root / "out").exists())
+        self.assertFalse((self.root / "out/recibos").exists())
 
     def test_bad_commit_title(self):
         self.write("a.txt", "a")

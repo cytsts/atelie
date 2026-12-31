@@ -185,6 +185,7 @@ def main():
 
 if __name__ == "__main__":
     pesado.close_when_told()
+    pesado.give_way()
     try:
         sys.exit(main())
     except Problem as problem:

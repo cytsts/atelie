@@ -22,3 +22,5 @@ Modelos: o motor abre `.glb`, `.gltf` e cenas 3D, e desenha milhares de cópias 
 Resumo para IA: `build/nucleo/resumo .` escreve ao lado de cada modelo e cena quantos são, que tamanho têm e o que está perto de quê.
 Física em 3D, com o Jolt: caixas, terreno, malhas, raios e consultas, por uma interface nossa.
 A cena vira colisão sozinha: o que se vê é o que para quem anda. `build/fisica/colisao` mostra o que cada cena tem.
+Validar não trava mais a máquina: um quarto das threads, prioridade baixa, e uma prova por vez na placa de vídeo.
+Validar demora menos: só roda de novo o que mudou. `validar.py rodar --completa` faz tudo do zero.
