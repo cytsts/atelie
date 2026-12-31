@@ -69,6 +69,11 @@ inline Quat between(Vec3 a, Vec3 b) {                       // o giro mais curto
     Vec3 c = cross(a, b);
     return normalize(Quat{c.x, c.y, c.z, 1 + d});
 }
+inline Quat from_axes(Vec3 x, Vec3 y) {                     // o giro que leva os eixos x e y a estes dois, já de tamanho um e em esquadro
+    const Quat first = between({1, 0, 0}, x);
+    const Vec3 was = first.rotate({0, 1, 0});
+    return normalize(axis_angle(x, std::atan2(dot(cross(was, y), x), dot(was, y))) * first);
+}
 inline Quat slerp(Quat a, Quat b, float t) {
     float d = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
     if (d < 0) b = {-b.x, -b.y, -b.z, -b.w}, d = -d;
