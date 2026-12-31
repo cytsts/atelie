@@ -42,6 +42,9 @@ target_link_libraries(atelie_engine PUBLIC atelie_common forge)
 add_executable(atelie_images tools/images.cpp)
 atelie_defaults(atelie_images)
 target_link_libraries(atelie_images PRIVATE atelie_common)
+add_executable(atelie_compare tools/compare.cpp)
+atelie_defaults(atelie_compare)
+target_link_libraries(atelie_compare PRIVATE atelie_common)
 
 # Liga o programa ao motor e monta a pasta de onde ele roda, com as sombras compiladas e as letras.
 #   FOLDER   onde o executável fica
