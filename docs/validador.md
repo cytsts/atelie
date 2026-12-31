@@ -34,8 +34,8 @@ programa pronto, as sombras e letras ao lado dele, o roteiro, os dados e como o 
   comportamento igual. Os outros ficam.
 - **O teste lê outro arquivo do projeto?** Diga qual no `CMakeLists.txt` dele, com `REQUIRED_FILES`.
 - **Falhou ou foi pulado, não há marca:** roda de novo na próxima.
-- **Os testes das ferramentas** rodam numa pasta que só tem o que a etapa declara em `olha`. Se um deles precisar de mais alguma coisa, falha na
-  hora, e a lista se corrige.
+- **Os testes das ferramentas** rodam numa pasta que só tem o que a etapa declara em `olha`, e a marca deles é o conteúdo dela. Se um precisar de mais
+  alguma coisa, falha na hora, e a lista se corrige.
 - **Trocou o compilador, o driver ou o Python:** tudo recomeça.
 - **Cada cópia tem a sua memória.** A de quem revisa não sabe o que a de quem escreveu já passou.
 
@@ -46,8 +46,8 @@ python3 ferramentas/validar.py rodar --completa    # do zero, numa pasta nova. �
 
 O hash é o mesmo nos dois. Uma versão, um certificado e a validação isolada são sempre do zero.
 
-O que a memória não vê: uma biblioteca do sistema trocada por outra; sobra, na pasta compilada, de um arquivo que o projeto não faz mais; e cabeçalho novo
-com o nome de outro que já existe noutra pasta. A completa pega os três. Desconfiou? Apague `out/validador/`.
+O que a memória não vê: biblioteca do sistema ou imagem do Docker trocada por outra; sobra, na pasta compilada, de um programa que o projeto não faz mais;
+e cabeçalho novo com o nome de outro que já existe noutra pasta. A completa pega todos. Desconfiou? Apague `out/validador/`.
 
 ### Placa de vídeo
 

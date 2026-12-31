@@ -133,6 +133,13 @@ set_tests_properties(ambiente PROPERTIES ENVIRONMENT "LISTA=${CMAKE_CURRENT_SOUR
         self.commit("feat: não roda mais")
         self.validate(code=1)
 
+    def test_file_saved_in_the_middle(self):
+        """Gravado enquanto o teste rodava: não se sabe qual dos dois passou, e então nenhum passou."""
+        self.write("CMakeLists.txt", PROJECT["CMakeLists.txt"] + 'add_test(NAME meio COMMAND sh -c "echo x >> ${CMAKE_CURRENT_SOURCE_DIR}/meio/a.txt")\n')
+        self.write("meio/a.txt", "")
+        self.commit("feat: meio")
+        self.assertNotIn("meio", self.validate())
+
     def test_older_commit(self):
         """Voltar a um commit antigo também é mudar: a hora dele é mais velha que a do que já se compilou."""
         self.validate()
@@ -185,38 +192,45 @@ set_tests_properties(ambiente PROPERTIES ENVIRONMENT "LISTA=${CMAKE_CURRENT_SOUR
 
 class Tools(Repository):
     STEP = '\n[[etapa]]\nnome = "olha"\nolha = ["a", "b*.txt"]\ncomando = ["sh", "-c", "cat a/x b1.txt && ! ls c.txt"]\n'
+    TESTS = """import os, unittest
+class A(unittest.TestCase):
+    def test_one(self): pass
+    def test_two(self): self.assertNotIn("RUIM", os.environ)
+    @unittest.skipUnless("TEM" in os.environ, "falta uma coisa")
+    def test_three(self): pass
+"""
 
     def setUp(self):
         super().setUp()
         for name in ("a/x", "b1.txt", "c.txt"):
             self.write(name, "1\n")
-        self.write("validador/etapas.toml", STEPS + self.STEP)
+
+    def said(self, step, stderr=False):
+        self.write("validador/etapas.toml", STEPS + step)
         self.commit("feat: olha")
+        done = self.tool("validar", "rodar")
+        return done.stderr if stderr else done.stdout
 
-    def said(self):
-        return self.tool("validar", "rodar").stdout
+    def test_only_what_was_declared(self):
+        """A etapa roda numa pasta sem o resto: se precisar de algo que não declarou, falha na hora."""
+        self.assertIn("passou  olha", self.said(self.STEP))
+        self.assertIn("FALHOU  olha", self.said(self.STEP.replace("! ls", "ls")))
+        self.assertIn("não há nada em 'nada'", self.said(self.STEP.replace('"a"', '"nada"'), stderr=True))
 
-    def test_step_runs_only_when_what_it_sees_changes(self):
-        """E roda numa pasta sem o resto: se precisar de algo que não declarou, falha na hora."""
-        self.assertIn("passou  olha", self.said())
-        self.assertIn("igual   olha", self.said())
-        self.write("c.txt", "2\n")
-        self.commit("feat: c")
-        self.assertIn("igual   olha", self.said())
-        for name in ("a/x", "b1.txt", "b2.txt"):
-            self.write(name, "2\n")
-            self.commit("feat: muda")
-            self.assertIn("passou  olha", self.said(), name)
-
-    def test_undeclared_file(self):
-        self.write("validador/etapas.toml", STEPS + self.STEP.replace("! ls", "ls"))
-        self.commit("feat: c")
-        self.assertIn("FALHOU  olha", self.said())
-
-    def test_nothing_there(self):
-        self.write("validador/etapas.toml", STEPS + self.STEP.replace('"a"', '"nada"'))
-        self.commit("feat: nada")
-        self.assertIn("não há nada em 'nada'", self.tool("validar", "rodar").stderr)
+    def test_tests_of_the_tools(self):
+        """O que passou não roda de novo; o que falhou, ou foi pulado, sim, até passar."""
+        def ran(**env):
+            with mock.patch.dict(os.environ, env):
+                return self.tool("testes", "--lembrar", str(self.base / "guarda")).stdout.splitlines()[-1]
+        self.write("testes/test_a.py", self.TESTS)
+        self.assertEqual(ran(RUIM="1"), "3 testes, 1 com erro, 1 pulados")
+        self.assertEqual(ran(RUIM="1"), "2 testes, 1 com erro, 1 pulados; os outros 1 já tinham passado assim")
+        self.assertEqual(ran(), "2 testes, 0 com erro, 1 pulados; os outros 1 já tinham passado assim")
+        self.assertEqual(ran(), "1 testes, 0 com erro, 1 pulados; os outros 2 já tinham passado assim")
+        self.assertEqual(ran(TEM="1"), "1 testes, 0 com erro, 0 pulados; os outros 2 já tinham passado assim")
+        self.assertEqual(ran(), "0 testes, 0 com erro, 0 pulados; os outros 3 já tinham passado assim")
+        self.write("nota.txt", "outra\n")
+        self.assertEqual(ran(), "3 testes, 0 com erro, 1 pulados")
 
 
 if __name__ == "__main__":

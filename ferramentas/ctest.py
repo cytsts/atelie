@@ -20,16 +20,16 @@ from collections import Counter
 from pathlib import Path
 
 import pesado
-from comum import Problem
+from comum import Problem, files
 from lembranca import NAME, Memory, mark
 
 WRITTEN = ("Logs", "PipelineCaches", "Debug", "Screenshots")  # o que o programa escreve ao lado dele
 
 
-def looks_at(command, source, build):
+def looks_at(texts, source, build, tree):
     """Os arquivos de que um teste depende: o programa e o que vai ao lado dele, o roteiro e os dados. Na dúvida, entra."""
     found = set()
-    for part in map(Path, command):
+    for part in {Path(path) for text in texts for path in [text, *re.findall(r"/[^\s\"'`:;,=()<>|&$]+", text)]}:  # também o caminho no meio de uma frase
         if not part.is_absolute() or not part.exists():
             continue
         if part.is_relative_to(build):
@@ -41,9 +41,9 @@ def looks_at(command, source, build):
                 found |= {file for file in part.parent.rglob("*") if file.is_file() and file.relative_to(part.parent).parts[0] not in WRITTEN}
         elif part.is_relative_to(source):
             folder = part if part.is_dir() else part.parent
-            found |= {file for file in folder.rglob("*") if file.is_file() and "__pycache__" not in file.parts}
+            found |= {file for file in tree if file.is_relative_to(folder)}
             if part.suffix == ".py":                       # um roteiro usa os de outra pasta
-                found |= set((source / "testes").glob("*/*.py"))
+                found |= {file for file in tree if file.match("testes/*/*.py")}
         elif part.is_file():
             found.add(part)
     return found
@@ -56,6 +56,15 @@ def listed(build, chosen):
     return json.loads(done.stdout)["tests"]
 
 
+def marked(tests, source, build):
+    marks, tree = {}, files(source)
+    for test in tests:
+        told = {one["name"]: one["value"] for one in test.get("properties", [])}
+        texts = [*test["command"], *told.get("REQUIRED_FILES", []), *told.get("ENVIRONMENT", []), told.get("WORKING_DIRECTORY", "")]
+        marks[test["name"]] = mark([test["command"], test.get("properties")], looks_at(texts, source, build, tree), source)
+    return marks
+
+
 def main(build, *chosen):
     build = Path(build).resolve()
     source = Path(next((line.partition("=")[2] for line in (build / "CMakeCache.txt").read_text(encoding="utf-8").splitlines() if line.startswith("CMAKE_HOME_DIRECTORY:")), "."))
@@ -64,12 +73,7 @@ def main(build, *chosen):
         raise Problem(f"há mais de um teste chamado {', '.join(twice)}: cada um precisa do seu nome")
     if not tests:
         raise Problem("nenhum teste escolhido")
-    marks = {}
-    for test in tests:
-        told = {one["name"]: one["value"] for one in test.get("properties", [])}
-        around = [part for one in told.get("ENVIRONMENT", []) for part in one.partition("=")[2].split(":")]
-        files = looks_at([*test["command"], *told.get("REQUIRED_FILES", []), *around], source, build)
-        marks[test["name"]] = mark([test["command"], test.get("properties")], files, source)
+    marks = marked(tests, source, build)
     new = [name for name in marks if not memory.has(name, marks[name])]
     code = 0
     if new:
@@ -77,7 +81,9 @@ def main(build, *chosen):
             note = Path(place) / "junto.xml"
             code = subprocess.run(["ctest", "--test-dir", build, "-R", f"^({'|'.join(map(re.escape, new))})$", f"-j{pesado.jobs()}", "--output-on-failure", "--no-tests=error", "--output-junit", note]).returncode
             said = {case.get("name"): case.get("status") for case in xml.parse(note).getroot().iter("testcase")} if note.exists() else {}
-        memory.keep({name: marks[name] for name in new if said.get(name) == "run"})  # o pulado não passou: tenta de novo na próxima
+        after = marked([test for test in tests if test["name"] in new], source, build)
+        # O pulado não passou: tenta de novo na próxima. E se alguém gravou um arquivo no meio, não se sabe qual dos dois passou.
+        memory.keep({name: marks[name] for name in new if said.get(name) == "run" and after[name] == marks[name]})
         if lost := [name for name in new if name not in said]:
             raise Problem(f"o ctest não rodou {', '.join(lost)}")
     print(f"{len(new)} de {len(marks)} testes rodados" + (f"; os outros já tinham passado assim, em {NAME}" if len(new) < len(marks) else ""))

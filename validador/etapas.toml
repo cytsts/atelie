@@ -3,7 +3,7 @@
 #   onde    "copia" roda numa pasta limpa, só com os arquivos do commit; "repositorio" roda onde há histórico do git
 #   quando  "sempre", ou "versao" para o que só roda com --versao
 #   depois  a etapa que precisa ter passado antes
-#   olha    o que a etapa usa do repositório. Ela roda numa pasta só com isso, e não roda de novo enquanto nada disso mudar
+#   olha    o que a etapa usa do repositório. Ela roda numa pasta só com isso: se precisar de mais alguma coisa, falha
 #   pesada  uma por vez na máquina, entre todas as cópias
 #   precisa "placa" só roda onde há placa de vídeo, e "placa imitada", onde há a do processador (lavapipe, do Mesa).
 #           Ali, se falha, reprova; mas não vai no recibo, que é igual em toda máquina
@@ -19,7 +19,7 @@ nao_cobre = ["testes com placa de vídeo, onde não há placa", "fotos e tempos"
 [[etapa]]
 nome = "testes"
 olha = ["ferramentas", "planejamento", ".github/PULL_REQUEST_TEMPLATE.md", "testes/*.py"]
-comando = ["python3", "ferramentas/testes.py"]
+comando = ["python3", "ferramentas/testes.py", "--lembrar", "{montagem}"]
 
 [[etapa]]
 nome = "planejamento"

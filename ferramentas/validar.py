@@ -136,7 +136,6 @@ def only(folder, wanted, place):
                 copy = Path(place, file.relative_to(folder))
                 copy.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(file, copy)
-    return [path for path in Path(place).rglob("*") if path.is_file()]
 
 
 def run_steps(folder, values, release, build=None):
@@ -145,11 +144,10 @@ def run_steps(folder, values, release, build=None):
     commit = values.get("commit", "") or "pasta"
     # Na pasta de quem programa, fica ao lado da build dele e só compila o que mudou. No Docker o caminho é outro, e o CMake não divide a mesma.
     build = build or folder / (not values and os.environ.get("ATELIE_MONTAGEM") or "build-validador")
-    memory = Memory(build)
-    if (build / "CMakeCache.txt").exists() and not memory.has("máquina", mark("máquina", [], build)):
+    memory, here = Memory(build), {"máquina": mark("máquina", [], build)}
+    if (build / "CMakeCache.txt").exists() and not memory.has("máquina", here["máquina"]):
         shutil.rmtree(build)                               # trocou o compilador ou o driver: o ninja não percebe
-        memory = Memory(build)
-    memory.keep({"máquina": mark("máquina", [], build)})
+    memory.keep(here)
     with tempfile.TemporaryDirectory(prefix="atelie-casa-") as home:
         env = {"PATH": os.environ["PATH"], "HOME": home, "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1", "GIT_CEILING_DIRECTORIES": str(folder.parent),  # sem isto, o git acharia o repositório de fora
                **{name: os.environ[name] for name in ("ATELIE_MEMORIA", "ATELIE_PROCESSADORES") if name in os.environ}}
@@ -180,22 +178,17 @@ def run_steps(folder, values, release, build=None):
                 command = [part.format(**values, montagem=build, vagas=pesado.jobs()) for part in step["comando"]]
                 start = time.monotonic()
                 with tempfile.TemporaryDirectory(prefix="atelie-etapa-") as place:
-                    where, done = ROOT if in_repository else folder, ""
+                    where = ROOT if in_repository else folder
                     if "olha" in step:
-                        done, where = mark([step["comando"], step["olha"]], only(folder, step["olha"], place), place), place
-                        if memory.has(name, done):
-                            print(f"igual   {name}: já passou com o mesmo conteúdo")
-                            passed.append(name)
-                            continue
+                        only(folder, step["olha"], place)
+                        where = place
                     good, output, most = pesado.run(command, where, env, LIMIT_S)
                 spent = time.monotonic() - start
                 note_time(commit, name, spent, most, good)
-                said = output.splitlines()[-1:] if step["comando"][1:2] == ["ferramentas/ctest.py"] else []  # quantos rodou, e quantos já tinham passado
+                said = output.splitlines()[-1:] if good and step["comando"][1:2] in (["ferramentas/ctest.py"], ["ferramentas/testes.py"]) else []  # quantos rodou, e quantos já tinham passado
                 print(", ".join([f"{'passou ' if good else 'FALHOU '} {name}", f"em {spent:.1f} s", *([f"com até {most / pesado.GIGA:.1f} GB"] if step.get("pesada") else []), *said]), flush=True)
                 if good:
                     passed.append(name)
-                    if done:
-                        memory.keep({name: done})
                 else:
                     ok = False
                     print("\n".join(f"        {line}" for line in output.splitlines()[-25:]))
