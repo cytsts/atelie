@@ -67,6 +67,11 @@ void Keyboard::read(Display* d, bool has_focus) {
     }
 }
 
+void Keyboard::repeat(const std::vector<InputEnum>& list) {
+    stuck.clear(), memcpy(before, now, sizeof before), memset(now, 0, sizeof now), focused = true;
+    for (const InputEnum k : list) now[k] = true;
+}
+
 std::string Keyboard::held() const {
     std::string s;
     for (int i = 1; i < Count; i++) if (now[i]) s += (s.empty() ? "" : "+") + std::string(Names[i] + (strncmp(Names[i], "K_", 2) ? 0 : 2));

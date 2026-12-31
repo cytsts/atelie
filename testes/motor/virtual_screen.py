@@ -57,7 +57,10 @@ class Screen:
 
     def button(self, n):
         for down in (1, 0):
-            self.T.XTestFakeButtonEvent(self.d, n, down, 0), self.X.XSync(self.d, 0), time.sleep(.06)
+            self.hold(n, down)
+
+    def hold(self, n, down):
+        self.T.XTestFakeButtonEvent(self.d, n, int(down), 0), self.X.XSync(self.d, 0), time.sleep(.06)
 
     def move_to(self, x, y):
         self.T.XTestFakeMotionEvent(self.d, -1, x, y, 0), self.X.XSync(self.d, 0), time.sleep(.06)
@@ -68,8 +71,8 @@ class Screen:
 
 class Program:
     """Um programa aberto na tela virtual, que conta o que entendeu."""
-    def __init__(self, path, screen):
-        self.p = subprocess.Popen([path], env=screen.environment, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    def __init__(self, path, screen, *options):
+        self.p = subprocess.Popen([path, *options], env=screen.environment, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         self.lines = []
         threading.Thread(target=lambda: self.lines.extend(iter(self.p.stdout.readline, "")), daemon=True).start()
 

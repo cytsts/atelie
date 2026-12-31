@@ -5,6 +5,7 @@
 #include <clocale>
 #include <cstdio>
 #include <cstring>
+#include <fstream>
 
 #include "atelie/image.h"
 #include "atelie/gpu.h"
@@ -54,6 +55,10 @@ public:
         INIT_RS_DESC(rs, "default.rootsig", "compute.rootsig");
         initRootSignature(p.renderer, &rs);
         p.window = o.headless ? nullptr : pWindow;
+        if (p.window && !o.record.empty()) {
+            recording.open(o.record), recording << MomentsHeader;
+            if (!recording) return p.fail("Não consegui gravar em " + o.record);
+        }
         return p.open();
     }
     void Exit() override {
@@ -99,7 +104,19 @@ public:
         const auto t = Clock::now();
         p.spent.loop += double(dt) * 1000;
         p.keyboard.read(pWindow->handle.display, mSettings.mFocused), p.mouse.read(pWindow, mSettings.mWidth, mSettings.mHeight, p.keyboard.focused);
-        p.update(dt), p.spent.update += since(t);
+        const Moment m = moment(dt);
+        if (recording.is_open()) recording << write_moment(m, last) << std::flush, last = m;  // sem guardar para depois: se o jogo cair, a gravação mostra como
+        p.actions.read(m), p.update(dt), p.spent.update += since(t);
+    }
+    // O que chegou neste quadro. O mouse com o botão da esquerda, quando não está preso, é um dedo.
+    Moment moment(float dt) const {
+        Moment m;
+        m.seconds = dt, m.width = mSettings.mWidth, m.height = mSettings.mHeight, m.lost = !p.keyboard.focused, m.look = {p.mouse.moved_x, p.mouse.moved_y};
+        if (const uint32_t i = getActiveMonitorIdx(); i < gMonitorCount && gMonitors[i].dpi[0] >= 50 && gMonitors[i].dpi[0] <= 1000) m.mm = float(gMonitors[i].dpi[0]) / 25.4f;
+        for (int i = 1; i < Keyboard::Count; i++) if (p.keyboard.down(InputEnum(i))) m.held.push_back(InputEnum(i));
+        for (const InputEnum a : {GPAD_LX, GPAD_LY, GPAD_RX, GPAD_RY}) if (const float v = Keyboard::axis(a); v != 0) m.sticks.push_back({a, v});
+        if (p.keyboard.down(MOUSE_1) && !p.mouse.captured) m.fingers.push_back({-1, Mouse::x(), Mouse::y()});
+        return m;
     }
     void Draw() override {
         auto t = Clock::now();
@@ -196,12 +213,25 @@ private:
     Semaphore* acquired = nullptr;
     SwapChain* swapchain = nullptr;
     int frame = 0;
+    std::ofstream recording;
+    Moment last;
 };
 
 void Program::render() { shell->Draw(); }
+bool Program::replay(const std::string& file) {
+    const auto bytes = load_file(file);
+    std::vector<Moment> list;
+    std::string why;
+    if (bytes.empty()) why = "não consegui ler";
+    else if (read_moments({bytes.begin(), bytes.end()}, list, why) && list.empty()) why = "não tem nenhum momento";
+    for (const Moment& m : list) if (m.width != width() || m.height != height()) why = "foi gravado em " + std::to_string(m.width) + "x" + std::to_string(m.height) + ": abra com --tela desse tamanho";
+    if (!why.empty()) { fprintf(stderr, "%s: %s\n", file.c_str(), why.c_str()); return false; }
+    for (const Moment& m : list) keyboard.repeat(m.held), mouse.moved_x = m.look.x, mouse.moved_y = m.look.y, actions.read(m), update(m.seconds);
+    return true;
+}
 void Program::quit() { if (window) requestShutdown(); }
 void Program::toggle_fullscreen() { if (window) toggleFullscreen(window); }
-void Program::capture_mouse(bool on) { if (window) mouse.capture(window, on); }
+void Program::capture_mouse(bool on) { if (window) mouse.capture(window, on); else mouse.captured = on; }
 std::vector<unsigned char> Program::photo() const { return shell->finished ? read_target(renderer, queue, shell->finished) : std::vector<unsigned char>{}; }
 bool Program::save_photo(const std::string& png) const { return shell->save(shell->finished, png); }
 void Program::photograph_window(const std::string& png) { shell->photo = png; }
@@ -218,6 +248,7 @@ std::vector<std::string> read_options(int argc, char** argv, Options& o) {
         int w = 0, h = 0;
         if (a == "--sem-janela") o.headless = true;
         else if (a == "--tela" && i + 1 < argc) { if (sscanf(argv[++i], "%dx%d", &w, &h) == 2 && w > 0 && h > 0 && w <= 16384 && h <= 16384) o.width = w, o.height = h; else fprintf(stderr, "--tela pede LARGURAxALTURA, como 1280x720, até 16384\n"); }
+        else if (a == "--gravar" && i + 1 < argc) o.record = std::filesystem::absolute(argv[++i]).string();
         else rest.push_back(a);
     }
     return rest;

@@ -13,6 +13,7 @@ class Keyboard {
 public:
     static constexpr int Count = GPAD_R2 + 1;
     void read(_XDisplay*, bool has_focus);                  // uma vez por quadro
+    void repeat(const std::vector<InputEnum>& held);        // o mesmo, a partir de uma gravação
     bool down(InputEnum k) const { return now[k]; }
     bool pressed(InputEnum k) const { return now[k] && !before[k]; }
     static float axis(InputEnum k);                         // do controle, com a folga do meio descontada

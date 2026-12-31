@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: MIT
-"""Aperta teclas e mexe o mouse numa tela virtual e confere o que o programa entendeu. Uso: input.py <programa>"""
-import sys, time
+"""Aperta teclas e mexe o mouse numa tela virtual e confere o que o programa entendeu; depois repete a gravação disso, sem tela. Uso: input.py <programa>"""
+import subprocess, sys, tempfile, time
+from pathlib import Path
 
 from virtual_screen import Program, Screen
 
-with Screen() as t:
-    p = Program(sys.argv[1], t)
+with Screen() as t, tempfile.TemporaryDirectory() as folder:
+    record = Path(folder, "momentos.txt")
+    p = Program(sys.argv[1], t, "--gravar", record)
+    actions = lambda: [line for line in p.said() if line.startswith("ação")]
     moved = lambda: [int(v) for v in (p.last("andou") or "andou 0 0").split()[1:]]
     p.expect(lambda: "PRONTO" in p.said(), "o programa abriu", 20)
     t.connect(), t.focus(), t.move_to(400, 300), time.sleep(.2)
@@ -23,6 +26,11 @@ with Screen() as t:
 
     t.move_by(30, 0), t.move_by(-30, 0)
     assert moved() == [0, 0], "o mouse solto não conta"
+
+    t.tap("space"), t.tap("d")
+    p.expect(lambda: actions() == ["ação pula -1 -1", "ação pula acabou", "ação anda -1 -1", "ação anda acabou"], "a ação responde ao teclado")
+    t.button(3), time.sleep(.1)
+    assert len(actions()) == 4, "o botão da direita não é dedo"
     t.button(1), time.sleep(.2)
     for _ in range(60):
         t.move_by(50, 0)                                  # 3000 pontos para o lado, numa tela de 1280
@@ -32,5 +40,26 @@ with Screen() as t:
     p.expect(lambda: abs(moved()[0] - 1000) <= 60 and abs(moved()[1] - 400) <= 20, "e voltar, também para baixo")
     t.tap("F5"), t.tap("F5")
     p.expect(lambda: "solto" in p.said(), "o mouse solta")
+    # com o mouse solto, o botão da esquerda é um dedo; antes ele prendia
+    before = len(actions())
+    t.key("F6", True), t.key("F6", False)
+    t.button(1)
+    p.expect(lambda: len(actions()) == before + 2 and actions()[before].startswith("ação pula") and "-1" not in actions()[before], "o mesmo pulo, com o clique")
+    t.hold(1, True)
+    for _ in range(8):
+        t.move_by(10, 0)
+    p.expect(lambda: actions()[-1].startswith("ação anda") and "acabou" not in actions()[-1], "o mesmo andar, arrastando")
+    time.sleep(.5), t.hold(1, False)
+    p.expect(lambda: actions()[-1] == "ação anda acabou", "e para, ao soltar")
+    t.hold(1, True), t.move_by(60, 0), t.move_by(60, 0), t.hold(1, False)
+    p.expect(lambda: "ação desliza acabou" in actions(), "arrastar depressa e soltar desliza")
+    assert sum(line.startswith("ação desliza") for line in actions()) == 2, "devagar também deslizou"
     t.tap("Escape")
     p.ends_well()
+
+    again = subprocess.run([sys.argv[1], "--sem-janela", "--tela", "800x600", record], capture_output=True, text=True, timeout=30)
+    assert again.returncode == 0, again.stderr
+    assert [line for line in again.stdout.splitlines() if line.startswith("ação")] == actions(), f"a gravação repetida deu outra coisa: {again.stdout}"
+    print(f"certo: as {len(actions())} linhas de ação se repetem da gravação, sem tela")
+    wrong = subprocess.run([sys.argv[1], "--sem-janela", "--tela", "640x480", record], capture_output=True, text=True, timeout=30)
+    assert wrong.returncode == 1 and "foi gravado em 800x600" in wrong.stderr, wrong.stderr
