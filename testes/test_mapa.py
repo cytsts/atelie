@@ -62,6 +62,8 @@ class Map(unittest.TestCase):
             "motor/src/pedra.cpp": LICENSE + '#include "atelie/pedra.h"\nstatic int only_here() { return 1; }\n',
             "motor/src/areia.cpp": LICENSE + '// A areia, que o cabeçalho das pedras promete.\n#include "atelie/agua.h"\n#include "atelie/pedra.h"\nvoid drop(Stone&) {}\n',
             "motor/forge/Common_3/Coisa.h": "struct Foreign {};\n",
+            "nucleo/include/atelie/mapa.h": LICENSE + "// O mapa do rio.\nint bends();\n",
+            "nucleo/src/mapa.cpp": LICENSE + '#include "atelie/mapa.h"\n#include "atelie/agua.h"\nint bends() { return 3; }\n',
             "testes/motor/pedra.cpp": LICENSE + '// Confere as pedras.\n#include "atelie/pedra.h"\n',
             "testes/motor/CMakeLists.txt": 'add_executable(t_pedra pedra.cpp)\nadd_test(NAME pedras COMMAND t_pedra)\n',
             "ferramentas/rio.py": '"""Mede o rio.\n\nMais coisa."""\nimport os\nimport comum\n\n\ndef measure():\n    pass\n\n\ndef _inner():\n    pass\n\n\nclass Tide:\n    def rise(self):\n        pass\n\n    def _hidden(self):\n        pass\n',
@@ -83,6 +85,10 @@ class Map(unittest.TestCase):
         self.assertEqual(stone["testes"], ["pedras"])
         self.assertEqual(self.module("motor/include/atelie/agua.h")["testes"], ["pedras"], "o teste chega na água pelo cabeçalho das pedras")
 
+    def test_other_folder(self):
+        module = self.module("nucleo/include/atelie/mapa.h")
+        self.assertEqual((module["com"], module["usa"]), (["nucleo/src/mapa.cpp"], ["motor/include/atelie/agua.h"]))
+
     def test_python(self):
         river = self.module("ferramentas/rio.py")
         self.assertEqual((river["para"], river["oferece"], river["usa"], river["testes"]), ("Mede o rio.", ["measure", "Tide: rise"], ["ferramentas/comum.py"], ["testes/test_rio.py"]))
@@ -97,7 +103,7 @@ class Map(unittest.TestCase):
         self.assertIn("está velho", " ".join(mapa.check(self.root)))
         (self.root / "mapa.json").write_text(mapa.text_of(mapa.build(self.root)), encoding="utf-8")
         self.assertEqual(mapa.check(self.root), [])
-        self.assertEqual(len(json.loads((self.root / "mapa.json").read_text(encoding="utf-8"))["modulos"]), 6)
+        self.assertEqual(len(json.loads((self.root / "mapa.json").read_text(encoding="utf-8"))["modulos"]), 7)
         (self.root / "motor/src/pedra.cpp").write_text(LICENSE + '#include "atelie/pedra.h"\nstatic int only_here() { return 2; }\n')
         self.assertEqual(mapa.check(self.root), [], "mudar só por dentro não envelhece o mapa")
         for name, before, now in (("ferramentas/rio.py", "class Tide:", "def new():\n    pass\n\n\nclass Tide:"), ("motor/include/atelie/pedra.h", "    River(int);", "    River(int); void flood();")):

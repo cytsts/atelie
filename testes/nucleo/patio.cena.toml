@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "3d"
+nome = "Pátio"
+sol.altura = 35
+
+[mesa]
+nome = "Mesa de pedra"
+lugar.em = [2, -1.25, 0]
+lugar.giro = [0, 0, 45]
+malha.arquivo = "modelos/mesa.glb"
+
+[placa]
+nome = "Placa pintada, uma imagem na cena 3D"
+imagem.arquivo = "arte/placa.png"
+lugar.em = [0, 3, 1.6]
+lugar.escala = [1, 1, 0.5]
+
+[vaso]
+nome = "Vaso em cima da mesa"
+pai = "mesa"
+lugar.em = [0.3, 0, 0.75]
+lugar.escala = 1.5
+malha.arquivo = "modelos/vaso.glb"
+malha.sombra = true

@@ -2,7 +2,8 @@
 
 Criar tem de ser o caminho mais curto. O projeto novo já abre com uma cena que roda, e a pessoa muda o que está lá.
 
-Ainda é plano: a cena nasce no marco 0.3, o jeito de montar no 0.4, e a colisão no 0.5, em 2D, e no 0.7, em 3D.
+A cena em texto já existe: [formato-da-cena.md](formato-da-cena.md). O resto ainda é plano: desenhar a cena é do marco 0.3, montar é do 0.4, e a
+colisão é do 0.5, em 2D, e do 0.7, em 3D.
 
 ## Uma cena só
 

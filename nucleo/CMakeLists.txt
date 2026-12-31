@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+# atelie::core   a cena, e depois os comandos que a mudam; não precisa de placa de vídeo nem de janela
+add_library(atelie_core STATIC src/scene.cpp)
+add_library(atelie::core ALIAS atelie_core)
+atelie_defaults(atelie_core)
+target_include_directories(atelie_core PUBLIC include)
+target_link_libraries(atelie_core PUBLIC atelie_common)
+
+if(NOT ANDROID)                                             # ferramenta de quem faz o jogo, e não do jogo
+  add_executable(cena tools/scene.cpp)
+  atelie_defaults(cena)
+  target_link_libraries(cena PRIVATE atelie_core)
+endif()
