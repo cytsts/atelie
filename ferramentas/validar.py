@@ -108,8 +108,9 @@ def show_times(_options):
     times = {}
     try:
         with open(TIMES, newline="", encoding="utf-8") as file:
-            for _when, _commit, step, seconds, _memory, _result in csv.reader(file):
-                times.setdefault(step, []).append(float(seconds))
+            for line in csv.reader(file):
+                if len(line) == 6 and re.fullmatch(r"\d+\.\d", line[3]):  # uma linha cortada no meio não esconde as outras
+                    times.setdefault(line[2], []).append(float(line[3]))
     except OSError:
         raise Problem("ainda não há tempos nesta máquina: rode validar.py rodar, ou ferramentas/gate") from None
     print(f"{'etapa':36}{'vezes':>6}{'de sempre':>11}{'maior':>9}{'última':>9}{'soma':>10}")

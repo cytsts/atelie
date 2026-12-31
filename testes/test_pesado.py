@@ -158,6 +158,8 @@ comando = ["sh", "-c", "echo entra >> '{log}'; sleep 1; echo sai >> '{log}'"]
         self.assertEqual([row[2] for row in rows], ["nota", "commits", "espera na fila", "lenta", "ruim"])
         self.assertEqual([row[-1] for row in rows], ["passou"] * 4 + ["falhou"])
         self.assertEqual({row[1] for row in rows}, {self.git("rev-parse", "HEAD")[:12]})
+        with open(note, "a", encoding="utf-8") as file:
+            file.write("cortada,no me\n2026-12-31 10:00:00,abc,nota,,0.10,passou\n\n")  # como a de quem desligou a máquina no meio
         with mock.patch.object(validar, "TIMES", note), contextlib.redirect_stdout(io.StringIO()) as said:
             validar.show_times(None)
         table = said.getvalue().splitlines()
