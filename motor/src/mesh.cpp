@@ -16,6 +16,10 @@ size_t Mesh::Level::triangles() const {
 }
 
 void finish(Mesh& m) {
+    for (auto& level : m.levels) for (auto& part : level.parts) if (part.material < 0 || size_t(part.material) >= m.materials.size()) {  // sem material, ou com um que não existe: um liso, no fim
+        part.material = int(m.materials.size());
+        m.materials.emplace_back();
+    }
     std::vector<unsigned> where(m.points.size());
     const size_t left = meshopt_generateVertexRemap(where.data(), m.indices.data(), m.indices.size(), m.points.data(), m.points.size(), sizeof(Point));
     std::vector<Point> points(left);

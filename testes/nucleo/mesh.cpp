@@ -168,10 +168,10 @@ static void looks() {
     for (int w : {2, 3, 4, 5, 6, 7}) files.push_back(encode_png(std::vector<uint8_t>(size_t(w) * 4, 200).data(), w, 1, 4));
     std::string images;
     for (auto& f : files) images += ",{\"uri\":\"data:image/png;base64," + base64(f) + "\"}";
-    save_file(folder + "/ao-lado.png", files[1].data(), files[1].size()), save_file(folder + "/../fora.png", files[1].data(), files[1].size());
+    save_file(folder + "/ao lado.png", files[1].data(), files[1].size()), save_file(folder + "/../fora.png", files[1].data(), files[1].size());
     const int inside = g.put(files[0], 0, nullptr, 1);
     const Mesh m = read(g, "\"meshes\":[{\"primitives\":[{\"material\":1,\"attributes\":{\"POSITION\":0,\"TEXCOORD_0\":2,\"COLOR_0\":3},\"indices\":1},{\"attributes\":{\"POSITION\":0},\"indices\":1}]}],\"nodes\":[{\"mesh\":0}],"
-                           "\"images\":[{\"bufferView\":" + std::to_string(inside) + ",\"mimeType\":\"image/png\"},{\"uri\":\"ao-lado.png\"},{\"uri\":\"../fora.png\"},{\"uri\":\"nao-existe.png\"}" + images + "],\"textures\":[{\"source\":0},{\"source\":1},{\"source\":3}],"
+                           "\"images\":[{\"bufferView\":" + std::to_string(inside) + ",\"mimeType\":\"image/png\"},{\"uri\":\"ao%20lado.png\"},{\"uri\":\"../fora.png\"},{\"uri\":\"nao-existe.png\"}" + images + "],\"textures\":[{\"source\":0},{\"source\":1},{\"source\":3}],"
                            "\"materials\":[{\"name\":\"liso\"},{\"name\":\"Lat\u00e3o\",\"doubleSided\":true,\"alphaMode\":\"MASK\",\"alphaCutoff\":0.3,\"emissiveFactor\":[0,1,0.5],\"normalTexture\":{\"index\":1,\"scale\":0.5},"
                            "\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.1,0.2,0.3,0.4],\"metallicFactor\":0.6,\"roughnessFactor\":0.7,\"baseColorTexture\":{\"index\":0},\"metallicRoughnessTexture\":{\"index\":2}}}]");
     if (m.materials.size() != 3 || m.levels[0].parts.size() != 2 || m.images.size() != 10) return check(false, "os materiais e as imagens do arquivo");
@@ -184,6 +184,24 @@ static void looks() {
     for (size_t i = 0; i < files.size(); i++) check(m.images[4 + i].width == int(i) + 2 && m.images[4 + i].data[0] == 200, "a imagem escrita no JSON");
     const Point& p = m.points[m.indices[m.levels[0].parts[1].first]];
     check(p.color[0] == 255 && p.color[1] == 128 && p.color[2] == 0 && p.color[3] == 255 && p.uv.x + p.uv.y == 1, "a cor e o lugar na imagem de cada ponto");
+}
+// O lugar da imagem na malha, que o KHR_texture_transform muda. Conta conferida à mão: primeiro a escala, depois o giro, e por fim anda.
+static void fits() {
+    const std::vector<float> ends = {0, 0, 2, 0, 2, 4, 0, 4};
+    const auto uv = [&](const std::string& texture, const std::string& where = "\"pbrMetallicRoughness\":{\"baseColorTexture\":") {
+        Glb g;
+        g.put(Corners, 5126, "VEC3", 3), g.put(Two, 5123, "SCALAR", 1), g.put(ends, 5126, "VEC2", 2), g.put(std::vector<float>{.5f, .5f, .5f, .5f, .5f, .5f, .5f, .5f}, 5126, "VEC2", 2);
+        const Mesh m = read(g, "\"meshes\":[{\"primitives\":[{\"material\":0,\"attributes\":{\"POSITION\":0,\"TEXCOORD_0\":2,\"TEXCOORD_1\":3},\"indices\":1}]}],\"nodes\":[{\"mesh\":0}],\"images\":[{\"uri\":\"nada.png\"}],\"textures\":[{\"source\":0}],"
+                               "\"materials\":[{" + where + "{\"index\":0" + texture + "}" + (where.starts_with("\"pbr") ? "}" : "") + "}]");
+        for (const Point& p : m.points) if (near(p.p, {1, 0, 1})) return p.uv;  // a quina que tem 2, 4
+        return Vec2{-99, -99};
+    };
+    const auto is = [](Vec2 a, float x, float y) { return std::fabs(a.x - x) + std::fabs(a.y - y) < 1e-5f; };
+    const std::string change = ",\"extensions\":{\"KHR_texture_transform\":{\"offset\":[0.25,0.5],\"rotation\":1.5707963,\"scale\":[0.5,0.125]";
+    check(is(uv(""), 2, 4) && is(uv(",\"texCoord\":1"), .5f, .5f), "sem mudança, o lugar é o do arquivo, no conjunto que a imagem pede");
+    check(is(uv(change + "}}"), .25f + .5f, .5f - 1), "a escala, o giro e o passo da imagem");
+    check(is(uv(change + "}}", "\"normalTexture\":"), .75f, -.5f), "também quando só há relevo");
+    check(is(uv(change + ",\"texCoord\":1}}"), .25f + .0625f, .5f - .25f), "o conjunto dito junto da mudança vale mais");
 }
 // O mesmo quadrado, comprimido pelo meshoptimizer 1.3. Os bytes foram feitos uma vez, com as funções encode dele.
 static const std::vector<uint8_t> PackedCorners = {160, 0, 0, 1, 51, 0, 0, 0, 255, 255, 1, 51, 0, 0, 0, 126, 125, 0, 0, 1, 12, 0, 0, 0, 255, 1, 12, 0, 0, 0, 126, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
@@ -220,13 +238,36 @@ static void refused() {
     g.save(folder + "/linhas.glb", "\"meshes\":[{\"primitives\":[{\"mode\":1,\"attributes\":{\"POSITION\":0}}]}],\"nodes\":[{\"mesh\":0}]");
     why.clear();
     check(!load_mesh(folder + "/linhas.glb", why) && why.find("nenhuma face") != why.npos, "modelo sem face diz por quê: " + why);
+
+    Glb k;
+    k.put(Corners, 5126, "VEC3", 3), k.put(Two, 5123, "SCALAR", 1);
+    const std::string mesh = "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0},\"indices\":1}]}],";
+    const auto says = [&](const std::string& rest, const std::string& word) {
+        why.clear(), k.save(folder + "/k.glb", mesh + rest);
+        return !load_mesh(folder + "/k.glb", why) && why.find(word) != why.npos;
+    };
+    const std::string node = "\"nodes\":[{\"mesh\":0}],\"images\":[{\"uri\":\"a.webp\"}],";
+    check(says(node + "\"textures\":[{\"extensions\":{\"EXT_texture_webp\":{\"source\":0}}}]", "WebP") && says(node + "\"textures\":[{\"extensions\":{\"KHR_texture_basisu\":{\"source\":0}}}]", "KTX2"), "imagem que não se abre é dita, e não vira branco: " + why);
+    check(!says(node + "\"textures\":[{\"source\":0,\"extensions\":{\"EXT_texture_webp\":{\"source\":0}}}]", ""), "com a PNG ao lado da WebP, abre");
+    check(says("\"nodes\":[{\"mesh\":0,\"children\":[1]},{\"mesh\":0}],\"scenes\":[{\"nodes\":[0,0]}]", "repete"), "a mesma peça duas vezes na cena");
+    check(!says("\"nodes\":[{\"mesh\":0}],\"images\":[{\"uri\":\".\"},{\"uri\":\"%2e%2e/fora.png\"},{\"uri\":\"/etc/hostname\"}]", ""), "a imagem que é uma pasta, ou de fora, fica vazia, e o modelo abre");
+    const auto big = encode_png(std::vector<uint8_t>(size_t(8192) * 8192).data(), 8192, 8192, 1);
+    save_file(folder + "/grande.png", big.data(), big.size());
+    std::string many;
+    for (int i = 0; i < 40; i++) many += std::string(i ? "," : "") + "{\"uri\":\"grande.png\"}";
+    check(says("\"nodes\":[{\"mesh\":0}],\"images\":[" + many + "]", "4 GB"), "imagens demais para a memória");
+
+    Mesh bare;
+    for (const Vec3 p : {Vec3{0, 0, 0}, {1, 0, 0}, {0, 1, 0}}) bare.indices.push_back(uint32_t(bare.points.size())), bare.points.push_back({.p = p});
+    bare.levels.push_back({{{0, 0, 3}}}), finish(bare);
+    check(bare.materials.size() == 1 && bare.levels[0].parts[0].material == 0, "malha feita por código sem material ganha um liso");
 }
 
 int main() {
     const auto here = std::filesystem::temp_directory_path() / ("atelie-malha-" + std::to_string(std::filesystem::file_time_type::clock::now().time_since_epoch().count()));
     folder = (here / "modelos").string();
     std::filesystem::create_directories(folder);
-    far_away(), places(), looks(), squeezed(), refused();
+    far_away(), places(), looks(), fits(), squeezed(), refused();
     std::filesystem::remove_all(here);
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;

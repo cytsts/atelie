@@ -19,6 +19,8 @@ de uma cor, e **L** desliga as versões de longe, para comparar. Toda a arte das
 `.glb` e `.gltf`, com materiais, imagens PNG e JPEG, folha recortada, peça espelhada e a pose em que os ossos foram salvos. Malha comprimida com meshopt
 também abre. Draco, imagem KTX2 e WebP, não: o programa diz qual falta, e basta exportar sem ela. Imagem de fora da pasta do modelo não é lida.
 
+As imagens de um material assentam todas do mesmo jeito: se cada uma tiver escala ou giro próprio (`KHR_texture_transform`), vale o da cor.
+
 ## Como a versão é escolhida
 
 Cada versão guarda quanto a forma dela se afasta da original, em metros. A cada quadro, o motor calcula quantos pontos da tela esse afastamento ocupa na

@@ -115,8 +115,12 @@ static std::string extra(const cgltf_extras& e, std::string_view key) {
     return to < all.size() ? plain(std::string(all.substr(from, to - from)).c_str()) : std::string();
 }
 
-constexpr cgltf_size Much = 1 << 27;
-static bool beside(std::string_view uri) { return !uri.starts_with("/") && uri.find("..") == uri.npos && uri.find_first_of(":%\\") == uri.npos; }  // na mesma pasta do modelo, com nome simples
+constexpr cgltf_size Much = 1 << 27, Full = cgltf_size(1) << 31;  // quantos números numa lista, e quantos bytes de uma vez
+static std::string beside(const char* uri) {                // o nome do arquivo, com %20 virando espaço; vazio se ele não está na pasta do modelo, ou abaixo dela
+    std::string name = uri ? uri : "";
+    name.resize(name.empty() ? 0 : cgltf_decode_uri(name.data()));
+    return name.starts_with("/") || name.find("..") != name.npos || name.find_first_of(std::string_view(":\\\0", 3)) != name.npos ? "" : name;
+}
 
 static std::string unreadable(const cgltf_data& d) {
     const std::string_view known[] = {"KHR_mesh_quantization", "KHR_lights_punctual", "KHR_texture_transform", "KHR_texture_basisu", "EXT_texture_webp", "EXT_meshopt_compression"};
@@ -126,7 +130,7 @@ static std::string unreadable(const cgltf_data& d) {
     }
     for (size_t i = 0; i < d.buffers_count; i++) {
         const std::string_view uri = d.buffers[i].uri ? d.buffers[i].uri : "";
-        if (!uri.starts_with("data:") && !beside(uri))
+        if (!uri.empty() && !uri.starts_with("data:") && beside(d.buffers[i].uri).empty())
             return "os dados do modelo estão em " + std::string(uri) + ": ponha na mesma pasta dele, com nome simples";
     }
     // Números que dariam a volta nas contas do cgltf, ou pediriam memória sem haver dado nenhum no arquivo.
@@ -150,9 +154,10 @@ struct File {                                               // o leitor aponta p
 static bool unpack(File& f) {
     cgltf_data& d = *f.data;
     f.buffers.resize(d.buffer_views_count), f.opened.resize(d.buffer_views_count);
+    size_t all = 0;                                         // as listas podem apontar todas para os mesmos bytes
     for (size_t i = 0; i < d.buffer_views_count; i++) if (cgltf_buffer_view& v = d.buffer_views[i]; v.has_meshopt_compression) {
         const cgltf_meshopt_compression& m = v.meshopt_compression;
-        if (!m.buffer->data || v.size > (size_t(1) << 30) || m.offset > m.buffer->size) return false;
+        if (!m.buffer->data || v.size > Full || (all += v.size) > Full || m.offset > m.buffer->size) return false;
         f.opened[i].resize(v.size);
         const Squeeze kind = m.mode == cgltf_meshopt_compression_mode_triangles ? Squeeze::Triangles : m.mode == cgltf_meshopt_compression_mode_indices ? Squeeze::Indices : Squeeze::Points;
         if (!unsqueeze(f.opened[i].data(), m.count, m.stride, static_cast<const uint8_t*>(m.buffer->data) + m.offset, m.size, kind, Filter(m.filter))) return false;
@@ -199,6 +204,7 @@ static std::vector<Seen> seen(const cgltf_data& data, std::string& why) {  // va
     for (size_t i = 0; i < order.size(); i++) {
         const cgltf_node& node = *order[i];
         order.insert(order.end(), node.children, node.children + node.children_count);
+        if (order.size() > data.nodes_count) return why = "o modelo repete a mesma peça na cena", std::vector<Seen>();
         if (!node.mesh) continue;
         for (size_t k = 0; k < node.mesh->primitives_count; k++) {
             const cgltf_primitive& p = node.mesh->primitives[k];
@@ -264,23 +270,33 @@ std::optional<Model> measure(const std::string& path, std::string& why) {
 }
 
 // ---- a malha para desenhar ----
-static Pixels picture(const cgltf_image& i, const std::string& folder) {
-    const std::string uri = i.uri ? i.uri : "";
-    if (i.buffer_view) return decode_image(static_cast<const uint8_t*>(i.buffer_view->buffer->data) + i.buffer_view->offset, i.buffer_view->size, 4);
+struct Packed { std::vector<uint8_t> own; const uint8_t* data = nullptr; size_t size = 0; };  // o PNG ou JPEG, ainda fechado; `own` vazio se ele está no .glb
+static Packed packed(const cgltf_image& i, const std::string& folder) {
+    if (i.buffer_view) return {{}, static_cast<const uint8_t*>(i.buffer_view->buffer->data) + i.buffer_view->offset, i.buffer_view->size};
+    Packed out;
+    const std::string_view uri = i.uri ? i.uri : "";
     if (const size_t comma = uri.find(";base64,"); uri.starts_with("data:") && comma != uri.npos) {
-        const char* text = uri.c_str() + comma + 8;
-        const size_t length = strlen(text), size = length / 4 * 3 - (length > 1 && text[length - 1] == '=') - (length > 1 && text[length - 2] == '=');
+        const std::string_view text = uri.substr(comma + 8);
         void* bytes = nullptr;
         cgltf_options options{};
-        if (length < 4 || cgltf_load_buffer_base64(&options, size, text, &bytes) != cgltf_result_success) return {};
-        const std::unique_ptr<void, void (*)(void*)> own(bytes, free);
-        return decode_image(static_cast<const uint8_t*>(bytes), size, 4);
-    }
-    if (uri.empty() || !beside(uri)) return {};
-    const auto file = load_file(folder + uri);
-    return decode_image(file.data(), file.size(), 4);
+        const size_t size = text.size() / 4 * 3 - (text.size() > 1 && text[text.size() - 1] == '=') - (text.size() > 1 && text[text.size() - 2] == '=');
+        if (text.size() < 4 || cgltf_load_buffer_base64(&options, size, text.data(), &bytes) != cgltf_result_success) return out;
+        out.own.assign(static_cast<uint8_t*>(bytes), static_cast<uint8_t*>(bytes) + size), free(bytes);
+    } else if (const std::string name = beside(i.uri); !name.empty()) out.own = load_file(folder + name);
+    out.data = out.own.data(), out.size = out.own.size();
+    return out;
 }
 
+struct Fit { Vec2 at{0, 0}, across{1, 0}, down{0, 1}; int set = 0; };  // como a imagem assenta na malha: KHR_texture_transform
+static Fit fit(const cgltf_material* m) {                   // o material tem um lugar só para todas as imagens: o da primeira que houver
+    if (m) for (const auto* v : {&m->pbr_metallic_roughness.base_color_texture, &m->pbr_metallic_roughness.metallic_roughness_texture, &m->normal_texture, &m->emissive_texture}) if (v->texture) {
+        if (!v->has_transform) return {.set = v->texcoord};
+        const auto& t = v->transform;
+        const float c = std::cos(t.rotation), s = std::sin(t.rotation);
+        return {{t.offset[0], t.offset[1]}, {c * t.scale[0], -s * t.scale[0]}, {s * t.scale[1], c * t.scale[1]}, t.has_texcoord ? t.texcoord : v->texcoord};
+    }
+    return {};
+}
 static Material material(const cgltf_data& data, const cgltf_material& m) {
     const auto image = [&](const cgltf_texture_view& v) { return v.texture && v.texture->image ? int(v.texture->image - data.images) : -1; };
     Material out;
@@ -301,6 +317,8 @@ std::optional<Mesh> load_mesh(const std::string& path, std::string& why) {
     const File file = open(path, why);
     if (!file.data) return std::nullopt;
     const cgltf_data* const data = file.data.get();
+    for (size_t i = 0; i < data->textures_count; i++) if (const auto& t = data->textures[i]; !t.image && (t.has_basisu || t.has_webp))
+        return why = std::string("o modelo só tem imagem ") + (t.has_basisu ? "KTX2" : "WebP") + ", que o Ateliê ainda não abre: exporte com PNG ou JPEG", std::nullopt;
     Mesh out;
     std::map<int, std::vector<uint32_t>> faces;             // por material; -1 é quem não tem
     const auto all_seen = seen(*data, why);
@@ -311,7 +329,8 @@ std::optional<Mesh> load_mesh(const std::string& path, std::string& why) {
         if (!at) continue;
         const auto all = placed(p, *at, s, why);
         if (!why.empty()) return std::nullopt;
-        const auto *normal = find(p, cgltf_attribute_type_normal), *uv = find(p, cgltf_attribute_type_texcoord), *color = find(p, cgltf_attribute_type_color);
+        const auto [corner_at, across, down, set] = fit(p.material);
+        const auto *normal = find(p, cgltf_attribute_type_normal), *uv = find(p, cgltf_attribute_type_texcoord, set), *color = find(p, cgltf_attribute_type_color);
         auto normals = normal ? points(*normal) : std::vector<Vec3>();
         if (auto turns = s.bones; !turns.empty()) { for (Affine& b : turns) b.at = {}; pose(normals, p, turns); }  // o rumo gira, e não anda
         const auto uvs = uv ? floats(*uv, 2) : std::vector<float>();
@@ -325,7 +344,7 @@ std::optional<Mesh> load_mesh(const std::string& path, std::string& why) {
             Point q{.p = all[i]};
             const float l = length(n);
             for (size_t c = 0; c < 3; c++) q.n[c] = int8_t(std::lround(n[int(c)] / (l > 0 ? l : 1) * 127));
-            if (i * 2 + 1 < uvs.size()) q.uv = {uvs[i * 2], uvs[i * 2 + 1]};
+            if (i * 2 + 1 < uvs.size()) { const float u = uvs[i * 2], v = uvs[i * 2 + 1]; q.uv = {corner_at.x + across.x * u + down.x * v, corner_at.y + across.y * u + down.y * v}; }
             for (size_t c = 0; c < channels && (i + 1) * channels <= colors.size(); c++) q.color[c] = uint8_t(std::lround(std::clamp(colors[i * channels + c], 0.f, 1.f) * 255));
             return q;
         };
@@ -353,8 +372,15 @@ std::optional<Mesh> load_mesh(const std::string& path, std::string& why) {
     }
     if (out.indices.empty()) return why = "o modelo não tem nenhuma face", std::nullopt;
     const size_t slash = path.rfind('/');
-    out.images.resize(data->images_count);
-    parallel(data->images_count, [&](size_t from, size_t to) { for (size_t i = from; i < to; i++) out.images[i] = picture(data->images[i], slash == path.npos ? "" : path.substr(0, slash + 1)); }, 1);
+    std::vector<Packed> closed;
+    size_t open = 0;
+    for (size_t i = 0; i < data->images_count; i++) {       // quanto pedem, antes de abrir a primeira
+        const Packed& k = closed.emplace_back(packed(data->images[i], slash == path.npos ? "" : path.substr(0, slash + 1)));
+        const Pixels size = image_size(k.data, k.size);
+        if ((open += k.own.size() + size_t(size.width) * size_t(size.height) * 4) > Full * 2) return why = "as imagens do modelo, abertas, passam de 4 GB: use imagens menores", std::nullopt;
+    }
+    out.images.resize(closed.size());
+    parallel(closed.size(), [&](size_t from, size_t to) { for (size_t i = from; i < to; i++) out.images[i] = decode_image(closed[i].data, closed[i].size, 4); }, 1);
     finish(out);
     return out;
 }
