@@ -22,7 +22,7 @@ static std::string kind(const Scene& s) { return s.flat ? "2D" : "3D"; }
 const Scene* Library::find(const std::string& file, std::string& why) {
     if (const auto i = read.find(file); i != read.end()) return &i->second;
     Flaws flaws;
-    auto scene = Scene::load(root.empty() ? file : root + "/" + file, flaws);
+    auto scene = Scene::load(path(file), flaws);
     if (scene) return &read.emplace(file, std::move(*scene)).first->second;
     why = file + ": " + flaws[0].say();
     return nullptr;

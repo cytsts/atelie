@@ -30,7 +30,7 @@ ALLOWED = {
     "letra": {"OFL-1.1", "CC0-1.0"},
     "texto": {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"} | OPEN,
 }
-FOREIGN = ("motor/forge/", "motor/sistema/")
+FOREIGN = ("motor/forge/", "motor/sistema/", "nucleo/externos/")
 SECRETS = {
     "chave privada": r"-----BEGIN [A-Z ]*PRIVATE KEY",
     "senha do GitHub": r"\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}",
