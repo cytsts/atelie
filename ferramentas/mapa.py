@@ -137,7 +137,7 @@ def tests_of(sources):
         folder = str(Path(name).parent)
         values = {found[1]: found[2].replace("${CMAKE_SOURCE_DIR}/", "") for found in re.finditer(r'^set\((\w+) "([^"]+)"\)', text, re.M)}
         whole = lambda part: re.sub(r"\$\{(\w+)\}", lambda found: values.get(found[1], found[0]), part)
-        for target, parts in re.findall(r"^add_(?:executable|library)\((\w+)(?: STATIC)?\s+([^)]*)\)", text, re.M):
+        for target, parts in re.findall(r"^\s*(?:add_executable|add_library|atelie_program)\((\w+)(?: STATIC)?\s+([^)]*)\)", text, re.M):
             built[target] = [part if part in sources else f"{folder}/{part}" for part in map(whole, parts.split())]
         for test, command in re.findall(r"^add_test\(NAME (\w+) COMMAND (.*)\)$", text, re.M):
             scripts = [f"{folder}/{script}" for script in re.findall(r"\$\{CMAKE_CURRENT_SOURCE_DIR\}/([\w.-]+)", command)]

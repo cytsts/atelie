@@ -83,6 +83,11 @@ class Map(unittest.TestCase):
         self.assertEqual(stone["testes"], ["pedras"])
         self.assertEqual(self.module("motor/include/atelie/agua.h")["testes"], ["pedras"], "o teste chega na água pelo cabeçalho das pedras")
 
+    def test_program_built_another_way(self):
+        for way in ("if(NOT ANDROID)\n  add_executable(t_pedra pedra.cpp)\nendif()", 'atelie_program(t_pedra pedra.cpp FOLDER "${CMAKE_BINARY_DIR}/t")'):
+            (self.root / "testes/motor/CMakeLists.txt").write_text(way + "\nadd_test(NAME pedras COMMAND t_pedra)\n")
+            self.assertEqual(self.module("motor/include/atelie/pedra.h")["testes"], ["pedras"], way)
+
     def test_python(self):
         river = self.module("ferramentas/rio.py")
         self.assertEqual((river["para"], river["oferece"], river["usa"], river["testes"]), ("Mede o rio.", ["measure", "Tide: rise"], ["ferramentas/comum.py"], ["testes/test_rio.py"]))
