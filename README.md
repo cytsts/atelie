@@ -24,7 +24,7 @@ Abre a paisagem da foto. **A** e **D** andam, **W** e **S** mudam a hora, o bot�
 ![O vale de manhã e à noite; a sala da casa à tarde e à noite](docs/imagens/cenas.jpg)
 
 As [cenas de prova](exemplos/cenas/LEIA-ME.md) são maiores: um vale e a sala de uma casa, em 3D, com luz de qualquer hora do dia. Para andar por elas,
-`build/cenas/cenas`. Toda a arte é feita por código; nada foi baixado.
+`build/cenas/cenas`; **F1** abre o painel que mexe na luz e mostra os tempos. Toda a arte é feita por código; nada foi baixado.
 
 ## A ideia
 

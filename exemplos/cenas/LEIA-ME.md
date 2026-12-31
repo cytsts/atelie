@@ -19,7 +19,12 @@ Para saber se uma mudança mexeu nelas, use o [comparador](../../docs/comparar.m
 | **W A S D** ou setas; **Shift** | andar; correr |
 | botão esquerdo e mouse | olhar em volta; **Esc** solta o mouse |
 | **Q** e **E**; **T** | mudar a hora; deixar o tempo passar |
+| **F1** | painel de ajustes: hora, luz, névoa, nuvens e vento, com o tempo de cada etapa |
 | **H**, **F11**, **Esc** | esconder os textos, tela cheia, sair |
+
+![O painel de ajustes aberto sobre o vale](../../docs/imagens/painel.jpg)
+
+O painel volta cada ajuste ao valor de partida e copia o que mudou, para levar ao código. `--sem-janela --painel foto.png` guarda a foto com ele aberto.
 
 ## De onde vem a arte
 

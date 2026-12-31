@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: MIT
+#include "Panel.srt.h"
+STRUCT(VSInput)
+{
+    DATA(float2, where, TEXCOORD0);                         // em pontos da tela
+    DATA(float2, uv, TEXCOORD1);
+    DATA(float4, color, TEXCOORD2);
+};
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float4, color, TEXCOORD0);
+    DATA(float2, uv, TEXCOORD1);
+};
+ROOT_SIGNATURE(DefaultRootSignature)
+VSOutput VS_MAIN(VSInput In)
+{
+    INIT_MAIN;
+    VSOutput Out;
+    Out.clip = float4(In.where.x * gSizes.screen.z * 2.0 - 1.0, 1.0 - In.where.y * gSizes.screen.w * 2.0, 0.0, 1.0);
+    Out.color = In.color;
+    Out.uv = In.uv;
+    RETURN(Out);
+}

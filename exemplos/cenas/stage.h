@@ -10,6 +10,9 @@
 
 struct Frame;
 namespace scenes {
+// O que se mexe no painel de ajustes. Nos valores de partida, a imagem é a das fotos de prova.
+struct Tuning { float exposure = 1, sun = 1, sky = 1, lamps = 1, fog = 1, clouds = .575f, wind = 1; };
+
 class Stage {
 public:
     void open(Renderer*, Queue*, const World&), close();
@@ -17,6 +20,7 @@ public:
     void add_targets(int width, int height), remove_targets();
     void add_pipelines(), remove_pipelines();
     RenderTarget* draw(Cmd*, int frame, const View&, const std::function<void()>& on_top);  // `on_top` desenha por cima da imagem pronta
+    Tuning tuning;
     GpuClock clock;
     size_t triangles = 0;                                   // do último quadro, com as sombras e o reflexo
 
