@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Aperta teclas e mexe o mouse numa tela virtual e confere o que o programa entendeu; depois repete a gravação disso, sem tela. Uso: input.py <programa>"""
-import subprocess, sys, tempfile, time
+import signal, subprocess, sys, tempfile, time
 from pathlib import Path
 
 from virtual_screen import Program, Screen
@@ -19,8 +19,11 @@ with Screen() as t, tempfile.TemporaryDirectory() as folder:
     p.expect(lambda: p.last("teclas") == "teclas", "as duas soltas")
     p.expect(lambda: f"letra {ord('w')}" in p.said(), "a letra digitada")
     if t.has_accents:                                    # com o motor sem conserto, a tecla do acento derruba o programa
-        t.tap("dead_acute"), t.tap("a"), t.tap("dead_tilde"), t.tap("o")
+        p.p.send_signal(signal.SIGSTOP)                   # tudo chega num quadro só, como quando ele demora
+        t.tap("dead_acute"), t.tap("a"), t.tap("dead_tilde"), t.tap("o"), t.button(3)
+        p.p.send_signal(signal.SIGCONT)
         p.expect(lambda: [l for l in p.said() if l.startswith("letra")][-2:] == [f"letra {ord('á')}", f"letra {ord('õ')}"], "acento de tecla morta junta com a letra")
+        p.expect(lambda: any(set("AO") | {"MOUSE_2"} == set(line.removeprefix("teclas ").split("+")) for line in p.said()) and p.last("teclas") == "teclas", "batida mais curta que o quadro vale, e solta no quadro seguinte")
     else:
         print("sem setxkbmap: o acento não foi conferido")
 

@@ -1309,9 +1309,29 @@ void platformExitInput()
     hidExit();
 }
 
+// Ateliê: a tecla que desce e sobe entre dois quadros vale por um. Sem isto, a batida curta some quando o quadro demora
+static bool gLateRelease[TF_ARRAY_COUNT(gInputValues)] = {};
+
+static void SetPressed(InputEnum btn, bool pressed)
+{
+    gLateRelease[btn] = !pressed && gInputValues[btn] > 0 && gLastInputValues[btn] <= 0;
+    if (!gLateRelease[btn])
+    {
+        gInputValues[btn] = pressed;
+    }
+}
+
 void platformUpdateLastInputState()
 {
     memcpy(gLastInputValues, gInputValues, sizeof(gInputValues));
+    for (uint32_t i = 0; i < TF_ARRAY_COUNT(gLateRelease); ++i)
+    {
+        if (gLateRelease[i])
+        {
+            gInputValues[i] = 0;
+            gLateRelease[i] = false;
+        }
+    }
     gInputValues[MOUSE_WHEEL_UP] = false;
     gInputValues[MOUSE_WHEEL_DOWN] = false;
     gLastInputValues[MOUSE_DX] = 0;
@@ -1371,15 +1391,15 @@ void platformInputEvent(const XEvent* event)
         const bool          pressed = event->type == ButtonPress;
         if (Button1 == btn.button)
         {
-            gInputValues[MOUSE_1] = pressed;
+            SetPressed(MOUSE_1, pressed);
         }
         else if (Button2 == btn.button)
         {
-            gInputValues[MOUSE_3] = pressed;
+            SetPressed(MOUSE_3, pressed);
         }
         else if (Button3 == btn.button)
         {
-            gInputValues[MOUSE_2] = pressed;
+            SetPressed(MOUSE_2, pressed);
         }
         else if (pressed && Button4 == btn.button)
         {
@@ -1397,12 +1417,19 @@ void platformInputEvent(const XEvent* event)
         XKeyEvent  keyEvent = event->xkey;
         KeySym     keySym = XkbKeycodeToKeysym(keyEvent.display, keyEvent.keycode, 0, 0);
         const bool pressed = event->type == KeyPress;
-        gInputValues[GetKey(keySym)] = pressed;
+        SetPressed(GetKey(keySym), pressed);
 
         if (pressed)
         {
             char    buf[32];
-            int32_t len = XLookupString(&keyEvent, buf, 32, 0, 0);
+            KeySym  letter = 0;
+            int32_t len = XLookupString(&keyEvent, buf, 32, &letter, 0);
+            // Ateliê: a tecla morta entra na fila com o número dela, e quem lê junta o acento à letra seguinte
+            if (letter >= XK_dead_grave && letter <= XK_dead_diaeresis)
+            {
+                AddKeyChar((char32_t)letter);
+                len = 0;
+            }
             for (int32_t c = 0; c < len; ++c)
             {
                 AddKeyChar(buf[c]);

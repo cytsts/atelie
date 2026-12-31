@@ -22,6 +22,8 @@ O commit que trouxe o motor tem os arquivos como vieram. Tudo o que mudou está 
 | `Vulkan.c` aceita placa imitada pelo processador, quando não há outra; e avisa, em vez de quebrar, quando não há nenhuma | sai foto, e os testes rodam, em máquina sem placa de vídeo e no Docker |
 | `Vulkan.c` aplica as regras do `gpu.cfg` à placa certa, quando há uma recusada antes dela na lista | iam para a posição errada |
 | `GraphicsConfig.cpp` dá a nota comum a placa que não está na lista | fora da depuração ela ficava sem nota, e era recusada |
+| `LinuxInput.cpp` põe a tecla morta na fila das letras com o número dela | o acento só se via olhando o teclado uma vez por quadro, e sumia quando o quadro demorava |
+| `LinuxInput.cpp` faz a batida mais curta que um quadro valer por um quadro | a tecla e o botão do mouse sumiam quando o quadro demorava |
 | `ReloadClient.cpp` não veio; `no-reload.cpp` fica no lugar | ele recarrega sombras pela rede, e um acento no teclado brasileiro derrubava o programa |
 
 `gpu.cfg`, que escolhe a qualidade para cada placa, saiu do exemplo `01_Transformations`.

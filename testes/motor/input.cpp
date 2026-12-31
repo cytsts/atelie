@@ -32,7 +32,7 @@ public:
             if (actions.released(i)) printf("ação %s acabou\n", Names[i]);
         }
         if (!has_window()) return fflush(stdout), void();
-        for (char32_t c : letters.read(native_display())) printf("letra %u\n", unsigned(c));
+        for (char32_t c : letters.read()) printf("letra %u\n", unsigned(c));
         if (const auto a = keyboard.held(); a != before) printf("teclas %s\n", a.c_str()), before = a;
         if (keyboard.pressed(K_F6)) free = true;
         if (keyboard.pressed(K_F7)) puts("travou"), fflush(stdout), std::this_thread::sleep_for(std::chrono::seconds(1));
