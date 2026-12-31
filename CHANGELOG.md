@@ -12,3 +12,4 @@ Painel de ajustes nas cenas de prova: **F1** abre, e dá para mexer na luz, na n
 `mapa.json`: cada módulo do código numa linha, para um agente achar o lugar certo lendo pouco.
 O jogo pergunta pela ação, e não pela tecla: ela responde igual a teclado, mouse, controle e dedo, e uma gravação se repete em teste.
 Cena em texto, a mesma para 2D e 3D: cada peça num trecho, cada campo numa linha. `build/nucleo/cena` confere e arruma.
+Mudança de quem você não conhece se valida isolada, sem rede, sem senha e sem ver as suas pastas: `ferramentas/isolado.py`.

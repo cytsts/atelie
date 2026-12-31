@@ -34,8 +34,8 @@ caixa de alguns agentes, eles são pulados com um aviso. O recibo não conta ess
 
 - **Teto de 5 GB** para cada etapa, somando tudo o que ela abre. Passou, ela para e reprova. Muda-se com `ATELIE_MEMORIA=8g`.
 - **Quantos arquivos compilar juntos** sai do teto e da memória livre na hora.
-- **Uma compilação por vez na máquina.** Duas validações em cópias diferentes não se atropelam: a segunda avisa e espera. Entre o Docker e o
-  lado de fora não há fila.
+- **Uma compilação por vez na máquina.** Duas validações em cópias diferentes não se atropelam: a segunda avisa e espera. A isolada, no Docker,
+  entra na mesma fila.
 - **Dez minutos** por etapa. O que ela deixar aberto é fechado, também quando alguém manda o validador parar.
 - **Limite:** morto à força, com `kill -9`, o validador não fecha nada e larga a vez. Pare o que sobrou antes de validar de novo.
 
@@ -46,8 +46,8 @@ O `ferramentas/gate` faz o mesmo na pasta como está, guarda o compilado em `bui
 Ele prova que o recibo está inteiro. **Não prova que alguém rodou os testes**: quem conhece o formato consegue calcular um hash de aprovado
 sem rodar nada. Quem responde pelo resultado assina: é o [certificado](certificado.md). Quem não quer confiar na assinatura refaz.
 
-Rodado direto, o validador **não isola** o código. Para mudança de fora, use `docker compose run --rm validar`: sem rede, com o projeto só
-para leitura e com teto de memória. Mesmo assim, leia antes a mudança de quem você não conhece.
+Rodado direto, o validador **não isola** o código. Para mudança de fora, use `python3 ferramentas/isolado.py`, que a roda no Docker sem rede,
+sem senha e sem ver as suas pastas: [como funciona](docker.md#mudança-de-quem-você-não-conhece).
 
 ## Depois: a imagem
 

@@ -12,7 +12,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/validador.md](docs/validador.md): recibo, hash e o que ele não prova
 - [docs/comparar.md](docs/comparar.md): ver se uma mudança mexeu na foto ou no tempo dos exemplos
 - [docs/certificado.md](docs/certificado.md): assinar o que passou e confiar no que já foi assinado
-- [docs/docker.md](docs/docker.md): compilar e validar numa imagem, e o que já foi testado
+- [docs/docker.md](docs/docker.md): compilar numa imagem, validar mudança de estranho isolada, e o que já foi testado
 
 ## Entender
 

@@ -39,7 +39,7 @@ limpa, porque quem julga é o validador de lá: `git switch --detach <commit>`.
 
 O certificado fica num commit vazio, no fim do ramo. Ele não muda arquivo nenhum. Trabalhou mais? Certifique de novo.
 
-A parte pesada pode rodar na imagem, que nunca vê a chave: `docker compose run --rm validar` grava o recibo, e
+A parte pesada pode rodar na imagem, que nunca vê a chave: `python3 ferramentas/isolado.py` grava o recibo, e
 `python3 ferramentas/validar.py certificar out/recibos/<commit>.json` só assina.
 
 ## Como um se prende ao outro

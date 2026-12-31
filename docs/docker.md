@@ -6,8 +6,7 @@ Uma imagem traz compilador, bibliotecas e as ferramentas certas. Você instala s
 docker compose build                                   # uma vez, e quando docker/Dockerfile mudar
 docker compose run --rm atelie ferramentas/gate        # confere a pasta como está
 docker compose run --rm atelie                         # terminal dentro da imagem
-docker compose run --rm validar                        # valida o commit, isolado, e grava o recibo
-python3 ferramentas/validar.py certificar <recibo>     # assina o recibo, fora da imagem
+python3 ferramentas/isolado.py                         # valida o commit isolado de tudo, e grava o recibo
 ```
 
 ## O que instalar
@@ -38,7 +37,30 @@ Testou em algum? Conte numa tarefa, ou mude esta tabela.
 - **Windows e Mac.** O motor ainda não tem a parte deles. Quando tiver, dá para gerar o programa de Windows daqui mesmo, com compilador livre;
   o de Mac se faz num Mac, porque o kit da Apple tem termos próprios.
 
-## Validação isolada
+## Mudança de quem você não conhece
 
-O serviço `validar` roda sem rede, sem privilégio, com teto de memória e de processos, e com o projeto só para leitura. Isso reduz o
-estrago que uma mudança mal-intencionada pode fazer, mas não é garantia: leia antes de rodar o que veio de alguém que você não conhece.
+Validar roda o código da mudança. Se ela veio de um estranho, rode-a no isolamento, sem abrir a pasta dela:
+
+```
+git switch develop                                     # as regras do isolamento são as da sua cópia, não as da mudança
+git fetch origin pull/<número>/head
+python3 ferramentas/isolado.py FETCH_HEAD
+```
+
+Nenhuma pasta sua é montada na imagem. O commit entra por um cano, com o histórico dele e mais nada, e o recibo sai por outro. O hash é o mesmo
+da validação direta. Lá dentro:
+
+| O que a mudança tenta | O que acontece |
+|---|---|
+| usar a rede | não há rede |
+| ler senha, chave ou arquivo seu | não estão lá: nem as variáveis do seu terminal, nem o endereço do seu repositório |
+| gravar fora | só a pasta temporária aceita escrita, e ela some no fim |
+| gastar memória demais | para em 5 GB, contando também o que grava. Muda-se com `ATELIE_MEMORIA=8g` |
+| abrir programas sem parar, ou não acabar nunca | para em 512 processos, e em 30 minutos |
+| devolver um recibo inventado | aqui fora se confere se ele fala do commit pedido, com todas as etapas |
+| afrouxar o validador | passa, com um aviso para você ler antes de acreditar |
+
+Para rede, senha, gravação, memória e recibo inventado há um teste que faz o ataque de verdade: `python3 ferramentas/testes.py isolado`, com o
+Docker ligado. Onde não há Docker, a maior parte deles é pulada, com aviso.
+
+**Isolar não é garantia.** Uma falha do próprio Docker ainda abriria a porta, e o hash não diz que o código é bom. Leia a mudança também.
