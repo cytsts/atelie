@@ -91,7 +91,8 @@ def joined(base, commit, used):
 def run_steps(folder, values, release):
     """Roda tudo mesmo se algo falhar, para mostrar todos os problemas de uma vez."""
     passed, ok, turn = [], True, pesado.Turn()
-    build = folder / "build-validador"                      # na pasta de quem programa, fica ao lado da build dele e só compila o que mudou
+    # Na pasta de quem programa, fica ao lado da build dele e só compila o que mudou. No Docker o caminho é outro, e o CMake não divide a mesma.
+    build = folder / (not values and os.environ.get("ATELIE_MONTAGEM") or "build-validador")
     with tempfile.TemporaryDirectory(prefix="atelie-casa-") as home:
         env = {"PATH": os.environ["PATH"], "HOME": home, "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}
         try:
@@ -105,8 +106,9 @@ def run_steps(folder, values, release):
                     ok = False
                     print(f"parada  {name}: antes precisa passar '{step['depois']}'")
                     continue
-                if step.get("precisa") == "placa" and not has_card():
-                    print(f"pulada  {name}: não há placa de vídeo aqui")
+                need = step.get("precisa")
+                if need and not (has_card() if need == "placa" else has_software_card()):
+                    print(f"pulada  {name}: não há {'placa de vídeo' if need == 'placa' else need} aqui")
                     continue
                 if step.get("pesada"):
                     turn.take()
@@ -132,6 +134,11 @@ def has_card():
         except OSError:
             pass
     return False
+
+
+def has_software_card():
+    """A placa imitada pelo processador: devagar, mas desenha igual onde não há nenhuma."""
+    return any(Path("/usr/share/vulkan/icd.d").glob("lvp_icd*.json"))
 
 
 def promised(steps, release):

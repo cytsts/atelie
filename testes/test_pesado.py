@@ -134,13 +134,22 @@ comando = ["sh", "-c", "echo entra >> '{log}'; sleep 1; echo sai >> '{log}'"]
         self.assertEqual(done.returncode, 1)
         self.assertIn("parada  segunda", done.stdout)
 
+    def test_docker_builds_in_its_own_folder(self):
+        """Lá o projeto está noutro caminho, e o CMake recusa a pasta que outro caminho fez. A validação de um commit é sempre na pasta limpa."""
+        self.write("validador/etapas.toml", '[[etapa]]\nnome = "onde"\ncomando = ["sh", "-c", "echo {montagem}; false"]\n')
+        for values, expected in (({}, "build-docker"), ({"base": "", "commit": ""}, "build-validador")):
+            with mock.patch.dict(os.environ, ATELIE_MONTAGEM="build-docker"), contextlib.redirect_stdout(io.StringIO()) as said:
+                validar.run_steps(self.root, values, False)
+            self.assertIn(f"{self.root}/{expected}\n", said.getvalue())
+
     def test_card(self):
         """Onde há placa, a etapa dela reprova; onde não há, é pulada. No recibo não entra nunca, para o hash ser um só."""
-        self.write("validador/etapas.toml", STEPS + '\n[[etapa]]\nnome = "na placa"\nprecisa = "placa"\ncomando = ["false"]\n')
-        for card in (True, False):
-            with mock.patch.object(validar, "has_card", lambda card=card: card), contextlib.redirect_stdout(io.StringIO()) as said:
-                self.assertEqual(validar.run_steps(self.root, {}, False), (["nota"], not card))
-            self.assertIn("FALHOU  na placa" if card else "pulada  na placa", said.getvalue())
+        for need, function in (("placa", "has_card"), ("placa imitada", "has_software_card")):
+            self.write("validador/etapas.toml", STEPS + f'\n[[etapa]]\nnome = "na placa"\nprecisa = "{need}"\ncomando = ["false"]\n')
+            for card in (True, False):
+                with mock.patch.object(validar, "has_card", lambda: False), mock.patch.object(validar, function, lambda card=card: card), contextlib.redirect_stdout(io.StringIO()) as said:
+                    self.assertEqual(validar.run_steps(self.root, {}, False), (["nota"], not card))
+                self.assertIn("FALHOU  na placa" if card else "pulada  na placa", said.getvalue())
         self.write("validador/etapas.toml", STEPS + '\n[[etapa]]\nnome = "na placa"\nprecisa = "placa"\ncomando = ["true"]\n')
         self.commit("feat: placa")
         path = self.receipt()
