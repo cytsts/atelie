@@ -142,6 +142,29 @@ comando = ["sh", "-c", "echo entra >> '{log}'; sleep 1; echo sai >> '{log}'"]
                 validar.run_steps(self.root, values, False)
             self.assertIn(f"{self.root}/{expected}\n", said.getvalue())
 
+    def test_time_of_each_step(self):
+        """Uma linha por etapa, também da que falha, com a espera na fila à parte. Sem onde gravar, valida do mesmo jeito."""
+        self.write("validador/etapas.toml", STEPS + '\n[[etapa]]\nnome = "lenta"\npesada = true\ncomando = ["sleep", "1.2"]\n\n[[etapa]]\nnome = "ruim"\ncomando = ["false"]\n')
+        self.commit("feat: lenta")
+        note = self.base / "conta/tempos.csv"
+        with open(self.base / "vez", "a", encoding="ascii") as file:
+            fcntl.flock(file, fcntl.LOCK_EX)
+            process = self.start(self.root, ATELIE_TEMPOS=str(note))
+            self.wait(lambda: note.exists())
+            time.sleep(1.5)
+        said = process.communicate()[0]
+        self.assertRegex(said, r"passou  lenta, em 1\.[2-9] s, com até")
+        rows = [line.split(",") for line in note.read_text().splitlines()]
+        self.assertEqual([row[2] for row in rows], ["nota", "commits", "espera na fila", "lenta", "ruim"])
+        self.assertEqual([row[-1] for row in rows], ["passou"] * 4 + ["falhou"])
+        self.assertEqual({row[1] for row in rows}, {self.git("rev-parse", "HEAD")[:12]})
+        with mock.patch.object(validar, "TIMES", note), contextlib.redirect_stdout(io.StringIO()) as said:
+            validar.show_times(None)
+        table = said.getvalue().splitlines()
+        self.assertEqual({line[:36].strip() for line in table[1:3]}, {"espera na fila", "lenta"})  # o que mais gasta vem primeiro
+        self.assertEqual(len(table), 1 + 5 + 2)
+        self.assertIn("passou  nota", self.start(self.root, ATELIE_TEMPOS="/proc/nada/tempos.csv").communicate()[0])
+
     def test_card(self):
         """Onde há placa, a etapa dela reprova; onde não há, é pulada. No recibo não entra nunca, para o hash ser um só."""
         for need, function in (("placa", "has_card"), ("placa imitada", "has_software_card")):

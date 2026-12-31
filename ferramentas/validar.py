@@ -9,17 +9,21 @@
                                                   valida, assina e guarda o certificado num commit vazio
     validar.py confiar [COMMIT] [--refazer] [--pedido] [--base RAMO] [--validador-novo]
                                                   confere a corrente de certificados; só roda tudo com --refazer
+    validar.py tempos                             quanto cada etapa tem demorado nesta máquina
 """
 import argparse
+import csv
 import io
 import json
 import os
 import platform
 import re
+import statistics
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 import tomllib
 from pathlib import Path
 
@@ -33,6 +37,7 @@ JUDGES = (STEPS, certificado.SIGNERS, "ferramentas/certificado.py", "ferramentas
           "ferramentas/mapa.py", "ferramentas/pesado.py", "ferramentas/planejamento.py", "ferramentas/testes.py", "ferramentas/validar.py")
 RECEIPT = {"formato", "commit", "arvore", "base", "certificado_da_base", "lista", "certificados", "validador", "versao", "etapas", "nao_cobre", "resultado"}
 LIMIT_S = 600
+TIMES = Path(os.environ.get("ATELIE_TEMPOS") or Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "atelie/tempos.csv")
 
 
 def judge_at(commit):
@@ -88,9 +93,36 @@ def joined(base, commit, used):
     return found
 
 
+def note_time(commit, step, seconds, memory, good):
+    """Uma linha por etapa, só nesta máquina: o recibo não guarda tempo. Sem onde gravar, a validação segue."""
+    try:
+        TIMES.parent.mkdir(parents=True, exist_ok=True)
+        with open(TIMES, "a", newline="", encoding="utf-8") as file:
+            csv.writer(file).writerow([time.strftime("%Y-%m-%d %H:%M:%S"), commit[:12], step, f"{seconds:.1f}", f"{memory / pesado.GIGA:.2f}", "passou" if good else "falhou"])
+    except OSError:
+        pass
+
+
+def show_times(_options):
+    """O que mais gasta vem primeiro. O tempo de sempre é o do meio, que um dia de máquina cheia não estraga."""
+    times = {}
+    try:
+        with open(TIMES, newline="", encoding="utf-8") as file:
+            for _when, _commit, step, seconds, _memory, _result in csv.reader(file):
+                times.setdefault(step, []).append(float(seconds))
+    except OSError:
+        raise Problem("ainda não há tempos nesta máquina: rode validar.py rodar, ou ferramentas/gate") from None
+    print(f"{'etapa':36}{'vezes':>6}{'de sempre':>11}{'maior':>9}{'última':>9}{'soma':>10}")
+    for step, all_ in sorted(times.items(), key=lambda pair: -sum(pair[1])):
+        print(f"{step:36}{len(all_):6}{statistics.median(all_):9.1f} s{max(all_):7.1f} s{all_[-1]:7.1f} s{sum(all_) / 60:6.1f} min")
+    print(f"\ncada linha: {TIMES}")
+    return 0
+
+
 def run_steps(folder, values, release):
     """Roda tudo mesmo se algo falhar, para mostrar todos os problemas de uma vez."""
     passed, ok, turn = [], True, pesado.Turn()
+    commit = values.get("commit", "") or "pasta"
     # Na pasta de quem programa, fica ao lado da build dele e só compila o que mudou. No Docker o caminho é outro, e o CMake não divide a mesma.
     build = folder / (not values and os.environ.get("ATELIE_MONTAGEM") or "build-validador")
     with tempfile.TemporaryDirectory(prefix="atelie-casa-") as home:
@@ -111,10 +143,16 @@ def run_steps(folder, values, release):
                     print(f"pulada  {name}: não há {'placa de vídeo' if need == 'placa' else need} aqui")
                     continue
                 if step.get("pesada"):
+                    start = time.monotonic()
                     turn.take()
+                    if time.monotonic() - start > 1:
+                        note_time(commit, "espera na fila", time.monotonic() - start, 0, True)
                 command = [part.format(**values, montagem=build, vagas=pesado.jobs()) for part in step["comando"]]
+                start = time.monotonic()
                 good, output, most = pesado.run(command, ROOT if in_repository else folder, env, LIMIT_S)
-                print(f"{'passou ' if good else 'FALHOU '} {name}" + (f", com até {most / pesado.GIGA:.1f} GB" if step.get("pesada") else ""), flush=True)
+                spent = time.monotonic() - start
+                note_time(commit, name, spent, most, good)
+                print(f"{'passou ' if good else 'FALHOU '} {name}, em {spent:.1f} s" + (f", com até {most / pesado.GIGA:.1f} GB" if step.get("pesada") else ""), flush=True)
                 if good:
                     passed.append(name)
                 else:
@@ -346,6 +384,7 @@ def main():
     fourth.add_argument("--base", default="develop")
     fourth.add_argument("--validador-novo", action="store_true")
     fourth.set_defaults(action=trust)
+    commands.add_parser("tempos").set_defaults(action=show_times)
     options = parser.parse_args()
     return options.action(options)
 

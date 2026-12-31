@@ -44,6 +44,17 @@ motor desenha. Se um falha, também não há recibo, e o recibo também não os 
 
 O `ferramentas/gate` faz o mesmo na pasta como está, guarda o compilado em `build-validador/` e só refaz o que mudou.
 
+### Tempo
+
+Cada etapa diz quanto demorou, e a conta fica guardada nesta máquina, em `~/.local/state/atelie/tempos.csv`, uma linha por etapa. No recibo não
+entra, porque o hash precisa ser igual em todo lugar. Para saber o que mais demora:
+
+```
+python3 ferramentas/validar.py tempos
+```
+
+A espera na fila conta à parte. O que roda dentro do Docker mostra o tempo na tela, mas não o guarda.
+
 ### O que o hash não prova
 
 Ele prova que o recibo está inteiro. **Não prova que alguém rodou os testes**: quem conhece o formato consegue calcular um hash de aprovado
