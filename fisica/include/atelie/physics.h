@@ -19,6 +19,7 @@ public:
     // Começa na origem e cresce para x e y: heights[linha * columns + coluna], com um ponto a cada `step` metros. NAN é buraco. Só para corpo parado.
     // Cada quadrado são dois triângulos, partidos da quina (1, 0) à (0, 1): desenhe igual, ou o pé afunda.
     static Shape terrain(std::span<const float> heights, int columns, float step);
+    Shape scaled(Vec3 times) const;                         // a mesma, maior ou menor de cada lado, sem gastar memória outra vez; negativo espelha
 
 private:
     friend class World;

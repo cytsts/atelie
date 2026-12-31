@@ -27,7 +27,46 @@ No CMake: `target_link_libraries(jogo PRIVATE atelie::physics)`. Não precisa de
 | `mesh` | triângulos | só corpo parado |
 | `terrain` | alturas numa grade; `NAN` é buraco | só corpo parado |
 
-Medidas em metros. Uma forma serve a quantos corpos se quiser. Medida impossível é recusada com o motivo.
+Medidas em metros. Uma forma serve a quantos corpos se quiser, e `scaled` dá a mesma forma em outro tamanho, sem gastar memória de novo. Medida
+impossível é recusada com o motivo.
+
+## A cena vira colisão
+
+O que se vê é o que para quem anda. Não se modela duas vezes:
+
+```cpp
+#include "atelie/solids.h"
+
+Flaws flaws;                                                   // o que não deu, com a peça e o motivo; o resto entra
+const Solids solids(world, library.whole(*scene, "fase.cena.toml", flaws), read, flaws);
+
+if (const auto hit = world.ray(eye, way)) solids.piece(hit->body);  // o número da peça em que o raio bateu
+```
+
+`read` abre o modelo; no computador, é `load_mesh` com a pasta do projeto na frente. No CMake: `atelie::solids`.
+
+Toda peça com `malha.arquivo` entra com a forma do modelo, no lugar, no giro e no tamanho dela. Por folha e grade se
+passa: é o pedaço que a imagem fura. O tronco para, mesmo com o material da folha. Grama feita de malha inteira também para: diga `nenhuma` nela. Para
+mudar, na cena:
+
+| Campo | O que faz |
+|---|---|
+| `colisao.forma = "nenhuma"` | passa-se por dentro dela |
+| `colisao.forma = "caixa"` | a caixa em volta do modelo inteiro, com folha e grade: mais leve, melhor para móvel e degrau, e é como uma grade ou uma sebe passa a parar alguém |
+| `colisao.medida = [4, 0.2, 2]` | uma caixa dessa medida, de ponta a ponta, no lugar da peça. Vale sem modelo nenhum: é a parede invisível |
+
+A forma fica mais leve que o desenho quando dá para tirar mais da metade dos triângulos, e então se afasta dele perto de 2 cm no pior lugar. Chão com
+morros não se alivia: o pé fica onde se vê.
+
+Para ver o que uma cena, ou um modelo, tem de colisão, sem placa de vídeo:
+
+```
+build/fisica/colisao fase.cena.toml foto.png --de 12,-9,4 --para 0,0,1
+```
+
+Ele diz quantos corpos e triângulos são e quanto demorou, e tira uma foto feita só de raios, com um tom para cada peça.
+
+**Falta:** a forma fica pronta só na memória, e se refaz a cada vez que o jogo abre.
 
 ## Quem se mexe
 
@@ -81,6 +120,9 @@ Medido em 31/12/2026, num PC de 16 threads, com outros programas abertos:
 | 60 mil caixas paradas, por passo | menos de 0,01 ms |
 | mil raios | 0,9 ms |
 | criar um terreno de um quilômetro, com um ponto por metro | 53 ms |
+| um chão de um quilômetro que veio como modelo, com 500 mil triângulos | 0,6 s |
+| uma casa de 1,5 milhão de triângulos, que fica com 195 mil | 2,4 s, e mais 3 s para ler o arquivo |
+| pôr no mundo cinco mil peças dessas formas | 3 ms |
 
 ## Trocar de biblioteca
 

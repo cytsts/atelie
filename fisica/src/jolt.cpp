@@ -17,6 +17,7 @@
 #include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
+#include <Jolt/Physics/Collision/Shape/ScaledShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/PhysicsSystem.h>
@@ -107,6 +108,12 @@ Shape Shape::terrain(std::span<const float> heights, int columns, float step) {
     }
     s.mBitsPerSample = s.CalculateBitsPerSampleForError(.002f);
     return Shape(std::make_shared<Inner>(Inner{made(JPH::RotatedTranslatedShapeSettings(JPH::Vec3::sZero(), upright(), made(s, "terreno")), "terreno")}));
+}
+Shape Shape::scaled(Vec3 times) const {
+    const JPH::Vec3 s = out(times);
+    if (!finite(times) || !inner->shape->IsValidScale(s)) throw std::invalid_argument("escala: não pode ser zero, e bola e cápsula crescem igual para todo lado");
+    if (inner->shape->GetSubType() == JPH::EShapeSubType::Scaled) return Shape(std::make_shared<Inner>(Inner{new JPH::ScaledShape(static_cast<const JPH::ScaledShape&>(*inner->shape).GetInnerShape(), static_cast<const JPH::ScaledShape&>(*inner->shape).GetScale() * s)}));
+    return Shape(std::make_shared<Inner>(Inner{new JPH::ScaledShape(inner->shape, s)}));
 }
 
 // ---- grupos ----
