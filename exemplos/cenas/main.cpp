@@ -2,12 +2,14 @@
 // As cenas de prova: um vale com uma casa, e a sala dela. Tudo feito por código, igual em toda máquina.
 //   cenas [fora|dentro] [hora]                                 abre a janela
 //   cenas --sem-janela <foto.png> [fora|dentro] [hora]         guarda a imagem, sem janela nem teclado, e diz quanto custou
+//   cenas --sem-janela --provas <pasta>                       a foto e o tempo de quatro lugares e horas, para ferramentas/comparar.py
 //   cenas --ensaio <foto.png> [fora|dentro] [hora]             abre a janela, guarda como ela aparece e fecha
 #include <cstdio>
 #include <string>
 
 #include "atelie/brush_renderer.h"
 #include "atelie/program.h"
+#include "atelie/proof.h"
 #include "stage.h"
 
 using namespace atelie;
@@ -16,7 +18,7 @@ using namespace scenes;
 class Scenes : public Program {
 public:
     std::string rehearsal;
-    bool inside = false;
+    bool inside = false, proofs = false;
     float hour = -1;
 
     bool open() override {
@@ -70,6 +72,12 @@ public:
         });
     }
     int check(const std::vector<std::string>& requests) override {
+        if (proofs) {
+            const auto at = [this](bool in, float h) { return [this, in, h] { go(in), view.hour = h; }; };
+            if (requests.empty()) return 1;
+            const std::vector<Proof> list = {{"vale-manha", at(false, 6.7f)}, {"vale-noite", at(false, 19.3f)}, {"sala-tarde", at(true, 15.8f)}, {"sala-noite", at(true, 19)}};
+            return prove(*this, stage.clock, list, requests[0]);
+        }
         for (int i = 0; i < 4; i++) render();
         for (auto& t : stage.clock.times) printf("%-16s %6.2f ms\n", t.name, t.ms);
         printf("%-16s %6.2f ms, %.1f milhões de triângulos\n", "tudo", stage.clock.total(), double(stage.triangles) / 1e6);
@@ -106,7 +114,8 @@ int main(int argc, char** argv) {
     if (rehearsal) requests.erase(requests.begin());
     std::vector<std::string> photo;
     for (auto& r : requests) {
-        if (r == "fora" || r == "dentro") scenes_.inside = r == "dentro";
+        if (r == "--provas") scenes_.proofs = true;
+        else if (r == "fora" || r == "dentro") scenes_.inside = r == "dentro";
         else if (r.find_first_not_of("0123456789.") == std::string::npos) scenes_.hour = std::fmin(float(atof(r.c_str())), 23.99f);
         else photo.push_back(std::filesystem::absolute(r).string());
     }

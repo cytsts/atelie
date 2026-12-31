@@ -2,6 +2,7 @@
 // O primeiro programa com o motor: uma paisagem com dia e noite, desenhada só com o pincel das telas.
 //   ola                                      abre a janela
 //   ola --sem-janela <foto.png> [hora]       guarda a imagem, sem janela nem teclado
+//   ola --sem-janela --provas <pasta>        a foto e o tempo de duas horas, para ferramentas/comparar.py
 //   ola --ensaio <foto.png> [hora]           abre a janela, guarda como ela aparece e fecha
 #include <algorithm>
 #include <cmath>
@@ -10,6 +11,7 @@
 
 #include "atelie/brush_renderer.h"
 #include "atelie/program.h"
+#include "atelie/proof.h"
 
 using namespace atelie;
 
@@ -38,13 +40,14 @@ class Landscape : public Program {
 public:
     std::string rehearsal;
     float hour = 18.1f;
+    bool proofs = false;
 
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
-        on_gpu.open(renderer, brush);
+        on_gpu.open(renderer, brush), gpu_clock.open(renderer, queue);
         return true;
     }
-    void close() override { on_gpu.close(); }
+    void close() override { gpu_clock.close(), on_gpu.close(); }
     void add_shaders() override { on_gpu.add_shaders(); }
     void remove_shaders() override { on_gpu.remove_shaders(); }
     void add_targets(int w, int h) override { image = make_target(renderer, TinyImageFormat_R8G8B8A8_UNORM, w, h, "imagem pronta"); }
@@ -69,13 +72,17 @@ public:
         std::erase_if(lanterns, [](const Lantern& l) { return l.y < -80; });
     }
     RenderTarget* draw(Cmd* cmd, int frame) override {
-        brush.begin(width(), height()), paint();
+        brush.begin(width(), height()), paint(), gpu_clock.begin(cmd, frame);
         transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
-        on_gpu.draw(cmd, frame, brush, width(), height());
-        unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}});
+        gpu_clock.measure(cmd, "pincel", [&] { on_gpu.draw(cmd, frame, brush, width(), height()); });
+        unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}}), gpu_clock.end(cmd);
         return image;
     }
     int check(const std::vector<std::string>& requests) override {
+        if (proofs) {
+            const std::vector<Proof> list = {{"ola-dia", [this] { hour = 12; }}, {"ola-anoitecer", [this] { hour = 18.1f; }}};
+            return requests.empty() ? 1 : prove(*this, gpu_clock, list, requests[0]);
+        }
         for (int i = 0; i < 3; i++) render();
         return !requests.empty() && save_photo(requests[0]) ? 0 : 1;
     }
@@ -161,6 +168,7 @@ private:
 
     Brush brush;
     BrushRenderer on_gpu;
+    GpuClock gpu_clock;
     RenderTarget* image = nullptr;
     std::vector<Lantern> lanterns = {{610, 520, 0}, {780, 330, 1}, {1180, 470, 2}, {1290, 330, 3}};
     float camera = 0, speed = 0, now = 0, night = 0, lamps = 0, waited = 0;
@@ -173,6 +181,7 @@ int main(int argc, char** argv) {
     auto requests = read_options(argc, argv, options);
     static Landscape landscape;
     if (!requests.empty() && requests[0] == "--ensaio") requests.erase(requests.begin()), landscape.rehearsal = "?";
+    if (!requests.empty() && requests[0] == "--provas") requests.erase(requests.begin()), landscape.proofs = true;
     if (requests.size() > 1) landscape.hour = std::fmin(std::fmax(float(atof(requests[1].c_str())), 0.f), 23.99f);
     if (!requests.empty()) requests[0] = std::filesystem::absolute(requests[0]).string();
     if (!landscape.rehearsal.empty()) landscape.rehearsal = requests.empty() ? "" : requests[0];
