@@ -21,7 +21,7 @@ Compilado junto. Só licença permissiva.
 | [FidelityFX SDK 1.1.4](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) | FSR, luz rebatida e redutor de ruído | MIT | planejado |
 | [SMAA](https://github.com/iryoku/smaa) | suavização de bordas | MIT | planejado |
 | [cgltf](https://github.com/jkuhlmann/cgltf) | ler modelos glTF e GLB | MIT | em uso |
-| [meshoptimizer](https://github.com/zeux/meshoptimizer) | malhas leves e versões de longe | MIT | planejado |
+| [meshoptimizer](https://github.com/zeux/meshoptimizer) | malhas leves e versões de longe | MIT | em uso |
 | [TressFX](https://github.com/GPUOpen-Effects/TressFX) | cabelo | MIT | planejado |
 | [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | animação | MIT | planejado |
 | [Lua](https://www.lua.org) | script dos jogos | MIT | em uso |
