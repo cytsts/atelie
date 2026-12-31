@@ -93,7 +93,7 @@ def run_steps(folder, values, release):
     passed, ok, turn = [], True, pesado.Turn()
     build = folder / "build-validador"                      # na pasta de quem programa, fica ao lado da build dele e só compila o que mudou
     with tempfile.TemporaryDirectory(prefix="atelie-casa-") as home:
-        env = {"PATH": os.environ["PATH"], "HOME": home, "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}
+        env = {"PATH": os.environ["PATH"], "HOME": home, "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1", **android_kit()}
         try:
             for step in read_toml(folder / STEPS)["etapa"]:
                 if step.get("quando", "sempre") == "versao" and not release:
@@ -112,7 +112,7 @@ def run_steps(folder, values, release):
                 if step.get("pesada"):
                     turn.take()
                 command = [part.format(**values, montagem=build, vagas=pesado.jobs()) for part in step["comando"]]
-                good, output, most = pesado.run(command, ROOT if in_repository else folder, env | (android_kit() if need == "android" else {}), LIMIT_S)
+                good, output, most = pesado.run(command, ROOT if in_repository else folder, env, LIMIT_S)
                 print(f"{'passou ' if good else 'FALHOU '} {name}" + (f", com até {most / pesado.GIGA:.1f} GB" if step.get("pesada") else ""), flush=True)
                 if good:
                     passed.append(name)

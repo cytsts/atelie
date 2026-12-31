@@ -58,4 +58,5 @@ está no aparelho: desinstale antes. A assinatura de verdade está em [versao-fi
 - Sair do jogo e voltar sem perder a partida: tarefa 2.2.
 - Texturas próprias para celular: tarefa 2.5. Por isso as cenas de prova não saem para Android.
 - Copiar e colar texto, e o painel de ajustes.
+- Mouse ligado ao aparelho.
 - Tremer o controle.

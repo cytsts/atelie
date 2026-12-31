@@ -32,7 +32,8 @@ caixa de alguns agentes, eles são pulados com um aviso. O recibo não conta ess
 
 ### Kit do Android
 
-Do mesmo jeito, onde há o kit o validador faz o [APK do exemplo](android.md) e o confere; onde não há, avisa e segue.
+Do mesmo jeito, onde há o kit o validador faz o [APK do exemplo](android.md) e o confere; onde não há, avisa e segue. Os testes que estragam um APK de
+propósito, em `testes/test_android.py`, também só rodam onde há o kit.
 
 ### Memória e fila
 
