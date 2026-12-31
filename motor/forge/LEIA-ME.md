@@ -19,6 +19,9 @@ O commit que trouxe o motor tem os arquivos como vieram. Tudo o que mudou está 
 | `glslangValidator` com permissão de execução | para compilar sombras direto daqui |
 | `getWindowDecorations`, em `LinuxWindow.cpp`, espera até meio segundo | sem gerente de janelas que diga o tamanho das bordas, o programa congelava ao abrir |
 | `fsl.py` divide o trabalho com `fork` | o jeito novo do Python abre um socket local, que as caixas de isolamento bloqueiam; assim um agente isolado também compila as sombras |
+| `Vulkan.c` aceita placa imitada pelo processador, quando não há outra; e avisa, em vez de quebrar, quando não há nenhuma | sai foto, e os testes rodam, em máquina sem placa de vídeo e no Docker |
+| `Vulkan.c` aplica as regras do `gpu.cfg` à placa certa, quando há uma recusada antes dela na lista | iam para a posição errada |
+| `GraphicsConfig.cpp` dá a nota comum a placa que não está na lista | fora da depuração ela ficava sem nota, e era recusada |
 | `ReloadClient.cpp` não veio; `no-reload.cpp` fica no lugar | ele recarrega sombras pela rede, e um acento no teclado brasileiro derrubava o programa |
 
 `gpu.cfg`, que escolhe a qualidade para cada placa, saiu do exemplo `01_Transformations`.

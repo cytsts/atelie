@@ -2139,7 +2139,8 @@ GPUPresetLevel getGPUPresetLevel(uint32_t vendorId, uint32_t modelId, const char
     }
 #endif
 
-    return presetLevel;
+    // Ateliê: fora da depuração, placa que não está na lista ficava sem nota nenhuma, e era recusada
+    return presetLevel != GPU_PRESET_NONE ? presetLevel : gDefaultPresetLevel;
 }
 
 static GPUTarget getGPUTarget(uint32_t vendorId, uint32_t modelId)

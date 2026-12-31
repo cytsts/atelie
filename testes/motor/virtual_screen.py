@@ -13,7 +13,10 @@ class Screen:
         self.x = subprocess.Popen(["Xvfb", "-displayfd", str(writing), "-screen", "0", "1280x800x24", "-noreset"], pass_fds=[writing], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.close(writing)
         with os.fdopen(reading) as f:
-            self.name = ":" + f.readline().strip()
+            number = f.readline().strip()
+        if not number:                                     # a caixa de alguns agentes não deixa abrir tela nenhuma
+            self.x.wait(), print("pulado: o Xvfb está instalado e não abre aqui"), sys.exit(SKIP)
+        self.name = ":" + number
         self.environment = {k: v for k, v in os.environ.items() if k != "WAYLAND_DISPLAY"} | {"DISPLAY": self.name}
         self.has_accents = bool(shutil.which("setxkbmap")) and subprocess.run(["setxkbmap", "-layout", "br"], env=self.environment, stderr=subprocess.DEVNULL).returncode == 0
         return self

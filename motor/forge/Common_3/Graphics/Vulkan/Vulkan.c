@@ -3623,6 +3623,12 @@ static bool SelectBestGpu(Renderer* pRenderer)
 
     GpuDesc gpuDesc[MAX_MULTIPLE_GPUS] = { 0 };
 
+    if (!pRenderer->pContext->mGpuCount)
+    {
+        LOGF(eERROR, "No GPU with a graphics queue");
+        return false;
+    }
+
     for (uint32_t i = 0; i < pRenderer->pContext->mGpuCount; ++i)
     {
         gpuDesc[i] = pRenderer->pContext->mGpus[i];
@@ -3660,9 +3666,7 @@ static bool SelectBestGpu(Renderer* pRenderer)
 
     if (VK_PHYSICAL_DEVICE_TYPE_CPU == pRenderer->pGpu->mVk.mGpuProperties.properties.deviceType)
     {
-        LOGF(eERROR, "The only available GPU is of type VK_PHYSICAL_DEVICE_TYPE_CPU. Early exiting");
-        ASSERT(false);
-        return false;
+        LOGF(eWARNING, "The only available GPU is of type VK_PHYSICAL_DEVICE_TYPE_CPU. It will be slow");
     }
 
     LOGF(eINFO, "GPU[%u] is selected as default GPU", gpuIndex);
@@ -4162,6 +4166,12 @@ void initRendererContext(const char* appName, const RendererContextDesc* pDesc, 
     }
 
     CreateInstance(appName, pDesc, instanceLayerCount, instanceLayers, pContext);
+    if (VK_NULL_HANDLE == pContext->mVk.pInstance)
+    {
+        // Ateliê: sem driver nenhum instalado; quem chamou vê que não há contexto e avisa
+        SAFE_FREE(pContext);
+        return;
+    }
 #endif
 
     uint32_t gpuCount = 0;
@@ -4172,6 +4182,7 @@ void initRendererContext(const char* appName, const RendererContextDesc* pDesc, 
     CHECK_VKRESULT_INSTANCE(vkEnumeratePhysicalDevices(pContext->mVk.pInstance, &gpuCount, gpus));
 
     bool     gpuValid[MAX_MULTIPLE_GPUS] = { 0 };
+    bool     gpuIsCpu[MAX_MULTIPLE_GPUS] = { 0 };
     uint32_t realGpuCount = 0;
 
     for (uint32_t i = 0; i < gpuCount; ++i)
@@ -4197,13 +4208,24 @@ void initRendererContext(const char* appName, const RendererContextDesc* pDesc, 
 
         VkPhysicalDeviceProperties gpuProperties = { 0 };
         vkGetPhysicalDeviceProperties(gpus[i], &gpuProperties);
-        gpuValid[i] = isGraphicsQueueAvailable && (VK_PHYSICAL_DEVICE_TYPE_CPU != gpuProperties.deviceType);
+        gpuIsCpu[i] = isGraphicsQueueAvailable && (VK_PHYSICAL_DEVICE_TYPE_CPU == gpuProperties.deviceType);
+        gpuValid[i] = isGraphicsQueueAvailable && !gpuIsCpu[i];
         if (gpuValid[i])
         {
             ++realGpuCount;
         }
 
         SAFE_FREE(queueFamilyProperties);
+    }
+
+    // Ateliê: sem placa de verdade, vale a imitada pelo processador (lavapipe)
+    for (uint32_t i = 0; i < gpuCount && !realGpuCount; ++i)
+    {
+        if (gpuIsCpu[i])
+        {
+            gpuValid[i] = true;
+            ++realGpuCount;
+        }
     }
 
     pContext->mGpuCount = realGpuCount;
@@ -4218,7 +4240,7 @@ void initRendererContext(const char* appName, const RendererContextDesc* pDesc, 
         pContext->mGpus[realGpu].mVk.pGpu = gpus[i];
         QueryGpuInfo(pDesc, pContext, &pContext->mGpus[realGpu]);
         vkCapsBuilder(&pContext->mGpus[realGpu]);
-        applyGPUConfigurationRules(&pContext->mGpus[i]);
+        applyGPUConfigurationRules(&pContext->mGpus[realGpu]);
 
         // ----- update vulkan features based on gpu.cfg
         pContext->mGpus[realGpu].mDynamicRenderingSupported &= gEnableDynamicRenderingExtension;
