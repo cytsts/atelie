@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <filesystem>
 
+#include "atelie/actions.h"
 #include "atelie/base.h"
 #include "atelie/compress.h"
 #include "atelie/image.h"
@@ -50,6 +51,109 @@ static void letters() {
     check(l.compose({U'~'}).empty() && l.compose({U'a', U'o'}) == std::vector<char32_t>{U'ã', U'o'}, "o acento espera a letra seguinte e vale para uma só");
     check(std::string(Keyboard::name(K_W)) == "K_W" && std::string(Keyboard::name(MOUSE_1)) == "MOUSE_1", "as teclas têm nome");
 }
+// Dedos de mentira numa tela de celular: 16 pontos por milímetro, como numa de 1080 pontos de largura.
+struct Hand {
+    enum { Jump, Walk, Slide, SlideTwo, Two, Fire, Zoom };
+    Actions actions;
+    Moment last;
+    int jumps = 0, slides = 0, two_slides = 0, two_taps = 0;
+    Hand() {
+        actions.bind(Jump, {K_SPACE, GPAD_A, Source::tap()});
+        actions.bind(Walk, {K_D, GPAD_RIGHT, Source::stick(GPAD_LX, 1), Source::pull(Way::Right)});
+        actions.bind(Slide, {Source::swipe(Way::Left)}), actions.bind(SlideTwo, {Source::swipe(Way::Up, 2)}), actions.bind(Two, {Source::tap(2)});
+        actions.bind(Fire, {MOUSE_2, Source::touch({900, 1800, 160, 160})});
+    }
+    Moment empty() const { Moment m; m.seconds = 1 / 60.f, m.width = 1080, m.height = 2400, m.mm = 16; return m; }
+    void read(const Moment& m) { actions.read(m), last = m, jumps += actions.pressed(Jump), slides += actions.pressed(Slide), two_slides += actions.pressed(SlideTwo), two_taps += actions.pressed(Two); }
+    void fingers(std::vector<Finger> list, int frames = 1) { Moment m = empty(); m.fingers = std::move(list); for (int i = 0; i < frames; i++) read(m); }
+    void key(InputEnum k) { Moment m = empty(); m.held = {k}, read(m); }
+    void stick(float v) { Moment m = empty(); m.sticks = {{GPAD_LX, v}}, read(m); }
+};
+static void actions() {
+    Hand h;
+    h.key(K_SPACE), h.fingers({}), h.key(GPAD_A), h.fingers({}), h.fingers({{4, 500, 900}}, 3), h.fingers({});
+    check(h.jumps == 3 && h.actions.place(Hand::Jump) && h.actions.place(Hand::Jump)->y == 900, "o mesmo pulo pela tecla, pelo controle e pelo dedo, que diz onde");
+    h.fingers({});
+    check(h.jumps == 3 && h.actions.released(Hand::Jump) && !h.actions.down(Hand::Jump) && !h.actions.place(Hand::Jump), "o toque vale um quadro só");
+    h.fingers({{4, 500, 900}}, 40), h.fingers({});
+    check(h.jumps == 3, "dedo que demora não é toque");
+    Moment slow = h.empty();
+    slow.seconds = 2, slow.fingers = {{4, 500, 900}}, h.read(slow), h.fingers({});
+    check(h.jumps == 4, "o quadro demorado de antes do dedo encostar não conta");
+    h.fingers({{4, 500, 900}}), slow.fingers.clear(), h.read(slow);
+    check(h.jumps == 4, "segurar por dois segundos não é toque, nem num quadro só");
+    check(slow.step() == .05f && h.empty().step() == h.empty().seconds, "o jogo anda pouco num quadro que travou");
+    h.jumps = 3, h.fingers({});
+
+    h.stick(.4f);
+    const float half = h.actions.value(Hand::Walk);
+    h.stick(-.4f);
+    check(half == .4f && h.actions.value(Hand::Walk) == 0, "a alavanca anda conforme a força, e só para o lado dela");
+    h.fingers({}), h.fingers({{1, 200, 900}}), h.fingers({{1, 230, 900}});
+    check(h.actions.value(Hand::Walk) == 0 && !h.actions.drag.fingers, "um tremor do dedo não arrasta");
+    h.fingers({{1, 296, 900}});
+    check(h.actions.value(Hand::Walk) == .5f && h.actions.drag.fingers == 1 && h.actions.drag.moved.x == 66 && h.actions.drag.from.x == 200, "meio caminho do dedo é meia força");
+    h.fingers({{1, 900, 900}});
+    check(h.actions.value(Hand::Walk) == 1, "a força não passa de um");
+    h.fingers({}), h.fingers({});
+    check(h.jumps == 3 && h.actions.value(Hand::Walk) == 0 && !h.slides, "arrastar não pula, soltar para, e para a direita não é para a esquerda");
+
+    for (int i = 0; i < 6; i++) h.fingers({{1, 800.f - 60 * float(i), 900.f + 8 * float(i)}});
+    h.fingers({}), h.fingers({});
+    check(h.slides == 1, "deslizar para a esquerda, uma vez");
+    for (int i = 0; i < 60; i++) h.fingers({{1, 800.f - 6 * float(i), 900}});
+    h.fingers({});
+    check(h.slides == 1, "arrastar devagar não desliza");
+
+    h.fingers({{1, 300, 900}}, 2), h.fingers({{1, 300, 900}, {2, 700, 900}}, 3), h.fingers({{2, 700, 900}}), h.fingers({}), h.fingers({});
+    check(h.two_taps == 1 && h.jumps == 3, "dois dedos tocam juntos, e não contam como um");
+    h.fingers({{1, 300, 900}}, 3), h.fingers({{2, 700, 900}});
+    const bool first = h.jumps == 4 && h.actions.place(Hand::Jump)->x == 300;
+    h.fingers({}), h.fingers({});
+    check(first && h.jumps == 5 && h.two_taps == 1, "um polegar logo depois do outro, sem quadro vazio no meio, são dois toques");
+    h.jumps = 3;
+    for (int i = 0; i < 6; i++) h.fingers({{1, 300, 1500.f - 60 * float(i)}, {2, 700, 1500.f - 60 * float(i)}});
+    h.fingers({{2, 700, 1200}}), h.fingers({}), h.fingers({});
+    check(h.two_slides == 1 && h.slides == 1 && h.jumps == 3, "dois dedos deslizam para cima, mesmo se um sai antes");
+    h.fingers({{1, 400, 900}, {2, 600, 900}}), h.fingers({{1, 300, 900}, {2, 700, 900}});
+    check(h.actions.drag.fingers == 2 && h.actions.drag.spread == 2 && h.actions.drag.moved.x == 0 && h.actions.drag.at.x == 500, "afastar os dedos aumenta, sem arrastar");
+    h.fingers({{2, 700, 900}});
+    check(h.actions.drag.fingers == 2 && h.actions.drag.moved.x == 0 && h.actions.drag.spread == 1, "tirar um dos dedos não dá salto");
+    h.fingers({}), h.fingers({});
+
+    h.fingers({{1, 300, 900}}), h.fingers({{1, 400, 900}}), h.fingers({{1, 500, 900}, {2, 900, 900}});
+    check(h.actions.drag.fingers == 2 && h.actions.drag.spread == 1 && h.actions.drag.moved.x == 100, "o segundo dedo que chega no meio não dá salto");
+    h.fingers({}), h.fingers({});
+
+    h.fingers({{1, 950, 1850}}), h.fingers({{1, 100, 1850}});
+    check(h.actions.down(Hand::Fire) && h.actions.place(Hand::Fire)->x == 100 && !h.actions.drag.fingers, "o botão da tela vale até o dedo sair dela, e não arrasta nada");
+    h.fingers({{1, 100, 1850}, {2, 300, 900}}, 3), h.fingers({{1, 100, 1850}});
+    check(h.jumps == 4 && h.actions.down(Hand::Fire), "com um dedo no botão, o outro ainda toca");
+    h.fingers({}), h.fingers({{1, 500, 900}}, 2);
+    Moment gone = h.empty();
+    gone.lost = true, gone.held = {K_SPACE}, h.read(gone), h.fingers({});
+    check(h.jumps == 4 && !h.actions.down(Hand::Fire), "perder a vez solta tudo, sem contar como toque");
+    h.fingers({{1, 200, 900}}), h.fingers({{1, 400, 900}});
+    gone.fingers = {{1, 400, 900}}, h.read(gone);
+    const bool stopped = !h.actions.drag.fingers;
+    h.fingers({{1, 400, 900}});
+    check(stopped && !h.actions.drag.fingers, "e o arrasto do meio não continua depois");
+}
+static void recordings() {
+    Moment a, b;
+    a.seconds = 1 / 60.f, a.width = 1080, a.height = 2400, a.mm = 16.1f, a.held = {K_W, GPAD_A}, a.sticks = {{GPAD_LX, -.337f}}, a.fingers = {{0, 512.25f, 900}, {2000000007, 1, 2}};
+    b = a, b.seconds = .1f, b.held.clear(), b.sticks.clear(), b.fingers.clear(), b.look = {-3.5f, 2}, b.lost = true;
+    const std::string text = MomentsHeader + write_moment(a, {}) + write_moment(b, a);
+    std::vector<Moment> list;
+    std::string why;
+    const bool ok = read_moments(text, list, why) && list.size() == 2;
+    check(ok && list[0].seconds == a.seconds && list[0].held == a.held && list[0].sticks[0].value == a.sticks[0].value && list[0].fingers[0].x == 512.25f && list[0].fingers[1].id == 2000000007 && list[0].mm == a.mm, "o momento gravado volta igual, até a última casa");
+    check(ok && list[1].width == 1080 && list[1].look.x == -3.5f && list[1].lost && list[1].held.empty() && MomentsHeader + write_moment(list[0], {}) + write_moment(list[1], list[0]) == text, "a tela só se repete quando muda");
+    const std::string head = std::string(MomentsHeader) + "0.1 tela 800 600 4";
+    check(read_moments(head + "\n", list, why), "uma linha curta serve");
+    for (const char* bad : {" tecla K_NADA", " dedo 1 2", " dedo 1 2 nan", " dedo 1 2 3 dedo 1 4 5", " pulo", " eixo GPAD_LX", " eixo K_A 1", " eixo GPAD_LX 7", " dedo 9999999999 2 3", " tela 0 0 4", " dedo 1 2 3x"}) check(!read_moments(head + bad + "\n", list, why) && why.find("linha 2") != std::string::npos && list.empty(), bad);
+    check(!read_moments("0.1 tela 800 600 4\n", list, why) && !read_moments(std::string(MomentsHeader) + "0.1\n", list, why) && !read_moments(std::string(MomentsHeader) + "-1 tela 800 600 4\n", list, why), "sem cabeçalho, sem tela ou com tempo negativo, recusa");
+}
 static void brushes(const std::string& font) {
     Brush p;
     check(!p.open({"/nao/existe.ttf"}) && !p.open({}), "sem letra, o pincel não abre");
@@ -76,6 +180,9 @@ static void options() {
     Options o;
     const auto rest = read_options(7, const_cast<char**>(a), o);
     check(o.headless && o.width == 1280 && o.height == 720 && rest == std::vector<std::string>{"medir", "--saida", "x"}, "as opções comuns saem da lista e o resto fica na ordem");
+    const char* r[] = {"jogo", "--gravar", "toques.txt"};
+    Options recorded;
+    check(read_options(3, const_cast<char**>(r), recorded).empty() && recorded.record == (std::filesystem::current_path() / "toques.txt").string(), "a gravação fica onde se pediu, mesmo mudando de pasta");
     const char* b[] = {"jogo", "--tela", "grande"};
     Options p;
     check(read_options(3, const_cast<char**>(b), p).empty() && p.width == 1920 && !p.headless, "tela sem medida não muda nada");
@@ -84,7 +191,7 @@ static void options() {
 }
 
 int main(int argc, char** argv) {
-    images(), image_files(), letters(), options();
+    images(), image_files(), letters(), actions(), recordings(), options();
     if (argc > 1) brushes(argv[1]);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;

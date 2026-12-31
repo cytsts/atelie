@@ -45,6 +45,13 @@ public:
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
         on_gpu.open(renderer, brush), gpu_clock.open(renderer, queue);
+        // Cada coisa que se pode fazer, no teclado, no controle e no dedo; o mouse apertado vale como dedo.
+        actions.bind(Left, {K_A, K_LEFTARROW, GPAD_LEFT, Source::stick(GPAD_LX, -1), Source::pull(Way::Left)});
+        actions.bind(Right, {K_D, K_RIGHTARROW, GPAD_RIGHT, Source::stick(GPAD_LX, 1), Source::pull(Way::Right)});
+        actions.bind(Later, {K_W, K_UPARROW, GPAD_UP, Source::stick(GPAD_LY, 1), Source::pull(Way::Up)});
+        actions.bind(Earlier, {K_S, K_DOWNARROW, GPAD_DOWN, Source::stick(GPAD_LY, -1), Source::pull(Way::Down)});
+        actions.bind(Release, {K_SPACE, GPAD_A, Source::tap()});
+        actions.bind(Fullscreen, {K_F11}), actions.bind(Quit, {K_ESCAPE, GPAD_START});
         return true;
     }
     void close() override { gpu_clock.close(), on_gpu.close(); }
@@ -61,13 +68,15 @@ public:
             if (waited > 1.5f) quit();
             return;
         }
-        if (keyboard.pressed(K_ESCAPE)) quit();
-        if (keyboard.pressed(K_F11)) toggle_fullscreen();
-        const auto held = [&](InputEnum a, InputEnum b) { return float(keyboard.down(a) || keyboard.down(b)); };
-        speed += ((held(K_D, K_RIGHTARROW) - held(K_A, K_LEFTARROW)) * 420 - speed) * std::min(dt * 6, 1.f);
-        const float turn = held(K_W, K_UPARROW) - held(K_S, K_DOWNARROW);
+        if (actions.pressed(Quit)) quit();
+        if (actions.pressed(Fullscreen)) toggle_fullscreen();
+        speed += ((actions.value(Right) - actions.value(Left)) * 420 - speed) * std::min(dt * 6, 1.f);
+        const float turn = actions.value(Later) - actions.value(Earlier);
         camera += speed * dt, now += dt, hour = std::fmod(hour + dt * (turn != 0 ? turn * 4 : .12f) + 24, 24.f);
-        if (keyboard.pressed(MOUSE_1)) lanterns.push_back({mouse.x() / brush.scale, mouse.y() / brush.scale, now});
+        if (actions.pressed(Release)) {
+            const Vec2 where = actions.place(Release).value_or(Vec2{float(width()) * (.3f + .4f * chance(int(lanterns.size()), 3)), float(height()) * .8f});
+            lanterns.push_back({where.x / brush.scale, where.y / brush.scale, now});
+        }
         for (auto& l : lanterns) l.y -= 46 * dt, l.x += (std::sin((now - l.born) * .8f + l.born) * 16 + 10) * dt - speed * dt * .5f;
         std::erase_if(lanterns, [](const Lantern& l) { return l.y < -80; });
     }
@@ -88,6 +97,7 @@ public:
     }
 
 private:
+    enum { Left, Right, Later, Earlier, Release, Fullscreen, Quit };
     struct Lantern { float x, y, born; };
 
     void paint() {
@@ -163,7 +173,7 @@ private:
         char clock[8];
         snprintf(clock, sizeof clock, "%02d:%02d", minutes / 60 % 24, minutes % 60);
         brush.text("Olá, Ateliê", ink, brush.width / 2, 70, 84, Face::Title, Align::Center, true), brush.text(clock, with(ink, .85f), brush.width / 2, 182, 30, Face::Body, Align::Center, true);
-        brush.floating_phrase("[A] [D] andar  [W] [S] mudar a hora  [Botão esquerdo] soltar uma lanterna  [F11] tela cheia  [Esc] sair", ink, brush.width / 2, brush.height - 52, 22);
+        brush.floating_phrase("[A] [D] ou arraste: andar  [W] [S] mudar a hora  [Espaço] [Botão esquerdo] soltar uma lanterna  [F11] tela cheia  [Esc] sair", ink, brush.width / 2, brush.height - 52, 22);
     }
 
     Brush brush;

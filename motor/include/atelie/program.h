@@ -6,8 +6,9 @@
 #include <string>
 #include <vector>
 
-#include "atelie/mouse.h"
+#include "atelie/actions.h"
 #include "atelie/keyboard.h"
+#include "atelie/mouse.h"
 
 struct Cmd; struct Queue; struct Renderer; struct RenderTarget; struct WindowDesc; struct _XDisplay;
 namespace atelie {
@@ -17,6 +18,7 @@ struct Options {
     int width = 1920, height = 1080;
     bool headless = false;                                  // nem janela, nem tela, nem teclado: só `check`
     bool vsync = true;                                      // um quadro por vez que a tela mostra
+    std::string record;                                     // com um caminho, grava nele tudo o que chega do teclado, do mouse, do controle e dos dedos
     int staging_mb = 64;                                    // a memória por onde as imagens sobem: tem de caber a maior delas, inteira
 };
 
@@ -29,7 +31,7 @@ public:
     virtual void add_shaders() {}
     virtual void add_targets(int /*largura*/, int /*altura*/) {}  // de novo a cada mudança de tamanho
     virtual void add_pipelines() {}
-    virtual void update(float /*segundos*/) {}              // só com janela, uma vez por quadro, com `keyboard` e `mouse` já lidos
+    virtual void update(float /*segundos*/) {}              // com janela, uma vez por quadro, com `actions`, `keyboard` e `mouse` já lidos; sem ela, só em `replay`
     // Desenha um quadro e devolve a imagem pronta, em RESOURCE_STATE_SHADER_RESOURCE; a biblioteca a leva para a janela. As cores
     // têm de estar em sRGB, numa tela sem conversão (R8G8B8A8_UNORM). `frame` é 0 ou 1: a placa já acabou o último de mesmo número.
     virtual RenderTarget* draw(Cmd*, int frame) = 0;
@@ -41,6 +43,7 @@ public:
 
     // ---- o que o jogo pode pedir ----
     void render();                                          // um quadro, já; é assim que `check` anda
+    bool replay(const std::string& file);                   // em `check`: chama `update` com cada momento gravado, no tempo em que veio; falso, com aviso, se não der
     void quit();
     void toggle_fullscreen();                               // entra e sai dela
     void capture_mouse(bool);
@@ -55,6 +58,7 @@ public:
     Renderer* renderer = nullptr;
     Queue* queue = nullptr;
     WindowDesc* window = nullptr;                           // nulo sem janela
+    Actions actions;                                        // o que o jogo pergunta: a ação, e não a tecla
     Keyboard keyboard;
     Mouse mouse;
     // Milissegundos somados desde que abriu, para achar o que segura os quadros.
@@ -66,6 +70,6 @@ private:
 };
 
 std::filesystem::path program_folder();
-std::vector<std::string> read_options(int argc, char** argv, Options&);  // entende --sem-janela e --tela LARGURAxALTURA; devolve o resto, na ordem
+std::vector<std::string> read_options(int argc, char** argv, Options&);  // entende --sem-janela, --tela LARGURAxALTURA e --gravar ARQUIVO; devolve o resto, na ordem
 int run(int argc, char** argv, Program&, const Options&, const std::vector<std::string>& requests = {});  // entra na pasta do programa: caminhos relativos se resolvem antes
 }  // namespace atelie
