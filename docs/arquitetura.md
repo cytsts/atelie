@@ -1,6 +1,6 @@
 # Arquitetura
 
-Desenho. Do que está aqui, já há código do motor e da cena em texto. O que já foi medido está dito. Os alvos estão em [plataformas.md](plataformas.md), e a cena em [cenas.md](cenas.md).
+Desenho. Do que está aqui, já há código do motor, da cena em texto e dos comandos. O que já foi medido está dito. Os alvos estão em [plataformas.md](plataformas.md), e a cena em [cenas.md](cenas.md).
 
 ```
  pessoa ──► painéis ─┐                       ┌─► motor ──► tela
@@ -15,7 +15,7 @@ Desenho. Do que está aqui, já há código do motor e da cena em texto. O que j
 ## Uma porta só: os comandos
 
 Tudo o que muda a cena passa por um comando com nome, parâmetros com limites e jeito de desfazer. Botão, script e agente usam os mesmos.
-Um comando novo aparece nos três sem código a mais, e o que um agente fez se desfaz como o que uma pessoa fez.
+Um comando novo aparece nos três sem código a mais, e o que um agente fez se desfaz como o que uma pessoa fez. A lista está em [comandos.md](comandos.md).
 
 ## Integração com outros programas
 
@@ -24,6 +24,15 @@ Quanto mais perto, melhor. A ordem de preferência é:
 1. **Dentro:** biblioteca de licença permissiva, compilada junto.
 2. **Ao lado, ligado de verdade:** outro processo, com memória dividida e comandos. É o caso do Blender.
 3. **Arquivo vigiado:** o programa salva, o Ateliê relê. Serve para qualquer um, desde o primeiro dia.
+
+### Biblioteca que se pode trocar
+
+Biblioteca de fora que entra a partir de agora, como o Jolt, o Box2D e o som, fica num módulo só, atrás de uma interface nossa. O jogo, a cena e os
+comandos falam com a interface, e nada fora do módulo inclui o cabeçalho dela. Trocar é escrever outro módulo com a mesma interface e passar nos
+mesmos testes.
+
+A troca não sai de graça: dois motores de física nunca dão o mesmo pulo, e os jogos prontos pedem reajuste. O desenho não segue esta regra: o motor é
+feito em cima do The Forge, que aparece nos nossos cabeçalhos.
 
 ### Blender
 
@@ -65,7 +74,7 @@ Para mostrar um `.kra` na cena não é preciso nenhum deles: o arquivo é um zip
 |---|---|---|
 | `motor/` | desenho, janela, som e arquivos | MIT |
 | `editor/` | painéis e telas | MIT |
-| `nucleo/` | cena, e depois comandos e desfazer; roda sem placa de vídeo | MIT |
+| `nucleo/` | cena, comandos e desfazer; roda sem placa de vídeo | MIT |
 | `mcp/` | servidor para agentes | MIT |
 | `pontes/blender/` | o que roda dentro do Blender | GPL 3.0 ou mais nova |
 | `pontes/pintura/` | leitura de `.kra` e `.ora`, vigia de arquivos | MIT |

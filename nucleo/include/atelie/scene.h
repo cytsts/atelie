@@ -29,6 +29,8 @@ public:
     Value(Texts v);
     template <class T> const T* as() const { return std::get_if<T>(&held); }  // nulo se for de outro tipo
     bool operator==(const Value&) const = default;
+    std::string write() const;                              // como sai no arquivo
+    static std::optional<Value> read(std::string_view& text, std::string& why);  // tira o valor do começo do texto
 
 private:
     static double plain(double v) { return v == 0 ? 0 : v; }  // sem o zero negativo, que mudaria o texto à toa
@@ -71,6 +73,7 @@ public:
     std::map<std::string, Piece, std::less<>> remove(const std::string& id);  // ela e tudo o que está nela; devolve o que saiu
     Affine place(std::string_view id) const;                // na cena, com o lugar dos pais; em graus no arquivo, aqui já girado
     Flaws flaws() const;                                    // vazio quando a cena pode ser gravada
+    Flaws flaws(const std::vector<std::string>& changed) const;  // só destas peças, para não conferir a cena inteira a cada mudança
     bool operator==(const Scene&) const = default;
 
     std::string write() const;
