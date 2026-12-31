@@ -96,6 +96,8 @@ licenca = "MIT"
 entra = "dentro"
 origem = "https://github.com/zeux/meshoptimizer"
 para = "malhas leves e versões de longe"
+situacao = "em uso"
+pasta = "motor/externos/meshoptimizer"
 
 [[peca]]
 nome = "TressFX"
