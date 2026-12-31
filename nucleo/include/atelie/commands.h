@@ -27,7 +27,7 @@ class Change {
 public:
     explicit Change(Scene& s) : live(s) {}
     const Scene& scene() const { return live; }
-    Piece& edit(const std::string& id);                     // cria se não há; "cena" é a cena inteira
+    Piece& edit(const std::string& id);                     // cria se não há; "cena" é a cena inteira. Não use depois de tirar a peça com remove()
     void remove(const std::string& id);                     // com tudo o que está nela
     std::string made;                                       // o número da peça que o comando criou, para quem o chamou
 

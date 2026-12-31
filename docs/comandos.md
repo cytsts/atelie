@@ -8,7 +8,7 @@ mover peca="banco-k3f9q" em=[3, 1, 0]
 ```
 
 O comando vem primeiro, e depois `nome=valor`, em qualquer ordem. O valor se escreve como na [cena](formato-da-cena.md): texto entre aspas, número com
-ponto, lista entre colchetes.
+ponto, lista entre colchetes. Os exemplos deste guia são de uma cena 3D; numa 2D, o lugar tem dois números, e o giro, um só.
 
 ## Os que já vêm
 
@@ -62,7 +62,7 @@ build/nucleo/cena --comandos
 build/nucleo/cena --fazer fase.cena.toml 'criar nome="Banco" numero="banco"' 'mover peca="banco" em=[2, 1, 0]'
 ```
 
-Se um comando for recusado, o arquivo fica como estava.
+Se um comando for recusado, o arquivo fica como estava. Se der certo, ele é gravado arrumado, como em `--arrumar`.
 
 ## Um comando do jogo
 

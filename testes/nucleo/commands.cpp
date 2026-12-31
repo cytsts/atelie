@@ -134,6 +134,31 @@ static void taught(const Scene& yard) {
     check(e.commands().size() == count && e.run("fileira").said == "fileira: vaso, pai: não há peça sumiu" && e.scene() == yard, "um comando que deixaria a cena com defeito é recusado");
 }
 
+// Um comando do jogo pode errar de qualquer jeito: o que não se gravaria tem de ser recusado na hora.
+static void clumsy(const Scene& yard) {
+    const std::pair<const char*, std::function<void(Change&)>> list[] = {
+        {"pai na cena", [](Change& c) { c.edit("cena").parent = "mesa"; }},
+        {"campo torto na cena", [](Change& c) { c.edit("cena").fields.insert_or_assign("Sol", 1); }},
+        {"lugar na cena", [](Change& c) { c.edit("cena").fields.insert_or_assign("lugar.em", 1); }},
+        {"número torto", [](Change& c) { c.edit("Mesa 2"); }},
+        {"pai que não há", [](Change& c) { c.edit("vaso").parent = "sala"; }},
+        {"pai de quem saiu", [](Change& c) { c.remove("mesa"), c.edit("placa").parent = "mesa"; }},
+        {"pai dela mesma", [](Change& c) { c.edit("mesa").parent = "mesa"; }},
+        {"círculo de duas", [](Change& c) { c.edit("mesa").parent = "vaso"; }},
+        {"círculo de novas", [](Change& c) { c.edit("a").parent = "b", c.edit("b").parent = "a"; }},
+        {"texto que não é UTF-8", [](Change& c) { c.edit("mesa").note = "\xFF"; }},
+        {"número sem fim", [](Change& c) { c.edit("mesa").fields.insert_or_assign("a.b", INFINITY); }},
+    };
+    for (const auto& [name, breaks] : list) {
+        Scene broken = yard;
+        Change raw(broken);
+        breaks(raw);
+        Editor e(yard);
+        e.teach(Command{"errar", "", {}, [&breaks](Change& c, const Arguments&) { breaks(c); return std::string(); }});
+        check(!broken.flaws().empty() && !e.run("errar").ok && e.scene() == yard, name);
+    }
+}
+
 // Cem comandos ao acaso, e a volta por todos eles: a cena de cada passo tem de ser a mesma, letra por letra.
 static void hundred(const Scene& start, unsigned seed) {
     std::mt19937 dice(seed);
@@ -215,7 +240,7 @@ int main(int argc, char** argv) {
     const std::string folder = argv[1];
     const auto yard = Scene::load(folder + "/patio.cena.toml", f), square = Scene::load(folder + "/praca.cena.toml", f);
     if (!yard || !square) return 2;
-    each(*yard), refusals(*yard), together(*yard), taught(*yard);
+    each(*yard), refusals(*yard), together(*yard), taught(*yard), clumsy(*yard);
     for (unsigned seed = 1; seed <= 20; seed++) hundred(seed % 2 ? *yard : *square, seed);
     hundred(Scene{}, 21), big(), tool(folder, argv[2]);
     printf("%d conferências, %d erros\n", done, errors);

@@ -166,10 +166,14 @@ static void check_one(const Scene& s, const std::string& id, const Piece& p, Fla
     check_piece(s, id, p, out);
     if (!p.parent.empty() && !s.pieces.contains(p.parent)) out.push_back({id, "pai", "não há peça " + p.parent});
 }
+static void check_self(const Scene& s, Flaws& out) {
+    if (!s.self.parent.empty()) out.push_back({"cena", "pai", "a cena não tem pai"});
+    check_piece(s, "cena", s.self, out);
+}
 Flaws Scene::flaws(const std::vector<std::string>& changed) const {
     Flaws out;
     for (const std::string& id : changed) {
-        if (id == "cena") { check_piece(*this, id, self, out); continue; }
+        if (id == "cena") { check_self(*this, out); continue; }
         const auto i = pieces.find(id);
         if (i == pieces.end()) continue;                    // saiu por remove(), que leva junto o que está nela
         check_one(*this, id, i->second, out);
@@ -187,8 +191,7 @@ Flaws Scene::flaws() const {
         if (end == left.npos || (!line.empty() && line[0] != '#') || !utf8(line) || std::any_of(line.begin(), line.end(), control)) { out.push_back({"", "", "no topo só vão linhas de comentário, começadas por # e em UTF-8"}); break; }
         left.remove_prefix(end + 1);
     }
-    if (!self.parent.empty()) out.push_back({"cena", "pai", "a cena não tem pai"});
-    check_piece(*this, "cena", self, out);
+    check_self(*this, out);
     for (const auto& [id, p] : pieces) check_one(*this, id, p, out);
     std::map<std::string_view, bool> known;                 // falso enquanto se sobe por ela; verdadeiro quando já se sabe onde acaba
     for (const auto& start : pieces) {
