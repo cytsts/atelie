@@ -30,13 +30,9 @@
 #include <android_native_app_glue.h>
 #include <android/input.h>
 
-#if !defined(QUEST_VR)
-#define ENABLE_PADDLEBOAT
-#endif
-
-#if defined(ENABLE_PADDLEBOAT)
-#include <paddleboat/paddleboat.h>
-#endif
+// Ateliê: o controle é lido direto do sistema, e não pelo Paddleboat da Google, que só existe pronto. Os dedos vão inteiros para
+// motor/src/android.cpp, que dá a cada um o seu número. Devolve se o aviso era de dedo.
+bool (*gFingerEvent)(const AInputEvent*) = nullptr;
 
 #include "../Input/InputCommon.h"
 
@@ -59,6 +55,7 @@ static void MapKeyCodes()
 
     gKeyCodeMap[AKEYCODE_ENTER] = K_ENTER;
     gKeyCodeMap[AKEYCODE_ESCAPE] = K_ESCAPE;
+    gKeyCodeMap[AKEYCODE_BACK] = K_ESCAPE;
     gKeyCodeMap[AKEYCODE_DEL] = K_BACKSPACE;
     gKeyCodeMap[AKEYCODE_TAB] = K_TAB;
     gKeyCodeMap[AKEYCODE_SPACE] = K_SPACE;
@@ -138,190 +135,105 @@ static void MapKeyCodes()
 /************************************************************************/
 // Gamepad
 /************************************************************************/
-#if defined(ENABLE_PADDLEBOAT)
-struct PBGamepad
+static int32_t gPadDevice[MAX_GAMEPADS] = {};
+static float   gPadAxis[MAX_GAMEPADS][GPAD_AXIS_COUNT] = {}; // como veio; a folga do meio é descontada uma vez por quadro
+
+static InputPortIndex PadPort(int32_t device)
 {
-    Paddleboat_Controller_Info mInfo;
-    int32_t                    mControllerIndex;
-};
-
-PBGamepad gPBGamepads[MAX_GAMEPADS] = {};
-
-static void GamepadUpdateState(JNIEnv* env, InputPortIndex portIndex)
-{
-    PBGamepad& pgpad = gPBGamepads[portIndex];
-    Gamepad&   gpad = gGamepads[portIndex];
-    GamepadUpdateLastState(portIndex);
-
-    if (!inputGamepadIsActive(portIndex))
+    InputPortIndex empty = PORT_INDEX_INVALID;
+    for (InputPortIndex p = 0; p < MAX_GAMEPADS; ++p)
     {
-        return;
+        if (gGamepads[p].mActive && gPadDevice[p] == device)
+            return p;
+        if (!gGamepads[p].mActive && empty == PORT_INDEX_INVALID)
+            empty = p;
     }
-
-    Paddleboat_Controller_Data data = {};
-    Paddleboat_ErrorCode       paddleboatError = Paddleboat_getControllerData(pgpad.mControllerIndex, &data);
-    if (PADDLEBOAT_NO_ERROR != paddleboatError)
-    {
-        return;
-    }
-
-    uint32_t buttons = data.buttonsDown;
-    gpad.mButtons[GPAD_UP - GPAD_BTN_FIRST] = ((buttons & PADDLEBOAT_BUTTON_DPAD_UP) != 0);
-    gpad.mButtons[GPAD_DOWN - GPAD_BTN_FIRST] = ((buttons & PADDLEBOAT_BUTTON_DPAD_DOWN) != 0);
-    gpad.mButtons[GPAD_LEFT - GPAD_BTN_FIRST] = ((buttons & PADDLEBOAT_BUTTON_DPAD_LEFT) != 0);
-    gpad.mButtons[GPAD_RIGHT - GPAD_BTN_FIRST] = ((buttons & PADDLEBOAT_BUTTON_DPAD_RIGHT) != 0);
-    gpad.mButtons[GPAD_A - GPAD_BTN_FIRST] = ((buttons & PADDLEBOAT_BUTTON_A) != 0);
-    gpad.mButtons[GPAD_B - GPAD_BTN_FIRST] = ((buttons & PADDLEBOAT_BUTTON_B) != 0);
-    gpad.mButtons[GPAD_X - GPAD_BTN_FIRST] = ((buttons & PADDLEBOAT_BUTTON_X) != 0);
-    gpad.mButtons[GPAD_Y - GPAD_BTN_FIRST] = ((buttons & PADDLEBOAT_BUTTON_Y) != 0);
-    gpad.mButtons[GPAD_START - GPAD_BTN_FIRST] = ((buttons & PADDLEBOAT_BUTTON_START) != 0);
-    gpad.mButtons[GPAD_BACK - GPAD_BTN_FIRST] = ((buttons & PADDLEBOAT_BUTTON_SELECT) != 0);
-    gpad.mButtons[GPAD_L3 - GPAD_BTN_FIRST] = ((buttons & PADDLEBOAT_BUTTON_L3) != 0);
-    gpad.mButtons[GPAD_R3 - GPAD_BTN_FIRST] = ((buttons & PADDLEBOAT_BUTTON_R3) != 0);
-    gpad.mButtons[GPAD_L1 - GPAD_BTN_FIRST] = ((buttons & PADDLEBOAT_BUTTON_L1) != 0);
-    gpad.mButtons[GPAD_R1 - GPAD_BTN_FIRST] = ((buttons & PADDLEBOAT_BUTTON_R1) != 0);
-
-    gpad.mAxis[GPAD_LX - GPAD_AXIS_FIRST] = data.leftStick.stickX;
-    // Invert Y to match other platform convention
-    gpad.mAxis[GPAD_LY - GPAD_AXIS_FIRST] = -data.leftStick.stickY;
-    gpad.mAxis[GPAD_RX - GPAD_AXIS_FIRST] = data.rightStick.stickX;
-    // Invert Y to match other platform convention
-    gpad.mAxis[GPAD_RY - GPAD_AXIS_FIRST] = -data.rightStick.stickY;
-    gpad.mAxis[GPAD_L2 - GPAD_AXIS_FIRST] = data.triggerL2;
-    gpad.mAxis[GPAD_R2 - GPAD_AXIS_FIRST] = data.triggerR2;
-    GamepadProcessStick(portIndex, GPAD_LX);
-    GamepadProcessStick(portIndex, GPAD_RX);
-    GamepadProcessTrigger(portIndex, GPAD_L2);
-    GamepadProcessTrigger(portIndex, GPAD_R2);
-
-    // Rumble
-    bool stopRumble = false;
-    if (gpad.mRumbleHigh == 0.0f && gpad.mRumbleLow == 0.0f)
-    {
-        stopRumble = true;
-    }
-    // Dont keep setting zero rumble
-    if (!gpad.mRumbleStopped && (pgpad.mInfo.controllerFlags & PADDLEBOAT_CONTROLLER_FLAG_VIBRATION))
-    {
-        const int32_t             vibrationTimeMs = 250;
-        Paddleboat_Vibration_Data vibration = {};
-        vibration.durationLeft = vibrationTimeMs;
-        vibration.durationRight = vibrationTimeMs;
-        vibration.intensityLeft = gpad.mRumbleHigh;
-        vibration.intensityRight = gpad.mRumbleLow;
-        Paddleboat_setControllerVibrationData(pgpad.mControllerIndex, &vibration, env);
-    }
-    gpad.mRumbleStopped = stopRumble;
-
-    // Lighting
-    if (pgpad.mInfo.controllerFlags & PADDLEBOAT_LIGHT_RGB)
-    {
-        if (gpad.mLightReset)
-        {
-            Paddleboat_setControllerLight(pgpad.mControllerIndex, PADDLEBOAT_LIGHT_RGB, 0, env);
-            gpad.mLightReset = false;
-        }
-        else if (gpad.mLightUpdate)
-        {
-            uint32_t light = packA8B8G8R8(float4(gpad.mLight, 1.0f));
-            Paddleboat_setControllerLight(pgpad.mControllerIndex, PADDLEBOAT_LIGHT_RGB, light, env);
-            gpad.mLightUpdate = false;
-        }
-    }
-}
-
-static InputPortIndex GamepadFindEmptySlot()
-{
-    for (InputPortIndex portIndex = 0; portIndex < MAX_GAMEPADS; ++portIndex)
-    {
-        if (!inputGamepadIsActive(portIndex))
-        {
-            return portIndex;
-        }
-    }
-
-    return PORT_INDEX_INVALID;
-}
-
-static InputPortIndex GamepadAddController(const int32_t controllerIndex)
-{
-    InputPortIndex portIndex = GamepadFindEmptySlot();
-    if (PORT_INDEX_INVALID == portIndex)
-    {
-        return portIndex;
-    }
-
-    Paddleboat_Controller_Info info = {};
-    Paddleboat_ErrorCode       paddleboatError = Paddleboat_getControllerInfo(controllerIndex, &info);
-    PBGamepad&                 pgpad = gPBGamepads[portIndex];
-    pgpad.mControllerIndex = controllerIndex;
-    if (PADDLEBOAT_NO_ERROR == paddleboatError)
-    {
-        pgpad.mInfo = info;
-    }
-
-    static char controllerNames[MAX_GAMEPADS][FS_MAX_PATH] = {};
-    Paddleboat_getControllerName(controllerIndex, TF_ARRAY_COUNT(controllerNames[0]), controllerNames[portIndex]);
-
-    GamepadResetState(portIndex);
-    gGamepads[portIndex].mActive = true;
-    gGamepads[portIndex].pName = controllerNames[portIndex];
+    if (empty == PORT_INDEX_INVALID)
+        return empty;
+    GamepadResetState(empty);
+    memset(gPadAxis[empty], 0, sizeof(gPadAxis[empty]));
+    gPadDevice[empty] = device;
+    gGamepads[empty].mActive = true;
+    gGamepads[empty].pName = "Android";
     if (gGamepadAddedCb)
-    {
-        gGamepadAddedCb(portIndex);
-    }
-
-    return portIndex;
+        gGamepadAddedCb(empty);
+    return empty;
 }
 
-void GamepadRemoveController(int32_t controllerIndex)
+static InputEnum PadButton(int32_t keyCode, bool gamepad)
 {
-    InputPortIndex portIndex = PORT_INDEX_INVALID;
-    for (uint32_t p = 0; p < MAX_GAMEPADS; ++p)
+    switch (keyCode)
     {
-        if (gPBGamepads[p].mControllerIndex == controllerIndex)
-        {
-            portIndex = p;
-            break;
-        }
-    }
-
-    if (PORT_INDEX_INVALID == portIndex)
-    {
-        return;
-    }
-
-    if (!inputGamepadIsActive(portIndex))
-    {
-        return;
-    }
-
-    PBGamepad& pgpad = gPBGamepads[portIndex];
-    pgpad = {};
-    pgpad.mControllerIndex = -1;
-
-    GamepadResetState(portIndex);
-    gGamepads[portIndex].mActive = false;
-    gGamepads[portIndex].pName = gGamepadDisconnectedName;
-
-    if (gGamepadRemovedCb)
-    {
-        gGamepadRemovedCb(portIndex);
+    case AKEYCODE_BUTTON_A:      return GPAD_A;
+    case AKEYCODE_BUTTON_B:      return GPAD_B;
+    case AKEYCODE_BUTTON_X:      return GPAD_X;
+    case AKEYCODE_BUTTON_Y:      return GPAD_Y;
+    case AKEYCODE_BUTTON_L1:     return GPAD_L1;
+    case AKEYCODE_BUTTON_R1:     return GPAD_R1;
+    case AKEYCODE_BUTTON_THUMBL: return GPAD_L3;
+    case AKEYCODE_BUTTON_THUMBR: return GPAD_R3;
+    case AKEYCODE_BUTTON_START:  return GPAD_START;
+    case AKEYCODE_BUTTON_SELECT: return GPAD_BACK;
+    case AKEYCODE_DPAD_UP:       return gamepad ? GPAD_UP : INPUT_NONE;
+    case AKEYCODE_DPAD_DOWN:     return gamepad ? GPAD_DOWN : INPUT_NONE;
+    case AKEYCODE_DPAD_LEFT:     return gamepad ? GPAD_LEFT : INPUT_NONE;
+    case AKEYCODE_DPAD_RIGHT:    return gamepad ? GPAD_RIGHT : INPUT_NONE;
+    default:                     return INPUT_NONE;
     }
 }
 
-static void GameControllerStatusCallback(const int32_t controllerIndex, const Paddleboat_ControllerStatus status, void*)
+static bool PadKey(const AInputEvent* event)
 {
-    if (PADDLEBOAT_CONTROLLER_JUST_CONNECTED == status)
-    {
-        GamepadAddController(controllerIndex);
-    }
-    else if (PADDLEBOAT_CONTROLLER_JUST_DISCONNECTED == status)
-    {
-        GamepadRemoveController(controllerIndex);
-    }
+    const bool      gamepad = (AInputEvent_getSource(event) & AINPUT_SOURCE_GAMEPAD) == AINPUT_SOURCE_GAMEPAD;
+    const InputEnum button = PadButton(AKeyEvent_getKeyCode(event), gamepad);
+    if (button == INPUT_NONE)
+        return false;
+    const InputPortIndex p = PadPort(AInputEvent_getDeviceId(event));
+    if (p != PORT_INDEX_INVALID)
+        gGamepads[p].mButtons[button - GPAD_BTN_FIRST] = AKeyEvent_getAction(event) == AKEY_EVENT_ACTION_DOWN;
+    return true;
 }
-#endif
+
+static bool PadMotion(const AInputEvent* event)
+{
+    if ((AInputEvent_getSource(event) & AINPUT_SOURCE_JOYSTICK) != AINPUT_SOURCE_JOYSTICK)
+        return false;
+    const InputPortIndex p = PadPort(AInputEvent_getDeviceId(event));
+    if (p == PORT_INDEX_INVALID)
+        return true;
+    const bool ended = (AMotionEvent_getAction(event) & AMOTION_EVENT_ACTION_MASK) == AMOTION_EVENT_ACTION_CANCEL;
+    auto       axis = [&](int32_t a) { return ended ? 0.0f : AMotionEvent_getAxisValue(event, a, 0); };
+    float*     to = gPadAxis[p];
+    // Para cima é positivo, como nos outros sistemas.
+    to[GPAD_LX - GPAD_AXIS_FIRST] = axis(AMOTION_EVENT_AXIS_X);
+    to[GPAD_LY - GPAD_AXIS_FIRST] = -axis(AMOTION_EVENT_AXIS_Y);
+    to[GPAD_RX - GPAD_AXIS_FIRST] = axis(AMOTION_EVENT_AXIS_Z);
+    to[GPAD_RY - GPAD_AXIS_FIRST] = -axis(AMOTION_EVENT_AXIS_RZ);
+    // Cada controle conta o gatilho num dos dois eixos.
+    to[GPAD_L2 - GPAD_AXIS_FIRST] = fmaxf(axis(AMOTION_EVENT_AXIS_LTRIGGER), axis(AMOTION_EVENT_AXIS_BRAKE));
+    to[GPAD_R2 - GPAD_AXIS_FIRST] = fmaxf(axis(AMOTION_EVENT_AXIS_RTRIGGER), axis(AMOTION_EVENT_AXIS_GAS));
+    // A cruz vem como eixo em muitos controles, e como tecla nos outros. Só mexe nos botões quando o eixo muda.
+    static float hats[MAX_GAMEPADS][2] = {};
+    const float  hat[2] = { axis(AMOTION_EVENT_AXIS_HAT_X), axis(AMOTION_EVENT_AXIS_HAT_Y) };
+    bool*        button = gGamepads[p].mButtons;
+    if (hat[0] != hats[p][0])
+        button[GPAD_LEFT - GPAD_BTN_FIRST] = hat[0] < -0.5f, button[GPAD_RIGHT - GPAD_BTN_FIRST] = hat[0] > 0.5f;
+    if (hat[1] != hats[p][1])
+        button[GPAD_UP - GPAD_BTN_FIRST] = hat[1] < -0.5f, button[GPAD_DOWN - GPAD_BTN_FIRST] = hat[1] > 0.5f;
+    hats[p][0] = hat[0], hats[p][1] = hat[1];
+    return true;
+}
+
+static void PadUpdate(InputPortIndex p)
+{
+    if (!gGamepads[p].mActive)
+        return;
+    memcpy(gGamepads[p].mAxis, gPadAxis[p], sizeof(gPadAxis[p]));
+    GamepadProcessStick(p, GPAD_LX);
+    GamepadProcessStick(p, GPAD_RX);
+    GamepadProcessTrigger(p, GPAD_L2);
+    GamepadProcessTrigger(p, GPAD_R2);
+}
 /************************************************************************/
 // Keyboard
 /************************************************************************/
@@ -341,24 +253,6 @@ static void ProcessKey(AInputEvent* event)
 /************************************************************************/
 void platformInitInput(JNIEnv* env, jobject activity)
 {
-#if defined(ENABLE_PADDLEBOAT)
-    // Setup Paddleboat game controller lib
-    extern jobject       AndroidGetActivity();
-    Paddleboat_ErrorCode paddleboatError = Paddleboat_init(env, activity);
-    if (PADDLEBOAT_NO_ERROR == paddleboatError)
-    {
-        Paddleboat_setControllerStatusCallback(GameControllerStatusCallback, NULL);
-        for (uint32_t p = 0; p < MAX_GAMEPADS; ++p)
-        {
-            gPBGamepads[p].mControllerIndex = -1;
-        }
-    }
-    else
-    {
-        LOGF(eERROR, "Failed to initialize Paddleboat with error %u", paddleboatError);
-    }
-#endif
-
     MapKeyCodes();
 
 #if defined(ENABLE_FORGE_TOUCH_INPUT)
@@ -370,15 +264,7 @@ void platformInitInput(JNIEnv* env, jobject activity)
     InputInitCommon();
 }
 
-void platformExitInput(JNIEnv* env)
-{
-#if defined(ENABLE_PADDLEBOAT)
-    if (Paddleboat_isInitialized())
-    {
-        Paddleboat_destroy(env);
-    }
-#endif
-}
+void platformExitInput(JNIEnv* env) {}
 
 void platformUpdateLastInputState(android_app* app)
 {
@@ -388,20 +274,14 @@ void platformUpdateLastInputState(android_app* app)
     gInputValues[MOUSE_WHEEL_DOWN] = false;
     gInputValues[MOUSE_DX] = 0;
     gInputValues[MOUSE_DY] = 0;
+    for (InputPortIndex p = 0; p < MAX_GAMEPADS; ++p)
+        GamepadUpdateLastState(p);
 }
 
 void platformUpdateInput(android_app* app, JNIEnv* env, uint32_t width, uint32_t height, float dt)
 {
-#if defined(ENABLE_PADDLEBOAT)
-    if (Paddleboat_isInitialized())
-    {
-        Paddleboat_update(env);
-        for (InputPortIndex portIndex = 0; portIndex < MAX_GAMEPADS; ++portIndex)
-        {
-            GamepadUpdateState(env, portIndex);
-        }
-    }
-#endif
+    for (InputPortIndex portIndex = 0; portIndex < MAX_GAMEPADS; ++portIndex)
+        PadUpdate(portIndex);
 
 #if defined(ENABLE_FORGE_TOUCH_INPUT)
 
@@ -416,39 +296,22 @@ void platformUpdateInput(android_app* app, JNIEnv* env, uint32_t width, uint32_t
     gDeltaTime = dt;
 }
 
-void platformInputOnStart(JNIEnv* env)
-{
-#if defined(ENABLE_PADDLEBOAT)
-    if (Paddleboat_isInitialized())
-    {
-        Paddleboat_onStart(env);
-    }
-#endif
-}
-
-void platformInputOnStop(JNIEnv* env)
-{
-#if defined(ENABLE_PADDLEBOAT)
-    if (Paddleboat_isInitialized())
-    {
-        Paddleboat_onStop(env);
-    }
-#endif
-}
+void platformInputOnStart(JNIEnv* env) {}
+void platformInputOnStop(JNIEnv* env) {}
 
 int32_t platformInputEvent(struct android_app* app, AInputEvent* event)
 {
-#if defined(ENABLE_PADDLEBOAT)
-    if (Paddleboat_isInitialized())
-    {
-        if (Paddleboat_processInputEvent(event))
-        {
-            return 1;
-        }
-    }
-#endif
-
     const int32_t type = AInputEvent_getType(event);
+    if (gFingerEvent && gFingerEvent(event))
+        return 1;
+    if (AINPUT_EVENT_TYPE_KEY == type ? PadKey(event) : AINPUT_EVENT_TYPE_MOTION == type && PadMotion(event))
+        return 1;
+    // O voltar é Esc. O sistema não pode vê-lo também, ou fecharia o jogo por conta própria.
+    if (AINPUT_EVENT_TYPE_KEY == type && AKeyEvent_getKeyCode(event) == AKEYCODE_BACK)
+    {
+        ProcessKey(event);
+        return 1;
+    }
     const int32_t source = AInputEvent_getSource(event);
     const bool    joystick = (source & AINPUT_SOURCE_JOYSTICK);
     const bool    gamepad = (source & AINPUT_SOURCE_GAMEPAD);

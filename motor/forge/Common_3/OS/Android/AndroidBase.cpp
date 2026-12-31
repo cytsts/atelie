@@ -28,7 +28,6 @@
 #include <android/native_activity.h>
 #include <android/native_window_jni.h>
 #include <ctime>
-#include <memory_advice/memory_advice.h>
 #include <sys/system_properties.h>
 #include <unistd.h>
 
@@ -99,7 +98,6 @@ extern void  exitWindowSystem();
 JNIEnv* pMainJavaEnv = {};
 
 static jobject gActivity = {};
-static bool    gBackKeyPressed = false;
 
 //------------------------------------------------------------------------
 // STATIC HELPER FUNCTIONS
@@ -159,36 +157,6 @@ extern "C" jint AndroidAttachToCurrentThread(WindowDesc* pWindow, JNIEnv** ppEnv
     ASSERT(pWindow);
     ASSERT(pWindow->handle.activity->vm);
     return pWindow->handle.activity->vm->AttachCurrentThread(ppEnv, NULL);
-}
-
-// this callback is called only for states other then MEMORYADVICE_STATE_OK.
-void memoryStateWatcherCallback(MemoryAdvice_MemoryState state, void* userData)
-{
-    MemoryState tfState;
-    switch (state)
-    {
-    case MEMORYADVICE_STATE_UNKNOWN:
-        tfState = MEMORY_STATE_UNKNOWN;
-        break;
-    case MEMORYADVICE_STATE_OK:
-        tfState = MEMORY_STATE_OK;
-        break;
-    case MEMORYADVICE_STATE_APPROACHING_LIMIT:
-        tfState = MEMORY_STATE_APPROACHING_LIMIT;
-        break;
-    case MEMORYADVICE_STATE_CRITICAL:
-        tfState = MEMORY_STATE_CRITICAL;
-        break;
-    default:
-        tfState = MEMORY_STATE_UNKNOWN;
-        break;
-    }
-
-    if (gMemoryState != tfState)
-    {
-        LOGF(eINFO, "Memory state change: %s (%d)", getMemoryStateString(tfState), tfState);
-    }
-    gMemoryState = tfState;
 }
 
 bool getBenchmarkArguments(android_app* pAndroidApp, JNIEnv* pJavaEnv, int& frameCount, char* benchmarkOutput)
@@ -566,45 +534,11 @@ void setRefreshRate(JNIEnv* pJNI, android_app* android_app, float refreshRateInM
 extern void handleMessages(WindowDesc*);
 extern void handle_cmd(android_app*, int32_t);
 
-static void OnBackKeyPressed(android_app* app)
-{
-    JNIEnv* jni = 0;
-    app->activity->vm->AttachCurrentThread(&jni, NULL);
-    if (!jni)
-    {
-        app->activity->vm->DetachCurrentThread();
-        return;
-    }
-
-    jclass    clazz = jni->GetObjectClass(app->activity->clazz);
-    jmethodID methodID = jni->GetMethodID(clazz, "onBackKeyPressed", "()V");
-    if (!methodID)
-    {
-        LOGF(LogLevel::eERROR, "Could not find method \'onBackKeyPressed\' in activity class");
-        return;
-    }
-    jni->CallVoidMethod(app->activity->clazz, methodID);
-    app->activity->vm->DetachCurrentThread();
-}
-
 static int32_t HandleInputEvent(struct android_app* app, AInputEvent* event)
 {
-    const int32_t keyCode = AKeyEvent_getKeyCode(event);
-    const int32_t action = AKeyEvent_getAction(event);
-
+    // Ateliê: o botão de voltar chega ao jogo como Esc, e é ele quem decide sair.
     extern int32_t platformInputEvent(struct android_app*, AInputEvent*);
-    if (platformInputEvent(app, event))
-    {
-        return 1;
-    }
-
-    if (AKEYCODE_BACK == keyCode && AKEY_EVENT_ACTION_UP == action)
-    {
-        gBackKeyPressed = true;
-        return 0;
-    }
-
-    return 0;
+    return platformInputEvent(app, event);
 }
 
 int          IApp::argc;
@@ -651,17 +585,6 @@ int AndroidMain(void* param, IApp* app)
     android_app->onAppCmd = handle_cmd;
     pApp = app;
     pWindowAppRef = app;
-
-    MemoryAdvice_ErrorCode code = MemoryAdvice_init(pMainJavaEnv, gWindow.handle.activity->clazz);
-    if (code == MEMORYADVICE_ERROR_OK)
-    {
-        code = MemoryAdvice_registerWatcher(1000.0f, memoryStateWatcherCallback, NULL);
-        gMemoryState = MEMORY_STATE_OK;
-        if (code != MEMORYADVICE_ERROR_OK)
-        {
-            LOGF(eWARNING, "Unable to register Memory Advice watcher.");
-        }
-    }
 
     // Used for automated testing, if enabled app will exit after DEFAULT_AUTOMATION_FRAME_COUNT (240) frames
 #ifdef AUTOMATED_TESTING
@@ -718,7 +641,7 @@ int AndroidMain(void* param, IApp* app)
             android_app->onAppCmd = NULL;
             android_app->onInputEvent = NULL;
             static int popupClosed = 0;
-            errorMessagePopup("Application unsupported", pApp->pUnsupportedReason ? pApp->pUnsupportedReason : "", &pApp->pWindow->handle,
+            errorMessagePopup(pApp->GetName(), pApp->pUnsupportedReason ? pApp->pUnsupportedReason : "", &pApp->pWindow->handle,
                               []() { popupClosed = 1; });
             processAllEvents(android_app, &windowReady, &popupClosed);
 
@@ -806,12 +729,6 @@ int AndroidMain(void* param, IApp* app)
 
         handleMessages(&gWindow);
 
-        if (gBackKeyPressed)
-        {
-            OnBackKeyPressed(android_app);
-            gBackKeyPressed = false;
-        }
-
         if (gShutdownRequested && !android_app->destroyRequested)
         {
             ANativeActivity_finish(android_app->activity);
@@ -848,7 +765,7 @@ int AndroidMain(void* param, IApp* app)
                         android_app->onAppCmd = NULL;
                         android_app->onInputEvent = NULL;
                         static int popupClosed = 0;
-                        errorMessagePopup("Application unsupported", pApp->pUnsupportedReason ? pApp->pUnsupportedReason : "",
+                        errorMessagePopup(pApp->GetName(), pApp->pUnsupportedReason ? pApp->pUnsupportedReason : "",
                                           &pApp->pWindow->handle, []() { popupClosed = 1; });
                         processAllEvents(android_app, &windowReady, &popupClosed);
 

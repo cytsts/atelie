@@ -230,14 +230,6 @@ para = "controle de jogo"
 situacao = "em uso"
 
 [[peca]]
-nome = "Android Game Development Kit"
-licenca = "Apache-2.0"
-entra = "dentro"
-origem = "https://developer.android.com/games/agdk"
-para = "ritmo dos quadros e controle no Android; só os cabeçalhos"
-situacao = "em uso"
-
-[[peca]]
 nome = "Cabeçalhos do X11"
 licenca = "MIT"
 entra = "dentro"

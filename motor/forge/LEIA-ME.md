@@ -4,7 +4,7 @@ O [The Forge](https://github.com/ConfettiFX/The-Forge) desenha na placa de víde
 aqui, e não num endereço de fora, para o motor não sumir nem mudar sem a gente querer.
 
 - **Origem:** commit `8c368427e83831b380bfd75a785f8a9d01d81e03`, de 21/12/2026.
-- **Quanto veio:** 318 arquivos, 16 MB; o `stb_image.h` veio depois dos outros. O projeto inteiro tem mais de 500 MB, com outros sistemas, exemplos e ferramentas.
+- **Quanto veio:** 318 arquivos, 16 MB; o `stb_image.h` veio depois dos outros, e seis só do Android já saíram. O projeto inteiro tem mais de 500 MB, com outros sistemas, exemplos e ferramentas.
 - **Licença:** Apache 2.0, em [LICENSE](LICENSE). As peças que ele traz têm cada uma a sua, na própria pasta, e todas estão nos
   [créditos](../../CREDITOS.md). A da HIDAPI não veio com ele: [LICENCA-hidapi.txt](LICENCA-hidapi.txt).
 
@@ -19,6 +19,10 @@ O commit que trouxe o motor tem os arquivos como vieram. Tudo o que mudou está 
 | `glslangValidator` com permissão de execução | para compilar sombras direto daqui |
 | `getWindowDecorations`, em `LinuxWindow.cpp`, espera até meio segundo | sem gerente de janelas que diga o tamanho das bordas, o programa congelava ao abrir |
 | `fsl.py` divide o trabalho com `fork` | o jeito novo do Python abre um socket local, que as caixas de isolamento bloqueiam; assim um agente isolado também compila as sombras |
+| `GraphicsConfig.cpp` dá a nota comum a placa que não está na lista | fora da depuração ela ficava sem nota, e era recusada |
+| no Android, saíram o Swappy, o Paddleboat e o Memory Advice, da Google; `AndroidInput.cpp` lê o controle do sistema | só existem prontos, compilados por outros; o ritmo dos quadros fica com a tela |
+| `AndroidInput.cpp` entrega os dedos a `motor/src/android.cpp`, e o botão de voltar chega como Esc | cada dedo ganha número próprio, e quem decide sair é o jogo |
+| `Config.h` e `AndroidBase.cpp` chamam a nossa parte em Java, `motor/android/AtelieActivity.java`; o aviso leva o nome do jogo | a deles pede outra biblioteca da Google e só se monta com o Gradle |
 | `ReloadClient.cpp` não veio; `no-reload.cpp` fica no lugar | ele recarrega sombras pela rede, e um acento no teclado brasileiro derrubava o programa |
 
 `gpu.cfg`, que escolhe a qualidade para cada placa, saiu do exemplo `01_Transformations`.
@@ -29,15 +33,7 @@ O commit que trouxe o motor tem os arquivos como vieram. Tudo o que mudou está 
 cmake -S . -B build -G Ninja && cmake --build build
 ```
 
-Para Android, com o NDK 29 na variável `ANDROID_NDK_HOME`:
-
-```
-cmake -S . -B build-android -G Ninja -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29
-cmake --build build-android
-```
-
-No Android sai só a biblioteca. Para virar aplicativo faltam o Swappy, o Paddleboat e o Memory Advice, da Google: aqui estão os cabeçalhos,
-não as bibliotecas prontas. Isso é do marco 0.2.
+Para Android, veja [docs/android.md](../../docs/android.md).
 
 No Linux, as bibliotecas do sistema (X11, GTK 3, libudev e Vulkan) já vêm num desktop comum. Os cabeçalhos estão em `motor/sistema/`, e
 ninguém precisa instalar pacote de desenvolvimento.

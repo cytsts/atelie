@@ -294,7 +294,8 @@ COMPILE_ASSERT(sizeof(ssize_t) == sizeof(int64_t));
 // Example usage:
 //      extern "C" JNIEXPORT void JNICALL TF_ANDROID_JAVA_NATIVE_EVENT(<JavaClassName>, <functionName>) (JNIEnv* env, jobject obj <,
 //      functionPrameters>);
-#define TF_ANDROID_JAVA_NATIVE_EVENT(javaClass, javaFnName) Java_com_forge_unittest_##javaClass##_##javaFnName
+// Ateliê: a parte em Java é motor/android/AtelieActivity.java
+#define TF_ANDROID_JAVA_NATIVE_EVENT(javaClass, javaFnName) Java_io_github_cytsts_atelie_AtelieActivity_##javaFnName
 #endif
 
 //////////////////////////////////////////////

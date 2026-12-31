@@ -116,9 +116,7 @@ extern "C"
         }                                                              \
     }
 
-#if defined(ANDROID) && !defined(QUEST_VR)
-#define GFX_ENABLE_SWAPPY
-#endif
+// Ateliê: sem o Swappy da Google, que só existe pronto. A tela já segura o ritmo dos quadros.
 
     // #NOTE: Keep the door open to disable the extension on buggy drivers as it is still new
     extern bool gEnableDynamicRenderingExtension;

@@ -67,7 +67,7 @@ target_compile_definitions(forge PUBLIC _GNU_SOURCE PRIVATE ZSTD_DISABLE_ASM)
 target_include_directories(forge SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 
 if(ANDROID)
-  target_include_directories(forge PRIVATE "${ANDROID_NDK}/sources/android/native_app_glue" Common_3/OS/ThirdParty/OpenSource/agdk/include)
+  target_include_directories(forge SYSTEM PUBLIC "${ANDROID_NDK}/sources/android/native_app_glue")
   target_link_libraries(forge PUBLIC android log)
   return()
 endif()
