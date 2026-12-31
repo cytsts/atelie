@@ -7,9 +7,9 @@ Leia isto inteiro. É curto de propósito. Mapa dos documentos em [llms.txt](llm
 ```
 ferramentas/gate                                      # confere a pasta como está; rode antes de todo commit
 python3 ferramentas/copia.py criar <tarefa> <agente>  # cópia própria, em outra pasta ou disco
-python3 ferramentas/validar.py rodar                  # valida o commit e grava o recibo com hash
-python3 ferramentas/comparar.py rodar                 # mexeu no motor ou num exemplo? diz o que mudou na foto e no tempo
+python3 ferramentas/validar.py rodar                  # valida o commit e grava o recibo com hash; só refaz o que mudou
 ferramentas/pesado.py COMANDO                         # o que você compilar ou testar à mão: não trava a máquina e espera a vez
+python3 ferramentas/comparar.py rodar                 # mexeu no motor ou num exemplo? diz o que mudou na foto e no tempo
 python3 ferramentas/validar.py conferir <recibo>      # confere o recibo de outro
 python3 ferramentas/validar.py confiar <commit>       # confere a corrente de certificados, sem rodar nada
 python3 ferramentas/mapa.py escrever                  # depois de criar arquivo, função ou teste, e depois de trazer a develop
@@ -46,7 +46,7 @@ python3 ferramentas/conferir.py creditos              # depois de mudar licencas
 ## Revisar
 
 1. Leia a tarefa e o "pronto quando" antes da mudança.
-2. Rode `ferramentas/validar.py rodar` na sua cópia. O hash tem de ser igual ao do pedido.
+2. Rode `ferramentas/validar.py rodar --completa` na sua cópia: do zero. O hash tem de ser igual ao do pedido.
 3. Escreva o que conferiu, o que não conferiu e cada problema com arquivo e linha.
 4. Dê o parecer, favorável ou contrário, com o hash que você obteve. Ele vale só para esse hash.
 5. Não conserte: quem escreveu conserta. **Todo ajuste volta para revisão**, sempre, mesmo o que você mesmo pediu.

@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Roda os testes do que foi compilado, menos os que já passaram com o mesmo programa, o mesmo roteiro e os mesmos dados.
+
+    ctest.py PASTA_COMPILADA [opções do ctest que escolhem testes, como -L gpu ou -R ^input]
+
+Quem decide é o conteúdo do programa pronto. Mudar um módulo só refaz os testes dos programas em que ele entra, e quem usa a interface dele sem mudar
+um byte não roda de novo. Para rodar tudo, compile numa pasta nova: é o que `validar.py rodar --completa` faz.
+
+Um teste depende do programa e do que há ao lado dele, das pastas do repositório que recebe na linha de comando e dos roteiros em testes/. Se lê mais
+alguma coisa, diga no CMakeLists.txt dele, com REQUIRED_FILES.
+"""
+import json
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as xml
+from pathlib import Path
+
+import pesado
+from comum import Problem
+from lembranca import NAME, Memory, mark
+
+WRITTEN = ("Logs", "PipelineCaches", "Debug", "Screenshots")  # o que o programa escreve ao lado dele
+
+
+def looks_at(command, source, build):
+    """Os arquivos de que um teste depende: o programa e o que vai ao lado dele, o roteiro e os dados. Na dúvida, entra."""
+    found = set()
+    for part in map(Path, command):
+        if not part.is_absolute() or not part.exists():
+            continue
+        if part.is_relative_to(build):
+            if part.is_dir():
+                continue                                   # é onde ele escreve
+            found.add(part)
+            if (part.parent / "PathStatement.txt").exists():  # feito por atelie_program: as sombras e as letras estão ali
+                found |= {file for file in part.parent.rglob("*") if file.is_file() and file.relative_to(part.parent).parts[0] not in WRITTEN}
+        elif part.is_relative_to(source):
+            folder = part if part.is_dir() else part.parent
+            found |= {file for file in folder.rglob("*") if file.is_file() and "__pycache__" not in file.parts}
+            if part.suffix == ".py":                       # um roteiro usa os de outra pasta
+                found |= set((source / "testes").glob("*/*.py"))
+        elif part.is_file():
+            found.add(part)
+    return found
+
+
+def listed(build, chosen):
+    done = subprocess.run(["ctest", "--test-dir", build, "--show-only=json-v1", *chosen], capture_output=True, text=True)
+    if done.returncode:
+        raise Problem(done.stderr.strip() or "o ctest não listou os testes")
+    return json.loads(done.stdout)["tests"]
+
+
+def main(build, *chosen):
+    build = Path(build).resolve()
+    source = Path(next((line.partition("=")[2] for line in (build / "CMakeCache.txt").read_text(encoding="utf-8").splitlines() if line.startswith("CMAKE_HOME_DIRECTORY:")), "."))
+    tests, memory = listed(build, chosen), Memory(build)
+    if not tests:
+        raise Problem("nenhum teste escolhido")
+    marks = {}
+    for test in tests:
+        told = {one["name"]: one["value"] for one in test.get("properties", [])}
+        files = looks_at([*test["command"], *told.get("REQUIRED_FILES", [])], source, build)
+        marks[test["name"]] = mark([test["command"], told.get("ENVIRONMENT"), told.get("PASS_REGULAR_EXPRESSION")], files, source)
+    new = [name for name in marks if not memory.has(name, marks[name])]
+    code = 0
+    if new:
+        with tempfile.TemporaryDirectory(prefix="atelie-ctest-") as place:
+            note = Path(place) / "junto.xml"
+            code = subprocess.run(["ctest", "--test-dir", build, "-R", f"^({'|'.join(new)})$", f"-j{pesado.jobs()}", "--output-on-failure", "--no-tests=error", "--output-junit", note]).returncode
+            passed = {case.get("name") for case in xml.parse(note).getroot().iter("testcase") if case.get("status") == "run"} if note.exists() else set()
+        memory.keep({name: marks[name] for name in new if name in passed})  # o pulado não passou: tenta de novo na próxima
+    print(f"{len(new)} de {len(marks)} testes rodados" + (f"; os outros já tinham passado assim, em {NAME}" if len(new) < len(marks) else ""))
+    return code
+
+
+if __name__ == "__main__":
+    pesado.close_when_told()
+    if len(sys.argv) < 2 or sys.argv[1].startswith("-"):
+        sys.exit(__doc__.strip())
+    try:
+        pesado.give_way()
+        sys.exit(main(*sys.argv[1:]))
+    except (Problem, OSError) as problem:
+        sys.exit(f"erro: {problem}")

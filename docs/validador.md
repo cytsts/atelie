@@ -7,9 +7,9 @@ Diz se um commit cumpre as regras e entrega um **hash** que qualquer pessoa pode
 `python3 ferramentas/validar.py rodar` faz o seguinte:
 
 1. Recusa pasta com mudança não guardada.
-2. Extrai o commit numa pasta limpa e temporária. O que vale é o que está no git, não o que está na sua máquina.
-3. Roda as etapas de [validador/etapas.toml](../validador/etapas.toml): regras do repositório, compilação do motor e dos exemplos do zero, e
-   os testes deles.
+2. Extrai o commit numa pasta à parte. O que vale é o que está no git, não o que está na sua máquina.
+3. Roda as etapas de [validador/etapas.toml](../validador/etapas.toml): regras do repositório, compilação do motor e dos exemplos, e os
+   testes deles. [Só refaz o que mudou](#só-o-que-mudou); com `--completa`, faz tudo do zero.
 4. Grava o recibo em `out/recibos/`, com commit, árvore de arquivos, base e o certificado dela, de onde vem a lista de quem
    assina, versão do validador, etapas, o que não é coberto e hash.
 
@@ -24,6 +24,30 @@ python3 ferramentas/validar.py conferir recibo.json --refazer  # e o resultado s
 O ramo precisa trazer a ponta da `develop`: só assim o que foi testado é igual ao que fica depois da junção.
 
 Se a mudança mexe no próprio validador, ou na lista de quem pode assinar, `conferir` avisa e para. Só a manutenção segue, com `--validador-novo`, depois de ler.
+
+### Só o que mudou
+
+O validador guarda, em `out/validador/`, o que compilou e a marca de cada teste que passou. A marca é o resumo do **conteúdo** que o teste usa: o
+programa pronto, as sombras e letras ao lado dele, o roteiro e os dados. Na volta seguinte, o que tem a mesma marca não roda de novo.
+
+- **Quem decide é o programa pronto.** Mudar um módulo refaz os testes de todos os programas em que ele entra, porque interface igual não garante
+  comportamento igual. Os outros ficam.
+- **O teste lê outro arquivo do projeto?** Diga qual no `CMakeLists.txt` dele, com `REQUIRED_FILES`.
+- **Falhou ou foi pulado, não há marca:** roda de novo na próxima.
+- **Os testes das ferramentas** rodam numa pasta que só tem o que a etapa declara em `olha`. Se um deles precisar de mais alguma coisa, falha na
+  hora, e a lista se corrige.
+- **Trocou o compilador, o driver ou o Python:** tudo recomeça.
+- **Cada cópia tem a sua memória.** A de quem revisa não sabe o que a de quem escreveu já passou.
+
+```
+python3 ferramentas/validar.py rodar               # enquanto se trabalha: só o que mudou
+python3 ferramentas/validar.py rodar --completa    # do zero, numa pasta nova. É a de quem revisa, e vale antes de juntar
+```
+
+O hash é o mesmo nos dois. Uma versão, um certificado e a validação isolada são sempre do zero.
+
+O que a memória não vê: uma biblioteca do sistema trocada por outra, ou sobra na pasta compilada de um arquivo que o projeto não faz mais. A completa
+pega os dois. Desconfiou? Apague `out/validador/`.
 
 ### Placa de vídeo
 
@@ -47,13 +71,13 @@ reprova: dois juntos nela atrasam os dois.
 - **Dez minutos** por etapa. O que ela deixar aberto é fechado, também quando alguém manda o validador parar.
 - **Limite:** morto à força, com `kill -9`, o validador não fecha nada e larga a vez. Pare o que sobrou antes de validar de novo.
 
-O `ferramentas/gate` faz o mesmo na pasta como está, guarda o compilado em `build-validador/` e só refaz o que mudou.
+O `ferramentas/gate` faz o mesmo na pasta como está, e guarda o compilado em `build-validador/`.
 
 Compilar ou testar à mão entra nos mesmos tetos e na mesma fila com `ferramentas/pesado.py` na frente:
 
 ```
 ferramentas/pesado.py cmake --build build
-ferramentas/pesado.py ctest --test-dir build -R input
+ferramentas/pesado.py ferramentas/ctest.py build -R input
 ```
 
 ### Tempo

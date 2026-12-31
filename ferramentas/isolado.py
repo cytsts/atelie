@@ -31,7 +31,7 @@ cat > /tmp/pedido
 git init -q -b vazio /tmp/atelie && cd /tmp/atelie
 git fetch -q /tmp/pedido 'refs/*:refs/*' && rm /tmp/pedido
 git checkout -q pedido
-python3 ferramentas/validar.py rodar "$@" >&2
+python3 ferramentas/validar.py rodar --completa "$@" >&2
 cat out/recibos/*.json"""
 
 
