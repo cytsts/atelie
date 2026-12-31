@@ -10,5 +10,6 @@ motor/forge/Common_3/** linguist-vendored -text
 motor/sistema/X11/** linguist-vendored -text
 motor/externos/meshoptimizer/** linguist-vendored -text
 nucleo/externos/cgltf/** linguist-vendored -text
+fisica/externos/jolt/** linguist-vendored -text
 # Gerado: ferramentas/mapa.py escrever
 mapa.json linguist-generated
