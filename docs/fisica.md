@@ -52,7 +52,7 @@ mudar, na cena:
 | Campo | O que faz |
 |---|---|
 | `colisao.forma = "nenhuma"` | passa-se por dentro dela |
-| `colisao.forma = "caixa"` | a caixa em volta do modelo: mais leve, e melhor para móvel e degrau |
+| `colisao.forma = "caixa"` | a caixa em volta do modelo inteiro, com folha e grade: mais leve, melhor para móvel e degrau, e é como uma grade ou uma sebe passa a parar alguém |
 | `colisao.medida = [4, 0.2, 2]` | uma caixa dessa medida, de ponta a ponta, no lugar da peça. Vale sem modelo nenhum: é a parede invisível |
 
 A forma fica mais leve que o desenho quando dá para tirar mais da metade dos triângulos, e então se afasta dele perto de 2 cm no pior lugar. Chão com

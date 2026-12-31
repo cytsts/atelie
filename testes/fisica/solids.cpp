@@ -45,6 +45,14 @@ static std::optional<Mesh> supply(const std::string& file, std::string& why) {
         for (const int x : {1, 3, 8, 9, 10, 11}) m.images[0].data[size_t(x) * 4 + 3] = 0;
         return finish(m), m;
     }
+    if (file == "grade.glb") {                              // um pano de 2 m todo furado pela imagem: não há face que pare alguém
+        Mesh m = made({}, {}, .5f);
+        for (const Vec3 p : {Vec3{0, 0, 0}, {2, 0, 0}, {0, 0, 2}, {2, 0, 0}, {2, 0, 2}, {0, 0, 2}}) m.indices.push_back(uint32_t(m.points.size())), m.points.push_back({.p = p, .uv = {p.x * .2f, .5f + p.z * .25f}});
+        m.levels[0].parts[0].count = 6, m.materials[0].color_image = 0;
+        m.images.push_back({8, 2, 4, std::vector<uint8_t>(64, 255)});
+        for (const int x : {8, 9, 10, 11}) m.images[0].data[size_t(x) * 4 + 3] = 0;
+        return finish(m), m;
+    }
     if (file == "bola.glb") return ball();
     return why = file + ": não existe", std::nullopt;
 }
@@ -70,6 +78,16 @@ static bool matches(const World& w, const Solids& s, const std::string& id, cons
     return hits > 0;
 }
 
+// Solta uma caixa pequena sobre a rampa da cunha e vê se ela fica. O raio bate nos dois lados de uma face; o que cai só é parado pelo lado de fora.
+static bool holds(World& w, const Affine& at) {
+    const Vec3 on = at.apply({2, 1, .5f});
+    const Body box = w.add(Shape::box({.3f, .3f, .3f}), {.at = {{}, on + Vec3{0, 0, .5f}}, .motion = Motion::Free, .friction = 1});
+    for (int i = 0; i < 120; i++) w.step();
+    const float z = w.place(box).t.z;
+    w.remove(box);
+    return z > on.z - .05f && z < on.z + .5f;
+}
+
 static void places() {
     Scene s;
     s.pieces["reta"] = piece({{"malha.arquivo", "cunha.glb"}});
@@ -79,14 +97,18 @@ static void places() {
     s.pieces["pai"] = piece({{"lugar.em", list(80, 0, 0)}, {"lugar.escala", list(1, 3, 1)}});
     s.pieces["torta"] = piece({{"malha.arquivo", "cunha.glb"}, {"lugar.giro", list(0, 0, 35)}}, "pai");  // girada dentro de um pai esticado: os eixos deixam de ser retos
     s.pieces["filha"] = piece({{"malha.arquivo", "cunha.glb"}, {"lugar.em", list(0, 20, 0)}}, "girada");
+    s.pieces["virada"] = piece({{"malha.arquivo", "cunha.glb"}, {"lugar.em", list(100, 0, 0)}, {"lugar.escala", list(-1, 1, 1)}});
+    s.pieces["pai virado"] = piece({{"lugar.em", list(120, 0, 0)}, {"lugar.escala", list(1, 3, 1)}});
+    s.pieces["torta virada"] = piece({{"malha.arquivo", "cunha.glb"}, {"lugar.giro", list(0, 0, 35)}, {"lugar.escala", list(-1, 1, 1)}}, "pai virado");  // torta e espelhada: as faces trocam de lado
     World w;
     Flaws flaws;
     opened = 0;
     const Solids solids(w, s, supply, flaws);
     for (const auto& f : flaws) check(false, "sem defeito: " + f.say());
-    check(solids.bodies.size() == 6 && w.size() == 6, "seis peças, seis corpos; quem não tem malha não vira nada");
-    for (const char* id : {"reta", "girada", "esticada", "espelhada", "torta", "filha"}) check(matches(w, solids, id, s.place(id), Wedge, WedgeFaces, .002f), std::string(id) + ": para onde se vê, face por face");
-    check(opened == 1 && solids.shapes == 2, "um arquivo se lê uma vez, e a forma se divide; só a torta precisa da dela");
+    check(solids.bodies.size() == 8 && w.size() == 8, "oito peças, oito corpos; quem não tem malha não vira nada");
+    for (const char* id : {"reta", "girada", "esticada", "espelhada", "torta", "filha", "virada", "torta virada"}) check(matches(w, solids, id, s.place(id), Wedge, WedgeFaces, .002f), std::string(id) + ": para onde se vê, face por face");
+    check(opened == 1 && solids.shapes == 3, "um arquivo se lê uma vez, e a forma se divide; só as tortas precisam da delas");
+    for (const char* id : {"reta", "torta", "virada", "torta virada"}) check(holds(w, s.place(id)), std::string(id) + ": o que cai em cima fica em cima");
     const auto hit = w.ray({1, 1, 5}, {0, 0, -10});
     check(hit && solids.piece(hit->body) && *solids.piece(hit->body) == "reta", "e se sabe em que peça bateu");
     check(!solids.piece(Body{}), "um corpo que não é da cena não tem peça");
@@ -133,11 +155,16 @@ static void chosen() {
     s.pieces["caixa"] = piece({{"malha.arquivo", "cunha.glb"}, {"lugar.em", list(20, 0, 0)}, {"lugar.giro", list(0, 0, 90)}, {"lugar.escala", list(1, 1, -2)}, {"colisao.forma", "caixa"}});
     s.pieces["parede"] = piece({{"lugar.em", list(30, 0, 1)}, {"colisao.medida", list(4, .2, 2)}});  // invisível, sem modelo nenhum
     s.pieces["luz"] = piece({{"luz.forca", 3.}, {"lugar.em", list(40, 0, 0)}});
+    s.pieces["sebe"] = piece({{"malha.arquivo", "grade.glb"}, {"lugar.em", list(80, 0, 0)}});
+    s.pieces["grade"] = piece({{"malha.arquivo", "grade.glb"}, {"lugar.em", list(90, 0, 0)}, {"colisao.forma", "caixa"}});
+    s.pieces["copa"] = piece({{"malha.arquivo", "arvore.glb"}, {"lugar.em", list(100, 0, 0)}, {"colisao.forma", "caixa"}});
     World w;
     Flaws flaws;
     const Solids solids(w, s, supply, flaws, {.friction = .9f, .group = 3});
     for (const auto& f : flaws) check(false, "sem defeito: " + f.say());
-    check(solids.bodies.size() == 3 && !solids.bodies.contains("fantasma") && !solids.bodies.contains("luz"), "peça sem colisão e luz não param ninguém");
+    check(solids.bodies.size() == 5 && !solids.bodies.contains("fantasma") && !solids.bodies.contains("luz") && !solids.bodies.contains("sebe"), "peça sem colisão, luz e modelo todo furado não param ninguém");
+    check(!w.ray({81, -1, 1}, {0, 2, 0}) && w.ray({91, -1, 1}, {0, 2, 0}) && w.ray({90.1f, -1, 1.9f}, {0, 2, 0}) && !w.ray({92.1f, -1, 1}, {0, 2, 0}), "pedida a caixa, o modelo todo furado para: é a caixa em volta do que se vê");
+    check(w.ray({100.5f, -1, .5f}, {0, 2, 0}) && w.ray({111, -1, 1}, {0, 2, 0}) && w.ray({105, -1, 1}, {0, 2, 0}), "e a da árvore pega a copa furada também");
     check(!w.ray({60.5f, -1, .5f}, {0, 2, 0}) && !w.ray({61.5f, -1, 1.5f}, {0, 2, 0}) && w.ray({70.5f, -1, .5f}, {0, 2, 0}), "da árvore, passa-se pela folha e se bate no tronco, com o mesmo material");
     auto hit = w.ray({19, 3.5f, -5}, {0, 0, 10});           // a cunha teria ali 12 cm; a caixa, a altura toda, e virada para baixo
     check(hit && near(hit->at.z, -2), "a caixa é a do modelo, girada e virada com ele");
@@ -164,7 +191,7 @@ static void refused() {
     says({{"colisao.medida", list(1, 0, 1)}}, "colisao.medida", "maiores que zero");
     says({{"colisao.medida", 3.}}, "colisao.medida", "três números");
     says({{"malha.arquivo", "cunha.glb"}, {"colisao.forma", "malha"}, {"colisao.medida", list(1, 1, 1)}}, "colisao.medida", "caixa");
-    says({{"malha.arquivo", "cunha.glb"}, {"lugar.escala", list(1, 0, 1)}, {"colisao.forma", "caixa"}}, "colisao.forma", "");
+    says({{"malha.arquivo", "cunha.glb"}, {"lugar.escala", list(1, 0, 1)}, {"colisao.forma", "caixa"}}, "colisao.forma", "zero");
 
     Scene s;
     s.pieces["pai"] = piece({{"lugar.escala", list(1, 3, 1)}});

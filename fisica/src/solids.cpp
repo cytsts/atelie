@@ -20,7 +20,12 @@ Stood stand(const Affine& a) {
     return {{from_axes(x, normalize(y - x * dot(x, y))), a.at}, {l.x, l.y, l.z * side}, true};
 }
 
-struct Model { Solid form; Vec3 low, high; std::optional<Shape> shape; std::string why; float most = 0; bool whole = false; };  // most: a maior escala em que ele aparece
+struct Box3 {                                               // a caixa em que uns pontos cabem
+    Vec3 low{INFINITY, INFINITY, INFINITY}, high = -low;
+    void add(Vec3 p) { for (int k = 0; k < 3; k++) low[k] = std::min(low[k], p[k]), high[k] = std::max(high[k], p[k]); }
+};
+// seen: tudo o que se vê, folha e grade também; held: só o que para alguém. most: a maior escala em que ele aparece
+struct Model { Solid form; Box3 seen, held; std::optional<Shape> shape; std::string why; float most = 0; bool whole = false; };
 
 }  // namespace
 
@@ -56,8 +61,8 @@ Solids::Solids(World& world, const Scene& whole, const Read& read, Flaws& flaws,
         if (!mesh) { if (m.why.empty()) m.why = "não deu para ler"; continue; }
         reading += since(clock);
         m.form = solid(*mesh, m.whole && m.most > 0 ? error / m.most : 0);
-        m.low = {INFINITY, INFINITY, INFINITY}, m.high = -m.low;
-        for (const Vec3 p : m.form.points) for (int k = 0; k < 3; k++) m.low[k] = std::min(m.low[k], p[k]), m.high[k] = std::max(m.high[k], p[k]);
+        for (const auto& p : mesh->points) m.seen.add(p.p);
+        for (const Vec3 p : m.form.points) m.held.add(p);
         if (m.whole && !m.form.triangles.empty()) {
             try { m.shape = Shape::mesh(m.form.points, m.form.triangles), shapes++, triangles += m.form.triangles.size() / 3; }
             catch (const std::invalid_argument& e) { m.why = e.what(); }
@@ -68,14 +73,15 @@ Solids::Solids(World& world, const Scene& whole, const Read& read, Flaws& flaws,
     for (const auto& w : wanted) {
         const Model* m = w.file.empty() ? nullptr : &models[w.file];
         if (m && !m->why.empty()) { wrong(w.id, "malha.arquivo", m->why); continue; }
-        if (m && m->form.triangles.empty()) continue;       // só folha: não para ninguém
+        if (m && w.kind == Whole && m->form.triangles.empty()) continue;  // só folha: não para ninguém, a não ser que a cena peça a caixa
         const Stood s = stand(w.at);
         Put put = like;
         put.motion = Motion::Fixed, put.at = s.at;
         try {
             std::optional<Shape> shape;
             if (w.kind == Box) {
-                const Vec3 size = m ? m->high - m->low : w.size, middle = m ? (m->high + m->low) * .5f : Vec3{};
+                const Vec3 size = m ? m->seen.high - m->seen.low : w.size, middle = m ? (m->seen.high + m->seen.low) * .5f : Vec3{};
+                if (!(std::min({s.times.x, s.times.y, std::fabs(s.times.z)}) > 0)) { wrong(w.id, "colisao.forma", "a escala da peça é zero num eixo, e a caixa não teria tamanho"); continue; }
                 if (!s.square) { wrong(w.id, "colisao.forma", "o pai está esticado de um lado e a caixa entortaria: use \"malha\""); continue; }
                 shape = Shape::box({std::max(size.x * s.times.x, .01f), std::max(size.y * s.times.y, .01f), std::max(size.z * std::fabs(s.times.z), .01f)});
                 put.at.t = w.at.apply(middle), shapes++;
@@ -84,11 +90,15 @@ Solids::Solids(World& world, const Scene& whole, const Read& read, Flaws& flaws,
             } else {                                        // torta: a forma é só dela
                 std::vector<Vec3> points;
                 for (const Vec3 p : m->form.points) points.push_back(w.at.turn(p));
-                shape = Shape::mesh(points, m->form.triangles), shapes++, triangles += m->form.triangles.size() / 3;
+                std::vector<uint32_t> faces = m->form.triangles;
+                if (dot(cross(w.at.x, w.at.y), w.at.z) < 0) for (size_t f = 0; f + 2 < faces.size(); f += 3) std::swap(faces[f + 1], faces[f + 2]);  // espelhada: sem isto a face olharia para dentro, e o que cai passaria por ela
+                shape = Shape::mesh(points, faces), shapes++, triangles += faces.size() / 3;
             }
             const Body b = world.add(*shape, put);
             bodies.emplace(w.id, b), pieces.emplace(b, w.id);
-            const Vec3 from = m ? m->low : w.size * -.5f, to = m ? m->high : w.size * .5f;
+            const Box3 own{w.size * -.5f, w.size * .5f};
+            const Box3& in = !m ? own : w.kind == Box ? m->seen : m->held;
+            const Vec3 from = in.low, to = in.high;
             for (int k = 0; k < 8; k++) {
                 const Vec3 p = w.at.apply({k & 1 ? to.x : from.x, k & 2 ? to.y : from.y, k & 4 ? to.z : from.z});
                 for (int i = 0; i < 3; i++) low[i] = std::min(low[i], p[i]), high[i] = std::max(high[i], p[i]);
