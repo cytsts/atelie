@@ -16,16 +16,20 @@ IMAGE = "atelie:local"
 STEP = '\n[[etapa]]\nnome = "{}"\ncomando = ["python3", "{}"]\n'
 HUNGRY = "kept = []\nfor _ in range(40):\n    kept.append(b'x' * (30 << 20))\nprint('coube tudo')\n"
 FAKE = """#!{python}
-import pathlib, sys, time
+import os, pathlib, signal, sys, time
 folder = pathlib.Path({folder!r})
 if sys.argv[1] == "rm":
     (folder / "tirado").write_text(sys.argv[-1])
+    if (folder / "numero").exists():
+        os.kill(int((folder / "numero").read_text()), signal.SIGKILL)
 if sys.argv[1] == "run":
+    (folder / "numero").write_text(str(os.getpid()))
     (folder / "pedido").write_bytes(sys.stdin.buffer.read())
     (folder / "comando").write_text("\\n".join(sys.argv[1:]))
     time.sleep(float((folder / "demora").read_text()))
     sys.stderr.write("tela \\x1b[2J\\x1b]52;c;eA==\\x07\\u202elimpa\\n")
     sys.stdout.write((folder / "sai").read_text())
+    (folder / "numero").unlink()
     sys.exit(int((folder / "codigo").read_text()))
 """
 
@@ -45,7 +49,7 @@ class Isolated(Repository):
 class Outside(Isolated):
     """O lado de fora, com um Docker de mentira que devolve o que o teste mandar."""
 
-    def pretend(self, says, delay=0, code=0):
+    def pretend(self, says, delay=0, code=0, wait=True):
         folder = self.base / "falso"
         folder.mkdir(exist_ok=True)
         (folder / "sai").write_text(says)
@@ -54,7 +58,7 @@ class Outside(Isolated):
         (folder / "docker").write_text(FAKE.format(python=sys.executable, folder=str(folder)))
         (folder / "docker").chmod(0o755)
         path = f"{folder}:{os.environ['PATH']}"
-        return self.start(PATH=path) if delay else self.isolate(PATH=path)
+        return self.isolate(PATH=path) if wait else self.start(PATH=path)
 
     def start(self, **env):
         process = subprocess.Popen([sys.executable, "ferramentas/isolado.py"], cwd=self.root, env={**os.environ, **PERSON, "ATELIE_VEZ": str(self.base / "vez"), **env}, stderr=subprocess.DEVNULL)
@@ -63,7 +67,7 @@ class Outside(Isolated):
 
     def test_stopped_in_the_middle(self):
         """Mandado parar, não deixa nada rodando no Docker."""
-        process, command = self.pretend("", delay=30), self.base / "falso/comando"
+        process, command = self.pretend("", delay=30, wait=False), self.base / "falso/comando"
         end = time.monotonic() + 10
         while not (command.exists() and command.read_text()):
             self.assertLess(time.monotonic(), end, "demorou demais")
@@ -78,7 +82,7 @@ class Outside(Isolated):
         self.git("branch", "segredo-de-outro-ramo")
         self.pretend("")
         said = (self.base / "falso/comando").read_text().split("\n")
-        for option, value in (("--network", "none"), ("--cap-drop", "ALL"), ("--security-opt", "no-new-privileges"), ("--memory", str(5 << 30)), ("--memory-swap", str(5 << 30)), ("--pids-limit", "512")):
+        for option, value in (("--network", "none"), ("--log-driver", "none"), ("--cap-drop", "ALL"), ("--security-opt", "no-new-privileges"), ("--memory", str(5 << 30)), ("--memory-swap", str(5 << 30)), ("--pids-limit", "512")):
             self.assertEqual(said[said.index(option) + 1], value)
         self.assertIn("--read-only", said)
         self.assertEqual([part for part in said if part in ("-v", "--volume", "--mount", "--privileged", "--device") or str(self.base) in part], [])
@@ -95,9 +99,10 @@ class Outside(Isolated):
         good = json.loads(self.receipt().read_text())
         self.assertEqual(self.pretend(json.dumps(good)).returncode, 0)
         self.assertIn("alterado", self.pretend(json.dumps(good | {"etapas": []})).stderr)
-        more = {key: value for key, value in good.items() if key != "hash"} | {"elogio": "ótimo"}
-        self.assertIn("campo a mais ou a menos: elogio", self.pretend(json.dumps(more | {"hash": digest(more)})).stderr)
-        self.assertIn("não é um recibo", self.pretend("aprovado, confie").stderr)
+        more = {key: value for key, value in good.items() if key != "hash"} | {"elogio\x1b[2J": "ótimo"}
+        self.assertIn("campo a mais ou a menos: 'elogio\\x1b[2J'\n", self.pretend(json.dumps(more | {"hash": digest(more)})).stderr)
+        for no in ("aprovado, confie", "[" * 200000):
+            self.assertIn("não é um recibo", self.pretend(no).stderr)
         self.assertIn("coisa demais", self.pretend("x" * (2 << 20)).stderr)
         self.write("nota.txt", "boa, e mais outra\n")
         self.commit("feat: mais outra")
@@ -106,10 +111,17 @@ class Outside(Isolated):
 
     def test_screen_and_ending(self):
         """O que sai de lá não manda no terminal, e quem foi morto à força diz isso."""
-        said = self.pretend("", code=124).stderr
+        said = self.pretend("", code=137).stderr
         self.assertIn("tela [2J]52;c;eA==limpa\n", said)
-        self.assertIn("passou de 30 minutos", said)
-        self.assertIn("morto à força", self.pretend("", code=137).stderr)
+        self.assertIn("morto à força", said)
+
+    def test_clock_is_outside(self):
+        """A mudança pode parar o relógio de dentro. O daqui de fora para o contêiner assim mesmo."""
+        path = self.root / "ferramentas/isolado.py"
+        path.write_text(path.read_text().replace("LIMIT_S = 1800", "LIMIT_S = 1"))
+        start = time.monotonic()
+        self.assertIn("passou de 0 minutos", self.pretend("", delay=30).stderr)
+        self.assertLess(time.monotonic() - start, 15)
 
     def test_new_file_beside_the_validator(self):
         """Um json.py em ferramentas/ tomaria o lugar do que vem com o Python."""

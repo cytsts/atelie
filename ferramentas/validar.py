@@ -170,7 +170,7 @@ def check_receipt(receipt):
     try:
         data = {key: value for key, value in receipt.items() if key != "hash"}
         if set(data) != RECEIPT:
-            raise Problem(f"recibo ilegível: campo a mais ou a menos: {', '.join(sorted(set(data) ^ RECEIPT))}")
+            raise Problem(f"recibo ilegível: campo a mais ou a menos: {', '.join(map(repr, sorted(set(data) ^ RECEIPT)))}")
         commit, base = data["commit"], data["base"]
         if not all(re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", point) for point in (commit, base, data["lista"] or base)):
             raise Problem("recibo ilegível: commit, base e lista são o hash completo de um commit")

@@ -54,14 +54,14 @@ da validação direta. Lá dentro:
 |---|---|
 | usar a rede | não há rede |
 | ler senha, chave ou arquivo seu | não estão lá: nem as variáveis do seu terminal, nem o endereço do seu repositório |
-| gravar fora | só a pasta temporária aceita escrita, e ela some no fim |
+| gravar fora | só a pasta temporária e a `/dev/shm` aceitam escrita, e as duas somem no fim |
 | gastar memória demais | para em 5 GB, contando também o que grava. Muda-se com `ATELIE_MEMORIA=8g` |
-| abrir programas sem parar, ou não acabar nunca | para em 512 processos, e em 30 minutos |
+| abrir programas sem parar, ou não acabar nunca | para em 512 processos, e em 30 minutos. O relógio fica aqui fora, onde ela não o alcança |
 | devolver um recibo inventado | aqui fora se confere se ele fala do commit pedido, com todas as etapas e nenhum campo a mais |
 | apagar a sua tela, ou mexer no que você copiou | o que ela escreve chega sem os códigos de terminal |
 | afrouxar o validador, também com arquivo novo em `ferramentas/` | passa, com um aviso para você ler antes de acreditar |
 
 Para rede, senha, gravação, memória e recibo inventado há um teste que faz o ataque de verdade: `python3 ferramentas/testes.py isolado`, com o
-Docker ligado. Onde não há Docker, a maior parte deles é pulada, com aviso.
+Docker ligado. Onde não há Docker, os que precisam dele são pulados, com aviso.
 
 **Isolar não é garantia.** Uma falha do próprio Docker ainda abriria a porta, e o hash não diz que o código é bom. Leia a mudança também.

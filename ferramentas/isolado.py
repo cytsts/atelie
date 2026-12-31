@@ -37,7 +37,8 @@ cat out/recibos/*.json"""
 def fence(name):
     """As grades. O teto de memória vale para tudo o que houver lá dentro, também a pasta de trabalho, e não há troca com o disco."""
     memory = str(pesado.ceiling())
-    return ["docker", "run", "--rm", "--interactive", "--init", "--name", name, "--pull", "never", "--network", "none", "--read-only", "--tmpfs", "/tmp:exec,mode=1777",
+    return ["docker", "run", "--rm", "--interactive", "--init", "--name", name, "--pull", "never", "--network", "none", "--log-driver", "none", "--read-only",
+            "--tmpfs", "/tmp:exec,mode=1777",
             "--memory", memory, "--memory-swap", memory, "--pids-limit", "512", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--env", f"ATELIE_MEMORIA={pesado.ceiling() >> 20}m", IMAGE]
 
@@ -65,23 +66,32 @@ def ready():
         raise Problem("falta montar a imagem, uma vez: docker compose build")
 
 
-def show(pipe):
+def letters(text):
     """O que se diz lá dentro vem de código de estranho: passa só o que é letra. Código de terminal apaga a tela e mexe no que você copiou."""
+    return "".join(letter for letter in text if letter.isprintable() or letter in "\n\t")
+
+
+def show(pipe):
     decode = codecs.getincrementaldecoder("utf-8")("replace").decode
     for part in iter(lambda: pipe.read1(65536), b""):
-        sys.stderr.write("".join(letter for letter in decode(part) if letter.isprintable() or letter in "\n\t"))
+        sys.stderr.write(letters(decode(part)))
         sys.stderr.flush()
 
 
 def run(commit, base, options):
     """O que saiu pelo cano do recibo, ou vazio se a mudança não passou."""
-    name, turn = f"atelie-{uuid.uuid4().hex[:12]}", pesado.Turn()
+    name, turn, late = f"atelie-{uuid.uuid4().hex[:12]}", pesado.Turn(), threading.Event()
+    remove = ["docker", "rm", "--force", name]
     extra = ["--base", options.base, *(["--versao"] if options.versao else [])]
     with tempfile.TemporaryFile() as file:
         pack(commit, base, options.base, file)
         turn.take()
+        # Quem conta o tempo está aqui fora, onde a mudança não o alcança. O timeout de dentro é para o caso de este programa ser morto.
+        clock = threading.Timer(LIMIT_S, lambda: (late.set(), subprocess.run(remove, capture_output=True)))
+        clock.daemon = True
+        clock.start()
         try:
-            process = subprocess.Popen([*fence(name), "timeout", "-k", "5", str(LIMIT_S), "sh", "-c", INSIDE, "sh", *extra], stdin=file, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            process = subprocess.Popen([*fence(name), "timeout", "-k", "5", str(LIMIT_S + 60), "sh", "-c", INSIDE, "sh", *extra], stdin=file, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             screen = threading.Thread(target=show, args=[process.stderr], daemon=True)
             screen.start()
             said = process.stdout.read(MOST)
@@ -91,12 +101,13 @@ def run(commit, base, options):
             code = process.wait()
             screen.join(5)
         finally:
-            subprocess.run(["docker", "rm", "--force", name], capture_output=True)
+            clock.cancel()
+            subprocess.run(remove, capture_output=True)
             turn.give()
-    if code == 124:
+    if late.is_set():
         raise Problem(f"passou de {LIMIT_S // 60} minutos")
     if code == 137:
-        raise Problem(f"foi morto à força: passou de {LIMIT_S // 60} minutos, ou do teto de memória")
+        raise Problem("foi morto à força: passou do teto de memória")
     return b"" if code else said
 
 
@@ -118,7 +129,7 @@ def main():
     # Lá dentro rodou código de outra pessoa: aqui fora se confere se o recibo fala mesmo do commit pedido, com todas as etapas.
     try:
         receipt = json.loads(said)
-    except ValueError:
+    except (ValueError, RecursionError):
         raise Problem("o que saiu não é um recibo") from None
     if validar.check_receipt(receipt) != (commit, base):
         raise Problem("o recibo que saiu é de outro commit")
@@ -135,6 +146,6 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Problem as problem:
-        sys.exit(f"isolado: {problem}")
+        sys.exit(f"isolado: {letters(str(problem))}")
     except KeyboardInterrupt:
         sys.exit(130)
