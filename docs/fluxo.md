@@ -17,7 +17,7 @@ O projeto segue o gitflow.
 1. **Pegar.** Comentar na tarefa do GitHub. Dependências prontas, uma pessoa ou agente por vez.
 2. **Copiar.** `python3 ferramentas/copia.py criar 1.5 agente-a` faz um clone separado, já no ramo certo. `ATELIE_COPIAS` ou `--em` escolhem
    a pasta, que pode ficar em outro disco. Nada é dividido entre agentes, nem o `.git`.
-3. **Fazer.** Teste junto, `ferramentas/gate` verde, commits atômicos.
+3. **Fazer.** Teste junto, `ferramentas/gate` verde, commits atômicos. Mexeu no motor ou num exemplo, rode o [comparador](comparar.md).
 4. **Validar.** Trazer a `develop` mais nova para o ramo e rodar `python3 ferramentas/validar.py rodar`. O hash vai no pedido. O
    [certificado](certificado.md) está pausado; quando voltar, `certificar` faz o mesmo e ainda assina.
 5. **Pedir.** Pedido para `develop`, com o modelo preenchido.

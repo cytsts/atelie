@@ -33,7 +33,7 @@ endif()
 string(SUBSTRING "${text}" ${from} ${size} text)
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/include/atelie/keys.h" CONTENT "// Gerado de motor/${input}. Não edite aqui.\n#pragma once\n#include <cstdint>\n${text}" @ONLY)
 
-add_library(atelie_engine STATIC src/brush_renderer.cpp src/gpu.cpp src/keyboard.cpp src/mouse.cpp src/program.cpp src/text_input.cpp)
+add_library(atelie_engine STATIC src/brush_renderer.cpp src/gpu.cpp src/keyboard.cpp src/mouse.cpp src/program.cpp src/proof.cpp src/text_input.cpp)
 add_library(atelie::engine ALIAS atelie_engine)
 atelie_defaults(atelie_engine)
 target_include_directories(atelie_engine PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/include" PRIVATE .)
@@ -42,6 +42,9 @@ target_link_libraries(atelie_engine PUBLIC atelie_common forge)
 add_executable(atelie_images tools/images.cpp)
 atelie_defaults(atelie_images)
 target_link_libraries(atelie_images PRIVATE atelie_common)
+add_executable(atelie_compare tools/compare.cpp)
+atelie_defaults(atelie_compare)
+target_link_libraries(atelie_compare PRIVATE atelie_common)
 
 # Liga o programa ao motor e monta a pasta de onde ele roda, com as sombras compiladas e as letras.
 #   FOLDER   onde o executável fica

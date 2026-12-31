@@ -11,6 +11,8 @@ build/cenas/cenas dentro 19                        # abre na sala, às 19 horas
 build/cenas/cenas --sem-janela foto.png fora 6.7   # guarda a foto e diz quanto cada etapa custou à placa de vídeo
 ```
 
+Para saber se uma mudança mexeu nelas, use o [comparador](../../docs/comparar.md).
+
 | Tecla | O que faz |
 |---|---|
 | **1** e **2** | vale e sala |

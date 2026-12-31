@@ -8,6 +8,7 @@ C++20 sobre a [nossa cópia do The Forge](forge/LEIA-ME.md). Hoje roda no Linux:
 | `brush.h`, `brush_renderer.h` | o pincel das telas: retângulos, símbolos, figuras e textos, em unidades de 1920 × 1080 em qualquer janela |
 | `keyboard.h`, `mouse.h`, `text_input.h` | teclas, mouse e texto digitado, com acento |
 | `gpu.h` | atalhos da placa de vídeo: texturas, telas, leitura de imagem e relógio |
+| `proof.h` | provas: a foto e o tempo de lugares e horas fixos, para comparar |
 | `base.h`, `image.h`, `compress.h` | matemática, tarefas em paralelo, PNG e JPEG, compressão de textura |
 
 As sombras ficam em `shaders/`, a letra em `fonts/` e a ferramenta que comprime imagens em `tools/`.
@@ -36,12 +37,14 @@ ctest --test-dir build --output-on-failure
 |---|---|---|
 | `units` | imagem, acento, pincel e opções | nada |
 | `images` | a ferramenta que comprime imagens, com listas certas e erradas | nada |
+| `compare` | o comparador de fotos: a mesma dá zero, e um ponto trocado aparece no lugar certo | nada |
 | `shaders` | as sombras compilam de novo | nada |
 | `window` | a janela mostra o mesmo que a foto sem janela, ponto por ponto | placa de vídeo e `Xvfb` |
 | `scenes` | as cenas de prova: malha sem ponto perdido, céu possível em toda hora, e quem anda não atravessa parede nem entra no lago | nada |
-| `photos` | as cenas de prova saem iguais em duas voltas, e a sala na janela é a mesma da foto | placa de vídeo e `Xvfb` |
+| `photos` | as cenas de prova saem iguais em duas voltas e diferentes uma da outra, e a sala na janela é a mesma da foto | placa de vídeo e `Xvfb` |
 | `input` | teclas, acento de tecla morta e mouse preso | placa de vídeo, `Xvfb` e `setxkbmap` |
 
 `window`, `photos` e `input` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
 
-O validador roda todos os que a máquina puder: veja [docs/validador.md](../docs/validador.md).
+O validador roda todos os que a máquina puder: veja [docs/validador.md](../docs/validador.md). Para saber se uma mudança mexeu na foto ou no
+tempo dos exemplos, há o [comparador](../docs/comparar.md).

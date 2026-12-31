@@ -8,6 +8,7 @@ Leia isto inteiro. É curto de propósito. Mapa dos documentos em [llms.txt](llm
 ferramentas/gate                                      # confere a pasta como está; rode antes de todo commit
 python3 ferramentas/copia.py criar <tarefa> <agente>  # cópia própria, em outra pasta ou disco
 python3 ferramentas/validar.py rodar                  # valida o commit e grava o recibo com hash
+python3 ferramentas/comparar.py rodar                 # mexeu no motor ou num exemplo? diz o que mudou na foto e no tempo
 python3 ferramentas/validar.py conferir <recibo>      # confere o recibo de outro
 python3 ferramentas/validar.py confiar <commit>       # confere a corrente de certificados, sem rodar nada
 python3 ferramentas/planejamento.py gerar             # depois de mudar planejamento/marcos.toml
