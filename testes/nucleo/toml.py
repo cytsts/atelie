@@ -7,8 +7,8 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-TOOL, HERE = sys.argv[1], Path(__file__).resolve().parent
-SAMPLES = [(HERE / name).read_text(encoding="utf-8") for name in ("praca.cena.toml", "patio.cena.toml")]
+TOOL, HERE = Path(sys.argv[1]).resolve(), Path(__file__).resolve().parent
+SAMPLES = [(HERE / name).read_text(encoding="utf-8") for name in ("praca.cena.toml", "patio.cena.toml", "rua.cena.toml")]
 VALUES = ["1", "-0", "+2.50", "1e3", "1E-7", "0.1", "123456789012", "true", "false", '""', '"a\\tb\\u00e7\\"\\\\"', '"# não é comentário"', "[]", "[1, 2.5,]", '["a", "b]"]', '[ "x" ]',
           "01", "1.", ".5", "1__0", "'a'", '"a', "[1, 'a']", "[1", "[\n  1,\n\n  2,\n]", '["a",\n"b"]', "[1\n2]", "{}", "1979-05-27", "inf", '"""a"""', "tru", "0x1F", "1 2", "[,]", "[1,,2]", '"\\q"', "--1", "1e", "+"]
 
@@ -27,7 +27,7 @@ def damaged(dice, text):
             lines.insert(dice.randrange(len(lines)), lines[at])
         elif lines[at]:
             cut = dice.randrange(len(lines[at]))
-            lines[at] = lines[at][:cut] + dice.choice(["", " ", "[", "\\", '"', "-", "0"]) + lines[at][cut + 1:]
+            lines[at] = lines[at][:cut] + dice.choice(["", " ", "[", "\\", '"', "-", "0", "/"]) + lines[at][cut + 1:]
     return "\n".join(lines) + "\n"
 
 
@@ -39,7 +39,7 @@ def main():
         files = [Path(folder) / f"{i:04}.cena.toml" for i in range(len(texts))]
         for file, text in zip(files, texts):
             file.write_text(text, encoding="utf-8")
-        said = subprocess.run([TOOL, "--arrumar", *map(str, files)], capture_output=True, text=True).stdout
+        said = subprocess.run([TOOL, "--arrumar", *map(str, files)], capture_output=True, text=True, cwd=HERE).stdout
         good = {line.split(": certa, ")[0] for line in said.splitlines() if ": certa, " in line}
         wrong = 0
         for file, text in zip(files, texts):
@@ -54,7 +54,7 @@ def main():
             if problem:
                 wrong += 1
                 print(f"ERRO: {problem}\n{text}\n---- gravado:\n{now}")
-        ok = SAMPLES == [file.read_text(encoding="utf-8") for file in files[:2]] and 100 < len(good) < len(texts) - 100
+        ok = SAMPLES == [file.read_text(encoding="utf-8") for file in files[:len(SAMPLES)]] and 100 < len(good) < len(texts) - 100
         print(f"{len(texts)} arquivos, {len(good)} aceitos, {wrong} erros")
         sys.exit(1 if wrong or not ok else 0)
 

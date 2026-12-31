@@ -23,6 +23,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/plataformas.md](docs/plataformas.md): o que o Linux desktop e o Android exigem, e as regras de desempenho
 - [docs/formato-da-cena.md](docs/formato-da-cena.md): como uma cena se escreve, em 2D e 3D, e como conferir uma
 - [docs/comandos.md](docs/comandos.md): os comandos que mudam uma cena, os limites, o desfazer e como fazer um novo
+- [docs/pecas-prontas.md](docs/pecas-prontas.md): pôr uma cena dentro de outra, e o que cada cópia tem de diferente
 - [docs/cenas.md](docs/cenas.md): cenas em 2D e 3D e os jeitos de criar
 - [docs/demos.md](docs/demos.md): os onze jogos do marco 0.5 e o que cada um prova
 - [docs/comparacao-rpg-maker.md](docs/comparacao-rpg-maker.md): o que ele oferece e onde o plano cobre

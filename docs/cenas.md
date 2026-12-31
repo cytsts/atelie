@@ -23,7 +23,7 @@ Uma cena 3D pode ter imagem 2D, e uma cena 2D pode ter peça 3D. Não são dois 
 ## Quatro jeitos de criar
 
 1. **Modelo.** Projeto novo em 2D ou 3D: um comando, e já roda no Linux e no celular.
-2. **Peça pronta.** Uma cena entra dentro de outra. Mudou a original, mudam todas, e cada cópia guarda só o que tem de diferente.
+2. **[Peça pronta](pecas-prontas.md).** Uma cena entra dentro de outra. Mudou a original, mudam todas, e cada cópia guarda só o que tem de diferente.
 3. **Pincel e grade.** Pintar azulejos com a borda certa sozinha; encostar paredes sem fresta.
 4. **Pedido.** "Sala de 4 por 5 com porta", "fase com três plataformas". O agente usa os mesmos comandos, com limite, e um desfazer tira tudo.
 

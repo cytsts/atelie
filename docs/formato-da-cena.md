@@ -42,9 +42,14 @@ minúsculas sem acento, algarismos, `-` e `_`, começado por letra. `cena` é a 
 O valor é `true` ou `false`, um número, um texto entre aspas duplas, uma lista de números ou uma lista de textos. A cena aceita e guarda partes que
 este programa não conhece: o jogo inventa as dele.
 
+## Peça pronta
+
+Uma peça com `cena.arquivo` recebe outra cena, e `["porta/trinco"]` guarda o que o trinco desta porta tem de diferente. Está em
+[pecas-prontas.md](pecas-prontas.md).
+
 ## Lugar
 
-É a única parte que a cena já entende. Campo que falta fica em zero, e a escala em um.
+Com `cena.arquivo`, é o que a cena já entende. Campo que falta fica em zero, e a escala em um.
 
 | Campo | Em 2D | Em 3D |
 |---|---|---|
@@ -83,4 +88,4 @@ Tabela dentro de tabela, lista dentro de lista, data, texto entre aspas simples 
 
 ## O que ainda não faz
 
-O arquivo aceita qualquer campo; o limite de cada um vale nos [comandos](comandos.md). Cena dentro de cena é da tarefa 3.3; desenhar a cena, da 3.5 em diante.
+O arquivo aceita qualquer campo; o limite de cada um vale nos [comandos](comandos.md). Desenhar a cena é da tarefa 3.5 em diante.

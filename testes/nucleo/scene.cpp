@@ -31,7 +31,7 @@ static std::pair<std::vector<std::string>, std::vector<std::string>> changed(con
 
 static void samples(const std::string& folder) {
     Flaws f;
-    for (const char* name : {"praca.cena.toml", "patio.cena.toml"}) {
+    for (const char* name : {"praca.cena.toml", "patio.cena.toml", "rua.cena.toml", "poste.cena.toml"}) {
         const auto file = load_file(folder + "/" + name);
         const auto s = Scene::load(folder + "/" + name, f);
         check(s && f.empty() && s->write() == std::string(file.begin(), file.end()), std::string(name) + " volta igual, letra por letra");
@@ -140,6 +140,21 @@ static void refusals() {
     refused(top + "lugar.escala = \"grande\"\n", 6, "um número, ou uma lista de 2");
     refused(top + "lugar.posicao = [1, 2]\n", 6, "só tem em, giro e escala");
     refused("[cena]\nformato = 1\ntipo = \"3d\"\n[a]\nlugar.em = [1, 2]\n", 5, "numa cena 3D pede uma lista de 3 números");
+    const std::string ready = top + "cena.arquivo = \"b.cena.toml\"\n";
+    refused(top + "[a/b]\n", 6, "vai entre aspas: [\"a/b\"]");
+    for (const char* bad : {"a/", "/a", "a//b", "a/B", "a/cena", "cena/a", "a b", ""}) refused(ready + "[\"" + bad + "\"]\n", 7, "minúsculas sem acento");
+    refused(ready + "[\"a/b\" ]\n", 7, "minúsculas sem acento");
+    refused(ready + "[\"a/b\"]\n[\"a/b\"]\n", 8, "já é da peça da linha 7");
+    refused(ready + "[\"c/b\"]\nx.y = 1\n", 7, "não há peça c");
+    refused(top + "[\"a/b\"]\nx.y = 1\n", 6, "a não é uma peça pronta");
+    refused(ready + "[\"a/b\"]\npai = \"a\"\n", 8, "fica onde a original a pôs");
+    refused(ready + "[\"a/b\"]\ncena.arquivo = \"c.cena.toml\"\n", 8, "troque na original");
+    refused(ready + "[\"a/b\"]\nlugar.em = 3\n", 8, "uma lista de 2 números");
+    refused(ready + "[\"a/b\"]\n[c]\npai = \"a/b\"\n", 9, "é de dentro de uma peça pronta");
+    refused(top + "cena.nome = \"b\"\n", 6, "só se diz cena.arquivo");
+    refused("[cena]\nformato = 1\ntipo = \"2d\"\ncena.arquivo = \"b.cena.toml\"\n", 4, "e não a cena inteira");
+    for (const char* bad : {"b.toml", ".cena.toml", "/b.cena.toml", "../b.cena.toml", "a/../b.cena.toml", "./b.cena.toml", "a//b.cena.toml", "a/.cena.toml", "a\\\\b.cena.toml", "C:/../b.cena.toml", ""}) refused(top + "cena.arquivo = \"" + bad + "\"\n", 6, "a partir da pasta do projeto");
+    refused(top + "cena.arquivo = 3\n", 6, "a partir da pasta do projeto");
     refused("[cena]\npai = \"a\"\nformato = 1\ntipo = \"3d\"\n", 2, "a cena tem formato");
     Flaws f;
     check(!Scene::read(top + "x = 1\ny.z = ?\npai = \"b\"\n", f) && f.size() == 2, "os defeitos do texto vêm todos de uma vez");

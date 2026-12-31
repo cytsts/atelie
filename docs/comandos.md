@@ -17,6 +17,7 @@ Entre parênteses, o que pode faltar.
 | Comando | Parâmetros | O que faz |
 |---|---|---|
 | `criar` | `nome` (`numero`, `pai`, `em`) | cria uma peça e diz o número dela |
+| `usar` | `arquivo` (`nome`, `numero`, `pai`, `em`) | põe outra cena dentro desta, como [peça pronta](pecas-prontas.md) |
 | `copiar` | `peca` (`em`) | faz outra igual, com tudo o que está nela, e diz o número da nova |
 | `apagar` | `peca` | tira a peça e tudo o que está nela |
 | `mover` | `peca`, `em` | põe num lugar |
@@ -28,7 +29,8 @@ Entre parênteses, o que pode faltar.
 | `mudar` | `peca`, `campo`, `valor` | dá um valor a um campo, como `campo="vida.maxima"` |
 | `tirar` | `peca`, `campo` | tira um campo |
 
-Em `nomear`, `anotar`, `mudar` e `tirar`, `peca="cena"` é a cena inteira.
+Em `nomear`, `anotar`, `mudar` e `tirar`, `peca="cena"` é a cena inteira. Nesses e em `mover`, `girar` e `escalar`, `peca="porta/trinco"` é o trinco de dentro
+da porta, quando a porta é uma peça pronta.
 
 `mover`, `girar` e `escalar` dizem como a peça fica, e não quanto ela anda. Repetir o mesmo comando não muda mais nada. Ao mudar de pai, os números do
 lugar continuam os mesmos e passam a contar do pai novo.
@@ -78,5 +80,5 @@ editor.teach(atelie::Command{"curar", "Enche a vida.", {{"peca", "a peça", atel
     }});
 ```
 
-Não é preciso escrever como se desfaz: `Change` guarda cada peça antes de entregá-la. O que o comando recebe já foi conferido, e a cena é conferida
+Aqui, `editor` é um `atelie::Editor`. Não é preciso escrever como se desfaz: `Change` guarda cada peça antes de entregá-la. O que o comando recebe já foi conferido, e a cena é conferida
 depois dele. Os botões e o MCP vão ler a mesma lista, nos marcos 0.4 e seguintes.

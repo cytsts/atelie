@@ -17,3 +17,4 @@ A cena muda por comandos com nome, limites e desfazer: `build/nucleo/cena --faze
 Sem placa de vídeo, o motor desenha com uma imitada pelo processador: devagar, mas dá para tirar foto e rodar os testes.
 Cada etapa da validação diz quanto demorou, e `validar.py tempos` mostra o que mais gasta nesta máquina.
 Com o quadro lento, nenhuma tecla se perde e o olhar com o mouse não para mais na borda da tela.
+Peça pronta: uma cena entra dentro de outra, mudar a original muda todas, e cada cópia guarda só o que tem de diferente.
