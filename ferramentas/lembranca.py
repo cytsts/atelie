@@ -15,7 +15,7 @@ def content(path, known={}):                               # noqa: B006  a mesma
     if key not in known:
         with open(path, "rb") as file:
             known[key] = hashlib.file_digest(file, "sha256").hexdigest()
-    return known[key]
+    return known[key], bool(about.st_mode & 0o100)         # deixar de ser programa também é mudar
 
 
 def machine():
@@ -25,7 +25,7 @@ def machine():
         said.append(Path("/proc/driver/nvidia/version").read_text(encoding="utf-8"))
     except OSError:
         pass
-    for path in sorted([*Path("/usr/share/vulkan/icd.d").glob("*.json"), *Path("/usr/lib").glob("*-linux-gnu/libvulkan*.so"), *Path("/usr/bin").glob("g++*"), *Path("/usr/bin").glob("Xvfb")]):
+    for path in sorted([*Path("/usr/share/vulkan/icd.d").glob("*.json"), *Path("/usr/lib").glob("*-linux-gnu/libvulkan*.so"), *Path("/usr/bin").glob("*g++*"), *Path("/usr/bin").glob("clang*"), *Path("/usr/bin").glob("Xvfb")]):
         if path.exists():
             said.append([str(path), path.stat().st_size, path.stat().st_mtime_ns])
     return said
@@ -40,6 +40,9 @@ def mark(what, files, root):
 class Memory:
     def __init__(self, folder):
         self.path = Path(folder) / NAME
+        self.read()
+
+    def read(self):
         try:
             self.known = dict(json.loads(self.path.read_text(encoding="utf-8")))
         except (OSError, ValueError, TypeError):
@@ -50,6 +53,7 @@ class Memory:
 
     def keep(self, marks):
         """Só a última de cada nome: a de antes não serve mais, e o arquivo não cresce."""
+        self.read()                                        # uma etapa pode ter escrito nele enquanto isso
         self.known.update(marks)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         new = self.path.with_suffix(".parte")

@@ -9,8 +9,8 @@ docker compose run --rm atelie                         # terminal dentro da imag
 python3 ferramentas/isolado.py                         # valida o commit isolado de tudo, e grava o recibo
 ```
 
-A imagem usa no máximo **5 GB de memória e 4 threads**, para não travar o resto da máquina. Mude com `ATELIE_MEMORIA=8g` e
-`ATELIE_PROCESSADORES=8` na frente do comando. O Docker Desktop tem ainda os tetos dele, em **Settings → Resources**: vale o menor.
+Com `docker compose`, a imagem usa no máximo **5 GB de memória e 2 threads**, para não travar o resto da máquina. Tem mais threads? Um quarto delas é
+um bom número: `ATELIE_PROCESSADORES=4` na frente do comando. A memória é `ATELIE_MEMORIA=8g`. A validação isolada faz essa conta sozinha. O Docker Desktop tem ainda os tetos dele, em **Settings → Resources**: vale o menor.
 
 ## O que instalar
 

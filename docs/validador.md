@@ -28,7 +28,7 @@ Se a mudança mexe no próprio validador, ou na lista de quem pode assinar, `con
 ### Só o que mudou
 
 O validador guarda, em `out/validador/`, o que compilou e a marca de cada teste que passou. A marca é o resumo do **conteúdo** que o teste usa: o
-programa pronto, as sombras e letras ao lado dele, o roteiro e os dados. Na volta seguinte, o que tem a mesma marca não roda de novo.
+programa pronto, as sombras e letras ao lado dele, o roteiro, os dados e como o `CMakeLists.txt` o descreve. Na volta seguinte, o que tem a mesma marca não roda de novo.
 
 - **Quem decide é o programa pronto.** Mudar um módulo refaz os testes de todos os programas em que ele entra, porque interface igual não garante
   comportamento igual. Os outros ficam.
@@ -46,8 +46,8 @@ python3 ferramentas/validar.py rodar --completa    # do zero, numa pasta nova. �
 
 O hash é o mesmo nos dois. Uma versão, um certificado e a validação isolada são sempre do zero.
 
-O que a memória não vê: uma biblioteca do sistema trocada por outra, ou sobra na pasta compilada de um arquivo que o projeto não faz mais. A completa
-pega os dois. Desconfiou? Apague `out/validador/`.
+O que a memória não vê: uma biblioteca do sistema trocada por outra; sobra, na pasta compilada, de um arquivo que o projeto não faz mais; e cabeçalho novo
+com o nome de outro que já existe noutra pasta. A completa pega os três. Desconfiou? Apague `out/validador/`.
 
 ### Placa de vídeo
 

@@ -7,8 +7,8 @@
 Quem decide é o conteúdo do programa pronto. Mudar um módulo só refaz os testes dos programas em que ele entra, e quem usa a interface dele sem mudar
 um byte não roda de novo. Para rodar tudo, compile numa pasta nova: é o que `validar.py rodar --completa` faz.
 
-Um teste depende do programa e do que há ao lado dele, das pastas do repositório que recebe na linha de comando e dos roteiros em testes/. Se lê mais
-alguma coisa, diga no CMakeLists.txt dele, com REQUIRED_FILES.
+Um teste depende do programa e do que há ao lado dele, das pastas do repositório que recebe na linha de comando ou no ambiente, dos roteiros em testes/
+e de como o CMakeLists.txt o descreve. Se lê mais alguma coisa, diga ali, com REQUIRED_FILES.
 """
 import json
 import re
@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as xml
+from collections import Counter
 from pathlib import Path
 
 import pesado
@@ -35,6 +36,7 @@ def looks_at(command, source, build):
             if part.is_dir():
                 continue                                   # é onde ele escreve
             found.add(part)
+            found |= {file for file in build.rglob("*.so*") if file.is_file()}  # biblioteca que se junta na hora de abrir: qualquer uma
             if (part.parent / "PathStatement.txt").exists():  # feito por atelie_program: as sombras e as letras estão ali
                 found |= {file for file in part.parent.rglob("*") if file.is_file() and file.relative_to(part.parent).parts[0] not in WRITTEN}
         elif part.is_relative_to(source):
@@ -57,14 +59,17 @@ def listed(build, chosen):
 def main(build, *chosen):
     build = Path(build).resolve()
     source = Path(next((line.partition("=")[2] for line in (build / "CMakeCache.txt").read_text(encoding="utf-8").splitlines() if line.startswith("CMAKE_HOME_DIRECTORY:")), "."))
-    tests, memory = listed(build, chosen), Memory(build)
+    tests, memory, names = listed(build, chosen), Memory(build), Counter(test["name"] for test in listed(build, []))
+    if twice := [name for name, times in names.items() if times > 1]:
+        raise Problem(f"há mais de um teste chamado {', '.join(twice)}: cada um precisa do seu nome")
     if not tests:
         raise Problem("nenhum teste escolhido")
     marks = {}
     for test in tests:
         told = {one["name"]: one["value"] for one in test.get("properties", [])}
-        files = looks_at([*test["command"], *told.get("REQUIRED_FILES", [])], source, build)
-        marks[test["name"]] = mark([test["command"], told.get("ENVIRONMENT"), told.get("PASS_REGULAR_EXPRESSION")], files, source)
+        around = [part for one in told.get("ENVIRONMENT", []) for part in one.partition("=")[2].split(":")]
+        files = looks_at([*test["command"], *told.get("REQUIRED_FILES", []), *around], source, build)
+        marks[test["name"]] = mark([test["command"], test.get("properties")], files, source)
     new = [name for name in marks if not memory.has(name, marks[name])]
     code = 0
     if new:

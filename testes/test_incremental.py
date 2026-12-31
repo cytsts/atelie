@@ -98,6 +98,41 @@ class ByContent(Repository):
             self.assertIn("um (Failed)", self.said)
         self.assertEqual(self.change("base.cpp", '#include "base.h"\nint base() { return 0; }\n'), set())
 
+    def test_how_the_test_is_described(self):
+        """O mesmo programa com outra regra é outro teste: nestes dois, a volta do zero reprovaria."""
+        plain = PROJECT["CMakeLists.txt"] + 'add_test(NAME oi COMMAND sh -c "echo oi")\nadd_test(NAME oba COMMAND sh -c "echo oba")\n'
+        self.assertLessEqual({"oi", "oba"}, self.change("CMakeLists.txt", plain))
+        for rule in ("oi PROPERTIES WILL_FAIL TRUE", "oba PROPERTIES FAIL_REGULAR_EXPRESSION oba"):
+            self.write("CMakeLists.txt", plain + f"set_tests_properties({rule})\n")
+            self.commit("feat: outra regra")
+            self.validate(code=1)
+            self.assertIn("2 de 8 testes rodados", self.said)
+
+    def test_same_name_twice(self):
+        """O CMake aceita, em pastas diferentes. A memória guardaria um só, e o outro passaria sem rodar."""
+        self.write("CMakeLists.txt", PROJECT["CMakeLists.txt"] + "add_subdirectory(z)\n")
+        self.write("z/CMakeLists.txt", 'add_test(NAME um COMMAND sh -c "exit 1")\n')
+        self.commit("feat: dois")
+        self.validate(code=1)
+        self.assertIn("mais de um teste chamado um", self.said)
+
+    def test_script_library_and_environment(self):
+        """Um roteiro que deixa de ser programa, uma biblioteca que se junta ao abrir e um arquivo que só o ambiente aponta."""
+        self.write("CMakeLists.txt", PROJECT["CMakeLists.txt"].replace("STATIC", "SHARED") + """add_test(NAME direto COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/r/s.sh")
+add_test(NAME ambiente COMMAND sh -c "cat $LISTA")
+set_tests_properties(ambiente PROPERTIES ENVIRONMENT "LISTA=${CMAKE_CURRENT_SOURCE_DIR}/lista/l.txt")
+""")
+        self.write("r/s.sh", "#!/bin/sh\n")
+        self.write("lista/l.txt", "1\n")
+        (self.root / "r/s.sh").chmod(0o755)
+        self.commit("feat: mais")
+        self.validate()
+        self.assertEqual(self.change("lista/l.txt", "2\n"), {"ambiente"})
+        self.assertIn("um", self.change("base.cpp", '#include "base.h"\nint base() { volatile int none = 0; return none; }\n'), "o programa pronto não muda, e a biblioteca sim")
+        (self.root / "r/s.sh").chmod(0o644)
+        self.commit("feat: não roda mais")
+        self.validate(code=1)
+
     def test_older_commit(self):
         """Voltar a um commit antigo também é mudar: a hora dele é mais velha que a do que já se compilou."""
         self.validate()

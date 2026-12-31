@@ -238,9 +238,8 @@ def unpack(tar, place):
                 and path.read_bytes() == tar.extractfile(member).read() or member.issym() and path.is_symlink() and os.readlink(path) == member.linkname:
             continue
         path.unlink(missing_ok=True) if not member.isdir() else None
-        tar.extract(member, place, filter="data")
-        if member.isfile():
-            os.utime(path)                                 # a hora do commit é mais velha que a do compilado, e a mudança passaria despercebida
+        # A hora do commit é mais velha que a do compilado, e a mudança passaria despercebida: fica a de agora.
+        tar.extract(member.replace(mtime=time.time()), place, filter="data")
 
 
 @contextlib.contextmanager
