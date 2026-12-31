@@ -9,6 +9,7 @@ do isolamento são as suas, e não as que vieram na mudança.
 """
 import argparse
 import codecs
+import contextlib
 import json
 import subprocess
 import sys
@@ -74,8 +75,9 @@ def letters(text):
 def show(pipe):
     decode = codecs.getincrementaldecoder("utf-8")("replace").decode
     for part in iter(lambda: pipe.read1(65536), b""):
-        sys.stderr.write(letters(decode(part)))
-        sys.stderr.flush()
+        with contextlib.suppress(OSError):                 # ninguém mais lê a tela: o cano se esvazia assim mesmo, ou lá dentro tudo para
+            sys.stderr.write(letters(decode(part)))
+            sys.stderr.flush()
 
 
 def run(commit, base, options):
