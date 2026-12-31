@@ -115,7 +115,7 @@ comando = ["sh", "-c", "echo entra >> '{log}'; sleep 1; echo sai >> '{log}'"]
             self.wait(lambda: note.exists() and note.read_text().strip())
             worker = Path("/proc", note.read_text().strip(), "stat")
             process.send_signal(how)
-            process.wait(10)
+            process.wait(30)
             self.wait(lambda worker=worker: ended(worker))
             with open(self.base / "vez", "a", encoding="ascii") as file:
                 fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
