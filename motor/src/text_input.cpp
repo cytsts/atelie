@@ -29,7 +29,7 @@ std::vector<char32_t> TextInput::decode(const std::string& s) {
     return r;
 }
 static bool is_dead(char32_t key) { return key >= XK_dead_grave && key <= XK_dead_diaeresis; }  // a tecla morta chega com o número dela no X11
-static char32_t accent_of(char32_t key) {                    // zero para as que o teclado brasileiro não tem, como o mácron: a letra seguinte sai sem acento
+static char32_t accent_of(char32_t key) {                    // zero para as que o português não usa, como o mácron: a letra seguinte sai sem acento
     switch (key) {
         case XK_dead_acute: return U'´';
         case XK_dead_grave: return U'`';

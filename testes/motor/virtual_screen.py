@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: MIT
 """Uma tela virtual (Xvfb) com teclado brasileiro, e quem aperta as teclas dela."""
-import contextlib, ctypes as c, os, shutil, subprocess, sys, threading, time
+import contextlib, ctypes as c, os, shutil, signal, subprocess, sys, threading, time
+from pathlib import Path
 
 SKIP = 77
 
 
 class Screen:
-    program = None                                         # quem a usa e conta os quadros; cada batida espera ele a ver
+    program = None                                         # quem a usa; cada batida espera ele a ver
 
     def __enter__(self):
         if not shutil.which("Xvfb"):
@@ -52,13 +53,11 @@ class Screen:
             time.sleep(.05)
         self.X.XSetErrorHandler(c.c_void_p(before))
 
-    def settle(self, seconds):
-        """Dois quadros depois da batida: o que já estava no meio pode não a ter visto. Numa máquina cheia um quadro demora, e só esperar um tempo não bastava."""
-        self.X.XSync(self.d, 0)
-        if not self.program or not self.program.frame:
-            return time.sleep(seconds)
-        until = self.program.frame + 2
-        self.program.wait(lambda: self.program.frame >= until)
+    def settle(self):
+        """Espera o programa ver a batida, por mais que ele demore. Esperar um tempo, ou contar quadros, falhava em máquina cheia."""
+        self.X.XSync(self.d, 0), self.X.XSync(self.d, 0)     # na volta da segunda, o que a primeira soltou já foi entregue a todos
+        if self.program:
+            self.program.catch_up()
 
     @contextlib.contextmanager
     def without_waiting(self):
@@ -70,7 +69,7 @@ class Screen:
     def key(self, name, down):
         code = self.X.XKeysymToKeycode(self.d, c.c_ulong(self.X.XStringToKeysym(name.encode())))
         assert code, name
-        self.T.XTestFakeKeyEvent(self.d, c.c_uint(code), int(down), 0), self.settle(.06)
+        self.T.XTestFakeKeyEvent(self.d, c.c_uint(code), int(down), 0), self.settle()
 
     def tap(self, name):
         self.key(name, True), self.key(name, False)
@@ -80,28 +79,41 @@ class Screen:
             self.hold(n, down)
 
     def hold(self, n, down):
-        self.T.XTestFakeButtonEvent(self.d, n, int(down), 0), self.settle(.06)
+        self.T.XTestFakeButtonEvent(self.d, n, int(down), 0), self.settle()
 
     def move_to(self, x, y):
-        self.T.XTestFakeMotionEvent(self.d, -1, x, y, 0), self.settle(.06)
+        self.T.XTestFakeMotionEvent(self.d, -1, x, y, 0), self.settle()
 
     def move_by(self, dx, dy):
-        self.T.XTestFakeRelativeMotionEvent(self.d, dx, dy, 0), self.settle(.04)
+        self.T.XTestFakeRelativeMotionEvent(self.d, dx, dy, 0), self.settle()
 
 
 class Program:
-    """Um programa aberto na tela virtual, que conta o que entendeu e, com "quadro 1", "quadro 2", quantos já fez."""
+    """Um programa aberto na tela virtual, que conta o que entendeu e responde "visto 1", "visto 2" a quem pergunta: veja seen.h."""
     def __init__(self, path, screen, *options):
-        self.p = subprocess.Popen([path, *options], env=screen.environment, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-        self.lines, self.frame, screen.program = [], 0, self
+        self.p = subprocess.Popen([path, *options], env=screen.environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        self.lines, self.asked, self.seen, screen.program = [], 0, 0, self
         threading.Thread(target=self.listen, daemon=True).start()
 
     def listen(self):
         for line in self.p.stdout:
-            if line.startswith("quadro "):
-                self.frame = int(line.split()[1])
+            if line.startswith("visto "):
+                self.seen = int(line.split()[1])
             else:
                 self.lines.append(line)
+
+    def catch_up(self):
+        """Volta quando o programa já viu tudo o que foi batido, ou se ele fechou: a última tecla pode ser a que o fecha."""
+        self.asked += 1
+        with contextlib.suppress(BrokenPipeError):
+            os.write(self.p.stdin.fileno(), b"?")
+        if not self.wait(lambda: self.seen >= self.asked, 60) and self.p.poll() is None:
+            self.p.kill(), sys.exit("ERRO: em um minuto, o programa não viu a batida")
+
+    def pause(self):
+        """Para o programa, e só volta quando ele parou mesmo: o que se bater agora chega a ele de uma vez."""
+        while Path(f"/proc/{self.p.pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "T":
+            self.p.send_signal(signal.SIGSTOP), time.sleep(.001)
 
     def said(self):
         return [line.strip() for line in list(self.lines)]
@@ -115,7 +127,7 @@ class Program:
             time.sleep(.02)
         return right()
 
-    def expect(self, right, what, limit=5.):
+    def expect(self, right, what, limit=30.):
         if self.wait(right, limit):
             return print("certo:", what)
         self.p.kill()

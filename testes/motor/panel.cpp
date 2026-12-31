@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "atelie/panel.h"
+#include "seen.h"
 
 using namespace atelie;
 class PanelTest : public Program {
@@ -25,7 +26,7 @@ public:
         });
     }
     void update(float dt) override {
-        if ((elapsed += dt) > 40) quit();                   // se o teste morrer, o programa não fica aberto
+        if ((elapsed += dt) > 200) quit();                  // se o teste morrer, o programa não fica aberto
         if (!ready && elapsed > .3f) ready = true, puts("PRONTO");
         adjust(dt);
         if (panel.visible != was) was = panel.visible, puts(was ? "aberto" : "fechado");
@@ -35,7 +36,7 @@ public:
         if (panel.uses_keyboard() != writing) writing = !writing, puts(writing ? "escreve" : "não escreve");
         if (!panel.uses_keyboard() && keyboard.pressed(K_W)) puts("anda");
         if (!panel.uses_keyboard() && keyboard.pressed(K_ESCAPE)) puts("sai"), quit();
-        printf("quadro %d\n", ++frames), fflush(stdout);       // quem bate as teclas espera por isto
+        seen.end_of_frame();
     }
     RenderTarget* draw(Cmd* cmd, int frame) override {
         transition(cmd, {{finished, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {finished}, LOAD_ACTION_CLEAR);
@@ -67,7 +68,8 @@ private:
     std::string search, changes, at;
     char where[64] = {};
     float elapsed = 0, sun = 1, fog = 1, first_y = 0;
-    int called = 0, frames = 0;
+    int called = 0;
+    Seen seen;
     bool ready = false, was = false, told = false, writing = false;
 };
 int main(int argc, char** argv) {

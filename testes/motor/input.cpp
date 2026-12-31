@@ -7,6 +7,7 @@
 #include "atelie/text_input.h"
 #include "atelie/gpu.h"
 #include "atelie/program.h"
+#include "seen.h"
 
 using namespace atelie;
 class Input : public Program {
@@ -23,8 +24,10 @@ public:
     void add_targets(int w, int h) override { finished = make_target(renderer, TinyImageFormat_R8G8B8A8_UNORM, w, h, "pronta"); }
     void remove_targets() override { release(renderer, finished); }
     void update(float dt) override {
-        if ((elapsed += dt) > 40) quit();                   // se o teste morrer, o programa não fica aberto
+        if ((elapsed += dt) > 200) quit();                  // se o teste morrer, o programa não fica aberto
         if (!ready && elapsed > .3f) ready = true, puts("PRONTO");
+        if (keyboard.pressed(K_F6)) free = true, actions.quick_tap = actions.quick_swipe = 60;  // o gesto vale mesmo se a máquina demorar
+        if (keyboard.pressed(K_F8)) actions.quick_tap = .35f, actions.quick_swipe = .5f;       // e agora com o limite de sempre
         static const char* const Names[Count] = {"pula", "anda", "desliza", "botão"};
         for (int i = 0; i < Count; i++) {
             const auto where = actions.place(i);
@@ -34,14 +37,13 @@ public:
         if (!has_window()) return fflush(stdout), void();
         for (char32_t c : letters.read()) printf("letra %u\n", unsigned(c));
         if (const auto a = keyboard.held(); a != before) printf("teclas %s\n", a.c_str()), before = a;
-        if (keyboard.pressed(K_F6)) free = true;
         if (keyboard.pressed(K_F7)) puts("travou"), fflush(stdout), std::this_thread::sleep_for(std::chrono::seconds(1));
         if (keyboard.pressed(MOUSE_1) && !free) capture_mouse(true);
         if (keyboard.pressed(K_F5)) { if (mouse.captured) capture_mouse(false); else puts("solto"); }
         x += mouse.moved_x, y += mouse.moved_y;
         if (mouse.moved_x != 0 || mouse.moved_y != 0) printf("andou %.0f %.0f\n", double(x), double(y));
         if (keyboard.pressed(K_ESCAPE)) quit();
-        printf("quadro %d\n", ++frames), fflush(stdout);       // quem bate as teclas espera por isto
+        seen.end_of_frame();
     }
     RenderTarget* draw(Cmd*, int) override { return finished; }
 
@@ -50,7 +52,7 @@ private:
     TextInput letters;
     std::string before;
     float elapsed = 0, x = 0, y = 0;
-    int frames = 0;
+    Seen seen;
     bool ready = false, free = false;
 };
 int main(int argc, char** argv) {

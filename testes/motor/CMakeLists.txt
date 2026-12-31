@@ -21,7 +21,7 @@ add_test(NAME window COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DI
 add_test(NAME input COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/input.py" $<TARGET_FILE:atelie_input>)
 add_test(NAME panel COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/panel.py" $<TARGET_FILE:atelie_panel>)
 set_tests_properties(shaders PROPERTIES RUN_SERIAL TRUE)
-set_tests_properties(window input panel PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60 RUN_SERIAL TRUE LABELS gpu)
+set_tests_properties(window input panel PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RUN_SERIAL TRUE LABELS gpu)
 
 # Sem driver nenhum, o programa explica o que falta. Roda em toda máquina.
 add_test(NAME no-driver COMMAND ola --sem-janela "${CMAKE_BINARY_DIR}/sem-driver.png")
@@ -34,6 +34,6 @@ if(ATELIE_LAVAPIPE)
   add_test(NAME window-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/window.py" $<TARGET_FILE:ola> "${CMAKE_BINARY_DIR}")
   add_test(NAME input-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/input.py" $<TARGET_FILE:atelie_input>)
   add_test(NAME panel-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/panel.py" $<TARGET_FILE:atelie_panel>)
-  set_tests_properties(window-no-card input-no-card panel-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120 RUN_SERIAL TRUE LABELS software
+  set_tests_properties(window-no-card input-no-card panel-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RUN_SERIAL TRUE LABELS software
     ENVIRONMENT "VK_DRIVER_FILES=${ATELIE_LAVAPIPE};VK_ICD_FILENAMES=${ATELIE_LAVAPIPE}")
 endif()

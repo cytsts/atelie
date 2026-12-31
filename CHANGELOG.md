@@ -16,3 +16,4 @@ Mudança de quem você não conhece se valida isolada, sem rede, sem senha e sem
 A cena muda por comandos com nome, limites e desfazer: `build/nucleo/cena --fazer` já os usa num arquivo.
 Sem placa de vídeo, o motor desenha com uma imitada pelo processador: devagar, mas dá para tirar foto e rodar os testes.
 Cada etapa da validação diz quanto demorou, e `validar.py tempos` mostra o que mais gasta nesta máquina.
+Com o quadro lento, nenhuma tecla se perde e o olhar com o mouse não para mais na borda da tela.
