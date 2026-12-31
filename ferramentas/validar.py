@@ -29,7 +29,7 @@ from comum import ROOT, Problem, digest, git, is_ancestor, read_toml, tip
 STEPS = "validador/etapas.toml"
 # Tudo o que decide o resultado. Mudou um destes, mudou o validador.
 JUDGES = (STEPS, certificado.SIGNERS, "ferramentas/certificado.py", "ferramentas/comum.py", "ferramentas/conferir.py",
-          "ferramentas/planejamento.py", "ferramentas/validar.py")
+          "ferramentas/planejamento.py", "ferramentas/testes.py", "ferramentas/validar.py")
 LIMIT_S = 600
 
 

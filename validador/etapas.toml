@@ -11,7 +11,7 @@ nao_cobre = ["compilação do motor", "fotos e tempos", "Windows e Mac"]
 
 [[etapa]]
 nome = "testes"
-comando = ["python3", "-m", "unittest", "discover", "-s", "testes"]
+comando = ["python3", "ferramentas/testes.py"]
 
 [[etapa]]
 nome = "planejamento"
