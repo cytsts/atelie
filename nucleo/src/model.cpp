@@ -313,7 +313,7 @@ std::optional<Mesh> load_mesh(const std::string& path, std::string& why) {
         if (!why.empty()) return std::nullopt;
         const auto *normal = find(p, cgltf_attribute_type_normal), *uv = find(p, cgltf_attribute_type_texcoord), *color = find(p, cgltf_attribute_type_color);
         auto normals = normal ? points(*normal) : std::vector<Vec3>();
-        if (!s.bones.empty()) { for (Affine& b : const_cast<Seen&>(s).bones) b.at = {}; pose(normals, p, s.bones); }
+        if (auto turns = s.bones; !turns.empty()) { for (Affine& b : turns) b.at = {}; pose(normals, p, turns); }  // o rumo gira, e não anda
         const auto uvs = uv ? floats(*uv, 2) : std::vector<float>();
         const size_t channels = color ? cgltf_num_components(color->type) : 0;
         const auto colors = channels == 3 || channels == 4 ? floats(*color, channels) : std::vector<float>();

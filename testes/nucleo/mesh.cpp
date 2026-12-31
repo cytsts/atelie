@@ -147,6 +147,9 @@ static void places() {
     g.put(std::vector<uint8_t>{0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0}, 5121, "VEC4", 4), g.put(std::vector<float>{1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0}, 5126, "VEC4", 4);
     m = read(g, "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"NORMAL\":2,\"JOINTS_0\":3,\"WEIGHTS_0\":4},\"indices\":1}]}],\"nodes\":[{\"mesh\":0,\"skin\":0,\"translation\":[50,0,0]},{\"children\":[2]},{\"translation\":[0,3,0]}],\"skins\":[{\"joints\":[1,2]}],\"scenes\":[{\"nodes\":[0,1]}]");
     check(near(m.middle, {.5f, 0, 2}) && near(leaning(m, 0), {0, -1, 0}, .01f), "a malha com ossos fica na pose do arquivo");
+    const std::string piece = "{\"attributes\":{\"POSITION\":0,\"NORMAL\":2,\"JOINTS_0\":3,\"WEIGHTS_0\":4},\"indices\":1";
+    m = read(g, "\"meshes\":[{\"primitives\":[" + piece + ",\"material\":0}," + piece + ",\"material\":1}]}],\"materials\":[{},{}],\"nodes\":[{\"mesh\":0,\"skin\":0},{\"translation\":[0,0,-7],\"children\":[2]},{\"translation\":[0,3,0]}],\"skins\":[{\"joints\":[1,2]}],\"scenes\":[{\"nodes\":[0,1]}]");
+    check(m.levels[0].parts.size() == 2 && near(m.middle, {.5f, 7, 2}) && m.radius < 2.1f, "cada material da malha com ossos fica no mesmo lugar: " + std::to_string(m.radius));
 }
 
 static std::string base64(const std::vector<uint8_t>& v) {
