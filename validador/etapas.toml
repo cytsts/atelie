@@ -23,6 +23,10 @@ nome = "planejamento"
 comando = ["python3", "ferramentas/planejamento.py", "conferir"]
 
 [[etapa]]
+nome = "mapa"
+comando = ["python3", "ferramentas/mapa.py", "conferir"]
+
+[[etapa]]
 nome = "licenças"
 comando = ["python3", "ferramentas/conferir.py", "licencas"]
 
