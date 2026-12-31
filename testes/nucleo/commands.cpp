@@ -157,6 +157,10 @@ static void clumsy(const Scene& yard) {
         e.teach(Command{"errar", "", {}, [&breaks](Change& c, const Arguments&) { breaks(c); return std::string(); }});
         check(!broken.flaws().empty() && !e.run("errar").ok && e.scene() == yard, name);
     }
+    Scene ring = yard;                                      // só se monta no código: arquivo assim é recusado
+    ring.pieces["mesa"].parent = "vaso";
+    Editor e(ring);
+    check(!e.run("copiar peca=\"mesa\"").ok && e.scene() == ring && e.run("apagar peca=\"mesa\"").ok && !e.scene().pieces.contains("vaso"), "copiar e apagar terminam, mesmo com pais em círculo");
 }
 
 // Cem comandos ao acaso, e a volta por todos eles: a cena de cada passo tem de ser a mesma, letra por letra.

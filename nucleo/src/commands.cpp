@@ -61,6 +61,7 @@ static std::string copy(Change& c, const Arguments& a) {
     while (!next.empty()) {
         const std::string id = next.back();
         next.pop_back();
+        if (twin.contains(id)) continue;                    // só numa cena com pais em círculo, e a conferência a recusa depois
         Piece p = c.scene().pieces.at(id);                  // a original fica: isto é outra
         const std::string made = c.scene().new_id(p.name);
         if (const auto up = twin.find(p.parent); up != twin.end()) p.parent = up->second;
