@@ -1,7 +1,10 @@
+#!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Roda um comando com teto de memória e de tempo, e deixa um trabalho pesado por vez na máquina.
+"""Roda um comando sem travar a máquina: teto de memória, de threads e de tempo, prioridade baixa e um trabalho pesado por vez.
 
-O teto é a soma do comando e de tudo o que ele abre, olhada cinco vezes por segundo. Evita que a máquina trave; não segura código mal-intencionado:
+    pesado.py COMANDO...      para o que se roda à mão, como: pesado.py cmake --build build
+
+O teto de memória é a soma do comando e de tudo o que ele abre, olhada cinco vezes por segundo. Evita que a máquina trave; não segura código mal-intencionado:
 para isso existe o Docker, em docs/docker.md.
 """
 import fcntl
@@ -30,6 +33,26 @@ def ceiling():
     return int(found[1]) * (GIGA if found[2] == "g" else GIGA >> 10)
 
 
+def processors():
+    """Quantas threads usar: um quarto das que a máquina tem, e no mínimo duas. O resto é de quem está trabalhando nela."""
+    text = os.environ.get("ATELIE_PROCESSADORES") or str(max(2, (os.cpu_count() or 1) // 4))
+    if not re.fullmatch(r"[1-9]\d{0,3}", text):
+        raise Problem(f"ATELIE_PROCESSADORES é um número maior que zero, e não '{text}'")
+    return min(int(text), len(os.sched_getaffinity(0)))
+
+
+def give_way():
+    """Prende este programa, e tudo o que ele abrir, a essas threads, e deixa os outros passarem na frente. Chamar de novo não aperta mais."""
+    def rank(thread):                                      # uma de cada núcleo antes da segunda de qualquer um: rendem mais
+        try:
+            text = Path(f"/sys/devices/system/cpu/cpu{thread}/topology/thread_siblings_list").read_text(encoding="ascii")
+            return re.split("[,-]", text.strip())[0] != str(thread), thread
+        except OSError:
+            return False, thread
+    os.sched_setaffinity(0, sorted(os.sched_getaffinity(0), key=rank)[:processors()])
+    os.setpriority(os.PRIO_PROCESS, 0, max(15, os.getpriority(os.PRIO_PROCESS, 0)))
+
+
 def free():
     with open("/proc/meminfo", encoding="ascii") as file:
         return next(int(line.split()[1]) * 1024 for line in file if line.startswith("MemAvailable"))
@@ -37,7 +60,7 @@ def free():
 
 def jobs():
     """Quantos arquivos compilar juntos: cada um pode gastar perto de 0,7 GB."""
-    return max(1, min(os.cpu_count() or 1, int(min(ceiling(), free()) / (0.7 * GIGA))))
+    return max(1, min(processors(), int(min(ceiling(), free()) / (0.7 * GIGA))))
 
 
 def family(session):
@@ -78,12 +101,12 @@ def close_when_told():
         signal.signal(number, lambda number, _frame: sys.exit(128 + number))
 
 
-def run(command, folder, env, seconds):
-    """Devolve se deu certo, o que o comando escreveu e o máximo de memória que gastou."""
+def run(command, folder, env, seconds, live=False):
+    """Devolve se deu certo, o que o comando escreveu e o máximo de memória que gastou. Com `live`, ele escreve direto na tela."""
     limit, most, reason = ceiling(), 0, ""
     with tempfile.TemporaryFile() as output:
         try:
-            process = subprocess.Popen(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
+            process = subprocess.Popen(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=None if live else output, stderr=None if live else subprocess.STDOUT, start_new_session=True)
         except OSError as problem:
             return False, str(problem), 0
         end = time.monotonic() + seconds
@@ -108,6 +131,38 @@ def run(command, folder, env, seconds):
     return process.returncode == 0 and not reason, f"{text}\n{reason}".strip(), most
 
 
+def card():
+    """Quanto a placa de vídeo está ocupada, de 0 a 100, e quanta memória dela sobra. Sem quem responda, ela conta como livre."""
+    try:
+        said = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,memory.free", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=10).stdout
+        busy, left = said.splitlines()[0].split(",")
+        return int(busy), int(left) << 20
+    except (OSError, ValueError, IndexError, subprocess.TimeoutExpired):
+        pass
+    for path in Path("/sys/class/drm").glob("card*/device/gpu_busy_percent"):  # as da AMD
+        try:
+            return int(path.read_text(encoding="ascii")), 1 << 40
+        except (OSError, ValueError):
+            pass
+    return 0, 1 << 40
+
+
+def card_is_free(wait=600, rest=1.0):
+    """Espera outro programa largar a placa: dois juntos nela atrasam os dois, e já travaram o computador. Um pico curto não conta."""
+    end, warned, calm = time.monotonic() + wait, False, 0
+    while True:
+        busy, left = card()
+        calm = calm + 1 if busy <= 50 and left >= GIGA else 0
+        if calm == 2 or not busy and calm:
+            return True
+        if time.monotonic() > end:
+            return False
+        if not calm and not warned:
+            warned = True
+            print(f"espera  a placa de vídeo está ocupada: {busy}% de uso, {left / GIGA:.1f} GB livres", flush=True)
+        time.sleep(rest)
+
+
 class Turn:
     """A vez de usar a máquina. Quem chega depois espera; se quem estava nela cai, o sistema a libera sozinho.
 
@@ -117,7 +172,7 @@ class Turn:
         self.file = None
 
     def take(self):
-        if self.file:
+        if self.file or os.environ.get("ATELIE_NA_VEZ"):   # quem nos abriu já está com a vez
             return
         self.file = open(QUEUE, "a", encoding="ascii")
         try:
@@ -130,3 +185,28 @@ class Turn:
         if self.file:
             self.file.close()
             self.file = None
+
+
+def main(command):
+    if not command:
+        sys.exit(__doc__.strip())
+    give_way()
+    turn = Turn()
+    turn.take()
+    start = time.monotonic()
+    try:
+        # Sem -j, o CMake usa este tanto.
+        env = {**os.environ, "ATELIE_NA_VEZ": "1", "CMAKE_BUILD_PARALLEL_LEVEL": str(jobs())}
+        good, said, most = run(command, None, env, 3600, live=True)
+    finally:
+        turn.give()
+    print(f"{said}\n{'passou' if good else 'FALHOU'}  em {time.monotonic() - start:.1f} s, com {processors()} threads e até {most / GIGA:.1f} GB".strip(), flush=True)
+    return 0 if good else 1
+
+
+if __name__ == "__main__":
+    close_when_told()
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Problem as problem:
+        sys.exit(f"erro: {problem}")
