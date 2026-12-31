@@ -20,12 +20,15 @@ atelie_program(atelie_panel FOLDER "${CMAKE_BINARY_DIR}/panel")
 add_test(NAME window COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/window.py" $<TARGET_FILE:ola> "${CMAKE_BINARY_DIR}")
 add_test(NAME input COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/input.py" $<TARGET_FILE:atelie_input>)
 add_test(NAME panel COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/panel.py" $<TARGET_FILE:atelie_panel>)
-set_tests_properties(shaders PROPERTIES RUN_SERIAL TRUE)
-set_tests_properties(window input panel PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RUN_SERIAL TRUE LABELS gpu)
+set_tests_properties(window input panel PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu)
+# Rodam juntos, cada um na sua tela. O mesmo programa não: ele escreve registros ao lado dele.
+set_tests_properties(window PROPERTIES RESOURCE_LOCK ola)
+set_tests_properties(input shaders PROPERTIES RESOURCE_LOCK input)
+set_tests_properties(panel PROPERTIES RESOURCE_LOCK panel)
 
 # Sem driver nenhum, o programa explica o que falta. Roda em toda máquina.
 add_test(NAME no-driver COMMAND ola --sem-janela "${CMAKE_BINARY_DIR}/sem-driver.png")
-set_tests_properties(no-driver PROPERTIES ENVIRONMENT "VK_DRIVER_FILES=/nao-ha;VK_ICD_FILENAMES=/nao-ha" PASS_REGULAR_EXPRESSION "precisa de uma placa de vídeo")
+set_tests_properties(no-driver PROPERTIES ENVIRONMENT "VK_DRIVER_FILES=/nao-ha;VK_ICD_FILENAMES=/nao-ha" RESOURCE_LOCK ola PASS_REGULAR_EXPRESSION "precisa de uma placa de vídeo")
 
 # Os três de cima, na placa imitada pelo processador (lavapipe, do Mesa), onde ela está instalada. É como o Docker os roda.
 file(GLOB ATELIE_LAVAPIPE /usr/share/vulkan/icd.d/lvp_icd*.json)
@@ -34,6 +37,9 @@ if(ATELIE_LAVAPIPE)
   add_test(NAME window-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/window.py" $<TARGET_FILE:ola> "${CMAKE_BINARY_DIR}")
   add_test(NAME input-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/input.py" $<TARGET_FILE:atelie_input>)
   add_test(NAME panel-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/panel.py" $<TARGET_FILE:atelie_panel>)
-  set_tests_properties(window-no-card input-no-card panel-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RUN_SERIAL TRUE LABELS software
+  set_tests_properties(window-no-card input-no-card panel-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software
     ENVIRONMENT "VK_DRIVER_FILES=${ATELIE_LAVAPIPE};VK_ICD_FILENAMES=${ATELIE_LAVAPIPE}")
+  set_tests_properties(window-no-card PROPERTIES RESOURCE_LOCK ola)
+  set_tests_properties(input-no-card PROPERTIES RESOURCE_LOCK input)
+  set_tests_properties(panel-no-card PROPERTIES RESOURCE_LOCK panel)
 endif()
