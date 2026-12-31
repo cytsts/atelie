@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// As árvores: a de folha larga e o pinheiro, crescidos galho a galho a partir de um sorteio.
 #include "world.h"
 
 namespace scenes {

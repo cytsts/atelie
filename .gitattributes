@@ -8,3 +8,5 @@
 # O que veio de fora: não conta como código nosso no GitHub e não muda de fim de linha.
 motor/forge/Common_3/** linguist-vendored -text
 motor/sistema/X11/** linguist-vendored -text
+# Gerado: ferramentas/mapa.py escrever
+mapa.json linguist-generated

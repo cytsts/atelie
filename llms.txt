@@ -17,6 +17,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 ## Entender
 
 - [docs/arquitetura.md](docs/arquitetura.md): partes do programa e como se ligam
+- [mapa.json](mapa.json): cada módulo do código, um por linha: para que serve, o que oferece, o que usa e que teste passa por ele
 - [motor/LEIA-ME.md](motor/LEIA-ME.md): partes do motor e como fazer um programa com ele
 - [exemplos/cenas/LEIA-ME.md](exemplos/cenas/LEIA-ME.md): as duas cenas de prova em 3D, com as teclas e onde está cada coisa
 - [docs/plataformas.md](docs/plataformas.md): o que o Linux desktop e o Android exigem, e as regras de desempenho

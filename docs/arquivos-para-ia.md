@@ -9,7 +9,16 @@ Uma IA lê por pedaços e paga por palavra. Os arquivos do Ateliê são feitos p
 | `llms.txt` | índice: o que existe e quando ler |
 | `AGENTS.md` | regras e comandos, em uma página |
 | `planejamento/marcos.toml` | tarefas, em formato de programa |
-| `mapa.json` (tarefa 1.8) | cada módulo, o que oferece, de quem depende e que teste o cobre |
+| `mapa.json` | cada módulo, o que oferece, de quem depende e que teste passa por ele |
+
+O `mapa.json` tem um módulo por linha, para o `grep` trazer só o que interessa:
+
+```
+$ grep -i teclado mapa.json     # ou o nome de uma função, de um tipo, de um teste
+```
+
+Ele sai do código, com `python3 ferramentas/mapa.py escrever`: a primeira frase de cada arquivo diz para que ele serve. O validador reprova mapa
+velho e arquivo sem essa frase. Se dois ramos mudarem o mapa e o git reclamar, junte o código e escreva o mapa de novo.
 
 ## Do projeto que você cria
 

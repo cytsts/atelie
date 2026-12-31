@@ -30,7 +30,7 @@ from comum import ROOT, Problem, digest, git, is_ancestor, read_toml, tip
 STEPS = "validador/etapas.toml"
 # Tudo o que decide o resultado. Mudou um destes, mudou o validador. Arquivo novo na lista não muda o resumo de commit antigo, que não o tem.
 JUDGES = (STEPS, certificado.SIGNERS, "ferramentas/certificado.py", "ferramentas/comum.py", "ferramentas/conferir.py",
-          "ferramentas/pesado.py", "ferramentas/planejamento.py", "ferramentas/testes.py", "ferramentas/validar.py")
+          "ferramentas/mapa.py", "ferramentas/pesado.py", "ferramentas/planejamento.py", "ferramentas/testes.py", "ferramentas/validar.py")
 LIMIT_S = 600
 
 
