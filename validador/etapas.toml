@@ -4,7 +4,8 @@
 #   quando  "sempre", ou "versao" para o que só roda com --versao
 #   depois  a etapa que precisa ter passado antes
 #   pesada  uma por vez na máquina, entre todas as cópias
-#   precisa "placa": só roda onde há placa de vídeo. Ali, se falha, reprova; mas não vai no recibo, que é igual em toda máquina
+#   precisa "placa" só roda onde há placa de vídeo, e "android", onde há o kit do Android.
+#           Ali, se falha, reprova; mas não vai no recibo, que é igual em toda máquina
 #
 # No comando, {base} e {commit} são os da validação, {montagem} é a pasta onde se compila e {vagas} é quanto compilar junto.
 
@@ -12,7 +13,7 @@
 certificado = "pausado"
 
 # O que ainda não é conferido. Vai escrito em cada certificado, para ninguém achar que ele promete mais.
-nao_cobre = ["testes com placa de vídeo, onde não há placa", "fotos e tempos", "Android", "Windows e Mac"]
+nao_cobre = ["testes com placa de vídeo, onde não há placa", "fotos e tempos", "o jogo aberto num Android", "Windows e Mac"]
 
 [[etapa]]
 nome = "testes"
@@ -65,3 +66,10 @@ depois = "motor: compila"
 precisa = "placa"
 pesada = true
 comando = ["ctest", "--test-dir", "{montagem}", "-L", "gpu", "--output-on-failure", "--no-tests=error"]
+
+[[etapa]]
+nome = "android: APK do exemplo"
+depois = "motor: compila"
+precisa = "android"
+pesada = true
+comando = ["python3", "ferramentas/android.py", "exemplos/ola", "--em", "{montagem}-android", "--vagas", "{vagas}"]

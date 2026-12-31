@@ -23,13 +23,14 @@ import tempfile
 import tomllib
 from pathlib import Path
 
+import android
 import certificado
 import pesado
 from comum import ROOT, Problem, digest, git, is_ancestor, read_toml, tip
 
 STEPS = "validador/etapas.toml"
 # Tudo o que decide o resultado. Mudou um destes, mudou o validador. Arquivo novo na lista não muda o resumo de commit antigo, que não o tem.
-JUDGES = (STEPS, certificado.SIGNERS, "ferramentas/certificado.py", "ferramentas/comum.py", "ferramentas/conferir.py",
+JUDGES = (STEPS, certificado.SIGNERS, "ferramentas/android.py", "ferramentas/certificado.py", "ferramentas/comum.py", "ferramentas/conferir.py",
           "ferramentas/mapa.py", "ferramentas/pesado.py", "ferramentas/planejamento.py", "ferramentas/testes.py", "ferramentas/validar.py")
 LIMIT_S = 600
 
@@ -104,13 +105,14 @@ def run_steps(folder, values, release):
                     ok = False
                     print(f"parada  {name}: antes precisa passar '{step['depois']}'")
                     continue
-                if step.get("precisa") == "placa" and not has_card():
-                    print(f"pulada  {name}: não há placa de vídeo aqui")
+                need = step.get("precisa")
+                if need == "placa" and not has_card() or need == "android" and not android_kit():
+                    print(f"pulada  {name}: não há {'placa de vídeo' if need == 'placa' else 'kit do Android'} aqui")
                     continue
                 if step.get("pesada"):
                     turn.take()
                 command = [part.format(**values, montagem=build, vagas=pesado.jobs()) for part in step["comando"]]
-                good, output, most = pesado.run(command, ROOT if in_repository else folder, env, LIMIT_S)
+                good, output, most = pesado.run(command, ROOT if in_repository else folder, env | (android_kit() if need == "android" else {}), LIMIT_S)
                 print(f"{'passou ' if good else 'FALHOU '} {name}" + (f", com até {most / pesado.GIGA:.1f} GB" if step.get("pesada") else ""), flush=True)
                 if good:
                     passed.append(name)
@@ -133,8 +135,16 @@ def has_card():
     return False
 
 
+def android_kit():
+    """Onde está o kit do Android, ou nada. Ele não pode ir na nossa imagem Docker: a licença não deixa redistribuir."""
+    try:
+        return android.Kit().where()
+    except Problem:
+        return {}
+
+
 def promised(steps, release):
-    """As etapas que rodam em qualquer máquina: só elas vão no recibo. As que precisam de placa de vídeo reprovam onde há placa, e não contam."""
+    """As etapas que rodam em qualquer máquina: só elas vão no recibo. As que precisam de algo que falta reprovam onde há, e não contam."""
     return [step["nome"] for step in steps["etapa"] if (step.get("quando", "sempre") == "sempre" or release) and not step.get("precisa")]
 
 
