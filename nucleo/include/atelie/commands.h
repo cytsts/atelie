@@ -41,7 +41,7 @@ private:
     Scene& live;
     Library* library;
     std::map<std::string, std::optional<Piece>> before;
-    std::vector<std::string> opened;
+    std::set<std::string> opened;
 };
 
 struct Command {

@@ -21,6 +21,7 @@ public:
     // A cena com todas as de dentro no lugar, para desenhar e medir. Não é para gravar. O que falta vai em `flaws`, e o resto aparece.
     Scene whole(const Scene& scene, const std::string& file, Flaws& flaws);
     std::string refuses(const Scene& scene, const std::string& file, const std::string& source);  // por que `source` não pode entrar na cena, que é a de `file`
+    // Todo caminho é a partir da pasta do projeto e escrito de um jeito só: sem ./, sem .. e sem barra dobrada.
 
 private:
     struct Build;

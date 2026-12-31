@@ -68,10 +68,14 @@ static void edits(const std::string& folder) {
              {"usar arquivo=\"rua.cena.toml\"", "ficaria dentro dela mesma"}, {"usar arquivo=\"bairro.cena.toml\"", "ficaria dentro dela mesma, por bairro.cena.toml"}, {"usar arquivo=\"cidade.cena.toml\"", "ficaria dentro dela mesma, por cidade.cena.toml"}, {"mudar peca=\"poste-1\" campo=\"cena.arquivo\" valor=\"bairro.cena.toml\"", "ficaria dentro dela mesma"},
              {"apagar peca=\"poste-1/lampada\"", "isto se faz na original"}, {"copiar peca=\"poste-1/lampada\"", "isto se faz na original"}, {"prender peca=\"poste-1/lampada\" pai=\"poste-2\"", "isto se faz na original"}, {"prender peca=\"poste-2\" pai=\"poste-1/haste\"", "isto se faz na original"},
              {"criar nome=\"a\" pai=\"poste-1/haste\"", "isto se faz na original"}, {"mover peca=\"poste-1/nada\" em=[0, 0, 0]", "não há peça poste-1/nada"}, {"mover peca=\"nada/haste\" em=[0, 0, 0]", "não há peça nada/haste"}, {"mover peca=\"poste-1/haste\" em=[0, 0, 2e6]", "passa do limite"},
-             {"mover peca=\"poste-1/haste\" em=[0, 0]", "uma lista de 3 números"}, {"mudar peca=\"poste-1/haste\" campo=\"cena.arquivo\" valor=\"poste.cena.toml\"", "troque na original"}, {"tirar peca=\"poste-2\" campo=\"cena.arquivo\"", "ainda há o que mudou em poste-2/lampada"}}) {
+             {"mover peca=\"poste-1/haste\" em=[0, 0]", "uma lista de 3 números"}, {"mudar peca=\"poste-1/haste\" campo=\"cena.arquivo\" valor=\"poste.cena.toml\"", "troque na original"}, {"tirar peca=\"poste-2\" campo=\"cena.arquivo\"", "ainda há o que mudou em poste-2/lampada"},
+             {"nomear peca=\"poste-1/lampada\" nome=\"\"", "poste-1/lampada, nome: a original tem um"}}) {
         const Answer a = e.run(line);
         check(!a.ok && a.said.find(why) != std::string::npos && e.scene().write() == before, std::string(line) + " → " + a.said);
     }
+    lib.put("vaso.cena.toml", [] { Scene s; s.pieces["flor"].note = "murcha"; return s; }());
+    Editor room(Scene{}, &lib, "sala.cena.toml");
+    check(room.run("usar arquivo=\"vaso.cena.toml\" numero=\"vaso\"").ok && room.run("anotar peca=\"vaso/flor\" nota=\"\"").said.find("vaso/flor, nota: a original tem uma") != std::string::npos && room.run("anotar peca=\"vaso/flor\" nota=\"viva\"").ok, "a nota da original se troca, mas não se esvazia calado");
     e.teach(Command{"mudar_de_pai", "", {}, [](Change& c, const Arguments&) { c.edit("poste-1/lampada").parent = "poste-2"; return std::string(); }});
     e.teach(Command{"inventar", "", {}, [](Change& c, const Arguments&) { c.edit("poste-1/nova").name = "Nova"; return std::string(); }});
     e.teach(Command{"dobrar", "", {}, [](Change& c, const Arguments&) { for (int i = 0; i < 2; i++) { Piece& p = c.edit("poste-1/lampada"); p.fields.insert_or_assign("luz.forca", 2 * p.number("luz.forca")); } return std::string(); }});

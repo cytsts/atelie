@@ -29,6 +29,7 @@ original, também o que mudar nela depois.
 
 - O número com barra vai entre aspas, porque o TOML pede.
 - Peça dentro de peça dentro de peça: `["rua-1/poste-2/lampada"]`.
+- Nome e nota da de dentro podem ser outros, mas não ficar vazios: vazio quer dizer igual ao da original.
 - A de dentro não muda de pai, não sai e não ganha peça presa nela. Isso se faz na original.
 - Se a original perder uma peça que uma cópia tinha mudado, a cena abre do mesmo jeito, e a ferramenta diz o que sobrou.
 

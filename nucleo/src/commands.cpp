@@ -18,7 +18,7 @@ Piece& Change::edit(const std::string& id) {
     keep(id);
     if (id == TheScene) return live.self;
     if (!inner(id) || !library) return live.pieces[id];
-    opened.push_back(id);
+    opened.insert(id);
     if (auto p = library->piece(live, id)) return live.pieces[id] = std::move(*p);
     return live.pieces[id];
 }
@@ -34,6 +34,8 @@ std::string Change::trim() {
         const auto was = library->original(live, id);
         if (!was) return "não há peça " + id;
         if (i->second.parent != was->parent && !i->second.parent.empty()) return id + ", pai: a peça de dentro fica onde a original a pôs";
+        if (i->second.name.empty() && !was->name.empty()) return id + ", nome: a original tem um, e vazio quer dizer igual ao dela";
+        if (i->second.note.empty() && !was->note.empty()) return id + ", nota: a original tem uma, e vazio quer dizer igual à dela";
         i->second = difference(i->second, *was);
         if (i->second == Piece{}) live.pieces.erase(i);
     }

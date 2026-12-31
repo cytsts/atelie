@@ -227,6 +227,13 @@ static void tool(const std::string& folder, const std::string& program) {
     check(s && !s->pieces.contains("placa") && *s->pieces.at("mesa").find("lugar.em") == Value(Vec3{1, 2, 0}), "e grava o que fizeram");
     check(run("--comandos") && !run("--fazer") && !run("--fazer '" + file + "'") && !run("--outra"), "e diz como se usa");
     fs::remove(file);
+
+    // A mesma cena por outro caminho escrito: ela não entra em si mesma por nenhum deles.
+    const fs::path project = file + "-projeto";
+    fs::create_directories(project / "fases"), fs::copy_file(folder + "/patio.cena.toml", project / "fases/casa.cena.toml");
+    const auto inside = [&](const std::string& path) { return std::system(("cd '" + project.string() + "' && '" + program + "' --fazer '" + path + "' 'usar arquivo=\"fases/casa.cena.toml\"' > /dev/null 2>&1").c_str()) == 0; };
+    for (const std::string& path : {std::string("fases/casa.cena.toml"), std::string("./fases/casa.cena.toml"), std::string("fases/../fases//casa.cena.toml"), "../" + project.filename().string() + "/fases/casa.cena.toml", (project / "fases/casa.cena.toml").string()}) check(!inside(path), "a cena não entra nela mesma, chamada de " + path);
+    fs::remove_all(project);
     const auto guide = load_file(folder + "/../../docs/comandos.md");
     const std::string page(guide.begin(), guide.end());
     const Editor editor;

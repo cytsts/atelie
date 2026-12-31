@@ -26,7 +26,7 @@ int main(int argc, char** argv) {
     for (int i = 1 + (tidy || make); i < (make ? 3 : argc); i++) {
         Flaws flaws;
         Library library(".");
-        const std::string file = std::filesystem::path(argv[i]).lexically_proximate(std::filesystem::current_path()).generic_string();  // como as outras cenas a chamariam
+        const std::string file = std::filesystem::absolute(argv[i]).lexically_normal().lexically_proximate(std::filesystem::current_path()).generic_string();  // como as outras cenas a chamariam, sem ./ nem volta
         auto scene = Scene::load(argv[i], flaws);
         if (scene && make) {
             Editor editor(std::move(*scene), &library, file);
