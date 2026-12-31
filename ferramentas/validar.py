@@ -24,12 +24,13 @@ import tomllib
 from pathlib import Path
 
 import certificado
+import pesado
 from comum import ROOT, Problem, digest, git, is_ancestor, read_toml, tip
 
 STEPS = "validador/etapas.toml"
 # Tudo o que decide o resultado. Mudou um destes, mudou o validador.
 JUDGES = (STEPS, certificado.SIGNERS, "ferramentas/certificado.py", "ferramentas/comum.py", "ferramentas/conferir.py",
-          "ferramentas/planejamento.py", "ferramentas/testes.py", "ferramentas/validar.py")
+          "ferramentas/pesado.py", "ferramentas/planejamento.py", "ferramentas/testes.py", "ferramentas/validar.py")
 LIMIT_S = 600
 
 
@@ -88,28 +89,53 @@ def joined(base, commit, used):
 
 def run_steps(folder, values, release):
     """Roda tudo mesmo se algo falhar, para mostrar todos os problemas de uma vez."""
-    passed, ok = [], True
+    passed, ok, turn = [], True, pesado.Turn()
+    build = folder / "build-validador"                      # na pasta de quem programa, fica ao lado da build dele e só compila o que mudou
     with tempfile.TemporaryDirectory(prefix="atelie-casa-") as home:
         env = {"PATH": os.environ["PATH"], "HOME": home, "LANG": "C.UTF-8", "PYTHONDONTWRITEBYTECODE": "1"}
-        for step in read_toml(folder / STEPS)["etapa"]:
-            if step.get("quando", "sempre") == "versao" and not release:
-                continue
-            in_repository = step.get("onde", "copia") == "repositorio"
-            if in_repository and not values:
-                continue
-            command = [part.format(**values) for part in step["comando"]]
-            try:
-                done = subprocess.run(command, cwd=ROOT if in_repository else folder, env=env, capture_output=True, text=True, timeout=LIMIT_S)
-                good, output = done.returncode == 0, done.stdout + done.stderr
-            except (subprocess.TimeoutExpired, OSError) as problem:
-                good, output = False, str(problem)
-            print(f"{'passou ' if good else 'FALHOU '} {step['nome']}")
-            if good:
-                passed.append(step["nome"])
-            else:
-                ok = False
-                print("\n".join(f"        {line}" for line in output.strip().splitlines()[-25:]))
+        try:
+            for step in read_toml(folder / STEPS)["etapa"]:
+                if step.get("quando", "sempre") == "versao" and not release:
+                    continue
+                in_repository, name = step.get("onde", "copia") == "repositorio", step["nome"]
+                if in_repository and not values:
+                    continue
+                if step.get("depois", name) not in [name, *passed]:
+                    ok = False
+                    print(f"parada  {name}: antes precisa passar '{step['depois']}'")
+                    continue
+                if step.get("precisa") == "placa" and not has_card():
+                    print(f"pulada  {name}: não há placa de vídeo aqui")
+                    continue
+                if step.get("pesada"):
+                    turn.take()
+                command = [part.format(**values, montagem=build, vagas=pesado.jobs()) for part in step["comando"]]
+                good, output, most = pesado.run(command, ROOT if in_repository else folder, env, LIMIT_S)
+                print(f"{'passou ' if good else 'FALHOU '} {name}" + (f", com até {most / pesado.GIGA:.1f} GB" if step.get("pesada") else ""), flush=True)
+                if good:
+                    passed.append(name)
+                else:
+                    ok = False
+                    print("\n".join(f"        {line}" for line in output.splitlines()[-25:]))
+        finally:
+            turn.give()
     return passed, ok
+
+
+def has_card():
+    """Uma placa que este programa pode abrir. Dentro do Docker e das caixas dos agentes não há."""
+    for path in Path("/dev/dri").glob("renderD*"):
+        try:
+            os.close(os.open(path, os.O_RDWR))
+            return True
+        except OSError:
+            pass
+    return False
+
+
+def promised(steps, release):
+    """As etapas que rodam em qualquer máquina: só elas vão no recibo. As que precisam de placa de vídeo reprovam onde há placa, e não contam."""
+    return [step["nome"] for step in steps["etapa"] if (step.get("quando", "sempre") == "sempre" or release) and not step.get("precisa")]
 
 
 def validate(commit, base, release, used=None):
@@ -128,7 +154,8 @@ def validate(commit, base, release, used=None):
     # Sem hora nem máquina: por isso o hash se repete.
     data = {"formato": 2, "commit": commit, "arvore": certificado.tree(commit), "base": base, "certificado_da_base": before,
             "lista": used,
-            "certificados": requests, "validador": judge_at(commit), "versao": release, "etapas": passed,
+            "certificados": requests, "validador": judge_at(commit), "versao": release,
+            "etapas": [name for name in promised(steps_at(commit), release) if name in passed],
             "nao_cobre": steps_at(commit).get("nao_cobre", []), "resultado": "aprovado"}
     return {**data, "hash": digest(data)}
 
@@ -152,8 +179,7 @@ def check_receipt(receipt):
         if judge_at(commit) != data["validador"]:
             raise Problem("o recibo foi feito com outro validador")
         steps = steps_at(commit)
-        wanted = [step["nome"] for step in steps["etapa"] if step.get("quando", "sempre") == "sempre" or data["versao"]]
-        if data["etapas"] != wanted or data["nao_cobre"] != steps.get("nao_cobre", []):
+        if data["etapas"] != promised(steps, data["versao"]) or data["nao_cobre"] != steps.get("nao_cobre", []):
             raise Problem("o recibo não traz todas as etapas")
         if data["certificado_da_base"] != base_certificate(base):
             raise Problem(f"a corrente se quebra: o certificado da base {base[:12]} é outro")

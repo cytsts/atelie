@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: MIT
+"""O teto de memória e de tempo, a vez de cada um, e as etapas que dependem de outra ou de placa de vídeo."""
+import contextlib
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from test_validador import ROOT, STEPS, Repository
+
+sys.path.insert(0, str(ROOT / "ferramentas"))
+import pesado  # noqa: E402
+import validar  # noqa: E402
+
+HUNGRY = "import time\nkept = []\nfor _ in range(40):\n    kept.append(b'x' * (30 << 20))\n    time.sleep(.05)\n"
+
+
+class Limits(unittest.TestCase):
+    def run_here(self, *command, seconds=20):
+        return pesado.run(command, ROOT, dict(os.environ), seconds)
+
+    def test_memory_counts_what_the_command_opens(self):
+        """Quem gasta é o neto do comando: é ele que o ninja e o ctest abrem."""
+        with mock.patch.dict(os.environ, ATELIE_MEMORIA="300m"):
+            good, said, most = self.run_here("sh", "-c", f"{sys.executable} -c \"$0\"; true", HUNGRY)
+        self.assertFalse(good)
+        self.assertIn("teto de memória", said)
+        self.assertLess(most, 800 << 20)
+
+    def test_what_fits_passes(self):
+        good, said, _most = self.run_here(sys.executable, "-c", "print('oi')")
+        self.assertEqual((good, said), (True, "oi"))
+
+    def test_time(self):
+        start = time.monotonic()
+        good, said, _most = self.run_here("sleep", "30", seconds=1)
+        self.assertFalse(good)
+        self.assertIn("passou de 1 segundos", said)
+        self.assertLess(time.monotonic() - start, 5)
+
+    def test_nothing_stays_open(self):
+        good, said, _most = self.run_here("sh", "-c", "sleep 60 & echo $!")
+        self.assertTrue(good)
+        self.assertFalse(Path("/proc", said).exists() and "Z" not in Path("/proc", said, "stat").read_text().split()[2])
+
+    def test_missing_program(self):
+        self.assertIn("nada-disso", self.run_here("nada-disso")[1])
+
+    def test_ceiling_is_written_right(self):
+        for text, size in (("5g", 5 << 30), ("800M", 800 << 20), ("2gb", 2 << 30), ("", 5 << 30)):
+            with mock.patch.dict(os.environ, ATELIE_MEMORIA=text):
+                self.assertEqual(pesado.ceiling(), size)
+        for text in ("5", "muito", "0g", "-1g"):
+            with mock.patch.dict(os.environ, ATELIE_MEMORIA=text), self.assertRaises(pesado.Problem):
+                pesado.ceiling()
+
+
+class Steps(Repository):
+    def test_one_at_a_time(self):
+        """Duas validações juntas, em duas cópias: a segunda só entra depois que a primeira sai."""
+        log = self.base / "vez.txt"
+        self.write("validador/etapas.toml", STEPS + f"""
+[[etapa]]
+nome = "pesada"
+pesada = true
+comando = ["sh", "-c", "echo entra >> '{log}'; sleep 1; echo sai >> '{log}'"]
+""")
+        self.commit("feat: pesada")
+        other = self.base / "outro"
+        self.git("clone", "-q", str(self.root), str(other))
+        (self.base / "tmp").mkdir()
+        both = [subprocess.Popen([sys.executable, "ferramentas/validar.py", "rodar"], cwd=folder, env={**os.environ, "TMPDIR": str(self.base / "tmp")},
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for folder in (self.root, other)]
+        said = [process.communicate()[0] for process in both]
+        self.assertEqual([process.returncode for process in both], [0, 0], said)
+        self.assertEqual(log.read_text().split(), ["entra", "sai"] * 2)
+        self.assertEqual(sum("outra validação" in text for text in said), 1, said)
+        self.assertEqual(len({line for text in said for line in text.splitlines() if line.startswith("hash")}), 1)
+
+    def test_who_depends_on_a_failure_stops(self):
+        self.write("validador/etapas.toml", STEPS + '\n[[etapa]]\nnome = "segunda"\ndepois = "nota"\ncomando = ["true"]\n')
+        self.write("nota.txt", "ruim\n")
+        self.commit("feat: ruim")
+        done = self.tool("validar", "rodar")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("parada  segunda", done.stdout)
+
+    def test_card(self):
+        """Onde há placa, a etapa dela reprova; onde não há, é pulada. No recibo não entra nunca, para o hash ser um só."""
+        self.write("validador/etapas.toml", STEPS + '\n[[etapa]]\nnome = "na placa"\nprecisa = "placa"\ncomando = ["false"]\n')
+        for card in (True, False):
+            with mock.patch.object(validar, "has_card", lambda card=card: card), contextlib.redirect_stdout(io.StringIO()) as said:
+                self.assertEqual(validar.run_steps(self.root, {}, False), (["nota"], not card))
+            self.assertIn("FALHOU  na placa" if card else "pulada  na placa", said.getvalue())
+        self.write("validador/etapas.toml", STEPS + '\n[[etapa]]\nnome = "na placa"\nprecisa = "placa"\ncomando = ["true"]\n')
+        self.commit("feat: placa")
+        path = self.receipt()
+        self.assertEqual(json.loads(path.read_text())["etapas"], ["nota", "commits"])
+        # O recibo está inteiro: quem o confere só para adiante, porque este ramo mexeu no validador.
+        self.assertIn("mexe no validador", self.tool("validar", "conferir", str(path)).stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
