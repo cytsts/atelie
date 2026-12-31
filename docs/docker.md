@@ -57,8 +57,9 @@ da validação direta. Lá dentro:
 | gravar fora | só a pasta temporária aceita escrita, e ela some no fim |
 | gastar memória demais | para em 5 GB, contando também o que grava. Muda-se com `ATELIE_MEMORIA=8g` |
 | abrir programas sem parar, ou não acabar nunca | para em 512 processos, e em 30 minutos |
-| devolver um recibo inventado | aqui fora se confere se ele fala do commit pedido, com todas as etapas |
-| afrouxar o validador | passa, com um aviso para você ler antes de acreditar |
+| devolver um recibo inventado | aqui fora se confere se ele fala do commit pedido, com todas as etapas e nenhum campo a mais |
+| apagar a sua tela, ou mexer no que você copiou | o que ela escreve chega sem os códigos de terminal |
+| afrouxar o validador, também com arquivo novo em `ferramentas/` | passa, com um aviso para você ler antes de acreditar |
 
 Para rede, senha, gravação, memória e recibo inventado há um teste que faz o ataque de verdade: `python3 ferramentas/testes.py isolado`, com o
 Docker ligado. Onde não há Docker, a maior parte deles é pulada, com aviso.

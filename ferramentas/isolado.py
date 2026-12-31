@@ -8,10 +8,12 @@ Nada daqui é montado na imagem: o commit entra por um cano e o recibo sai por o
 do isolamento são as suas, e não as que vieram na mudança.
 """
 import argparse
+import codecs
 import json
 import subprocess
 import sys
 import tempfile
+import threading
 import uuid
 from pathlib import Path
 
@@ -63,6 +65,14 @@ def ready():
         raise Problem("falta montar a imagem, uma vez: docker compose build")
 
 
+def show(pipe):
+    """O que se diz lá dentro vem de código de estranho: passa só o que é letra. Código de terminal apaga a tela e mexe no que você copiou."""
+    decode = codecs.getincrementaldecoder("utf-8")("replace").decode
+    for part in iter(lambda: pipe.read1(65536), b""):
+        sys.stderr.write("".join(letter for letter in decode(part) if letter.isprintable() or letter in "\n\t"))
+        sys.stderr.flush()
+
+
 def run(commit, base, options):
     """O que saiu pelo cano do recibo, ou vazio se a mudança não passou."""
     name, turn = f"atelie-{uuid.uuid4().hex[:12]}", pesado.Turn()
@@ -71,17 +81,22 @@ def run(commit, base, options):
         pack(commit, base, options.base, file)
         turn.take()
         try:
-            process = subprocess.Popen([*fence(name), "timeout", "-k", "5", str(LIMIT_S), "sh", "-c", INSIDE, "sh", *extra], stdin=file, stdout=subprocess.PIPE)
+            process = subprocess.Popen([*fence(name), "timeout", "-k", "5", str(LIMIT_S), "sh", "-c", INSIDE, "sh", *extra], stdin=file, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            screen = threading.Thread(target=show, args=[process.stderr], daemon=True)
+            screen.start()
             said = process.stdout.read(MOST)
             more = process.stdout.read(1)
             if more:
                 raise Problem("saiu coisa demais no lugar do recibo")
             code = process.wait()
+            screen.join(5)
         finally:
             subprocess.run(["docker", "rm", "--force", name], capture_output=True)
             turn.give()
     if code == 124:
         raise Problem(f"passou de {LIMIT_S // 60} minutos")
+    if code == 137:
+        raise Problem(f"foi morto à força: passou de {LIMIT_S // 60} minutos, ou do teto de memória")
     return b"" if code else said
 
 
@@ -94,7 +109,7 @@ def main():
     pesado.close_when_told()
     commit = git("rev-parse", "--verify", f"{options.commit}^{{commit}}")
     base = validar.find_base(options.base, commit)
-    changed = validar.judge_at(commit) != validar.judge_at(base)
+    changed = git("diff", "--name-only", base, commit, "--", "ferramentas", "validador")  # também arquivo novo, que pode tomar o lugar de um conhecido
     ready()
     said = run(commit, base, options)
     if not said:

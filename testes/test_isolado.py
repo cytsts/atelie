@@ -10,6 +10,8 @@ import unittest
 
 from test_validador import PERSON, STEPS, Repository
 
+from comum import digest
+
 IMAGE = "atelie:local"
 STEP = '\n[[etapa]]\nnome = "{}"\ncomando = ["python3", "{}"]\n'
 HUNGRY = "kept = []\nfor _ in range(40):\n    kept.append(b'x' * (30 << 20))\nprint('coube tudo')\n"
@@ -22,7 +24,9 @@ if sys.argv[1] == "run":
     (folder / "pedido").write_bytes(sys.stdin.buffer.read())
     (folder / "comando").write_text("\\n".join(sys.argv[1:]))
     time.sleep(float((folder / "demora").read_text()))
+    sys.stderr.write("tela \\x1b[2J\\x1b]52;c;eA==\\x07\\u202elimpa\\n")
     sys.stdout.write((folder / "sai").read_text())
+    sys.exit(int((folder / "codigo").read_text()))
 """
 
 
@@ -41,11 +45,12 @@ class Isolated(Repository):
 class Outside(Isolated):
     """O lado de fora, com um Docker de mentira que devolve o que o teste mandar."""
 
-    def pretend(self, says, delay=0):
+    def pretend(self, says, delay=0, code=0):
         folder = self.base / "falso"
         folder.mkdir(exist_ok=True)
         (folder / "sai").write_text(says)
         (folder / "demora").write_text(str(delay))
+        (folder / "codigo").write_text(str(code))
         (folder / "docker").write_text(FAKE.format(python=sys.executable, folder=str(folder)))
         (folder / "docker").chmod(0o755)
         path = f"{folder}:{os.environ['PATH']}"
@@ -90,12 +95,30 @@ class Outside(Isolated):
         good = json.loads(self.receipt().read_text())
         self.assertEqual(self.pretend(json.dumps(good)).returncode, 0)
         self.assertIn("alterado", self.pretend(json.dumps(good | {"etapas": []})).stderr)
+        more = {key: value for key, value in good.items() if key != "hash"} | {"elogio": "ótimo"}
+        self.assertIn("campo a mais ou a menos: elogio", self.pretend(json.dumps(more | {"hash": digest(more)})).stderr)
         self.assertIn("não é um recibo", self.pretend("aprovado, confie").stderr)
         self.assertIn("coisa demais", self.pretend("x" * (2 << 20)).stderr)
         self.write("nota.txt", "boa, e mais outra\n")
         self.commit("feat: mais outra")
         self.assertIn("outro commit", self.pretend(json.dumps(good)).stderr)
         self.assertEqual(self.pretend("").returncode, 1)
+
+    def test_screen_and_ending(self):
+        """O que sai de lá não manda no terminal, e quem foi morto à força diz isso."""
+        said = self.pretend("", code=124).stderr
+        self.assertIn("tela [2J]52;c;eA==limpa\n", said)
+        self.assertIn("passou de 30 minutos", said)
+        self.assertIn("morto à força", self.pretend("", code=137).stderr)
+
+    def test_new_file_beside_the_validator(self):
+        """Um json.py em ferramentas/ tomaria o lugar do que vem com o Python."""
+        self.assertNotIn("mexe no validador", self.pretend(self.receipt().read_text()).stdout)
+        self.write("ferramentas/json_.py", "# SPDX-License-Identifier: MIT\n")
+        self.commit("feat: novo")
+        good = next(path for path in (self.root / "out/recibos").glob("*.json"))
+        good.unlink()
+        self.assertIn("mexe no validador", self.pretend(self.receipt().read_text()).stdout)
 
     def test_no_docker(self):
         folder = self.base / "falso"

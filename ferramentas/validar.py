@@ -31,6 +31,7 @@ STEPS = "validador/etapas.toml"
 # Tudo o que decide o resultado. Mudou um destes, mudou o validador. Arquivo novo na lista não muda o resumo de commit antigo, que não o tem.
 JUDGES = (STEPS, certificado.SIGNERS, "ferramentas/certificado.py", "ferramentas/comum.py", "ferramentas/conferir.py",
           "ferramentas/mapa.py", "ferramentas/pesado.py", "ferramentas/planejamento.py", "ferramentas/testes.py", "ferramentas/validar.py")
+RECEIPT = {"formato", "commit", "arvore", "base", "certificado_da_base", "lista", "certificados", "validador", "versao", "etapas", "nao_cobre", "resultado"}
 LIMIT_S = 600
 
 
@@ -168,6 +169,8 @@ def check_receipt(receipt):
     """O recibo está inteiro, fala de um commit que existe aqui e traz todas as etapas. Não prova que elas rodaram."""
     try:
         data = {key: value for key, value in receipt.items() if key != "hash"}
+        if set(data) != RECEIPT:
+            raise Problem(f"recibo ilegível: campo a mais ou a menos: {', '.join(sorted(set(data) ^ RECEIPT))}")
         commit, base = data["commit"], data["base"]
         if not all(re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", point) for point in (commit, base, data["lista"] or base)):
             raise Problem("recibo ilegível: commit, base e lista são o hash completo de um commit")
