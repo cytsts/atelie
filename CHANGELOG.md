@@ -18,7 +18,10 @@ Sem placa de vídeo, o motor desenha com uma imitada pelo processador: devagar, 
 Cada etapa da validação diz quanto demorou, e `validar.py tempos` mostra o que mais gasta nesta máquina.
 Com o quadro lento, nenhuma tecla se perde e o olhar com o mouse não para mais na borda da tela.
 Peça pronta: uma cena entra dentro de outra, mudar a original muda todas, e cada cópia guarda só o que tem de diferente.
+Modelos: o motor abre `.glb`, `.gltf` e cenas 3D, e desenha milhares de cópias com versões mais leves de longe. Veja com `build/modelos/modelos`.
 Resumo para IA: `build/nucleo/resumo .` escreve ao lado de cada modelo e cena quantos são, que tamanho têm e o que está perto de quê.
+Física em 3D, com o Jolt: caixas, terreno, malhas, raios e consultas, por uma interface nossa.
+A cena vira colisão sozinha: o que se vê é o que para quem anda. `build/fisica/colisao` mostra o que cada cena tem.
 Validar não trava mais a máquina: um quarto das threads, prioridade baixa, e uma prova por vez na placa de vídeo.
 Validar demora menos: só roda de novo o que mudou. `validar.py rodar --completa` faz tudo do zero.
 Arquivo de pintura abre sem o programa que o gravou: `.kra`, `.ora`, `.psd` e `.png`. `build/motor/atelie_painting` diz o tamanho ou grava o PNG.

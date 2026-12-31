@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 
 // Toda memória que o stb_image pede passa por aqui, e o pedido maior que o teto é negado: ele trata como falta de memória e desiste do arquivo.
 static thread_local size_t stb_ceiling = SIZE_MAX;
@@ -55,6 +56,12 @@ Pixels decode_image(const uint8_t* f, size_t n, int c, size_t ceiling) {
     return p;
 }
 
+Pixels image_size(const uint8_t* f, size_t n) {
+    Pixels p;
+    if (n > INT_MAX || !stbi_info_from_memory(f, int(n), &p.width, &p.height, &p.channels)) return {};
+    return p;
+}
+
 std::vector<uint8_t> inflate_raw(const uint8_t* d, size_t n, size_t expected) {
     std::vector<uint8_t> out;
     if (!expected || n > INT_MAX || expected > INT_MAX) return out;
@@ -76,6 +83,8 @@ bool save_file(const std::string& path, const void* data, size_t size) {
 
 std::vector<uint8_t> load_file(const std::string& path) {
     std::vector<uint8_t> v;
+    std::error_code bad;
+    if (std::filesystem::is_directory(path, bad)) return v;  // o Linux abre uma pasta como se fosse arquivo, e diz que ela não tem fim
     FILE* f = fopen(path.c_str(), "rb");
     if (!f) return v;
     fseek(f, 0, SEEK_END);

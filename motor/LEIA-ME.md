@@ -11,6 +11,7 @@ C++20 sobre a [nossa cópia do The Forge](forge/LEIA-ME.md). Hoje roda no Linux:
 | `gpu.h` | atalhos da placa de vídeo: texturas, telas, leitura de imagem e relógio |
 | `panel.h` | o painel de ajustes: uma tecla abre e fecha, e nele se mexe em números e se veem os tempos |
 | `proof.h` | provas: a foto e o tempo de lugares e horas fixos, para comparar |
+| `mesh.h`, `models.h` | [modelos](../docs/modelos.md): a malha, as versões de longe e o desenho de milhares de cópias |
 | `base.h`, `image.h`, `compress.h` | matemática, tarefas em paralelo, PNG e JPEG, compressão de textura |
 | `painting.h` | arquivos de pintura: `.kra`, `.ora`, `.psd` e `.png` viram pontos sem o programa que os gravou |
 
@@ -133,10 +134,11 @@ ferramentas/pesado.py ferramentas/ctest.py build
 | `window` | a janela mostra o mesmo que a foto sem janela, ponto por ponto | placa de vídeo e `Xvfb` |
 | `scenes` | as cenas de prova: malha sem ponto perdido, céu possível em toda hora, e quem anda não atravessa parede nem entra no lago | nada |
 | `photos` | as cenas de prova saem iguais em duas voltas e diferentes uma da outra, e a sala na janela é a mesma da foto | placa de vídeo e `Xvfb` |
+| `models` | duas mil cópias: a foto quase não muda com as versões de longe, e nenhuma cópia visível é pulada; modelo sem imagem, espelhado e cena de arquivo | placa de vídeo e `Xvfb` |
 | `input` | teclas, acento de tecla morta, mouse preso, a mesma ação por tecla e por mouse, e a gravação disso repetida sem tela | placa de vídeo, `Xvfb` e `setxkbmap` |
 | `panel` | o painel de ajustes: abre, procura com acento, muda um valor e fecha; fechado, a foto não muda | placa de vídeo, `Xvfb` e `setxkbmap` |
 
-`window`, `photos`, `input` e `panel` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
+`window`, `photos`, `models`, `input` e `panel` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
 
 Sem placa de vídeo, `window`, `input` e `panel` rodam numa imitada pelo processador, o lavapipe do Mesa, com `-no-card` no nome. Ela desenha quase
 igual, e devagar: 0,4 segundo para o exemplo, meio minuto para uma foto do vale. Por isso `photos` fica de fora. Para usá-la à mão:

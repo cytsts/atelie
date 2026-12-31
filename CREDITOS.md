@@ -14,14 +14,14 @@ Compilado junto. Só licença permissiva.
 | [flecs](https://github.com/SanderMertens/flecs) | entidades da cena | MIT | planejado |
 | [Dear ImGui](https://github.com/ocornut/imgui) | painéis do editor | MIT | em uso |
 | [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo) | setas de mover e girar | MIT | planejado |
-| [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | colisão, pano e corpo mole | MIT | planejado |
+| [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | colisão, pano e corpo mole | MIT | em uso |
 | [Box2D](https://github.com/erincatto/box2d) | colisão em 2D | MIT | planejado |
 | [Recast Navigation](https://github.com/recastnavigation/recastnavigation) | achar caminho | Zlib | planejado |
 | [miniaudio](https://github.com/mackron/miniaudio) | som | MIT-0 | planejado |
 | [FidelityFX SDK 1.1.4](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) | FSR, luz rebatida e redutor de ruído | MIT | planejado |
 | [SMAA](https://github.com/iryoku/smaa) | suavização de bordas | MIT | planejado |
 | [cgltf](https://github.com/jkuhlmann/cgltf) | ler modelos glTF e GLB | MIT | em uso |
-| [meshoptimizer](https://github.com/zeux/meshoptimizer) | malhas leves e versões de longe | MIT | planejado |
+| [meshoptimizer](https://github.com/zeux/meshoptimizer) | malhas leves e versões de longe | MIT | em uso |
 | [TressFX](https://github.com/GPUOpen-Effects/TressFX) | cabelo | MIT | planejado |
 | [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | animação | MIT | planejado |
 | [Lua](https://www.lua.org) | script dos jogos | MIT | em uso |

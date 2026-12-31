@@ -87,6 +87,11 @@ class Report(unittest.TestCase):
             self.assertEqual(code, 1, said)
             self.assertIn(text, said)
 
+    def test_base_from_before_an_example(self):
+        (self.base / "exemplos/ola").mkdir(parents=True)
+        self.assertEqual(comparar.those_in(self.base), ["ola"])
+        self.assertEqual(comparar.those_in(comparar.ROOT), list(comparar.PROGRAMS))
+
     def test_photo_that_changes_by_itself(self):
         with self.assertRaisesRegex(comparar.Problem, "sem ninguém mexer"):
             comparar.same_every_time([self.shots("1", a="x"), self.shots("2", a="y")], "antes")

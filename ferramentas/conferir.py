@@ -30,7 +30,8 @@ ALLOWED = {
     "letra": {"OFL-1.1", "CC0-1.0"},
     "texto": {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"} | OPEN,
 }
-FOREIGN = ("motor/forge/", "motor/sistema/", "nucleo/externos/")
+FOREIGN = ("motor/forge/", "motor/sistema/", "motor/externos/", "nucleo/externos/", "fisica/externos/")
+BEHIND = "/externos/"                                       # o que está em MODULO/externos fica atrás da nossa interface: só MODULO/src o inclui
 SECRETS = {
     "chave privada": r"-----BEGIN [A-Z ]*PRIVATE KEY",
     "senha do GitHub": r"\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}",
@@ -103,9 +104,25 @@ def check_licenses(root=ROOT):
             problems.append(f"{name}: falta 'SPDX-License-Identifier: {wanted}' nas cinco primeiras linhas")
         if not name.startswith(BLENDER) and name.endswith(".py") and uses_blender(text):
             problems.append(f"{name}: usa o Python do Blender; só pode ficar em {BLENDER}")
+    problems += check_hidden(root, outside)
     credits = root / "CREDITOS.md"
     if not problems and (not credits.exists() or credits.read_text(encoding="utf-8") != render_credits(root)):
         problems.append("CREDITOS.md está velho: rode ferramentas/conferir.py creditos")
+    return problems
+
+
+def check_hidden(root, outside):
+    """Biblioteca de fora que se pode trocar: quem a inclui fora do módulo dela a prende no projeto inteiro."""
+    owner = {part.name: folder.split(BEHIND)[0] for folder in outside if BEHIND in folder and (root / folder).is_dir() for part in (root / folder).iterdir()}
+    problems = []
+    for path in files(root, ".c", ".cc", ".cpp", ".h", ".hpp"):
+        name = path.relative_to(root).as_posix()
+        if name.startswith(outside):
+            continue
+        for part in re.findall(r"^[ \t]*#[ \t]*include[ \t]*[<\"]([^>\"]+)", path.read_text(encoding="utf-8", errors="replace"), re.M):
+            home = next((owner[piece] for piece in Path(part).parts if piece in owner), None)
+            if home and not name.startswith(f"{home}/src/"):
+                problems.append(f"{name}: inclui {part}, que fica atrás da nossa interface: só {home}/src/ pode")
     return problems
 
 

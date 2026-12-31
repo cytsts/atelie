@@ -12,6 +12,7 @@ std::vector<uint8_t> encode_png(const uint8_t* data, int width, int height, int 
 std::vector<uint8_t> encode_jpeg(const uint8_t* data, int width, int height, int channels, int quality);
 // Vazio se não consegue ler. Com teto, de 1 MB para cima, a leitura que pedir um bloco de memória maior que ele também volta vazia: é o que segura o arquivo que mente o tamanho.
 Pixels decode_image(const uint8_t* file, size_t size, int channels, size_t ceiling = 0);
+Pixels image_size(const uint8_t* file, size_t size);        // só a largura e a altura, sem abrir; zero se não consegue ler
 std::vector<uint8_t> inflate_raw(const uint8_t* data, size_t size, size_t expected);  // desfaz o deflate, como o de um zip; vazio se não sai exatamente o tamanho esperado
 bool save_file(const std::string& path, const void* data, size_t size);  // tudo ou nada: grava ao lado e troca o nome
 std::vector<uint8_t> load_file(const std::string& path);    // vazio se não consegue ler

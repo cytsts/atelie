@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: MIT
+#include "Models.srt.h"
+STRUCT(VSInput)
+{
+    DATA(float3, p, POSITION);
+    DATA(float4, n, NORMAL);
+    DATA(float2, uv, TEXCOORD0);
+    DATA(float4, color, TEXCOORD1);
+    DATA(float4, x, TEXCOORD2);                             // os eixos da cópia, e em w onde ela está
+    DATA(float4, y, TEXCOORD3);
+    DATA(float4, z, TEXCOORD4);
+    DATA(float4, how, TEXCOORD5);                           // x: a versão
+};
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float3, world, TEXCOORD0);
+    DATA(float3, n, TEXCOORD1);
+    DATA(float2, uv, TEXCOORD2);
+    DATA(float4, color, TEXCOORD3);
+    DATA(FLAT(uint), level, TEXCOORD4);
+};
+ROOT_SIGNATURE(DefaultRootSignature)
+VSOutput VS_MAIN(VSInput In)
+{
+    INIT_MAIN;
+    VSOutput Out;
+    float3 x = In.x.xyz;
+    float3 y = In.y.xyz;
+    float3 z = In.z.xyz;
+    float3 p = x * In.p.x + y * In.p.y + z * In.p.z + float3(In.x.w, In.y.w, In.z.w);
+    // A normal de uma peça esticada usa os eixos cruzados; espelhada, eles apontam para dentro.
+    float3 n = cross(y, z) * In.n.x + cross(z, x) * In.n.y + cross(x, y) * In.n.z;
+    Out.clip = mul(gModels.view, float4(p, 1.0));
+    Out.world = p;
+    Out.n = dot(cross(x, y), z) < 0.0 ? -n : n;
+    Out.uv = In.uv;
+    Out.color = In.color;
+    Out.level = uint(In.how.x);
+    RETURN(Out);
+}
