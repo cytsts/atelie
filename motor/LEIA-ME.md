@@ -53,6 +53,7 @@ x += (actions.value(Right) - actions.value(Left)) * speed * seconds;
 
 - `tap`, `swipe` e `pull` aceitam dois dedos: `Source::tap(2)`. `actions.place(Jump)` diz onde o dedo está.
 - `actions.drag` traz o arrasto inteiro, para mapa e câmera, e quanto dois dedos se afastaram.
+- Um gesto vale pelo maior número de dedos que teve: quem levanta um de dois ainda está no gesto de dois. Assim a câmera não vira passo no fim.
 - O mouse com o botão da esquerda vale como um dedo. Assim o jogo de celular se joga no computador.
 - As distâncias são em milímetros, para o dedo valer igual em toda tela.
 

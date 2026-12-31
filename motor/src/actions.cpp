@@ -14,18 +14,19 @@ static float along(Vec2 a, Way w) { return w == Way::Left ? -a.x : w == Way::Rig
 
 void Actions::bind(int action, std::vector<Source> sources) { states[action].sources = std::move(sources); }
 float Actions::value(int action) const { const State* s = find(action); return s ? s->now : 0; }
-bool Actions::pressed(int action) const { const State* s = find(action); return s && s->now > .5f && s->before <= .5f; }
+bool Actions::pressed(int action) const { const State* s = find(action); return s && (s->happened || (s->now > .5f && s->before <= .5f)); }
 bool Actions::released(int action) const { const State* s = find(action); return s && s->now <= .5f && s->before > .5f; }
 std::optional<Vec2> Actions::place(int action) const { const State* s = find(action); return s ? s->place : std::nullopt; }
 
 void Actions::read(const Moment& m) {
     follow(m);
     for (auto& [action, s] : states) {
-        s.before = s.now, s.now = 0, s.place.reset();
+        s.before = s.now, s.now = 0, s.happened = false, s.place.reset();
         for (const Source& from : s.sources) {
             std::optional<Vec2> place;
             const float v = m.lost ? 0 : measure(from, m, place);
             if (v > s.now) s.now = v, s.place = place;
+            s.happened |= v > 0 && (from.kind == Source::Tap || from.kind == Source::Swipe);  // dois em quadros seguidos são dois
         }
     }
 }
@@ -66,37 +67,44 @@ void Actions::follow(const Moment& m) {
         tracks.push_back({f.id, at, at, at, button, true, true});
     }
 
-    int here = 0, stayed = 0;
-    Vec2 center, moved, pull;
+    // O tempo de antes do dedo encostar não é do gesto; e um quadro demorado não transforma um toque em espera.
+    if (gesture.on) gesture.seconds += std::min(m.seconds, .1f);
+    int stayed = 0, here = 0;
     for (const Track& t : tracks) {
-        if (t.button) continue;
-        if (!gesture.on) gesture = {}, gesture.on = true, gesture.from = t.at;
-        gesture.far |= size(minus(t.at, t.from)) > slop * m.mm;
-        const Vec2 whole = minus(t.at, t.from), step = minus(t.at, t.before);
-        if (!t.here) { gesture.lifted++, gesture.carried.x += whole.x, gesture.carried.y += whole.y; continue; }
-        here++, center.x += t.at.x, center.y += t.at.y, pull.x += whole.x, pull.y += whole.y;
-        if (!t.fresh) stayed++, moved.x += step.x, moved.y += step.y;
+        if (t.button || t.fresh) continue;
+        const Vec2 whole = minus(t.at, t.from);
+        gesture.far |= size(whole) > slop * m.mm;
+        if (t.here) stayed++; else gesture.lifted++, gesture.carried.x += whole.x, gesture.carried.y += whole.y;
     }
-    if (gesture.on) {
-        gesture.seconds += m.seconds, gesture.fingers = std::max(gesture.fingers, here);
-        if (here && gesture.far) {
-            const float n = float(here);
-            gesture.pull = {pull.x / n, pull.y / n};
-            drag.fingers = gesture.fingers, drag.from = gesture.from, drag.at = {center.x / n, center.y / n};
-            if (stayed) drag.moved = {moved.x / float(stayed), moved.y / float(stayed)};
-            std::vector<const Track*> pair;
-            for (const Track& t : tracks) if (!t.button && t.here && !t.fresh) pair.push_back(&t);
-            if (pair.size() == 2) if (const float was = size(minus(pair[0]->before, pair[1]->before)); was > 0) drag.spread = size(minus(pair[0]->at, pair[1]->at)) / was;
-        }
-        if (!here) {
-            const Vec2 all{gesture.carried.x / float(gesture.lifted), gesture.carried.y / float(gesture.lifted)};
-            if (!gesture.far && gesture.seconds <= quick_tap) tap = {gesture.fingers, gesture.from};
-            if (gesture.far && gesture.seconds <= quick_swipe && size(all) >= long_swipe * m.mm)
-                swipe = {gesture.fingers, std::fabs(all.x) > std::fabs(all.y) ? (all.x < 0 ? Way::Left : Way::Right) : (all.y < 0 ? Way::Up : Way::Down)};
-            gesture = {};
-        }
+    // Acaba quando não fica nenhum dos dedos, mesmo que outro encoste no mesmo quadro: assim dois polegares rápidos dão dois toques.
+    if (gesture.on && !stayed) finish(m.mm);
+
+    Vec2 center, moved, pull;
+    std::vector<const Track*> pair;
+    for (const Track& t : tracks) {
+        if (t.button || !t.here) continue;
+        if (!gesture.on) gesture = {}, gesture.on = true, gesture.from = t.at;
+        here++, center.x += t.at.x, center.y += t.at.y, pull.x += t.at.x - t.from.x, pull.y += t.at.y - t.from.y;
+        if (!t.fresh) moved.x += t.at.x - t.before.x, moved.y += t.at.y - t.before.y, pair.push_back(&t);
+    }
+    gesture.fingers = std::max(gesture.fingers, here);
+    if (here && gesture.far) {
+        const float n = float(here);
+        gesture.pull = {pull.x / n, pull.y / n};
+        drag.fingers = gesture.fingers, drag.from = gesture.from, drag.at = {center.x / n, center.y / n};
+        if (stayed) drag.moved = {moved.x / float(stayed), moved.y / float(stayed)};
+        if (pair.size() == 2) if (const float was = size(minus(pair[0]->before, pair[1]->before)); was > 0) drag.spread = size(minus(pair[0]->at, pair[1]->at)) / was;
     }
     std::erase_if(tracks, [](const Track& t) { return !t.here; });
+}
+
+// O que os dedos fizeram, agora que todos saíram.
+void Actions::finish(float mm) {
+    const Vec2 all{gesture.carried.x / float(gesture.lifted), gesture.carried.y / float(gesture.lifted)};
+    if (!gesture.far && gesture.seconds <= quick_tap) tap = {gesture.fingers, gesture.from};
+    if (gesture.far && gesture.seconds <= quick_swipe && size(all) >= long_swipe * mm)
+        swipe = {gesture.fingers, std::fabs(all.x) > std::fabs(all.y) ? (all.x < 0 ? Way::Left : Way::Right) : (all.y < 0 ? Way::Up : Way::Down)};
+    gesture = {};
 }
 
 // ---- a gravação ----
@@ -125,7 +133,7 @@ bool read_moments(const std::string& file, std::vector<Moment>& list, std::strin
         const auto number = [&](auto& v) {
             if (!(words >> word)) return ok = false;
             const auto [end, error] = std::from_chars(word.data(), word.data() + word.size(), v);
-            return ok = error == std::errc{} && end == word.data() + word.size() && std::isfinite(double(v)) && std::fabs(double(v)) < 1e6;
+            return ok = error == std::errc{} && end == word.data() + word.size() && std::isfinite(double(v));
         };
         const auto name = [&](InputEnum& k) {
             ok = bool(words >> word);
@@ -142,7 +150,7 @@ bool read_moments(const std::string& file, std::vector<Moment>& list, std::strin
             Finger f = {};
             if (what == "tela") ok = number(m.width) && number(m.height) && number(m.mm) && m.width > 0 && m.height > 0 && m.mm > 0;
             else if (what == "tecla" && name(k)) m.held.push_back(k);
-            else if (what == "eixo" && name(k) && number(v)) m.sticks.push_back({k, v});
+            else if (what == "eixo" && name(k) && number(v) && k >= GPAD_LX && k <= GPAD_RY && std::fabs(v) <= 1) m.sticks.push_back({k, v});
             else if (what == "dedo" && number(f.id) && number(f.x) && number(f.y) && ids.insert(f.id).second) m.fingers.push_back(f);
             else if (what == "olhar") ok = number(m.look.x) && number(m.look.y);
             else if (what == "solta") m.lost = true;

@@ -69,7 +69,7 @@ public:
 
     // O gesto de arrastar, para mapa, câmera e peça. Os dedos que estão num botão da tela ficam de fora.
     struct Drag {
-        int fingers = 0;                                    // zero é nenhum
+        int fingers = 0;                                    // zero é nenhum. Não diminui no meio: quem levanta um de dois dedos ainda está no gesto de dois
         Vec2 from, at, moved;                               // `moved` é desde o quadro anterior
         float spread = 1;                                   // com dois dedos: quanto se afastaram desde o quadro anterior; 1 é nada
     } drag;
@@ -79,8 +79,9 @@ public:
 
 private:
     struct Track { int id; Vec2 from, at, before; bool button, here, fresh; };
-    struct State { std::vector<Source> sources; float now = 0, before = 0; std::optional<Vec2> place; };
+    struct State { std::vector<Source> sources; float now = 0, before = 0; bool happened = false; std::optional<Vec2> place; };  // `happened`: um toque ou deslize neste quadro
     void follow(const Moment&);
+    void finish(float mm);
     float measure(const Source&, const Moment&, std::optional<Vec2>& place) const;
     const State* find(int action) const { const auto i = states.find(action); return i == states.end() ? nullptr : &i->second; }
 

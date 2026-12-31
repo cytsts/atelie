@@ -77,6 +77,10 @@ static void actions() {
     check(h.jumps == 3 && h.actions.released(Hand::Jump) && !h.actions.down(Hand::Jump) && !h.actions.place(Hand::Jump), "o toque vale um quadro só");
     h.fingers({{4, 500, 900}}, 40), h.fingers({});
     check(h.jumps == 3, "dedo que demora não é toque");
+    Moment slow = h.empty();
+    slow.seconds = 2, slow.fingers = {{4, 500, 900}}, h.read(slow), slow.fingers.clear(), h.read(slow);
+    check(h.jumps == 4, "o toque vale mesmo em quadros demorados");
+    h.jumps = 3, h.fingers({});
 
     h.stick(.4f);
     const float half = h.actions.value(Hand::Walk);
@@ -100,6 +104,11 @@ static void actions() {
 
     h.fingers({{1, 300, 900}}, 2), h.fingers({{1, 300, 900}, {2, 700, 900}}, 3), h.fingers({{2, 700, 900}}), h.fingers({}), h.fingers({});
     check(h.two_taps == 1 && h.jumps == 3, "dois dedos tocam juntos, e não contam como um");
+    h.fingers({{1, 300, 900}}, 3), h.fingers({{2, 700, 900}});
+    const bool first = h.jumps == 4 && h.actions.place(Hand::Jump)->x == 300;
+    h.fingers({}), h.fingers({});
+    check(first && h.jumps == 5 && h.two_taps == 1, "um polegar logo depois do outro, sem quadro vazio no meio, são dois toques");
+    h.jumps = 3;
     for (int i = 0; i < 6; i++) h.fingers({{1, 300, 1500.f - 60 * float(i)}, {2, 700, 1500.f - 60 * float(i)}});
     h.fingers({{2, 700, 1200}}), h.fingers({}), h.fingers({});
     check(h.two_slides == 1 && h.slides == 1 && h.jumps == 3, "dois dedos deslizam para cima, mesmo se um sai antes");
@@ -107,6 +116,10 @@ static void actions() {
     check(h.actions.drag.fingers == 2 && h.actions.drag.spread == 2 && h.actions.drag.moved.x == 0 && h.actions.drag.at.x == 500, "afastar os dedos aumenta, sem arrastar");
     h.fingers({{2, 700, 900}});
     check(h.actions.drag.fingers == 2 && h.actions.drag.moved.x == 0 && h.actions.drag.spread == 1, "tirar um dos dedos não dá salto");
+    h.fingers({}), h.fingers({});
+
+    h.fingers({{1, 300, 900}}), h.fingers({{1, 400, 900}}), h.fingers({{1, 500, 900}, {2, 900, 900}});
+    check(h.actions.drag.fingers == 2 && h.actions.drag.spread == 1 && h.actions.drag.moved.x == 100, "o segundo dedo que chega no meio não dá salto");
     h.fingers({}), h.fingers({});
 
     h.fingers({{1, 950, 1850}}), h.fingers({{1, 100, 1850}});
@@ -125,17 +138,17 @@ static void actions() {
 }
 static void recordings() {
     Moment a, b;
-    a.seconds = 1 / 60.f, a.width = 1080, a.height = 2400, a.mm = 16.1f, a.held = {K_W, GPAD_A}, a.sticks = {{GPAD_LX, -.337f}}, a.fingers = {{0, 512.25f, 900}, {7, 1, 2}};
+    a.seconds = 1 / 60.f, a.width = 1080, a.height = 2400, a.mm = 16.1f, a.held = {K_W, GPAD_A}, a.sticks = {{GPAD_LX, -.337f}}, a.fingers = {{0, 512.25f, 900}, {2000000007, 1, 2}};
     b = a, b.seconds = .1f, b.held.clear(), b.sticks.clear(), b.fingers.clear(), b.look = {-3.5f, 2}, b.lost = true;
     const std::string text = MomentsHeader + write_moment(a, {}) + write_moment(b, a);
     std::vector<Moment> list;
     std::string why;
     const bool ok = read_moments(text, list, why) && list.size() == 2;
-    check(ok && list[0].seconds == a.seconds && list[0].held == a.held && list[0].sticks[0].value == a.sticks[0].value && list[0].fingers[0].x == 512.25f && list[0].fingers[1].id == 7 && list[0].mm == a.mm, "o momento gravado volta igual, até a última casa");
+    check(ok && list[0].seconds == a.seconds && list[0].held == a.held && list[0].sticks[0].value == a.sticks[0].value && list[0].fingers[0].x == 512.25f && list[0].fingers[1].id == 2000000007 && list[0].mm == a.mm, "o momento gravado volta igual, até a última casa");
     check(ok && list[1].width == 1080 && list[1].look.x == -3.5f && list[1].lost && list[1].held.empty() && MomentsHeader + write_moment(list[0], {}) + write_moment(list[1], list[0]) == text, "a tela só se repete quando muda");
     const std::string head = std::string(MomentsHeader) + "0.1 tela 800 600 4";
     check(read_moments(head + "\n", list, why), "uma linha curta serve");
-    for (const char* bad : {" tecla K_NADA", " dedo 1 2", " dedo 1 2 nan", " dedo 1 2 3 dedo 1 4 5", " pulo", " eixo GPAD_LX", " tela 0 0 4", " dedo 1 2 3x"}) check(!read_moments(head + bad + "\n", list, why) && why.find("linha 2") != std::string::npos && list.empty(), bad);
+    for (const char* bad : {" tecla K_NADA", " dedo 1 2", " dedo 1 2 nan", " dedo 1 2 3 dedo 1 4 5", " pulo", " eixo GPAD_LX", " eixo K_A 1", " eixo GPAD_LX 7", " dedo 9999999999 2 3", " tela 0 0 4", " dedo 1 2 3x"}) check(!read_moments(head + bad + "\n", list, why) && why.find("linha 2") != std::string::npos && list.empty(), bad);
     check(!read_moments("0.1 tela 800 600 4\n", list, why) && !read_moments(std::string(MomentsHeader) + "0.1\n", list, why) && !read_moments(std::string(MomentsHeader) + "-1 tela 800 600 4\n", list, why), "sem cabeçalho, sem tela ou com tempo negativo, recusa");
 }
 static void brushes(const std::string& font) {
