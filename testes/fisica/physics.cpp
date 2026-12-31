@@ -162,6 +162,11 @@ static void moves() {
     check(near(w.place(plate).t, {2, 0, 1}, .001f) && near(w.place(rider).t, {2, 0, 1.6f}, .1f), "e leva quem está em cima");
     w.drive(rider, at(50, 0, 0)), w.push(plate, {1e6f, 0, 0}), w.step();
     check(w.place(rider).t.x < 3 && near(w.speed(plate), {}, 0) && near(w.place(plate).t, {2, 0, 1}, .001f), "quem chegou para; só se leva quem entrou para isso, e nele a pancada não faz nada");
+    for (const float bad : {0.f, -1.f, NAN}) {
+        w.drive(plate, at(2.01f, 0, 1), bad), w.step();
+        check(near(w.place(plate).t, {2.01f, 0, 1}, .001f), "tempo que não é maior que zero vale um passo, e o levado chega");
+        w.drive(plate, at(2, 0, 1)), w.step();
+    }
     w.drive(plate, {around({0, 0, 1}, 90), {2, 0, 3}}, .5f), run(w, .25f);
     check(near(w.place(plate).t, {2, 0, 2}, .01f) && near(w.speed(plate), {0, 0, 4}, .01f), "o caminho leva o tempo pedido");
     run(w, 2);
@@ -240,6 +245,8 @@ static void refusals() {
     refuses<Bad>([&] { w.add(ground, {.motion = Motion::Free}); }, "terreno solto"), refuses<Bad>([&] { w.add(sheet, {.motion = Motion::Driven}); }, "malha levada");
     refuses<Bad>([&] { w.touching(sheet, {}); }, "perguntar com malha"), refuses<Bad>([&] { w.sweep(ground, {}, Down); }, "andar com terreno");
     refuses<Bad>([&] { w.add(Shape::ball(1), {.at = at(NAN, 0, 0)}); }, "lugar que não é número"), refuses<Bad>([&] { w.add(Shape::ball(1), {.motion = Motion::Free, .mass = -1}); }, "massa negativa");
+    refuses<Bad>([&] { w.add(Shape::ball(1), {.friction = 1.5f}); }, "atrito acima de um"), refuses<Bad>([&] { w.add(Shape::ball(1), {.bounce = -.1f}); }, "quique negativo"), refuses<Bad>([&] { w.add(Shape::ball(1), {.friction = NAN}); }, "atrito que não é número");
+    refuses<Bad>([&] { w.add(Shape::ball(1), {.group = 16}); }, "grupo que não existe"), refuses<Bad>([&] { w.add(Shape::ball(1), {.group = -1}); }, "grupo negativo");
     check(w.size() == 0, "o que foi recusado não entra");
 }
 

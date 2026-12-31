@@ -6,7 +6,7 @@ target_compile_features(atelie_jolt PUBLIC cxx_std_20)
 target_include_directories(atelie_jolt SYSTEM PUBLIC externos/jolt)
 # Igual em toda máquina: sem juntar conta de multiplicar com a de somar, que cada processador arredonda de um jeito.
 target_compile_definitions(atelie_jolt PUBLIC JPH_CROSS_PLATFORM_DETERMINISTIC JPH_OBJECT_LAYER_BITS=32)
-target_compile_options(atelie_jolt PRIVATE -w PUBLIC -ffp-contract=off "$<$<NOT:$<BOOL:${ANDROID}>>:-mavx2;-mbmi;-mpopcnt;-mlzcnt;-mf16c>")
+target_compile_options(atelie_jolt PRIVATE -w PUBLIC -ffp-contract=off "$<$<AND:$<NOT:$<BOOL:${ANDROID}>>,$<STREQUAL:${CMAKE_SYSTEM_PROCESSOR},x86_64>>:-mavx2;-mbmi;-mpopcnt;-mlzcnt;-mf16c>")
 set_target_properties(atelie_jolt PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 12)  # compila em um terço do tempo
 
 add_library(atelie_physics STATIC src/jolt.cpp)
