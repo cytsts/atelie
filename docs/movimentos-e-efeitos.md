@@ -198,7 +198,8 @@ menor tempo de cem quadros. **O tempo na placa de vídeo ainda está por medir:*
 | `poeira`, no teto | menos de 0,01 ms | 0,02 ms |
 | `golpe`, dez ou mais juntos | menos de 0,01 ms | menos de 0,01 ms |
 
-O `tom` passa por cada imagem da lista: custa mais quanto mais imagens a cena tem. A cena medida tem perto de trinta.
+O `tom` passa por cada imagem da lista: custa mais quanto mais imagens a cena tem. A cena medida tem perto de trinta. Em
+dez mil imagens são 0,01 ms por quadro, no processador, medidos em 01/01/2027 pelo teste `effects`.
 
 **O teto: 1 ms por efeito**, somando o passo, o desenho e a placa de vídeo. O teste `effects_photos` mede e reprova acima disso.
 

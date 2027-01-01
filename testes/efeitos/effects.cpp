@@ -416,6 +416,18 @@ static void timed() {
         best = std::min(best, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
     }
     printf("mil peças deslizando: %.3f ms por passo\n", best);
+    World scene("tom({.35, .4, .8}, 0)");
+    scene.step();
+    std::vector<Sprite> many(10000, {.image = 2, .size = {8, 8}});
+    double with_tone = 1e9;
+    for (int i = 0; i < 30; i++) {
+        scene.sprites.list = many;
+        const auto start = std::chrono::steady_clock::now();
+        scene.effects.draw(scene.sprites, scene.camera, 1920, 1080, 0);
+        with_tone = std::min(with_tone, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+    }
+    check(scene.sprites.list[9999].color.r == .35f, "o tom alcança a última imagem");
+    printf("o tom em dez mil imagens: %.3f ms por quadro\n", with_tone);
     check(best < 8, "mil peças deslizando cabem em meio quadro");
 }
 
