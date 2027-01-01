@@ -24,6 +24,8 @@ struct PlayFrom {
 };
 // Junta ao estado um arquivo de partida guardada, ou um valor escrito como `heroi.vida=2.5`. Devolve por que não deu, ou nada.
 std::string add_state(Piece& state, const std::string& what);
+// Lê um lugar escrito como `4,-6,0.875`, em metros. Devolve por que não deu, ou nada; só muda `at` se deu.
+std::string read_place(std::optional<Vec3>& at, const std::string& what);
 
 class Play {
 public:

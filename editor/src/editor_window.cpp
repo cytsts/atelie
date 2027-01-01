@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "atelie/editor_window.h"
 
-#include <charconv>
 #include <cstdio>
 #include <cstdlib>
 #include <utility>
@@ -200,16 +199,7 @@ bool EditorWindow::start_play(bool from_camera) {
     std::string why;
     for (const std::string& what : begin.state) if (why.empty()) why = add_state(from.state, what);
     if (from_camera || begin.at == "camera") from.at = arrange->sight.eye();
-    else if (!begin.at.empty()) {
-        Vec3 at;
-        const char *now = begin.at.data(), *const end = now + begin.at.size();
-        bool good = true;
-        for (int k = 0; k < 3 && good; k++) {
-            const auto [next, problem] = std::from_chars(now, end, at[k]);
-            good = problem == std::errc() && (k < 2 ? next != end && *next == ',' : next == end), now = next + (k < 2);
-        }
-        if (good) from.at = at; else if (why.empty()) why = "o lugar se escreve x,y,z em metros, como 2,0,1.5, ou camera: " + begin.at;
-    }
+    else if (!begin.at.empty() && why.empty()) why = read_place(from.at, begin.at);
     if (why.empty()) play = Play::start(arrange->scene(), scene_path.parent_path().string(), scene_path.filename().string(), from, why, [this](const std::string& file, std::string& reason) {
         const Shapes::One& s = arrange->shapes().find(file);
         return s.ok ? std::optional(s.mesh) : (reason = s.why, std::nullopt);

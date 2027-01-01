@@ -139,6 +139,11 @@ int main(int, char** argv) {
         Piece state;
         check(add_state(state, what).find(expected) != std::string::npos && state.fields.empty(), std::string("estado mal escrito é recusado com o motivo: ") + what);
     }
+    for (const auto& [what, right] : {std::pair{"4,-6,0.875", true}, {"", false}, {"1,2", false}, {"1,2,3,4", false}, {"1,2,3 ", false}, {"1, 2,3", false}, {"1,2,nan", false}, {"a,b,c", false}}) {
+        std::optional<Vec3> place;
+        const std::string wrong = read_place(place, what);
+        check(right ? wrong.empty() && place && length(*place - Vec3{4, -6, .875f}) == 0 : !place && wrong.find("x,y,z em metros") != std::string::npos, std::string("o lugar se lê, ou é recusado com o motivo: ") + what);
+    }
     check(!Play::start(before, root.string(), "rua.cena.toml", {.scene = "nenhuma.cena.toml", .at = {}, .state = {}}, why) && why.find("nenhuma.cena.toml") != std::string::npos, "cena que não há não começa: " + why);
     from.at = Vec3{9e6f, 0, 0};
     check(!Play::start(before, root.string(), "rua.cena.toml", from, why) && why.find("limite") != std::string::npos, "lugar além do limite não começa: " + why);

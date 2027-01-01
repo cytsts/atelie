@@ -2,6 +2,7 @@
 #include "atelie/play.h"
 
 #include <algorithm>
+#include <charconv>
 #include <fstream>
 #include <map>
 #include <set>
@@ -35,6 +36,19 @@ std::string add_state(Piece& state, const std::string& what) {
     if (!v) return field + ": " + why;
     if (!rest.empty()) return field + ": sobrou algo depois do valor";
     state.fields.insert_or_assign(field, *v);
+    return "";
+}
+
+std::string read_place(std::optional<Vec3>& at, const std::string& what) {
+    Vec3 found;
+    const char *now = what.data(), *const end = now + what.size();
+    bool good = true;
+    for (int k = 0; k < 3 && good; k++) {
+        const auto [next, problem] = std::from_chars(now, end, found[k]);
+        good = problem == std::errc() && std::isfinite(found[k]) && (k < 2 ? next != end && *next == ',' : next == end), now = next + (k < 2);
+    }
+    if (!good) return "o lugar se escreve x,y,z em metros, como 2,0,1.5, ou camera: " + what;
+    at = found;
     return "";
 }
 
