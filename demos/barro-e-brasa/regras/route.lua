@@ -4,15 +4,17 @@
 local route = {start = "b1", finish = "f5"}
 
 -- Um lugar é uma sala, ou uma parte dela que se alcança de outro jeito: "c2.fundo" fica na sala c2.
--- `has`: habilidade, alavanca ou cântaro que se pega ali.
+-- `at`: uma casa vazia dele, coluna e fileira: é de onde o teste inunda o desenho. `has`: habilidade, alavanca ou cântaro que se pega ali.
 route.places = {
-  b1 = {}, ["b1.alto"] = {has = {"cantaro1"}}, b2 = {}, b3 = {}, b4 = {has = {"duplo"}}, b5 = {},
-  c1 = {}, ["c1.leste"] = {}, c2 = {}, ["c2.fundo"] = {has = {"A"}}, ["c2.chamine"] = {}, c3 = {has = {"peso"}}, c4 = {has = {"garra"}}, c5 = {has = {"C", "cantaro2"}},
-  f1 = {}, f2 = {}, f3 = {}, ["f3.alto"] = {has = {"B"}}, ["f3.leste"] = {}, f4 = {}, f5 = {},
+  b1 = {at = {6, 8}}, ["b1.alto"] = {at = {3, 4}, has = {"cantaro1"}}, b2 = {at = {6, 8}}, b3 = {at = {6, 8}}, b4 = {at = {2, 8}, has = {"duplo"}}, b5 = {at = {8, 8}},
+  c1 = {at = {6, 8}}, ["c1.leste"] = {at = {36, 8}}, c2 = {at = {2, 8}}, ["c2.fundo"] = {at = {6, 19}, has = {"A"}}, ["c2.chamine"] = {at = {14, 8}},
+  c3 = {at = {7, 8}, has = {"peso"}}, c4 = {at = {6, 8}, has = {"garra"}}, c5 = {at = {8, 8}, has = {"C", "cantaro2"}},
+  f1 = {at = {12, 8}}, f2 = {at = {6, 8}}, f3 = {at = {14, 8}}, ["f3.alto"] = {at = {23, 2}, has = {"B"}}, ["f3.leste"] = {at = {34, 8}}, f4 = {at = {10, 8}}, f5 = {at = {6, 8}},
 }
 
 -- {de, para, o que pede para ir, o que pede para voltar}. Nada a pedir é "". Nulo na volta: por ali não se volta.
--- Habilidade: duplo, garra, peso. Porta aberta: a, b, c. Chão rachado de uma sala: peso na primeira vez; depois fica aberto, e quem o quebrou tem o peso.
+-- As portas, o peso e o chão já quebrado (%sala) o teste confere contra o desenho. O duplo e a garra, que são pulo, estão escritos à mão.
+-- O peso só quebra o chão por cima. `breaks` é o que a ida deixa quebrado para sempre.
 route.links = {
   {"b1", "b2", "", ""},
   {"b1", "b1.alto", "duplo", ""},
@@ -27,8 +29,8 @@ route.links = {
   {"c2.fundo", "c4", "", ""},
   {"c2.fundo", "c2.chamine", "garra", ""},
   {"c2.chamine", "c3", "", ""},
-  {"c4", "c5", "peso", "garra"},
-  {"b2", "f1", "peso", "garra"},
+  {"c4", "c5", "peso", "%c4 garra", breaks = "%c4"},
+  {"b2", "f1", "peso", "%b2 garra", breaks = "%b2"},
   {"f1", "f2", "duplo", "duplo"},
   {"f2", "f3", "", ""},
   {"f3", "f3.alto", "garra", ""},
@@ -62,12 +64,16 @@ local function take(at, have)
   return now
 end
 
--- Para onde dá para ir daqui, com o que se tem.
+-- Para onde dá para ir daqui, com o que se tem: cada um com o lugar e o que se passa a ter, que só muda se o chão quebra.
 function route.moves(at, have)
   local list = {}
   for _, link in ipairs(route.links) do
-    if link[1] == at and fits(link[3], have) then list[#list + 1] = link[2] end
-    if link[2] == at and link[4] and fits(link[4], have) then list[#list + 1] = link[1] end
+    if link[1] == at and fits(link[3], have) then
+      local now = {[link.breaks or at] = link.breaks and true}
+      for name in pairs(have) do now[name] = true end
+      list[#list + 1] = {link[2], now}
+    end
+    if link[2] == at and link[4] and fits(link[4], have) then list[#list + 1] = {link[1], have} end
   end
   return list
 end
@@ -90,7 +96,7 @@ function route.explore(without)
   while states[i] do
     local s = states[i]
     s.next[#s.next + 1] = add(s.at, take(s.at, s.have))        -- pegar o que há, ou seguir sem
-    for _, to in ipairs(route.moves(s.at, s.have)) do s.next[#s.next + 1] = add(to, s.have) end
+    for _, to in ipairs(route.moves(s.at, s.have)) do s.next[#s.next + 1] = add(to[1], to[2]) end
     i = i + 1
   end
   return states
