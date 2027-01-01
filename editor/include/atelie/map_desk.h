@@ -53,6 +53,9 @@ public:
     bool arrive(const std::string& file, Spot at);          // a passagem escolhida leva a este lugar; sem arquivo, é neste mapa
     bool hang(const std::string& file);                     // este mapa fica dentro de outro na árvore; dentro dele mesmo, fica solto
     bool undo(), redo();                                    // com um traço pela metade, ele é largado antes
+    bool changed() const;                                   // se há o que gravar; a camada escolhida e a grade não contam, e desfazer até o que foi gravado também não
+    void kept();                                            // acabou de ser gravado
+    const std::string& trouble() const { return wrong; }    // o que está errado na árvore dos mapas, numa linha só; vazio se nada
     size_t undoable() const { return now; }
     size_t redoable() const { return steps.size() - now; }
 
@@ -147,11 +150,12 @@ private:
     std::vector<std::string> by_order() const;              // as camadas, a da frente primeiro
 
     MapEditor editor;
-    std::string file;
+    std::string file, wrong;
     MapTree tree;                                           // o que muda neste mapa aparece nela na hora
     Choice choice;
     std::vector<Step> steps;
-    size_t now = 0;
+    size_t now = 0, saved = 0;                              // `saved`: em que passo foi gravado; Lost, num que já não há
+    static constexpr size_t Lost = size_t(-1);
     std::optional<Stroke> stroke;
     Page open = Tiles;
     std::optional<Cells> box;

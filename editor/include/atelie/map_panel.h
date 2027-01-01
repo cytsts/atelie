@@ -32,6 +32,7 @@ public:
     void drag(bool held, Vec2 from, Vec2 at, bool move);    // só o arrasto que começou no mapa
     void keys(const Keyboard&, float seconds, std::optional<Vec2> pointer);  // as teclas do painel e a roda; sem ponteiro, aproxima pelo meio
     void keys(const std::string& letters, const Keyboard&);  // o mesmo, com um campo de escrever aberto: as letras, e Enter
+    bool changed(const std::string& file) const { const auto i = opened.find(file); return i != opened.end() && i->second.desk->changed(); }  // um mapa do projeto, aberto e ainda não gravado
     bool writing() const { return desk && !desk->writing.empty(); }
     void undo(), redo(), save(), cancel();
 

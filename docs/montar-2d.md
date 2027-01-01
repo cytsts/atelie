@@ -49,13 +49,14 @@ que já está dito, e cada clique ou arrasto é um passo.
 | | dizer para que lado se chega olhando | **Chega olhando**, até aparecer o lado |
 | | dizer o tamanho do mapa | **Tamanho**, e arraste o retângulo |
 | | fazer o mapa dar a volta | **Volta lados** e **Volta alto** |
-| | abrir outro mapa do projeto | clique nele na árvore. Cada mapa guarda os passos dele, e se grava por si, com **Ctrl+S** |
+| | abrir outro mapa do projeto | clique nele na árvore. Cada mapa guarda os passos dele, e se grava por si, com **Ctrl+S**. O que tem `*` mudou e não foi gravado |
 | | pôr este mapa dentro de outro | **Dentro de**, e clique no outro; nele mesmo, fica solto |
 | **Azulejos** | dar profundidade a uma camada | **Fundo**: 0.75, 0.5, 0.25, 0 e de volta |
 
-A regra posta num lugar do mapa vale para o azulejo, em todo lugar em que ele aparece; se ele é de um terreno, vale para o terreno inteiro. Para mudar só um
-azulejo de um terreno, clique nele na folha. Por cima do mapa, a barra vermelha é o lado fechado, o número é o dano, **B** é balcão, **E** é escada e
-`*` é marca. Camada de fundo se pinta onde ela aparece, com a grade dela. No mapa que dá a volta, pinta-se em qualquer das vezes em que ele aparece.
+A regra posta num lugar do mapa vale para o azulejo, em todo lugar em que ele aparece; se ele é de um terreno, vale para o terreno inteiro. Para mudar só
+um azulejo de um terreno, clique nele na folha. Por cima do mapa, a barra vermelha é o lado fechado, o número é o dano, **B** é balcão, **E** é escada e
+`*` é marca. O que está errado na árvore dos mapas aparece numa linha, no alto da página **Mapas**. Camada de fundo se pinta onde ela aparece, com a grade
+dela. No mapa que dá a volta, pinta-se em qualquer das vezes em que ele aparece.
 
 ## O que é um passo
 

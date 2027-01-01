@@ -23,6 +23,8 @@ top = '[mapa]\nformato = 1\nfolha.arquivo = "arte/{}.png"\nfolha.azulejo = [16, 
 fase.write_text(top.format("folha") + '\n[terreno.lava]\nregra = "um"\nprimeiro = 83\n\n[camada.chao]\nordem = 0\n' + ground.replace("y2.x0 = [0, 0, 0, 0,", "y2.x0 = [0, 0, 0, 83,"))
 casa.write_text(top.format("casa") + 'pai = "fase.mapa.toml"\n\n[camada.chao]\nordem = 0\n' + ground)
 
+(folder / "estragado.mapa.toml").write_text("nada\n")        # a árvore o diz, e o resto abre
+
 with Screen() as t:
     def chord(*keys):
         for key in keys[:-1]:
@@ -59,6 +61,8 @@ with Screen() as t:
     chord("Control_L", "s")
     p.expect(lambda: p.last("mapa aviso ") == "mapa aviso Gravado em fase.mapa.toml.", "grava o mapa como abriu")
     begin = fase.read_text()
+    changed = lambda: p.last("mapa mudados")[len("mapa mudados "):]
+    p.expect(lambda: p.last("mapa defeito ").startswith("mapa defeito Na árvore: estragado.mapa.toml: "), "o defeito da árvore é dito")
 
     press("botão regras"), press("item machuca"), press("item dano")
     p.expect(lambda: p.last("mapa campo ") == "mapa campo dano [10]", "o campo do dano abre com o de agora")
@@ -85,6 +89,7 @@ with Screen() as t:
     hand.carry(spot(4, 6), spot(5, 6), steps=2), hand.drop()  # de mouse tremido: vale como clique, e não cria passagem aqui
     p.expect(lambda: page() == "mapas fase.mapa.toml", "o clique diz onde se chega, e volta ao primeiro")
     step(7, "aonde a passagem leva")
+    p.expect(lambda: changed() == "fase.mapa.toml", "só o mapa que mudou está por gravar")
     press("item olha")
     step(8, "para que lado se chega olhando")
     press("item volta-x")
@@ -96,6 +101,8 @@ with Screen() as t:
 
     chord("Control_L", "s")
     p.expect(lambda: p.last("mapa aviso ") == "mapa aviso Gravado em fase.mapa.toml." and fase.read_text() != begin, "grava")
+    press("botão mapas")
+    p.expect(lambda: page().startswith("mapas") and changed() == "-", "gravado, não está mais")
     end, doc = fase.read_text(), tomllib.loads(fase.read_text())
     assert doc["terreno"]["lava"]["dano"] == 105 and doc["azulejo"] == {"0": {"fecha": ["direita"]}}, doc["terreno"]
     assert doc["regiao"] == {"1": {"encontros": ["lobo", "slime"]}} and doc["regioes"] == {"y4": {"x0": [-1, 1, 1, 1, 1, 1]}}, doc["regiao"]

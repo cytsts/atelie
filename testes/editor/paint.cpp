@@ -248,6 +248,7 @@ static void circle() {
     MapTree tree;
     tree.maps["a.mapa.toml"].parent = "b.mapa.toml", tree.maps["b.mapa.toml"].parent = "a.mapa.toml";
     d.belongs("fase.mapa.toml", tree), d.turn_to(MapDesk::Maps);
+    check(d.trouble() == "Na árvore: a.mapa.toml: ele fica dentro de si mesmo na árvore, por b.mapa.toml. E mais 1.", "o que está errado na árvore se diz, numa linha: " + d.trouble());
     check(press_on(d, "dentro") && press_on(d, "a.mapa.toml") && d.map().parent == "a.mapa.toml", "pôr o mapa dentro de um que está num círculo de outros não trava");
 }
 // Uma passagem arrastada por cima da emenda do mapa que dá a volta, nos dois sentidos.
@@ -298,6 +299,18 @@ static void shaky() {
     d.expecting = false, carry(d, from, over(d, 9, 5));
     check(d.drag(false, {}, {}) && d.map().passages.size() == 1, "e, sem esperar nada, o arrasto volta a criar");
 }
+// O que falta gravar: conta o que vai para o arquivo, e desfazer até o que foi gravado deixa de contar.
+static void unsaved() {
+    MapDesk d = desk();
+    d.ink = {"", 50};
+    check(!d.changed() && d.set_grid(false) && !d.changed(), "aberto, e com a grade desligada, não há o que gravar");
+    check(d.tap(over(d, 2, 2)) && d.changed() && d.undo() && !d.changed() && d.redo() && d.changed(), "pintado há; desfeito, não");
+    d.kept(), check(!d.changed() && d.set_grid(true) && !d.changed() && d.undo() && d.undo() && d.changed() && d.redo() && !d.changed(), "gravado, desfazer passa a mudar, e refazer volta ao gravado");
+    check(d.undo() && d.tap(over(d, 4, 4)) && d.changed(), "por cima do que foi gravado e desfeito");
+    while (d.undo()) {}
+    check(d.changed(), "o gravado já não se alcança, e nem o começo é igual a ele"), d.kept();
+    check(!d.changed() && d.tap(over(d, 5, 5)) && d.changed(), "até gravar de novo");
+}
 // Quem recebe o teclado: a mesa do último painel tocado, enquanto ele estiver à frente.
 static void keyboard() {
     Dock dock({{"pecas", "P"}, {"vista", "V"}, {"mapa", "M"}, {"conversa", "C"}}, "atelie-paineis 1\nlado 0.2\nabas 0 pecas conversa\nabas 0 vista mapa\n");
@@ -320,7 +333,7 @@ static void keyboard() {
 }
 
 int main() {
-    strokes(), bucket(), layers_and_grid(), view(), column(), meaning(), circle(), seam(), shaky(), keyboard();
+    strokes(), bucket(), layers_and_grid(), view(), column(), meaning(), circle(), seam(), shaky(), unsaved(), keyboard();
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

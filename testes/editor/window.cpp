@@ -73,6 +73,9 @@ private:
         say("mapa camadas ", all), say("mapa botão nova ", middle(t.add));
         static const char* const Pages[] = {"azulejos", "regras", "regioes", "mapas"};
         for (size_t i = 0; i < 4; i++) say(std::string("mapa botão ") + Pages[i] + " ", middle(t.pages[i]));
+        std::string changed;
+        for (const auto& r : t.files) if (map.changed(r.id)) changed += " " + r.id;
+        say("mapa mudados", changed.empty() ? " -" : changed), say("mapa defeito ", d.trouble());  // antes da página: quem espera por ela já tem isto
         say("mapa página ", std::string(Pages[int(d.page())]) + " " + map.path.filename().string());
         say("mapa campo ", d.writing.empty() ? "-" : d.writing + " [" + d.written + "]");
         for (const auto* rows : {&t.buttons, &t.fields, &t.zones, &t.doors, &t.files}) for (const auto& r : *rows) say("mapa item " + r.id + " ", middle(r.box));

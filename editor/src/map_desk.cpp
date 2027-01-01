@@ -34,6 +34,7 @@ bool MapDesk::act(const std::vector<std::string>& lines, Choice after) {
     if (!lines.empty()) if (Answer a = editor.run(lines); !a.ok) return notice = std::move(a.said), false;
     const bool on_map = editor.undoable() != had;
     if (!on_map && after == choice) return false;
+    if (saved > now) saved = changed() ? Lost : now;        // o que foi gravado estava adiante, e vai sumir
     steps.resize(now), steps.push_back({choice, after, on_map}), now++;
     choice = std::move(after), settle();
     return true;
@@ -41,8 +42,16 @@ bool MapDesk::act(const std::vector<std::string>& lines, Choice after) {
 void MapDesk::settle() {
     if (!map().zones.contains(zone)) zone = map().zones.empty() ? 0 : map().zones.begin()->first;
     if (!map().passages.contains(passage)) passage.clear(), arriving = false;
-    if (!file.empty()) tree.maps.insert_or_assign(file, map().outline());
+    if (file.empty()) return;
+    tree.maps.insert_or_assign(file, map().outline());
+    const auto flaws = tree.flaws();
+    wrong = flaws.empty() ? "" : "Na árvore: " + flaws[0] + (flaws.size() > 1 ? ". E mais " + std::to_string(flaws.size() - 1) + "." : ".");
 }
+bool MapDesk::changed() const {
+    if (saved == Lost) return true;
+    return std::any_of(steps.begin() + std::ptrdiff_t(std::min(now, saved)), steps.begin() + std::ptrdiff_t(std::max(now, saved)), [](const Step& s) { return s.on_map; });
+}
+void MapDesk::kept() { saved = now; }
 void MapDesk::belongs(const std::string& name, MapTree all) { file = name, tree = std::move(all), settle(); }
 bool MapDesk::choose_layer(const std::string& id) {
     if (!map().layers.contains(id)) return false;

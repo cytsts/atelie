@@ -118,7 +118,9 @@ void MapPanel::redo() { if (desk) desk->notice = desk->redo() ? "Refeito." : "N�
 void MapPanel::save() {
     if (!desk) return;
     Flaws why;
-    desk->notice = desk->map().save(path.string(), why) ? "Gravado em " + file + "." : "Não gravou: " + (why.empty() ? std::string("não sei por quê") : why[0].say());
+    const bool done = desk->map().save(path.string(), why);
+    if (done) desk->kept();
+    desk->notice = done ? "Gravado em " + file + "." : "Não gravou: " + (why.empty() ? std::string("não sei por quê") : why[0].say());
 }
 void MapPanel::keys(const std::string& letters, const Keyboard& k) {
     if (!desk) return;
@@ -199,6 +201,7 @@ void MapPanel::paint(Brush& brush, std::optional<Vec2> pointer) const {
         static const char* const Doing[] = {"", "O que cada azulejo faz", "Regiões", "Passagens e mapas"};
         const std::string head = (opened.size() > 1 ? file + "    " : "") + (d.page() != MapDesk::Tiles ? std::string(Doing[d.page()]) : d.layer().empty() ? std::string("Sem camada") : "Camada: " + d.label(d.layer())) + where + (d.notice.empty() ? "" : "    " + d.notice);
         brush.text(brush.shorten(head, Letter, c.w - 28), d.notice.empty() ? style.text : hex(0xF0B060), c.x + 14, c.y + 10, Letter, Face::Body, Align::Left, true);
+        if (d.page() == MapDesk::Maps && !d.trouble().empty()) brush.text(brush.shorten(d.trouble(), Small, c.w - 28), hex(0xF0B060), c.x + 14, c.y + 34, Small, Face::Body, Align::Left, true);
         const char* const hint = "[Shift] arrastar a vista  [Roda] aproximar  [F] enquadrar  [Ctrl] [Z] desfazer  [Ctrl] [S] gravar";
         if (brush.measure_phrase(hint, Small) < c.w - 28) brush.phrase(hint, with(style.text, .85f), c.x + 14, c.y + c.h - 22, Small, Align::Left, true);
     }
@@ -275,7 +278,7 @@ void MapPanel::paint_tray(Brush& brush) const {
     }
     for (const MapDesk::Tray::Row& r : side.files) {
         if (r.id == file) plate(r.box, true);
-        words(r.id, r.box, 8 + 16 * float(std::min(r.depth, 8)), style.text);
+        words((changed(r.id) ? "* " : "") + r.id, r.box, 8 + 16 * float(std::min(r.depth, 8)), style.text);
     }
     for (const MapDesk::Tray::Row& r : side.layers) {
         const bool seen = d.map().layers.at(r.id).visible;
