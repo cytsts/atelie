@@ -7,9 +7,9 @@ local tests = {}
 
 -- Uma mão montada: o jogador 1 abre. `hands` são quatro textos, como "4P 7C AE".
 local function table_with(variant, hands, vira, score)
-  local state = rules.new_game(variant, common.random(1))
+  local state = common.new(variant, 1)
   state.dealer, state.score, state.stage = 3, score or {0, 0}, "scored"
-  assert(rules.next_hand(variant, state, common.random(1)))
+  assert(rules.next_hand(variant, state))
   for player, text in ipairs(hands or {}) do
     state.hands[player] = {}
     for card in text:gmatch("%S+") do table.insert(state.hands[player], card) end
@@ -28,7 +28,7 @@ end
 
 tests["baralho de 40 cartas, três para cada um, e a virada só onde existe"] = function()
   for _, variant in ipairs(common.variants) do
-    local state, seen, many = rules.new_game(variant, common.random(5)), {}, 0
+    local state, seen, many = common.new(variant, 5), {}, 0
     for _, hand in ipairs(state.hands) do
       equal(#hand, 3, "cartas na mão")
       for _, card in ipairs(hand) do assert(not seen[card], "carta repetida"); seen[card] = true end
@@ -118,7 +118,7 @@ tests["a mão ganha vale o que foi aceito, e a partida acaba em 12"] = function(
   equal(state.score[1], 12, "placar sem passar do fim")
   equal(state.stage, "over", "fim")
   equal(#rules.actions(paulista, state), 0, "jogadas depois do fim")
-  assert(not rules.next_hand(paulista, state, common.random(1)), "não há mão seguinte")
+  assert(not rules.next_hand(paulista, state), "não há mão seguinte")
 end
 
 tests["mão de onze no paulista e de dez no mineiro: vê o parceiro, joga ou corre, e ninguém pede"] = function()
@@ -157,6 +157,34 @@ tests["mão de ferro: ninguém vê as cartas, não se pede, e quem ganha fecha a
   end
 end
 
+tests["as sementes: a das cartas decide só as cartas, a da máquina não muda nenhuma, e iguais são recusadas"] = function()
+  for _, variant in ipairs(common.variants) do
+    local one, two, other = rules.new_game(variant, 7, 100), rules.new_game(variant, 7, 200), rules.new_game(variant, 8, 100)
+    equal(common.text(one.hands), common.text(two.hands), "mãos com outra semente da máquina")
+    equal(one.seed, two.seed, "semente das cartas")
+    equal(one.machine_seed, other.machine_seed, "semente da máquina")
+    assert(common.text(one.hands) ~= common.text(other.hands), "outra semente, as mesmas cartas")
+    for _, pair in ipairs({{7, 7}, {7, 7 + (1 << 52)}, {7}, {7.0, 8}, {"7", 8}}) do
+      assert(not pcall(rules.new_game, variant, pair[1], pair[2]), "semente ruim passou")
+    end
+    common.text(rules.new_game(variant, math.maxinteger, math.mininteger))          -- a semente grande também se grava
+    for player = 1, 4 do
+      local view = rules.view(variant, one, player)
+      assert(view.seed == nil and view.machine_seed == nil, "a visão traz uma semente")
+      for _, seed in ipairs({one.seed, one.machine_seed}) do
+        assert(not common.text(view):find("=" .. seed .. "[,}]"), "a visão traz uma semente")
+      end
+    end
+  end
+  local times, seed, value = {}, 1, nil
+  for _ = 1, 7000 do
+    value, seed = rules.draw(seed, 7)
+    times[value] = (times[value] or 0) + 1
+  end
+  equal(#times, 7, "faces")
+  for _, count in ipairs(times) do assert(count > 850 and count < 1150, "sorteio torto: " .. count) end
+end
+
 tests["jogada que não pode é recusada e não muda nada"] = function()
   local state = table_with(paulista)
   local before = common.text(state)
@@ -165,7 +193,7 @@ tests["jogada que não pode é recusada e não muda nada"] = function()
     local done, why = rules.apply(paulista, state, action)
     assert(not done and why, "aceitou " .. tostring(action.kind))
   end
-  assert(not rules.next_hand(paulista, state, common.random(1)), "mão seguinte no meio desta")
+  assert(not rules.next_hand(paulista, state), "mão seguinte no meio desta")
   equal(common.text(state), before, "a partida")
 end
 
@@ -175,10 +203,10 @@ tests["duas mil partidas sorteadas acabam, e a gravada continua igual"] = functi
     for _, variant in ipairs(common.variants) do
       local last
       for saved = 0, seed <= 50 and 1 or 0 do
-        local random = common.random(seed)
-        local state, moves = rules.new_game(variant, random), 0
+        local random = common.random(seed + 5000)
+        local state, moves = common.new(variant, seed), 0
         while state.stage ~= "over" do
-          if state.stage == "scored" then rules.next_hand(variant, state, random) else
+          if state.stage == "scored" then rules.next_hand(variant, state) else
             local actions = rules.actions(variant, state)
             assert(rules.apply(variant, state, actions[random(#actions)]))
           end

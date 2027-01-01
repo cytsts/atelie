@@ -55,19 +55,29 @@ local rules = dofile("demos/truco/regras/rules.lua")
 local machine = dofile("demos/truco/regras/machine.lua")(rules)
 local variant = dofile("demos/truco/regras/paulista.lua")
 
-local state = rules.new_game(variant, math.random)          -- o sorteio vem de fora
+local state = rules.new_game(variant, seed, machine_seed)    -- dois inteiros sorteados fora das regras
 while state.stage ~= "over" do
   if state.stage == "scored" then
-    rules.next_hand(variant, state, math.random)
+    rules.next_hand(variant, state)
   else
     local view = rules.view(variant, state, state.turn)      -- só o que esse jogador vê
-    rules.apply(variant, state, machine.choose(view, variant, "normal", math.random))
+    local action, after = machine.choose(view, variant, "normal", state.machine_seed)
+    state.machine_seed = after                               -- guarde a semente seguinte da máquina, e depois jogue
+    rules.apply(variant, state, action)
   end
 end
 ```
 
-`state` é uma tabela só de dados: gravada em texto e lida de volta, a partida continua igual. `rules.actions` diz o que quem está na vez pode
-fazer, e `rules.apply` recusa o resto, com o motivo.
+`state` é uma tabela só de dados. `rules.actions` diz o que quem está na vez pode fazer, e `rules.apply` recusa o resto, com o motivo.
+
+**As sementes.** Todo sorteio sai de `rules.draw(seed, n)`, que devolve um inteiro de 1 a `n` e a semente seguinte, só com contas de inteiros. Há
+duas, e as duas ficam na partida: `state.seed` dá as cartas, e `state.machine_seed` é da máquina. Por isso a partida gravada no meio e aberta
+depois segue igual até o fim, desde que se guarde a semente que `choose` devolve.
+
+- As duas primeiras vêm de quem cria a partida, que as sorteia uma de cada vez. Uma não pode sair da outra: quem sabe a das cartas sabe a mão de
+  todos. `rules.new_game` recusa duas iguais, mas não tem como ver uma conta entre elas.
+- Nenhuma vai na visão, e a máquina nunca recebe a das cartas.
+- Elas têm 52 bits, porque o Ateliê grava número como `double`: uma de 64 perderia o fim ao gravar, e a partida tomaria outro rumo.
 
 ## A máquina
 
@@ -136,10 +146,11 @@ echo 'ONLY = "regras"' > out/so.lua && out/lua out/so.lua demos/truco/testes/rod
 **Foi fácil**
 
 - A variante é um arquivo que devolve uma tabela, e a partida é outra tabela: copiar, comparar e guardar saem em poucas linhas.
-- Função como valor: o sorteio vem de fora, e o teste troca pelo dele.
+- Conta de inteiros com os bits à mão: o sorteio cabe em cinco linhas, e a partida se repete.
 
 **Faltou**
 
+- **Um sorteio com a semente à vista.** O `math.random` a esconde, e a partida gravada precisa dela.
 - **Módulos.** O script do Ateliê não tem `require` nem `dofile`. Por isso `machine.lua` recebe as regras como argumento, e quem for ligar a tela
   precisa de um jeito de carregar os quatro arquivos.
 - **Jogada com dados, e a conta de todas as opções.** Uma jogada é `{kind = "play", card = "4P"}`. Errar o nome do campo não dá erro: dá `nil`, e

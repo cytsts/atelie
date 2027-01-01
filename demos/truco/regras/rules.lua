@@ -4,8 +4,14 @@
 --
 -- Os jogadores são 1, 2, 3 e 4, na ordem em que jogam. As duplas são 1 (jogadores 1 e 3) e 2 (jogadores 2 e 4).
 -- Carta é um texto: o valor e a letra do naipe. "4P" é o quatro de paus.
--- Sorteio é uma função que recebe n e devolve um inteiro de 1 a n.
+--
+-- O sorteio é todo por semente, e as sementes ficam na partida: state.seed é a das cartas, e state.machine_seed, a da máquina. Por isso a
+-- partida gravada no meio continua como continuaria. As duas primeiras vêm de fora, e uma não sai da outra: quem soubesse a das cartas saberia
+-- a mão de todos.
 local rules = {}
+
+-- A semente tem 52 bits porque o Ateliê grava número como double: com 64, os últimos se perderiam ao gravar.
+local SEED_MASK = (1 << 52) - 1
 
 function rules.team(player) return (player - 1) % 2 + 1 end
 function rules.next_player(player) return player % 4 + 1 end
@@ -19,6 +25,14 @@ local function copy(value)
   local new = {}
   for k, v in pairs(value) do new[k] = copy(v) end
   return new
+end
+
+-- O sorteio: um inteiro de 1 a n, e a semente seguinte. Só conta com inteiros, e com a mesma semente responde sempre igual.
+function rules.draw(seed, n)
+  seed = seed + 0x9E3779B97F4A7C15 & SEED_MASK
+  local mixed = (seed ~ seed >> 30) * 0xBF58476D1CE4E5B9
+  mixed = (mixed ~ mixed >> 27) * 0x94D049BB133111EB
+  return ((mixed ~ mixed >> 31) >> 1) % n + 1, seed
 end
 
 function rules.deck(variant)
@@ -42,10 +56,10 @@ function rules.strengths(variant, vira)
   return strength
 end
 
-local function deal(variant, state, random)
-  local cards = rules.deck(variant)
+local function deal(variant, state)
+  local cards, j = rules.deck(variant), nil
   for i = #cards, 2, -1 do
-    local j = random(i)
+    j, state.seed = rules.draw(state.seed, i)
     cards[i], cards[j] = cards[j], cards[i]
   end
   state.hands = {{}, {}, {}, {}}
@@ -67,17 +81,22 @@ local function deal(variant, state, random)
   end
 end
 
-function rules.new_game(variant, random)
-  local state = {variant = variant.name, score = {0, 0}, dealer = random(4)}
-  deal(variant, state, random)
+-- Uma partida nova. As duas sementes são inteiros sorteados fora daqui, um de cada vez; só contam os 52 bits de baixo.
+function rules.new_game(variant, seed, machine_seed)
+  assert(math.type(seed) == "integer" and math.type(machine_seed) == "integer", "as sementes são dois inteiros")
+  seed, machine_seed = seed & SEED_MASK, machine_seed & SEED_MASK
+  assert(seed ~= machine_seed, "a semente da máquina não pode ser a das cartas")
+  local state = {variant = variant.name, score = {0, 0}, machine_seed = machine_seed}
+  state.dealer, state.seed = rules.draw(seed, 4)
+  deal(variant, state)
   return state
 end
 
 -- Dá as cartas da mão seguinte. Só vale em "scored", que é quando a tela mostra o que aconteceu.
-function rules.next_hand(variant, state, random)
+function rules.next_hand(variant, state)
   if state.stage ~= "scored" then return nil, "a mão ainda não acabou" end
   state.dealer = rules.next_player(state.dealer)
-  deal(variant, state, random)
+  deal(variant, state)
   return true
 end
 
@@ -187,7 +206,7 @@ function rules.apply(variant, state, action)
 end
 
 -- O que um jogador vê, e nada mais: a mão dele, a mesa e o placar. É só isto que a máquina recebe. Na mão de onze entra a carta do
--- parceiro, e na de ferro sai a dele mesmo. A cópia é campo a campo: campo novo na partida não aparece aqui sozinho.
+-- parceiro, e na de ferro sai a dele mesmo. As sementes não vão. A cópia é campo a campo: campo novo na partida não aparece aqui sozinho.
 function rules.view(variant, state, player)
   local counts = {}
   for i, hand in ipairs(state.hands) do counts[i] = #hand end

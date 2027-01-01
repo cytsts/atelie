@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 -- O adversário. Recebe só a visão do jogador (rules.view), nunca a partida. Pensa por número de sorteios, e não por tempo: assim joga
--- igual em qualquer aparelho. Cada decisão cabe no teto de um milhão de instruções dos scripts do Ateliê.
+-- igual em qualquer aparelho. O sorteio sai da semente dela, que vem à parte e volta com a decisão; a das cartas ela nunca recebe.
+-- Cada decisão cabe no teto de um milhão de instruções dos scripts do Ateliê.
 --
 -- Este arquivo devolve uma função, que recebe as regras e devolve a máquina: as regras não abrem arquivo.
 return function(rules)
@@ -90,8 +91,8 @@ return function(rules)
   end
 
   -- Em quantos dos `samples` sorteios das cartas que faltam a dupla de quem vê ganha a mão, de 0 a 1. Com `think`, devolve também a
-  -- melhor carta para jogar agora, e a chance é a dela.
-  function machine.chance(view, variant, samples, random, think)
+  -- melhor carta para jogar agora, e a chance é a dela. Devolve a chance, a semente seguinte e o lugar da carta.
+  function machine.chance(view, variant, samples, seed, think)
     local start, known, hidden = read(view, variant)
     local turn = view.stage == "play" and view.turn or view.resume or view.first
     local team, wins = rules.team(view.me), {}
@@ -104,7 +105,8 @@ return function(rules)
         if not dealt[player] then
           local hand = {}
           for i = 1, view.counts[player] do
-            local pick = random(left)
+            local pick
+            pick, seed = rules.draw(seed, left)
             hand[i] = hidden[pick]
             hidden[pick], hidden[left] = hidden[left], hidden[pick]
             left = left - 1
@@ -123,7 +125,7 @@ return function(rules)
       local weaker = think and known[view.me][i] < known[view.me][best]
       if wins[i] > wins[best] or wins[i] == wins[best] and weaker then best = i end
     end
-    return wins[best] / samples, best
+    return wins[best] / samples, seed, best
   end
 
   -- Quanto vale, de verdade, ganhar `points`: o que passa do fim da partida não conta.
@@ -134,12 +136,15 @@ return function(rules)
     return false
   end
 
-  -- Pedir só presta se aumenta o que se ganha.
-  local function wants_raise(view, variant, level, chance, asked, random)
+  -- Pedir só presta se aumenta o que se ganha. Devolve se pede, e a semente seguinte.
+  local function wants_raise(view, variant, level, chance, asked, seed)
     local team, worth, more = rules.team(view.me), variant.stakes[asked], variant.stakes[asked + 1]
-    if not can(view, "raise") or gain(view, variant, team, more) == gain(view, variant, team, worth) then return false end
-    if chance >= level.ask + 0.06 * (asked - 1) then return true end
-    return asked == 1 and chance > 0.12 and chance < 1 / 3 and random(level.bluff) == 1    -- blefe no aumento sai caro: só no truco
+    if not can(view, "raise") or gain(view, variant, team, more) == gain(view, variant, team, worth) then return false, seed end
+    if chance >= level.ask + 0.06 * (asked - 1) then return true, seed end
+    if asked > 1 or chance <= 0.12 or chance >= 1 / 3 then return false, seed end   -- blefe no aumento sai caro: só no truco
+    local drawn
+    drawn, seed = rules.draw(seed, level.bluff)
+    return drawn == 1, seed
   end
 
   -- A chance que empata a conta: correr custa `cost` com certeza; ficar ganha ou perde `worth`.
@@ -149,27 +154,35 @@ return function(rules)
     return chance >= (lose - gain(view, variant, 3 - team, cost)) / (win + lose) + level.hold
   end
 
-  -- A decisão: uma das jogadas de `view.actions`.
-  function machine.choose(view, variant, level_name, random)
+  -- A decisão: uma das jogadas de `view.actions`, e a semente seguinte da máquina, que quem chama guarda na partida.
+  function machine.choose(view, variant, level_name, seed)
     local level = assert(machine.levels[level_name], "nível que não existe")
-    if view.blind then return view.actions[random(#view.actions)] end
-    if view.stage ~= "play" then
-      local chance = machine.chance(view, variant, level.samples, random)
-      if view.stage == "last" then
-        return {kind = accepts(view, variant, level, chance, variant.last.run, variant.last.worth) and "accept" or "run"}
-      end
-      if wants_raise(view, variant, level, chance, view.asked, random) then return {kind = "raise"} end
-      return {kind = accepts(view, variant, level, chance, view.worth, variant.stakes[view.asked]) and "accept" or "run"}
+    assert(view.turn == view.me, "não é a vez deste jogador")
+    local drawn
+    if view.blind then
+      drawn, seed = rules.draw(seed, #view.actions)
+      return view.actions[drawn], seed
     end
-    local chance, place = machine.chance(view, variant, level.samples, random, level.think)
-    if wants_raise(view, variant, level, chance, view.level, random) then return {kind = "raise"} end
+    local playing = view.stage == "play"
+    local chance, place, raises
+    chance, seed, place = machine.chance(view, variant, level.samples, seed, playing and level.think)
+    if view.stage == "last" then
+      return {kind = accepts(view, variant, level, chance, variant.last.run, variant.last.worth) and "accept" or "run"}, seed
+    end
+    raises, seed = wants_raise(view, variant, level, chance, playing and view.level or view.asked, seed)
+    if raises then return {kind = "raise"}, seed end
+    if not playing then return {kind = accepts(view, variant, level, chance, view.worth, variant.stakes[view.asked]) and "accept" or "run"}, seed end
     if not level.think then
-      if level.blunder and random(level.blunder) == 1 then return {kind = "play", card = view.hand[random(#view.hand)]} end
+      drawn, seed = rules.draw(seed, level.blunder)
+      if drawn == 1 then
+        drawn, seed = rules.draw(seed, #view.hand)
+        return {kind = "play", card = view.hand[drawn]}, seed
+      end
       local start, known = read(view, variant)
       local team = rules.team(view.me)
       place = habit(known[view.me], start.best, start.owner, team, start.winners[1] == team)
     end
-    return {kind = "play", card = view.hand[place]}
+    return {kind = "play", card = view.hand[place]}, seed
   end
 
   return machine

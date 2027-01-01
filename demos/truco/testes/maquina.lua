@@ -37,8 +37,9 @@ tests["mão escondida: trocar as cartas que a máquina não vê não muda a deci
         common.match(variant, seed, {level, level}, function(state, view)
           local other = load("return " .. common.text(state))()
           if not swap_hidden(variant, other, state.turn, random) then return end
-          local first = machine.choose(view, variant, level, common.random(swaps))
-          local second = machine.choose(rules.view(variant, other, state.turn), variant, level, common.random(swaps))
+          other.seed = random(1 << 52) - 1                  -- nem a semente das cartas pode pesar
+          local first = {machine.choose(view, variant, level, swaps)}
+          local second = {machine.choose(rules.view(variant, other, state.turn), variant, level, swaps)}
           equal(common.text(second), common.text(first), variant.name .. ", " .. level .. ", semente " .. seed)
           swaps = swaps + 1
           stages[state.blind and "blind" or state.stage] = true
@@ -52,16 +53,39 @@ end
 
 tests["a chance: 1 com as duas maiores cartas, perto de 0 com as menores, e a mesma com a mesma semente"] = function()
   local variant = common.variants[2]
-  local state = rules.new_game(variant, common.random(1))
+  local state = common.new(variant, 1)
   local function chance(cards, seed)
     state.hands[state.turn] = cards
-    return (machine.chance(rules.view(variant, state, state.turn), variant, 1000, common.random(seed)))
+    return (machine.chance(rules.view(variant, state, state.turn), variant, 1000, seed))
   end
   equal(chance({"4P", "7C", "4O"}, 3), 1, "zape e copas")
   local weak = chance({"4O", "4C", "5O"}, 3)
   assert(weak > 0.02 and weak < 1 / 3, "mão fraca: " .. weak)
   equal(chance({"4O", "4C", "5O"}, 3), weak, "a mesma semente")
   assert(chance({"3O", "3C", "3P"}, 3) > 0.5, "três de mão")
+end
+
+-- Grava-se no meio da primeira mão e depois de dar a terceira: dali em diante ainda há cartas para dar e decisões para sortear.
+tests["gravar no meio, abrir e jogar até o fim dá no mesmo, nos três níveis"] = function()
+  for _, variant in ipairs(common.variants) do
+    for _, level in ipairs(machine.order) do
+      local compared = 0
+      for seed = 1, 25 do
+        local middle, later, hands = nil, nil, 1
+        local ended = common.match(variant, seed, {level, level}, nil, function(state)
+          if state.stage == "play" and #state.tricks[1].plays == 2 then middle = middle or common.text(state) end
+          if state.stage == "scored" then hands = hands + 1 elseif hands == 3 then later = later or common.text(state) end
+        end)
+        for _, saved in pairs({middle = middle, later = later}) do
+          local state = load("return " .. saved)()
+          equal(common.text(common.finish(variant, state, {level, level})), common.text(ended), variant.name .. ", " .. level .. ", semente " .. seed)
+          compared = compared + 1
+        end
+      end
+      assert(compared >= 40, "poucas partidas gravadas: " .. compared)
+      print(string.format("        %s, %s: %d partidas", variant.name, level, compared))
+    end
+  end
 end
 
 tests["cada nível faz pelo menos 60 pontos em cem contra o de baixo, trocando de lado"] = function()
@@ -87,14 +111,16 @@ tests["em mil partidas, de 5% a 30% dos pedidos são blefe"] = function()
   local wrong = {}
   for _, variant in ipairs(common.variants) do
     for _, level in ipairs(machine.order) do
-      local asks, looked, bluffs, random = 0, 0, 0, common.random(7)
+      local asks, looked, bluffs, mind = 0, 0, 0, 7
       for seed = 1, 1000 do
         common.match(variant, seed, {level, level}, function(_, view, action)
           if action.kind ~= "raise" then return end
           asks = asks + 1
           if not WHOLE and asks % 8 ~= 0 then return end
           looked = looked + 1
-          if machine.chance(view, variant, 1000, random) < 1 / 3 then bluffs = bluffs + 1 end
+          local chance
+          chance, mind = machine.chance(view, variant, 1000, mind)
+          if chance < 1 / 3 then bluffs = bluffs + 1 end
         end)
       end
       local share = 100 * bluffs / looked
@@ -112,7 +138,7 @@ tests["cada decisão cabe no teto de um milhão de instruções do script"] = fu
       local before
       common.match(variant, seed, {"hard", "hard"}, function(state, view)
         before = instructions()
-        machine.choose(view, variant, "hard", common.random(seed))
+        machine.choose(view, variant, "hard", seed)
         most = math.max(most, instructions() - before)
       end)
     end
