@@ -69,6 +69,7 @@ std::optional<Project> Project::load(const std::string& folder, Flaws& out) {
     return std::nullopt;
 }
 std::filesystem::path project_root(const std::filesystem::path& file) {
+    if (file.empty()) return {};
     const auto home = std::filesystem::absolute(file).lexically_normal().parent_path();
     std::error_code unseen;
     for (auto at = home;; at = at.parent_path()) {
