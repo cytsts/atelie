@@ -4,6 +4,7 @@ import contextlib
 import copy
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -215,6 +216,19 @@ class Art(Folder):
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
         self.write("maçã\te pera.png", "x")
         self.assertIn("maçã\te pera.png: sem ficha", " ".join(conferir.check_art(self.root)))
+
+    def test_name_that_is_not_text(self):
+        """O nome que começa com espaço perdia o espaço, e o que não é UTF-8 derrubava a conferência: um escapava da ficha, o outro não deixava conferir nada."""
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.write(" bola.png", "x")
+        (Path(os.fsdecode(os.fsencode(self.root) + b"/ma\xe7\xe3.png"))).write_text("x", encoding="utf-8")
+        problems = conferir.check_art(self.root)
+        self.assertEqual(len([p for p in problems if "sem ficha" in p]), 2, problems)
+        self.assertIn(" bola.png: sem ficha", problems[0])
+        with contextlib.redirect_stdout(io.TextIOWrapper(io.BytesIO(), encoding="utf-8")) as said:
+            self.assertEqual(conferir.report("licencas", problems), 1)
+            said.flush()
+            self.assertIn("ma\N{REPLACEMENT CHARACTER}\N{REPLACEMENT CHARACTER}.png", said.buffer.getvalue().decode("utf-8"))
 
     def test_what_needs_no_card(self):
         """As fotos da documentação, e o que veio junto com um código de fora declarado."""
