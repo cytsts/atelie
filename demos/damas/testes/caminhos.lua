@@ -77,3 +77,10 @@ teste("cada recusa tem o motivo certo", function()
   same(why("W:Wc3:Bh8", "c3", "c5"), "far 0", "longe demais")
   same(why("W:Wc3:Bh8", "c3", "b2"), "far 0", "pedra não anda para trás")
 end)
+
+teste("a casa onde acaba uma tomada menor também é recusada pela lei da maioria", function()
+  local position = "W:Wa1,h4:Bb2,b4,g5,e7,c7"                -- a1:c3:a5 toma duas; h4:f6:d8:b6 toma três
+  same(why(position, "a1", "c3"), "most 3", "no primeiro salto")
+  same(why(position, "a1", "a5"), "most 3", "no fim da série")
+  same(why(position, "a1", "e5"), "far 3", "aonde ela não chega nem tomando")
+end)

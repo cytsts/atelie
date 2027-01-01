@@ -54,11 +54,36 @@ function ways.all(board, move)
   return found
 end
 
--- A peça que está em `from` pula alguém, sozinha, para parar em `to`?
+-- A peça que está em `from` pode parar em `to` tomando, de uma vez ou pulando em série? Sem `to`, pode tomar alguma?
 local function jumps(board, side, piece, from, to)
-  if board[to] ~= 0 then return false end
-  local middle, far = ways.between(board, from, to)
-  return middle and #middle == 1 and board[middle[1]] * side < 0 and (piece == 2 or far == 2)
+  local taken = {}
+  board[from] = 0                                           -- a casa de onde se sai fica livre para a volta
+  local function follow(at)
+    local x, y = place(at)
+    for turn = 0, 3 do
+      local dx, dy = turn % 2 * 2 - 1, turn // 2 * 2 - 1
+      local over
+      for step = 1, piece == 2 and 7 or 2 do
+        local column, row = x + dx * step, y + dy * step
+        if column < 0 or column > 7 or row < 0 or row > 7 then break end
+        local here = row * 4 + column // 2 + 1
+        if board[here] ~= 0 then
+          if over or taken[here] or board[here] * side > 0 then break end
+          over = here
+        elseif over then
+          if not to or here == to then return true end
+          taken[over] = true
+          local found = follow(here)
+          taken[over] = nil
+          if found then return true end
+        end
+      end
+    end
+    return false
+  end
+  local found = follow(from)
+  board[from] = piece * side
+  return found
 end
 
 local function walks(board, side, piece, from, to)
@@ -75,11 +100,8 @@ end
 function ways.why(board, side, moves, from, to)
   local most = moves[1] and moves[1].taken and #moves[1].taken or 0
   local piece = board[from] * side
-  local could, took = false, false
-  for at = to or 1, to or 32 do
-    took = took or jumps(board, side, piece, from, at)
-    could = could or walks(board, side, piece, from, at)
-  end
+  local could, took = false, most > 0 and jumps(board, side, piece, from, to)
+  for at = to or 1, to or 32 do could = could or walks(board, side, piece, from, at) end
   if most > 0 and took then return "most", most end
   if most > 0 and (could or not to) then return "must", most end
   return to and "far" or "stuck", most
