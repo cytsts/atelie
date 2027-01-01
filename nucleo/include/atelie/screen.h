@@ -19,7 +19,7 @@ struct Control : Piece {
     bool acts() const { return kind == Button || kind == List || kind == Tabs || kind == Slider || kind == Switch; }  // recebe toque e foco
     bool seen() const { return yes("visivel", true); }
     bool on() const { return acts() && yes("ativo", true); }
-    const Value::Texts& items() const { static const Value::Texts None; const Value* v = find("itens"); const auto* t = v ? v->as<Value::Texts>() : nullptr; return t ? *t : None; }
+    const Value::Texts& items() const { static const Value::Texts Empty; const Value* v = find("itens"); const auto* t = v ? v->as<Value::Texts>() : nullptr; return t ? *t : Empty; }
 };
 using ControlFields = std::map<std::string, Value, std::less<>>;
 
