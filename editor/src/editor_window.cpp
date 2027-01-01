@@ -14,11 +14,13 @@
 
 namespace atelie {
 // Peças e propriedades dos lados, a vista no meio com o mapa e as fichas atrás dela, e embaixo o que se consulta de vez em quando.
-static const char* const Usual = "atelie-paineis 1\nlado 0.18\n  abas 0 pecas\n  pilha 0.74\n    lado 0.77\n      abas 0 vista mapa fichas eventos\n      abas 0 propriedades\n    abas 0 arquivos conversa registro testes\n";
+static const char* const Usual = "atelie-paineis 1\nlado 0.18\n  abas 0 pecas\n  pilha 0.74\n    lado 0.77\n      abas 0 vista mapa fichas eventos depurar\n      abas 0 propriedades\n    abas 0 arquivos conversa registro testes exportar\n";
 static const char* const CardsPanel = "fichas";
 static const char* const EventsPanel = "eventos";
 static const char* const LogName = "registro";
 static const char* const TestsName = "testes";
+static const char* const DebugName = "depurar";
+static const char* const PackageName = "exportar";
 static const char* const Locked = "Jogando: pare com F5 para editar ou gravar.";
 static const Color AxisColor[3] = {hex(0xE2574C), hex(0x7CC04B), hex(0x4C93E2)};  // x, y e z, como em todo programa de 3D
 
@@ -44,7 +46,7 @@ static Scene starter() {
 // O que não pôde ser gravado ao fechar. O segundo nome, e os outros, é para quando o arquivo de antes não abre: por cima dele não se grava.
 static std::filesystem::path leftover_file(const std::filesystem::path& folder, int n) { return folder / (n < 2 ? "eventos-sem-gravar.txt" : "eventos-sem-gravar-" + std::to_string(n) + ".txt"); }
 constexpr int MostLeftovers = 99;
-EditorWindow::EditorWindow() : dock({{"pecas", "Peças"}, {"vista", "Vista"}, {"mapa", "Mapa"}, {"propriedades", "Propriedades"}, {"arquivos", "Arquivos"}, {"conversa", "Conversa"}, {CardsPanel, "Fichas"}, {EventsPanel, "Eventos"}, {LogName, "Registro"}, {TestsName, "Testes"}}, Usual), arrange(std::make_unique<Arrange>(starter())), cards(std::make_unique<CardTable>(arrange->commands())), desks(list_desks()), focus(names(desks)) {}
+EditorWindow::EditorWindow() : dock({{"pecas", "Peças"}, {"vista", "Vista"}, {"mapa", "Mapa"}, {"propriedades", "Propriedades"}, {"arquivos", "Arquivos"}, {"conversa", "Conversa"}, {CardsPanel, "Fichas"}, {EventsPanel, "Eventos"}, {LogName, "Registro"}, {TestsName, "Testes"}, {DebugName, "Depurar"}, {PackageName, "Exportar"}}, Usual), arrange(std::make_unique<Arrange>(starter())), cards(std::make_unique<CardTable>(arrange->commands())), desks(list_desks()), focus(names(desks)) {}
 
 bool EditorWindow::open() {
     if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
@@ -85,6 +87,7 @@ bool EditorWindow::open() {
     }
     on_gpu.open(renderer, brush), view.open(renderer, queue), flat.open(renderer, queue);
     tests.desk.program = find_program(program_folder(), "testar"), tests.desk.project = whole ? project : std::filesystem::path();
+    link_desks(whole);
     map.saved = [this] { if (flat.desk) flat.desk->stage.forget_maps(); };  // a vista mostra o mapa como ficou
     if (std::string why; !map.open(renderer, queue, why)) return fail(why);
     actions.bind(Choose, {Source::tap()}), actions.bind(Cancel, {K_ESCAPE}), actions.bind(Fullscreen, {K_F11});
@@ -112,7 +115,7 @@ void EditorWindow::keep_events() {
     }
     fprintf(stderr, "Nem guardado em %s.\n", folder.string().c_str());
 }
-void EditorWindow::close() { outside.reset(), tests.desk.stop(), keep_events(), play.reset(), map.close(), flat.close(), view.close(), on_gpu.close(); }
+void EditorWindow::close() { debug.desk.detach(), outside.reset(), tests.desk.stop(), package.desk.stop(), keep_events(), play.reset(), map.close(), flat.close(), view.close(), on_gpu.close(); }
 void EditorWindow::add_shaders() { on_gpu.add_shaders(), view.add_shaders(), flat.add_shaders(), map.add_shaders(); }
 void EditorWindow::remove_shaders() { map.remove_shaders(), flat.remove_shaders(), view.remove_shaders(), on_gpu.remove_shaders(); }
 void EditorWindow::add_targets(int w, int h) { image = make_target(renderer, TinyImageFormat_R8G8B8A8_UNORM, w, h, "janela do editor"), view.add_targets(w, h), brush.begin(w, h); }
@@ -160,6 +163,14 @@ std::vector<EditorWindow::Desk> EditorWindow::list_desks() {
              .cancel = [] {},
              .leave = [] {},
              .keys = [this](float, const std::vector<char32_t>& letters) { run_keys(letters, false); }},
+            {.who = {DebugName, {}}, .undo = back, .redo = again, .save = keep,
+             .cancel = [this] { debug.cancel(); },
+             .leave = [this] { debug.cancel(); },
+             .keys = [this](float, const std::vector<char32_t>& letters) { debug_keys(letters); }},
+            {.who = {PackageName, {}}, .undo = back, .redo = again, .save = keep,
+             .cancel = [] {},
+             .leave = [] {},
+             .keys = [this](float, const std::vector<char32_t>&) { package_keys(); }},
             {.who = {"mapa", {}},
              .undo = [this] { map.undo(); },
              .redo = [this] { map.redo(); },
@@ -304,6 +315,45 @@ void EditorWindow::run_keys(const std::vector<char32_t>& letters, bool log_desk)
     if (log_desk && !ctrl && !letters.empty()) log.write(letters);
     if (const long turn = long(keyboard.down(MOUSE_WHEEL_DOWN)) - long(keyboard.down(MOUSE_WHEEL_UP))) { if (log_desk) log.desk.scroll(3 * turn); else tests.scroll(3 * turn); }
 }
+static long wheel(Keyboard& keyboard) { return 3 * (long(keyboard.down(MOUSE_WHEEL_DOWN)) - long(keyboard.down(MOUSE_WHEEL_UP))); }
+static constexpr std::pair<InputEnum, RunPanel::Key> Pages[] = {{K_UPARROW, RunPanel::Key::Up}, {K_DOWNARROW, RunPanel::Key::Down}, {K_PGUP, RunPanel::Key::PageUp}, {K_PGDN, RunPanel::Key::PageDown}, {K_HOME, RunPanel::Key::Home}, {K_END, RunPanel::Key::End}};
+void EditorWindow::debug_keys(const std::vector<char32_t>& letters) {
+    for (const auto& [key, does] : Pages) if (keyboard.pressed(key)) debug.press(does);
+    if (!keyboard.down(K_LCTRL) && !keyboard.down(K_RCTRL)) debug.write(letters);
+    if (keyboard.pressed(K_ENTER) || keyboard.pressed(K_KP_ENTER)) debug.enter();
+    if (const long turn = wheel(keyboard)) if (const auto at = pointer()) debug.scroll(at->x / brush.scale, turn);
+}
+void EditorWindow::package_keys() {
+    for (const auto& [key, does] : Pages) if (keyboard.pressed(key)) package.press(does);
+    if (const long turn = wheel(keyboard)) package.scroll(turn);
+}
+void EditorWindow::link_desks(bool whole) {
+    const std::filesystem::path root = whole ? std::filesystem::absolute(project).lexically_normal() : std::filesystem::path();
+    debug.desk.project = root, debug.desk.kept = folder.empty() ? std::filesystem::path() : std::filesystem::path(folder) / "paradas.json";
+    debug.desk.load(), debug.look_up();
+    debug.start = [this] {
+        if (!flat.desk) { debug.desk.message = "O depurador abre o jogo noutra janela, e isso só há para a cena 2D.", debug.desk.refused = true; return; }
+        debug_password = DebugDesk::new_password(), start_play(false), debug_password.clear();
+        if (outside) dock.select(DebugName); else debug.desk.message = broken, debug.desk.refused = true;
+    };
+    debug.stop = [this] { stop_play(); };
+    package.desk.program = find_program(program_folder(), "jogador"), package.desk.script = ExportDesk::find_script(program_folder()), package.desk.project = root;
+    package.desk.open_folder = open_outside;
+    package.ready = [this] {
+        Unsaved left = unsaved();
+        Flaws none;
+        if (const auto disk = Scene::load(scene_path.string(), none); disk && disk->write() == arrange->scene().write()) left.erase(scene_path.lexically_relative(project).generic_string());  // só escrita de outro jeito, à mão
+        return left.empty() ? "" : "Há mudança que não foi gravada, e o pacote só leva o que está gravado: grave com Ctrl+S e exporte de novo.";
+    };
+}
+// Antes de `follow_outside`: o que o jogo disse por último ainda está na conversa quando ele fecha.
+void EditorWindow::follow_debug() {
+    if (outside && outside->debug_port() && !std::exchange(attached, true)) debug.desk.attach(outside->debug_port(), std::exchange(entering, {}), outside->folder());
+    const int before = debug.desk.stops();
+    for (const auto& [key, how] : {std::pair<InputEnum, const char*>{K_F6, debug.desk.state() == DebugDesk::Paused ? "continue" : "pause"}, {K_F7, "stepIn"}, {K_F8, "next"}, {K_F9, "stepOut"}}) if (keyboard.pressed(key)) debug.desk.go(how);
+    debug.desk.update([this](LogLine l) { log.desk.add(std::move(l)); });
+    if (debug.desk.stops() != before) dock.select(DebugName), notice = "O jogo parou num script: veja no painel Depurar.";
+}
 // Como a arrumação: gravadas a cada mudança, e só o arquivo que mudou. A recusa aparece no rodapé da tabela e, com ela fora de uso, também nas propriedades.
 void EditorWindow::save_cards() {
     const int now = cards->changes + (events ? events->card_changes : 0);  // uma ficha também nasce no painel dos eventos
@@ -326,7 +376,9 @@ void EditorWindow::update(float seconds) {
     const Rect story = front_body(EventsPanel), said = front_body(LogName), proved = front_body(TestsName);
     log.place(brush, said), tests.place(brush, proved);
     if (proved.w > 0 && !std::exchange(tests_listed, true) && !tests.desk.project.empty()) tests.desk.look();
-    follow_outside(), tests.desk.update();
+    const Rect inner = front_body(DebugName), packed = front_body(PackageName);
+    debug.place(brush, inner), package.place(brush, packed);
+    follow_debug(), follow_outside(), tests.desk.update(), package.desk.update();
     if (events && !play) events->chosen = arrange->chosen, events->update(seconds);
     const bool escape = actions.pressed(Cancel), carrying = !dock.carried().empty();  // com uma aba sendo levada, o Esc é dela
     if (escape || !keyboard.focused) dock.cancel();
@@ -370,6 +422,8 @@ void EditorWindow::update(float seconds) {
         if (here || buttons.play.has(x, y)) { if (play || outside) stop_play(); else start_play(here); }
         else if (said.has(x, y)) log.tap(x, y);
         else if (proved.has(x, y)) tests.tap(x, y);
+        else if (inner.has(x, y)) debug.tap(x, y);
+        else if (packed.has(x, y)) package.tap(x, y);
         else if (play) { if (edits) notice = Locked; }
         else if (field >= 0) { editing = field, typing.clear(), notice.clear(); }
         else if (table.has(x, y)) cards->tap(x, y);
@@ -435,18 +489,19 @@ bool EditorWindow::start_outside(bool first) {
     else if (!begin.at.empty() || !begin.state.empty()) why = "Numa cena 2D não há --comeco-em nem --comeco-estado: o jogo abre noutra janela.";
     else {
         const std::string here = scene_path.lexically_relative(project).generic_string();
-        outside = GameRun::start({find_program(program_folder(), "jogador"), project, trial_saves(), first ? "" : begin.scene.empty() ? here : begin.scene, mute}, unsaved(), why);
+        outside = GameRun::start({find_program(program_folder(), "jogador"), project, trial_saves(), first ? "" : begin.scene.empty() ? here : begin.scene, mute, entering = std::exchange(debug_password, {})}, unsaved(), why);
     }
     if (!outside) return broken = "O jogo não começou. " + why, notice = "O jogo não começou: o motivo está na vista.", false;
-    log.desk.clear(), log.notice.clear(), dock.select(LogName), notice = "Jogando noutra janela. As partidas guardadas nela são só dos testes.";
+    log.desk.clear(), log.notice.clear(), dock.select(LogName), attached = false, notice = "Jogando noutra janela. As partidas guardadas nela são só dos testes.";
     return true;
 }
 void EditorWindow::follow_outside() {
     if (!outside || outside->update([this](LogLine l) { log.desk.add(std::move(l)); })) return;
     notice = outside->fell() ? "O jogo parou por erro: o motivo está no registro." : "O jogo fechou. A cena está como antes.";
-    outside.reset();
+    debug.desk.detach(), outside.reset();
 }
 void EditorWindow::stop_play() {
+    debug.desk.detach();
     if (std::exchange(outside, nullptr)) log.desk.add({LogLine::Said, "O jogo foi encerrado.", "", 0}), notice = "O jogo parou. A cena está como antes.";
     if (!play) return;
     play.reset(), stage.clear(), drag_in_sight = false;     // o arrasto que girava a câmera do jogo não passa a mexer numa peça
@@ -563,6 +618,8 @@ void EditorWindow::paint_panel(const std::string& panel, Rect body) {
     if (panel == "vista") return paint_sight(body), paint_play(body);
     if (panel == LogName) return log.paint(brush, body);
     if (panel == TestsName) return tests.paint(brush, body);
+    if (panel == DebugName) return debug.paint(brush, body);
+    if (panel == PackageName) return package.paint(brush, body);
     if (panel == "propriedades" || panel == "pecas" || panel == "mapa" || panel == CardsPanel || panel == EventsPanel) {
         if (panel == "pecas") paint_pieces(body);
         else if (panel == "propriedades") paint_properties(body);

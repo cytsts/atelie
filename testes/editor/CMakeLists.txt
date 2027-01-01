@@ -40,6 +40,17 @@ target_link_libraries(atelie_run_panels_test PRIVATE atelie::run_panels)
 add_test(NAME run_panels COMMAND atelie_run_panels_test "${CMAKE_CURRENT_BINARY_DIR}/run-panels" $<TARGET_FILE:testar> "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
 set_tests_properties(run_panels PROPERTIES TIMEOUT 120)
 
+# O depurador na janela, contra o jogador de verdade sem janela; e o pacote para Linux, igual ao do comando.
+add_executable(atelie_debug_panel_test debug_panel.cpp)
+atelie_defaults(atelie_debug_panel_test)
+target_link_libraries(atelie_debug_panel_test PRIVATE atelie::run_panels)
+add_test(NAME debug_panel COMMAND atelie_debug_panel_test "${CMAKE_CURRENT_BINARY_DIR}/debug-panel" $<TARGET_FILE:jogador> "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
+add_executable(atelie_export_panel_test export_panel.cpp)
+atelie_defaults(atelie_export_panel_test)
+target_link_libraries(atelie_export_panel_test PRIVATE atelie::run_panels)
+add_test(NAME export_panel COMMAND atelie_export_panel_test "${CMAKE_CURRENT_BINARY_DIR}/export-panel" $<TARGET_FILE:jogador> "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
+set_tests_properties(debug_panel export_panel PROPERTIES TIMEOUT 240 RESOURCE_LOCK jogador)
+
 # Jogar uma cópia da cena: scripts, física, começo pedido e erro, também só por contas.
 add_executable(atelie_play_test play.cpp)
 atelie_defaults(atelie_play_test)
@@ -113,6 +124,10 @@ set_tests_properties(editor-flat-photos PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 2
 add_test(NAME editor-run COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/run.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}")
 set_tests_properties(editor-run PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;jogador")
 
+# O depurador e o pacote nela: parar num ponto, mudar um valor, parar no erro; e exportar, com a pasta aberta no fim.
+add_test(NAME editor-debug COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/debug.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}")
+set_tests_properties(editor-debug PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;jogador")
+
 # O mesmo na placa imitada pelo processador (lavapipe, do Mesa), onde ela está instalada.
 file(GLOB lavapipe /usr/share/vulkan/icd.d/lvp_icd*.json)
 if(lavapipe)
@@ -145,4 +160,6 @@ if(lavapipe)
   set_tests_properties(editor-flat-photos-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;jogador" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
   add_test(NAME editor-run-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/run.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa")
   set_tests_properties(editor-run-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;jogador" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+  add_test(NAME editor-debug-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/debug.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa")
+  set_tests_properties(editor-debug-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;jogador" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
 endif()

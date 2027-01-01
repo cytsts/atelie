@@ -30,6 +30,9 @@ protected:
     static constexpr float Foot = 78;
     std::vector<Spot> all;
 };
+// Os botões, da esquerda para a direita, enquanto couberem, sem os de nome vazio; e quantas linhas anda cada tecla, com `fit` à vista.
+void line_up(Brush&, std::vector<RunPanel::Spot>& all, Rect body, float x, float letter, std::initializer_list<RunPanel::Spot> buttons);
+long step_of(RunPanel::Key, size_t fit);
 class LogPanel : public RunPanel {
 public:
     LogDesk desk;

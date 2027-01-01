@@ -24,6 +24,7 @@
 #include "atelie/game_run.h"
 #include "atelie/program.h"
 #include "atelie/run_panels.h"
+#include "atelie/debug_panel.h"
 #include "atelie/scene_view.h"
 #include "atelie/text_input.h"
 
@@ -55,6 +56,11 @@ public:
     bool mute = false;
     LogPanel log;                                           // o que esse jogo diz
     TestsPanel tests;
+    DebugPanel debug;                                       // os scripts do jogo por dentro, com ele parado
+    ExportPanel package;                                    // o jogo num arquivo só, para Linux
+    std::string debug_password, entering;                   // a do jogo que se vai abrir com o depurador, que vazia abre sem; e a do que já abriu, até entrar nele
+    bool attached = false;                                  // o depurador já entrou neste jogo, ou tentou
+    void link_desks(bool whole), debug_keys(const std::vector<char32_t>& letters), package_keys(), follow_debug();
     bool start_outside(bool first);                         // na cena aberta ou, com `first`, na primeira do projeto
     Unsaved unsaved() const;                                // o que só está aqui: a cena, os mapas, as fichas e os eventos
 

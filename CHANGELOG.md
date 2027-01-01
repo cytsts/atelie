@@ -106,3 +106,5 @@ O jogo se estende sem mudar o motor: pastas em `extensoes/`, em Lua ou em C++, q
 Eventos e conversas se montam na janela do editor, no painel **Eventos**, sem escrever o arquivo: comandos em português, escolhas prontas, a fala vista como no jogo, chaves, defeitos com clique e testes. Um agente faz o mesmo pelas ferramentas `eventos_*` do servidor MCP. `build/atelie/atelie meu-jogo` abre a pasta do jogo. Veja `docs/eventos.md`.
 A vista do editor mostra a cena 2D como o jogo a desenha, e nela se escolhe, arrasta, gira, duplica, cria e apaga cada peça. Veja `docs/montar-2d.md`.
 No editor, F5 abre o jogo 2D noutra janela, com o que ainda não foi gravado; o painel Registro mostra o que ele diz, e o painel Testes roda os testes do projeto: [docs/jogar.md](docs/jogar.md).
+No editor, o painel Depurar para os scripts do jogo 2D numa linha ou no erro, mostra a pilha e as variáveis e muda um valor: [docs/scripts.md](docs/scripts.md#depurar).
+No editor, o painel Exportar faz o pacote para Linux do projeto aberto, mostra o que falta e abre a pasta: [docs/exportar.md](docs/exportar.md).

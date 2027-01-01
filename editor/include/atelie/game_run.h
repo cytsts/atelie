@@ -29,15 +29,20 @@ private:
 
 class GameRun {
 public:
-    struct Order { std::filesystem::path program, project, keep; std::string scene; bool mute = false; };  // `keep`: onde ficam as partidas deste jogo; `scene` vazia é a primeira
+    struct Order { std::filesystem::path program, project, keep; std::string scene; bool mute = false; std::string password = {}; };  // `keep`: onde ficam as partidas deste jogo; `scene` vazia é a primeira; com `password`, ele espera um depurador
     // Nulo, com o motivo, se não deu para abrir.
     static std::unique_ptr<GameRun> start(const Order&, const Unsaved&, std::string& why);
     // A cada quadro: entrega o que o jogo disse, e por fim como ele acabou. Falso quando acabou.
     bool update(const std::function<void(LogLine)>& heard);
+    int debug_port() const { return port; }                 // onde ele espera o depurador; zero enquanto não diz
+    const std::filesystem::path& folder() const { return opened; }  // a que ele abriu: a do projeto ou a cópia
     bool fell() const { return !process->well() && !process->stopped(); }
 
 private:
     std::unique_ptr<LinkedCopy> copy;                       // some depois do processo
     std::unique_ptr<Process> process;
+    std::filesystem::path opened;
+    bool debugging = false;
+    int port = 0;
 };
 }  // namespace atelie
