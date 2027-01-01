@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Mil colunas com as versões de longe: a foto é quase a mesma de quando cada cópia vai inteira, com muito menos triângulos.
-E um modelo e uma cena de arquivo aparecem com a cor e no lugar que dizem. Uso: photos.py <modelos> <atelie_compare> <pasta> [--soltos]"""
+Um modelo e uma cena de arquivo aparecem com a cor e no lugar que dizem. E o boneco: a pele que a placa dobra sai igual à dobrada na conta,
+os movimentos se misturam e os pés assentam na rampa. Uso: photos.py <modelos> <atelie_compare> <pasta> [--soltos]"""
 import base64, json, re, struct, subprocess, sys
 from pathlib import Path
 
@@ -65,8 +66,40 @@ def thousand():
     print(f"{seen:.0f} cópias à vista: {light} milhões de triângulos em vez de {heavy}, e a foto muda {apart} de 255 em média")
 
 
+def walker():
+    def soles(text):
+        return [float(n) for n in re.findall(r"sola a (-?[\d.]+) mm do chão", text)]
+
+    def weight(text, name):
+        found = re.search(rf"\b{name} com peso ([\d.]+)", text)
+        return float(found[1]) if found else 0
+
+    def apart(*names):
+        """O ponto que mais mudou, de 0 a 255, e a média de todos."""
+        found = re.search(r"até (\d+) de 255.*em média ([\d.]+)", compared(*names))
+        return (int(found[1]), float(found[2])) if found else (0, 0)
+
+    still, loose = shoot("boneco", "--boneco"), shoot("boneco-sem-pe", "--boneco", "--sem-pe")
+    planted, floating = soles(still), soles(loose)
+    assert len(planted) == 2 and max(abs(d) for d in planted) < 1, f"parado, era para as duas solas encostarem na rampa: {planted} mm"
+    assert len(floating) == 2 and max(floating) > 15 and min(floating) < -15, f"sem assentar, era para um pé ficar no ar e o outro afundar: {floating} mm"
+    assert apart("boneco", "boneco-sem-pe")[1] > .02, "assentar os pés não mudou a foto"
+    assert weight(still, "parado") == 1 and weight(still, "andar") == 0, "no começo ele está parado: " + still
+    passing = shoot("boneco-passagem", "--boneco", "--tempo=1.2")
+    assert .4 < weight(passing, "andar") < .6 and abs(weight(passing, "andar") + weight(passing, "parado") - 1) < .01, "no meio da passagem os dois movimentos se misturam: " + passing
+    walking = shoot("boneco-andando", "--boneco", "--tempo=2.3")
+    assert weight(walking, "andar") == 1 and weight(walking, "parado") == 0, "acabada a passagem, só anda: " + walking
+    assert apart("boneco", "boneco-passagem")[1] > .02 and apart("boneco-passagem", "boneco-andando")[1] > .02, "o boneco não se mexeu de um instante para outro"
+    shoot("boneco-de-novo", "--boneco", "--tempo=2.3"), shoot("boneco-na-conta", "--boneco", "--tempo=2.3", "--na-conta")
+    assert changed("boneco-andando", "boneco-de-novo") == 0, "o mesmo instante deu duas fotos diferentes"
+    most, mean = apart("boneco-andando", "boneco-na-conta")
+    assert most <= 12 and mean < .02, f"a pele dobrada na placa não é a dobrada na conta: muda até {most} de 255, {mean} em média"
+    print(f"boneco: solas a {planted} mm da rampa, e sem assentar a {floating}; a placa e a conta diferem até {most} de 255, {mean} em média")
+
+
 if "--soltos" not in sys.argv:                              # a placa imitada pelo processador levaria minutos nas colunas
     thousand()
+walker()
 
 # Sem imagem nenhuma, a cor do material chega inteira. Já saiu preta: a imagem branca de um ponto só era lida errado.
 for name, color in {"claro": (.8, .8, .8), "escuro": (.02, .02, .02), "vermelho": (.8, .02, .02), "verde": (.02, .8, .02)}.items():
@@ -86,4 +119,6 @@ assert changed("de-costas", "espelhada") == 0 and changed("de-frente", "espelhad
 with Screen() as t:
     shoot("na-janela", folder / "modelos.cena.toml", how="--ensaio", environment=t.environment)
     assert changed("cena", "na-janela") == 0, "a janela não mostra a mesma cena da foto"
+    shoot("boneco-na-janela", "--boneco", "--tempo=2.3", how="--ensaio", environment=t.environment)
+    assert changed("boneco-andando", "boneco-na-janela") == 0, "a janela não mostra o mesmo boneco da foto"
 print("modelo sem imagem, cena e janela conferem, e a peça espelhada não vira do avesso")
