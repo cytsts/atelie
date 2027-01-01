@@ -190,6 +190,14 @@ public:
         else Unload(&d), Load(&d);
     }
 
+    void sync(bool on) {
+        if (on == mSettings.mVSyncEnabled) return;
+        mSettings.mVSyncEnabled = on;
+        if (!loaded || !p.window) return;
+        ReloadDesc d = {};
+        d.mType = RELOAD_TYPE_RENDERTARGET, requestReload(&d);  // a cadeia de imagens da janela se refaz com as telas
+    }
+
     bool save(RenderTarget* t, const std::string& file) const {
         const auto rgb = t ? read_target(p.renderer, p.queue, t) : std::vector<uint8_t>{};
         const auto png = rgb.empty() ? rgb : encode_png(rgb.data(), int(t->mWidth), int(t->mHeight), 3);
@@ -278,6 +286,7 @@ bool Program::replay(const std::string& file) {
 }
 void Program::quit() { if (window) requestShutdown(); }
 void Program::toggle_fullscreen() { if (window) toggleFullscreen(window); }
+bool Program::fullscreen() const { return window && window->fullScreen; }
 void Program::capture_mouse(bool on) { if (window) mouse.capture(window, on); else mouse.captured = on; }
 std::vector<unsigned char> Program::photo() const { return shell->finished ? read_target(renderer, queue, shell->finished) : std::vector<unsigned char>{}; }
 bool Program::save_photo(const std::string& png) const { return shell->save(shell->finished, png); }
@@ -288,6 +297,7 @@ int Program::height() const { return shell->mSettings.mHeight; }
 int Program::scene_width() const { return std::max(1, int(std::lround(float(width()) * quality.pick(quality.limits).scene))); }
 int Program::scene_height() const { return std::max(1, int(std::lround(float(height()) * quality.pick(quality.limits).scene))); }
 void Program::set_level(Level l) { shell->change(l); }
+void Program::set_vsync(bool on) { shell->sync(on); }
 Area Program::safe_area() const {
     const Options& o = shell->o;
     const float w = float(width()), h = float(height()), x = std::min(float(o.cut_left), w / 2 - 1), y = std::min(float(o.cut_top), h / 2 - 1);

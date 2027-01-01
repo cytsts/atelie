@@ -51,6 +51,8 @@ public:
     bool replay(const std::string& file);                   // em `check`: chama `update` com cada momento gravado, no tempo em que veio; falso, com aviso, se não der
     void quit();
     void toggle_fullscreen();                               // entra e sai dela
+    bool fullscreen() const;
+    void set_vsync(bool);                                   // um quadro por vez que a tela mostra; vale a partir do próximo quadro
     void capture_mouse(bool);
     void set_level(Level);                                  // em `open`, `update` ou `check`; vale a partir do próximo quadro, com telas e sombras refeitas
     std::vector<unsigned char> photo() const;               // a última imagem pronta, em RGB; espera a placa acabar

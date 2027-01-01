@@ -78,6 +78,7 @@ public:
     // Do último momento, para quem precisa saber: as telas do jogo usam os dois.
     float mm = 96 / 25.4f;                                  // pontos da tela num milímetro
     bool lost = false;                                      // a janela perdeu a vez, e o que foi solto não conta
+    std::vector<InputEnum> held;                            // tudo o que está apertado, tenha ação ou não: é como se escolhe uma tecla nova
 
     // Os limites, em milímetros e segundos.
     float slop = 2.5f, full_pull = 12, long_swipe = 8, quick_tap = .35f, quick_swipe = .5f;
