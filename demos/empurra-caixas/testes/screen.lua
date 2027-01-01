@@ -458,6 +458,7 @@ local function shuffle(seed, turns)
       seen[screen .. "." .. name] = true
       local grid = name == "escolher" or name == "seguir" and world.open.fases
       world.button(name, screen)
+      same(world.target(), 0, where .. ": o anel ficou")
       if name == "menu" then
         assert(world.left == "cenas/menu.cena.toml", where)
         same(recuperar(), saved, where)
@@ -480,7 +481,7 @@ local function shuffle(seed, turns)
         same({now.jogo.fase, now.jogo.partida}, {number, goes and saved.jogo.partida or rules.new_game(levels.open(number))}, where)
       end
     else
-      local what = pick(20)
+      local what = pick(21)
       if what <= 6 then                                       -- uma tecla, às vezes a da solução, batida ou segurada
         local saved = recuperar().jogo
         local moves, done = solutions[saved.fase].moves, saved.partida.moves
@@ -510,6 +511,7 @@ local function shuffle(seed, turns)
         end
       elseif what == 18 and pick(2) == 1 then
         if pick(2) == 1 then world.escape() else world.button("pausar", "placar") end
+        same(world.target(), 0, where .. ", pausa: o anel ficou")
       elseif what == 19 and pick(3) == 1 then                 -- a partida anda: o lado que pode, com tudo parado, dá um passo
         local saved, level = calm(where)
         for _, one in ipairs({{"esquerda", "left"}, {"direita", "right"}, {"cima", "up"}, {"baixo", "down"}}) do
@@ -522,6 +524,19 @@ local function shuffle(seed, turns)
         end
       elseif what == 20 then
         world.takes = pick(12)
+      elseif what == 21 and pick(2) == 1 then                 -- no meio do caminho até onde se tocou, o botão acaba com ele
+        local _, level = calm(where)
+        if not world.stopped() then
+          local half = level.width * math.min(96, 630 // level.width) // 2
+          world.tap(pick(2 * half) - half, pick(2 * half) - half)
+          world.steps(pick(20))
+          local name, saved = pick(2) == 1 and "desfazer" or "recomecar", recuperar()
+          if not saved.acabou and rules.steps(saved.jogo.partida) > 0 then
+            local _, game = after(name, saved)
+            world.button(name, "placar")
+            same(calm(where .. ", " .. name .. " no caminho").jogo.partida, game, where)
+          end
+        end
       end
       world.steps(pick(6) - 1)
     end
