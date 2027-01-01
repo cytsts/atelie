@@ -45,11 +45,13 @@ public:
     void draw(Sprites&, const Camera2D&, int width, int height, int art);  // muda o tom do que está na lista e põe o resto por cima; `art` é o número de `picture()`
     static Pixels picture();                                // a imagem da chuva, da poeira e do escuro: suba uma vez, com `Filter::Linear`
 
+    // ---- o escuro, para quem troca de cena ----
+    const Value::Numbers& cover() const { return veil; }    // vermelho, verde, azul, e quanto da tela o script tem coberto agora
+    bool veil_moving() const { for (const Move& m : moves) if (m.kind == Veil && !m.lost) return true; return false; }  // há um `escurecer` em andamento, ou à espera da vez: o de cima ainda vai mudar
+
     // ---- para conferir ----
     size_t moving() const { return moves.size(); }
     size_t dust() const { return motes.size(); }
-    const Value::Numbers& cover() const { return veil; }    // vermelho, verde, azul, e quanto da tela o script tem coberto agora
-    bool covering() const { for (const Move& m : moves) if (m.kind == Veil && !m.lost) return true; return false; }  // isso ainda vai mudar
 
 private:
     enum Kind : uint8_t { Slide, Turn, Grow, Tint, Fade, Flip, Veil, Tone, Shake, Rain, Dust, Strike };  // na ordem de `switches`

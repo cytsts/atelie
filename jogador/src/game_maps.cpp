@@ -133,8 +133,8 @@ void GameMaps::veil(double much, double seconds, int after, const Value::Numbers
 void GameMaps::wait() { alone = Alone, heard = effects.veils; }
 void GameMaps::clear_alone(double seconds) {
     if (alone <= 0) return;
-    if (effects.veils != heard || (!effects.effects.covering() && effects.effects.cover()[3] < 1)) { alone = 0; return; }  // alguém já cuida disso, ou não há o que clarear
-    if (effects.effects.covering() || (busy && busy())) return;
+    if (effects.veils != heard || (!effects.effects.veil_moving() && effects.effects.cover()[3] < 1)) { alone = 0; return; }  // alguém já cuida disso, ou não há o que clarear
+    if (effects.effects.veil_moving() || (busy && busy())) return;
     if ((alone -= seconds) <= 1e-6) alone = 0, veil(0, Trip{}.seconds);
 }
 void GameMaps::arrive(Game& g) {
