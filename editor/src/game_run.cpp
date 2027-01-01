@@ -73,9 +73,10 @@ bool GameRun::update(const std::function<void(LogLine)>& heard) {
         auto one = LogLine::read(l.text);
         if (!one) one = plain(l);
         if (debugging && l.error && l.text.starts_with(Waits)) { std::from_chars(l.text.data() + Waits.size(), l.text.data() + l.text.size(), port); continue; }
-        if (debugging && !l.error && !one->text.starts_with("motor: ")) continue;  // o que o script diz já vem pelo depurador
+        if (debugging && hushed && !l.error && !one->text.starts_with("motor: ")) continue;  // o que o script diz já vem pelo depurador
         if (!one->text.empty()) heard(std::move(*one));
     }
+    hushed = debugger;                                      // só na leitura seguinte: o que se leu agora ainda é de antes
     if (process->running()) return true;
     const std::string how = process->ending();
     heard({fell() ? LogLine::Error : LogLine::Said, how.empty() ? "O jogo fechou." : "O jogo " + how + ".", "", 0});

@@ -27,7 +27,8 @@ void DebugPanel::place(Brush& brush, Rect body) {
     const Rect r = rows(body);
     fit = side_fit = size_t(std::max(1.f, r.h / Line)), middle = body.x + std::round(body.w * .58f);
     const bool paused = desk.state() == DebugDesk::Paused;
-    if (!desk.calls.empty() && (seen != desk.stops() || seen_call != desk.call)) {
+    // Quem escreve uma condição a termina: só depois a parada leva à linha dela.
+    if (writing != Condition && !desk.calls.empty() && (seen != desk.stops() || seen_call != desk.call)) {
         if (seen != desk.stops()) side_top = 0, listing = false, writing = Nothing;
         seen = desk.stops(), seen_call = desk.call;
         if (const auto& c = desk.calls[desk.call]; !c.file.empty()) top = c.file == desk.file ? top : 0, show(c.file, c.line);
@@ -35,7 +36,8 @@ void DebugPanel::place(Brush& brush, Rect body) {
     const auto held = desk.points.find(desk.file);
     const bool has_point = held != desk.points.end() && held->second.contains(line);
     const RunPanel::Spot with{has_point ? "condicao" : "", {}, "Condição"}, more{"lista", {}, listing ? "Variáveis" : "Scripts"};
-    if (desk.state() == DebugDesk::Off) line_up(brush, all, body, body.x + 6, Letter, {{"depurar", {}, "Depurar", true}, {"procurar", {}, "Procurar scripts"}, with});
+    if (desk.state() == DebugDesk::Off && playing && playing()) line_up(brush, all, body, body.x + 6, Letter, {{"parar", {}, "Parar", true}, with});
+    else if (desk.state() == DebugDesk::Off) line_up(brush, all, body, body.x + 6, Letter, {{"depurar", {}, "Depurar", true}, {"procurar", {}, "Procurar scripts"}, with});
     else if (paused) line_up(brush, all, body, body.x + 6, Letter, {{"seguir", {}, "Seguir F6", true}, {"entrar", {}, "Entrar F7"}, {"passar", {}, "Passar F8"}, {"sair", {}, "Sair F9"}, {"parar", {}, "Parar"}, more, with});
     else line_up(brush, all, body, body.x + 6, Letter, {{"pausar", {}, "Pausar F6"}, {"parar", {}, "Parar", true}, with});
 

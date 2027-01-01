@@ -35,6 +35,7 @@ public:
     // A cada quadro: entrega o que o jogo disse, e por fim como ele acabou. Falso quando acabou.
     bool update(const std::function<void(LogLine)>& heard);
     int debug_port() const { return port; }                 // onde ele espera o depurador; zero enquanto não diz
+    void debugger_inside(bool is) { debugger = is; }        // com ele dentro, o que o script diz vem por ele, e não se repete
     const std::filesystem::path& folder() const { return opened; }  // a que ele abriu: a do projeto ou a cópia
     bool fell() const { return !process->well() && !process->stopped(); }
 
@@ -42,7 +43,7 @@ private:
     std::unique_ptr<LinkedCopy> copy;                       // some depois do processo
     std::unique_ptr<Process> process;
     std::filesystem::path opened;
-    bool debugging = false;
+    bool debugging = false, debugger = false, hushed = true;  // `hushed`: o que se lê agora foi dito com o depurador dentro
     int port = 0;
 };
 }  // namespace atelie

@@ -337,6 +337,7 @@ void EditorWindow::link_desks(bool whole) {
         if (outside) dock.select(DebugName); else debug.desk.message = broken, debug.desk.refused = true;
     };
     debug.stop = [this] { stop_play(); };
+    debug.playing = [this] { return bool(outside); };
     package.desk.program = find_program(program_folder(), "jogador"), package.desk.script = ExportDesk::find_script(program_folder()), package.desk.project = root;
     package.desk.open_folder = open_outside;
     package.ready = [this] {
@@ -352,6 +353,7 @@ void EditorWindow::follow_debug() {
     const int before = debug.desk.stops();
     for (const auto& [key, how] : {std::pair<InputEnum, const char*>{K_F6, debug.desk.state() == DebugDesk::Paused ? "continue" : "pause"}, {K_F7, "stepIn"}, {K_F8, "next"}, {K_F9, "stepOut"}}) if (keyboard.pressed(key)) debug.desk.go(how);
     debug.desk.update([this](LogLine l) { log.desk.add(std::move(l)); });
+    if (outside) outside->debugger_inside(debug.desk.state() != DebugDesk::Off);
     if (debug.desk.stops() != before) dock.select(DebugName), notice = "O jogo parou num script: veja no painel Depurar.";
 }
 // Como a arrumação: gravadas a cada mudança, e só o arquivo que mudou. A recusa aparece no rodapé da tabela e, com ela fora de uso, também nas propriedades.

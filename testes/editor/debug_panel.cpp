@@ -154,7 +154,10 @@ static void panel(const std::string& player, const fs::path& game, Brush& brush)
     const auto tap = [&](const std::string& id) { const auto* s = spot(id); if (s) p.tap(s->box.x + 4, s->box.y + 4); else tell(false, "falta " + id); };
     const auto field = [&](const std::string& kind, const std::string& name) { for (size_t i = 0; i < p.desk.rows.size(); i++) if (p.desk.rows[i].name == name) return tap("linha " + kind + " " + std::to_string(i)); tell(false, "falta " + name); };
     const auto type = [&](const std::string& text) { p.write(std::vector<char32_t>(200, 8)), p.write({text.begin(), text.end()}), p.enter(); };
-    p.look_up(), tap("linha arquivo 0");
+    bool open = true;
+    p.playing = [&] { return open; };
+    check(spot("parar") && !spot("depurar"), "com o jogo aberto e o depurador fora, o que se pode é parar");
+    open = false, p.look_up(), tap("linha arquivo 0");
     check(p.desk.file == "scripts/caixa.lua" && spot("linha margem 9"), "o clique num script mostra o texto dele");
     tap("linha margem 9");
     check(spot("linha margem 9")->lit && spot("linha ponto 0"), "o clique na margem põe o ponto");
@@ -164,6 +167,11 @@ static void panel(const std::string& player, const fs::path& game, Brush& brush)
     p.start = [&] { g = std::make_unique<Game>(player, game), p.desk.attach(g->port, g->password, game); };
     tap("depurar");
     check(until(p.desk, [&] { return index(p.desk, "passos") != size_t(-1); }) && spot("linha texto 9")->lit && spot("seguir") && spot("linha pilha 0"), "parado, a linha atual, a pilha e os botões aparecem");
+    tap("condicao"), p.write(std::vector<char32_t>(200, 8)), p.write({U'p', U'a'}), p.desk.go("next");
+    const int stops = p.desk.stops();
+    check(until(p.desk, [&] { return p.desk.stops() > stops; }) && spot("linha texto 9") && p.typing(), "uma parada não apaga a condição que se escreve");
+    p.write({U's', U's', U'o', U's', U' ', U'=', U'=', U' ', U'2'}), p.enter();
+    check(p.desk.points["scripts/caixa.lua"][9] == "passos == 2", "nem muda a linha dela: " + p.desk.points["scripts/caixa.lua"][9]);
     field("valor", "passos"), type("5");
     check(until(p.desk, [&] { return value(p.desk, "passos") == "5"; }), "o clique no valor o muda");
     tap("lista");
@@ -172,6 +180,21 @@ static void panel(const std::string& player, const fs::path& game, Brush& brush)
     check(until(p.desk, [&] { return p.desk.refused && !p.desk.calls.empty(); }) && spot("linha texto 15")->lit, "e o erro para na linha dele");
     p.desk.detach(), g.reset();
     check(spot("depurar"), "sem jogo, volta o botão");
+}
+
+// Um jogo de mentira: fala, espera um arquivo e fala de novo.
+static void hush(const fs::path& base) {
+    const fs::path program = base / "fala", go = base / "segue";
+    put(program, "#!/bin/sh\necho antes\nwhile [ ! -e '" + go.string() + "' ]; do sleep .01; done\necho depois\n");
+    fs::permissions(program, fs::perms::owner_all), fs::create_directories(base / "nada");
+    std::string why, heard;
+    auto run = GameRun::start({program, base / "nada", base / "partidas", "", true, DebugDesk::new_password()}, {}, why);
+    if (!run) return tell(false, why);
+    const auto turn = [&](int times) { for (int i = 0; i < times && run->update([&](LogLine l) { heard += l.text + "|"; }); i++) std::this_thread::sleep_for(std::chrono::milliseconds(5)); };
+    run->debugger_inside(true), turn(60), run->debugger_inside(false), turn(4);
+    check(heard.empty(), "com o depurador dentro, o que o script diz não se repete: " + heard);
+    put(go, ""), turn(2000);
+    check(heard == "depois|O jogo fechou.|", "e, sem ele, volta ao registro: " + heard);
 }
 
 int main(int argc, char** argv) {
@@ -189,5 +212,6 @@ int main(int argc, char** argv) {
     const auto made = LinkedCopy::make(game, {{"cenas/inicio.cena.toml", read_safely((game / "cenas/inicio.cena.toml").string(), why)}}, why);
     check(made != nullptr, "a cópia de atalhos");
     if (made) talk(argv[2], game, made->folder(), "a cópia");
+    hush(folder / "fala");
     return wrong ? 1 : 0;
 }

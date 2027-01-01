@@ -10,6 +10,7 @@ class DebugPanel : public RunPanel {
 public:
     DebugDesk desk;
     std::function<void()> start, stop;                      // abrir o jogo com o depurador, e fechá-lo; quem junta os painéis liga
+    std::function<bool()> playing;                          // há um jogo aberto, com o depurador dentro ou não
     void place(Brush&, Rect body);
     void paint(Brush&, Rect body);
     bool tap(float x, float y);
