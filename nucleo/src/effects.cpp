@@ -220,6 +220,7 @@ void Effects::after(float seconds) {
     }
     std::erase_if(motes, [](const Mote& m) { return m.age >= m.life; });
 }
+void Effects::at_once(const Move& m, Numbers& seen) const { if (fresh && calm >= .5 && m.seconds == 0 && !m.after) seen = m.to; }
 void Effects::raise(Vec2 at, int count, Color color) {
     if (!plays(Dust)) return;
     for (int i = 0; i < count && motes.size() < MostDust; i++) {
@@ -321,10 +322,10 @@ void Effects::offer(std::vector<ScriptFunction>& list) {
           [=, this](A a) { Move m = move(Flip, a, .4); m.cut = numbers(a, "pedaco", 4, {}), m.file = text(a, "arquivo"); return Value(add(m)); });
     teach("escurecer", "Cobre a tela com uma cor: 1 tapa tudo, 0 volta a ver.", rules({part}, .5, {other_color}), Gives, [=, this](A a) {
         Move m = move(Veil, a, .5);
-        m.to = numbers(a, "cor", 3, {0, 0, 0}), m.to.push_back(number(a, "quanto", 1));
+        m.to = numbers(a, "cor", 3, {0, 0, 0}), m.to.push_back(number(a, "quanto", 1)), at_once(m, seen_veil);
         return Value(add(m));
     });
-    teach("tom", "Muda o tom da cena: a cor multiplica tudo, e [1, 1, 1] é o normal.", rules({color}, .5), Gives, [=, this](A a) { Move m = move(Tone, a, .5); m.to = numbers(a, "cor", 3, {}); return Value(add(m)); });
+    teach("tom", "Muda o tom da cena: a cor multiplica tudo, e [1, 1, 1] é o normal.", rules({color}, .5), Gives, [=, this](A a) { Move m = move(Tone, a, .5); m.to = numbers(a, "cor", 3, {}), at_once(m, seen_tone); return Value(add(m)); });
     teach("tremer", "Treme a câmera, cada vez menos.", rules({{"forca", "em pontos da cena; sem isto, 4", Rule::Number, 0, 100, false}}, .4), Gives, [=, this](A a) { Move m = move(Shake, a, .4); m.to = {number(a, "forca", 4)}; return Value(add(m)); });
     teach("chuva", "Faz chover até mandar parar: 0 para, 1 é temporal.", rules({part}, 1), Gives, [=, this](A a) { Move m = move(Rain, a, 1); m.to = {number(a, "quanto", 0)}; return Value(add(m)); });
     teach("poeira", "Levanta um pouco de poeira.", {spot, {"quantas", "quantos pedacinhos; sem isto, 12", Rule::Whole, 1, 200, false}, other_color}, "", [=, this](A a) -> std::optional<Value> {

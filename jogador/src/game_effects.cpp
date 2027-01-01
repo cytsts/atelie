@@ -1,17 +1,12 @@
 // SPDX-License-Identifier: MIT
 #include "atelie/game_effects.h"
 
-#include <cctype>
-
 namespace atelie {
 static const std::string Part = "efeitos.";
 
-std::vector<GameEffects::Option> GameEffects::options() const {
-    std::vector<Option> all{{Calm, "Menos movimento", "O que anda, gira ou treme chega logo. Para quem passa mal com a tela que se mexe.", false}};
-    for (const Effects::Switch& s : effects.switches) {
-        all.push_back({Part + s.name, s.about, "", true});
-        all.back().name[0] = char(std::toupper(uint8_t(all.back().name[0])));
-    }
+std::vector<Settings::Switch> GameEffects::options() const {
+    std::vector<Settings::Switch> all{{Calm, "@efeitos.reduzido", "@efeitos.reduzido_sobre", false}};
+    for (const Effects::Switch& s : effects.switches) all.push_back({Part + s.name, "@" + Part + s.name, "", true});
     return all;
 }
 bool GameEffects::set(std::string_view field, bool on) {
@@ -25,10 +20,16 @@ void GameEffects::offer(Game& game, std::vector<ScriptFunction>& list) {
         return sheet ? Effects::Strip{sheet, game.picture(sheet->image, Filter::Point)} : Effects::Strip{};
     };
     effects.offer(list);
+    for (const auto& o : options()) game.settings.offer(o);
 }
 void GameEffects::open(Game& game) {
     if (art < 0) art = game.picture("#efeitos", Effects::picture(), Filter::Linear);  // uma vez por jogo: as imagens passam de uma cena para outra
-    effects.start(game.editor());
+    effects.start(game.editor()), follow(game.settings);
+}
+void GameEffects::input(Game& game, GameFrame&) { if (followed != game.settings.changes()) follow(game.settings); }
+void GameEffects::follow(const Settings& s) {
+    followed = s.changes();
+    for (const auto& o : options()) set(o.field, s.yes(o.field));
 }
 void GameEffects::before(Game& game, float seconds) { for (const Effects::Notice& n : effects.before(seconds)) game.tell(n.event, n.with); }
 void GameEffects::aim(Game& game) { effects.aim(game.camera); }

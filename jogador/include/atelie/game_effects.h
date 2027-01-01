@@ -8,22 +8,23 @@
 namespace atelie {
 class GameEffects : public Module {
 public:
-    // Um ligar da tela de Opções: o campo em que a escolha se guarda, o nome, a explicação e o padrão.
-    struct Option { std::string field, name, about; bool otherwise = true; };
     static constexpr const char* Calm = "efeitos.reduzido";  // menos movimento; começa desligado
-    std::vector<Option> options() const;                    // ele primeiro, e depois um por efeito, como "efeitos.chuva"
+    std::vector<Settings::Switch> options() const;          // para a tela de Opções: ele primeiro, e depois um por efeito, como "efeitos.chuva". Os nomes são chaves de texto
     bool set(std::string_view field, bool on);              // vale já, também no meio de um movimento; falso se não há esse campo
 
     Effects effects;
 
     void offer(Game&, std::vector<ScriptFunction>&) override;
     void open(Game&) override;
+    void input(Game&, GameFrame&) override;
     void before(Game&, float seconds) override;
     void step(Game&, float seconds) override { effects.after(seconds); }
     void aim(Game& game) override;
     void draw(Game& game, int width, int height) override;
 
 private:
+    void follow(const Settings&);                           // o que a pessoa escolheu passa a valer
+    size_t followed = 0;                                    // em que mudança das opções eles ficaram em dia
     int art = -1;                                           // o lugar de `Effects::picture` em `Game::pictures`
 };
 }  // namespace atelie
