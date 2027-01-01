@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+[fichas]
+formato = 1
+
+[cajado-de-cedro]
+nome = "Cajado de cedro"
+preco = 140
+usa = "brasa"
+
+[espada-curta]
+nome = "Espada curta"
+preco = 90
+
+[pocao-pequena]
+nome = "Poção pequena"
+gasta = true
+usa = "cura"

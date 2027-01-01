@@ -1,14 +1,16 @@
 # SPDX-License-Identifier: MIT
 """Um agente de fora, de ponta a ponta: abre o servidor MCP, lista as ferramentas, cria uma peça, move, desfaz e confere a cena, só pela entrada e saída padrão.
 Depois confere o que fez sem ler a cena inteira: o resumo e as medidas, com um modelo de tamanho sabido, e o teto de tamanho das respostas.
+Por fim faz o mesmo com as fichas do jogo: cria, muda, tem um campo errado recusado com o motivo, desfaz e grava.
 A foto, aqui, é só a recusa de quando não há placa de vídeo: a foto de verdade está em photo.py, que usa o agente daqui.
 
-Uso: client.py <mcp> <cena> <foto>"""
+Uso: client.py <mcp> <cena> <foto> <fichas de exemplo>"""
 import base64
 import json
 import os
 import re
 import select
+import shutil
 import struct
 import subprocess
 import sys
@@ -16,7 +18,7 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-SERVER, SCENE_TOOL, DRAWER = (Path(one).resolve() for one in sys.argv[1:4])
+SERVER, SCENE_TOOL, DRAWER, CARDS = (Path(one).resolve() for one in sys.argv[1:5])
 GUIDE = Path(__file__).resolve().parents[2] / "docs" / "mcp.md"
 FIXED = {"desfazer", "refazer", "fazer", "ver", "gravar", "resumo", "medidas", "foto"}  # as ferramentas que não são comando
 TAUGHT = {"trazer", "revestir"}                             # a ferramenta `cena` os ensina ao editor dela, e o servidor ainda não: docs/materiais.md
@@ -271,9 +273,76 @@ def refused_to_open(folder):
     check(done.returncode == 2 and "fora da pasta do projeto" in done.stderr, f"a cena de fora da pasta do projeto não abre: {done.stderr}")
 
 
+def cards(folder):
+    """As fichas do jogo, pelos mesmos comandos: o agente as lê, cria, muda, erra, desfaz e grava, sem o servidor saber nada de ficha."""
+    kept = folder / "fichas"
+    shutil.copytree(CARDS, kept)
+    agent = Agent("--pasta", str(folder))
+    heroes = lambda: tomllib.loads(agent.call("ver_fichas", tipo="heroi")[0].split("\n\n", 1)[1])
+    tools = {tool["name"]: tool for tool in agent.ask("tools/list").get("result", {}).get("tools", [])}
+    check({"criar_ficha", "apagar_ficha", "mudar_ficha", "nomear_ficha", "ver_fichas", "gravar_fichas"} <= set(tools), f"as fichas são ferramentas, como os outros comandos: {sorted(tools)}")
+    check(tools.get("mudar_ficha", {}).get("inputSchema", {}).get("required") == ["tipo", "nome", "campo"], "e cada uma diz o que exige")
+    said, good = agent.call("ver_fichas")
+    check(good and 'heroi: "Heróis", 2 fichas' in said and "  vida: inteiro, de 1 a 9999; padrão 100" in said and "  arma: ficha de item" in said, f"o agente lê os tipos, com o limite de cada campo: {said[:300]}")
+    start = heroes()
+    check(set(start) == {"fichas", "lia", "tomas"} and start["lia"]["vida"] == 120, f"e as fichas de um tipo, no texto em que são gravadas: {start}")
+
+    said, good = agent.call("criar_ficha", tipo="heroi", nome="rui")
+    check(good and said == "feito" and heroes()["rui"] == {}, f"criar faz a ficha: {said}")
+    said, good = agent.call("mudar_ficha", tipo="heroi", nome="rui", campo="vida", valor=64)
+    made = heroes()
+    check(good and made["rui"] == {"vida": 64} and made["lia"] == start["lia"], f"mudar dá o valor ao campo: {said}")
+    said, good = agent.call("mudar_ficha", tipo="heroi", nome="rui", campo="habilidades", valor=["corte", "cura"])
+    check(good and heroes()["rui"]["habilidades"] == ["corte", "cura"], f"também ao campo que aponta para outras fichas: {said}")
+    changed = heroes()
+    for arguments, why in (({"campo": "vida", "valor": 10000}, "mudar_ficha: rui, vida: 10000 passa do limite, que vai de 1 a 9999"), ({"campo": "vida", "valor": "muita"}, "mudar_ficha: rui, vida: é um número"),
+                           ({"campo": "sorte", "valor": 7}, "mudar_ficha: rui, sorte: o tipo heroi não tem este campo; tem nome, oficio, vida, ataque, arma, habilidades"),
+                           ({"campo": "arma", "valor": "machado"}, "mudar_ficha: rui, arma: não há a ficha machado em item"), ({"campo": "vida", "valor": None}, "mudar_ficha: valor: aqui cabe")):
+        said, good = agent.call("mudar_ficha", tipo="heroi", nome="rui", **arguments)
+        check(not good and said.startswith(why) and heroes() == changed, f"{arguments} é recusado com o motivo, e nada muda: {said}")
+    for tool, arguments, why in (("criar_ficha", {"tipo": "heroi", "nome": "lia"}, "criar_ficha: nome: já há a ficha lia em heroi"), ("apagar_ficha", {"tipo": "item", "nome": "espada-curta"}, "apagar_ficha: espada-curta, lia, de heroi, aponta para ela em arma"),
+                                 ("mudar_ficha", {"tipo": "vilao", "nome": "rui", "campo": "vida", "valor": 1}, "mudar_ficha: tipo: não há o tipo vilao; há habilidade, heroi, inimigo, item")):
+        said, good = agent.call(tool, **arguments)
+        check(not good and said == why, f"{tool} {arguments} é recusado com o motivo: {said}")
+    said, good = agent.call("desfazer")
+    check(good and said == "desfeito: mudar_ficha" and heroes() == made, f"desfazer tira a última mudança: {said}")
+    check(agent.call("desfazer")[1] and agent.call("desfazer") == ("desfeito: criar_ficha", True) and heroes() == start, "e depois as outras, até a ficha sumir")
+    check(agent.call("desfazer") == ("não há o que desfazer", False) and all(agent.call("refazer")[1] for _ in range(3)) and heroes() == changed, "refazer põe tudo de volta")
+    said, good = agent.call("fazer", comandos=['nomear_ficha tipo="habilidade" nome="corte" novo="talho"', 'mudar_ficha tipo="heroi" nome="rui" campo="vida" valor=0'])
+    check(not good and said.startswith("comando 2, mudar_ficha: rui, vida: 0 passa do limite") and heroes() == changed, f"de vários juntos, um recusado desfaz todos: {said}")
+
+    before = (kept / "heroi.fichas.toml").read_text(encoding="utf-8")
+    said, good = agent.call("fazer", comandos=['mudar_ficha tipo="heroi" nome="rui" campo="vida" valor=65', "gravar_fichas", 'mudar_ficha tipo="heroi" nome="rui" campo="vida" valor=0'])
+    check(not good and said.startswith("comando 2, gravar_fichas: não vai junto de outros comandos") and heroes() == changed and (kept / "heroi.fichas.toml").read_text(encoding="utf-8") == before, f"gravar junto de outros é recusado, e o disco não fica com o que foi desfeito: {said}")
+    said, good = agent.call("gravar_fichas")
+    saved = tomllib.loads((kept / "heroi.fichas.toml").read_text(encoding="utf-8"))
+    check(good and said == "gravado em fichas" and saved == changed and "[rui]" not in before and (kept / "item.fichas.toml").read_bytes() == (CARDS / "item.fichas.toml").read_bytes(), f"nada vai para o disco antes de gravar_fichas, e ele grava só o que mudou: {said}")
+
+    # O que outro caminho escreve na pasta com o servidor aberto: o de outro tipo fica, e o do mesmo tipo é recusado.
+    heroes_file, items_file = kept / "heroi.fichas.toml", kept / "item.fichas.toml"
+    saved_text, items = heroes_file.read_text(encoding="utf-8"), items_file.read_text(encoding="utf-8") + "\n[de-fora]\n"
+    items_file.write_text(items, encoding="utf-8")
+    life = lambda value: agent.call("mudar_ficha", tipo="heroi", nome="lia", campo="vida", valor=value)[1]
+    check(life(90) and agent.call("gravar_fichas")[1] and items_file.read_text(encoding="utf-8") == items and "vida = 90\n" in heroes_file.read_text(encoding="utf-8"), "gravar_fichas não mexe no arquivo de outro tipo, mudado por fora")
+    heroes_file.write_text(saved_text, encoding="utf-8")
+    check(life(91), "a ficha muda na memória")
+    said, good = agent.call("gravar_fichas")
+    check(not good and said.startswith("gravar_fichas: heroi.fichas.toml: mudou por fora, e nada foi gravado") and heroes_file.read_text(encoding="utf-8") == saved_text, f"o do mesmo tipo é recusado com o motivo, e fica intacto: {said}")
+    check(agent.close() == 0, "fechada a entrada, o servidor sai sem erro")
+    again = Agent("--pasta", str(folder))
+    check(tomllib.loads(again.call("ver_fichas", tipo="heroi")[0].split("\n\n", 1)[1]) == changed and again.call("ver_fichas", tipo="heroi", nome="rui")[0].startswith('[rui]\nnome = ""  # o padrão\noficio = "ferreira"  # o padrão\nvida = 64\n'), "aberto de novo, as fichas são as gravadas")
+    check(again.close() == 0, "e sai de novo sem erro")
+
+    (kept / "heroi.fichas.toml").write_text(before.replace("vida = 120", "vida = 120000"), encoding="utf-8")
+    done = subprocess.run([SERVER, "--pasta", str(folder)], input="", capture_output=True, text=True, timeout=20)
+    line = before[:before.index("vida = 120")].count("\n") + 1
+    check(done.returncode == 1 and f"fichas/heroi.fichas.toml: linha {line}, lia, vida: 120000 passa do limite, que vai de 1 a 9999" in done.stderr and not done.stdout, f"com ficha errada o servidor não abre, e diz o arquivo, a linha, a ficha, o campo e o motivo: {done.stderr}")
+    shutil.rmtree(kept)
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="atelie-mcp-") as folder:
-        session(Path(folder)), looking(Path(folder)), no_card(Path(folder)), without_file(Path(folder)), refused_to_open(Path(folder))
+        session(Path(folder)), looking(Path(folder)), no_card(Path(folder)), without_file(Path(folder)), refused_to_open(Path(folder)), cards(Path(folder))
     print(f"{checks} conferências, {wrong} erros")
     sys.exit(1 if wrong else 0)
 

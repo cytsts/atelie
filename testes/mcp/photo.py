@@ -2,7 +2,7 @@
 """A foto pelo servidor MCP, de ponta a ponta e com a placa de vídeo: um agente monta a cena, pede a foto e confere que é um PNG do tamanho pedido,
 que mostra a peça onde ela está e no material que ela escolheu, e que mudar a cena muda a foto. Roda na placa de verdade e na imitada pelo processador: quem escolhe é o ambiente.
 
-Uso: photo.py <mcp> <cena> <foto>"""
+Uso: photo.py <mcp> <cena> <foto> <fichas de exemplo>, os mesmos do client.py"""
 import base64
 import struct
 import sys

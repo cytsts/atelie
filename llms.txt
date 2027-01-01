@@ -32,6 +32,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/comandos.md](docs/comandos.md): os comandos que mudam uma cena, os limites, o desfazer e como fazer um novo
 - [docs/scripts.md](docs/scripts.md): dar comportamento às peças com um script em Lua, os eventos, os tetos e a lista do que o motor oferece
 - [docs/mcp.md](docs/mcp.md): ligar um agente de IA aos comandos, ver a cena por resumo, medidas e foto, o teto de cada resposta e o que é recusado
+- [docs/fichas.md](docs/fichas.md): fichas do jogo (heróis, itens, habilidades, inimigos): declarar um tipo, o arquivo, os comandos, a tabela na janela e o teto
 - [docs/pecas-prontas.md](docs/pecas-prontas.md): pôr uma cena dentro de outra, e o que cada cópia tem de diferente
 - [docs/contrato-de-ferramenta.md](docs/contrato-de-ferramenta.md): como uma ferramenta diz as medidas dela, com limite e padrão, e o que a peça promete, e como conferir um contrato
 - [docs/conferencia-de-peca.md](docs/conferencia-de-peca.md): conferir a malha que uma ferramenta fez: furo, face virada, UV, normal, grade e mesma seed, com o teto e o tempo

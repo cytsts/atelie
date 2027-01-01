@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // A janela do editor, contando na saída onde está cada painel, o que o mouse está levando e, da cena, onde cada peça e cada alça aparecem, qual é a
 // escolhida e em que lugar ela está, o que o painel das peças oferece e lista, e quantos passos há para desfazer, para `window.py`, `assemble.py` e
-// `undo.py` conferirem.
+// `undo.py` conferirem; e, com o painel das fichas à frente, onde está cada coisa da tabela e o que ela mostra, para `cards.py`.
 //   atelie_editor_window [--foto <arquivo.png>] [--limite <segundos>] [as opções do editor]     F10 guarda a foto da janela, se foi pedida, e fecha
 #include <cstdio>
 #include <cstdlib>
@@ -40,6 +40,17 @@ public:
         say("leva ", dock.carried().empty() ? "-" : dock.carried());
         say("cai ", to.valid ? std::string(Sides[int(to.side)]) + " " + (to.beside.empty() ? "janela" : to.beside) : "-");
         say("mouse ", std::to_string(int(Mouse::x())) + " " + std::to_string(int(Mouse::y())));
+        if (const Dock::Pane* pane = dock.pane("fichas"); pane && pane->tabs[size_t(pane->active)] == "fichas") {
+            const auto middle = [&](Rect r) { snprintf(line, sizeof line, "%.0f %.0f", double((r.x + r.w / 2) * s), double((r.y + r.h / 2) * s)); return std::string(line); };
+            for (const CardTable::Type& t : cards.types()) say("tipo " + t.id + " ", middle(t.rect) + (t.chosen ? " escolhido " : " - ") + std::to_string(t.count));
+            say("nova ", middle(cards.add()));
+            say("linhas ", std::to_string(cards.first()) + " " + std::to_string(cards.rows().size()) + " " + std::to_string(cards.total()));
+            for (const CardTable::Row& r : cards.rows()) say("apaga " + std::to_string(r.row - cards.first()) + " ", middle(r.remove) + " " + r.card);
+            for (const CardTable::Cell& c : cards.cells()) say("celula " + std::to_string(c.row - cards.first()) + " " + (c.field.empty() ? "ficha" : c.field) + " ", middle(c.rect) + (c.open ? " aberta " : " fechada ") + c.text);
+            say("digita ", cards.editing() ? cards.typing() : "-");
+            say("recado ", (cards.refused ? "recusa " : "") + cards.message);
+            say("desenhou ", std::to_string(brush.quads.size()));
+        }
         if (!ready && elapsed > .3f) ready = true, puts("PRONTO");
         if (keyboard.pressed(K_F10) && !leaving) {
             if (!shot.empty()) photograph_window(shot);

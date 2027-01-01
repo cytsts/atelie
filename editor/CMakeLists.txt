@@ -13,11 +13,17 @@ add_library(atelie::arrange ALIAS atelie_arrange)
 atelie_defaults(atelie_arrange)
 target_link_libraries(atelie_arrange PUBLIC atelie_dock atelie::core)
 
+# atelie::card_table   a tabela das fichas do jogo num painel: as contas e o desenho com o pincel; também sem placa de vídeo nem janela
+add_library(atelie_card_table STATIC src/card_table.cpp)
+add_library(atelie::card_table ALIAS atelie_card_table)
+atelie_defaults(atelie_card_table)
+target_link_libraries(atelie_card_table PUBLIC atelie_dock atelie_core)
+
 add_library(atelie_editor STATIC src/editor_window.cpp src/scene_view.cpp)
 add_library(atelie::editor ALIAS atelie_editor)
 atelie_defaults(atelie_editor)
 target_include_directories(atelie_editor PRIVATE .)
-target_link_libraries(atelie_editor PUBLIC atelie_arrange atelie::engine PRIVATE atelie::summary)
+target_link_libraries(atelie_editor PUBLIC atelie_arrange atelie_card_table atelie::engine PRIVATE atelie::summary)
 
 # Todo programa que abre a janela do editor leva as sombras dela: atelie_program(... SHADERS "${ATELIE_EDITOR_SHADERS}").
 set(ATELIE_EDITOR_SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/editor.list" CACHE INTERNAL "")

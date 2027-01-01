@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+[fichas]
+formato = 1
+
+[lia]
+nome = "Lia"
+vida = 120
+ataque = 14
+arma = "espada-curta"
+habilidades = ["corte"]
+
+[tomas]
+nome = "Tomás"
+oficio = "curandeiro"
+vida = 80
+arma = "cajado-de-cedro"
+habilidades = ["cura", "brasa"]

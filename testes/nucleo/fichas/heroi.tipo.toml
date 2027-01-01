@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: MIT
+# O exemplo das fichas do jogo: quem a pessoa leva pela aventura.
+[tipo]
+formato = 1
+nome = "Heróis"
+
+[campos.nome]
+nome = "Nome"
+tipo = "texto"
+ate = 40
+padrao = ""
+
+[campos.oficio]
+nome = "Ofício"
+tipo = "escolha"
+opcoes = ["ferreira", "curandeiro", "batedora"]
+padrao = "ferreira"
+
+[campos.vida]
+nome = "Vida"
+tipo = "inteiro"
+de = 1
+ate = 9999
+padrao = 100
+
+[campos.ataque]
+nome = "Ataque"
+tipo = "inteiro"
+de = 0
+ate = 999
+padrao = 10
+
+[campos.arma]
+nome = "Arma"
+tipo = "ficha"
+aponta = "item"
+
+[campos.habilidades]
+nome = "Habilidades"
+tipo = "fichas"
+aponta = "habilidade"
+ate = 8

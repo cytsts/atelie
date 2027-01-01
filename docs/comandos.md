@@ -28,8 +28,15 @@ Entre parênteses, o que pode faltar.
 | `prender` | `peca` (`pai`) | põe dentro de outra; sem `pai`, fica solta na cena |
 | `mudar` | `peca`, `campo`, `valor` | dá um valor a um campo, como `campo="vida.maxima"` |
 | `tirar` | `peca`, `campo` | tira um campo |
+| `criar_ficha` | `tipo`, `nome` | cria uma [ficha do jogo](fichas.md), com o padrão do tipo em cada campo |
+| `apagar_ficha` | `tipo`, `nome` | tira uma ficha; se outra aponta para ela, é recusado |
+| `mudar_ficha` | `tipo`, `nome`, `campo` (`valor`) | dá um valor a um campo de uma ficha; sem `valor`, volta ao padrão |
+| `nomear_ficha` | `tipo`, `nome`, `novo` | muda o nome fixo de uma ficha, e quem apontava para ela acompanha |
+| `ver_fichas` | (`tipo`, `nome`) | mostra os tipos, as fichas de um tipo ou uma ficha, sem mudar nada |
 | `trazer` | `arquivo` (`nome`, `numero`, `pai`, `em`, `para`) | traz um `.glb` ou `.gltf` de fora para a pasta do projeto e cria a peça que o mostra: [materiais.md](materiais.md) |
 | `revestir` | `peca` (`material`, `parte`) | dá um material do projeto à peça, ou a uma parte do modelo dela |
+
+Os cinco de nome terminado em `_ficha` ou `_fichas` mexem nas [fichas do jogo](fichas.md), e não na cena: o tipo declara os campos e os limites, e o desfazer é o mesmo.
 
 `trazer` e `revestir` mexem com arquivos, e por isso não nascem com o editor: quem os quer os ensina, com `teach_models`. A ferramenta `cena`
 já ensina; a janela do editor e o servidor [MCP](mcp.md), ainda não.
@@ -55,7 +62,7 @@ qualquer valor que caiba no arquivo.
 
 ## Desfazer
 
-- Desfazer devolve a cena idêntica, e refazer também.
+- Desfazer devolve a cena idêntica, e refazer também. As fichas do jogo, igual: cena e fichas estão na mesma fila.
 - Vários comandos mandados juntos valem todos ou nenhum, e um desfazer tira todos. É assim que o pedido inteiro de um agente sai de uma vez: no
   [MCP](mcp.md), pela ferramenta `fazer`.
 - O que foi recusado, ou não mudou nada, não conta como passo.

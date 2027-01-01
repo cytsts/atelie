@@ -44,6 +44,17 @@ std::vector<ScriptFunction> script_functions(Editor& editor, std::function<void(
         });
     ask("filhas", "Diz as peças que estão dentro de outra.", {{"pai", "a outra; sem isto, as que estão soltas na cena", Rule::OwnPiece, 0, 0, false}}, "a lista dos números",
         [&editor](const Arguments& with) -> Gives { return Value(Value::Texts(editor.scene().children(text(with, "pai")))); });
+    const Rule type{"tipo", "o tipo da ficha, como \"heroi\"", Rule::Text, 0, 40};
+    ask("ficha", "Diz o valor de um campo de uma ficha do jogo: o que ela diz ou, se não diz, o padrão do tipo.", {type, {"nome", "o nome fixo da ficha", Rule::Text, 0, 80}, {"campo", "o campo, como vida", Rule::Text, 0, 40}},
+        "o valor, ou nada se não há a ficha ou o campo", [&editor](const Arguments& with) -> Gives {
+            const Value* v = editor.cards().value(text(with, "tipo"), text(with, "nome"), text(with, "campo"));
+            return v ? Gives(*v) : Gives();
+        });
+    ask("fichas", "Diz as fichas de um tipo.", {type}, "a lista dos nomes, em ordem", [&editor](const Arguments& with) -> Gives {
+        Value::Texts names;
+        if (const auto table = editor.cards().cards.find(text(with, "tipo")); table != editor.cards().cards.end()) for (const auto& [name, card] : table->second) names.push_back(name);
+        return Value(std::move(names));
+    });
     ask("dizer", "Escreve um recado para quem está fazendo o jogo.", {{"recado", "um texto, ou qualquer valor", Rule::Any, -1e300, 1e300}}, "",
         [said = std::move(said)](const Arguments& with) -> Gives {
             const Value& v = with.find("recado")->second;
