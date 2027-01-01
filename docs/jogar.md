@@ -99,7 +99,8 @@ O jogo para, a cena volta, e a vista diz o arquivo, a linha e o motivo, até o p
 O jogo parou. ana.lua, linha 9: mover: peca: não há peça porta
 ```
 
-O mesmo vale para o laço sem fim, pelos [tetos do script](scripts.md#o-que-o-script-não-faz). Erro já no `comeco`, cena que não há, partida estragada ou lugar
+O mesmo vale para o laço sem fim, pelos [tetos do script](scripts.md#o-que-o-script-não-faz), e para o `comeco` que sempre põe outro script para começar:
+depois de cem voltas seguidas, o jogo para e diz qual. Erro já no `comeco`, cena que não há, partida estragada ou lugar
 impossível: o jogo nem começa, e diz por quê. O que só não entrou na física, como uma peça solta sem medida, não para o jogo: aparece no alto da vista.
 
 ## No código

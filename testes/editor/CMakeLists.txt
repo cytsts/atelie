@@ -20,6 +20,7 @@ add_executable(atelie_play_test play.cpp)
 atelie_defaults(atelie_play_test)
 target_link_libraries(atelie_play_test PRIVATE atelie::arrange atelie::play)
 add_test(NAME play COMMAND atelie_play_test "${CMAKE_CURRENT_BINARY_DIR}")
+set_tests_properties(play PROPERTIES TIMEOUT 60)
 
 # A janela do editor, numa tela virtual (Xvfb): nada aparece nem mexe na tela de quem usa.
 add_executable(atelie_editor_window window.cpp)

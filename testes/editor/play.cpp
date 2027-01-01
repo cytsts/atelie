@@ -58,6 +58,7 @@ lugar.em = [-5, 0, 2.5]
 )";
 
 int main(int, char** argv) {
+    setvbuf(stdout, nullptr, _IOLBF, BUFSIZ);               // se uma conferência não acaba, o que já se disse aparece
     const fs::path root = fs::path(argv[1]) / "jogar";
     fs::remove_all(root);
     write(root / "rua.cena.toml", Street);
@@ -183,6 +184,11 @@ int main(int, char** argv) {
     };
     const std::string once = made(), twice = made();
     check(!once.empty() && once == twice, "com peças criadas, copiadas e usadas sem número, o mesmo começo dá a mesma cena gravada");
+
+    // ---- o script que não para de começar ---- (sem o teto, isto não acaba: o limite de tempo está no CMakeLists.txt)
+    write(root / "scripts/fenix.lua", "function comeco(peca)\n  mudar(criar('Fênix'), 'script.arquivo', 'scripts/fenix.lua')\n  apagar(peca)\nend\n");
+    Flaws none;
+    check(!Play::start(*Scene::read(head + actor("ave", "fenix"), none), root.string(), "prova.cena.toml", {}, why) && why.find("scripts/fenix.lua: não para de começar") != std::string::npos, "o comeco que cria outro igual e se apaga para o jogo, com o motivo: " + why);
 
     // ---- o que não cabe na física não impede de jogar ----
     Scene odd;

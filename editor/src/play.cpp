@@ -12,6 +12,7 @@
 
 namespace atelie {
 constexpr size_t MostSaid = 5, LongestSaid = 300;           // os recados que se guardam, e quantos bytes de cada um
+constexpr int MostLaps = 100;                               // quantas vezes seguidas os scripts que começam podem pôr outros para começar
 constexpr float Degree = 3.14159265358979f / 180;
 
 std::string add_state(Piece& state, const std::string& what) {
@@ -63,6 +64,7 @@ struct Play::Inner {
     std::vector<ScriptFunction> offered;
     std::map<std::string, std::unique_ptr<Script>> scripts;  // pela peça que o traz; "cena" é o da cena inteira
     std::deque<std::string> said;
+    std::string newest;                                     // o último script que começou, para dizer qual não para de começar
     bool dirty = true;                                      // um script mudou a cena desde a última conferência
     double owed = 0;
     long ticks = 0;
@@ -120,7 +122,8 @@ struct Play::Inner {
 
     // Depois que os scripts mexeram: a cena inteira de novo, os scripts de quem entrou ou saiu, e os corpos no lugar.
     bool settle() {
-        while (dirty && wrong.empty()) {
+        for (int lap = 0; dirty && wrong.empty(); lap++) {
+            if (lap == MostLaps) return stop(newest + ": não para de começar. Em " + std::to_string(MostLaps) + " voltas seguidas, o comeco de um script sempre pôs outro para começar");
             dirty = false, missing.clear();
             whole = library.whole(editor->scene(), file, missing);
             if (!enlist()) return false;                    // o `comeco` de um script novo pode mudar a cena outra vez
@@ -143,6 +146,7 @@ struct Play::Inner {
         for (const auto& [id, path] : fresh) {
             if (path.starts_with('/') || path.find("..") != path.npos) return stop(id + ", script.arquivo: é o caminho a partir da pasta do projeto, sem .. nem barra no começo");
             auto& s = scripts[id] = lua_script(offered);
+            newest = path;
             if (!s->open(library.path(path))) return stop(s->error()->say());
         }
         for (const auto& [id, path] : fresh) {
