@@ -3,10 +3,21 @@
 local common = incluir("testes/apoio/comum.lua")
 local FIGHTS = 1000
 
+-- A equipe e a bolsa da medida: as comuns, sem o que as fichas do jogo já não têm. Sem ninguém dela, os três primeiros heróis.
+local function measured(all)
+  local team, bag = {}, {}
+  for _, name in ipairs(common.team) do if all.heroi[name] and #team < all.rules.herois_ate then team[#team + 1] = name end end
+  if #team == 0 then for i = 1, math.min(3, #all.names.heroi, all.rules.herois_ate) do team[i] = all.names.heroi[i] end end
+  for name, many in pairs(common.bag) do if all.item[name] then bag[name] = math.min(many, all.rules.item_ate) end end
+  return team, bag
+end
+local function group(all, level) return common.group(all, math.max(1, math.min(level, all.rules.nivel_maximo)), measured(all)) end
+
 local function measure(all, foes, level)
   local won, rounds, hp, down, needed = 0, 0, 0, 0, 0
   for seed = 1, FIGHTS do
-    local fight = common.fight(all, level, foes, seed)
+    local fight = assert(common.rules.start(all, group(all, level), foes, seed))
+    common.finish(all, fight, common.random(~seed))
     rounds = rounds + fight.round
     if fight.stage == "won" then
       won = won + 1
@@ -16,7 +27,7 @@ local function measure(all, foes, level)
     end
   end
   for _, name in ipairs(all.grupo[foes].inimigos) do needed = needed + all.inimigo[name].xp end
-  needed = (common.party.needed(all, {card = common.team[1], level = level}) or 0) / needed
+  needed = (common.party.needed(all, group(all, level).heroes[1]) or 0) / needed
   dizer(string.format("%-15s nível %d: vence %5.1f%%, %4.1f rodadas; ao vencer, %3.0f%% da vida e %.2f caídos; %.1f lutas para o nível seguinte",
     foes, level, 100 * won / FIGHTS, rounds / FIGHTS, 100 * hp / math.max(won, 1), down / math.max(won, 1), needed))
   return won / FIGHTS
@@ -37,24 +48,32 @@ teste("o nível pesa: um a menos ganha menos do chefe, e um a mais ganha mais", 
   for _, foes in ipairs(all.names.grupo) do
     local level = all.grupo[foes].nivel
     if not all.grupo[foes].foge then
-      local below, same, above = measure(all, foes, math.max(1, level - 1)), measure(all, foes, level), measure(all, foes, level + 1)
+      local below, same, above = measure(all, foes, level - 1), measure(all, foes, level), measure(all, foes, level + 1)
       assert(below < same and same < above, foes .. ": o nível não pesa")
     end
   end
 end)
 
--- Uma descida: lutas seguidas no nível 5, com a mesma bolsa e sem descansar. Diz de quantas em quantas a masmorra precisa de um lugar de descanso.
+-- Uma descida: as quatro lutas comuns de nível mais alto, da mais fácil à mais difícil, no nível da última, com a mesma bolsa e sem descansar. Diz de quantas em quantas a masmorra precisa de um lugar de descanso.
 teste("duas lutas seguidas sem descansar se aguentam, e cada uma a mais pesa", function()
-  local all, alive = common.game(), {0, 0, 0, 0}
+  local all, path, alive = common.game(), {}, {}
+  for _, foes in ipairs(all.names.grupo) do if all.grupo[foes].foge then path[#path + 1] = foes end end
+  table.sort(path, function(a, b)
+    if all.grupo[a].nivel ~= all.grupo[b].nivel then return all.grupo[a].nivel < all.grupo[b].nivel end
+    return a < b
+  end)
+  path = table.move(path, math.max(1, #path - 3), #path, 1, {})
+  if #path == 0 then return dizer("não há luta comum para medir") end
+  for at in ipairs(path) do alive[at] = 0 end
   for seed = 1, FIGHTS do
-    local group = common.group(all, 5)
-    for at, foes in ipairs({"chamine", "fogao-velho", "escoras", "turno-da-noite"}) do
-      local fight = assert(common.rules.start(all, group, foes, seed * 10 + at))
+    local team = group(all, all.grupo[path[#path]].nivel)
+    for at, foes in ipairs(path) do
+      local fight = assert(common.rules.start(all, team, foes, seed * 10 + at))
       common.finish(all, fight, common.random(~(seed * 10 + at)))
       if fight.stage ~= "won" then break end
-      group, alive[at] = fight.party, alive[at] + 1
+      team, alive[at] = fight.party, alive[at] + 1
     end
   end
-  for at, many in ipairs(alive) do dizer(string.format("%d seguidas, sem descansar: de pé em %.1f%%", at, 100 * many / FIGHTS)) end
-  assert(alive[2] / FIGHTS >= 0.95, "duas seguidas já são demais")
+  for at, many in ipairs(alive) do dizer(string.format("%d seguidas, sem descansar, até %s: de pé em %.1f%%", at, path[at], 100 * many / FIGHTS)) end
+  assert(#path < 2 or alive[2] / FIGHTS >= 0.95, "duas seguidas já são demais")
 end)
