@@ -113,6 +113,10 @@ static void edits() {
     check(steps == 8 && e.file() == first, "desfazer tudo volta ao começo, em " + std::to_string(steps) + " passos");
     while (!e.redo().empty()) steps--;
     check(!steps && e.file().find("meio"), "e refazer traz de volta");
+    run(R"(por pagina="meio" texto="escolha\nopcao \"A\"\nse chave=\"x\"\nparar\nsenao\nparar\nfim\nopcao \"B\"\ndinheiro 1")");
+    run("mover pagina=\"meio\" linha=8 para=2"), check(e.file().pages[1].lines[2].name == "dinheiro" && e.file().pages[1].lines[3].write() == "opcao \"A\"", "mover uma resposta leva o que está nela: " + e.file().write());
+    run("tirar pagina=\"meio\" linha=4"), check(e.file().pages[1].lines.size() == 4 && e.file().pages[1].lines[3].name == "fim", "e tirar também, com os blocos de dentro: " + e.file().write());
+    run("pagina nome=\"meio\" novo=\"outra\""), check(e.file().pages[1].name == "outra" && e.file().pages[1].lines.size() == 4, "a página troca de nome, sem sair do lugar");
 
     StateEditor s;
     check(s.run("chave nome=\"dia\" sobre=\"É dia\"").ok && s.run("mudar campo=\"dinheiro\" valor=5").ok && !s.run("mudar campo=\"dinheiro\" valor=-5").ok && !s.run("chave nome=\"É\" sobre=\"\"").ok, "o estado também se edita");
