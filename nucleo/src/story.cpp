@@ -368,6 +368,30 @@ bool Story::ready(Run& r, double seconds) {
     }
     return r.on = Run::Free, true;
 }
+StoryAsk story_talk(const Tales& tales, const std::string& event, const EventLine& l, const std::vector<EventLine>& parts,
+                    const Arguments& own, const StoryWords& words, const StoryNote& hurt) {
+    StoryAsk a;
+    if (l.name == "numero") return a.kind = StoryAsk::Number, a.text = words(only(l.with, "pergunta")), a;
+    if (l.name == "escolha") {
+        a.kind = StoryAsk::Choose;
+        for (EventLine part : parts) {
+            if (const std::string why = fill_own(part, own); !why.empty()) hurt("opcao: " + why), part.with.clear();  // fica em branco: a lista não perde a ordem
+            a.options.push_back(words(only(part.with, "texto")));
+        }
+        return a;
+    }
+    const auto e = tales.events.find(event);
+    const auto usual = [&](const char* name) -> std::string {  // o da linha; senão, o de [evento], com o valor da peça
+        if (l.with.contains(name) || e == tales.events.end()) return only(l.with, name);
+        const auto head = e->second.fields.find(name);
+        if (head == e->second.fields.end()) return "";
+        EventLine one{l.name, {{name, head->second}}, {}, 0};
+        if (const std::string why = fill_own(one, own); !why.empty()) return hurt("[evento]: " + why), "";
+        return only(one.with, name);
+    };
+    a.text = words(only(l.with, "texto")), a.who = words(usual("quem")), a.face = usual("rosto");
+    return a;
+}
 bool Story::one(Run& r) {
     Frame& f = r.stack.back();
     const int jump = f.code->jumps[f.at];
@@ -389,34 +413,22 @@ bool Story::one(Run& r) {
     const auto price = [&]() -> std::optional<long long> { const Value* v = find(l, "preco"); return v ? std::optional(std::max(0LL, many(amount(v, 0)))) : std::nullopt; };
     const auto slot = [&] { return int(amount(find(l, "espaco"), 0)); };
     const auto yes = [&](const char* name) { const Value* v = find(l, name); const bool* b = v ? v->as<bool>() : nullptr; return b && *b; };
+    const auto talk = [&](const std::vector<EventLine>& parts) {
+        return story_talk(tales, f.code->event, l, parts, r.own, [&](const std::string& s) { return words(s, r.own); }, [&](const std::string& why) { hurt(why); });
+    };
     switch (f.code->orders[f.at]) {
     case Fala: {
-        StoryAsk a{.text = words(only(l.with, "texto"), r.own)};
-        const auto e = tales.events.find(f.code->event);
-        const auto usual = [&](const char* name) -> std::string {  // o da linha; senão, o de [evento], com o valor da peça
-            const Value* v = find(l, name);
-            if (v || e == tales.events.end()) return only(l.with, name);
-            const auto head = e->second.fields.find(name);
-            if (head == e->second.fields.end()) return "";
-            EventLine one{l.name, {{name, head->second}}, {}, 0};
-            if (const std::string why = fill_own(one, r.own); !why.empty()) return hurt("[evento]: " + why), "";
-            return only(one.with, name);
-        };
-        a.who = words(usual("quem"), r.own), a.face = usual("rosto");
+        StoryAsk a = talk({});
         for (size_t i = f.at + 1; i < f.code->orders.size(); i++) if (const auto o = f.code->orders[i]; o != None) { a.followed = o == Escolha || o == Numero; break; }
         return ask(r, std::move(a));
     }
     case Escolha: {
-        StoryAsk a{.kind = StoryAsk::Choose};
-        for (int i = jump; f.code->orders[size_t(i)] == Part; i = f.code->jumps[size_t(i)]) {
-            EventLine part = (*f.code->lines)[size_t(i)];
-            if (const std::string why = fill_own(part, r.own); !why.empty()) hurt("opcao: " + why), part.with.clear();  // fica em branco: a lista não perde a ordem
-            a.options.push_back(words(only(part.with, "texto"), r.own));
-        }
-        return ask(r, std::move(a));
+        std::vector<EventLine> parts;
+        for (int i = jump; f.code->orders[size_t(i)] == Part; i = f.code->jumps[size_t(i)]) parts.push_back((*f.code->lines)[size_t(i)]);
+        return ask(r, talk(parts));
     }
     case Numero: {
-        StoryAsk a{.kind = StoryAsk::Number, .text = words(only(l.with, "pergunta"), r.own)};
+        StoryAsk a = talk({});
         a.least = std::round(amount(find(l, "de"), 0)), a.most = std::max(a.least, std::round(amount(find(l, "ate"), 99)));
         return ask(r, std::move(a));
     }

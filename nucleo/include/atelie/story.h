@@ -105,6 +105,14 @@ struct StoryAsk {
     uint64_t seed = 0;                                      // da batalha; `text` é o grupo
 };
 struct StoryRoute { std::string piece; std::vector<std::string> steps; double speed = 2; bool repeats = false, through = false, waited = false; };
+// O que uma linha da conversa leva à caixa: a fala, com quem e rosto de [evento] se ela não os diz, a escolha, com as respostas em
+// `parts`, ou a pergunta do número. `l` já tem os valores da peça no lugar. O jogo e a prévia do editor passam os dois por aqui.
+// `words` põe no idioma e enche as chaves; `hurt` recebe o que falta.
+using StoryNote = std::function<void(const std::string&)>;
+using StoryWords = std::function<std::string(const std::string&)>;
+StoryAsk story_talk(const Tales&, const std::string& event, const EventLine& l, const std::vector<EventLine>& parts,
+                    const Arguments& own, const StoryWords& words, const StoryNote& hurt);
+
 class StoryWorld {
 public:
     virtual ~StoryWorld() = default;
