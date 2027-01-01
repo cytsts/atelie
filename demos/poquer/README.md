@@ -1,11 +1,36 @@
 # Pôquer
 
-Texas hold'em sem limite, de dois a dez lugares, com fichas que não valem nada: não há dinheiro, compra, anúncio nem prêmio.
+Texas hold'em sem limite, de dois a seis à mesa, do menu ao fim: uma pessoa contra a máquina, ou várias no mesmo aparelho.
 
-**Por enquanto só existem as regras e o adversário.** Ainda não há tela, som, menu nem partida salva; por isso a demo ainda não se joga com o
-dedo ou o mouse, e sim pelas funções abaixo.
+**As fichas não valem nada.** Não há dinheiro, compra, anúncio nem prêmio, e a tela do começo também o diz.
 
-## Como se joga
+![Uma mão de pôquer, na hora de escolher o aumento](../../docs/imagens/poquer.jpg)
+
+## Como jogar
+
+```
+build/jogador/jogador demos/poquer
+```
+
+| Para | Toque ou mouse | Teclado | Controle |
+|---|---|---|---|
+| sair, passar, pagar e aumentar | nos botões embaixo da mão | setas, e **espaço** ou **Enter** | direcional, e **A** |
+| escolher o aumento | **Mínimo**, **½ pote**, **Pote** ou **Tudo**; **-** e **+** andam de cega em cega | os mesmos, com as setas | os mesmos |
+| desistir do aumento | em **Voltar** | **Backspace** | **B** |
+| apressar o que está andando | em qualquer lugar | **espaço** | **A** |
+| pausar | no botão | **Esc** | **Start** |
+
+- Você fica embaixo, e a vez anda no sentido do relógio. A placa amarela diz de quem é, e o disco com o **D**, quem dá as cartas.
+- No meio, as cartas da mesa e o pote. Quando alguém aposta tudo e o pote se divide, as partes aparecem embaixo dele.
+- À direita da sua mão está o que ela vale agora, em palavras.
+- O foco começa em **Passar** ou **Pagar**: uma tecla a mais não tira ninguém da mão. **Sair** só aparece quando há o que pagar.
+- No fim da mão, quem ganhou, quanto e com quê. As cinco cartas que ganharam ficam acesas.
+- **Mais de uma pessoa** joga em seguida no mesmo aparelho. Entre a vez de uma e a de outra, as cartas se viram para baixo, e uma tela pede para passá-lo.
+- A partida acaba quando alguém fica com tudo, ou quando nenhuma pessoa tem mais fichas. É guardada a cada jogada: volte em **Continuar**.
+
+Em **Tamanho da partida** se escolhe com quantas fichas cada um começa: 400, 1000 ou 2000. As cegas são sempre 10 e 20.
+
+## As regras
 
 Ganha quem ficar com todas as fichas. Em cada mão:
 
@@ -34,6 +59,19 @@ par e carta alta. Empate se decide pelas cartas mais altas; nenhum naipe vale ma
 - **Apostar tudo por menos que um aumento inteiro** não deixa quem já falou aumentar de novo, a não ser que a soma de vários chegue a um inteiro.
 - **Botão.** Pula quem ficou sem fichas. Quando sobram dois, ele se acerta para ninguém pagar a cega grande duas vezes seguidas.
 - **Cegas fixas** do começo ao fim. Não se queima carta antes de abrir a mesa: com baralho embaralhado por sorteio, não muda nada.
+
+## A tela
+
+| Arquivo | O que faz |
+|---|---|
+| [scripts/jogo.lua](scripts/jogo.lua) | põe a mesa, escuta a pessoa, chama a máquina, guarda e diz quem levou cada pote |
+| [scripts/cartas.lua](scripts/cartas.lua) | cartas que andam e viram, textos na cena, botões e balões; igual no [truco](../truco/README.md) |
+| [arte/baralho.py](arte/baralho.py), [arte/pintar.py](arte/pintar.py) | o baralho, as letras e a mesa, pintados por programa; o primeiro é igual no truco |
+| `telas/`, `idiomas/` | as escolhas do começo, a passagem do aparelho e os textos |
+| `comum/` | o menu, a pausa, a mesa e o pincel, iguais em todas as demos |
+
+Cada carta aparece pelo que `view` diz que quem está olhando vê, e à máquina vai só a visão dela e a semente dela. As regras aceitam até dez lugares; a tela mostra
+seis, que é o que cabe com letra grande numa janela de 480 pontos de largura.
 
 ## As regras, para quem programa
 
@@ -84,21 +122,26 @@ número de contas, não por tempo: uma conta é a mão de um rival num sorteio.
 | 2 | 120 | compara a chance com o preço, e aumenta com mão boa |
 | 3 | 300 | também desconfia de quem apostou alto, varia o tamanho da aposta e às vezes blefa |
 
-## Testes
+## Testar
 
 ```
-build/nucleo/testar demos/poquer                  # as regras, uma a uma, e a mão escondida, em 10 segundos
+python3 ferramentas/conferir.py demo demos/poquer # tudo: também o percurso do menu ao fim, nos dois idiomas, e o pacote exportado
+build/nucleo/testar demos/poquer                  # as regras, uma a uma, a mão escondida e a tela, em 15 segundos
 build/nucleo/testar demos/poquer --longos         # as 2.598.960 mãos, mil partidas e os níveis da máquina, em um minuto
 ```
 
 Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
 primeiros; os demorados são à mão, depois de mexer aqui.
 
+`testes/tela.lua` joga com `scripts/jogo.lua`, num motor de mentira, de dois a seis à mesa, com uma, duas e todas as pessoas. A cada passo olha as cartas: nenhuma está
+aberta para quem não pode vê-la, nenhuma fica aberta enquanto o aparelho passa de mão, a máquina recebeu a visão dela e nada mais, e as fichas somam o mesmo. Também
+fecha e abre a partida a cada escolha.
+
 Medido em 1/1/2027, num PC de 16 threads, usando uma:
 
 | O quê | Resultado |
 |---|---|
-| teste rápido, com 20 conferências | 4 s |
+| teste das regras, com 20 conferências | 4 s |
 | teste longo | 42 s |
 | mãos de cinco cartas | as dez quantias de [demos.md](../../docs/demos.md#como-se-confere), e 7.462 valores diferentes |
 | mil partidas até o fim, com jogadas ao acaso | 6.924 mãos, e as fichas somam o mesmo depois de cada jogada |
@@ -121,12 +164,25 @@ Medido em 1/1/2027, num PC de 16 threads, usando uma:
 - **Tipo conferido antes de rodar** (S9). Ficha quebrada, como 20,5, só é percebida na hora, por uma conferência escrita à mão.
 - **Valor com nomes fixos** (S2). Jogada e rodada são textos: `"fold"` escrito errado só aparece quando roda.
 - **Tabela que não se pode mudar.** Para entregar a visão sem risco, foi preciso copiar tudo.
+- **Esperar.** "Recolha as fichas, abra as cartas e siga" vira três funções, uma dentro da outra.
+
+Do motor, faltou escrever na cena: só as telas têm letras, e elas não ficam ao lado de uma carta. As desta demo são desenhadas por ela.
 
 **Ficou feio**
 
 - Lista que começa em 1 e carta que começa em 0: a conta das mãos tem `+ 1` por todo lado.
 - O teto de um milhão de instruções por chamada limita quantos sorteios a máquina faz de uma vez.
+- A mesa passa de uma rodada à outra dentro de `act`. Para mostrar a ficha antes de ela ir ao pote, a tela guarda à parte o que já mostrou.
+
+## Exportar
+
+```
+python3 ferramentas/exportar.py build/jogador/jogador demos/poquer
+```
+
+Sai um pacote que abre em outra máquina, sem instalar nada: [como exportar](../../docs/exportar.md). Antes de publicar numa loja, veja os [limites](../../docs/demos.md#limites).
 
 ## Créditos
 
-Regras e código feitos do zero, com licença MIT. Não há arte, letra nem som ainda.
+Regras e código feitos do zero, com licença MIT. A arte e as letras saem de [arte/pintar.py](arte/pintar.py), e os sons são os do Ateliê, todos em CC0. Cada arquivo tem a
+sua ficha em [fichas.toml](fichas.toml).

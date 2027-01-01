@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+fundo = 0.15
+comeca = "comecar"
+volta = "voltar"
+
+[quadro]
+tipo = "caixa"
+largura = 1100
+
+[colunas]
+tipo = "caixa"
+em = "quadro"
+linha = true
+moldura = false
+
+[esquerda]
+tipo = "caixa"
+em = "colunas"
+moldura = false
+
+[direita]
+tipo = "caixa"
+em = "colunas"
+moldura = false
+
+[nome-jogadores]
+tipo = "texto"
+em = "esquerda"
+texto = "@nova.jogadores"
+
+[jogadores]
+tipo = "lista"
+em = "esquerda"
+itens = ["2", "3", "4", "5", "6"]
+escolhido = 3
+linhas = 3
+
+[nome-pessoas]
+tipo = "texto"
+em = "esquerda"
+texto = "@nova.pessoas"
+
+[pessoas]
+tipo = "lista"
+em = "esquerda"
+itens = ["@nova.uma", "2", "3", "4", "5", "6"]
+escolhido = 1
+linhas = 3
+
+[nome-nivel]
+tipo = "texto"
+em = "direita"
+texto = "@nova.nivel"
+
+[nivel]
+tipo = "lista"
+em = "direita"
+itens = ["@nova.facil", "@nova.medio", "@nova.dificil"]
+escolhido = 2
+linhas = 3
+
+[nome-fichas]
+tipo = "texto"
+em = "direita"
+texto = "@nova.fichas"
+
+[fichas]
+tipo = "lista"
+em = "direita"
+itens = ["@nova.curta", "@nova.media", "@nova.longa"]
+escolhido = 2
+linhas = 3
+
+[sem-valor]
+tipo = "texto"
+em = "quadro"
+texto = "@nova.sem_valor"
+tamanho = "pequeno"
+lado = "centro"
+
+[comecar]
+tipo = "botao"
+em = "quadro"
+texto = "@menu.jogar"
+
+[voltar]
+tipo = "botao"
+em = "quadro"
+texto = "@opcoes.voltar"

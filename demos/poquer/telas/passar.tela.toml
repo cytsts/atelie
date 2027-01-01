@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: MIT
+# Com mais de uma pessoa no aparelho: a mão de quem recebe só aparece depois de "pronto".
+[tela]
+formato = 1
+fundo = 0.5
+comeca = "pronto"
+volta = "pausar"
+
+[quadro]
+tipo = "caixa"
+largura = 640
+
+[quem]
+tipo = "texto"
+em = "quadro"
+texto = ""
+tamanho = "titulo"
+lado = "centro"
+
+[conta]
+tipo = "texto"
+em = "quadro"
+texto = "@passar.conta"
+lado = "centro"
+
+[pronto]
+tipo = "botao"
+em = "quadro"
+texto = "@passar.pronto"
+
+[pausar]
+tipo = "botao"
+em = "quadro"
+texto = "@jogo.pausar"
