@@ -90,17 +90,19 @@ Medido com as contas de [docs/demos.md](../../docs/demos.md), em mil partidas ca
 
 | | Paulista | Mineiro |
 |---|---|---|
-| normal contra fácil | 66,0 pontos em cem | 62,4 |
-| difícil contra normal | 67,9 | 62,5 |
-| blefe do fácil | 9,6% dos pedidos | 9,6% |
-| blefe do normal | 15,3% | 15,0% |
-| blefe do difícil | 10,4% | 11,9% |
+| normal contra fácil | 65,1 pontos em cem | 61,5 |
+| difícil contra normal | 66,6 | 62,4 |
+| blefe do fácil | 9,4% dos pedidos | 9,4% |
+| blefe do normal | 14,1% | 13,9% |
+| blefe do difícil | 12,2% | 11,8% |
 
-- O piso é 60 pontos em cem, e o blefe fica entre 5% e 30%. O teste mede o blefe em um de cada oito pedidos das mil partidas: o número pode variar
-  cerca de dois pontos. Com `WHOLE = true` ele olha todos, e demora bem mais; isso ainda não foi rodado.
+- O piso é 60 pontos em cem, e o blefe fica entre 5% e 30%. A tabela olhou todos os pedidos das mil partidas, com `WHOLE = true`, em nove
+  minutos. De costume o teste olha um em cada oito, e a conta muda até um ponto.
 - "Ganhar a mão", nessa conta, é jogar as cartas sorteadas até o fim do jeito simples da própria máquina, sem ninguém correr.
-- Trocando só as cartas que ela não vê, a decisão foi a mesma nas 4.964 vezes comparadas, incluindo resposta a pedido, mão de onze e mão de ferro.
-- A decisão mais cara medida gastou 156 mil instruções, e o teto do script é um milhão.
+- Gravada no meio, aberta e jogada até o fim, a partida acabou igual à de quem não parou nas 264 vezes, nos três níveis.
+- Trocando só as cartas que ela não vê, e a semente delas, a decisão foi a mesma nas 4.884 vezes comparadas, incluindo resposta a
+  pedido, mão de onze e mão de ferro.
+- A vez mais cara medida, com a visão, a decisão e a jogada, gastou 167 mil instruções. O teto do script é um milhão, e o teste para em 800 mil.
 - Ela não lembra como cada adversário joga, não combina nada com o parceiro e não desconfia mais de quem pediu.
 
 ## Testes
@@ -132,10 +134,10 @@ cc -O2 -w -Inucleo/externos/lua out/lua-demo.c nucleo/externos/lua/*.c -lm -o ou
 python3 ferramentas/pesado.py out/lua demos/truco/testes/rodar.lua
 ```
 
-O `instructions` é só para o teste que confere se cada decisão cabe no [teto do script](../../docs/scripts.md#o-que-o-script-não-faz). A validação
+O `instructions` é só para o teste que confere se a vez inteira cabe no [teto do script](../../docs/scripts.md#o-que-o-script-não-faz). A validação
 do projeto ainda não roda estes testes: rode-os quando mexer aqui.
 
-Só as regras, em dois segundos:
+Tudo leva uns quatro minutos. Só as regras, em poucos segundos:
 
 ```sh
 echo 'ONLY = "regras"' > out/so.lua && out/lua out/so.lua demos/truco/testes/rodar.lua
