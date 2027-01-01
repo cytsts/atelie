@@ -1,0 +1,22 @@
+# De onde vem cada som guardado aqui. Os outros, o teste faz na hora.
+
+[[arquivo]]
+nome = "la.flac"
+autor = "Ateliê"
+origem = "testes/som/sound.cpp"
+licenca = "CC0-1.0"
+para = "o tom de 440 Hz em FLAC, para o teste medir o que se lê"
+
+[[arquivo]]
+nome = "la.mp3"
+autor = "Ateliê"
+origem = "testes/som/sound.cpp"
+licenca = "CC0-1.0"
+para = "o tom de 440 Hz em MP3, para o teste medir o que se lê"
+
+[[arquivo]]
+nome = "la.ogg"
+autor = "Ateliê"
+origem = "testes/som/sound.cpp"
+licenca = "CC0-1.0"
+para = "o tom de 440 Hz em Ogg Vorbis, para o teste medir o que se lê"
