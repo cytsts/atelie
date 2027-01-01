@@ -69,9 +69,13 @@ build/jogador/jogador demos/damas
 - As peças com a beira verde são as que podem jogar. A escolhida fica com a beira amarela, e cada bolinha é uma casa para onde ela vai.
 - **Tomada em série:** a peça anda parada por parada, e a tomada se apaga, mas só sai da mesa no fim, como na regra. Enquanto há um caminho só, ela segue sozinha; se
   há mais de um, para e espera a escolha. Até o fim do lance, **Backspace** volta tudo.
-- **Lance que não vale:** o recado diz por quê: tomar é obrigatório, ou há um lance que toma mais, e quantas.
+- **Lance que não vale:** o recado diz por quê: tomar é obrigatório; há um lance que toma mais, e quantas; a peça está trancada, ou não chega lá.
+- Tocar direto na última casa de uma tomada também vale, se só há um caminho até ela; se há mais de um, o recado pede a próxima parada.
 - Quem começa joga de brancas. Se não é você, o tabuleiro já vem virado, com as suas peças embaixo. Em **Jogar de novo**, quem começa se alterna.
-- Contra a máquina, desfazer tira o lance dela e o seu; enquanto ela pensa, só o seu. Quem toca enquanto uma peça anda a vê chegar logo.
+- Contra a máquina, desfazer tira o lance dela e o seu; enquanto ela pensa, só o seu. O lance com que ela abre a partida não se desfaz, nem a partida que acabou. Com uma
+  peça escolhida, ou no dedo, desfazer só a solta.
+- **B** e **Start** dentro de uma tela: na pausa, voltam ao jogo; no fim, vão ao menu. Nenhum dos dois desfaz lance ali.
+- Tocar na mesa enquanto uma peça anda a faz chegar logo, e só isso: esse toque não escolhe nada.
 - A partida é guardada a cada lance: saia quando quiser, e volte em **Continuar**.
 
 ## Como está feito
@@ -157,6 +161,9 @@ primeiros; os demorados são à mão, depois de mexer aqui. Entre os níveis sã
 `GAMES = 100` em [testes/longos/maquina.lua](testes/longos/maquina.lua), e rode assim ao mexer na máquina.
 
 O percurso joga com o dedo, tocando e arrastando, o mouse, o teclado e o controle; tenta um lance que a lei da maioria não deixa, sai no meio e volta.
+
+**A tela**, sem placa de vídeo: em [testes/tela.lua](testes/tela.lua), um motor de mentira chama o script do jogo. Trinta partidas ao acaso, em que se desfaz, pausa, vira e arrasta
+a qualquer passo, também com a máquina pensando; depois de cada mexida, as peças da tela são as da partida, e ela ainda anda.
 
 **As voltas da tomada**, que a tela mostra, são tantas quantas o segundo gerador acha, em 400 posições sorteadas.
 

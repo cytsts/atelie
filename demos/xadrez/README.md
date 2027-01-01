@@ -38,16 +38,18 @@ build/jogador/jogador demos/xadrez
 - **Promoção:** o peão chega ao fim, e a tela pergunta em que peça ele vira. Dá para voltar atrás.
 - **Xeque:** a casa do rei fica vermelha, e o lado avisa.
 - Quem começa joga de brancas. Se não é você, o tabuleiro já vem virado. Em **Jogar de novo**, quem começa se alterna.
-- Contra a máquina, desfazer tira o lance dela e o seu; enquanto ela pensa, só o seu. A partida é guardada a cada lance: saia quando quiser, e volte em **Continuar**.
+- **B** e **Start** dentro de uma tela: na pausa, voltam ao jogo; no fim, vão ao menu; na promoção, na partida em texto e na pergunta antes de abrir outra, pausam. Nenhum dos dois desfaz lance ali.
+- Contra a máquina, desfazer tira o lance dela e o seu; enquanto ela pensa, só o seu. O lance com que ela abre a partida não se desfaz, nem a partida que acabou. Com uma
+  peça escolhida, ou no dedo, desfazer só a solta. A partida é guardada a cada lance: saia quando quiser, e volte em **Continuar**.
 
 **A partida em texto**, na pausa, também depois do fim, mostra a posição em FEN e todos os lances:
 
 - **Guardar esta partida** grava o FEN e o PGN no espaço 1 da [pasta de partidas](../../docs/salvar.md), `~/.local/share/atelie/Xadrez/espaco-1.partida.toml`, e escreve o PGN no terminal: é dele
   que se copia. O script ainda não alcança a área de transferência do sistema, nem escreve um `.pgn` solto.
-- **Abrir a guardada** põe essa partida na mesa, no lugar da que está lá.
+- **Abrir a guardada** põe essa partida na mesa, no lugar da que está lá. Se há uma em curso, pergunta antes.
 - **Abrir partidas/abrir.txt** lê o arquivo [partidas/abrir.txt](partidas/abrir.txt), na pasta do jogo. Troque o texto dele por um PGN ou por uma posição em FEN, e abra o jogo de novo.
 
-O texto com defeito é recusado com o motivo, em português, e a partida da mesa continua.
+O arquivo que falta, passa de 1 MB, não é UTF-8 ou tem defeito é recusado com o motivo, em português, e a partida da mesa continua.
 
 ## Como está feito
 
@@ -120,6 +122,9 @@ python3 ferramentas/conferir.py demo demos/xadrez # tudo: também o percurso do 
 
 O percurso joga com o dedo, tocando e arrastando, o mouse, o teclado e o controle: passa por tomada de passagem, promoção, roque, xeque e mate, guarda a partida em
 texto, abre uma de arquivo, sai no meio e volta.
+
+[testes/tela.lua](testes/tela.lua) joga a tela sem placa de vídeo, com um motor de mentira: aperta cada botão da promoção, da partida em texto e da pergunta antes de trocar, abre textos com defeito, e joga 24 partidas ao
+acaso em que se desfaz, pausa, vira e arrasta a qualquer passo. Depois de cada mexida, as peças da tela são as da partida, e ela ainda anda.
 
 Os das regras rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
 primeiros; os demorados são à mão, depois de mexer aqui.

@@ -13,10 +13,11 @@ Em `regras/caminhos.lua`, três contas que a regra não faz, porque só a tela q
 
 - `ways.name(10)` é `"c3"`, e `ways.number("c3")` é 10.
 - `ways.all(board, lance)`: todas as voltas de uma tomada, parada por parada. A regra junta as que dão no mesmo, e a pessoa pode querer ir pelo outro lado.
+- `ways.between(board, de, para)`: as casas com peça entre duas da mesma diagonal. É por elas que a tomada se apaga.
 - `ways.why(board, lado, lances, de, para)`: por que um lance não vale. `must` é a captura obrigatória; `most`, a lei da maioria; `stuck`, peça trancada; `far`, casa aonde ela não
   chega.
 
-Em `testes/caminhos.lua`, um teste para cada uma, e a contagem das voltas contra um segundo gerador, em 400 posições sorteadas.
+`most` segue a tomada em série até o fim: a casa onde acaba uma menor também é dela. Em `testes/caminhos.lua`, um teste para cada uma, e a contagem das voltas contra um segundo gerador, em 400 posições sorteadas.
 
 ## 3. O resto da pasta
 
@@ -60,7 +61,63 @@ Em `scripts/jogo.lua`, com as funções do molde:
 3. `explica` chama `ways.why` e põe o recado na tela. No meio de uma tomada, a conta é feita com a peça na casa em que ela parou.
 4. `conclui` aplica a regra, soma no placar se acabou, **guarda** e, quando a peça chega, tira as tomadas e mostra a coroação.
 5. `continua` confere as peças, marca o último lance e as que podem jogar e, se é a vez da máquina, chama `maquina` ao lado. A semente dela volta com o lance, e vai na partida.
-6. `desfaz` solta a peça escolhida, se há uma; senão, volta um lance, ou dois contra a máquina. Se ela ainda pensa, `para` joga fora a conta, e volta só o da pessoa.
+6. `desfaz` solta a peça escolhida, se há uma; senão, volta um lance, ou dois contra a máquina. Se ela ainda pensa, `para` joga fora a conta, e volta só o da pessoa. Confira antes se há
+   lance a desfazer: calar a máquina e não desfazer deixa a partida parada.
+7. O que pede a mesa parada, como virar, vai em `pendente`, e `passo` o faz. Com uma tela que prende aberta não há passos: feche-a antes.
+
+### O que se guarda
+
+`guardar(partida)` a cada lance, antes de animar. `escolhas` e `placar` seguem o molde:
+
+| Campo | O que é |
+|---|---|
+| `escolhas` | `adversario`, 1 a máquina e 2 outra pessoa; `nivel`, de 1 a 3; `comeca`, 1 você e 2 o outro |
+| `placar` | `vitorias`, da pessoa 1 e da 2; `empates`; e `brancas`, quem está de brancas: troca em cada partida |
+| `acabou` | verdadeiro desde o lance que acaba |
+| `jogo.brancas`, `jogo.virado` | quem está de brancas nesta, e se o tabuleiro está virado: começa virado se é a pessoa 2 |
+| `jogo.lances` | o que `draughts.record` devolve: a posição do começo, a semente da máquina e cada lance |
+
+### Medidas, tempos e camadas
+
+A cena tem 720 pontos de altura, com o zero no meio e o y para baixo. A casa de coluna `c` e linha `l`, de 1 a 8, fica em `((c - 4,5) × 80, (4,5 - l) × 80)`; virado o tabuleiro, os
+dois trocam de sinal.
+
+| Camada, em `imagem.ordem` | O que fica nela |
+|---|---|
+| 0 | o tabuleiro |
+| 1 | as duas casas do último lance |
+| 2 | a beira verde e a da escolhida |
+| 9, 10 | a peça tomada que some, e as peças paradas |
+| 40 | a peça que anda |
+| 50 | a bolinha de destino |
+| 60 | a peça no dedo |
+| 1000 | o foco, que é da mesa |
+
+| O que anda | Segundos |
+|---|---|
+| a peça, por parada | 0,28 |
+| ao desfazer | 0,25 |
+| a peça solta onde não vale, de volta | 0,15 |
+| as tomadas somem, no fim do lance; antes, ao passar por cada uma, ela fica com 0,35 de opacidade, em 0,15 | 0,2 |
+| a dama nova, de 1,7 vez o tamanho ao normal, com a curva `mola` | 0,6 |
+| a máquina espera, no mínimo | 0,4 |
+
+O dedo que anda mais de 12 pontos arrasta; menos, toca. O dedo que encosta enquanto algo anda só apressa: até ele sair, não escolhe nada. Desfazer e virar chamam `tabuleiro.solta`, que
+também o esquece.
+
+### As funções das regras que a tela chama
+
+| Função | O que dá |
+|---|---|
+| `draughts.new(posicao, semente)` | a partida, `{board, turn, log, machine_seed}`; sem posição, a do começo |
+| `draughts.moves(jogo)` | a lista dos lances, com `most`, quantas peças se tomam; cada um é `{from, to, taken, path}`, e sem tomada não há os dois últimos |
+| `draughts.play(jogo, lance)` | verdadeiro, ou falso e o motivo |
+| `draughts.undo(jogo)` | volta um lance; `log[i]` é `{move, out}`, e `out`, as peças tomadas, na ordem de `taken` |
+| `draughts.outcome(jogo)` | nada, se continua; ou o lado que ganhou, 0 no empate, e o motivo |
+| `draughts.record(jogo)`, `draughts.replaying(lista)` | o que se guarda; e uma função que o refaz aos poucos: recebe quantos lances, e devolve a partida, falso e o motivo, ou nada |
+| `machine.choose({board, turn}, contas, semente)` | o lance e a semente seguinte; `machine.LEVELS` são as contas de cada nível |
+
+A máquina escolhe pelo número de contas, e nunca pelo relógio. Ela roda na função global `maquina`, em que não há tela: entram o tabuleiro, a vez, as contas e a semente.
 
 ## 7. As telas e os textos
 
@@ -74,7 +131,13 @@ Em `scripts/jogo.lua`, com as funções do molde:
 
 Os do molde, e mais `captura.wav`, `poder.wav` e `erro.wav`, copiados de `arte/sons`, com a ficha.
 
-## 9. O percurso
+## 9. Os testes da tela
+
+Em `testes/apoio/motor.lua`, um motor de mentira: as funções que o script chama, sem desenhar. Ele não dá passos com uma tela que prende aberta, e demora a responder pela máquina. Com ele,
+`testes/tela.lua` joga partidas ao acaso e, depois de cada mexida, compara as peças da tela com as da partida. Teste comprido chama `coroutine.yield()` entre uma jogada e outra, para
+não passar do teto de instruções.
+
+## 10. O percurso
 
 Em `testes/percurso.txt`. A partida foi achada por um programa que sorteou milhares e guardou a mais curta em que aparecem a lei da maioria, um caminho a escolher e uma
 coroação. Rode `python3 ferramentas/conferir.py demo demos/damas --fotos FOTOS`, olhe as fotos, e de novo com `--tela 480x800`.
