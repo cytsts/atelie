@@ -40,15 +40,19 @@ print(Chess.status(game))                                   -- playing, mate, st
 local thinking = Machine.start(game, Machine.Levels[2])     -- a máquina, no nível médio
 local move = Machine.continue(thinking, 50)                 -- a cada quadro, até vir o lance
 
-local text = Chess.write_game(game, {{"White", "Ana"}, {"Black", "Máquina"}})  -- PGN
-local again, tags, result = Chess.read_game(text)           -- ou nil e o motivo
+local writing = Chess.write_game(game, {{"White", "Ana"}, {"Black", "Máquina"}})
+local text, why = Chess.continue(writing, 20)               -- PGN, também em fatias: nil até acabar; aí o texto, ou false e o motivo
+local reading = Chess.read_game(text)
+local again, tags, result = Chess.continue(reading, 20)     -- o mesmo para ler: a partida, ou false e o motivo em `tags`
 ```
 
 Para guardar a partida no meio, `Chess.save(game)` devolve onde ela começou e a lista dos lances, só texto e números, e `Chess.load` a refaz
-numa chamada só, conferindo cada lance: um arquivo estragado volta `nil` e o motivo. A tabela `game` inteira também é só de números e textos, mas tem inteiros de 64 bits, que não cabem num campo da cena sem perder os últimos algarismos.
+numa chamada só, conferindo cada lance: um arquivo estragado volta `nil` e o motivo. A tabela `game` inteira também é só de números e textos, mas tem inteiros de 64 bits, que não cabem num campo
+da cena sem perder os últimos algarismos.
 
 **Tamanho:** uma partida vai até 1.000 meios lances, 500 de cada lado. Daí em diante `Chess.play` devolve `false` e o motivo, e uma partida
-guardada maior é recusada. Abrir uma desse tamanho gasta cerca de 470 mil instruções; o teto do motor é um milhão por chamada.
+guardada, ou em PGN, maior que isso é recusada. O teto do motor é um milhão de instruções por chamada: abrir a guardada desse tamanho gasta cerca
+de 470 mil, e cada fatia de vinte passos do PGN, até 200 mil numa partida ao acaso.
 
 Do PGN lido, comentários, variantes e notas são pulados, e não voltam ao gravar. Um texto com várias partidas é recusado: lê-se uma por vez.
 

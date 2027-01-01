@@ -2,6 +2,11 @@
 -- O xadrez em texto: a posição em FEN, a partida em PGN e o lance como se escreve, Nf3 ou exd8=Q+. Recebe e devolve texto; não abre arquivo.
 --
 -- Quem lê devolve nil e o motivo quando o texto está errado. As letras das peças são as do inglês, como os dois formatos pedem.
+--
+-- Uma partida inteira em PGN não cabe numa chamada do motor. Chess.write_game e Chess.read_game só começam o trabalho, e ele anda em fatias:
+--
+--   local writing = Chess.write_game(game, tags)
+--   local text, why = Chess.continue(writing, 20)          -- a cada quadro: nil enquanto trabalha; no fim, o texto, ou false e o motivo
 Chess.Start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
 local Letters = "PNBRQK"
@@ -155,45 +160,81 @@ function Chess.result(s)
   return status ~= "mate" and "1/2-1/2" or s.turn == 1 and "0-1" or "1-0"
 end
 
--- A partida em PGN. `tags` é uma lista de pares, {{"White", "Ana"}, {"Black", "Máquina"}}: as sete de costume saem primeiro e as outras, na
--- ordem em que vieram. `result` é para quem desiste ou combina o empate; sem ele, vale o do tabuleiro.
-function Chess.write_game(s, tags, result)
-  result = result or Chess.result(s)
+local too_long = "PGN: a partida passa de " .. Chess.Longest .. " meios lances"
+
+-- Um trabalho que anda em fatias. `run` o recebe, para contar os passos.
+local function start(run)
+  local job = {left = 0}
+  job.work = coroutine.create(function() return run(job) end)
+  return job
+end
+
+-- Um passo a mais. No fim da fatia, para aqui e continua na outra.
+local function step(job)
+  if job.left <= 0 then coroutine.yield() end
+  job.left = job.left - 1
+  return true
+end
+
+-- Trabalha mais um pouco, até `slice` passos: um passo é um lance, uma etiqueta ou um comentário. Devolve nil enquanto não acaba; depois, o que o
+-- trabalho pedia ou, se não deu, false e o motivo.
+function Chess.continue(job, slice)
+  if coroutine.status(job.work) == "suspended" then
+    job.left = slice
+    local got = table.pack(coroutine.resume(job.work))
+    if not got[1] then error(got[2], 0) end
+    if coroutine.status(job.work) == "suspended" then return nil end
+    job.got = got
+  end
+  return job.got[2] or false, table.unpack(job.got, 3, job.got.n)
+end
+
+local function write(job, saved, tags, result)
+  if #saved.moves > Chess.Longest then return nil, too_long end
   local given, known, lines = {}, {Result = true, SetUp = true, FEN = true}, {}
-  for _, tag in ipairs(tags or {}) do given[tag[1]] = tag[2] end
+  for _, tag in ipairs(tags) do given[tag[1]] = tag[2] end
   local function put(name, value) lines[#lines + 1] = ('[%s "%s"]'):format(name, (value:gsub('[\\"]', "\\%0"))) end
   for _, tag in ipairs(Roster) do
     put(tag[1], tag[1] == "Result" and result or given[tag[1]] or tag[2])
     known[tag[1]] = true
   end
-  if s.start ~= Chess.Start then put("SetUp", "1"); put("FEN", s.start) end
-  for _, tag in ipairs(tags or {}) do if not known[tag[1]] then put(tag[1], tag[2]) end end
+  if saved.start ~= Chess.Start then put("SetUp", "1"); put("FEN", saved.start) end
+  for _, tag in ipairs(tags) do if not known[tag[1]] then put(tag[1], tag[2]) end end
   lines[#lines + 1] = ""
   local line = ""
   local function word(text)                                 -- linha de até 79 letras, como o formato pede
     if line ~= "" and #line + 1 + #text > 79 then lines[#lines + 1], line = line, "" end
     line = line == "" and text or line .. " " .. text
   end
-  local replay = Chess.read_position(s.start)
-  for i = 1, s.count do
+  local replay = Chess.read_position(saved.start)
+  for i, move in ipairs(saved.moves) do
+    step(job)
     if replay.turn == 1 then word(replay.number .. ".") elseif i == 1 then word(replay.number .. "...") end
-    word(Chess.write_move(replay, s.moves[i]))
-    Chess.make(replay, s.moves[i])
+    word(Chess.write_move(replay, move))
+    Chess.make(replay, move)
   end
   word(result)
   lines[#lines + 1] = line
   return table.concat(lines, "\n") .. "\n"
 end
 
--- Lê uma partida em PGN. Devolve a partida, a lista das etiquetas e o resultado escrito. Comentário, variante e nota são pulados.
-function Chess.read_game(text)
+-- Começa a gravar a partida em PGN; Chess.continue devolve o texto. Ela pode mudar enquanto isso: grava-se como estava. `tags` é uma lista de
+-- pares, {{"White", "Ana"}, {"Black", "Máquina"}}: as sete de costume saem primeiro e as outras, na ordem em que vieram. `result` é para quem
+-- desiste ou combina o empate; sem ele, vale o do tabuleiro.
+function Chess.write_game(s, tags, result)
+  local saved = Chess.save(s)
+  result = result or Chess.result(s)
+  return start(function(job) return write(job, saved, tags or {}, result) end)
+end
+
+local function read(job, text)
   local tags, given, at = {}, {}, text:sub(1, 3) == "\xEF\xBB\xBF" and 4 or 1
-  while true do
+  while step(job) do
     at = text:find("%S", at) or #text + 1
     local _, stop, name = text:find('^%[%s*([%w_]+)%s*"', at)
     if not stop then break end
     local value = ""
-    while true do                                           -- dentro do valor, \" é aspas e \\ é barra
+    while step(job) do                                      -- dentro do valor, \" é aspas e \\ é barra
       local _, next_stop, part, mark = text:find('^([^"\\\n]*)(["\\])', stop + 1)
       if not next_stop then return nil, "PGN: a etiqueta " .. name .. " não fecha as aspas" end
       value, stop = value .. part, next_stop
@@ -209,6 +250,7 @@ function Chess.read_game(text)
   if not s then return nil, wrong end
   local result, depth = nil, 0
   while not result do
+    step(job)
     at = text:find("%S", at)
     if not at then return nil, "PGN: falta o resultado no fim" end
     local letter = text:sub(at, at)
@@ -236,6 +278,7 @@ function Chess.read_game(text)
       else
         local move, why = Chess.read_move(s, token)
         if not move then return nil, ("PGN: lance %d%s: %s"):format(s.number, s.turn == 1 and "" or " das pretas", why) end
+        if s.count >= Chess.Longest then return nil, too_long end
         Chess.make(s, move)
         stop = at + #token - 1
       end
@@ -245,6 +288,10 @@ function Chess.read_game(text)
   if text:find("%S", at) then return nil, "PGN: há mais texto depois do resultado; leio uma partida por vez" end
   return s, tags, result
 end
+
+-- Começa a ler uma partida em PGN. Chess.continue devolve a partida, a lista das etiquetas e o resultado escrito. Comentário, variante e nota são
+-- pulados.
+function Chess.read_game(text) return start(function(job) return read(job, text) end) end
 
 -- O que se guarda da partida: onde começou e os lances, só texto e números. Chess.load refaz o resto, conferindo cada lance sem gerar os outros.
 function Chess.save(s) return {start = s.start, moves = table.move(s.moves, 1, s.count, 1, {})} end

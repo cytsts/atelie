@@ -52,29 +52,24 @@ local Short = [=[
 1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0
 ]=]
 test("PGN lido e gravado de volta igual", function()
-  local s, tags, result = Chess.read_game(Short)
-  equal(s and Chess.write_game(s, tags, result), Short, "partida curta")
+  local s, tags, result = from_pgn(Short)
+  equal(s and to_pgn(s, tags, result), Short, "partida curta")
   equal(Chess.status(s), "mate", "como terminou")
-  local later = Chess.write_game(play(position("4k3/P7/8/8/8/8/8/4K2R b K - 3 40"), "Kd7 O-O Kc7 a8=Q"), {{"White", "Bia"}})
+  local later = to_pgn(play(position("4k3/P7/8/8/8/8/8/4K2R b K - 3 40"), "Kd7 O-O Kc7 a8=Q"), {{"White", "Bia"}})
   equal(later:find('[SetUp "1"]\n[FEN "4k3/P7/8/8/8/8/8/4K2R b K - 3 40"]\n\n40... Kd7 41. O-O Kc7 42. a8=Q *\n', 1, true) ~= nil, true, "de outra posição: " .. later)
-  equal(Chess.write_game(Chess.read_game(later)), later, "de outra posição, de volta")
-  equal(Chess.write_game(Chess.read_position(), nil, "0-1"):find("\n\n0%-1\n$") ~= nil, true, "desistiu antes de jogar")
+  equal(to_pgn(from_pgn(later)), later, "de outra posição, de volta")
+  equal(to_pgn(Chess.read_position(), nil, "0-1"):find("\n\n0%-1\n$") ~= nil, true, "desistiu antes de jogar")
   -- Uma partida longa ao acaso, com linhas quebradas.
-  local number
-  s, number = Chess.read_position(), 11
-  while s.count < 300 and #Chess.moves(s) > 0 do
-    number = (number * 16807) % 2147483647
-    Chess.make(s, Chess.moves(s)[number % #Chess.moves(s) + 1])
-  end
-  local long = Chess.write_game(s, {})
+  s = wander(Chess.read_position(), 300, 11)
+  local long = to_pgn(s, {})
   for line in long:gmatch("[^\n]+") do if #line > 79 then equal(#line, 79, "tamanho da linha") end end
-  equal(Chess.write_game(Chess.read_game(long)), long, "partida longa")
+  equal(to_pgn(from_pgn(long)), long, "partida longa")
   equal(s.count > 100, true, "foi longa mesmo")
 end)
 test("PGN de outros programas: comentário, variante, nota e espaço", function()
   local text = "\xEF\xBB\xBF[White \"Ana\"]\r\n\r\n% linha de outro programa\r\n1.e4 {o melhor (dizem)} e5 $1 2.Nf3 (2.f4 exf4 (2...d5) 3.Nf3) " ..
     "2...Nc6!? ; resto da linha\n3. Bb5 a6\n1/2-1/2\n\n"
-  local s, tags, result = Chess.read_game(text)
+  local s, tags, result = from_pgn(text)
   equal(s and Chess.write_position(s), "r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4", "posição: " .. tostring(tags))
   equal(result, "1/2-1/2", "resultado")
 end)
@@ -85,8 +80,8 @@ test("PGN errado é recusado, com o motivo", function()
     {'[FEN "8/8"] *', "FEN"}, {"1. e4 * 1. d4 *", "uma partida por vez"}, {"1. ola *", "não é um lance: ola"}, {"", "falta o resultado"},
   }
   for _, one in ipairs(wrong) do
-    local s, why = Chess.read_game(one[1])
-    equal(s, nil, one[1])
+    local s, why = from_pgn(one[1])
+    equal(s, false, one[1])
     equal(tostring(why):find(one[2], 1, true) ~= nil, true, one[1] .. ": " .. tostring(why))
   end
 end)
@@ -99,7 +94,7 @@ test("o que se guarda é texto e números, e volta inteiro", function()
   end
   local saved = Chess.save(s)
   local again = Chess.load(saved)
-  equal(again and Chess.write_game(again), Chess.write_game(s), "a mesma partida")
+  equal(again and to_pgn(again), to_pgn(s), "a mesma partida")
   equal(again.key, s.key, "a mesma posição")
   saved.moves[2] = saved.moves[1]
   equal(Chess.load(saved), nil, "lance estragado")
@@ -120,5 +115,52 @@ test("a partida guardada mais longa abre numa chamada do motor, e maior que isso
   again, why = Chess.load(Chess.save(s))
   equal(again, nil, "abrir uma maior")
   equal(tostring(why):find("vai até 1000", 1, true) ~= nil, true, "o motivo ao abrir: " .. tostring(why))
+end)
+test("PGN da partida mais longa, em fatias que cabem no teto do motor", function()
+  local most, slices
+  local function sliced(job)
+    local got
+    most, slices = 0, 0
+    repeat
+      local before = instructions()
+      got = table.pack(Chess.continue(job, 20))
+      most, slices = math.max(most, instructions() - before), slices + 1
+    until got[1] ~= nil
+    print(("  até %d mil instruções por fatia de 20, em %d fatias"):format(most // 1000, slices))
+    equal(most < 500000, true, "metade do teto de um milhão")
+    return table.unpack(got, 1, got.n)
+  end
+  local s = wander(Chess.read_position(), Chess.Longest, 1)
+  local writing = Chess.write_game(s, {{"White", "Ana"}})
+  local last = Chess.unmake(s)                              -- a partida anda enquanto se grava, e o texto é o de quando começou
+  local text = sliced(writing)
+  equal(s.count, Chess.Longest - 1, "gravar não mexeu na partida")
+  Chess.make(s, last)
+  equal(text, to_pgn(s, {{"White", "Ana"}}), "em fatias ou de uma vez, o mesmo texto")
+  local again, tags, result = sliced(Chess.read_game(text))
+  equal(again and again.key, s.key, "a mesma posição")
+  equal(again and again.count, Chess.Longest, "todos os lances")
+  equal(to_pgn(again, tags, result), text, "de volta igual")
+  local moved = sliced(Chess.read_game(("{x} "):rep(2000) .. "1. e4 (" .. ("d4 "):rep(20000) .. ") *"))
+  equal(moved and moved.count, 1, "comentários e variantes também contam como passo")
+  local after = Chess.moves(s)[1]
+  local longer = text:gsub("%S+\n$", "") .. Chess.write_move(s, after) .. " *"
+  local game, why = from_pgn(longer)
+  equal(game, false, "ler uma maior")
+  equal(why, "PGN: a partida passa de 1000 meios lances", "o motivo ao ler")
+  Chess.make(s, after)
+  game, why = to_pgn(s)
+  equal(game, false, "gravar uma maior")
+  equal(why, "PGN: a partida passa de 1000 meios lances", "o motivo ao gravar")
+end)
+test("vinte lances cabem no teto mesmo na posição com mais lances que se conhece", function()
+  local s = position("R6R/3Q4/1Q4Q1/4Q3/2Q4Q/Q4Q2/pp1Q4/kBNN1KB1 w - - 0 1")
+  local moves = Chess.moves(s)
+  equal(#moves, 218, "lances")
+  local before = instructions()
+  for i = 1, 20 do Chess.make(s, Chess.read_move(s, Chess.write_move(s, moves[i * 10]))); Chess.unmake(s) end
+  local spent = instructions() - before
+  print(("  escrever e ler vinte: %d mil instruções"):format(spent // 1000))
+  equal(spent < 600000, true, "escrever e ler juntos, abaixo do teto de um milhão")
 end)
 finish()

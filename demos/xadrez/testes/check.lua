@@ -19,6 +19,10 @@ function finish() if wrong > 0 then error(wrong .. " conferências falharam", 0)
 
 function position(fen) return assert(Chess.read_position(fen)) end
 
+-- A partida em PGN e de volta, numa fatia só: aqui não há teto.
+function to_pgn(...) return Chess.continue(Chess.write_game(...), math.huge) end
+function from_pgn(text) return Chess.continue(Chess.read_game(text), math.huge) end
+
 -- Joga "e4 e5 Nf3" na partida, conferindo cada lance.
 function play(s, moves)
   for text in moves:gmatch("%S+") do assert(Chess.play(s, assert(Chess.read_move(s, text)))) end
