@@ -1,0 +1,126 @@
+-- SPDX-License-Identifier: MIT
+-- O que os testes dividem: as fichas, a conferência, um jogador simples que se simula e a luta do começo ao fim.
+local common = {}
+common.cards, common.party, common.rules = incluir("batalha/cards.lua"), incluir("batalha/party.lua"), incluir("batalha/rules.lua")
+local cards, party, rules = common.cards, common.party, common.rules
+
+common.team = {"dalva", "tiao", "nara"}
+-- O que o jogador simulado leva na bolsa, em toda luta.
+common.bag = {caldo = 3, cafe = 1, ["folha-amarga"] = 2, ["sal-grosso"] = 1}
+
+function common.equal(got, wanted, what)
+  if got ~= wanted then error(what .. ": veio " .. tostring(got) .. ", esperava " .. tostring(wanted), 2) end
+end
+
+-- As fichas do projeto, com trocas: {["golpe fagulha custo"] = -3, ["golpe novo"] = "fagulha"}. A segunda cria uma ficha copiada de outra.
+-- Elas passam por cima das de verdade sem tocar no disco. Devolve o que cards.load devolve.
+function common.load(changes)
+  local fields, copies = {}, {}
+  for key, value in pairs(changes or {}) do
+    local kind, name, field = key:match("^(%S+) (%S+) ?(%S*)$")
+    if field == "" then copies[kind .. " " .. name] = value else fields[key] = value end
+  end
+  return cards.load(function(kind, name, field)
+    local changed = fields[kind .. " " .. name .. " " .. field]
+    if changed ~= nil then return changed end
+    return ficha(kind, copies[kind .. " " .. name] or name, field)
+  end, function(kind)
+    local names = {}
+    for _, name in ipairs(fichas(kind)) do names[#names + 1] = name end
+    for key in pairs(copies) do if key:match("^%S+") == kind then names[#names + 1] = key:match("%S+$") end end
+    table.sort(names)
+    return names
+  end)
+end
+
+-- A tabela em texto, com os nomes em ordem: serve para comparar e para guardar. load("return " .. texto) a traz de volta.
+function common.text(value)
+  if type(value) ~= "table" then return type(value) == "string" and string.format("%q", value) or tostring(value) end
+  local keys, parts = {}, {}
+  for k in pairs(value) do keys[#keys + 1] = k end
+  table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+  for _, k in ipairs(keys) do parts[#parts + 1] = "[" .. common.text(k) .. "]=" .. common.text(value[k]) end
+  return "{" .. table.concat(parts, ",") .. "}"
+end
+function common.copy(value) return load("return " .. common.text(value))() end
+
+-- A equipe neste nível, com a melhor roupa e a melhor arma que ele deixa vestir, e sem nada de sobra além da bolsa comum.
+function common.group(all, level)
+  local group = assert(party.new(all, common.team, level))
+  for _, hero in ipairs(group.heroes) do
+    for _, slot in ipairs({"arma", "roupa"}) do
+      local best = hero.gear[slot]
+      for _, name in ipairs(all.names.equipamento) do
+        local gear, class = all.equipamento[name], all.heroi[hero.card].classe
+        if gear.lugar == slot and gear.nivel <= level and gear.nivel > all.equipamento[best].nivel and (#gear.classes == 0 or cards.has(gear.classes, class)) then best = name end
+      end
+      assert(party.equip(all, hero, slot, best))
+    end
+  end
+  party.rest(all, group)
+  group.bag = common.copy(common.bag)
+  return group
+end
+
+-- O jogador simples: só olha o que a tela mostra e não guarda plano nenhum. Levanta quem caiu, cura quem está com menos de 40% da vida, tira o
+-- sono, e no resto bate no inimigo de menos vida com o golpe que mais tira. `draw(n)` é o sorteio dele, à parte do da luta.
+function common.play(all, fight, draw)
+  local options, me = rules.options(all, fight), rules.actor(fight)
+  local function share(i) return rules.fighter(fight, i).hp / rules.stats(all, fight, i).hp end
+  local weakest
+  for _, i in ipairs(rules.living(fight, "heroes")) do if not weakest or share(i) < share(weakest) then weakest = i end end
+  local heal, hit, best
+  for _, option in ipairs(options) do
+    local skill = all.golpe[option.skill or option.item and all.item[option.item].golpe or option.kind == "attack" and all.rules.ataque or ""]
+    if skill and not option.why then
+      if skill.levanta then return {kind = option.kind, skill = option.skill, item = option.item, target = option.targets[1]} end
+      if skill.tipo == "cura" and share(weakest) < 0.4 and not heal then heal = {kind = option.kind, skill = option.skill, item = option.item, target = not option.all and weakest or nil} end
+      if skill.tipo == "efeito" and #skill.tira > 0 then
+        for _, i in ipairs(option.targets) do
+          if fight.status[i].states.sono and i ~= me then return {kind = option.kind, skill = option.skill, item = option.item, target = i} end
+        end
+      end
+      if skill.tipo == "dano" and option.kind ~= "item" then
+        local mine, target = rules.stats(all, fight, me), option.targets[1]
+        for _, t in ipairs(option.targets) do if rules.fighter(fight, t).hp < rules.fighter(fight, target).hp then target = t end end
+        local power = (skill.usa == "ataque" and mine.attack or mine.spirit) * skill.forca * (option.all and #option.targets or 1)
+        local affinity = rules.affinity(all, fight, skill.elemento, target)
+        power = power * (affinity == "strong" and all.rules.forte or affinity == "weak" and all.rules.fraco or 1)
+        if not best or power > best then best, hit = power, {kind = option.kind, skill = option.skill, target = not option.all and target or nil} end
+      end
+    end
+  end
+  if heal then return heal end
+  if draw(10) == 1 then return {kind = "attack", target = options[1].targets[draw(#options[1].targets)]} end  -- de vez em quando, ele se distrai
+  return hit
+end
+
+-- Um sorteio só do teste, à parte da semente da luta.
+function common.random(seed)
+  return function(n)
+    local value
+    value, seed = rules.draw(seed, n)
+    return value
+  end
+end
+
+-- Joga daqui até o fim. `watch(fight, notices, spent)` olha cada pedido, com as instruções que ele gastou.
+function common.finish(all, fight, draw, watch)
+  local steps = 0
+  while fight.stage == "choose" or fight.stage == "auto" do
+    coroutine.yield()                                       -- o teto de instruções é por vez, como no jogo
+    local before, notices = restam(), nil
+    if fight.stage == "auto" then notices = assert(rules.advance(all, fight)) else notices = assert(rules.act(all, fight, common.play(all, fight, draw))) end
+    if watch then watch(fight, notices, before - restam()) end
+    steps = steps + 1
+    assert(steps < 3000, "a luta não acaba")
+  end
+  return fight
+end
+
+function common.fight(all, level, foes, seed, watch)
+  local fight = assert(rules.start(all, common.group(all, level), foes, seed))
+  return common.finish(all, fight, common.random(~seed), watch)
+end
+
+return common
