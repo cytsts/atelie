@@ -33,6 +33,8 @@ int main(int argc, char** argv) {
     const fs::path game = fs::path(argv[2]) / "jogo";
     fs::remove_all(game), fs::create_directories(game);
     tone(game / "floresta.wav", 300), tone(game / "chuva.wav", 500), tone(game / "porta.wav", 700), tone(game / "chefe.wav", 1100), tone(game.parent_path() / "fora.wav", 900);
+    fs::create_directories(game / "sons");
+    fs::create_symlink(game.parent_path() / "fora.wav", game / "fuga.wav"), fs::create_directory_symlink(game.parent_path(), game / "saida"), fs::create_symlink("../porta.wav", game / "sons/atalho.wav");
 
     Editor editor;
     Sound sound(Output::Memory);
@@ -56,6 +58,11 @@ end
 recusa("tocar: não achei", tocar, "sumiu.wav")
 recusa("tocar: arquivo: ../fora.wav não serve", tocar, "../fora.wav")
 recusa("tocar: arquivo: /etc/hostname não serve", tocar, "/etc/hostname")
+recusa("tocar: arquivo: fuga.wav não serve", tocar, "fuga.wav")
+recusa("tocar: arquivo: saida/fora.wav não serve", tocar, "saida/fora.wav")
+recusa("musica: arquivo: fuga.wav não serve", musica, "fuga.wav")
+recusa("tocar: arquivo: porta.wav não serve", tocar, "porta.wav\0.txt")
+assert(tocar("sons/atalho.wav"))
 recusa("musica: arquivo: a/../../fora.wav não serve", musica, "a/../../fora.wav")
 recusa("tocar: grupo: não há buzina", tocar, "porta.wav", "buzina")
 recusa("tocar: volume: 5 passa do limite", tocar, {arquivo = "porta.wav", volume = 5})

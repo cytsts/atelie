@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "atelie/sound_script.h"
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 
@@ -14,9 +15,14 @@ std::optional<Bus> bus(const std::string& name) {
     for (size_t i = 0; i < Names.size(); i++) if (name == Names[i]) return Bus(i);
     return {};
 }
-bool inside(const std::string& file) {                      // só o que está na pasta do jogo
+bool inside(const std::filesystem::path& folder, const std::string& file) {  // só o que está na pasta do jogo, também depois de seguir os atalhos
     const std::filesystem::path p(file);
-    return !file.empty() && !p.is_absolute() && std::find(p.begin(), p.end(), "..") == p.end();
+    if (file.empty() || file.find('\0') != file.npos || p.is_absolute() || std::find(p.begin(), p.end(), "..") != p.end()) return false;
+    std::error_code bad;
+    const auto home = std::filesystem::canonical(folder, bad);
+    if (bad) return false;
+    const auto real = std::filesystem::weakly_canonical(home / p, bad);
+    return !bad && std::mismatch(home.begin(), home.end(), real.begin(), real.end()).first == home.end();
 }
 }  // namespace
 
@@ -31,8 +37,9 @@ std::vector<ScriptFunction> sound_functions(const Editor& editor, Sound& sound, 
                             return reply;
                         }});
     };
+    if (folder.empty()) folder = ".";                       // senão, o caminho começaria na raiz do disco
     const auto no = [](std::string why) { return Reply{std::nullopt, std::move(why)}; };
-    const auto outside = [](const std::string& file) { return "arquivo: " + file + " não serve: o caminho é a partir da pasta do jogo, sem .."; };
+    const auto outside = [](const std::string& file) { return "arquivo: " + file.substr(0, file.find('\0')) + " não serve: o caminho é a partir da pasta do jogo, sem .. e sem atalho para fora"; };
     const Rule group{"grupo", "musica, ambiente, vinheta, efeito ou tudo", Rule::Text, 0, 20}, one{"som", "o número que tocar devolveu", Rule::Whole, 0, 9e15}, seconds{"segundos", "em quanto tempo", Rule::Number, 0, 60, false};
     const Rule file{"arquivo", "o som, a partir da pasta do jogo", Rule::Text, 0, 400};
     Rule mine = group;
@@ -41,7 +48,7 @@ std::vector<ScriptFunction> sound_functions(const Editor& editor, Sound& sound, 
     add("tocar", "Toca um som.", {file, mine, {"repetir", "volta ao começo, sem parar", Rule::Yes, 0, 0, false}, {"volume", "1 é como está no arquivo", Rule::Number, 0, 4, false}, {"em", "o lugar no mundo, [x, y] ou [x, y, z]; sem isto, toca igual dos dois lados", Rule::Any, -1e6, 1e6, false}},
         "o número do som, ou nada se já há sons demais tocando", [&sound, folder, no, outside](const Arguments& with) {
             const std::string path = value<std::string>(with, "arquivo", ""), name = value<std::string>(with, "grupo", "efeito");
-            if (!inside(path)) return no(outside(path));
+            if (!inside(folder, path)) return no(outside(path));
             const auto b = bus(name);
             if (!b || *b == Bus::All) return no("grupo: não há " + name + "; é musica, ambiente, vinheta ou efeito");
             Play how{.bus = *b, .repeat = value(with, "repetir", false), .volume = float(value(with, "volume", 1.))};
@@ -62,7 +69,7 @@ std::vector<ScriptFunction> sound_functions(const Editor& editor, Sound& sound, 
     song.about = "a música, a partir da pasta do jogo; vazio só tira a que toca";
     add("musica", "Troca a música: a de antes some enquanto esta chega. Ela se repete.", {song, seconds}, "", [&sound, folder, no, outside](const Arguments& with) {
         const std::string path = value<std::string>(with, "arquivo", "");
-        if (!path.empty() && !inside(path)) return no(outside(path));
+        if (!path.empty() && !inside(folder, path)) return no(outside(path));
         return sound.music(path.empty() ? path : folder + "/" + path, float(value(with, "segundos", 2.))) ? Reply{} : no(sound.error());
     });
     add("volume", "Muda o volume de um grupo de sons.", {group, {"quanto", "de 0, que é mudo, a 4; 1 é o de sempre. Sem isto, só diz", Rule::Number, 0, 4, false}}, "o volume do grupo", [&sound, no](const Arguments& with) {

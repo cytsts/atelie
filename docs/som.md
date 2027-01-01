@@ -66,7 +66,7 @@ ponha quem ouve alguns metros para fora da tela: `sound.listen({x, y, 5}, {0, 0,
 #include "atelie/sound_script.h"
 
 auto list = script_functions(editor);
-for (auto& f : sound_functions(editor, sound, "meu-jogo")) list.push_back(std::move(f));  // a pasta do jogo: o script não sai dela
+for (auto& f : sound_functions(editor, sound, "meu-jogo")) list.push_back(std::move(f));  // a pasta do jogo: o script não sai dela, nem por atalho
 auto script = lua_script(list);
 ```
 
