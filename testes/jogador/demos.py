@@ -122,6 +122,16 @@ with Screen() as screen, tempfile.TemporaryDirectory() as place:
     text = (art / "fichas.toml").read_text()
     assert text.startswith(cards) and text.count("[[arquivo]]") == 2 and '"arte/foco.png"' in text, f"mexeu nas fichas que havia: {text}"
 
+    # Com fichas.toml quebrado, nada entra: se entrasse, na vez seguinte o que é do molde passaria por arte da pessoa.
+    torn = place / "gamao"
+    (torn / "arte").mkdir(parents=True), (torn / "arte/dado.png").write_bytes(b"meu dado"), (torn / "fichas.toml").write_text("isto não\n")
+    line = [sys.executable, "-B", ROOT / "ferramentas/novo.py", "Gamão", "--demo", "mesa", "--em", place]
+    done = subprocess.run(line, capture_output=True, text=True)
+    assert done.returncode and "não é um TOML certo" in done.stderr and sorted(path.name for path in torn.rglob("*")) == ["arte", "dado.png", "fichas.toml"], f"trouxe algo sem poder dar ficha: {done}"
+    (torn / "fichas.toml").write_text("")
+    said = subprocess.run(line, capture_output=True, text=True, check=True).stdout
+    assert novo.without_card(torn) == ["arte/dado.png"] and "de quem é: arte/dado.png. " in said, f"consertado, não deu ficha ao que é do molde: {said}"
+
     # --comum diz cada arquivo que trocou ou repôs, guarda o que era diferente, e sabe que é de mesa sem comum/mesa.lua.
     menu = old / "comum/menu.lua"
     (old / "comum/mesa.lua").unlink()
@@ -178,6 +188,18 @@ with Screen() as screen, tempfile.TemporaryDirectory() as place:
     said, _kept, _last = runner.play("primeira", [str(BUILD / "jogador/jogador"), str(folder)])
     assert "não guardou: disco cheio" in said, f"Jogar de novo não disse que não guardou: {said}"
     shutil.rmtree(place / "primeira")
+
+    # No fim, B, Esc e Start vão ao menu, e Backspace não faz nada: com a tela ainda aberta, espaço é Jogar de novo, e a partida guardada já é outra.
+    for order, stays in (("aperta voltar", True), ("botao GPAD_B", False), ("botao K_ESCAPE", False), ("botao GPAD_START", False)):
+        route = place / "no-fim.txt"
+        route.write_text((made["mesa"] / "testes/percurso.txt").read_text(encoding="utf-8") + f"\n{order}\nespera 40\naperta pular\nespera 40\n", encoding="utf-8")
+        try:
+            demo.Runner(route, dict(screen.environment), place).play(f"no-fim {order}", [str(BUILD / "jogador/jogador"), str(made["mesa"])])
+            stayed = False
+        except Problem as problem:
+            assert "sem a partida acabar" in str(problem), problem
+            stayed = True
+        assert stayed == stays, f"no fim, `{order}` devia {'deixar a tela aberta' if stays else 'ir ao menu'}"
 
     # Duas pessoas, só com o dedo, até dar velha: desfazer volta um lance só.
     game, route = ROOT / "demos/jogo-da-velha", place / "percurso.txt"

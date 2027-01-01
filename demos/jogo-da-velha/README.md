@@ -28,7 +28,8 @@ build/jogador/jogador demos/jogo-da-velha
 Contra a máquina, você é o xis, e desfazer tira o lance dela e o seu. Quem toca enquanto uma marca anda a vê chegar logo. A partida é guardada a cada
 lance: saia quando quiser, e volte em **Continuar**.
 
-Na tela do fim não se desfaz: ali, **Esc**, **Start**, **Backspace** e **B** vão para o menu, e a partida que se começa por ele tem placar novo. Para manter o placar, **Jogar de novo**.
+Na tela do fim não se desfaz: ali, **Esc**, **Start** e **B** vão para o menu, e **Backspace** não faz nada. A partida que se começa pelo menu tem placar novo; para manter o placar,
+**Jogar de novo**.
 
 | Nível | Contas por lance, no máximo | O que ela vê |
 |---|---|---|

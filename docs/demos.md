@@ -30,13 +30,14 @@ da [comparação com o RPG Maker](comparacao-rpg-maker.md).
 ```
 python3 ferramentas/novo.py "Damas" --demo mesa --em demos     # cartas, tabuleiro, o que se joga por vez
 python3 ferramentas/novo.py "Pong" --demo acao --em demos      # o que não para
-build/jogador/jogador demos/damas                              # já se joga
+build/jogador/jogador demos/pong                               # numa pasta nova, já se joga
 python3 ferramentas/conferir.py demo demos/damas               # tudo o que se cobra dela, com o motivo se recusa
 ```
 
 A pasta nova já é um jogo inteiro: palitos, no molde de mesa, e três moedas, no de ação. Troca-se o que é dele pelo seu, um arquivo por vez, com o jogo
 sempre abrindo. Se a pasta já existe, só entra o que falta: regras, arte, som e textos seus ficam como estão. Em `fichas.toml` entra só o que veio do molde;
-da arte que já havia, `novo.py` diz quais arquivos estão sem ficha, e você escreve de quem são.
+da arte que já havia, `novo.py` diz quais arquivos estão sem ficha, e você escreve de quem são. Com regras suas na pasta, o menu já abre, mas a partida só depois que
+`scripts/jogo.lua` as usar: o do molde procura `regras/jogo.lua`, que não entra.
 
 | Arquivo | O que faz | O que você faz |
 |---|---|---|
@@ -44,9 +45,10 @@ da arte que já havia, `novo.py` diz quais arquivos estão sem ficha, e você es
 | `scripts/jogo.lua` | mostra o estado, ouve a pessoa, chama a máquina, guarda e diz quem ganhou | **escreve: é a demo** |
 | `telas/nova.tela.toml` | antes de jogar: adversário, nível e quem começa | tira ou põe listas. Sem nenhuma escolha, apague a tela e o `menu.escolhas` de `cenas/menu.cena.toml` |
 | `telas/placar.tela.toml` | o que fica ao lado do jogo: de quem é a vez, pontos, desfazer e pausa | ajusta |
-| `telas/menu`, `pausa` e `fim` | as outras | deixa |
+| `telas/menu`, `pausa` e `fim` | as outras | deixa; no `fim`, pode pôr mais uma linha de texto |
 | `idiomas/` | todo texto, em português e inglês | troca os de `jogo.`, `nova.` e `fim.` |
 | `arte/pintar.py` | pinta cada imagem de `arte/`, com o pincel de `comum/pincel.py` | escreve as suas, e roda |
+| `cenas/menu.cena.toml` | o menu, com o fundo; no molde de mesa, também dez palitos de enfeite | no de mesa, tira as peças `[palito-1]` a `[palito-10]`, ou põe nelas uma imagem sua: sem `arte/palito.png`, aparecem como quadrados cor-de-rosa, e `conferir.py demo` recusa |
 | `som/`, `fichas.toml` | os sons, copiados de `arte/sons`, e de quem é cada arte e som | uma ficha por arquivo |
 | `testes/percurso.txt` | as teclas de uma partida inteira, com uma saída no meio | escreve; as ordens estão em `ferramentas/demo.py` |
 | `README.md`, `COMO-FOI-FEITO.md` | o que é, e como refazer do zero | escreve: o do molde fala de outro jogo, e é recusado |
@@ -61,7 +63,7 @@ O exemplo inteiro é o [jogo da velha](../demos/jogo-da-velha/COMO-FOI-FEITO.md)
 [scripts/jogo.lua](../demos/jogo-da-velha/scripts/jogo.lua) antes de escrever o seu.
 
 1. Crie com o nome da pasta que já há. Ela ganha o resto do molde.
-2. Em `arte/pintar.py`, troque o palito pelas suas peças e rode. A cena do molde de mesa tem 720 pontos de altura, com o zero no meio: uma peça de 100
+2. Em `arte/pintar.py`, troque o palito pelas suas peças e rode; na mesma hora, tire os dez palitos de `cenas/menu.cena.toml`. A cena do molde de mesa tem 720 pontos de altura, com o zero no meio: uma peça de 100
    pontos ocupa um sétimo da tela. Deixe livres os 325 pontos de cada lado, onde ficam os botões também na janela pequena; numa janela em pé, eles passam para cima e para baixo.
 3. Em `scripts/jogo.lua`, mantenha as funções do molde e troque o miolo:
 
@@ -82,20 +84,21 @@ O exemplo inteiro é o [jogo da velha](../demos/jogo-da-velha/COMO-FOI-FEITO.md)
 
 **Toda tela que prende e que a demo cria**, como a do fim da rodada ou a de passar a vez, leva `volta = "pausar"` e um botão `pausar`, com o texto `@jogo.pausar`.
 Assim **Esc** e **Start** pausam, e voltar da pausa cai nela de novo. Ligada ao botão que avança, a `volta` decidiria pela pessoa. Faça a tela num arquivo de
-`telas/`, e não com `criar_tela`: `conferir.py demo` lê os arquivos e recusa a que não tem. As do molde, `nova`, `pausa` e `fim`, ficam como vêm.
+`telas/`, e não com `criar_tela`: `conferir.py demo` lê os arquivos e recusa a que não tem. As do molde, `nova`, `pausa` e `fim`, já trazem a `volta` certa: não a mude.
 
-**Backspace** e **B** fazem nas telas o mesmo que **Esc**. Na do fim, todos vão para o menu, e a partida começada por ele tem placar novo: não prometa desfazer depois do fim.
+Numa tela que prende, **B** aciona a `volta`, como **Esc** e **Start**, e **Backspace** não faz nada. Na do fim, os três vão para o menu, e a partida começada por ele tem placar novo: não
+prometa desfazer depois do fim.
 
 **Teste comprido** cai com "passou de 1000000 instruções". Chame `coroutine.yield()` de tempos em tempos, e o teto recomeça: [testar o jogo](testar-o-jogo.md#escrever-um-teste).
 
 Uma tela que prende, como `pausa` e `fim`, para também os movimentos: a animação do fim vem antes, e `abrir_tela("fim")` dentro de `mesa.depois`.
 
-A partida guardada é sempre `{jogo, acabou, escolhas, placar, sempre}`. O menu só olha `jogo` e `acabou`; `sempre` é o que passa de uma partida para outra até pelo
-menu, como um recorde. O que a mesa oferece está no alto de `comum/mesa.lua`. No jogo de ação não há mesa: cada peça tem o seu script, e `jogo.lua` conta e guarda.
+A partida guardada é sempre `{jogo, acabou, escolhas, placar, sempre}`. O menu olha `jogo` e `acabou`, para saber se há o que continuar, e abre a tela
+`nova` com as `escolhas` da última vez; `sempre` é o que passa de uma partida para outra até pelo menu, como um recorde. O que a mesa oferece está no alto de `comum/mesa.lua`. No jogo de ação não há mesa: cada peça tem o seu script, e `jogo.lua` conta e guarda.
 
 Se não dá para gravar, com o disco cheio, a partida nova não abre, e uma tela diz por quê, em português ou inglês. É de `comum/partida.lua`, e não pede nada da demo.
 
-Na tela do fim, o resultado fica em cima e os botões, embaixo: numa janela em pé, o meio da mesa continua à vista.
+No molde de mesa, a tela do fim tem duas caixas, o resultado em cima e os botões embaixo: numa janela em pé, o meio da mesa continua à vista. No de ação é uma caixa só, no meio.
 
 **Esc** e **Start** pausam em toda demo, e **espaço**, **Enter**, **A** ou um toque escolhem. Não ligue tecla nenhuma.
 
