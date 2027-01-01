@@ -34,7 +34,8 @@ As [cenas de prova](exemplos/cenas/LEIA-ME.md) são maiores: um vale e a sala de
 ![Uma cena 2D em pixel art, com serras, pinheiros e vaga-lumes em camadas; e a mesma com dez mil imagens](docs/imagens/imagens-2d.jpg)
 
 `build/imagens/imagens` é a base de um jogo 2D: pixel art recortada de uma folha, em camadas com paralaxe, e uma câmera que não borra nem treme. Dez mil
-imagens saem em poucos desenhos. [Como funciona](docs/imagens-2d.md).
+imagens saem em poucos desenhos. [Como funciona](docs/imagens-2d.md). O herói anda por uma [animação em quadros](docs/animacao-em-quadros.md), que dura o
+mesmo com qualquer número de quadros por segundo.
 
 ![Uma ilha feita de azulejos, com grama, caminho e casa; e um mapa de mil por mil visto de longe](docs/imagens/mapa-de-azulejos.jpg)
 
