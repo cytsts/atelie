@@ -7,6 +7,10 @@ arquivo depois de uma queda e outro programa poderia entrar na conversa. Herdado
 Blender sabe que o Ateliê morreu. O pedido que derruba o Blender não é repetido, e três subidas seguidas sem resposta param a volta: script que trava
 uma vez trava de novo. Quem chama fala com um "programa ao lado", e outro programa entra com outro script de espera. [Guia](programa-ao-lado.md).
 
+**31/12/2026 — A partida guardada é texto com soma, e a de antes fica ao lado.** Texto, com os valores escritos como na cena, porque o leitor já
+existia e um defeito se lê a olho. A soma vai na primeira linha porque texto cortado no fim de uma linha parece inteiro. Uma cópia de segurança só,
+a gravação anterior: cobre a queda de luz e o disco cheio sem encher o celular. [Salvar](salvar.md).
+
 **31/12/2026 — O contrato de ferramenta é TOML, como a cena, e não aceita medida sem limite.** O leitor é o mesmo, e o arquivo começa por
 `[ferramenta]` com `formato = 1`, do jeito que a cena começa por `[cena]`. Controle, catálogo e agente tiram do limite o que podem pedir; sem ele,
 cada um inventaria o seu. [Contrato](contrato-de-ferramenta.md).

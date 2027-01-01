@@ -6,6 +6,7 @@
 #include "atelie/actions.h"
 #include "atelie/base.h"
 #include "atelie/compress.h"
+#include "atelie/hidden.h"
 #include "atelie/image.h"
 #include "atelie/text_input.h"
 #include "atelie/brush.h"
@@ -192,8 +193,84 @@ static void options() {
     check(read_options(3, const_cast<char**>(c), p).empty() && p.width == 1920, "tela maior que a placa aguenta não muda nada");
 }
 
+// O que está tapado, só com números: a caixa, onde ela cai na tela, a pirâmide de fundos e o julgamento.
+static void hidden() {
+    const auto about = [](float a, float b) { return std::fabs(a - b) < 1e-5f; };
+    const auto at = [](Vec3 where) { Affine a; a.at = where; return a; };
+    std::vector<Point> points(3);
+    points[0].p = {-1, 2, 0}, points[1].p = {3, -2, 5}, points[2].p = {0, 0, 1};
+    const Box around = box_of(points);
+    check(around.low.x == -1 && around.low.y == -2 && around.low.z == 0 && around.high.x == 3 && around.high.y == 2 && around.high.z == 5 && box_of({}).high.x == 0, "a caixa guarda todos os pontos, e a de nada é vazia");
+
+    const Sight s = sight({0, 0, 0}, {0, 2, 0}, 90, .1f, 800, 400);
+    const Box cube{{-1, -1, -1}, {1, 1, 1}};
+    const float edge = 1.f / 2048;
+    Patch p;
+    check(about(s.wide, 1) && about(s.tall, .5f) && about(s.front.y, 1) && about(s.right.x, 1) && about(s.up.z, 1), "quem olha para a frente tem a direita à direita e o alto em cima");
+    check(project(cube, at({0, 10, 0}), s, p) && about(p.left, .5f - 1 / 18.f - edge) && about(p.right, .5f + 1 / 18.f + edge) && about(p.top, .5f - 1 / 9.f - edge) && about(p.bottom, .5f + 1 / 9.f + edge),
+          "a caixa na frente cai no meio da tela, do tamanho que a face mais perto tem, com a folga");
+    check(about(p.depth, .1f / (9 * .999f)) && p.depth > .1f / 9, "o fundo é o do canto mais perto, um pouco para cá");
+    check(project(cube, at({0, 10, 4}), s, p) && p.bottom < .5f && project(cube, at({6, 10, 0}), s, p) && p.left > .5f, "o que está no alto cai em cima na tela, e o da direita, à direita");
+    Affine big;
+    big.x = {3, 0, 0}, big.at = {0, 10, 0};
+    check(project(cube, big, s, p) && about(p.left, .5f - 3 / 18.f - edge), "a caixa acompanha a escala da peça");
+    check(project(cube, at({500, 10, 0}), s, p) && p.left == 1 && p.right == 1, "fora da tela, o retângulo fica na beira");
+    check(!project(cube, at({0, .5f, 0}), s, p) && !project(cube, at({0, -10, 0}), s, p), "a caixa que encosta em quem olha, ou está atrás, não se julga");
+
+    const Pyramid wide = pyramid_for(1600, 900), odd = pyramid_for(960, 540), one = pyramid_for(1, 1);
+    check(wide.width == 800 && wide.height == 450 && wide.levels.size() == 11 && odd.width == 480 && odd.height == 270 && odd.levels.size() == 10 && one.width == 1 && one.levels.size() == 1 && pyramid_for(5, 3).width == 3,
+          "a pirâmide começa com a metade da tela, para cima, e tem níveis até um ponto só");
+    check(wide.wide(10) == 1 && wide.tall(10) == 1 && wide.tall(9) == 1 && wide.wide(9) == 2, "o lado menor chega a um ponto antes e fica nele");
+
+    std::vector<float> depth(6 * 3, .5f);                   // seis por três, com um ponto mais distante no canto
+    depth[2 * 6 + 5] = .1f;
+    const Pyramid small = build_pyramid(depth.data(), 6, 3);
+    check(small.width == 3 && small.height == 2 && small.levels.size() == 3 && small.at(0, 2, 1) == .1f && small.at(0, 1, 1) == .5f && small.at(0, 2, 0) == .5f, "cada ponto do nível 0 guarda o mais distante de quatro da tela, e na beira ímpar, dos que há");
+    check(small.at(1, 1, 0) == .1f && small.at(1, 0, 0) == .5f && small.at(2, 0, 0) == .1f, "cada nível guarda o mais distante do de baixo");
+    std::vector<float> twice(6 * 3 * 2, .5f);
+    twice[(1 * 6 + 0) * 2 + 1] = .2f;
+    check(build_pyramid(twice.data(), 6, 3, 2).at(0, 0, 0) == .2f, "com várias amostras por ponto, vale a mais distante");
+
+    const Pyramid eight = pyramid_for(16, 16);              // oito pontos de lado no nível 0
+    const auto level = [&](float left, float right) { return cover({left, .1f, right, .2f, 1}, eight); };
+    check(level(.2f, .3f).level == 0 && level(.2f, .6f).level == 2 && level(.2f, .6f).x1 == 1 && level(0, 1).level == 2 && level(.45f, .55f).level == 0, "o nível é o primeiro em que o retângulo não passa de dois pontos de lado");
+
+    // Uma parede na metade esquerda da tela, a dez metros.
+    constexpr int W = 100, H = 60;
+    std::vector<float> scene(W * H, 0);
+    for (int y = 0; y < H; y++) for (int x = 0; x < W / 2; x++) scene[size_t(y * W + x)] = .1f / 10;
+    const Pyramid pyramid = build_pyramid(scene.data(), W, H);
+    const Sight eye = sight({0, 0, 0}, {0, 1, 0}, 90, .1f, W, H);
+    const auto hidden = [&](Vec3 where) { Patch patch; return project(cube, at(where), eye, patch) && covered(pyramid, patch); };
+    check(hidden({-10, 20, 0}) && !hidden({-4, 6, 0}) && !hidden({10, 20, 0}) && !hidden({0, 20, 0}), "só some a caixa que está inteira atrás da parede: nem a da frente, nem a do lado, nem a que passa da quina");
+
+    // Nunca some o que aparece: em telas de acaso, se a conta diz tapado, todo ponto da tela em que o retângulo encosta tem algo na frente.
+    uint32_t seed = 3;
+    const auto random = [&] { return float((seed = seed * 1664525u + 1013904223u) >> 8) / 16777216.f; };
+    int judged = 0, wrong = 0;
+    for (int round = 0; round < 40; round++) {
+        const int w = 40 + int(random() * 90), h = 30 + int(random() * 60), samples = 1 + round % 2;
+        std::vector<float> far(size_t(w * h * samples), round % 3 ? .3f : 0);
+        for (int k = 0; k < 6; k++) {
+            const int x0 = int(random() * float(w)), y0 = int(random() * float(h)), x1 = std::min(w, x0 + 1 + int(random() * float(w))), y1 = std::min(h, y0 + 1 + int(random() * float(h)));
+            const float d = random();
+            for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) for (int n = 0; n < samples; n++) far[size_t((y * w + x) * samples + n)] = n && k % 2 ? far[size_t((y * w + x) * samples + n)] : d;
+        }
+        const Pyramid made = build_pyramid(far.data(), w, h, samples);
+        for (int k = 0; k < 200; k++) {
+            Patch q{random(), random(), 0, 0, random()};
+            q.right = std::min(1.f, q.left + random() * random()), q.bottom = std::min(1.f, q.top + random() * random());
+            if (!covered(made, q)) continue;
+            judged++;
+            for (int y = int(q.top * float(h)); y <= std::min(h - 1, int(q.bottom * float(h))); y++) for (int x = int(q.left * float(w)); x <= std::min(w - 1, int(q.right * float(w))); x++)
+                for (int n = 0; n < samples; n++) wrong += !(far[size_t((y * w + x) * samples + n)] > q.depth);
+        }
+    }
+    check(judged > 300 && wrong == 0, "em telas de acaso, nada que aparece é dado como tapado");
+}
+
 int main(int argc, char** argv) {
-    images(), image_files(), letters(), actions(), recordings(), options();
+    images(), image_files(), letters(), actions(), recordings(), options(), hidden();
     if (argc > 1) brushes(argv[1]);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;

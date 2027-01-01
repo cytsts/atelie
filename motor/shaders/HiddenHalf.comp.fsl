@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MIT
+// Um nível da pirâmide a partir do de baixo: o mais distante de quatro. Quando um lado já chegou a um ponto, ele se repete.
+#include "Hidden.srt.h"
+ROOT_SIGNATURE(ComputeRootSignature)
+NUM_THREADS(8, 8, 1)
+void CS_MAIN(SV_DispatchThreadID(uint3) thread)
+{
+    INIT_MAIN;
+    int2 size = GetDimensions(gTo, NO_SAMPLER);
+    int2 at = int2(thread.xy);
+    if (at.x >= size.x || at.y >= size.y)
+    {
+        RETURN();
+    }
+    int2 last = GetDimensions(gFrom, NO_SAMPLER) - int2(1, 1);
+    int2 b = min(at * 2 + int2(1, 1), last);
+    int2 a = min(at * 2, b);
+    Write2D(gTo, at, min(min(LoadRWTex2D(gFrom, a).r, LoadRWTex2D(gFrom, int2(b.x, a.y)).r), min(LoadRWTex2D(gFrom, int2(a.x, b.y)).r, LoadRWTex2D(gFrom, b).r)));
+    RETURN();
+}
