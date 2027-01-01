@@ -2,7 +2,7 @@
 
 Empurre cada caixa até um lugar marcado. É uma das [onze demos](../../docs/demos.md), e prova fase escrita em arquivo de texto.
 
-**Por enquanto só as regras e as vinte fases.** Ainda não há tela, toque, som nem menu: não dá para jogar com a mão.
+![A fase 20 no começo, com os botões de direção](../../docs/imagens/empurra-caixas.jpg)
 
 ## As regras
 
@@ -18,6 +18,26 @@ O que nós decidimos:
   prendem de outros jeitos, como duas lado a lado na parede, e disso o jogo não avisa.
 - Uma partida tem no máximo 5.000 passos. A fase mais comprida sai em 173.
 
+## Como jogar
+
+```
+build/jogador/jogador demos/empurra-caixas
+```
+
+Escolha qualquer uma das vinte fases. O cartão verde é o da que você já fez, com o seu menor número de passos.
+
+| Para | Toque ou mouse | Teclado | Controle |
+|---|---|---|---|
+| andar e empurrar | nos botões de direção, ou arrastar para o lado | setas, ou **W** **A** **S** **D** | direcional, ou a alavanca |
+| ir até um lugar | no chão, se o caminho está livre | | |
+| empurrar a caixa encostada | nela | contra ela | contra ela |
+| desfazer | no botão | **Backspace**; segurado, volta até o começo | **B**, também segurado |
+| recomeçar, ou escolher outra fase | no botão, ou na pausa | na pausa | na pausa |
+| pausar | no botão | **Esc** | **Start** |
+
+A caixa muda de cara: madeira, fora do lugar; verde, com um certo, no lugar; cinza, com um xis, presa num canto. Cada passo é guardado: saia quando quiser, e volte em
+**Continuar**. Os recordes ficam, também se você começar outra fase.
+
 ## Como está feito
 
 | Arquivo | O que oferece |
@@ -25,6 +45,11 @@ O que nós decidimos:
 | [regras/rules.lua](regras/rules.lua) | `new_game`, `move`, `undo`, `steps`, `pushes`, `is_solved`, `stuck`, `restore` |
 | [regras/reader.lua](regras/reader.lua) | `read`: do texto à fase, ou o motivo de ela não servir |
 | [regras/levels.lua](regras/levels.lua) | `COUNT` e `open(número)` |
+| [regras/path.lua](regras/path.lua) | o caminho mais curto até uma casa, sem empurrar: é o que faz o toque no chão |
+| [scripts/jogo.lua](scripts/jogo.lua) | a tela: a grade das fases, a fase, o toque, as teclas, e o que se guarda |
+| [arte/pintar.py](arte/pintar.py) | o armazém, as caixas, a pessoa, os cartões e os algarismos, pintados por programa |
+| `telas/`, `idiomas/` | os botões e os textos, com o nome de cada fase |
+| `comum/` | o menu, a pausa, a mesa e o pincel, iguais em todas as demos |
 | `fases/01.txt` a `fases/20.txt` | as fases, em texto |
 
 ```lua
@@ -93,7 +118,8 @@ linha do Windows e a marca invisível que alguns editores põem no começo do ar
 
 1. Copie `fases/20.txt` para `fases/21.txt`, mude o nome e desenhe. Comece pelas paredes e pelos lugares, com o lado de fora todo fechado.
 2. Ponha as caixas pensando de trás para a frente: uma caixa no lugar só pode ter vindo de uma casa com chão livre atrás, para a pessoa caber.
-3. Em `regras/levels.lua`, aumente `COUNT` para 21.
+3. Em `regras/levels.lua`, aumente `COUNT` para 21. Em `idiomas/`, ponha `fases.nome_21` nos dois arquivos: em português, igual ao nome do arquivo da fase. A
+   grade ganha outra linha de cartões; com mais de 25 fases, diminua `CARTAO` em `scripts/jogo.lua`.
 4. Rode os [testes](#testar). Eles caem de propósito, e dizem a solução mais curta, ou que não há nenhuma:
 
    ```
@@ -129,10 +155,14 @@ fim, e nada chega. Os empurrões são os dessa solução. Pode haver outra com m
 ## Testar
 
 ```
-build/nucleo/testar demos/empurra-caixas                     # todos, em menos de um segundo
+build/nucleo/testar demos/empurra-caixas                     # todos, em poucos segundos
+python3 ferramentas/conferir.py demo demos/empurra-caixas    # tudo: também o percurso do menu ao fim, nos dois idiomas, e o pacote exportado
 ```
 
-Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` os roda.
+Os primeiros rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` os roda.
+
+[testes/screen.lua](testes/screen.lua) joga com a tela de verdade e um jogador de mentira: a solução das vinte fases passo a passo, com todas as peças dentro da tela,
+o toque, o desfazer até o começo e o recorde.
 
 ## O que a linguagem precisou
 
@@ -141,6 +171,7 @@ Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele,
 - A história da partida num texto só, uma letra por passo: guardar, contar e desfazer saem dele.
 - O inteiro de 64 bits, que guarda uma situação inteira: que casas têm caixa e onde está a pessoa.
 - A fase em texto puro, que se escreve como se vê: `ler_texto` a abre, e os padrões do Lua separam as linhas.
+- Função guardada numa variável: o passo pedido cedo demais espera a vez.
 - Corrotina, para dividir a procura da solução em pedaços que cabem no teto de instruções.
 
 **Faltou**
@@ -148,13 +179,14 @@ Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele,
 - Saber que arquivos há numa pasta: o número de fases é escrito à mão em `regras/levels.lua`.
 - Valor que não muda. Só os testes garantem que as regras não mexem na partida que receberam.
 - Comparar e copiar tabelas: escritos à mão.
+- Fila: `table.remove(caminho, 1)` tira o primeiro passo e empurra todos os outros.
 
 **Ficou feio**
 
 - Contar casas a partir de 1: a linha da casa `c` é `(c - 1) // largura + 1`.
 - Os quatro lados aparecem como nome, como letra e como distância, e a tradução é feita à mão.
 
-## Origem das fases e créditos
+## Origem das fases
 
 As vinte fases foram feitas para esta demo, e têm a licença MIT do projeto. As cinco primeiras foram desenhadas à mão. Nas outras, desenhamos uma
 sala, e um programa foi mudando paredes e lugares e procurando, de trás para a frente, o começo que pede mais trocas de caixa e de direção. Ele não
@@ -163,5 +195,8 @@ ficou aqui. Nós escolhemos entre o que ele achou, demos nome e pusemos em ordem
 Nenhuma foi tirada nem adaptada de outro jogo ou coleção. Também não as comparamos com as que existem: fase tão pequena pode ter uma parecida por
 aí, sem que a gente saiba.
 
+## Créditos
+
 O gênero nasceu com um jogo japonês dos anos 80, cujo nome é marca registrada; daí o nome desta demo. Os sinais do desenho são os que os
-programas do gênero usam. Código do Ateliê, com licença MIT. Ainda não há arte nem som.
+programas do gênero usam. Código do Ateliê, com licença MIT. A arte sai de [arte/pintar.py](arte/pintar.py), e os sons são os do Ateliê, todos em CC0. Cada
+arquivo tem a sua ficha em [fichas.toml](fichas.toml).

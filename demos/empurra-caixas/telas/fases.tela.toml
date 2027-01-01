@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MIT
+# Ao lado da grade das fases, que scripts/jogo.lua põe na cena.
+[tela]
+formato = 1
+fundo = 0
+prende = false
+
+[quadro]
+tipo = "caixa"
+largura = 430
+ancora = "cima-esquerda"
+
+[titulo]
+tipo = "texto"
+em = "quadro"
+texto = "@fases.todas"
+tamanho = "titulo"
+
+[feitas]
+tipo = "texto"
+em = "quadro"
+texto = ""
+
+[dica]
+tipo = "texto"
+em = "quadro"
+texto = "@fases.dica"
+
+[botoes]
+tipo = "caixa"
+largura = 430
+moldura = false
+ancora = "baixo-esquerda"
+
+[pausar]
+tipo = "botao"
+em = "botoes"
+texto = "@jogo.pausar"

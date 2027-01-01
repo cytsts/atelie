@@ -1,0 +1,67 @@
+# Quatro fases, do menu ao fim, saindo no meio da segunda. Joga-se com o dedo, o mouse, o teclado e o controle.
+# As ordens estão em ferramentas/demo.py.
+espera 30
+foto menu
+aperta pular                 # Jogar
+espera 50
+foto fases
+aperta pular                 # a primeira que falta
+espera 20
+foto fase-1
+toca 546 360                 # o chão ao lado, com o dedo
+espera 30
+clica 640 360                # a caixa encostada, com o mouse
+espera 30
+foto toque
+aperta voltar voltar
+espera 20
+aperta direita direita direita
+espera 90
+foto pronta
+aperta pausa                 # Esc pausa aqui também, e não passa de fase
+espera 10
+foto pausa-no-fim
+botao GPAD_START             # e Start fecha a pausa
+espera 10
+aperta pular                 # Fase seguinte
+espera 20
+aperta direita direita direita baixo
+botao GPAD_RIGHT GPAD_UP     # a caixa fica presa no canto
+espera 30
+foto presa
+botao GPAD_B GPAD_B GPAD_B
+espera 20
+reabrir
+espera 30
+aperta pular                 # Continuar
+espera 50
+foto continuou
+aperta cima direita baixo baixo
+espera 90
+aperta pular                 # a fase 3
+espera 20
+segura direita
+espera 60
+solta direita
+aperta cima esquerda esquerda esquerda
+espera 90
+botao GPAD_DOWN GPAD_DOWN GPAD_A  # Escolher a fase
+espera 30
+foto feitas
+aperta baixo baixo baixo direita
+botao GPAD_RIGHT GPAD_A
+espera 30
+foto fase-20
+botao GPAD_START
+espera 10
+foto pausa
+aperta baixo baixo pular     # Escolher a fase
+espera 30
+aperta cima cima cima
+foto volta-a-grade
+aperta pular
+espera 30
+foto fase-5
+aperta cima esquerda baixo direita cima direita direita baixo esquerda baixo esquerda cima esquerda esquerda baixo direita
+espera 100
+foto fim
