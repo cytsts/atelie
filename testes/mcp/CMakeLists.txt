@@ -9,6 +9,9 @@ target_link_libraries(atelie_mcp_test PRIVATE atelie::mcp atelie::summary)
 add_test(NAME mcp COMMAND atelie_mcp_test)
 add_test(NAME mcp_client COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/client.py" $<TARGET_FILE:mcp> $<TARGET_FILE:cena> $<TARGET_FILE:foto> "${CMAKE_SOURCE_DIR}/testes/nucleo/fichas")
 set_tests_properties(mcp_client PROPERTIES REQUIRED_FILES "${CMAKE_SOURCE_DIR}/docs/mcp.md")
+# Os eventos sem código: um agente monta um baú e uma loja num projeto que ainda não os tem.
+add_test(NAME mcp_events COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/events.py" $<TARGET_FILE:mcp> $<TARGET_FILE:cena> $<TARGET_FILE:foto>)
+set_tests_properties(mcp_events PROPERTIES TIMEOUT 60)
 
 # A foto, que é a única coisa do servidor que precisa de placa: na de verdade e, onde está instalada, na imitada pelo processador.
 add_test(NAME mcp_photo COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/photo.py" $<TARGET_FILE:mcp> $<TARGET_FILE:cena> $<TARGET_FILE:foto> "${CMAKE_SOURCE_DIR}/testes/nucleo/fichas")

@@ -3,13 +3,14 @@
 #pragma once
 #include "atelie/game_screens.h"
 #include "atelie/story.h"
+#include "atelie/talk.h"
 
 namespace atelie {
 class Conversation {
 public:
-    static constexpr const char *Talk = "conversa", *Shop = "loja";
+    static constexpr const char *Talk = TalkScreen, *Shop = "loja";
     static constexpr const char* Letters = "efeitos.letras"; // o ligar das Opções
-    static constexpr int Lines = 4;                         // de uma página da fala
+    static constexpr int Lines = TalkLines;                 // de uma página da fala
     static constexpr float PerSecond = 45;                  // letras
     explicit Conversation(GameScreens& all) : screens(all) { all.lively.insert(Talk); }
 

@@ -3,15 +3,11 @@
 
 #include <algorithm>
 
+#include "atelie/text_keys.h"
+
 namespace atelie {
 namespace {
 constexpr size_t LongestTyped = 2000;                       // em bytes: mais do que isto, a cada letra, pesa no desenho. O limite do campo quem cobra é o comando
-void put(std::string& s, char32_t u) {                      // a letra, em UTF-8
-    if (u < 0x80) s += char(u);
-    else if (u < 0x800) s += char(0xC0 | u >> 6), s += char(0x80 | (u & 0x3F));
-    else if (u < 0x10000) s += char(0xE0 | u >> 12), s += char(0x80 | (u >> 6 & 0x3F)), s += char(0x80 | (u & 0x3F));
-    else s += char(0xF0 | u >> 18), s += char(0x80 | (u >> 12 & 0x3F)), s += char(0x80 | (u >> 6 & 0x3F)), s += char(0x80 | (u & 0x3F));
-}
 void drop_last(std::string& s) {                            // a última letra inteira, e não só o último byte dela
     while (!s.empty()) {
         const bool more = (uint8_t(s.back()) & 0xC0) == 0x80;
@@ -153,7 +149,7 @@ void CardTable::write(const std::vector<char32_t>& typed) {
     for (const char32_t c : typed) {
         if (c == 8) drop_last(buffer);
         else if (c < 32 || c == 127) continue;
-        else if (buffer.size() < LongestTyped) put(buffer, c);
+        else if (buffer.size() < LongestTyped) put_letter(buffer, c);
         else refused = true, message = "a célula está cheia, com " + std::to_string(LongestTyped) + " bytes: texto maior se escreve no arquivo";
     }
     place(area);

@@ -218,14 +218,14 @@ Quem hospeda as telas diz, uma vez, como achar uma figura pelo nome. A função 
 
 ```cpp
 std::map<std::string, int> numbers;
-screens.figure = [&](const std::string& name) -> std::optional<Figure> {
+screens.figure = [&](const std::string& name) -> std::optional<ScreenPicture> {
     const auto [i, fresh] = numbers.try_emplace(name, 1000 + int(numbers.size()));  // longe dos números da pasta do pincel
     if (fresh) {
         const auto file = load_file(project + "/" + name);
         Pixels p = decode_image(file.data(), file.size(), 4);
         brush.set_picture(i->second, p.width, p.height, std::move(p.data));
     }
-    return brush.has_picture(i->second) ? std::optional(Figure{i->second}) : std::nullopt;
+    return brush.has_picture(i->second) ? std::optional(ScreenPicture{i->second}) : std::nullopt;
 };
 ```
 

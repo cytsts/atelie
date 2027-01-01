@@ -20,6 +20,13 @@ atelie_defaults(atelie_card_table_test)
 target_link_libraries(atelie_card_table_test PRIVATE atelie::card_table)
 add_test(NAME card_table COMMAND atelie_card_table_test "${CMAKE_SOURCE_DIR}/testes/nucleo/fichas" "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
 
+# O painel dos eventos sem código, por contas: o pincel monta os quadros, e os toques são nos lugares que ele diz.
+add_executable(atelie_event_panel_test event_panel.cpp)
+atelie_defaults(atelie_event_panel_test)
+target_link_libraries(atelie_event_panel_test PRIVATE atelie::event_panel)
+add_test(NAME event_panel COMMAND atelie_event_panel_test "${CMAKE_CURRENT_BINARY_DIR}/event-panel" "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
+set_tests_properties(event_panel PROPERTIES TIMEOUT 60)
+
 # Jogar uma cópia da cena: scripts, física, começo pedido e erro, também só por contas.
 add_executable(atelie_play_test play.cpp)
 atelie_defaults(atelie_play_test)
@@ -71,6 +78,11 @@ set_tests_properties(editor-paint PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LAB
 add_test(NAME editor-world COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/world.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}")
 set_tests_properties(editor-world PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
 
+# Montar um evento nela: do projeto novo a um baú que dá um item, e o jogador o abre. As fotos do guia saem daqui.
+set(EVENTS_BY_HAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/events.py" $<TARGET_FILE:atelie_editor_window> $<TARGET_FILE:jogador> $<TARGET_FILE:atelie_compare>)
+add_test(NAME editor-events COMMAND ${EVENTS_BY_HAND} "${CMAKE_BINARY_DIR}/eventos-fotos")
+set_tests_properties(editor-events PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 400 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
+
 # O mesmo na placa imitada pelo processador (lavapipe, do Mesa), onde ela está instalada.
 file(GLOB lavapipe /usr/share/vulkan/icd.d/lvp_icd*.json)
 if(lavapipe)
@@ -93,4 +105,6 @@ if(lavapipe)
   set_tests_properties(editor-paint-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
   add_test(NAME editor-world-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/world.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa")
   set_tests_properties(editor-world-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+  add_test(NAME editor-events-no-card COMMAND ${EVENTS_BY_HAND} "${CMAKE_BINARY_DIR}/sem-placa/eventos-fotos")
+  set_tests_properties(editor-events-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 400 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
 endif()

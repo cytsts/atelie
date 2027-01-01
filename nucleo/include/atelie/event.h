@@ -62,6 +62,8 @@ std::string fill_own(EventLine&, const Arguments& own);     // põe os valores d
 Flaws event_flaws(const EventLines&, bool test);
 // Onde cada linha leva quando não segue para a de baixo: o `se` que não serve, o fim do bloco. Um por linha; −1 nas outras.
 std::vector<int> event_jumps(const EventLines&);
+std::vector<int> event_depths(const EventLines&);           // o recuo de cada linha, em blocos
+size_t event_end(const EventLines&, size_t at);             // a linha depois do bloco, ou da parte, que começa aqui; de um comando comum, a seguinte
 
 struct EventPage {
     std::string name;

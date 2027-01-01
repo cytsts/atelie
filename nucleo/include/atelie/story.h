@@ -71,6 +71,8 @@ public:
     static Code code(const std::string& event, const std::string& page, const EventLines&);
     std::map<std::string, EventFile, std::less<>> events;   // "bau", "vila/bau"
     bool any = false;                                       // o projeto tem a pasta eventos/
+    std::map<std::string, std::string, std::less<>> at_hand;  // só no editor: o texto de uma cena, de um teste ou de um script que ainda não foi gravado, no lugar do que está no disco
+    std::function<bool(const std::string& file)> may;       // se `uses` e `check` podem abrir um arquivo; sem ela, todos
 
     // Lê eventos/ inteira. O que tem defeito fica de fora, e vai para `flaws` com o arquivo e a linha. `may`: se ele pode ser aberto.
     static Tales load(const std::string& folder, Flaws& flaws, const std::function<bool(const std::string& file)>& may = {});
@@ -105,6 +107,14 @@ struct StoryAsk {
     uint64_t seed = 0;                                      // da batalha; `text` é o grupo
 };
 struct StoryRoute { std::string piece; std::vector<std::string> steps; double speed = 2; bool repeats = false, through = false, waited = false; };
+// O que uma linha da conversa leva à caixa: a fala, com quem e rosto de [evento] se ela não os diz, a escolha, com as respostas em
+// `parts`, ou a pergunta do número. `l` já tem os valores da peça no lugar. O jogo e a prévia do editor passam os dois por aqui.
+// `words` põe no idioma e enche as chaves; `hurt` recebe o que falta.
+using StoryNote = std::function<void(const std::string&)>;
+using StoryWords = std::function<std::string(const std::string&)>;
+StoryAsk story_talk(const Tales&, const std::string& event, const EventLine& l, const std::vector<EventLine>& parts,
+                    const Arguments& own, const StoryWords& words, const StoryNote& hurt);
+
 struct StoryTrip {                                          // aonde `ir` leva; o que falta fica como está
     std::string scene, map;
     std::optional<std::array<int, 2>> cell;                 // na grade do mapa
@@ -220,6 +230,9 @@ private:
 // Roda os casos de um arquivo de teste. `said` recebe uma linha por caso e por defeito. Devolve quantos caíram.
 struct EventReport { int ran = 0, fell = 0; };
 EventReport run_event_tests(const Tales&, const std::string& file, const std::string& text, const std::string& only, const std::function<void(const std::string&)>& said);
+EventReport run_event_tests(const Tales&, const std::string& file, const std::string& text, const std::function<bool(const EventTests::Case&)>& wanted, const std::function<void(const std::string&)>& said);  // só os casos que servem
+// Um texto como apareceria no começo do jogo: a chave do idioma e o que vai entre chaves. Para quem escreve a fala.
+std::string story_words(const Tales&, const std::string& written, const Arguments& own = {}, const Languages* = nullptr);
 
 // O que o script ganha: chave, variavel, grupo e os outros. `fight`: a batalha acabou.
 struct StoryFunction { ScriptFunction call; std::string points = {}; };  // `points`: o que o primeiro argumento nomeia, como em `EventUse::kind`

@@ -44,7 +44,7 @@ public:
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
         on_gpu.open(renderer, brush), clock.open(renderer, queue, quality);
         brush.set_picture(1, 480, 128, table_art());
-        screens.figure = [](const std::string& name) { return name == "arte/mesa.png" ? std::optional(Figure{1, {}}) : std::nullopt; };
+        screens.figure = [](const std::string& name) { return name == "arte/mesa.png" ? std::optional(ScreenPicture{1, {}}) : std::nullopt; };
         for (const std::string& wrong : screens.load("arquivos")) return fail(wrong);
         auto list = script_functions(editor);
         for (auto& f : screen_functions(screens)) list.push_back(std::move(f));

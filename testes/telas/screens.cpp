@@ -525,7 +525,7 @@ static void give_art(Screens& s) {
     std::vector<uint8_t> dots;
     for (int i = 0; i < 48 * 16; i++) for (int k = 0; k < 4; k++) dots.push_back(k == 3 || k == i % 48 / 16 ? 255 : 0);
     brush.set_picture(50, 48, 16, std::move(dots));
-    s.figure = [](const std::string& name) { asked.push_back(name); return name == "arte/verde.png" ? std::optional(Figure{50, {16, 0, 16, 16}}) : name == "arte/folha.png" ? std::optional(Figure{50, {}}) : std::nullopt; };
+    s.figure = [](const std::string& name) { asked.push_back(name); return name == "arte/verde.png" ? std::optional(ScreenPicture{50, {16, 0, 16, 16}}) : name == "arte/folha.png" ? std::optional(ScreenPicture{50, {}}) : std::nullopt; };
 }
 static Value piece(int i) { return Value::Numbers{double(i) * 16, 0, 16, 16}; }
 // A cor da folha no meio do que foi desenhado sobre este ponto: a do último, que é o que se vê. Zero se não há figura ali.

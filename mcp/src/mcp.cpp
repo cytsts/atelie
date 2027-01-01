@@ -91,7 +91,7 @@ private:
 };
 
 // ---- o que não é comando: cada ferramenta numa linha da tabela, com o nome, o que ela faz com o trabalho, para que serve, o que aceita e como roda ----
-struct Desk { Editor& editor; const std::string& file; Library& library; const Photographer& camera; const Permissions& yes; };  // o que uma ferramenta tem à mão
+struct Desk { Editor& editor; const std::string& file; Library& library; const Photographer& camera; const Permissions& yes; std::function<EventDesk&()> stories = {}; };  // o que uma ferramenta tem à mão
 struct Fixed {
     std::string name;
     Act act;                                                // sem o sim que ele pede, `run` nem é chamada
@@ -229,7 +229,86 @@ Json photo(const Desk& desk, const Json::Object& with) {
     const std::string about = "foto de " + size + ", de " + Value(shot.eye).write() + " para " + Value(shot.target).write() + ", com abertura de " + Value(shot.lens).write() + " graus";
     return Json::Object{{"content", Json::List{Json::Object{{"type", "text"}, {"text", about}}, Json::Object{{"type", "image"}, {"data", base64(png)}, {"mimeType", "image/png"}}}}, {"isError", false}};
 }
+// ---- os eventos sem código ----
+std::string word(const Json::Object& with, const char* key) { const Json* j = argument(with, key); const auto* t = j ? j->as<std::string>() : nullptr; return t ? *t : ""; }
+bool yes_to(const Json::Object& with, const char* key) { const Json* j = argument(with, key); return j && *j == Json(true); }
+std::string fields_of(const std::vector<EventField>& all) {
+    std::string o;
+    for (const EventField& f : all) {
+        o += "    " + std::string(f.main ? "" : f.name + "=") + (f.main ? f.name : "") + (f.needed ? "" : " (se quiser)") + ": " + f.about;
+        for (size_t i = 0; i < f.options.size(); i++) o += (i ? ", " : ". Um destes: ") + f.options[i];
+        o += "\n";
+    }
+    return o;
+}
+// Sem evento: o que há no projeto. Com um: as páginas dele, e cada comando com o número que `linha` pede.
+Json see_events(const Desk& desk, const Json::Object& with) {
+    EventDesk& all = desk.stories();
+    const Tales& t = all.tales();
+    std::string o;
+    if (yes_to(with, "comandos")) {
+        o = "Uma linha de uma página é o nome do comando, os campos sem nome na ordem, e os outros como campo=valor: dar \"caldo\" quantos=2. O que abre um bloco acaba em fim.\n";
+        for (const EventCommand& c : event_commands()) o += c.name + (c.test ? " (só em caso de teste)" : "") + ": " + c.about + "\n" + fields_of(c.rules) + (c.conditions ? "    e as condições\n" : "");
+        o += "condições, em se, em espera e numa página:\n" + fields_of(event_conditions());
+        return said(o);
+    }
+    if (const std::string name = word(with, "evento"); !name.empty()) {
+        const auto e = t.events.find(name);
+        if (e == t.events.end()) return said("eventos_ver: não há o evento " + name + ", ou ele não abre: veja em eventos_conferir", true);
+        for (const auto& [f, v] : e->second.fields) o += f + " = " + v.write() + "\n";
+        for (const EventPage& p : e->second.pages) {
+            o += "\n[pagina." + p.name + "]\n";
+            for (const auto& [f, v] : p.fields) o += f + " = " + v.write() + "\n";
+            const auto deep = event_depths(p.lines);
+            for (size_t i = 0; i < p.lines.size(); i++) o += std::to_string(i + 1) + "  " + std::string(size_t(deep[i]) * 2, ' ') + p.lines[i].write() + "\n";
+        }
+        return said(o);
+    }
+    if (!all.begun()) o += "o projeto ainda não tem eventos/estado.toml: eventos_comecar o cria\n";
+    o += "eventos:\n";
+    for (const auto& [name, e] : t.events) { o += "  " + name; if (const auto v = e.fields.find("nome"); v != e.fields.end()) o += ", " + v->second.write(); o += ":"; for (const EventPage& p : e.pages) o += " " + p.name; o += "\n"; }
+    for (const auto& [title, table] : {std::pair{"chaves", &t.state.switches}, std::pair{"variáveis", &t.state.variables}}) { o += std::string(title) + ":\n"; for (const auto& [name, about] : *table) o += "  " + name + ": " + about + "\n"; }
+    o += "idiomas:";
+    for (const Language& l : t.languages.all) o += " " + l.code + (l.code == t.languages.base ? " (base)" : "");
+    o += "\npeças desta cena com evento:\n";
+    for (const auto& [id, p] : desk.editor.scene().pieces) if (const std::string e = p.text("evento.nome"); !e.empty()) o += "  " + id + ": " + e + "\n";
+    return said(o);
+}
+Json change_events(const Desk& desk, const Json::Object& with) {
+    const Json* asked = argument(with, "comandos");
+    const auto lines = asked ? value(*asked) : std::nullopt;
+    if (!texts(lines)) return said("eventos_mudar: comandos é uma lista com pelo menos um texto, como [\"evento nome=\\\"bau\\\"\", \"por pagina=\\\"sempre\\\" texto=\\\"parar\\\"\"]", true);
+    const size_t gone = size_t(std::count_if(texts(lines)->begin(), texts(lines)->end(), [](const std::string& l) { std::string name; Arguments with; return read_command(l, name, with).empty() && name == "apagar_evento"; }));
+    if (gone > Mcp::MostErased && !allowed(Act::Erase, desk.yes)) return said("eventos_mudar: " + asks(Act::Erase, "apaga " + std::to_string(gone) + " eventos num pedido, e sem o sim são até " + std::to_string(Mcp::MostErased)), true);
+    return answered(desk.stories().run(*texts(lines), yes_to(with, "previa")));
+}
+Json rename_event(const Desk& desk, const Json::Object& with) { return answered(desk.stories().rename(word(with, "tipo"), word(with, "de"), word(with, "para"), yes_to(with, "previa"))); }
+Json where_used(const Desk& desk, const Json::Object& with) {
+    std::string o;
+    for (const EventUse& u : desk.stories().uses(word(with, "tipo"), word(with, "nome"))) o += u.where() + ": " + u.what + "\n";
+    return said(o.empty() ? "ninguém usa" : o);
+}
+Json check_events(const Desk& desk, const Json::Object&) {
+    std::string o;
+    for (const Flaw& f : desk.stories().check()) o += f.say() + "\n";
+    return said(o.empty() ? "nenhum defeito" : o);
+}
+Json test_events(const Desk& desk, const Json::Object& with) {
+    std::string o;
+    const EventReport r = desk.stories().test(word(with, "evento"), o);
+    return said(o + std::to_string(r.ran) + " casos, " + std::to_string(r.fell) + " caíram", r.fell > 0);
+}
+Json save_events(const Desk& desk, const Json::Object&) { return answered(desk.stories().save()); }
+Json begin_events(const Desk& desk, const Json::Object& with) { return answered(desk.stories().begin(yes_to(with, "previa"))); }
+std::string event_changes() {                               // os comandos de `eventos_mudar`, tirados das mesmas listas que os conferem
+    std::string o = "Muda os eventos sem código, as chaves, os textos e os casos de teste do projeto, por comandos em texto: valem todos ou nenhum, e um `desfazer` tira todos. Responde as linhas que mudaram. Nada vai para o disco antes de `eventos_gravar`. "
+                    "A peça se liga ao evento com `mudar`, no campo evento.nome, e diz os valores dela em valor.NOME. O que se escreve numa página está em `eventos_ver` com comandos=true. Os comandos:";
+    const auto list = [&](const std::vector<Command>& all) { for (const Command& c : all) { o += "\n" + c.name; for (const Rule& r : c.rules) o += " " + std::string(r.needed ? "" : "[") + r.name + "=" + (r.needed ? "" : "]"); o += ": " + c.about; } };
+    list(EventDesk::commands()), o += "\nE, depois de `evento`, os de dentro dele:", list(EventEditor::commands());
+    return o;
+}
 const std::vector<Fixed>& fixed() {
+    const Rule preview{"previa", "true só mostra o que mudaria", Rule::Yes, 0, 0, false}, one_event{"evento", "o nome dele, como bau ou vila/bau", Rule::Text, 1, 200, false};
     const auto list = [](const char* about) { return Json::Object{{"type", "array"}, {"minItems", 1}, {"items", Json::Object{{"type", "string"}}}, {"description", about}}; };
     const auto spot = [](const char* about) { return Json::Object{{"type", "array"}, {"minItems", 3}, {"maxItems", 3}, {"items", Json::Object{{"type", "number"}, {"minimum", -1e6}, {"maximum", 1e6}}}, {"description", about}}; };
     static const std::vector<Fixed> all{
@@ -250,6 +329,17 @@ const std::vector<Fixed>& fixed() {
          {{"camera", "uma peça da cena, pelo número fixo ou pelo nome: a foto é de onde ela está, para onde o eixo y dela aponta", Rule::Text, 0, 400, false},
           {"abertura", "o ângulo que cabe na largura da foto, em graus; sem isto, o campo camera.abertura da peça, ou 60", Rule::Number, 1, 170, false},
           {"largura", "da foto, em pontos; sem isto, 640", Rule::Whole, Mcp::LeastSide, Mcp::MostSide, false}, {"altura", "da foto, em pontos; sem isto, 480", Rule::Whole, Mcp::LeastSide, Mcp::MostSide, false}}},
+        {"eventos_ver", Act::Read, "Os eventos sem código do projeto: quais há, com as páginas, as chaves, as variáveis e os idiomas. Com evento, as páginas dele, e cada comando com o número da linha. Com comandos=true, todos os comandos que uma página aceita.", see_events, {}, {},
+         {one_event, {"comandos", "true mostra os comandos que há, e os campos de cada um", Rule::Yes, 0, 0, false}}},
+        {"eventos_mudar", Act::Edit, event_changes(), change_events, {{"comandos", list("um comando por texto, como por pagina=\"sempre\" texto=\"dar \\\"caldo\\\"\"")}}, {"comandos"}, {preview}},
+        {"eventos_renomear", Act::Edit, "Troca o nome de uma chave, de uma variável ou de um evento, e de quem o usa: eventos, textos, testes, scripts e cenas.", rename_event, {}, {"tipo", "de", "para"},
+         {{"tipo", "chave, variavel ou evento", Rule::Text, 1, 20}, {"de", "o nome de agora", Rule::Text, 1, 200}, {"para", "o novo", Rule::Text, 1, 200}, preview}},
+        {"eventos_onde", Act::Read, "Onde uma coisa é usada pelos eventos, com o arquivo e a linha.", where_used, {}, {"tipo", "nome"},
+         {{"tipo", "chave, variavel, item, heroi, batalha, evento, cena, peca, tela, som, imagem ou texto", Rule::Text, 1, 20}, {"nome", "o nome dela", Rule::Text, 1, 1000}}},
+        {"eventos_conferir", Act::Read, "Confere todos os eventos: o que não abre, e o que aponta para um item, uma chave, um texto, um som ou uma peça que não há. Com o arquivo e a linha.", check_events},
+        {"eventos_testar", Act::Read, "Roda os casos de teste dos eventos, sem janela, com o que está na memória: todos, ou só os de um evento.", test_events, {}, {}, {one_event}},
+        {"eventos_gravar", Act::Edit, "Grava no disco os eventos, as chaves, os textos e os testes que mudaram. Recusa se outro programa mudou o mesmo arquivo. A cena se grava com `gravar`.", save_events},
+        {"eventos_comecar", Act::Edit, "Prepara um projeto sem eventos: cria eventos/estado.toml e, se não há tipo de ficha de item, um. Grava na hora, e não se desfaz.", begin_events, {}, {}, {preview}},
     };
     return all;
 }
@@ -332,6 +422,16 @@ Json call(const Desk& desk, const Json* params) {
     if (!read(*with, none, arguments, why)) return said(*name + ": " + why, true);
     return answered(desk.editor.run(*name, arguments));
 }
+// O que outro programa mudou nos eventos, ou o que não deu para gravar, vai junto da resposta, uma vez só.
+Json with_news(const std::unique_ptr<EventDesk>& desk, Json result) {
+    if (!desk || desk->news.empty()) return result;
+    const std::string news = "aviso: " + std::exchange(desk->news, {});
+    const Json* content = result.find("content");
+    const auto* list = content ? content->as<Json::List>() : nullptr;
+    const Json* text = list && !list->empty() ? list->front().find("text") : nullptr;
+    const auto* told = text ? text->as<std::string>() : nullptr;
+    return told ? said(news + "\n" + *told, result.find("isError") && *result.find("isError") == Json(true)) : result;
+}
 }  // namespace
 
 std::string Mcp::answer(std::string_view message) {
@@ -363,7 +463,8 @@ std::string Mcp::answer(std::string_view message) {
         }
         if (*name == "ping") return reply(id, "result", Json::Object{});
         if (*name == "tools/list") return reply(id, "result", Json::Object{{"tools", tools(editor)}});
-        if (*name == "tools/call") return reply(id, "result", call({editor, file, *library, camera, yes}, params));
+        if (const Json* tool = params ? params->find("name") : nullptr; desk && tool && (*tool == Json("desfazer") || *tool == Json("refazer"))) desk->refresh();  // o que se desfaz é o último passo de todos, também o de outro programa
+        if (*name == "tools/call") return reply(id, "result", with_news(desk, call({editor, file, *library, camera, yes, [this]() -> EventDesk& { return stories(); }}, params)));
         return error(NoMethod, "não há o método " + *name);
     } catch (const Wrong& wrong) {
         return error(wrong.code, wrong.what);
@@ -374,6 +475,13 @@ std::string Mcp::answer(std::string_view message) {
     }
 }
 
+EventDesk& Mcp::stories() {
+    namespace fs = std::filesystem;
+    if (desk) return desk->refresh(), *desk;                // o que outro programa gravou entre dois pedidos já entra
+    const std::string root = library->path(".");
+    const std::string scene = file.empty() ? "" : fs::absolute(file).lexically_normal().lexically_proximate(fs::absolute(root).lexically_normal()).generic_string();
+    return *(desk = std::make_unique<EventDesk>(editor, root, scene, false, [yes = yes, root](const std::string& path) { return allowed(Act::Leave, yes) || !outside(path, root) ? std::string() : asks(Act::Leave, "está fora da pasta do projeto"); }));
+}
 bool outside(const std::string& path, const std::string& folder) {
     namespace fs = std::filesystem;
     std::error_code bad;

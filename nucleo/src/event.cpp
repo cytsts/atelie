@@ -101,6 +101,10 @@ const EventCommand* event_command(std::string_view name) {
     return i == all.end() ? nullptr : i->second;
 }
 
+static bool is_part(std::string_view name) {                // uma linha que só existe dentro de um bloco, menos o fim
+    return std::any_of(event_commands().begin(), event_commands().end(), [&](const EventCommand& c) { return std::find(c.parts.begin(), c.parts.end(), name) != c.parts.end(); });
+}
+
 // ---- uma linha ----
 std::string EventLine::write() const {
     std::string o = name;
@@ -384,17 +388,23 @@ static EventLines read_lines(const Block& b, const std::string& table, Flaws& ou
     while (!lines.empty() && lines.back().name.empty() && lines.back().comment.empty()) lines.pop_back();
     return lines;
 }
-static std::string write_lines(const EventLines& lines) {
-    std::string o = "faz = '''\n";
+std::vector<int> event_depths(const EventLines& lines) {
+    std::vector<int> all;
     int deep = 0;
     for (const EventLine& l : lines) {
         const EventCommand* c = event_command(l.name);
-        const bool part = l.name == "fim" || std::any_of(event_commands().begin(), event_commands().end(), [&](const EventCommand& e) { return std::find(e.parts.begin(), e.parts.end(), l.name) != e.parts.end(); });
         if (l.name == "fim") deep = std::max(0, deep - 1);
-        const std::string s = l.write();
-        if (!s.empty()) o += std::string(size_t(std::max(0, deep - (part && l.name != "fim"))) * 2, ' ') + s;
-        o += "\n";
+        all.push_back(std::max(0, deep - int(is_part(l.name))));
         if (c && c->opens) deep++;
+    }
+    return all;
+}
+static std::string write_lines(const EventLines& lines) {
+    std::string o = "faz = '''\n";
+    const std::vector<int> deep = event_depths(lines);
+    for (size_t i = 0; i < lines.size(); i++) {
+        if (const std::string s = lines[i].write(); !s.empty()) o += std::string(size_t(deep[i]) * 2, ' ') + s;
+        o += "\n";
     }
     return o + "'''\n";
 }
@@ -563,13 +573,13 @@ const std::vector<Command>& EventEditor::commands() {
         Rule page = page_rule, line = line_rule;
         page.needed = line.needed = false, page.about = "sem isto, o campo é do evento", line.about = "antes de qual; sem isto, no fim";
         return std::vector<Command>{
-            {"pagina", "Cria uma página, ou muda uma de lugar.", {name, place}, {}},
+            {"pagina", "Cria uma página, ou muda uma de lugar ou de nome.", {name, place, {"novo", "o nome que ela passa a ter", Rule::Text, 1, 80, false}}, {}},
             {"tirar_pagina", "Tira uma página.", {name}, {}},
             {"mudar", "Dá um valor a um campo. Sem valor, tira o campo.", {{"campo", "o campo", Rule::Text, 1, 80}, {"valor", "conforme o campo", Rule::Any, -1e300, 1e300, false}, page}, {}},
             {"por", "Põe comandos. O que abre um bloco ganha o fim.", {page_rule, line, words_rule}, {}},
             {"trocar", "Troca um comando por outro.", {page_rule, line_rule, words_rule}, {}},
-            {"tirar", "Tira um comando. O que abre um bloco leva o bloco inteiro.", {page_rule, line_rule}, {}},
-            {"mover", "Muda um comando de lugar, com o bloco dele.", {page_rule, line_rule, {"para", "antes de qual; uma a mais que a última é no fim", Rule::Whole, 1, 1e6}}, {}},
+            {"tirar", "Tira um comando. O que abre um bloco leva o bloco inteiro, e uma parte dele, como opcao, o que está nela.", {page_rule, line_rule}, {}},
+            {"mover", "Muda um comando de lugar, com o bloco dele, ou com o que está na parte.", {page_rule, line_rule, {"para", "antes de qual; uma a mais que a última é no fim", Rule::Whole, 1, 1e6}}, {}},
         };
     }();
     return all;
@@ -592,9 +602,18 @@ static std::string understand(std::string_view line, std::string& name, Argument
     for (const Command& c : FileEditor<File>::commands()) if (c.name == name) { static const Editor checker; const std::string wrong = checker.check(c.rules, with); return wrong.empty() ? "" : name + ": " + wrong; }
     return "não há o comando " + name;
 }
-static size_t block_end(const EventLines& lines, size_t at) {  // a linha depois do bloco que começa aqui
-    if (const EventCommand* c = event_command(lines[at].name); !c || !c->opens) return at + 1;
+size_t event_end(const EventLines& lines, size_t at) {
+    const EventCommand* c = event_command(lines[at].name);
     size_t i = at, deep = 0;
+    if (c && is_part(c->name)) {                            // até a parte seguinte do mesmo bloco, ou o fim dele
+        for (i++; i < lines.size(); i++) {
+            const EventCommand* other = event_command(lines[i].name);
+            if (!deep && other && (other->order == EventCommand::Fim || is_part(other->name))) return i;
+            if (other && other->opens) deep++; else if (other && other->order == EventCommand::Fim) deep--;
+        }
+        return i;
+    }
+    if (!c || !c->opens) return at + 1;
     for (; i < lines.size(); i++) { if (const EventCommand* c = event_command(lines[i].name); c && c->opens) deep++; else if (lines[i].name == "fim" && !--deep) return i + 1; }
     return i;
 }
@@ -608,8 +627,15 @@ std::string EventEditor::apply(EventFile& f, std::string_view line) const {
     const auto no = [&](const std::string& why) { return name + ": " + why; };
     if (name == "pagina") {
         EventPage p{id, {}, {}};
-        if (page != f.pages.end()) p = std::move(*page), f.pages.erase(page);
-        const size_t at = whole(with, "posicao", f.pages.size() + 1);
+        size_t at = f.pages.size() + 1;
+        const std::string fresh = only(with, "novo");
+        if (page != f.pages.end()) {
+            if (!fresh.empty()) at = size_t(page - f.pages.begin()) + 1;  // só o nome muda: fica onde está
+            p = std::move(*page), f.pages.erase(page);
+            if (fresh.empty()) at = f.pages.size() + 1;
+        } else if (!fresh.empty()) return no("não há a página " + id);
+        if (!fresh.empty()) p.name = fresh;
+        at = whole(with, "posicao", at);
         if (at > f.pages.size() + 1) return no("posicao: há " + std::to_string(f.pages.size()) + " páginas");
         return f.pages.insert(f.pages.begin() + long(at) - 1, std::move(p)), "";
     }
@@ -641,7 +667,7 @@ std::string EventEditor::apply(EventFile& f, std::string_view line) const {
         if (fresh.size() != 1) return no("texto: é um comando só");
         lines[at - 1] = fresh[0];
     } else {
-        const size_t end = block_end(lines, at - 1), to = whole(with, "para", 1);
+        const size_t end = event_end(lines, at - 1), to = whole(with, "para", 1);
         EventLines moved(lines.begin() + long(at) - 1, lines.begin() + long(end));
         if (name == "mover" && (to > lines.size() + 1 || (to > at && to <= end))) return no("para: não cabe ali");
         lines.erase(lines.begin() + long(at) - 1, lines.begin() + long(end));

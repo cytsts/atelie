@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 // A janela do editor: os painéis encaixados, que se arrastam com o mouse ou o dedo, e a arrumação deles guardada numa pasta, para voltar igual ao
 // reabrir. A vista mostra a cena em 3D, e nela se escolhe, move e gira cada peça; as propriedades mostram os números da escolhida; as peças listam
-// a cena em árvore, e é por ali que se cria, duplica e apaga; o mapa de azulejos se pinta no painel Mapa; e as fichas do jogo têm a tabela delas. F5
+// a cena em árvore, e é por ali que se cria, duplica e apaga; o mapa de azulejos se pinta no painel Mapa; as fichas do jogo têm a tabela delas; e os eventos e as conversas se montam no painel Eventos. F5
 // joga uma cópia da cena, na própria vista. Os outros painéis ainda estão vazios: cada tarefa do marco 0.4 enche o seu, em `paint_panel`. Guias em
-// docs/paineis.md, docs/montar.md, docs/montar-2d.md, docs/fichas.md e docs/jogar.md.
+// docs/paineis.md, docs/montar.md, docs/montar-2d.md, docs/fichas.md, docs/eventos.md e docs/jogar.md.
 #pragma once
 #include <filesystem>
 #include <functional>
@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "atelie/event_panel.h"  // antes dos que trazem o X11, que faz de None uma macro
 #include "atelie/arrange.h"
 #include "atelie/brush_renderer.h"
 #include "atelie/card_table.h"
@@ -29,11 +30,13 @@ public:
     EditorWindow();
     std::filesystem::path folder;                           // onde a arrumação é lida e guardada; vazia, nem uma coisa nem outra
     std::filesystem::path cards_folder;                     // as fichas do jogo: lidas ao abrir, e gravadas a cada mudança aceita; vazia, não há fichas
-    std::filesystem::path scene_path;                       // a cena que se abre e se grava; vazia, abre a de exemplo, que não se grava
+    std::filesystem::path scene_path;                       // a cena que se abre e se grava; vazia, abre a de exemplo, que não se grava. Uma pasta com projeto.toml vale pela cena em que o jogo começa
+    std::filesystem::path project;                          // a pasta do jogo: a de cima que tem um projeto.toml ou, sem ela, a da cena. `open` a acha
     Dock dock;
     std::unique_ptr<Arrange> arrange;                       // a cena e quem a monta; é dele o `Editor` da janela, com as fichas e a fila de desfazer
     std::string notice;                                     // o último aviso da cena: o que se gravou, ou por que não deu. O do mapa é dele
     std::unique_ptr<CardTable> cards;                       // o miolo do painel "fichas", sobre o mesmo `Editor`
+    std::unique_ptr<EventPanel> events;                     // o miolo do painel "eventos", também sobre o mesmo `Editor`; nulo na cena de exemplo, que não tem pasta
     MapPanel map;                                           // `map.path` é o mapa que se abre e se grava; a fila de desfazer dele é outra
 
     // Jogar no lugar: enquanto `play` existe, a vista mostra a cópia que roda, e nem a cena de `arrange`, nem as fichas, nem o mapa se editam ou gravam.
@@ -102,7 +105,7 @@ private:
     std::optional<Vec2> pointer() const;                    // onde o mouse está, em pontos da janela; sem ela não há
     std::vector<char32_t> read_letters();                   // as deste quadro: lidas uma vez só, e sempre, para as de antes não caírem no campo que abrir depois
     void shortcuts(float seconds, const std::vector<char32_t>& letters, bool cancel);
-    void keys(float seconds), type(const std::vector<char32_t>& letters), card_keys(const std::vector<char32_t>& letters);
+    void keys(float seconds), type(const std::vector<char32_t>& letters), card_keys(const std::vector<char32_t>& letters), event_keys(const std::vector<char32_t>& letters);
     void let_go();                                          // na cena: larga o arrasto, o campo de número e o que se ia criar
     void step(bool back), save_cards();
     void look_around(Viewpoint&, float seconds);            // a roda e as teclas que andam com a câmera
@@ -111,6 +114,7 @@ private:
     bool tap_pieces(float x, float y);
     void copy_chosen(), erase_chosen();
     bool save();
+    void keep_events();
     BrushRenderer on_gpu;
     SceneView view;
     TextInput typed;
@@ -121,8 +125,8 @@ private:
     std::optional<Vec3> hero_was;
 };
 
-// Lê as opções e abre a janela: as de `read_options`, `--arrumacao PASTA`, `--fichas PASTA`, o caminho de uma cena, que acaba em .cena.toml, e o de um
+// Lê as opções e abre a janela: as de `read_options`, `--arrumacao PASTA`, `--fichas PASTA`, a pasta de um projeto ou o caminho de uma cena, que acaba em .cena.toml, e o de um
 // mapa, em .mapa.toml. Sem a primeira, a arrumação fica na de ajustes de quem usa ($XDG_CONFIG_HOME/atelie ou ~/.config/atelie); sem janela, não se lê
-// nem se guarda em lugar nenhum. Sem a segunda, não há fichas.
+// nem se guarda em lugar nenhum. Sem a segunda, as fichas são as da pasta `fichas` do projeto, se a cena está num.
 int run_editor(int argc, char** argv, EditorWindow&);
 }  // namespace atelie

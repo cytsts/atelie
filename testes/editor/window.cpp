@@ -4,6 +4,7 @@
 // `undo.py` conferirem; do mapa de azulejos, onde ele aparece, o que está escolhido e onde clicar, para `paint.py`; e, com o painel das fichas à
 // frente, onde está cada coisa da tabela e o que ela mostra, para `cards.py`. `teclado` diz qual mesa recebe as teclas.
 //   atelie_editor_window [--foto <arquivo.png>] [--limite <segundos>] [as opções do editor]     F10 guarda a foto da janela, se foi pedida, e fecha
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <map>
@@ -54,6 +55,15 @@ public:
             say("recado ", (cards->refused ? "recusa " : "") + cards->message);
             say("falta gravar ", cards->unsaved().empty() ? "-" : cards->unsaved());
             say("desenhou ", std::to_string(brush.quads.size()));
+        }
+        if (in_front("eventos") && events) {                // cada coisa que se vê no painel dos eventos, com o meio dela, para `events.py`
+            std::string all;
+            for (const EventPanel::Spot& o : events->spots()) {
+                snprintf(line, sizeof line, " %.0f %.0f", double((o.box.x + o.box.w / 2) * s), double((o.box.y + o.box.h / 2) * s));
+                all += o.id + line + (o.lit ? " * " : " - ") + o.text + "\t";
+            }
+            std::replace(all.begin(), all.end(), '\n', ' ');
+            say("eventos ", all), say("evento aberto ", events->event() + "/" + events->page() + " " + std::to_string(events->at())), say("recado dos eventos ", (events->refused ? "recusa " : "") + events->message);
         }
         if (!ready && elapsed > .3f) ready = true, puts("PRONTO");
         if (keyboard.pressed(K_F10) && !leaving) {

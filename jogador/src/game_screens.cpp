@@ -38,7 +38,7 @@ void GameScreens::open(Game& game) {
         if (read) screens.put(name.substr(0, name.size() - Ending.size()), std::move(*read));
     }
 }
-std::optional<Figure> GameScreens::picture(Game& game, const std::string& file) {
+std::optional<ScreenPicture> GameScreens::picture(Game& game, const std::string& file) {
     if (!brush) return std::nullopt;
     const auto [i, fresh] = numbers.try_emplace(file, -1);
     if (fresh && game.inside(file)) {
@@ -46,7 +46,7 @@ std::optional<Figure> GameScreens::picture(Game& game, const std::string& file) 
         if (Pixels p = decode_image(bytes.data(), bytes.size(), 4); p.width) brush->set_picture(i->second = FirstPicture + int(numbers.size()), p.width, p.height, std::move(p.data));
         else game.trouble(file + ": não consegui abrir a imagem");
     }
-    return i->second < 0 ? std::nullopt : std::optional(Figure{i->second});
+    return i->second < 0 ? std::nullopt : std::optional(ScreenPicture{i->second});
 }
 void GameScreens::input(Game& game, GameFrame& f) {
     if (!f.view.brush) return;

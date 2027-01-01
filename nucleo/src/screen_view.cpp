@@ -32,9 +32,9 @@ struct Painter {
     bool picture(const Control& c, const Region& r, float alpha = 1) {
         const Value* v = c.find("figura");
         const auto* name = v ? v->as<std::string>() : nullptr;
-        std::optional<Figure> f;
+        std::optional<ScreenPicture> f;
         if (name && !name->empty() && all.figure) f = all.figure(*name);
-        else if (v && !name) f = Figure{int(c.number("figura")), {}};
+        else if (v && !name) f = ScreenPicture{int(c.number("figura")), {}};
         if (!f || !brush.has_picture(f->picture)) return false;
         const auto whole = brush.picture_size(f->picture);
         Brush::Cut& cut = f->cut;

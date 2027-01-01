@@ -1,6 +1,26 @@
 # A foto das ferramentas que o servidor MCP do Ateliê dá em tools/list: uma linha por ferramenta e uma por parâmetro, com o que é exigido, o tipo e os
 # limites. Quem compara é testes/formatos/formats.cpp, e a regra está em docs/formatos.md. Linha nova não pede versão, mas tem de
 # entrar aqui: até lá o teste reprova. Linha que sai ou muda é mudança que quebra, e pede versão nova.
+eventos_comecar
+eventos_comecar.previa: opcional; type=boolean
+eventos_conferir
+eventos_gravar
+eventos_mudar
+eventos_mudar.comandos: obrigatório; items.type=string; minItems=1; type=array
+eventos_mudar.previa: opcional; type=boolean
+eventos_onde
+eventos_onde.nome: obrigatório; maxLength=1000; type=string
+eventos_onde.tipo: obrigatório; maxLength=20; type=string
+eventos_renomear
+eventos_renomear.de: obrigatório; maxLength=200; type=string
+eventos_renomear.para: obrigatório; maxLength=200; type=string
+eventos_renomear.previa: opcional; type=boolean
+eventos_renomear.tipo: obrigatório; maxLength=20; type=string
+eventos_testar
+eventos_testar.evento: opcional; maxLength=200; type=string
+eventos_ver
+eventos_ver.comandos: opcional; type=boolean
+eventos_ver.evento: opcional; maxLength=200; type=string
 versão 1
 anotar
 anotar.nota: obrigatório; maxLength=10000; type=string

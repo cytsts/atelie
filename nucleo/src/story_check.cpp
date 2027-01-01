@@ -27,6 +27,18 @@ static std::vector<std::string> files(const std::string& folder, const std::stri
     std::sort(out.begin(), out.end());
     return out;
 }
+// Os textos da pasta: o que está na mão do editor vale no lugar do que está no disco.
+static std::string slurp(const Tales& t, const std::string& file) { const auto i = t.at_hand.find(file); return i != t.at_hand.end() ? i->second : t.may && !t.may(file) ? "" : slurp(fs::path(t.folder) / file); }
+static std::vector<std::string> files(const Tales& t, const std::string& under, std::string_view ending) {
+    std::vector<std::string> out = files(t.folder, under, ending);
+    for (const auto& [file, text] : t.at_hand) if (file.ends_with(ending) && (under.empty() || file.starts_with(under + "/")) && std::find(out.begin(), out.end(), file) == out.end()) out.push_back(file);
+    return std::sort(out.begin(), out.end()), out;
+}
+static std::optional<std::string> text_of(const Tales& t, const std::string& file, std::string& why, uintmax_t most) {
+    if (const auto i = t.at_hand.find(file); i != t.at_hand.end()) return i->second;
+    if (t.may && !t.may(file)) return why = "está fora da pasta do projeto", std::nullopt;
+    return read_safely(t.folder + "/" + file, why, most);
+}
 std::string EventUse::where() const { return file + (line ? ": linha " + std::to_string(line) : "") + (page.empty() ? "" : ", " + page); }
 
 Tales Tales::load(const std::string& folder, Flaws& flaws, const std::function<bool(const std::string&)>& may) {
@@ -49,7 +61,7 @@ Tales Tales::load(const std::string& folder, Flaws& flaws, const std::function<b
 }
 
 // ---- o que há em volta, nos testes ----
-static std::map<std::string, Scene> whole_scenes(const std::string& folder, Flaws& out);
+static std::map<std::string, Scene> whole_scenes(const Tales&, Flaws& out);
 // A cena a que um `ir` leva: a que ele diz, ou a do mapa, se ela existe. Vazia é a de quem o chamou.
 static std::string scene_for(const std::string& asked, const std::map<std::string, Scene>& scenes) {
     if (!asked.ends_with(".mapa.toml")) return asked;
@@ -124,25 +136,34 @@ Arguments own_values(const Piece& p) {
     return all;
 }
 
+std::string story_words(const Tales& tales, const std::string& written, const Arguments& own, const Languages* languages) {
+    Notes nobody;
+    Match match(1);
+    Story story(tales, match, nobody);
+    nobody.story = &story, story.languages = languages;
+    return story.restart(), story.words(written, own);
+}
+
 // ---- o que cada um usa ----
 static std::vector<std::string> places(const std::string& text) {  // o que há entre chaves
     std::vector<std::string> out;
     for (size_t i = text.find('{'); i != text.npos; i = text.find('{', i + 1)) if (const size_t end = text.find('}', i); end != text.npos) out.push_back(text.substr(i + 1, end - i - 1));
     return out;
 }
-static std::map<std::string, Scene> whole_scenes(const std::string& folder, Flaws& out) {  // as cenas do projeto com as peças prontas dentro, e por que as outras não abrem
+static std::map<std::string, Scene> whole_scenes(const Tales& tales, Flaws& out) {  // as cenas do projeto com as peças prontas dentro, e por que as outras não abrem
     std::map<std::string, Scene> scenes;
-    Library library(folder);
-    for (const std::string& file : files(folder, "cenas", ".cena.toml")) {
+    Library library(tales.folder);
+    library.allows = tales.may;
+    for (const std::string& file : files(tales, "cenas", ".cena.toml")) {
         Flaws bad;
         std::string why;
-        const auto text = read_safely(folder + "/" + file, why, MostScene);
+        const auto text = text_of(tales, file, why, MostScene);
         if (!text) { out.push_back({"", "", why, 0, file}); continue; }
         if (auto s = Scene::read(*text, bad)) scenes.emplace(file, library.whole(*s, file, bad)); else for (Flaw& f : bad) f.file = file, out.push_back(std::move(f));
     }
     return scenes;
 }
-std::vector<EventUse> Tales::uses() const { Flaws none; return uses(whole_scenes(folder, none), none); }
+std::vector<EventUse> Tales::uses() const { Flaws none; return uses(whole_scenes(*this, none), none); }
 // Um valor de peça que um evento pede: o nome, o campo em que entra, e onde. `named`: dele se mostra o nome da ficha.
 // `through`: os valores em que ele estava escrito; se ele mesmo está ali, os textos dão a volta.
 namespace {
@@ -265,11 +286,11 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
         if (f.name == "regras" || f.name == "batalha") r.add(at, "script", state.text(f.name)); else r.point(at, f, v->second, "");
     }
     for (const auto& [name, e] : events) r.read(name, e);
-    for (const std::string& file : files(folder, "cenas", ".cena.toml")) {
+    for (const std::string& file : files(*this, "cenas", ".cena.toml")) {
         const auto s = scenes.find(file);
         if (s == scenes.end()) continue;                    // a que não abre, `check` diz
         std::map<std::string, std::pair<int, std::string>> at;  // onde está cada campo de cada peça. O que vem de uma peça pronta não tem linha aqui
-        std::istringstream text(slurp(fs::path(folder) / file));
+        std::istringstream text(slurp(*this, file));
         std::string line, piece;
         for (int n = 1; std::getline(text, line); n++) {
             line.erase(0, std::min(line.find_first_not_of(" \t"), line.size()));
@@ -305,7 +326,7 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
         one("cena", s->second.self);
         for (const auto& [id, p] : s->second.pieces) one(id, p);
     }
-    if (const std::string event = state.text("encontro"); !event.empty()) for (const std::string& file : files(folder, "", ".mapa.toml")) {  // no evento do encontro, eu.encontro é cada nome das regiões
+    if (const std::string event = state.text("encontro"); !event.empty()) for (const std::string& file : files(*this, "", ".mapa.toml")) {  // no evento do encontro, eu.encontro é cada nome das regiões
         Flaws none;
         const auto map = TileMap::load((fs::path(folder) / file).string(), none);
         if (!map) continue;
@@ -325,8 +346,8 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
     Match match(1);
     Story story(*this, match, nobody);
     const auto functions = story_functions(story, *this, {});
-    for (const std::string& file : files(folder, "", ".lua")) {
-        std::istringstream text(slurp(fs::path(folder) / file));
+    for (const std::string& file : files(*this, "", ".lua")) {
+        std::istringstream text(slurp(*this, file));
         std::string line;
         for (int n = 1; std::getline(text, line); n++) {
             if (line.find("evento.nome") < line.find("--")) for (const auto& [name, e] : events) for (const char* mark : {"\"", "'"}) if (line.find(mark + name + mark) != line.npos) owned.insert(name);
@@ -339,9 +360,9 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
             }
         }
     }
-    for (const std::string& file : files(folder, "testes", EventTests::Ending)) {
+    for (const std::string& file : files(*this, "testes", EventTests::Ending)) {
         Flaws none;
-        const auto tests = EventTests::read(slurp(fs::path(folder) / file), none);
+        const auto tests = EventTests::read(slurp(*this, file), none);
         if (tests) for (const auto& c : tests->cases) r.lines(c.lines, {"", "", file, c.name, "", 0, ""});
     }
     // Estes o começam sem peça. No `encontro`, o jogo lhe dá o valor de mesmo nome.
@@ -355,13 +376,13 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
 // ---- a conferência ----
 Flaws Tales::check() const {
     Flaws out;
-    const auto scenes = whole_scenes(folder, out);
+    const auto scenes = whole_scenes(*this, out);
     std::map<std::string, std::set<std::string>> with;      // em que cenas está cada evento
     std::set<std::string> called;
     std::string scripts;
-    for (const std::string& file : files(folder, "", ".lua")) {
+    for (const std::string& file : files(*this, "", ".lua")) {
         std::string why;
-        if (const auto text = read_safely(folder + "/" + file, why, MostScript)) scripts += *text; else out.push_back({"", "", why, 0, file});
+        if (const auto text = text_of(*this, file, why, MostScript)) scripts += *text; else out.push_back({"", "", why, 0, file});
     }
     const auto all = uses(scenes, out);
     for (const EventUse& u : all) if (u.kind == "evento") { if (u.scene.empty()) called.insert(u.name); else with[u.name].insert(u.scene); }
@@ -369,7 +390,7 @@ Flaws Tales::check() const {
     const auto some = [](auto list) { std::string o; size_t n = 0; for (const auto& s : list) { if (n++ == 8) { o += " e mais"; break; } o += (o.empty() ? "" : ", ") + s; } return o.empty() ? std::string() : "; há " + o; };
     const auto keys = [](const auto& map) { std::vector<std::string> o; for (const auto& [k, v] : map) o.push_back(k); return o; };
     const auto cards_of = [&](const std::string& type) { const auto t = cards.cards.find(type); return t == cards.cards.end() ? std::vector<std::string>{} : keys(t->second); };
-    const auto there = [&](const std::string& file) { std::error_code none; return toml::inside(file) && fs::is_regular_file(fs::path(folder) / file, none); };
+    const auto there = [&](const std::string& file) { std::error_code none; return toml::inside(file) && (at_hand.contains(file) || fs::is_regular_file(fs::path(folder) / file, none)); };
     std::vector<std::string> items;
     for (const std::string& t : item_types()) for (const std::string& i : cards_of(t)) if (std::find(items.begin(), items.end(), i) == items.end()) items.push_back(i); else out.push_back({i, "", "há dois itens com este nome, em tipos diferentes", 0, "fichas/" + t + Cards::CardsFile});
     for (const EventUse& u : all) {
@@ -387,7 +408,7 @@ Flaws Tales::check() const {
             if (state.text("batalha").empty()) wrong(u, "não há quem faça a batalha: falta batalha = \"scripts/batalha.lua\" em eventos/estado.toml");
         } else if (u.kind == "evento") { if (std::error_code none; !events.contains(n) && !fs::exists(fs::path(folder) / file_of(n), none)) wrong(u, "não há o evento " + n + some(keys(events))); }
         else if (u.kind == "cena") { if (!there(n)) wrong(u, "não há a cena " + n + some(keys(scenes))); }
-        else if (u.kind == "mapa") { if (!there(n)) wrong(u, "não há o mapa " + n + some(files(folder, "", ".mapa.toml"))); }
+        else if (u.kind == "mapa") { if (!there(n)) wrong(u, "não há o mapa " + n + some(files(*this, "", ".mapa.toml"))); }
         else if (u.kind == "tela") { if (n != "opcoes" && !there("telas/" + n + ".tela.toml") && scripts.find("criar_tela(\"" + n + "\"") == scripts.npos && scripts.find("criar_tela \"" + n + "\"") == scripts.npos) wrong(u, "não há a tela " + n); }
         else if (u.kind == "som" || u.kind == "imagem" || u.kind == "script") { if (!there(n)) wrong(u, "não há o arquivo " + n); }
         else if (u.kind == "texto") { if (!languages.has(n)) wrong(u, "não há o texto " + n); }
@@ -419,7 +440,7 @@ Flaws Tales::check() const {
         if (!at || at->size() != 2) continue;
         const std::string map = only(l.with, "mapa"), to = only(l.with, "cena"), file = map.empty() ? map_of(to) : map;
         const auto [read, fresh] = maps.try_emplace(file);
-        if (Flaws none; fresh && there(file)) if (auto one = TileMap::load((fs::path(folder) / file).string(), none)) read->second = std::move(*one);
+        if (Flaws none; fresh && there(file) && (!may || may(file))) if (auto one = TileMap::load((fs::path(folder) / file).string(), none)) read->second = std::move(*one);
         if (read->second && read->second->solid(int((*at)[0]), int((*at)[1]))) out.push_back({p.name, "ir", "lugar: " + cell->second.write() + " é fechado dos quatro lados em " + file, l.line, file_of(name)});
     }
     for (const auto& [name, e] : events) for (size_t i = 0; i < e.pages.size(); i++) {
@@ -443,14 +464,17 @@ std::string told(const std::vector<std::string>& all) { std::string o; for (cons
 }  // namespace
 
 EventReport run_event_tests(const Tales& tales, const std::string& file, const std::string& text, const std::string& only_these, const std::function<void(const std::string&)>& said) {
+    return run_event_tests(tales, file, text, [&](const EventTests::Case& c) { return c.name.find(only_these) != c.name.npos; }, said);
+}
+EventReport run_event_tests(const Tales& tales, const std::string& file, const std::string& text, const std::function<bool(const EventTests::Case&)>& wanted, const std::function<void(const std::string&)>& said) {
     EventReport report;
     Flaws flaws;
     const auto tests = EventTests::read(text, flaws);
     if (!tests) { for (const Flaw& f : flaws) said("  CAIU  " + f.say()); return {0, 1}; }
     Flaws none;
-    const auto scenes = whole_scenes(tales.folder, none);
+    const auto scenes = whole_scenes(tales, none);
     for (const EventTests::Case& c : tests->cases) {
-        if (c.name.find(only_these) == c.name.npos) continue;
+        if (!wanted(c)) continue;
         report.ran++;
         Notes notes;
         notes.scenes = scenes;
