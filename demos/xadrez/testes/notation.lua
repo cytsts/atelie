@@ -1,0 +1,107 @@
+-- SPDX-License-Identifier: MIT
+-- Ler e gravar: a posição em FEN, a partida em PGN e o que o jogo guarda.
+test("FEN lida e gravada de volta igual", function()
+  local fens = {"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2", "8/8/8/8/8/8/p7/K6k b - - 73 140", "r3k2r/8/8/8/8/8/8/R3K2R b Kq - 4 9"}
+  for _, one in ipairs(Known) do fens[#fens + 1] = one[1] end
+  for _, fen in ipairs(fens) do equal(Chess.write_position(position(fen)), fen, "FEN") end
+  equal(Chess.write_position(position("8/8/8/8/8/8/p7/K6k b - -")), "8/8/8/8/8/8/p7/K6k b - - 0 1", "sem os números")
+end)
+test("FEN errada é recusada, com o motivo", function()
+  local wrong = {
+    {"", "são seis partes"}, {"8/8/8/8/8/8/8/K6k w - - 0", "são seis partes"}, {"8/8/8/8/8/8/K6k w - - 0 1", "são oito linhas"},
+    {"8/8/8/8/8/8/8/K5k w - - 0 1", "não tem oito casas"}, {"8/8/8/8/8/8/8/K7k w - - 0 1", "casas demais"}, {"8/8/8/8/8/8/8/8/K6k w - - 0 1", "casas demais"},
+    {"8/8/8/8/8/8/8/K5xk w - - 0 1", "não existe a peça x"}, {"8/8/8/8/8/8/8/K7 w - - 0 1", "um rei"}, {"8/8/8/8/8/8/8/KK5k w - - 0 1", "um rei"},
+    {"8/8/8/8/8/8/8/KP5k w - - 0 1", "peão não fica"}, {"8/8/8/8/8/8/8/K6k x - - 0 1", "a vez"}, {"8/8/8/8/8/8/8/K6k w K - 0 1", "sem o rei ou a torre"},
+    {"8/8/8/8/8/8/8/K6k w kK - 0 1", "nesta ordem"}, {"8/8/8/8/8/8/8/K6k w - e6 0 1", "nenhum peão"}, {"8/8/8/8/8/8/8/K6k w - e3 0 1", "passagem errada"},
+    {"8/8/8/8/8/8/8/K6k w - - a 1", "são números"}, {"8/8/8/8/8/8/8/K5Rk w - - 0 1", "em xeque"},
+  }
+  for _, one in ipairs(wrong) do
+    local s, why = Chess.read_position(one[1])
+    equal(s, nil, one[1])
+    equal(tostring(why):find(one[2], 1, true) ~= nil, true, one[1] .. ": " .. tostring(why))
+  end
+end)
+test("o lance como se escreve", function()
+  local function write(fen, from, to, becomes) return Chess.write_move(position(fen), Chess.square(from) | Chess.square(to) << 7 | (becomes or 0) << 14) end
+  equal(write("7k/8/8/8/8/8/8/R4R1K w - - 0 1", "a1", "d1"), "Rad1", "duas torres na mesma linha: diz a coluna")
+  equal(write("R7/6k1/8/8/8/8/8/R6K w - - 0 1", "a1", "a4"), "R1a4", "na mesma coluna: diz a linha")
+  equal(write("6k1/8/8/8/4Q2Q/8/K7/7Q w - - 0 1", "h4", "e1"), "Qh4e1", "três damas: diz a casa")
+  equal(write("4r2k/8/8/8/8/4N3/8/N3K3 w - - 0 1", "a1", "c2"), "Nc2", "a outra está presa e não conta")
+  equal(write("3r3k/4P3/8/8/8/8/8/K7 w - - 0 1", "e7", "d8", 5), "exd8=Q+", "toma, vira dama e dá xeque")
+  equal(write("7k/R7/8/8/8/8/8/1R5K w - - 0 1", "b1", "b8"), "Rb8#", "mate")
+  local s = position("7k/8/8/8/8/8/8/R4R1K w - - 0 1")
+  equal(select(2, Chess.read_move(s, "Rd1")), "mais de uma peça pode fazer Rd1", "falta dizer qual")
+  equal(select(2, Chess.read_move(s, "Rb9")), "não é um lance: Rb9", "casa que não existe")
+  equal(select(2, Chess.read_move(s, "Rh4")), "lance que não é possível: Rh4", "casa aonde não chega")
+  equal(select(2, Chess.read_move(position("7k/4P3/8/8/8/8/8/K7 w - - 0 1"), "e8")), "lance que não é possível: e8", "falta dizer no que o peão vira")
+  s = position("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
+  equal(Chess.read_move(s, "0-0"), Chess.read_move(s, "O-O"), "roque com zero")
+  equal(Chess.read_move(s, "Kg1"), nil, "roque não se escreve como lance de rei")
+end)
+
+local Short = [=[
+[Event "Casual \"de \\ domingo\""]
+[Site "?"]
+[Date "2027.01.01"]
+[Round "-"]
+[White "Ana"]
+[Black "João"]
+[Result "1-0"]
+[ECO "C20"]
+
+1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0
+]=]
+test("PGN lido e gravado de volta igual", function()
+  local s, tags, result = Chess.read_game(Short)
+  equal(s and Chess.write_game(s, tags, result), Short, "partida curta")
+  equal(Chess.status(s), "mate", "como terminou")
+  local later = Chess.write_game(play(position("4k3/P7/8/8/8/8/8/4K2R b K - 3 40"), "Kd7 O-O Kc7 a8=Q"), {{"White", "Bia"}})
+  equal(later:find('[SetUp "1"]\n[FEN "4k3/P7/8/8/8/8/8/4K2R b K - 3 40"]\n\n40... Kd7 41. O-O Kc7 42. a8=Q *\n', 1, true) ~= nil, true, "de outra posição: " .. later)
+  equal(Chess.write_game(Chess.read_game(later)), later, "de outra posição, de volta")
+  equal(Chess.write_game(Chess.read_position(), nil, "0-1"):find("\n\n0%-1\n$") ~= nil, true, "desistiu antes de jogar")
+  -- Uma partida longa ao acaso, com linhas quebradas.
+  local number
+  s, number = Chess.read_position(), 11
+  while s.count < 300 and #Chess.moves(s) > 0 do
+    number = (number * 16807) % 2147483647
+    Chess.make(s, Chess.moves(s)[number % #Chess.moves(s) + 1])
+  end
+  local long = Chess.write_game(s, {})
+  for line in long:gmatch("[^\n]+") do if #line > 79 then equal(#line, 79, "tamanho da linha") end end
+  equal(Chess.write_game(Chess.read_game(long)), long, "partida longa")
+  equal(s.count > 100, true, "foi longa mesmo")
+end)
+test("PGN de outros programas: comentário, variante, nota e espaço", function()
+  local text = "\xEF\xBB\xBF[White \"Ana\"]\r\n\r\n% linha de outro programa\r\n1.e4 {o melhor (dizem)} e5 $1 2.Nf3 (2.f4 exf4 (2...d5) 3.Nf3) " ..
+    "2...Nc6!? ; resto da linha\n3. Bb5 a6\n1/2-1/2\n\n"
+  local s, tags, result = Chess.read_game(text)
+  equal(s and Chess.write_position(s), "r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4", "posição: " .. tostring(tags))
+  equal(result, "1/2-1/2", "resultado")
+end)
+test("PGN errado é recusado, com o motivo", function()
+  local wrong = {
+    {"1. e4 e5", "falta o resultado"}, {"1. e4 Ke6 *", "lance 1 das pretas: lance que não é possível: Ke6"}, {"1. e4 { e5 *", "comentário não fecha"},
+    {"1. e4 ) *", "sem ter aberto"}, {'[White "Ana]\n*', "não fecha as aspas"}, {'[White "Ana" *', "não fecha"}, {'[A "1"][A "2"] *', "duas vezes"},
+    {'[FEN "8/8"] *', "FEN"}, {"1. e4 * 1. d4 *", "uma partida por vez"}, {"1. ola *", "não é um lance: ola"}, {"", "falta o resultado"},
+  }
+  for _, one in ipairs(wrong) do
+    local s, why = Chess.read_game(one[1])
+    equal(s, nil, one[1])
+    equal(tostring(why):find(one[2], 1, true) ~= nil, true, one[1] .. ": " .. tostring(why))
+  end
+end)
+test("o que se guarda é texto e números, e volta inteiro", function()
+  local s = play(Chess.read_position(), "Nf3 Nf6 Ng1 Ng8 e4 a6 e5 d5 exd6")
+  for name, value in pairs(s) do
+    for _, one in pairs(type(value) == "table" and value or {value}) do
+      equal(type(one) == "number" or type(one) == "string", true, "campo " .. name)
+    end
+  end
+  local saved = Chess.save(s)
+  local again = Chess.load(saved)
+  equal(again and Chess.write_game(again), Chess.write_game(s), "a mesma partida")
+  equal(again.key, s.key, "a mesma posição")
+  saved.moves[2] = saved.moves[1]
+  equal(Chess.load(saved), nil, "lance estragado")
+end)
+finish()
