@@ -222,9 +222,11 @@ build/nucleo/testar demos/rpg-pequeno                        # as regras, as fic
 Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele e com as fichas de verdade, sem placa de vídeo nem janela. O `ctest` roda os
 primeiros; os demorados são à mão.
 
-- Uma luta contra o chefe está gravada pedido a pedido em `testes/partidas/`, e acaba sempre igual. Mudou uma ficha de propósito? `--gravar` grava o fim novo, desde que a luta ainda se vença.
+- **Criar ou mudar ficha não quebra teste nenhum**, a não ser que ela tenha defeito. As contas se conferem com fichas só dos testes, em
+  `testes/apoio/fichas.lua`. As do jogo passam por `testes/jogo.lua`, que luta contra cada grupo até o fim, e pela medida do equilíbrio.
+- Uma luta contra o chefe está gravada pedido a pedido em `testes/partidas/`, e acaba sempre igual. Mudou uma regra de propósito? `--gravar` grava o fim novo.
 - Cada valor de uma luta no meio é trocado por onze outros, um por vez: ou ela é recusada, ou segue sem erro.
-- Ler as fichas gasta 62 mil instruções. O pedido mais caro, com a escolha do jogador simulado, gasta 22 mil, na maior luta que as fichas deixam. O teto do script é um milhão, e o teste
+- Ler as fichas gasta menos de 70 mil instruções. O pedido mais caro, com a escolha do jogador simulado, gasta 22 mil, na maior luta que as fichas deixam. O teto do script é um milhão, e o teste
   para em 800 mil.
 
 ## O que falta para o RPG inteiro

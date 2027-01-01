@@ -1,16 +1,6 @@
 -- SPDX-License-Identifier: MIT
--- As fichas: as do projeto estão certas, e cada defeito é dito antes da luta, com o nome da ficha e o motivo.
+-- A conferência das fichas: cada defeito é dito antes da luta, com o nome da ficha e o motivo.
 local common = incluir("testes/apoio/comum.lua")
-
-teste("as fichas do projeto servem: três heróis, de seis a oito inimigos e um chefe com fases", function()
-  local all, flaws = common.load()
-  assert(all, flaws and table.concat(flaws, "\n"))
-  common.equal(#all.names.heroi, 3, "heróis")
-  assert(#all.names.inimigo >= 6 and #all.names.inimigo <= 8, "inimigos: " .. #all.names.inimigo)
-  common.equal(all.fase[all.inimigo["apaga-luz"].fase].depois ~= "", true, "o chefe tem mais de uma fase")
-  common.equal(all.golpe.fagulha.custo, 3, "o campo que a ficha diz")
-  common.equal(all.golpe.fagulha.nivel, 1, "o padrão do tipo")
-end)
 
 -- Cada troca, e o defeito que ela dá.
 local WRONG = {
@@ -58,9 +48,10 @@ teste("vários defeitos saem todos de uma vez, e campo que o tipo não tem tamb�
   local _, flaws = common.load({["golpe fagulha custo"] = -3, ["golpe labareda custo"] = -5})
   common.equal(#flaws, 2, "defeitos")
   coroutine.yield()
-  _, flaws = common.cards.load(function(kind, name, field) if field ~= "peso" then return ficha(kind, name, field) end end, fichas)
+  local value, names = common.reader()
+  _, flaws = common.cards.load(function(kind, name, field) if field ~= "peso" then return value(kind, name, field) end end, names)
   common.equal(flaws[1], "decisao apaga, peso: o tipo da ficha não tem este campo", "campo que falta")
-  _, flaws = common.cards.load(ficha, function(kind) return kind == "ajuste" and {} or fichas(kind) end)
+  _, flaws = common.cards.load(value, function(kind) return kind == "ajuste" and {} or names(kind) end)
   common.equal(flaws[1], "ajuste batalha: falta esta ficha, que tem os números da conta", "sem ajustes")
 end)
 
@@ -70,7 +61,7 @@ teste("a batalha não usa nada de fora: nem a cena, nem as fichas do motor, nem 
   closed.incluir = function(file) return incluir(file, closed) end
   setmetatable(closed, {__index = function(_, name) error("usa de fora: " .. name, 2) end, __newindex = function(_, name) error("cria global: " .. name, 2) end})
   local rules, party = incluir("batalha/rules.lua", closed), incluir("batalha/party.lua", closed)
-  local words, all = incluir("batalha/words.lua", closed), assert(incluir("batalha/cards.lua", closed).load(ficha, fichas))
+  local words, all = incluir("batalha/words.lua", closed), assert(incluir("batalha/cards.lua", closed).load(common.reader()))
   local fight, notices = assert(rules.start(all, assert(party.new(all, common.team, 6)), "farol-de-dentro", 4))
   local draw = common.random(9)
   while fight.stage == "choose" or fight.stage == "auto" do

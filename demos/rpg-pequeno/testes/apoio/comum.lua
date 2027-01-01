@@ -12,25 +12,34 @@ function common.equal(got, wanted, what)
   if got ~= wanted then error(what .. ": veio " .. tostring(got) .. ", esperava " .. tostring(wanted), 2) end
 end
 
--- As fichas do projeto, com trocas: {["golpe fagulha custo"] = -3, ["golpe novo"] = "fagulha"}. A segunda cria uma ficha copiada de outra.
--- Elas passam por cima das de verdade sem tocar no disco. Devolve o que cards.load devolve.
-function common.load(changes)
+-- As fichas do teste, de apoio/fichas.lua, com trocas: {["golpe fagulha custo"] = -3, ["golpe novo"] = "fagulha"}. A segunda cria uma ficha
+-- copiada de outra. Devolve duas funções que fazem as vezes de ficha e fichas.
+local own = incluir("testes/apoio/fichas.lua")
+function common.reader(changes)
   local fields, copies = {}, {}
   for key, value in pairs(changes or {}) do
     local kind, name, field = key:match("^(%S+) (%S+) ?(%S*)$")
     if field == "" then copies[kind .. " " .. name] = value else fields[key] = value end
   end
-  return cards.load(function(kind, name, field)
+  return function(kind, name, field)
     local changed = fields[kind .. " " .. name .. " " .. field]
     if changed ~= nil then return changed end
-    return ficha(kind, copies[kind .. " " .. name] or name, field)
+    local said = own.cards[kind][copies[kind .. " " .. name] or name][field]
+    if said ~= nil then return said end
+    return own.defaults[kind][field]
   end, function(kind)
     local names = {}
-    for _, name in ipairs(fichas(kind)) do names[#names + 1] = name end
+    for name in pairs(own.cards[kind]) do names[#names + 1] = name end
     for key in pairs(copies) do if key:match("^%S+") == kind then names[#names + 1] = key:match("%S+$") end end
     table.sort(names)
     return names
-  end)
+  end
+end
+-- As fichas do teste, como cards.load as devolve; e as do jogo, que se têm defeito já param o teste, com a lista deles.
+function common.load(changes) return cards.load(common.reader(changes)) end
+function common.game()
+  local all, flaws = cards.load(ficha, fichas)
+  return all or error(table.concat(flaws, "\n"), 2)
 end
 
 -- A tabela em texto, com os nomes em ordem: serve para comparar e para guardar. load("return " .. texto) a traz de volta.
@@ -44,21 +53,22 @@ function common.text(value)
 end
 function common.copy(value) return load("return " .. common.text(value))() end
 
--- A equipe neste nível, com a melhor roupa e a melhor arma que ele deixa vestir, e sem nada de sobra além da bolsa comum.
-function common.group(all, level)
-  local group = assert(party.new(all, common.team, level))
+-- A equipe neste nível, com a melhor roupa e a melhor arma que ele deixa vestir, e sem nada de sobra além da bolsa. Sem dizer quem nem o quê, são
+-- a equipe e a bolsa comuns.
+function common.group(all, level, team, bag)
+  local group = assert(party.new(all, team or common.team, level))
   for _, hero in ipairs(group.heroes) do
     for _, slot in ipairs({"arma", "roupa"}) do
       local best = hero.gear[slot]
       for _, name in ipairs(all.names.equipamento) do
         local gear, class = all.equipamento[name], all.heroi[hero.card].classe
-        if gear.lugar == slot and gear.nivel <= level and gear.nivel > all.equipamento[best].nivel and (#gear.classes == 0 or cards.has(gear.classes, class)) then best = name end
+        if gear.lugar == slot and gear.nivel <= level and gear.nivel > (best == "" and 0 or all.equipamento[best].nivel) and (#gear.classes == 0 or cards.has(gear.classes, class)) then best = name end
       end
       assert(party.equip(all, hero, slot, best))
     end
   end
   party.rest(all, group)
-  group.bag = common.copy(common.bag)
+  group.bag = common.copy(bag or common.bag)
   return group
 end
 

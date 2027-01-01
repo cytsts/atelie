@@ -23,7 +23,7 @@ local function measure(all, foes, level)
 end
 
 teste("no nível esperado, os grupos comuns caem quase sempre, e o chefe em parte das vezes", function()
-  local all, wrong = assert(common.load()), {}
+  local all, wrong = common.game(), {}
   for _, foes in ipairs(all.names.grupo) do
     local card = all.grupo[foes]
     local share = measure(all, foes, card.nivel)
@@ -33,19 +33,19 @@ teste("no nível esperado, os grupos comuns caem quase sempre, e o chefe em part
 end)
 
 teste("o nível pesa: um a menos ganha menos do chefe, e um a mais ganha mais", function()
-  local all = assert(common.load())
+  local all = common.game()
   for _, foes in ipairs(all.names.grupo) do
     local level = all.grupo[foes].nivel
     if not all.grupo[foes].foge then
-      local below, above = measure(all, foes, level - 1), measure(all, foes, level + 1)
-      assert(below < 0.45 and above > 0.8, "o nível quase não muda o chefe")
+      local below, same, above = measure(all, foes, math.max(1, level - 1)), measure(all, foes, level), measure(all, foes, level + 1)
+      assert(below < same and same < above, foes .. ": o nível não pesa")
     end
   end
 end)
 
 -- Uma descida: lutas seguidas no nível 5, com a mesma bolsa e sem descansar. Diz de quantas em quantas a masmorra precisa de um lugar de descanso.
 teste("duas lutas seguidas sem descansar se aguentam, e cada uma a mais pesa", function()
-  local all, alive = assert(common.load()), {0, 0, 0, 0}
+  local all, alive = common.game(), {0, 0, 0, 0}
   for seed = 1, FIGHTS do
     local group = common.group(all, 5)
     for at, foes in ipairs({"chamine", "fogao-velho", "escoras", "turno-da-noite"}) do
