@@ -84,6 +84,8 @@ static std::optional<char32_t> letter(std::string_view s, size_t& i) {
     return u;
 }
 static bool utf8(std::string_view s) { for (size_t i = 0; i < s.size();) if (!letter(s, i)) return false; return true; }
+bool is_id(std::string_view s) { return good_id(s); }
+bool is_utf8(std::string_view s) { return utf8(s); }
 static void put(std::string& s, char32_t u) {
     if (u < 0x80) s += char(u);
     else if (u < 0x800) s += char(0xC0 | u >> 6), s += char(0x80 | (u & 0x3F));
