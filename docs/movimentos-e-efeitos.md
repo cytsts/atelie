@@ -58,7 +58,7 @@ De `deslizar` a `chuva`, depois desses vêm sempre os mesmos quatro, que podem f
 | `segundos` | quanto dura. Zero é já |
 | `curva` | `reta`, `comeco-suave`, `fim-suave`, que é a de quem não diz, ou `mola`, que passa um pouco do ponto e volta |
 | `aviso` | o nome do evento que os scripts recebem quando acaba. Se o movimento é de uma peça, ela vem junto |
-| `depois` | o número do movimento que tem de acabar antes |
+| `depois` | o número do movimento que tem de acabar antes. Só vale um que já foi pedido |
 
 Todas devolvem o número do movimento, menos `poeira`, `cancelar_movimento` e `apressar_movimento`.
 

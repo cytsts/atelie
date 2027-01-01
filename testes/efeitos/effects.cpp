@@ -106,8 +106,8 @@ static void order() {
     w.step(10), coarse.step(5, .1f), one.step(1, .5f);
     const Heard told{"um", "dois", "junto"};
     check(w.heard == told && coarse.heard == told && one.heard == told && *one.field("heroi", "lugar.em") == Value(Vec2{10, 30}) && *coarse.field("heroi", "lugar.em") == Value(Vec2{10, 30}), "a sequência dura a soma, em trinta passos, em cinco ou num só");
-    World late("deslizar{peca = 'heroi', em = {1, 1}, segundos = 0, depois = 99}");
-    late.step();
+    World late("rodar('heroi', 1, 0)");
+    late.step(2), late.run("deslizar{peca = 'heroi', em = {1, 1}, segundos = 0, depois = 1}"), late.step();
     check(late.at("heroi", "lugar.em") == 1, "esperar por quem já acabou é começar já");
 
     World twice("deslizar{peca = 'heroi', em = {100, 0}, segundos = 1, aviso = 'velho'}");
@@ -340,6 +340,9 @@ static void refuses() {
     wrong("deslizar('heroi', {1, 2}, -1)", "deslizar: segundos: -1 passa do limite");
     wrong("deslizar('heroi', {1, 2}, 1, 'torta')", "deslizar: curva: é reta, comeco-suave, fim-suave ou mola, e não torta");
     wrong("deslizar{peca = 'heroi', para = {1, 2}}", "deslizar: não usa para");
+    wrong("deslizar{peca = 'heroi', em = {1, 2}, depois = 1}", "deslizar: depois: ainda não há o movimento 1");
+    wrong("rodar('heroi', 9) golpe{folha = 'arte/corte.quadros.toml', onde = 'heroi', depois = 7}", "golpe: depois: ainda não há o movimento 7");
+    w.run("cancelar_movimento()");
     wrong("crescer('heroi', 0)", "crescer: escala: 0 passa do limite");
     wrong("crescer('heroi', 'grande')", "crescer: escala: é uma lista de 2 números");
     wrong("virar('carta', {1, 2})", "virar: pedaco: é uma lista de 4 números");

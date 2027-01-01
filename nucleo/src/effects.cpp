@@ -253,6 +253,7 @@ void Effects::offer(std::vector<ScriptFunction>& list) {
         Move m;
         m.kind = kind, m.piece = text(a, "peca"), m.event = text(a, "aviso"), m.after = int(number(a, "depois", 0)), m.seconds = number(a, "segundos", seconds);
         if (!m.piece.empty() && !editor->scene().flat) throw std::runtime_error("peca: só numa cena 2D");
+        if (m.after > last) throw std::runtime_error("depois: ainda não há o movimento " + std::to_string(m.after) + ": só se espera por um que já foi pedido");
         if (const std::string name = text(a, "curva"); !name.empty()) {
             const auto i = std::find(std::begin(Curves), std::end(Curves), name);
             if (i == std::end(Curves)) throw std::runtime_error("curva: é reta, comeco-suave, fim-suave ou mola, e não " + name);
