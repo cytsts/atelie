@@ -155,13 +155,14 @@ ferramentas/pesado.py ferramentas/ctest.py build
 | `sprites_photos` | o exemplo de imagens 2D sai igual em duas voltas e na janela, e dez mil imagens em camadas cabem no teto de tempo | placa de vídeo e `Xvfb` |
 | `tilemap_drawn` | o [mapa de azulejos](../docs/mapa-de-azulejos.md) na foto, ponto por ponto: o azulejo que a borda pede em cada lugar, camadas, pintar e desfazer, e nenhuma costura | placa de vídeo |
 | `tilemap_photos` | o exemplo do mapa sai igual em duas voltas e na janela, e uma tela de um mapa de mil por mil cabe no teto de tempo | placa de vídeo e `Xvfb` |
+| `effects`, `effects_drawn`, `effects_photos` | os [movimentos e efeitos em 2D](../docs/movimentos-e-efeitos.md#testes): as contas, a foto ponto por ponto, e o exemplo com o teto de tempo | nada; placa de vídeo; e `Xvfb` |
 | `input` | teclas, acento de tecla morta, mouse preso, a mesma ação por tecla e por mouse, e a gravação disso repetida sem tela | placa de vídeo, `Xvfb` e `setxkbmap` |
 | `quality` | os níveis de qualidade: a troca pela tecla e pelo painel, o teto de quadros, a cena menor, e os botões iguais ponto por ponto | placa de vídeo e `Xvfb` |
 | `panel` | o painel de ajustes: abre, procura com acento, muda um valor e fecha; fechado, a foto não muda | placa de vídeo, `Xvfb` e `setxkbmap` |
 
-`window`, `photos`, `models`, `sprites_photos`, `characters_photos`, `tilemap_photos`, `input`, `panel` e `quality` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
+`window`, `photos`, `models`, `sprites_photos`, `characters_photos`, `tilemap_photos`, `effects_photos`, `input`, `panel` e `quality` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
 
-Sem placa de vídeo, `window`, `input`, `panel`, `quality`, `hidden`, `sprites_drawn` e `tilemap_drawn` rodam numa imitada pelo processador, o lavapipe do Mesa, com `-no-card` no nome. Ela desenha quase
+Sem placa de vídeo, `window`, `input`, `panel`, `quality`, `hidden`, `sprites_drawn`, `tilemap_drawn` e `effects_drawn` rodam numa imitada pelo processador, o lavapipe do Mesa, com `-no-card` no nome. Ela desenha quase
 igual, e devagar: 0,4 segundo para o exemplo, meio minuto para uma foto do vale. Por isso `photos` fica de fora. Para usá-la à mão:
 
 ```
