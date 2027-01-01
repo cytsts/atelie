@@ -65,6 +65,7 @@ private:
         float scale = 1;
         Vec2 at;                                            // onde o golpe está; se a peça some, fica no último lugar
     };
+    struct Card { int flip = 0; Numbers size, shown; double wide = 1; };  // uma carta virando: quem a vira, o tamanho dela de frente, o que foi escrito e quanto da largura se vê
     struct Mote { Vec2 at, speed; float age, life, size; Color color; };
     struct Drop { float x, y, speed, length; };
 
@@ -74,6 +75,7 @@ private:
     void begin(Move&), show(Move&, float part);
     void write(const Move&, const char* field, Value);
     bool claim(const Move&, const std::string& what);      // ninguém pedido depois deste já mexeu nisto: o valor é dele
+    void paint(const Move&, Card&), sync();                 // o tamanho vezes a largura; e o tamanho novo, se o script o mudou no meio da virada
     void swap(Move&);                                       // a carta mostra o outro lado
     Numbers read(const std::string& piece, const char* field, Numbers otherwise) const;
     std::optional<Vec2> place(const std::string& piece) const;
@@ -85,6 +87,7 @@ private:
     Editor* editor = nullptr;
     std::vector<Move> moves;                                // na ordem em que foram pedidos
     std::map<std::pair<std::string, std::string>, int> newest;  // da peça e do valor, o último pedido que já mexeu nele: é o que fica, comece quando começar
+    std::map<std::string, Card> cards;                      // pelo número da peça
     std::vector<Mote> motes;
     std::vector<Drop> drops;
     uint64_t seed, luck;

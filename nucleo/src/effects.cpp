@@ -36,7 +36,7 @@ float Effects::chance() {                                   // splitmix64: o mes
     return float((z ^ z >> 31) >> 40) / float(1 << 24);
 }
 void Effects::start(Editor& e) {
-    editor = &e, moves.clear(), newest.clear(), motes.clear(), drops.clear(), luck = seed;
+    editor = &e, moves.clear(), newest.clear(), cards.clear(), motes.clear(), drops.clear(), luck = seed;
     veil = {0, 0, 0, 0}, tone = {1, 1, 1}, shaking = {}, rain = raining = 0, fresh = true;
     for (int i = 0; i < DropsInTile; i++) {
         Drop d;
@@ -88,21 +88,33 @@ void Effects::swap(Move& m) {
     if (!m.file.empty() && claim(m, "imagem.arquivo")) write(m, "imagem.arquivo", m.file);
     if (!m.cut.empty() && claim(m, "imagem.pedaco")) write(m, "imagem.pedaco", m.cut);
 }
+// `crescer` é dono do tamanho, e `virar` só estreita o que houver: os dois andam juntos.
+void Effects::paint(const Move& m, Card& c) {
+    c.shown = {c.size[0] * c.wide, c.size[1]};
+    write(m, "lugar.escala", size_value(c.shown[0], c.shown[1]));
+}
+void Effects::sync() {
+    for (auto& [piece, c] : cards) if (editor->piece(piece)) if (const Numbers now = read(piece, "lugar.escala", {1, 1}); now != c.shown) c.size = c.shown = now;
+}
 // Só agora se lê de onde ele parte: o que veio antes, na sequência, já chegou. Quem mexia no mesmo valor o perde.
 void Effects::begin(Move& m) {
     m.begun = true;
-    const auto size = [](Kind k) { return k == Grow || k == Flip; };
     if (m.kind != Flip && m.kind != Shake && m.kind != Strike && !claim(m, switches[m.kind].name)) { m.lost = true; return; }  // esperou, e um pedido depois já passou na frente
-    const Move* other = nullptr;
-    if (m.kind != Strike) for (Move& o : moves) if (&o != &m && o.begun && !o.done && !o.lost && (o.kind == m.kind || (size(o.kind) && size(m.kind))) && o.piece == m.piece) o.lost = true, other = &o;
+    if (m.kind != Strike) for (Move& o : moves) if (&o != &m && o.begun && !o.done && !o.lost && o.kind == m.kind && o.piece == m.piece) o.lost = true;
     if (m.kind == Flip) for (Move& o : moves) if (o.id < m.id && o.kind == Flip && o.begun && !o.done && !o.swapped && o.piece == m.piece) swap(o);  // a virada de antes não troca mais depois desta
     switch (m.kind) {
     case Slide: m.from = read(m.piece, "lugar.em", {0, 0}); break;
     case Turn: m.from = read(m.piece, "lugar.giro", {0}); break;
-    case Grow: m.from = other && other->kind == Flip ? other->to : read(m.piece, "lugar.escala", {1, 1});
+    case Grow:
+        m.from = cards.contains(m.piece) ? cards[m.piece].size : read(m.piece, "lugar.escala", {1, 1});
         for (size_t i = 0; i < 2; i++) if (m.from[i] < 0) m.to[i] = -m.to[i];  // a peça espelhada continua espelhada
         break;
-    case Flip: m.to = other ? other->to : read(m.piece, "lugar.escala", {1, 1}); break;  // onde a peça vai parar, e não a largura de quem está de lado
+    case Flip: {
+        Card& c = cards[m.piece];
+        if (!c.flip) c.size = c.shown = read(m.piece, "lugar.escala", {1, 1});
+        c.flip = m.id;
+        break;
+    }
     case Tint: m.from = read(m.piece, "imagem.cor", {1, 1, 1}); break;
     case Fade: m.from = read(m.piece, "imagem.opacidade", {1}); break;
     case Veil:
@@ -123,8 +135,12 @@ void Effects::show(Move& m, float part) {
         for (size_t i = 0; i < now.size(); i++) now[i] = part >= 1 ? m.to[i] : std::clamp(m.from[i] + (m.to[i] - m.from[i]) * k, least, most);
     };
     if (m.kind == Flip) {
-        if (k >= .5 && !m.swapped) swap(m);                 // de lado, troca a imagem: mesmo que outro tenha ficado com o tamanho
-        if (!m.lost) write(m, "lugar.escala", size_value(part >= 1 ? m.to[0] : m.to[0] * std::max(double(Thin), std::fabs(std::cos(k * 3.14159265358979))), m.to[1]));
+        if (k >= .5 && !m.swapped) swap(m);                 // de lado, troca a imagem
+        if (m.lost) return;
+        Card& c = cards[m.piece];
+        c.wide = part >= 1 ? 1 : std::max(double(Thin), std::fabs(std::cos(k * 3.14159265358979)));
+        paint(m, c);
+        if (part >= 1) cards.erase(m.piece);
         return;
     }
     if (m.kind == Strike) {
@@ -138,7 +154,8 @@ void Effects::show(Move& m, float part) {
     case Grow:
         between(-1e6, 1e6);
         for (size_t i = 0; i < 2; i++) now[i] = m.to[i] < 0 ? std::min(now[i], -.001) : std::max(now[i], .001);
-        write(m, "lugar.escala", size_value(now[0], now[1]));
+        if (const auto c = cards.find(m.piece); c != cards.end()) c->second.size = now, paint(m, c->second);
+        else write(m, "lugar.escala", size_value(now[0], now[1]));
         break;
     case Tint: between(0, 1), write(m, "imagem.cor", now); break;
     case Fade: between(0, 1), write(m, "imagem.opacidade", now[0]); break;
@@ -157,6 +174,7 @@ void Effects::show(Move& m, float part) {
 // ---- o passo ----
 std::vector<Effects::Notice> Effects::before(float seconds) {
     std::vector<Notice> notices;
+    sync();
     std::vector<std::pair<int, double>> ended;              // quem acabou neste passo, e o tempo que sobrou: quem espera começa com ele, e a sequência dura a soma
     for (Move& m : moves) {
         double left = double(seconds);
@@ -214,8 +232,9 @@ std::vector<Effects::Move*> Effects::chain(int id) {
     return all;
 }
 void Effects::cancel(int id) {
+    sync();
     for (Move* m : chain(id)) {
-        if (m->begun && !m->lost && m->kind == Flip) write(*m, "lugar.escala", size_value(m->to[0], m->to[1]));  // a carta não fica de lado
+        if (m->begun && !m->lost && m->kind == Flip) { Card& c = cards[m->piece]; c.wide = 1, paint(*m, c), cards.erase(m->piece); }  // a carta não fica de lado
         if (m->begun && !m->lost && m->kind == Shake) shaking = {};
         std::erase_if(newest, [&](const auto& n) { return n.second == m->id; });
         m->done = true;

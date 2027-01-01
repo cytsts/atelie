@@ -177,6 +177,64 @@ static void flips() {
     check(*both.field("carta", "lugar.escala") == Value(3) && both.at("carta", "imagem.pedaco") == 16, "virar enquanto cresce acaba no tamanho pedido");
 }
 
+// Virar e crescer a mesma carta: o caminho inteiro, e não só o fim.
+static void together() {
+    const std::string flip = "v = virar{peca = 'carta', pedaco = {16, 0, 16, 24}, segundos = .4", grow = "c = crescer{peca = 'carta', escala = 3, segundos = .8, curva = 'reta'";
+    const auto wide = [](World& w) { return w.at("carta", "lugar.escala"); };
+    const auto high = [&](World& w) { return w.field("carta", "lugar.escala")->as<double>() ? std::fabs(wide(w)) : w.at("carta", "lugar.escala", 1); };
+    for (const bool first : {true, false}) for (const bool wait : {true, false}) for (const double side : {1., -1.}) {
+        const std::string rest = wait ? ", depois = a}\n" : "}\n", what = std::string(first ? "virar e crescer" : "crescer e virar") + (wait ? ", depois de outro" : "") + (side < 0 ? ", espelhada" : "");
+        World w(std::string("mudar('carta', 'lugar.escala', {") + (side < 0 ? "-1" : "1") + ", 1})\n" + (wait ? "a = deslizar('carta', {10, -40}, .2)\n" : "") + (first ? flip + rest + grow + rest : grow + rest + flip + rest));
+        if (wait) w.step(12);                               // no passo em que o primeiro acaba os outros dois já começam, sem tempo de sobra
+        double least = 9, most = 0, before = 1, cut = 0, turned = 9;
+        bool sided = true;
+        for (int i = 0; i < 60; i++) {
+            w.step();
+            const double x = wide(w) * side, y = high(w), now = w.at("carta", "imagem.pedaco");
+            if (now != cut) turned = std::min(turned, x / y), cut = now;
+            least = std::min(least, x / y), most = std::max(most, std::fabs(y - before)), before = y, sided &= x > 0;
+        }
+        check(least < .1, what + ": a carta fica estreita: " + std::to_string(least));
+        check(most > .03 && most < .05, what + ": o tamanho sobe aos poucos: " + std::to_string(most));
+        check(cut == 16 && turned < .2, what + ": a face troca com ela de lado: " + std::to_string(turned));
+        check(sided && *w.field("carta", "lugar.escala") == (side < 0 ? Value(Value::Numbers{-3, 3}) : Value(3)), what + ": e acaba no valor exato, do mesmo lado");
+    }
+    const std::string both = flip + ", aviso = 'virou'}\n" + grow + ", aviso = 'cresceu'}\nfunction faz() ";
+    World one(both + "cancelar_movimento(v) end");
+    one.step(8);
+    const double tall = high(one);
+    one.script->send("faz");
+    check(tall > 1.2 && *one.field("carta", "lugar.escala") == Value(tall), "cancelada a virada, a carta fica de frente no tamanho em que estava");
+    one.step();
+    check(high(one) > tall && high(one) < tall + .05 && wide(one) == high(one), "e continua a crescer");
+    one.step(60);
+    check(*one.field("carta", "lugar.escala") == Value(3) && one.heard == Heard{"cresceu"}, "até o valor exato");
+    World two(both + "cancelar_movimento(c) end");
+    two.step(8);
+    const double stopped = high(two);
+    two.script->send("faz"), two.step();
+    check(high(two) == stopped && wide(two) < stopped * .9, "cancelado o crescer, a virada segue no tamanho em que parou");
+    two.step(60);
+    check(*two.field("carta", "lugar.escala") == Value(stopped) && two.heard == Heard{"virou"}, "e acaba nele");
+    for (const char* size : {"2", "{-2, 1.5}"}) {
+        World own(flip + "}\nfunction faz() mudar('carta', 'lugar.escala', " + size + ") end\nfunction para() mudar('carta', 'lugar.escala', " + size + ") cancelar_movimento(v) end");
+        const Value wanted = size[0] == '2' ? Value(2) : Value(Value::Numbers{-2, 1.5});
+        const double x = size[0] == '2' ? 2 : -2, y = size[0] == '2' ? 2 : 1.5;
+        own.step(8), own.script->send("faz"), own.step();
+        check(wide(own) / x > 0 && wide(own) / x < .5 && high(own) == y, std::string("o script muda o tamanho no meio da virada: ela segue com o novo, ") + size);
+        own.step(40);
+        check(*own.field("carta", "lugar.escala") == wanted, "e acaba nele, exato");
+        World stop(flip + "}\nfunction para() mudar('carta', 'lugar.escala', " + size + ") cancelar_movimento(v) end");
+        stop.step(8), stop.script->send("para");
+        check(*stop.field("carta", "lugar.escala") == wanted, "mudado e cancelado na mesma hora, também");
+    }
+    World gone(both + "apagar('carta') end\nfunction volta() criar{nome = 'Carta', numero = 'carta'} end");
+    gone.step(8), gone.script->send("faz"), gone.step(2);
+    check(!gone.script->error() && !gone.field("carta", "lugar.escala"), "a carta apagada no meio não volta");
+    gone.script->send("volta"), gone.step(60);
+    check(!gone.script->error() && gone.heard == Heard{"virou", "cresceu"} && *gone.field("carta", "lugar.escala") == Value(3), "os dois avisam, e a que nasce com o mesmo número acaba no tamanho pedido");
+}
+
 // Cada efeito ligado, desligado e no movimento reduzido: o mesmo fim e os mesmos avisos, na mesma ordem dentro de cada um.
 static void switches() {
     const std::pair<const char*, const char*> calls[] = {{"deslizar", "deslizar{peca = 'heroi', em = {9, 9}, aviso = 'fim'}"}, {"rodar", "rodar{peca = 'heroi', giro = 30, aviso = 'fim'}"}, {"crescer", "crescer{peca = 'heroi', escala = 2, aviso = 'fim'}"},
@@ -432,7 +490,7 @@ static void timed() {
 }
 
 int main(int, char** argv) {
-    curves(), moves(), order(), stops(), flips(), switches(), mixed(), screen(), weather(), strikes(), refuses(), guide(argv[1]), timed();
+    curves(), moves(), order(), stops(), flips(), together(), switches(), mixed(), screen(), weather(), strikes(), refuses(), guide(argv[1]), timed();
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors != 0;
 }

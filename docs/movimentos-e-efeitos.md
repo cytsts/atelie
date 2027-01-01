@@ -84,6 +84,9 @@ end
 Dois movimentos no mesmo valor da mesma peça não brigam: fica o que foi pedido por último, mesmo que o outro estivesse esperando e comece depois. O
 que perdeu só conta o tempo, para o aviso sair na hora.
 
+`crescer` e `virar` não são o mesmo valor: um é dono do tamanho, e o outro só estreita e alarga a carta no tamanho em que ela estiver. Mudar
+`lugar.escala` no meio de uma virada também vale.
+
 Para pular uma animação com um toque, `apressar_movimento()`: tudo chega ao fim no próximo passo, com todos os avisos.
 
 ## A tela
