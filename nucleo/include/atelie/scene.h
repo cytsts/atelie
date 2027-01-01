@@ -54,6 +54,7 @@ struct Piece {
 struct Flaw {                                               // o que está errado, onde, e o que fazer
     std::string piece, field, what;
     int line = 0;                                           // zero quando a cena não veio de um arquivo
+    std::string file = {};                                  // só quando se leem vários de uma vez, como as fichas; aí `say` começa por ele
     std::string say() const;
 };
 using Flaws = std::vector<Flaw>;

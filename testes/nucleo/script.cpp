@@ -74,6 +74,40 @@ function depois() apagar(vaso) end
     check(script->send("depois") && e.scene().pieces.size() == 2, "erro que o script segurou com pcall não o para");
 }
 
+// As fichas do jogo: o script lê uma pelo tipo e pelo nome, e as muda pelos mesmos comandos, com os mesmos limites.
+static void cards(const std::string& folder) {
+    Flaws flaws;
+    auto read = Cards::load(folder + "/fichas", flaws);
+    check(read && flaws.empty(), "as fichas de exemplo abrem");
+    if (!read) return;
+    Editor e({}, nullptr, {}, std::move(*read));
+    std::vector<std::string> said;
+    const auto script = lua_script(script_functions(e, [&](const std::string& line) { said.push_back(line); }));
+    const char* text = R"(assert(ficha("heroi", "lia", "vida") == 120 and math.type(ficha("heroi", "lia", "vida")) == "integer")
+assert(ficha("heroi", "lia", "oficio") == "ferreira")                -- o que a ficha não diz é o padrão do tipo
+assert(ficha("heroi", "lia", "arma") == "espada-curta" and ficha("item", ficha("heroi", "lia", "arma"), "preco") == 90)
+assert(#ficha("heroi", "tomas", "habilidades") == 2 and ficha("heroi", "tomas", "habilidades")[2] == "brasa")
+assert(ficha("inimigo", "vespa-do-brejo", "voa") == true and ficha("inimigo", "vespa-do-brejo", "chance") == 0.5)
+assert(ficha("heroi", "rui", "vida") == nil and ficha("heroi", "lia", "sorte") == nil and ficha("bicho", "lia", "vida") == nil)
+assert(ficha{tipo = "heroi", nome = "lia", campo = "ataque"} == 14)
+local nomes = fichas("item")
+assert(#nomes == 3 and nomes[1] == "cajado-de-cedro" and nomes[3] == "pocao-pequena" and #fichas("bicho") == 0)
+for _, nome in ipairs(fichas("inimigo")) do
+    dizer(nome .. " tem " .. ficha("inimigo", nome, "vida") .. " de vida")
+end
+mudar_ficha("heroi", "lia", "vida", 150)
+criar_ficha("item", "anel-de-cobre")
+assert(ficha("heroi", "lia", "vida") == 150 and #fichas("item") == 4 and ficha("item", "anel-de-cobre", "preco") == 10)
+local ok, why = pcall(mudar_ficha, "heroi", "lia", "vida", 120000)
+assert(not ok and why:find("mudar_ficha: lia, vida: 120000 passa do limite, que vai de 1 a 9999", 1, true), tostring(why))
+ok, why = pcall(ficha, "heroi", "lia")
+assert(not ok and why:find("ficha: falta campo", 1, true), tostring(why))
+)";
+    check(script->load(text, "fichas.lua"), "o script lê uma ficha pelo tipo e pelo nome, e a lista de um tipo" + (script->error() ? ": " + script->error()->say() : ""));
+    check(said == std::vector<std::string>{"lobo-cinzento tem 45 de vida", "vespa-do-brejo tem 18 de vida"}, "como no exemplo do guia");
+    check(*e.cards().value("heroi", "lia", "vida") == Value(150) && e.cards().flaws().empty() && e.undo() == "criar_ficha" && e.undo() == "mudar_ficha" && *e.cards().value("heroi", "lia", "vida") == Value(120), "o que ele mudou passou pelos comandos: recusa com o limite, e desfaz");
+}
+
 // A peça de dentro de uma peça pronta: o script a lê inteira, e a cena guarda só o que ele mudou.
 static void inside(const std::string& folder) {
     Library lib(folder);
@@ -238,7 +272,7 @@ static void unseen(const std::string& library) {
 int main(int argc, char** argv) {
     if (argc != 4) return 2;
     const std::string folder = argv[1];
-    behaves(folder), talks(), inside(folder), fails(folder), limits(), closed(), one_list(folder), hidden(argv[2]), unseen(argv[3]);
+    behaves(folder), talks(), cards(folder), inside(folder), fails(folder), limits(), closed(), one_list(folder), hidden(argv[2]), unseen(argv[3]);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

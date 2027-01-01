@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// O único caminho para mudar a cena: comandos com nome, limites e desfazer. Botão, script e agente usam os mesmos.
+// O único caminho para mudar a cena e as fichas do jogo: comandos com nome, limites e desfazer. Botão, script e agente usam os mesmos.
 #pragma once
 #include <functional>
 #include <map>
@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "atelie/cards.h"
 #include "atelie/library.h"
 
 namespace atelie {
@@ -22,17 +23,20 @@ struct Rule {
 };
 using Arguments = std::map<std::string, Value, std::less<>>;
 
-// A cena na mão de um comando. Guarda cada peça como estava antes de mexer nela: por isso todo comando se desfaz, sem escrever como.
+// A cena e as fichas na mão de um comando. Guarda cada peça e cada ficha como estava antes de mexer nela: por isso todo comando se desfaz, sem escrever como.
 class Change {
 public:
-    explicit Change(Scene& s, Library* l = nullptr) : live(s), library(l) {}
+    explicit Change(Scene& s, Library* l = nullptr, Cards* c = nullptr) : live(s), library(l), set(c ? *c : spare) {}
     const Scene& scene() const { return live; }
+    const Cards& cards() const { return set; }
     // Cria se não há; "cena" é a cena inteira. A de dentro de uma peça pronta vem inteira, e só o que mudar fica guardado.
     // Não use a referência depois de tirar a peça com remove().
     Piece& edit(const std::string& id);
     void remove(const std::string& id);                     // com tudo o que está nela
     void same_changes(const std::string& from, const std::string& to);  // a peça pronta `to` fica com as mesmas diferenças de `from`
-    std::string made;                                       // o número da peça que o comando criou, para quem o chamou
+    Card& card(const std::string& type, const std::string& name);  // a ficha, para mudar; cria se não há. Depois do comando, ela é conferida
+    void remove_card(const std::string& type, const std::string& name);
+    std::string made;                                       // o que o comando responde a quem o chamou: o número da peça que criou, ou o texto pedido
 
 private:
     friend class Editor;
@@ -42,6 +46,9 @@ private:
     Library* library;
     std::map<std::string, std::optional<Piece>> before;
     std::set<std::string> opened;
+    Cards spare;                                            // só para quem não tem fichas
+    Cards& set;
+    std::map<std::pair<std::string, std::string>, std::optional<Card>> cards_before;  // pelo tipo e pelo nome
 };
 
 struct Command {
@@ -58,8 +65,10 @@ struct Answer {
 class Editor {
 public:
     // A biblioteca vive mais que o editor. `file` é o caminho desta cena no projeto, para ela não entrar em si mesma.
-    explicit Editor(Scene scene = {}, Library* library = nullptr, std::string file = {});
+    // `cards` são as fichas do jogo, que mudam pelos mesmos comandos e se desfazem junto.
+    explicit Editor(Scene scene = {}, Library* library = nullptr, std::string file = {}, Cards cards = {});
     const Scene& scene() const { return live; }
+    const Cards& cards() const { return held; }
     const std::vector<Command>& commands() const { return known; }
     void teach(Command c);                                  // um comando do jogo; com o nome de outro, fica no lugar dele
     void teach(Rule field) { fields.insert_or_assign(field.name, std::move(field)); }  // um campo de peça do jogo, com limites
@@ -78,16 +87,23 @@ public:
     std::string redo();
 
 private:
-    struct Step { std::string what; std::map<std::string, std::pair<std::optional<Piece>, std::optional<Piece>>> pieces; };
+    using CardId = std::pair<std::string, std::string>;
+    struct Step {
+        std::string what;
+        std::map<std::string, std::pair<std::optional<Piece>, std::optional<Piece>>> pieces;  // de cada uma, o antes e o depois
+        std::map<CardId, std::pair<std::optional<Card>, std::optional<Card>>> cards;
+    };
     std::string apply(Change& change, std::string_view name, const Arguments& with) const;
     std::string apply(Change& change, std::string_view line) const;
     Answer finish(Change& change, std::string wrong, std::string what);
     std::string check(const Rule& rule, const Value& v) const;
     void put(const std::string& id, const std::optional<Piece>& p);
+    void put(const CardId& id, const std::optional<Card>& c);
 
     Scene live;
     Library* library;
     std::string file;
+    Cards held;
     std::vector<Command> known;
     std::map<std::string, Rule, std::less<>> fields;
     std::vector<Step> steps;

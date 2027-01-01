@@ -63,6 +63,8 @@ ensina ao editor também vira função, se for ensinado antes de `script_functio
 | `ler` | `peca`, `campo` | o valor do campo, ou `nil` se a peça não o tem. Em `campo` também valem `nome`, `pai` e `nota` |
 | `achar` | `nome` | o número da primeira peça com esse nome, ou `nil` |
 | `filhas` | (`pai`) | a lista dos números das peças que estão em `pai`; sem ele, das que estão soltas na cena |
+| `ficha` | `tipo`, `nome`, `campo` | o valor de um campo de uma [ficha do jogo](fichas.md), ou o padrão do tipo se ela não diz; `nil` se não há a ficha ou o campo |
+| `fichas` | `tipo` | a lista dos nomes das fichas desse tipo, em ordem |
 | `dizer` | `recado` | nada. Escreve um recado para quem está fazendo o jogo |
 
 Os argumentos vão na ordem da tabela, ou pelo nome, entre chaves:

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+[fichas]
+formato = 1
+
+[lobo-cinzento]
+nome = "Lobo cinzento"
+vida = 45
+ataque = 9
+habilidades = ["mordida"]
+deixa = "pocao-pequena"
+
+[vespa-do-brejo]
+nome = "Vespa do brejo"
+vida = 18
+voa = true
+habilidades = ["mordida"]
+chance = 0.5

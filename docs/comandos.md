@@ -28,6 +28,13 @@ Entre parênteses, o que pode faltar.
 | `prender` | `peca` (`pai`) | põe dentro de outra; sem `pai`, fica solta na cena |
 | `mudar` | `peca`, `campo`, `valor` | dá um valor a um campo, como `campo="vida.maxima"` |
 | `tirar` | `peca`, `campo` | tira um campo |
+| `criar_ficha` | `tipo`, `nome` | cria uma [ficha do jogo](fichas.md), com o padrão do tipo em cada campo |
+| `apagar_ficha` | `tipo`, `nome` | tira uma ficha; se outra aponta para ela, é recusado |
+| `mudar_ficha` | `tipo`, `nome`, `campo` (`valor`) | dá um valor a um campo de uma ficha; sem `valor`, volta ao padrão |
+| `nomear_ficha` | `tipo`, `nome`, `novo` | muda o nome fixo de uma ficha, e quem apontava para ela acompanha |
+| `ver_fichas` | (`tipo`, `nome`) | mostra os tipos, as fichas de um tipo ou uma ficha, sem mudar nada |
+
+Os cinco últimos mexem nas [fichas do jogo](fichas.md), e não na cena: o tipo declara os campos e os limites, e o desfazer é o mesmo.
 
 Em `nomear`, `anotar`, `mudar` e `tirar`, `peca="cena"` é a cena inteira. Nesses e em `mover`, `girar` e `escalar`, `peca="porta/trinco"` é o trinco de dentro
 da porta, quando a porta é uma peça pronta.
@@ -50,7 +57,7 @@ qualquer valor que caiba no arquivo.
 
 ## Desfazer
 
-- Desfazer devolve a cena idêntica, e refazer também.
+- Desfazer devolve a cena idêntica, e refazer também. As fichas do jogo, igual: cena e fichas estão na mesma fila.
 - Vários comandos mandados juntos valem todos ou nenhum, e um desfazer tira todos. É assim que o pedido inteiro de um agente sai de uma vez: no
   [MCP](mcp.md), pela ferramenta `fazer`.
 - O que foi recusado, ou não mudou nada, não conta como passo.

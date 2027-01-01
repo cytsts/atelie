@@ -36,7 +36,7 @@ bool Piece::yes(std::string_view f, bool otherwise) const { const Value* v = fin
 std::string Flaw::say() const {
     std::string s = line ? "linha " + std::to_string(line) : "";
     for (const std::string& part : {piece, field}) if (!part.empty()) s += (s.empty() ? "" : ", ") + part;
-    return s.empty() ? what : s + ": " + what;
+    return (file.empty() ? "" : file + ": ") + (s.empty() ? what : s + ": " + what);
 }
 
 // ---- nomes e letras ----

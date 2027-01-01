@@ -42,6 +42,19 @@ std::string Change::trim() {
     return "";
 }
 void Change::remove(const std::string& id) { for (auto& [gone, p] : live.remove(id)) if (!before.contains(gone)) before[gone] = std::move(p); }
+Card& Change::card(const std::string& type, const std::string& name) {
+    const Card* was = set.find(type, name);
+    cards_before.try_emplace({type, name}, was ? std::optional(*was) : std::nullopt);
+    return set.cards[type][name];
+}
+void Change::remove_card(const std::string& type, const std::string& name) {
+    const auto table = set.cards.find(type);
+    const Card* was = set.find(type, name);
+    if (!was) return;
+    cards_before.try_emplace({type, name}, *was);
+    table->second.erase(name);
+    if (table->second.empty()) set.cards.erase(table);       // o tipo sem ficha nenhuma não tem tabela
+}
 
 // ---- os que já vêm ----
 static std::string text(const Arguments& a, std::string_view name) { const auto i = a.find(name); const auto* t = i == a.end() ? nullptr : i->second.as<std::string>(); return t ? *t : ""; }
@@ -91,7 +104,62 @@ static Command wording(const char* name, const char* about, Rule rule, std::stri
     const std::string parameter = rule.name;
     return {name, about, {{"peca", "a peça, ou cena", Rule::PieceOrScene}, std::move(rule)}, [parameter, what](Change& c, const Arguments& a) { c.edit(text(a, "peca")).*what = text(a, parameter); return std::string(); }};
 }
-Editor::Editor(Scene scene, Library* l, std::string f) : live(std::move(scene)), library(l), file(std::move(f)) {
+// ---- as fichas ----
+// Por que não se pode fazer isto com a ficha: o tipo não existe, o nome não serve, ou ela já existe, ou ainda não. `there` é como ela tem de estar.
+static std::string card_refused(const Cards& all, const std::string& type, const std::string& name, bool there, const char* parameter = "nome") {
+    if (const std::string wrong = all.lacks(type); !wrong.empty()) return "tipo: " + wrong;
+    if (!good_card_name(name)) return parameter + (": " + all.flaw(type, name));
+    if (bool(all.find(type, name)) == there) return "";
+    return parameter + std::string(there ? ": não há a ficha " : ": já há a ficha ") + name + " em " + type;
+}
+static std::string rename_card(Change& c, const Arguments& a) {
+    const std::string type = text(a, "tipo"), name = text(a, "nome"), fresh = text(a, "novo");
+    if (const std::string wrong = card_refused(c.cards(), type, name, true); !wrong.empty()) return wrong;
+    if (fresh == name) return "";
+    if (const std::string wrong = card_refused(c.cards(), type, fresh, false, "novo"); !wrong.empty()) return wrong;
+    Card moved = *c.cards().find(type, name);
+    c.remove_card(type, name), c.card(type, fresh) = std::move(moved);
+    for (const auto& [id, t] : c.cards().types) for (const CardField& f : t.fields) {  // quem apontava para ela passa a apontar para o nome novo
+        std::vector<std::string> pointing;
+        const auto table = c.cards().cards.find(id);
+        if (f.points != type || table == c.cards().cards.end()) continue;
+        for (const auto& [other, card] : table->second) if (card.contains(f.id)) pointing.push_back(other);
+        for (const std::string& other : pointing) {
+            const Value& said = c.cards().find(id, other)->at(f.id);
+            const auto* one = said.as<std::string>();
+            Value::Texts many = said.as<Value::Texts>() ? *said.as<Value::Texts>() : Value::Texts{};
+            if (one ? *one != name : std::find(many.begin(), many.end(), name) == many.end()) continue;
+            std::replace(many.begin(), many.end(), name, fresh);
+            c.card(id, other).insert_or_assign(f.id, one ? Value(fresh) : Value(std::move(many)));
+        }
+    }
+    return "";
+}
+static std::string show_cards(Change& c, const Arguments& a) {
+    const Cards& all = c.cards();
+    const std::string type = text(a, "tipo"), name = text(a, "nome");
+    const auto described = [&](const CardType& t) {
+        const size_t count = all.count(t.id);
+        std::string s = t.id + ": " + Value(t.name).write() + ", " + std::to_string(count) + (count == 1 ? " ficha" : " fichas") + (t.about.empty() ? "" : ". " + t.about) + "\n";
+        for (const CardField& f : t.fields) s += "  " + f.id + ": " + f.limit() + (f.points.empty() ? "; padrão " + f.otherwise.write() : "") + (f.about.empty() ? "" : ". " + f.about) + "\n";
+        return s;
+    };
+    if (type.empty()) {
+        if (!name.empty()) return std::string("nome: diga também o tipo");
+        for (const auto& [id, t] : all.types) c.made += described(t);
+        if (all.types.empty()) c.made = "nenhum tipo de ficha foi declarado: cada um é um arquivo NOME.tipo.toml na pasta das fichas";
+        return std::string();
+    }
+    if (const std::string wrong = all.lacks(type); !wrong.empty()) return "tipo: " + wrong;
+    if (name.empty()) return c.made = described(all.types.at(type)) + "\n" + all.write(type), std::string();
+    const Card* card = all.find(type, name);
+    if (!card) return "nome: não há a ficha " + name + " em " + type;
+    c.made = "[" + name + "]\n";                            // todos os campos, também os que a ficha não diz
+    for (const CardField& f : all.types.at(type).fields) c.made += f.id + " = " + all.value(type, name, f.id)->write() + (card->contains(f.id) ? "" : "  # o padrão") + "\n";
+    return std::string();
+}
+
+Editor::Editor(Scene scene, Library* l, std::string f, Cards cards) : live(std::move(scene)), library(l), file(std::move(f)), held(std::move(cards)) {
     teach(Rule{"lugar.em", "o lugar a partir do pai: [x, y] em pontos na cena 2D, [x, y, z] em metros na 3D"});
     teach(Rule{"lugar.giro", "o giro em graus: um número na cena 2D, [x, y, z] na 3D", Rule::Any, -36000, 36000});
     teach(Rule{"lugar.escala", "quantas vezes maior: um número, ou um para cada lado; negativo espelha", Rule::Any, -10000, 10000});
@@ -115,6 +183,31 @@ Editor::Editor(Scene scene, Library* l, std::string f) : live(std::move(scene)),
                   [](Change& c, const Arguments& a) { c.edit(text(a, "peca")).fields.insert_or_assign(text(a, "campo"), a.find("valor")->second); return std::string(); }});
     teach(Command{"tirar", "Tira um campo da peça, ou da cena. Na de dentro de uma peça pronta, volta ao da original.", {{"peca", "a peça, ou cena", Rule::PieceOrScene}, field},
                   [](Change& c, const Arguments& a) { return c.edit(text(a, "peca")).fields.erase(text(a, "campo")) || inner(text(a, "peca")) ? std::string() : "campo: ela não tem " + text(a, "campo"); }});
+
+    const Rule type{"tipo", "o tipo da ficha, como \"heroi\"", Rule::Text, 0, 40}, card{"nome", "o nome fixo da ficha, como \"ana\"", Rule::Text, 0, 80};
+    Rule any_type = type, any_card = card;
+    any_type.needed = any_card.needed = false;
+    teach(Command{"criar_ficha", "Cria uma ficha do jogo, com o padrão do tipo em cada campo.", {type, card}, [](Change& c, const Arguments& a) {
+                      const std::string wrong = card_refused(c.cards(), text(a, "tipo"), text(a, "nome"), false);
+                      if (wrong.empty()) c.card(text(a, "tipo"), text(a, "nome"));
+                      return wrong;
+                  }});
+    teach(Command{"apagar_ficha", "Tira uma ficha. Se outra aponta para ela, é recusado.", {type, card}, [](Change& c, const Arguments& a) {
+                      const std::string wrong = card_refused(c.cards(), text(a, "tipo"), text(a, "nome"), true);
+                      if (wrong.empty()) c.remove_card(text(a, "tipo"), text(a, "nome"));
+                      return wrong;
+                  }});
+    teach(Command{"mudar_ficha", "Dá um valor a um campo de uma ficha. Sem valor, o campo volta ao padrão do tipo.",
+                  {type, card, {"campo", "o campo, como vida", Rule::Text, 0, 40}, {"valor", "conforme o campo; sem isto, volta ao padrão", Rule::Any, -1e300, 1e300, false}}, [](Change& c, const Arguments& a) {
+                      const std::string wrong = card_refused(c.cards(), text(a, "tipo"), text(a, "nome"), true);
+                      if (!wrong.empty()) return wrong;
+                      Card& changed = c.card(text(a, "tipo"), text(a, "nome"));
+                      if (const auto value = a.find("valor"); value != a.end()) changed.insert_or_assign(text(a, "campo"), value->second);
+                      else changed.erase(text(a, "campo"));
+                      return wrong;
+                  }});
+    teach(Command{"nomear_ficha", "Muda o nome fixo de uma ficha. Quem apontava para ela passa a apontar para o nome novo.", {type, card, {"novo", "o nome novo", Rule::Text, 0, 80}}, rename_card});
+    teach(Command{"ver_fichas", "Mostra as fichas, sem mudar nada: os tipos e os campos de cada um; com tipo, as fichas dele; com nome, uma só.", {any_type, any_card}, show_cards});
 }
 
 void Editor::teach(Command c) {
@@ -173,6 +266,8 @@ std::string Editor::apply(Change& change, std::string_view name, const Arguments
     std::vector<std::string> touched;
     for (const auto& [id, p] : change.before) touched.push_back(id);
     if (const Flaws flaws = live.flaws(touched); !flaws.empty()) return at + flaws[0].say();
+    for (const auto& [id, was] : change.cards_before)       // a ficha que ficou tem de estar certa, e a que saiu não pode deixar outra apontando para o nada
+        if (const std::string wrong = held.find(id.first, id.second) ? held.flaw(id.first, id.second) : held.pointed(id.first, id.second); !wrong.empty()) return at + id.second + ", " + wrong;
     if (library) for (const auto& [id, was] : change.before) {
         const auto now = live.pieces.find(id);
         const std::string* source = now == live.pieces.end() ? nullptr : now->second.original();
@@ -202,21 +297,27 @@ std::string Editor::apply(Change& change, std::string_view line) const {
 Answer Editor::finish(Change& change, std::string wrong, std::string what) {
     if (!wrong.empty()) {
         for (const auto& [id, p] : change.before) put(id, p);
+        for (const auto& [id, c] : change.cards_before) put(id, c);
         return {false, std::move(wrong)};
     }
-    Step step{std::move(what), {}};
+    Step step{std::move(what), {}, {}};
+    for (auto& [id, c] : change.cards_before) {
+        const Card* now = held.find(id.first, id.second);
+        auto after = now ? std::optional(*now) : std::nullopt;
+        if (after != c) step.cards.emplace(id, std::pair{std::move(c), std::move(after)});
+    }
     for (auto& [id, p] : change.before) {
         const auto i = live.pieces.find(id);
         auto after = id == TheScene ? std::optional(live.self) : i == live.pieces.end() ? std::nullopt : std::optional(i->second);
         if (after != p) step.pieces.emplace(id, std::pair{std::move(p), std::move(after)});
     }
-    if (!step.pieces.empty()) steps.resize(now), steps.push_back(std::move(step)), now++;  // o que não mudou nada não vira passo
+    if (!step.pieces.empty() || !step.cards.empty()) steps.resize(now), steps.push_back(std::move(step)), now++;  // o que não mudou nada não vira passo
     return {true, change.made};
 }
-Answer Editor::run(std::string_view name, const Arguments& with) { Change c(live, library); std::string wrong = apply(c, name, with); return finish(c, std::move(wrong), std::string(name)); }
+Answer Editor::run(std::string_view name, const Arguments& with) { Change c(live, library, &held); std::string wrong = apply(c, name, with); return finish(c, std::move(wrong), std::string(name)); }
 Answer Editor::run(std::string_view line) { return run(std::vector<std::string>{std::string(line)}); }
 Answer Editor::run(const std::vector<std::string>& lines) {
-    Change c(live, library);
+    Change c(live, library, &held);
     std::string wrong, what;
     for (size_t i = 0; i < lines.size() && wrong.empty(); i++) {
         wrong = apply(c, lines[i]), what += (i ? "; " : "") + lines[i];
@@ -231,16 +332,25 @@ void Editor::put(const std::string& id, const std::optional<Piece>& p) {
     else if (p) live.pieces.insert_or_assign(id, *p);
     else live.pieces.erase(id);
 }
+void Editor::put(const CardId& id, const std::optional<Card>& c) {
+    if (c) { held.cards[id.first].insert_or_assign(id.second, *c); return; }
+    const auto table = held.cards.find(id.first);
+    if (table == held.cards.end()) return;
+    table->second.erase(id.second);
+    if (table->second.empty()) held.cards.erase(table);
+}
 std::string Editor::undo() {
     if (!now) return "";
     const Step& s = steps[--now];
     for (const auto& [id, p] : s.pieces) put(id, p.first);
+    for (const auto& [id, c] : s.cards) put(id, c.first);
     return s.what;
 }
 std::string Editor::redo() {
     if (now == steps.size()) return "";
     const Step& s = steps[now++];
     for (const auto& [id, p] : s.pieces) put(id, p.second);
+    for (const auto& [id, c] : s.cards) put(id, c.second);
     return s.what;
 }
 }  // namespace atelie
