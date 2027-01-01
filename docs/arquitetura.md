@@ -79,7 +79,7 @@ atualiza a cena: [textura-viva.md](textura-viva.md).
 |---|---|---|
 | `motor/` | desenho, janela, som e arquivos | MIT |
 | `editor/` | a janela e os painéis que se encaixam: [paineis.md](paineis.md); a vista 3D em que se escolhe, move e alinha: [montar.md](montar.md); a tabela das [fichas do jogo](fichas.md#na-janela) | MIT |
-| `nucleo/` | cena, peça pronta, [mapa de azulejos](mapa-de-azulejos.md), comandos, desfazer, [fichas do jogo](fichas.md), [entrada de modelos e materiais](materiais.md), resumos para IA, [partida guardada](salvar.md), [scripts](scripts.md), com [sorteio, relógio e conta longa](sorteio-e-conta-longa.md) e o Lua escondido num arquivo só, o [programa ao lado](programa-ao-lado.md), com a [peça que ele entrega pela memória](peca-na-memoria.md), e a [conferência de peça](conferencia-de-peca.md); roda sem placa de vídeo | MIT |
+| `nucleo/` | cena, peça pronta, [mapa de azulejos](mapa-de-azulejos.md), comandos, desfazer, [fichas do jogo](fichas.md), [entrada de modelos e materiais](materiais.md), resumos para IA, [partida guardada](salvar.md), [scripts](scripts.md), com [sorteio, relógio e conta longa](sorteio-e-conta-longa.md) e o Lua escondido num arquivo só, o [programa ao lado](programa-ao-lado.md), com a [peça que ele entrega pela memória](peca-na-memoria.md), a [conferência de peça](conferencia-de-peca.md) e o [personagem 2D por partes](personagem-por-partes.md); roda sem placa de vídeo | MIT |
 | `fisica/` | colisão, raios e consultas, com o Jolt escondido dentro: [fisica.md](fisica.md); e achar caminho: [caminhos.md](caminhos.md) | MIT |
 | `animacao/` | ossos, movimentos, mistura e pé no chão; só conta, sem placa de vídeo: [animacao.md](animacao.md) | MIT |
 | `mcp/` | servidor para agentes | MIT |

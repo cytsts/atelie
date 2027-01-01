@@ -51,3 +51,4 @@ Fichas do jogo: heróis, itens, habilidades e inimigos em tabela, editados na ja
 Arte e som de começo, em `arte/`: azulejos com borda, personagens, peças, baralho, dominó, ícones, 28 sons e duas músicas, livres para qualquer jogo. Arte sem autor, origem e licença é recusada.
 A mesma partida se repete com a mesma semente, e a máquina que joga pensa ao lado, por número de contas, sem segurar a tela: `sortear`, `relogio` e `pensar` nos scripts. Veja `docs/sorteio-e-conta-longa.md`.
 Textura viva: salvar a imagem no Krita, no GIMP ou no PhotoCraft atualiza a cena em até um segundo, sem piscar. O material aceita `.kra`, `.ora` e `.psd`. Veja `docs/textura-viva.md`.
+Personagem 2D por partes: as camadas de um `.ora` viram partes que se trocam e mudam de cor, e `build/nucleo/personagem` monta a folha nas quatro direções, sem parte solta. Veja `docs/personagem-por-partes.md`.

@@ -11,6 +11,10 @@
 // Toda memória que o stb_image pede passa por aqui, e o pedido maior que o teto é negado: ele trata como falta de memória e desiste do arquivo.
 static thread_local size_t stb_ceiling = SIZE_MAX;
 static void* stb_grab(void* old, size_t size) { return size > stb_ceiling ? nullptr : realloc(old, size); }
+// E cada bloco do deflate também: um bloco sem byte nenhum cabe em 10 bits e custa montar as tabelas de novo.
+static thread_local size_t stb_blocks = SIZE_MAX;
+static bool stb_block() { return stb_blocks && stb_blocks--; }
+#define STBI_ZLIB_BLOCK() stb_block()
 #define STBI_MALLOC(size) stb_grab(nullptr, size)
 #define STBI_REALLOC(old, size) stb_grab(old, size)
 #define STBI_FREE(old) free(old)
@@ -42,13 +46,15 @@ std::vector<uint8_t> encode_jpeg(const uint8_t* d, int w, int h, int c, int q) {
     return out;
 }
 
-Pixels decode_image(const uint8_t* f, size_t n, int c, size_t ceiling) {
+Pixels decode_image(const uint8_t* f, size_t n, int c, size_t ceiling, size_t* blocks) {
     Pixels p;
     int had = 0;
     if (n > INT_MAX) return {};                             // o stb_image conta em int
     stb_ceiling = ceiling ? std::max(ceiling, size_t(1) << 20) : SIZE_MAX;  // nunca abaixo de 1 MB: os pedidos pequenos e fixos, o stb_image não confere se vieram
+    if (blocks) stb_blocks = *blocks;
     unsigned char* d = stbi_load_from_memory(f, int(n), &p.width, &p.height, &had, c);
-    stb_ceiling = SIZE_MAX;
+    if (blocks) *blocks = stb_blocks;
+    stb_ceiling = stb_blocks = SIZE_MAX;
     if (!d) return {};
     p.channels = c;
     p.data.assign(d, d + size_t(p.width) * size_t(p.height) * size_t(c));
@@ -62,11 +68,14 @@ Pixels image_size(const uint8_t* f, size_t n) {
     return p;
 }
 
-std::vector<uint8_t> inflate_raw(const uint8_t* d, size_t n, size_t expected) {
+std::vector<uint8_t> inflate_raw(const uint8_t* d, size_t n, size_t expected, size_t* blocks) {
     std::vector<uint8_t> out;
     if (!expected || n > INT_MAX || expected > INT_MAX) return out;
     out.resize(expected);                                   // a saída é fixa: o que tentar passar dela para, e não cresce
+    if (blocks) stb_blocks = *blocks;
     if (stbi_zlib_decode_noheader_buffer(reinterpret_cast<char*>(out.data()), int(expected), reinterpret_cast<const char*>(d), int(n)) != int(expected)) out.clear();
+    if (blocks) *blocks = stb_blocks;
+    stb_blocks = SIZE_MAX;
     return out;
 }
 

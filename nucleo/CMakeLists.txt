@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
-# atelie::core   a cena, as que entram dentro dela, o mapa de azulejos, as fichas do jogo, os comandos que os mudam, o material, a partida guardada, o contrato das ferramentas, a conferência da peça que elas fazem e a folha de quadros em texto; não precisa de placa de vídeo nem de janela
-add_library(atelie_core STATIC src/cards.cpp src/commands.cpp src/frames_file.cpp src/library.cpp src/material.cpp src/save.cpp src/scene.cpp src/snap.cpp src/tilemap.cpp src/tilemap_commands.cpp src/tool.cpp src/workpiece.cpp)
+# atelie::core   a cena, as que entram dentro dela, o mapa de azulejos, as fichas do jogo, os comandos que os mudam, o material, a partida guardada, o contrato das ferramentas, a conferência da peça que elas fazem, a folha de quadros em texto e o personagem 2D por partes; não precisa de placa de vídeo nem de janela
+add_library(atelie_core STATIC src/cards.cpp src/character.cpp src/commands.cpp src/frames_file.cpp src/library.cpp src/material.cpp src/save.cpp src/scene.cpp src/snap.cpp src/tilemap.cpp src/tilemap_commands.cpp src/tool.cpp src/workpiece.cpp)
 add_library(atelie::core ALIAS atelie_core)
 atelie_defaults(atelie_core)
 target_include_directories(atelie_core PUBLIC include)
@@ -28,6 +28,9 @@ if(NOT ANDROID)                                             # ferramenta de quem
   add_executable(ferramenta tools/tool.cpp)
   atelie_defaults(ferramenta)
   target_link_libraries(ferramenta PRIVATE atelie_core)
+  add_executable(personagem tools/character.cpp)
+  atelie_defaults(personagem)
+  target_link_libraries(personagem PRIVATE atelie_core)
   # atelie::summary   o que lê modelos: a malha para desenhar, o resumo, e os comandos que trazem um modelo de fora e lhe dão material
   add_library(atelie_summary STATIC src/import.cpp src/model.cpp src/summary.cpp)
   add_library(atelie::summary ALIAS atelie_summary)

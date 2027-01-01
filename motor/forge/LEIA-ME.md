@@ -24,6 +24,7 @@ O commit que trouxe o motor tem os arquivos como vieram. Tudo o que mudou está 
 | `GraphicsConfig.cpp` dá a nota comum a placa que não está na lista | fora da depuração ela ficava sem nota, e era recusada |
 | `LinuxInput.cpp` põe a tecla morta na fila das letras com o número dela | o acento só se via olhando o teclado uma vez por quadro, e sumia quando o quadro demorava |
 | `LinuxInput.cpp` faz a batida mais curta que um quadro valer por um quadro; duas da mesma tecla num quadro só valem uma | a tecla e o botão do mouse sumiam quando o quadro demorava |
+| `stb_image.h` pergunta, a cada bloco do deflate, se pode seguir, quando quem o inclui define `STBI_ZLIB_BLOCK` | um arquivo pequeno com milhões de blocos vazios prendia o programa por minutos |
 | `ReloadClient.cpp` não veio; `no-reload.cpp` fica no lugar | ele recarrega sombras pela rede, e um acento no teclado brasileiro derrubava o programa |
 
 `gpu.cfg`, que escolhe a qualidade para cada placa, saiu do exemplo `01_Transformations`.
