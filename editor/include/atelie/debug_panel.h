@@ -25,6 +25,7 @@ private:
     void show(const std::string& file, int line);
     enum { Nothing, Condition, Value } writing = Nothing;
     std::string typed, path;                                // `path`: a variável que se muda
+    std::pair<std::string, int> target;                     // de que ponto é a condição que se escreve: uma parada no meio troca o arquivo à vista
     std::vector<std::string> files;
     size_t top = 0, side_top = 0, fit = 1, side_fit = 1, side_count = 0;
     int line = 0, seen = 0;                                 // a linha escolhida; e a última parada que já se mostrou

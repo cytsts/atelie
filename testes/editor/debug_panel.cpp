@@ -167,11 +167,12 @@ static void panel(const std::string& player, const fs::path& game, Brush& brush)
     p.start = [&] { g = std::make_unique<Game>(player, game), p.desk.attach(g->port, g->password, game); };
     tap("depurar");
     check(until(p.desk, [&] { return index(p.desk, "passos") != size_t(-1); }) && spot("linha texto 9")->lit && spot("seguir") && spot("linha pilha 0"), "parado, a linha atual, a pilha e os botões aparecem");
-    tap("condicao"), p.write(std::vector<char32_t>(200, 8)), p.write({U'p', U'a'}), p.desk.go("next");
-    const int stops = p.desk.stops();
-    check(until(p.desk, [&] { return p.desk.stops() > stops; }) && spot("linha texto 9") && p.typing(), "uma parada não apaga a condição que se escreve");
+    const auto step = [&](const char* how) { const int before = p.desk.stops(); p.desk.go(how); return until(p.desk, [&] { return p.desk.stops() > before && !p.desk.calls.empty(); }); };
+    tap("condicao"), p.write(std::vector<char32_t>(200, 8)), p.write({U'p', U'a'});
+    check(step("stepIn") && step("stepIn") && spot("linha texto 1") && p.typing() && p.desk.calls[0].file == "scripts/regras.lua", "parar noutro script não apaga a condição que se escreve: " + (p.desk.calls.empty() ? "sem pilha" : p.desk.calls[0].file + ":" + std::to_string(p.desk.calls[0].line)) + (p.typing() ? "" : ", campo fechado"));
     p.write({U's', U's', U'o', U's', U' ', U'=', U'=', U' ', U'2'}), p.enter();
-    check(p.desk.points["scripts/caixa.lua"][9] == "passos == 2", "nem muda a linha dela: " + p.desk.points["scripts/caixa.lua"][9]);
+    check(p.desk.points["scripts/caixa.lua"][9] == "passos == 2" && !p.desk.points.contains("scripts/regras.lua"), "e ela fica no ponto em que se começou: " + p.desk.points["scripts/caixa.lua"][9]);
+    check(step("stepOut"), "volta a quem chamou");
     check(until(p.desk, [&] { return index(p.desk, "passos") != size_t(-1); }), "e as variáveis voltam");
     field("valor", "passos"), type("5");
     check(until(p.desk, [&] { return value(p.desk, "passos") == "5"; }), "o clique no valor o muda");
@@ -185,14 +186,16 @@ static void panel(const std::string& player, const fs::path& game, Brush& brush)
 
 // Um jogo de mentira: fala, espera um arquivo e fala de novo.
 static void hush(const fs::path& base) {
-    const fs::path program = base / "fala", go = base / "segue";
-    put(program, "#!/bin/sh\necho antes\nwhile [ ! -e '" + go.string() + "' ]; do sleep .01; done\necho depois\n");
+    const fs::path program = base / "fala", go = base / "segue", told = base / "disse";
+    put(program, "#!/bin/sh\necho antes\ntouch '" + told.string() + "'\nwhile [ ! -e '" + go.string() + "' ]; do sleep .01; done\necho depois\n");
     fs::permissions(program, fs::perms::owner_all), fs::create_directories(base / "nada");
     std::string why, heard;
     auto run = GameRun::start({program, base / "nada", base / "partidas", "", true, DebugDesk::new_password()}, {}, why);
     if (!run) return tell(false, why);
     const auto turn = [&](int times) { for (int i = 0; i < times && run->update([&](LogLine l) { heard += l.text + "|"; }); i++) std::this_thread::sleep_for(std::chrono::milliseconds(5)); };
-    run->debugger_inside(true), turn(60), run->debugger_inside(false), turn(4);
+    run->debugger_inside(true);
+    for (int i = 0; i < 2000 && !fs::exists(told); i++) turn(1);
+    turn(4), run->debugger_inside(false), turn(4);
     check(heard.empty(), "com o depurador dentro, o que o script diz não se repete: " + heard);
     put(go, ""), turn(2000);
     check(heard == "depois|O jogo fechou.|", "e, sem ele, volta ao registro: " + heard);

@@ -36,7 +36,7 @@ void DebugPanel::place(Brush& brush, Rect body) {
     const auto held = desk.points.find(desk.file);
     const bool has_point = held != desk.points.end() && held->second.contains(line);
     const RunPanel::Spot with{has_point ? "condicao" : "", {}, "Condição"}, more{"lista", {}, listing ? "Variáveis" : "Scripts"};
-    if (desk.state() == DebugDesk::Off && playing && playing()) line_up(brush, all, body, body.x + 6, Letter, {{"parar", {}, "Parar", true}, with});
+    if (desk.state() == DebugDesk::Off && playing && playing()) line_up(brush, all, body, body.x + 6, Letter, {{"parar", {}, "Parar", true}, {"procurar", {}, "Procurar scripts"}, with});
     else if (desk.state() == DebugDesk::Off) line_up(brush, all, body, body.x + 6, Letter, {{"depurar", {}, "Depurar", true}, {"procurar", {}, "Procurar scripts"}, with});
     else if (paused) line_up(brush, all, body, body.x + 6, Letter, {{"seguir", {}, "Seguir F6", true}, {"entrar", {}, "Entrar F7"}, {"passar", {}, "Passar F8"}, {"sair", {}, "Sair F9"}, {"parar", {}, "Parar"}, more, with});
     else line_up(brush, all, body, body.x + 6, Letter, {{"pausar", {}, "Pausar F6"}, {"parar", {}, "Parar", true}, with});
@@ -95,7 +95,7 @@ void DebugPanel::paint(Brush& brush, Rect body) {
     }
     if (desk.lines.empty()) brush.text(brush.shorten(files.empty() ? "O projeto não tem script." : "Escolha um script ao lado. Na margem dele se põe o ponto de parada.", Letter, middle - body.x - 24), with(style.text, .5f), body.x + 14, r.y + 8, Letter);
     const std::string place = desk.file.empty() ? "" : line ? where(desk.file, line) : desk.file;
-    if (writing == Condition) return foot(brush, body, place + ": parar só se (Enter guarda, vazio para sempre)", typed + "|", style.accent);
+    if (writing == Condition) return foot(brush, body, where(target.first, target.second) + ": parar só se (Enter guarda, vazio para sempre)", typed + "|", style.accent);
     if (writing == Value) return foot(brush, body, path.substr(path.rfind('\n') + 1) + " passa a ser, em Lua (Enter muda)", typed + "|", style.accent);
     if (!desk.message.empty()) return foot(brush, body, place, desk.message, desk.refused ? Wrong : style.text);
     if (held != desk.points.end()) if (const auto at = held->second.find(line); at != held->second.end()) return foot(brush, body, place, at->second.empty() ? "Para aqui sempre." : "Para aqui se " + at->second, style.text);
@@ -116,7 +116,7 @@ bool DebugPanel::tap(float x, float y) {
     else if (id == "pausar") desk.go("pause");
     else if (id == "procurar") look_up();
     else if (id == "lista") listing = !listing, side_top = 0;
-    else if (id == "condicao") writing = Condition, typed = desk.points[desk.file][line];
+    else if (id == "condicao") writing = Condition, target = {desk.file, line}, typed = desk.points[desk.file][line];
     else if (is("margem")) {
         line = int(number(id)), desk.toggle(desk.file, line);
         if (const auto held = desk.points.find(desk.file); held != desk.points.end()) if (const auto next = held->second.lower_bound(line); next != held->second.end() && !held->second.contains(line)) line = next->first;
@@ -146,7 +146,7 @@ void DebugPanel::write(const std::vector<char32_t>& letters) {
 }
 void DebugPanel::enter() {
     const auto was = std::exchange(writing, Nothing);
-    if (was == Condition) desk.condition(desk.file, line, typed);
+    if (was == Condition) desk.condition(target.first, target.second, typed);
     if (was == Value) for (size_t i = 0; i < desk.rows.size(); i++) if (desk.rows[i].path == path && desk.rows[i].of) return desk.set(i, typed);
 }
 void DebugPanel::scroll(float x, long by) { if (x < middle) top = moved(top, by, desk.lines.size(), fit); else side_top = moved(side_top, by, side_count, side_fit); }
