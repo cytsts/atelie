@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "atelie/game_effects.h"
+#include "atelie/game_events.h"
 #include "atelie/sound_script.h"
 
 namespace atelie {
@@ -11,9 +12,10 @@ namespace atelie {
 struct MatchModule : Module {
     Match match;
     std::unique_ptr<Saves> saves;
+    SaveMore more;                                          // o que os eventos põem na partida
     void offer(Game& game, std::vector<ScriptFunction>& list) override {
         if (!saves) saves = std::make_unique<Saves>(person_folder(game.project.name)), match.sow(game.seed);  // uma vez por jogo: a cena seguinte continua os sorteios
-        for (auto& all : {match_functions(match), save_functions(*saves, match)}) list.insert(list.end(), all.begin(), all.end());
+        for (auto& all : {match_functions(match), save_functions(*saves, match, &more)}) list.insert(list.end(), all.begin(), all.end());
     }
     void before(Game&, float seconds) override { match.clock.step(double(seconds)); }
 };
@@ -61,12 +63,15 @@ struct SoundModule : Module {
 // A ordem é a dos passos e a do desenho: o de baixo anda depois, pinta por cima e recebe a entrada antes.
 std::vector<std::unique_ptr<Module>> modules(Sound& sound) {
     std::vector<std::unique_ptr<Module>> list;
-    list.push_back(std::make_unique<MatchModule>());        // a partida, antes de todos: o relógio já está no passo de agora quando os outros andam
+    auto match = std::make_unique<MatchModule>();
+    auto screens = std::make_unique<GameScreens>();
+    auto options = std::make_unique<GameOptions>(*screens);
+    auto events = std::make_unique<GameEvents>(*screens, match->match, match->more);
+    list.push_back(std::move(match));                       // a partida, antes de todos: o relógio já está no passo de agora quando os outros andam
     list.push_back(std::make_unique<SoundModule>(sound));   // o som recebe a entrada depois das opções, e o volume que a pessoa muda vale no mesmo quadro
     list.push_back(physics());                              // a física: o script já disse o que o personagem quer, e ela escreve na cena onde cada um ficou
     list.push_back(std::make_unique<GameEffects>());        // os efeitos, depois da física: a chuva, a poeira e o escuro andam com cada peça já no lugar, e se desenham por baixo das telas
-    auto screens = std::make_unique<GameScreens>();
-    auto options = std::make_unique<GameOptions>(*screens);
+    list.push_back(std::move(events));                      // os eventos sem código, depois de quem toca, treme e guarda: eles chamam os outros. Recebem a entrada depois das telas
     list.push_back(std::move(screens));                     // as telas, por cima do jogo: pintam por último e pegam a entrada antes dele
     list.push_back(std::move(options));                     // as opções, depois delas: a tecla que se está escolhendo não pode acionar um botão
     return list;

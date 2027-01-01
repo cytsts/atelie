@@ -89,6 +89,8 @@ public:
     void close();                                           // tira os scripts, fecha os módulos e acaba com eles. Chame antes de o motor fechar
     void bind(Actions&) const;                              // liga as `Inputs`, com os números de 0 em diante, ao que `origins` diz agora
     void update(GameFrame&);                                // um quadro inteiro: os módulos, a entrada do jogo e os passos. Diz em `taken` e `held` o que eles quiseram
+    float input(std::string_view name) const { const auto i = inputs.find(name); return i == inputs.end() ? 0 : i->second.value; }  // o mesmo que `acao`, para um módulo; num passo
+    bool pressed(std::string_view name) const { const auto i = inputs.find(name); return i != inputs.end() && i->second.pressed; }  // e `apertou`
     void hold(std::string_view input, float value);         // quanto uma das `Inputs` está apertada, de 0 a 1; nome que não há é ignorado
     void advance(float seconds);                            // o tempo que passou de verdade: dá os passos inteiros que cabem nele, até `MostSteps`, e para se um módulo pede que o jogo espere
     void step();                                            // um passo

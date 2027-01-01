@@ -49,6 +49,8 @@ std::vector<ScriptFunction> match_functions(Match& match);
 // recuperar: a partida aberta no meio sorteia o que sortearia. As duas vivem mais que a lista.
 constexpr const char* GameTable = "jogo.tabela";            // o campo da partida guardada em que fica a tabela
 constexpr const char* GameMatch = "jogo.sorteios";          // e o da semente, dos sorteios e do relógio
-std::vector<ScriptFunction> save_functions(Saves& saves, Match& match);
+// O que vai na partida sem ser do script, como os eventos: `put` junta os campos dele ao guardar, e `take` os lê de volta e diz por que não deu, ou nada.
+struct SaveMore { std::function<void(Piece&)> put; std::function<std::string(const Piece&)> take; };
+std::vector<ScriptFunction> save_functions(Saves& saves, Match& match, const SaveMore* more = nullptr);  // `more` também vive mais que a lista
 
 }  // namespace atelie

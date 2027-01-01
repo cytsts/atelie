@@ -68,6 +68,7 @@ public:
     std::string top() const { return opened.empty() ? "" : opened.back().name; }
     bool is_open(std::string_view name) const;
     bool grabs() const { return keys() >= 0; }              // há uma tela que fica com a entrada: o jogo espera
+    std::string holder() const { return grabs() ? opened[size_t(keys())].name : ""; }  // que tela fica com ela
 
     std::vector<ScreenEvent> update(const ScreenInput&);    // uma vez por quadro
     std::vector<Region> touch_areas() const;                // onde o dedo é das telas quando nenhuma prende: os botões do placar
