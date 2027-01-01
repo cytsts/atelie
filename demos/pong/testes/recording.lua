@@ -78,9 +78,18 @@ teste("cheia, a gravação avisa, para de anotar, e o que tem ainda serve", func
   for count = 1, 3 do assert(recording.add(tape, count, 0)) end
   assert(recording.add(tape, 3, 0), "a mesma ordem ainda cabe")
   same(select(2, recording.add(tape, 4, 0)), "a gravação encheu")
-  local saved = recording.save(tape)
-  same({saved.steps, #saved.orders}, {4, 18})
-  same(replay(saved).wait, rules.PAUSE - 4)
+  local function still_full(what)                              -- a ordem da última troca também não entra: abriria um buraco no meio da partida
+    for _, order in ipairs({3, 4, 3}) do same({recording.add(tape, order, 0) or false, select(2, recording.add(tape, order, 0))}, {false, "a gravação encheu"}, what) end
+    local saved = recording.save(tape)
+    same({saved.steps, #saved.orders}, {4, 18}, what)
+    return saved
+  end
+  assert(not guardar({fita = still_full("depois da recusa")}))
+  tape = assert(recording.open(recuperar().fita))
+  local saved = still_full("guardada e aberta")
+  local game = rules.new_game(1)
+  for _, order in ipairs({1, 2, 3, 3}) do game = rules.step(game, order, 0) end
+  same(replay(saved), game, "a repetição, até onde foi")
   recording.MOST = most
 end)
 
@@ -92,6 +101,7 @@ teste("gravação estragada é recusada, com o motivo", function()
     {"goal", 0, "a partida vai de 1 a 99 pontos"}, {"goal", nil, "não diz até quantos pontos vai"}, {"orders", "AAAAA", "as ordens estão cortadas"},
     {"orders", 7, "as ordens estão cortadas"}, {"orders", "AAAAAFAA AAF", "troca 2: há uma letra que não serve"},
     {"orders", "AAAAAé", "as ordens estão cortadas"}, {"steps", -1, "não diz quantos passos tem"}, {"steps", "5", "não diz quantos passos tem"},
+    {"full", false, "não diz direito se encheu"},
     {"orders", ("A"):rep(recording.MOST * 6 + 6), "a gravação é comprida demais"},
   }
   for index, case in ipairs(early) do

@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: MIT
 -- A gravação do que cada lado mandou, e a partida que se repete a partir dela. As ordens da máquina vão junto: para repetir não é preciso ela.
 --
--- Guardada, é {rules, seed, goal, steps, orders}. Em `orders` cada troca de ordem são seis letras: duas da ordem da esquerda, duas da
+-- Guardada, é {rules, seed, goal, steps, orders}, e full = true se encheu antes de a partida acabar. Em `orders` cada troca de ordem são seis letras: duas da ordem da esquerda, duas da
 -- direita e duas de quantos passos ela durou.
 local rules = incluir("regras/rules.lua")
 local recording = {
@@ -35,10 +35,15 @@ local function close(tape)
 end
 
 -- Anota as ordens de um passo que rules.step aceitou. É a única função das regras que muda o que recebe: copiar a gravação a cada passo custaria caro.
--- Cheia, devolve nil e o motivo, e não anota mais nada: o que já tem continua valendo.
+-- Cheia, devolve nil e o motivo, e daí em diante não anota mais nada, nem depois de guardada e aberta: um passo depois do que faltou faria outro
+-- jogo. O que já tem continua valendo, até onde foi.
 function recording.add(tape, left, right)
+  if tape.full then return nil, "a gravação encheu" end
   if tape.count == 0 or tape.left ~= left or tape.right ~= right or tape.count == LARGEST then
-    if tape.changes >= recording.MOST then return nil, "a gravação encheu" end
+    if tape.changes >= recording.MOST then
+      tape.full = true
+      return nil, "a gravação encheu"
+    end
     if tape.count > 0 then tape.pieces[#tape.pieces + 1] = close(tape) end
     tape.left, tape.right, tape.count, tape.changes = left, right, 0, tape.changes + 1
   end
@@ -49,7 +54,7 @@ end
 -- A gravação em forma de guardar. A que recebeu continua servindo.
 function recording.save(tape)
   return {
-    rules = recording.RULES, seed = tape.seed, goal = tape.goal, steps = tape.steps,
+    rules = recording.RULES, seed = tape.seed, goal = tape.goal, steps = tape.steps, full = tape.full,
     orders = table.concat(tape.pieces) .. (tape.count > 0 and close(tape) or ""),
   }
 end
@@ -66,6 +71,7 @@ local function trouble(saved)
   local wrong = orders:find("[^%w_-]")
   if wrong then return "troca " .. (wrong - 1) // PIECE + 1 .. ": há uma letra que não serve" end
   if math.type(saved.steps) ~= "integer" or saved.steps < 0 then return "não diz quantos passos tem" end
+  if saved.full ~= nil and saved.full ~= true then return "não diz direito se encheu" end
 end
 
 -- Abre uma gravação guardada no meio da partida, para continuar a anotar nela. Estragada, devolve nil e o motivo.
@@ -73,7 +79,7 @@ function recording.open(saved)
   local why = trouble(saved)
   if why then return nil, why end
   local tape = recording.new(saved.seed, saved.goal)
-  tape.steps = saved.steps
+  tape.steps, tape.full = saved.steps, saved.full
   local orders = saved.orders
   if orders ~= "" then                                         -- a última troca fica aberta: o passo seguinte pode ser igual a ela
     tape.left, tape.right, tape.count = piece(orders, #orders - PIECE + 1)
