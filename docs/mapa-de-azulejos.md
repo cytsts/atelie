@@ -29,6 +29,9 @@ que a ferramenta. Toda a arte é feita por código; nada foi baixado.
 - **Terreno:** um grupo de azulejos seguidos na folha que é a mesma coisa com bordas diferentes, como grama ou muro. Quem pinta escolhe o terreno, e
   o Ateliê escolhe o azulejo olhando os vizinhos. O terreno também diz se é **sólido**.
 
+O que machuca, o lado que não se atravessa, as regiões, o fundo, a volta e as passagens para outro mapa estão em
+[mapa-para-o-jogo.md](mapa-para-o-jogo.md), com os comandos e os campos deles.
+
 Um azulejo ocupa na cena o tamanho que tem na folha, em pontos. Quantos pontos valem um metro é o projeto que diz, como nas
 [imagens 2D](imagens-2d.md#medidas); no exemplo, um azulejo de 16 pontos vale um metro.
 
@@ -156,8 +159,8 @@ sobra de briga do git e formato mais novo do que o programa conhece. `mapa --arr
 
 ## Sólido
 
-`TileMap::solid(x, y)` diz se há naquele lugar, em alguma camada, um azulejo de terreno com `solido = true`. É o que a colisão por azulejo vai
-perguntar; ainda não está ligado à [física](fisica.md). Azulejo solto que barra a passagem entra num terreno de regra `"um"`.
+`TileMap::solid(x, y)` diz se o lugar está fechado dos quatro lados, como o de um azulejo de terreno com `solido = true`, em alguma camada. Para andar
+de um lugar a outro, pergunte `can_go`: veja [as regras](mapa-para-o-jogo.md#as-regras). Ainda não está ligado à [física](fisica.md). Azulejo solto que barra a passagem entra num terreno de regra `"um"`.
 
 ## Desenhar
 
@@ -174,9 +177,9 @@ sprites.arrange(camera, on_gpu.sheets, scene_width(), scene_height());
 on_gpu.draw(cmd, frame, sprites, scene_width(), scene_height());
 ```
 
-`show` põe na lista das [imagens 2D](imagens-2d.md) os azulejos que estão na tela, e só eles: o custo é o da tela, e não o do mapa. Vale com zoom,
-giro e paralaxe. Cada camada do mapa vai para a camada de `Sprites` que tem o mesmo número fixo no nome; se não há, é criada com a mesma ordem. Quem
-quer paralaxe numa camada do mapa cria antes a camada de `Sprites` com esse nome.
+`show` põe na lista das [imagens 2D](imagens-2d.md) os azulejos que estão na tela, e só eles: o custo é o da tela, e não o do mapa. Vale com zoom, giro e
+paralaxe. Cada camada do mapa vai para a camada de `Sprites` que tem o mesmo número fixo no nome; se não há, é criada, e segue a ordem e a paralaxe do
+mapa. Quem quer outras cria antes a camada de `Sprites` com esse nome.
 
 Não há costura: cada azulejo fica em lugar inteiro, apoiado no canto, e dois vizinhos dividem o mesmo canto. O último argumento de `show` é onde
 fica o canto do lugar `[0, 0]`, em pontos da cena, para quem precisa do mapa em outro ponto.
@@ -206,8 +209,6 @@ cada pedaço de 16 × 16 com algum azulejo ocupa 1 kB.
 - **Projeto novo em 2D (3.8):** o chão de azulejos é um `.mapa.toml` ao lado da cena, desenhado com `show`. A cena ainda não aponta para o mapa; é
   lá que isso entra.
 - **Colisão por azulejo:** `solid` responde por lugar. Ligar à física e ao achar caminho fica para quem fizer o jogo andar no mapa.
-- **Mapa que o jogo entende (5.23):** passagem por lado, terreno que machuca e porta entram como campos do terreno; o formato tem número de versão
-  para isso.
 
 ## O que ainda não faz
 

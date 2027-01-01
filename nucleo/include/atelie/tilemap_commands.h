@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Os comandos do mapa de azulejos: pintar, apagar, preencher e acertar a borda, com limites e desfazer. Escrevem-se como os da cena, e botão,
+// Os comandos do mapa de azulejos: pintar, acertar a borda, e dizer o que o jogo entende dele, com limites e desfazer. Escrevem-se como os da cena, e botão,
 // script e agente usam os mesmos. Lista em docs/mapa-de-azulejos.md.
 #pragma once
 #include <functional>
@@ -17,7 +17,7 @@ struct Stroke {
     TileMap& map;
     Edits cells;                                            // passe a `paint`, `fill` e as outras, no lugar de `log`
     std::optional<TileMap> before;                          // o mapa sem os azulejos, como estava
-    TileMap& outline();                                     // chame antes de mudar a folha, um terreno ou uma camada; os azulejos, só por `cells`
+    TileMap& outline();                                     // chame antes de mudar qualquer outra coisa; os azulejos e as regiões pintadas, só por `cells`
 };
 
 struct MapCommand {

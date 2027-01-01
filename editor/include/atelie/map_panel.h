@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MIT
 // O painel Mapa da janela do editor: abre um .mapa.toml com a folha dele, desenha os azulejos na placa de vídeo, dentro do painel, e por cima a
-// grade e a coluna de escolhas. As contas de pintar estão em `map_desk.h`; aqui só se liga o que ela diz ao desenho, ao mouse e às teclas.
+// grade, o que o jogo entende e a coluna de escolhas. Dali também se abre outro mapa do projeto, e cada um guarda os passos dele. As contas de pintar estão em `map_desk.h`; aqui só se liga o que ela diz ao desenho, ao mouse e às teclas.
 // Guia em docs/montar-2d.md.
 #pragma once
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "atelie/brush.h"
 #include "atelie/keyboard.h"
@@ -17,7 +19,7 @@ namespace atelie {
 class MapPanel {
 public:
     std::filesystem::path path;                             // o mapa que se abre e se grava; vazio, o painel só diz como abrir um
-    std::unique_ptr<MapDesk> desk;                          // nulo sem mapa
+    MapDesk* desk = nullptr;                                // o do mapa à frente; nulo sem mapa
     bool open(Renderer*, Queue*, std::string& why);         // falso, com o motivo, se o mapa ou a folha não abrem
     void close();
     void add_shaders(), remove_shaders(), add_pipelines(), remove_pipelines();
@@ -30,14 +32,29 @@ public:
     void tap(Vec2 window_point);
     void drag(bool held, Vec2 from, Vec2 at, bool move);    // só o arrasto que começou no mapa
     void keys(const Keyboard&, float seconds, std::optional<Vec2> pointer);  // as teclas do painel e a roda; sem ponteiro, aproxima pelo meio
+    void keys(const std::vector<char32_t>& letters, const Keyboard&);  // o mesmo, com um campo de escrever aberto: as letras, já lidas, e Enter
+    bool changed(const std::string& file) const { const auto i = opened.find(file); return i != opened.end() && i->second.desk->changed(); }  // um mapa do projeto, aberto e ainda não gravado
+    bool writing() const { return desk && !desk->writing.empty(); }
     void undo(), redo(), save(), cancel();
 
     void draw(Cmd*, int frame, int width, int height);      // os azulejos, com a tela da janela já presa; antes do pincel
     void paint(Brush&, std::optional<Vec2> pointer) const;  // a grade, o lugar sob o ponteiro, as letras e os botões
 
 private:
-    std::string on_disk;                                    // o arquivo como foi lido, ou gravado por último: é por ele que se sabe se outro o mudou
-    void paint_tray(Brush&) const;
+    struct Opened {
+        std::unique_ptr<MapDesk> desk;
+        int sheet = -1;                                     // a folha dele na placa; -1 se ele não diz qual é
+        std::string text;                                   // o arquivo como foi lido, ou gravado por último: é por ele que se sabe se outro o mudou
+    };
+    bool show_map(const std::string& file, std::string& why);  // a partir da pasta do projeto; o que já foi aberto volta como estava
+    MapTree all_maps();                                     // os do disco, e os abertos como estão agora
+    void paint_tray(Brush&) const, paint_signs(Brush&, Rect canvas) const;
+    std::filesystem::path root;                             // a pasta do projeto: por enquanto, a do primeiro mapa que se abriu
+    std::map<std::string, Opened> opened;
+    std::map<std::string, int> sheets;                      // as folhas que já estão na placa: dois mapas podem usar a mesma
+    MapTree on_disk;
+    std::string file;                                       // o que está à frente, e o que tem uma passagem esperando o lugar de chegada
+    std::string arriving;
     SpriteRenderer map_on_gpu, tray_on_gpu;                 // cada um desenha uma vez por quadro
     Sprites tiles, choices;
     MapDesk::Tray side;

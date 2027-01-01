@@ -164,6 +164,159 @@ static void column() {
         check(sound, "em painel pequeno, o que não cabe não aparece");
     }
 }
+// O que o jogo entende, pintado: cada gesto é um passo, e tudo se desfaz.
+static void meaning() {
+    MapDesk d = desk();
+    const std::string start = d.map().write();
+    const Rect panel{100, 40, 1000, 800};
+    const auto press = [&](const std::string& id) {
+        const MapDesk::Tray t = d.tray(panel);
+        for (const auto* rows : {&t.buttons, &t.fields, &t.zones, &t.doors, &t.files, &t.lands}) for (const auto& r : *rows) if (r.id == id) return d.tap_tray(t, r.box.x + 5, r.box.y + 5);
+        return false;
+    };
+    const auto add = [&] { const MapDesk::Tray t = d.tray(panel); d.tap_tray(t, t.add.x + 5, t.add.y + 5); };
+    const auto turn_to = [&](MapDesk::Page p) { const Rect r = d.tray(panel).pages[size_t(p)]; return d.tap_tray(d.tray(panel), r.x + 5, r.y + 5) && d.page() == p; };
+    const auto write = [&](const char* id, const char* text) { const bool opened = press(id); d.letters(std::string(d.written.size(), char(8)) + text); return opened && d.enter() && d.writing.empty(); };
+
+    // As regras: o clique põe, outro clique tira. Num lugar do mapa, vale para o terreno que está nele; na folha, para o azulejo.
+    d.tap(over(d, 2, 2));
+    check(turn_to(MapDesk::Rules) && press("machuca") && write("dano", "25") && d.tap(over(d, 2, 2)) && d.map().terrains.at("grama").rules.harm == 25 && d.map().here(2, 2).harm == 25 && d.undoable() == 2, "um clique no mapa põe o dano no terreno que está ali, num passo");
+    check(press("fecha-direita") && d.tap(over(d, 5, 5)) && d.map().rules.at(0).shut == 2 && !d.map().can_go(5, 5, 6, 5) && press("fecha-cima") && d.tap(over(d, 5, 5)) && d.map().rules.at(0).shut == 3, "no azulejo solto, fecha um lado e depois outro");
+    check(d.tap(over(d, 5, 5)) && d.map().rules.at(0).shut == 2, "e o mesmo clique de novo abre");
+    const MapDesk::Tray t = d.tray(panel);
+    check(press("escada") && d.tap_tray(t, t.tiles[83].box.x + 5, t.tiles[83].box.y + 5) && d.map().rules.at(83).ladder && press("pedra") && d.map().terrains.at("pedra").rules.ladder, "clicar na folha ou no terreno também põe");
+    check(press("marca") && !d.tap(over(d, 5, 5)) && !d.notice.empty() && write("palavra", "gêl\x08o") && d.mark == "gêo" && d.tap(over(d, 5, 5)) && d.map().here(5, 5).mark == "gêo", "a marca se escreve, com acento, e sem ela o aviso diz o que falta");
+    check(press("machuca") && (press("dano"), d.letters("x"), !d.enter()) && d.writing == "dano" && d.harm == 25, "o que não é número não entra, e o campo fica aberto");
+    size_t seen = 0;
+    for (const auto& s : d.signs()) seen += s.kind == MapDesk::Sign::Rule;
+    check(seen == 200, "o que cada lugar faz aparece por cima do mapa: " + std::to_string(seen));
+    d.tool = MapDesk::Eraser;
+    check(d.tap(over(d, 5, 5)) && !d.map().rules.contains(0), "a borracha tira tudo o que ele faz"), d.tool = MapDesk::Pencil;
+
+    // As regiões: o pincel arrasta, o balde enche, e os nomes se escrevem.
+    check(turn_to(MapDesk::Zones) && !d.tap(over(d, 1, 1)) && !d.notice.empty(), "sem região, o aviso diz para criar uma");
+    add();
+    check(d.zone == 1 && write("nome", "Mata \"velha\"") && write("encontros", "lobo,  lobo, morcego ,") && d.map().zones.at(1).encounters == Value::Texts{"lobo", "lobo", "morcego"} && d.map().zones.at(1).name == "Mata \"velha\"", "a região nova ganha nome e quem aparece nela");
+    const size_t had = d.undoable();
+    carry(d, over(d, 3, 0), over(d, 3, 9)), d.drag(false, {}, {});
+    check(d.undoable() == had + 1 && d.map().zone_at(3, 5) == 1 && at(d, "agua", 3, 5) == 0, "o traço da região é um passo, e não mexe nos azulejos");
+    add(), d.tool = MapDesk::Bucket;
+    check(d.zone == 2 && d.tap(over(d, 10, 5)) && d.map().zone_at(19, 9) == 2 && d.map().zone_at(0, 0) == 0 && d.undoable() == had + 3, "o balde enche até a outra região");
+    d.tool = MapDesk::Eraser;
+    check(d.tap(over(d, 3, 5)) && d.map().zone_at(3, 5) == 0 && d.signs().size() == 10 * 2 - 1, "e a borracha tira"), d.tool = MapDesk::Pencil;
+
+    // As passagens, o tamanho, a volta e a árvore.
+    MapTree tree;
+    tree.maps["casa.mapa.toml"].parent = "fase.mapa.toml", tree.maps["mundo.mapa.toml"] = {};
+    d.belongs("fase.mapa.toml", tree);
+    check(turn_to(MapDesk::Maps), "a página dos mapas");
+    carry(d, over(d, 4, 0), over(d, 6, 0)), check(d.signs().size() == 1 && d.drag(false, {}, {}) && d.passage == "passagem-1" && d.map().passages.at("passagem-1").from == Cells{4, 0, 6, 0}, "arrastar cria uma passagem do tamanho do retângulo, já escolhida");
+    check(press("chegada") && d.arriving && d.arrive("casa.mapa.toml", {5, 9}) && !d.arriving && press("olha") && d.map().passages.at("passagem-1") == Passage{{4, 0, 6, 0}, "casa.mapa.toml", 5, 9, 0}, "ela diz o mapa, o lugar e o lado");
+    check(d.tap(over(d, 1, 9)) && d.passage == "passagem-2" && !d.tap(over(d, 5, 0)) && d.passage == "passagem-1", "um clique cria outra, e um clique na que já há a escolhe");
+    d.tool = MapDesk::Eraser;
+    check(d.tap(over(d, 1, 9)) && d.map().passages.size() == 1, "a borracha a tira"), d.tool = MapDesk::Pencil;
+    check(press("casa.mapa.toml") && d.wanted == "casa.mapa.toml", "um clique na árvore pede para abrir o mapa");
+    check(press("dentro") && press("casa.mapa.toml") && d.map().parent.empty() && !d.notice.empty(), "um mapa não fica dentro do que está dentro dele");
+    check(press("dentro") && press("mundo.mapa.toml") && d.map().parent == "mundo.mapa.toml" && d.tray(panel).files[2].id == "casa.mapa.toml" && d.tray(panel).files[2].depth == 2, "e a árvore se acerta na hora");
+    check(press("volta-x") && d.map().loops_x && !d.map().loops_y && d.map().area == Cells{0, 0, 19, 9}, "a volta, sem tamanho dito, vale para o que foi pintado");
+    check(press("tamanho") && d.framing, "pede o tamanho");
+    carry(d, over(d, 0, 0), over(d, 15, 9)), d.drag(false, {}, {});
+    check(!d.framing && d.map().area == Cells{0, 0, 15, 9} && d.map().passages.size() == 1, "e o retângulo seguinte é o tamanho do mapa, e não uma passagem");
+
+    // Com a volta, pinta-se em qualquer das vezes em que o mapa aparece. E a camada de fundo se pinta onde ela aparece.
+    turn_to(MapDesk::Tiles), d.ink = {"", 50};
+    check(d.tap(over(d, 17, 3)) && at(d, "chao", 1, 3) == 50 && at(d, "chao", 17, 3) == NoTile, "pintar na segunda volta pinta o lugar de verdade");
+    check(press("fundo") && press("fundo") && d.map().layers.at("chao").parallax == std::array{.5, .5} && press("volta-x") == false, "a camada escolhida passa a andar a metade");
+    d.camera.at = {100, 60};
+    const Vec2 there = d.camera.to_screen({8 * 16 + 8, 2 * 16 + 8}, d.sight(), d.width, d.height);
+    Sprites drawn;
+    check(d.tap(there) && at(d, "chao", 8, 2) == 50 && show(d.map(), drawn, d.camera, d.width, d.height, 0) > 0, "no fundo, pinta-se o lugar que aparece sob o ponteiro");
+    const int back = drawn.find_layer("chao");
+    bool under = false;
+    for (const Sprite& s : drawn.list) if (s.layer == back && s.at.x == 128 && s.at.y == 32) { const Vec2 p = d.camera.to_screen({136, 40}, drawn.layers[size_t(back)], d.width, d.height); under = std::fabs(p.x - there.x) < 1 && std::fabs(p.y - there.y) < 1; }
+    check(under, "e é ali que o azulejo se desenha");
+
+    const std::string end = d.map().write();
+    while (d.undo()) {}
+    check(d.map().write() == start && d.zone == 0 && d.passage.empty(), "desfeito tudo, o arquivo volta igual ao do começo, letra por letra");
+    while (d.redo()) {}
+    check(d.map().write() == end, "e, refeito, igual ao do fim");
+}
+// A árvore com defeito: dois mapas, um dentro do outro, em círculo, e este de fora dele. Nada do que anda por ela pode ficar preso.
+static const Rect Panel{100, 40, 1000, 800};
+static bool press_on(MapDesk& d, const std::string& id) {
+    const MapDesk::Tray t = d.tray(Panel);
+    for (const auto* rows : {&t.buttons, &t.files}) for (const auto& r : *rows) if (r.id == id) return d.tap_tray(t, r.box.x + 5, r.box.y + 5);
+    return false;
+}
+static void circle() {
+    MapDesk d = desk();
+    MapTree tree;
+    tree.maps["a.mapa.toml"].parent = "b.mapa.toml", tree.maps["b.mapa.toml"].parent = "a.mapa.toml";
+    d.belongs("fase.mapa.toml", tree), d.turn_to(MapDesk::Maps);
+    check(d.trouble() == "Na árvore: a.mapa.toml: ele fica dentro de si mesmo na árvore, por b.mapa.toml. E mais 1.", "o que está errado na árvore se diz, numa linha: " + d.trouble());
+    check(press_on(d, "dentro") && press_on(d, "a.mapa.toml") && d.map().parent == "a.mapa.toml", "pôr o mapa dentro de um que está num círculo de outros não trava");
+}
+// Uma passagem arrastada por cima da emenda do mapa que dá a volta, nos dois sentidos.
+static void seam() {
+    for (const bool across : {true, false}) {
+        MapEditor e(pond());
+        check(e.run(std::string("limites area=[0, 0, 15, 9] volta=[\"") + (across ? "x\"]" : "y\"]")).ok, "o mapa de prova dá a volta");
+        MapDesk d(e.map(), 96);
+        d.resize(800, 600), d.turn_to(MapDesk::Maps);
+        const std::string where = across ? " (x)" : " (y)";
+        const Cells want = across ? Cells{14, 2, 17, 2} : Cells{2, 8, 2, 11};
+        const auto cell = [&](int along) { return across ? std::array{along, 2} : std::array{2, along}; };
+        const int size = across ? 16 : 10, from = size - 2;
+        const auto place = [&](int along) { const auto c = cell(along); return over(d, c[0], c[1]); };
+        carry(d, place(from), place(from + 3));
+        check(d.drag(false, {}, {}) && d.map().passages.at("passagem-1").from == want, "arrastar por cima da emenda cria a passagem inteira" + where);
+        bool whole = true;
+        for (const int i : {from, from + 1, from + 2, from + 3, 0, 1}) whole &= d.map().passage_at(cell(i)[0], cell(i)[1]) != nullptr;
+        check(whole && !d.map().passage_at(cell(2)[0], cell(2)[1]), "ela dispara em todo lugar em que foi arrastada" + where);
+        bool there = false, here = false;
+        for (const auto& s : d.signs()) if (s.kind == MapDesk::Sign::Door) there |= s.cells.has(cell(from)[0], cell(from)[1]), here |= s.cells.has(cell(1)[0], cell(1)[1]);
+        check(there && here, "e aparece dos dois lados da emenda" + where);
+        d.passage.clear();
+        check(!d.tap(place(1)) && d.passage == "passagem-1" && d.map().passages.size() == 1, "um clique do outro lado a escolhe, e não cria outra por cima" + where);
+        d.tool = MapDesk::Eraser;
+        check(d.tap(place(0)) && d.map().passages.empty(), "e a borracha a tira dali" + where);
+    }
+    MapEditor e(pond());                                    // de longe, um mapa de um lugar só se repete sem parar
+    check(e.run(std::vector<std::string>{"limites area=[0, 0, 0, 0] volta=[\"x\", \"y\"]", "passagem numero=\"p\" em=[0, 0] ate=[5, 5] chega=[0, 0]"}).ok, "um mapa de um lugar só");
+    MapDesk d(e.map(), 96);
+    d.resize(4000, 4000), d.turn_to(MapDesk::Maps), d.camera.zoom = .25f;
+    check(d.signs().size() > 1000 && d.signs().size() < 5000, "a passagem que se repete tem teto: " + std::to_string(d.signs().size()));
+}
+// Esperando o clique de chegada, a mão que treme faz um arrasto: ele vale como clique, e não cria passagem nem pinta.
+static void shaky() {
+    MapDesk d = desk();
+    d.turn_to(MapDesk::Maps), d.expecting = true;
+    const Vec2 from = over(d, 8, 5);
+    carry(d, from, over(d, 9, 5));
+    check(!d.pointed && !d.drag(false, {}, {}) && d.map().passages.empty() && d.pointed && d.pointed->x == from.x && d.pointed->y == from.y, "o clique tremido não cria passagem, e diz onde apertou");
+    d.pointed.reset(), d.drag(false, {}, {});
+    check(!d.pointed, "uma vez só");
+    carry(d, from, over(d, 9, 5)), d.cancel(), d.drag(false, {}, {});
+    check(!d.pointed && d.map().passages.empty(), "Esc no meio desiste dele");
+    const float x = d.camera.at.x;
+    for (const float by : {0.f, 32.f}) d.drag(true, from, {from.x + by, from.y}, true);
+    d.drag(false, {}, {}), check(d.camera.at.x != x && !d.pointed, "com Shift, a vista continua andando");
+    d.expecting = false, carry(d, from, over(d, 9, 5));
+    check(d.drag(false, {}, {}) && d.map().passages.size() == 1, "e, sem esperar nada, o arrasto volta a criar");
+}
+// O que falta gravar: conta o que vai para o arquivo, e desfazer até o que foi gravado deixa de contar.
+static void unsaved() {
+    MapDesk d = desk();
+    d.ink = {"", 50};
+    check(!d.changed() && d.set_grid(false) && !d.changed(), "aberto, e com a grade desligada, não há o que gravar");
+    check(d.tap(over(d, 2, 2)) && d.changed() && d.undo() && !d.changed() && d.redo() && d.changed(), "pintado há; desfeito, não");
+    d.kept(), check(!d.changed() && d.set_grid(true) && !d.changed() && d.undo() && d.undo() && d.changed() && d.redo() && !d.changed(), "gravado, desfazer passa a mudar, e refazer volta ao gravado");
+    check(d.undo() && d.tap(over(d, 4, 4)) && d.changed(), "por cima do que foi gravado e desfeito");
+    while (d.undo()) {}
+    check(d.changed(), "o gravado já não se alcança, e nem o começo é igual a ele"), d.kept();
+    check(!d.changed() && d.tap(over(d, 5, 5)) && d.changed(), "até gravar de novo");
+}
 // Quem recebe o teclado: a mesa do último painel tocado, enquanto ele estiver à frente.
 static void keyboard() {
     Dock dock({{"pecas", "P"}, {"vista", "V"}, {"mapa", "M"}, {"conversa", "C"}}, "atelie-paineis 1\nlado 0.2\nabas 0 pecas conversa\nabas 0 vista mapa\n");
@@ -186,7 +339,7 @@ static void keyboard() {
 }
 
 int main() {
-    strokes(), bucket(), layers_and_grid(), view(), column(), keyboard();
+    strokes(), bucket(), layers_and_grid(), view(), column(), meaning(), circle(), seam(), shaky(), unsaved(), keyboard();
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // O mapa de azulejos: uma grade por camada, que cresce para qualquer lado, o conjunto de azulejos e os tipos de terreno, que acertam a borda
-// sozinhos. Aqui só há dado e conta, sem placa de vídeo; quem desenha é `Sprites`, com o que `show` escolhe. O arquivo é texto, como o da cena.
+// sozinhos; e o que o jogo pergunta: se dá para passar, o que machuca, que região é e aonde a porta leva. Aqui só há dado e conta, sem placa de vídeo; quem desenha é `Sprites`, com o que `show` escolhe. O arquivo é texto, como o da cena.
 // Guia em docs/mapa-de-azulejos.md.
 #pragma once
 #include <array>
@@ -19,6 +19,25 @@ constexpr int NoTile = -1;                                  // o lugar vazio
 constexpr int MostTile = 999999;                            // o maior número de azulejo
 constexpr int MapReach = 1000000;                           // os lugares vão de -MapReach a MapReach - 1, para os dois lados
 constexpr size_t MostAtOnce = 4000000;                      // quantos lugares uma operação alcança de uma vez
+constexpr int MostHarm = 999999, MostZone = 999;            // o maior dano, e o maior número de região
+constexpr double MostParallax = 10;
+constexpr size_t MostPassages = 1000;                       // de um mapa: cada uma se confere com todas as outras, a cada comando
+constexpr int MostAround = 1024;                            // quantos lugares `show` enche, em cada sentido em que o mapa dá a volta
+
+// Os quatro lados de um lugar, na ordem dos bits de `TileRules::shut`: cima 1, direita 2, baixo 4, esquerda 8.
+inline constexpr std::string_view SideNames[] = {"cima", "direita", "baixo", "esquerda"};
+int side_named(std::string_view name);                      // de 0 a 3; -1 se não é um lado
+
+// O que um azulejo, ou um terreno, quer dizer para o jogo.
+struct TileRules {
+    uint8_t shut = 0;                                       // os lados que não se atravessam, nem para entrar nem para sair; 15 é parede
+    int harm = 0;                                           // quanto machuca quem está nele; de quanto em quanto tempo, o jogo decide
+    bool counter = false;                                   // balcão: quem fala de um lado alcança o outro, com `TileMap::ahead`
+    bool ladder = false;                                    // escada: quem está nela sobe e desce
+    std::string mark;                                       // uma palavra livre, que só o jogo entende, como "gelo"
+    void join(const TileRules& other);                      // soma: fecha o que um dos dois fecha, e vale o maior dano; a marca daqui fica, se há
+    bool operator==(const TileRules&) const = default;
+};
 
 // O conjunto de azulejos: uma folha em grade. O número do azulejo é o de `cell`, da esquerda para a direita e de cima para baixo.
 struct Tileset {
@@ -35,7 +54,8 @@ struct Terrain {
     std::string name;
     Rule rule = Sides;
     int first = 0;                                          // o primeiro azulejo do grupo; a ordem dos outros está em `sides_index` e `around_index`
-    bool solid = false;                                     // para a colisão por azulejo: `TileMap::solid`. Ainda não está ligado à física
+    bool solid = false;                                     // fecha os quatro lados. Ainda não está ligado à física
+    TileRules rules{};                                      // de todos os azulejos do grupo; o que um deles diz por si se soma
     int tiles() const { return rule == One ? 1 : rule == Sides ? 16 : 47; }
     bool has(int tile) const { return tile >= first && tile < first + tiles(); }
     bool operator==(const Terrain&) const = default;
@@ -68,6 +88,8 @@ public:
     std::string name;                                       // como a pessoa a chama
     int order = 0;                                          // a maior fica na frente, como em `Layer`
     bool visible = true;
+    std::array<double, 2> parallax{1, 1};                   // quanto da câmera ela acompanha, como em `Layer`. Diferente de 1, é fundo, ou frente: não barra nem machuca
+    bool in_world() const { return parallax[0] == 1 && parallax[1] == 1; }
 
     int at(int x, int y) const;                             // `NoTile` onde não há nada
     bool set(int x, int y, int tile, int* was = nullptr);   // diz se mudou; lugar ou azulejo fora do alcance não muda nada
@@ -83,6 +105,20 @@ private:
 
 struct Edit { int x, y, was, now; };                        // um lugar que mudou
 using Edits = std::map<std::string, std::vector<Edit>>;     // por camada, na ordem em que foram feitas: é o que basta para desfazer
+inline const std::string OnZones;                           // em `Edits`, o nome vazio é o das regiões: nenhuma camada se chama assim
+
+struct Zone {                                               // uma região, que se pinta por cima do mapa: mata, pântano, área do chefe
+    std::string name;
+    std::vector<std::string> encounters;                    // quem aparece nela; o nome repetido sai mais vezes. Quem sorteia é o jogo
+    bool operator==(const Zone&) const = default;
+};
+struct Passage {                                            // uma porta, ou uma beira do mapa: quem pisa em `from` vai para outro lugar
+    Cells from;                                             // pode passar da emenda do mapa que dá a volta
+    std::string to;                                         // o mapa, a partir da pasta do projeto; vazio, é este mesmo
+    int x = 0, y = 0;                                       // onde se chega nele
+    int facing = -1;                                        // para que lado se chega olhando, de 0 a 3; -1, como estava
+    bool operator==(const Passage&) const = default;
+};
 
 class TileMap {
 public:
@@ -92,20 +128,44 @@ public:
     Tileset tiles;
     std::map<std::string, Terrain, std::less<>> terrains;   // pelo número fixo de cada um, como as peças da cena
     std::map<std::string, TileLayer, std::less<>> layers;
+    std::string parent;                                     // o mapa que fica por cima deste na árvore, a partir da pasta do projeto: atelie/map_tree.h
+    Cells area;                                             // o tamanho do mapa, para quem anda não sair dele; vazio, não tem beira
+    bool loops_x = false, loops_y = false;                  // quem sai por um lado de `area` entra pelo outro
+    std::map<int, TileRules> rules;                         // pelo número do azulejo; só os que dizem alguma coisa
+    std::map<int, Zone> zones;                              // pelo número da região, de 1 a MostZone
+    TileLayer zoned;                                        // que região é cada lugar; só a grade dela conta
+    std::map<std::string, Passage, std::less<>> passages;
 
     const Terrain* terrain_of(int tile) const;              // nulo se o azulejo não é de terreno nenhum
-    bool solid(int x, int y) const;                         // há ali, em alguma camada, um azulejo de terreno sólido
+    bool solid(int x, int y) const;                         // parede: o lugar está fechado dos quatro lados
+
+    // O que o jogo pergunta. Valem todas as camadas do mundo, também as escondidas, e o lugar depois da volta. Lugar sem azulejo é livre.
+    TileRules rules_of(int tile) const;                     // o que ele diz, somado ao que o terreno dele diz
+    TileRules here(int x, int y) const;                     // tudo o que há no lugar, somado; a marca é a da camada mais da frente que tem uma
+    bool can_go(int x, int y, int to_x, int to_y) const;    // só para um vizinho. Na diagonal, os dois caminhos em volta do canto têm de estar livres
+    std::array<int, 2> ahead(int x, int y, int side) const;  // o lugar com que se fala, olhando para `side`: o da frente ou, se ele é balcão, o seguinte
+    int zone_at(int x, int y) const;                        // o número da região; 0 se não há
+    const Passage* passage_at(int x, int y) const;          // nulo se não há
+    bool covers(const Cells&, int x, int y) const;          // se o lugar é do retângulo. No mapa que dá a volta, também numa volta dele: o que passa da emenda continua do outro lado
+    bool meet(const Cells&, const Cells&) const;            // se dois retângulos têm um lugar em comum, contando as voltas
+    std::vector<Cells> turned(const Cells&) const;          // o retângulo depois da volta: o mesmo, ou até quatro partes dele, todas dentro de `area`
+    void wrap(int& x, int& y) const;                        // no mapa que dá a volta, o mesmo lugar dentro de `area`; nos outros, não muda nada
+    TileMap outline() const;                                // o mapa sem os azulejos nem as regiões pintadas: é pequeno, e diz tudo o mais
+    void set_outline(const TileMap&);                       // o contrário: fica com os azulejos que tem, e com o resto de lá
+
     Cells bounds() const;                                   // o menor retângulo que guarda todos os azulejos, de todas as camadas
 
     // As operações. Cada uma devolve quantos lugares mudaram e, se `log` vier, junta nele o que mudou, para desfazer com `replay`.
     // Depois de qualquer uma, os vizinhos que são de terreno têm a borda acertada. Camada ou terreno que não há, e mais de `MostAtOnce`
-    // lugares de uma vez: nada muda.
+    // lugares de uma vez: nada muda. No mapa que dá a volta, o lugar além da emenda é o do outro lado, como nas perguntas.
     size_t paint(std::string_view layer, Cells area, int tile, Edits* log = nullptr);  // o mesmo azulejo no retângulo inteiro
     size_t paint_terrain(std::string_view layer, Cells area, std::string_view terrain, Edits* log = nullptr);  // o terreno, já com a borda certa
     size_t erase(std::string_view layer, Cells area, Edits* log = nullptr) { return paint(layer, area, NoTile, log); }
     // O balde: troca o lugar e todos os que encostam nele, pelos lados, e têm o mesmo azulejo, ou o mesmo terreno. Não sai de `bounds`.
     size_t fill(std::string_view layer, int x, int y, int tile, Edits* log = nullptr);
     size_t fill_terrain(std::string_view layer, int x, int y, std::string_view terrain, Edits* log = nullptr);
+    size_t paint_zone(Cells area, int zone, Edits* log = nullptr);  // 0 tira a região
+    size_t fill_zone(int x, int y, int zone, Edits* log = nullptr);  // o balde, por cima da região que está ali, ou do vazio
     void replay(const Edits& edits, bool back);             // refaz o que está em `edits`, ou desfaz
 
     Flaws flaws() const;                                    // vazio quando o mapa pode ser gravado
@@ -121,8 +181,11 @@ private:
 };
 
 // O desenho: põe em `sprites.list` os azulejos que a câmera vê, e só eles. O custo é o da tela, e não o do mapa. Cada camada do mapa vai para
-// a camada de `sprites` que tem o mesmo número fixo no nome; se não há, ela é criada, com a mesma ordem. `image` é a folha, pelo número que
+// a camada de `sprites` que tem o mesmo número fixo no nome; se não há, ela é criada, e segue a ordem e a
+// paralaxe do mapa, também quando se troca de mapa; a que o jogo criou fica como ele quis. `image` é a folha, pelo número que
 // `SpriteRenderer::add` devolveu, e `origin` é onde fica o canto do lugar 0 0, em pontos da cena: inteiro, para não abrir fresta.
+// O mapa que dá a volta se repete até encher a tela, e a câmera pode seguir andando sem voltar. `around` falso mostra uma vez só. De muito longe,
+// ele enche só os MostAround lugares do meio da tela, em cada sentido da volta: um mapa pequeno se repetiria sem fim.
 // Devolve quantos pôs.
-size_t show(const TileMap& map, Sprites& sprites, const Camera2D& camera, int width, int height, int image, Vec2 origin = {});
+size_t show(const TileMap& map, Sprites& sprites, const Camera2D& camera, int width, int height, int image, Vec2 origin = {}, bool around = true);
 }  // namespace atelie

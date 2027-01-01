@@ -2,50 +2,19 @@
 """Pintar um mapa de azulejos na janela do editor, como quem usa, numa tela virtual: um traço arrastado, a borracha, o balde, as camadas e a grade, com o
 mouse e o teclado. Grava, e confere o arquivo lugar por lugar; desfaz tudo, e ele volta igual ao do começo, byte a byte. Com a cena aberta ao lado, as
 teclas de um painel não mexem no outro. Por fim, a foto mostra a cor de cada azulejo. Uso: paint.py <atelie_editor_window> <pasta>"""
-import shutil, struct, subprocess, sys, tomllib, zlib
+import shutil, subprocess, sys, tomllib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "motor"))
 from virtual_screen import Program, Screen
 from hand import Hand
+from picture import color, read_png, write_png
 
 program, folder = sys.argv[1], Path(sys.argv[2]).resolve() / "editor-pintar"
 shutil.rmtree(folder, ignore_errors=True)
 (folder / "arte").mkdir(parents=True)
 kept, size, fase, scene = folder / "arrumacao", ("--tela", "960x540"), folder / "fase.mapa.toml", folder / "sala.cena.toml"
 WIDE, TALL = 12, 8                                         # o mapa de prova, em lugares
-
-
-def color(tile):
-    """Uma cor para cada azulejo da folha; nenhuma é cinzenta como o fundo."""
-    return 40 + tile % 16 * 13, 250 - tile // 16 * 35, 30 + tile * 7 % 64
-
-
-def write_png(path, rows):
-    chunk = lambda kind, body: struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
-    raw = b"".join(b"\0" + bytes(v for point in row for v in point) for row in rows)
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", len(rows[0]), len(rows), 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
-
-
-def read_png(path):
-    data, at, packed = path.read_bytes(), 8, b""
-    while at < len(data):
-        length, kind = struct.unpack(">I4s", data[at:at + 8])
-        body = data[at + 8:at + 8 + length]
-        if kind == b"IHDR":
-            wide, tall, _, kind_of_color = struct.unpack(">IIBB", body[:10])
-        packed, at = packed + (body if kind == b"IDAT" else b""), at + 12 + length
-    each = 3 if kind_of_color == 2 else 4
-    raw, line, above, rows = zlib.decompress(packed), wide * each + 1, bytes(wide * each), []
-    for y in range(tall):
-        how, row = raw[y * line], bytearray(raw[y * line + 1:(y + 1) * line])
-        for i in range(len(row)):
-            a, b, c = row[i - each] if i >= each else 0, above[i], above[i - each] if i >= each else 0
-            near = min((abs(b - c), 0, a), (abs(a - c), 1, b), (abs(a + b - 2 * c), 2, c))[2]
-            row[i] = (row[i] + (0, a, b, (a + b) // 2, near)[how]) & 255
-        above = bytes(row)
-        rows.append([tuple(row[x * each:x * each + 3]) for x in range(wide)])
-    return rows
 
 
 def tiles(text, layer):
@@ -217,8 +186,8 @@ print("certo: sem a folha, o editor diz qual é e não abre")
 outside = folder.parent / "editor-pintar-fora.png"
 shutil.copy(folder / "arte" / "folha.png", outside), (folder / "arte" / "outra.png").symlink_to(outside)
 done = subprocess.run([program, "--sem-janela", *size, fase, folder / "nada.png"], capture_output=True, text=True, timeout=60)
-assert done.returncode != 0 and not (folder / "nada.png").exists() and "arte/outra.png é um atalho para fora da pasta do mapa" in done.stdout + done.stderr, done.stdout[-600:] + done.stderr[-600:]
+assert done.returncode != 0 and not (folder / "nada.png").exists() and "arte/outra.png é um atalho para fora da pasta do projeto" in done.stdout + done.stderr, done.stdout[-600:] + done.stderr[-600:]
 (folder / "arte" / "outra.png").unlink(), (folder / "arte" / "outra.png").symlink_to("folha.png")
 done = subprocess.run([program, "--sem-janela", *size, fase, folder / "atalho.png"], capture_output=True, text=True, timeout=60)
 assert done.returncode == 0 and (folder / "atalho.png").exists(), done.stdout[-600:] + done.stderr[-600:]
-print("certo: a folha que é atalho para fora da pasta do mapa é recusada, e a que é atalho para dentro abre")
+print("certo: a folha que é atalho para fora da pasta do projeto é recusada, e a que é atalho para dentro abre")

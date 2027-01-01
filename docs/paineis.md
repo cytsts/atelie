@@ -61,7 +61,7 @@ Cada tecla vai para um painel só. Eles formam três mesas:
 |---|---|---|---|---|---|
 | a cena | **Vista**, **Peças** e **Propriedades** | a fila da cena e das fichas | grava a cena | larga o arrasto, o campo e a peça que se ia pôr | o mesmo que **Esc** |
 | as fichas | **Fichas** | a mesma fila | grava a cena: as fichas já vão para o disco a cada mudança | fecha a célula sem mudar a ficha | manda o que estava na célula |
-| o mapa | **Mapa** | a fila do mapa | grava o mapa | larga o traço | larga o traço |
+| o mapa | **Mapa** | a fila do mapa que está à frente | grava esse mapa | larga o traço, o campo aberto e a chegada que se ia apontar | o mesmo |
 
 As teclas e a roda do mouse são da mesa do último painel em que se clicou, enquanto ele estiver à frente. Se outra aba o cobriu, são da primeira mesa
 com o painel principal à frente. Clicar num painel sem teclas não muda nada. **F5** e **F11** valem sempre; com uma aba sendo arrastada, o **Esc** é

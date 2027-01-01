@@ -105,7 +105,7 @@ std::vector<EditorWindow::Desk> EditorWindow::list_desks() {
              .save = [this] { map.save(); },
              .cancel = [this] { map.cancel(); },
              .leave = [this] { map.cancel(); },
-             .keys = [this](float seconds, const std::vector<char32_t>&) { map.keys(keyboard, seconds, pointer()); }}};
+             .keys = [this](float seconds, const std::vector<char32_t>& letters) { if (map.writing()) map.keys(letters, keyboard); else map.keys(keyboard, seconds, pointer()); }}};
 }
 std::vector<Focus::Desk> EditorWindow::names(const std::vector<Desk>& all) {
     std::vector<Focus::Desk> found;
