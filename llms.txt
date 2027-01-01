@@ -36,6 +36,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/formatos.md](docs/formatos.md): a versão de cada arquivo e das ferramentas do MCP, o que quebra, o conversor que se exige e o teste que cobra
 - [docs/comandos.md](docs/comandos.md): os comandos que mudam uma cena, os limites, o desfazer e como fazer um novo
 - [docs/scripts.md](docs/scripts.md): dar comportamento às peças com um script em Lua, os eventos, os tetos e a lista do que o motor oferece
+- [docs/telas.md](docs/telas.md): menu, opções, placar, tabuleiro e cartas: o arquivo da tela, as funções do script, as teclas e como ela se ajeita em qualquer janela
 - [docs/sorteio-e-conta-longa.md](docs/sorteio-e-conta-longa.md): a partida que se repete com a mesma semente, o relógio do jogo e a conta que roda ao lado, por número de instruções
 - [docs/mcp.md](docs/mcp.md): ligar um agente de IA aos comandos, ver a cena por resumo, medidas e foto, o teto de cada resposta, o que pede o sim da pessoa e o que é recusado
 - [docs/fichas.md](docs/fichas.md): fichas do jogo (heróis, itens, habilidades, inimigos): declarar um tipo, o arquivo, os comandos, a tabela na janela e o teto

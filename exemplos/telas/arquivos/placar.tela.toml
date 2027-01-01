@@ -1,0 +1,25 @@
+# Por cima do jogo, sem prender nada: só o botão de pausa é dela.
+[tela]
+formato = 1
+prende = false
+
+[pontos-caixa]
+tipo = "caixa"
+ancora = "cima-esquerda"
+largura = 420
+
+[pontos]
+tipo = "texto"
+em = "pontos-caixa"
+texto = "Limões: 0"
+
+[canto]
+tipo = "caixa"
+ancora = "cima-direita"
+largura = 220
+moldura = false
+
+[pausa]
+tipo = "botao"
+em = "canto"
+texto = "Pausa"

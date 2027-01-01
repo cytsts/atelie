@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
-# atelie::core   a cena, as que entram dentro dela, o mapa de azulejos, as fichas do jogo, os comandos que os mudam, o material, a partida guardada, o contrato das ferramentas, a conferência da peça que elas fazem, a folha de quadros em texto e o personagem 2D por partes; não precisa de placa de vídeo nem de janela
-add_library(atelie_core STATIC src/cards.cpp src/character.cpp src/commands.cpp src/frames_file.cpp src/library.cpp src/material.cpp src/project.cpp src/save.cpp src/scene.cpp src/snap.cpp src/tilemap.cpp src/tilemap_commands.cpp src/tool.cpp src/workpiece.cpp)
+# atelie::core   a cena, as que entram dentro dela, o mapa de azulejos, as fichas do jogo, os comandos que os mudam, o material, a partida guardada, o contrato das ferramentas, as telas do jogo, a conferência da peça que elas fazem, a folha de quadros em texto e o personagem 2D por partes; não precisa de placa de vídeo nem de janela
+add_library(atelie_core STATIC src/cards.cpp src/character.cpp src/commands.cpp src/frames_file.cpp src/library.cpp src/material.cpp src/project.cpp src/save.cpp src/scene.cpp src/screen.cpp src/screen_view.cpp src/screens.cpp src/snap.cpp src/tilemap.cpp src/tilemap_commands.cpp src/tool.cpp src/workpiece.cpp)
 add_library(atelie::core ALIAS atelie_core)
 atelie_defaults(atelie_core)
 target_include_directories(atelie_core PUBLIC include)
 target_link_libraries(atelie_core PUBLIC atelie_common)
 
 # atelie::script   o que o motor oferece aos scripts, com os sorteios e o relógio da partida, e o Lua. Só src/lua.cpp o conhece: é o único arquivo que acha os dele
-add_library(atelie_script STATIC src/lua.cpp src/match.cpp src/script.cpp)
+add_library(atelie_script STATIC src/lua.cpp src/match.cpp src/screen_script.cpp src/script.cpp)
 add_library(atelie::script ALIAS atelie_script)
 atelie_defaults(atelie_script)
 set_source_files_properties(src/lua.cpp PROPERTIES COMPILE_OPTIONS "-isystem;${CMAKE_CURRENT_SOURCE_DIR}/externos/lua")

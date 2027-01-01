@@ -48,6 +48,9 @@ mudar um azulejo muda uma linha. [Como funciona](docs/mapa-de-azulejos.md).
 `python3 ferramentas/novo.py "Meu jogo" --2d` cria um jogo 2D que já roda, com texto e Lua, sem C++: `build/jogador/jogador meu-jogo` o abre.
 [Como funciona](docs/projeto.md).
 
+`build/telas/telas` mostra as telas de um jogo: menu, opções com abas, placar, pausa, tabuleiro e cartas, escritas em texto e ligadas por um script em
+Lua. Atendem igual a dedo, mouse, teclado e controle, e se ajeitam em janela de qualquer tamanho. [Como funciona](docs/telas.md).
+
 ## A ideia
 
 Quem faz um jogo sozinho ou em grupo pequeno vive pulando entre programas que não se conhecem. O Ateliê junta tudo em volta de uma cena:

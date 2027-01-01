@@ -21,6 +21,7 @@ struct Options {
     bool headless = false;                                  // nem janela, nem tela, nem teclado: só `check`
     bool vsync = true;                                      // um quadro por vez que a tela mostra
     std::optional<Level> level;                             // o da primeira vez; sem ele, escolhe-se pela placa. `Program::quality` diz os tetos de cada um
+    int cut_left = 0, cut_top = 0, cut_right = 0, cut_bottom = 0;  // quanto a tela perde em cada lado, em pontos: para ver no computador como fica com o recorte da câmera
     std::string record;                                     // com um caminho, grava nele tudo o que chega do teclado, do mouse, do controle e dos dedos
     int staging_mb = 64;                                    // a memória por onde as imagens sobem: tem de caber a maior delas, inteira
 };
@@ -59,6 +60,7 @@ public:
     bool has_window() const { return window; }
     int width() const, height() const;                      // a tela, onde ficam o mouse, os dedos e os botões
     int scene_width() const, scene_height() const;          // a cena, no nível de agora
+    Area safe_area() const;                                 // a parte da tela sem o recorte da câmera nem as bordas de gesto: é a plataforma que diz. No Linux é a janela inteira, menos o que `Options` tirar
 
     Renderer* renderer = nullptr;
     Queue* queue = nullptr;
@@ -76,6 +78,6 @@ private:
 };
 
 std::filesystem::path program_folder();
-std::vector<std::string> read_options(int argc, char** argv, Options&);  // entende --sem-janela, --tela LARGURAxALTURA, --nivel celular|medio|alto e --gravar ARQUIVO; devolve o resto, na ordem
+std::vector<std::string> read_options(int argc, char** argv, Options&);  // entende --sem-janela, --tela LARGURAxALTURA, --nivel celular|medio|alto, --recorte ESQUERDA,CIMA,DIREITA,BAIXO e --gravar ARQUIVO; devolve o resto, na ordem
 int run(int argc, char** argv, Program&, const Options&, const std::vector<std::string>& requests = {});  // entra na pasta do programa: caminhos relativos se resolvem antes
 }  // namespace atelie

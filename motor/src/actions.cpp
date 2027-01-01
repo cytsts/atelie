@@ -19,7 +19,7 @@ bool Actions::released(int action) const { const State* s = find(action); return
 std::optional<Vec2> Actions::place(int action) const { const State* s = find(action); return s ? s->place : std::nullopt; }
 
 void Actions::read(const Moment& m) {
-    follow(m);
+    mm = m.mm, lost = m.lost, follow(m);
     for (auto& [action, s] : states) {
         s.before = s.now, s.now = 0, s.happened = false, s.place.reset();
         for (const Source& from : s.sources) {

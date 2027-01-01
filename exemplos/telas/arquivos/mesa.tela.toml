@@ -1,0 +1,52 @@
+# Um tabuleiro e uma mão de cartas. As casas, as peças e as cartas são postas pelo script.
+[tela]
+formato = 1
+fundo = 0.5
+volta = "levantar"
+
+[quadro]
+tipo = "caixa"
+largura = 1000
+
+[vez]
+tipo = "texto"
+em = "quadro"
+texto = "Vez do xis"
+lado = "centro"
+
+[tabuleiro]
+tipo = "grade"
+em = "quadro"
+linhas = 3
+colunas = 3
+largura = 620
+
+[mao]
+tipo = "fileira"
+em = "quadro"
+
+[acoes]
+tipo = "caixa"
+em = "quadro"
+linha = true
+moldura = false
+
+[comprar]
+tipo = "botao"
+em = "acoes"
+texto = "Comprar"
+
+[ordenar]
+tipo = "botao"
+em = "acoes"
+texto = "Ordenar"
+
+[descartar]
+tipo = "botao"
+em = "acoes"
+texto = "Largar"
+
+[levantar]
+tipo = "botao"
+em = "acoes"
+texto = "Sair"
