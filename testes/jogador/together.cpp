@@ -402,9 +402,9 @@ static float shade(Person& p) {
 // Todo par de escuro e tom pedidos no começo de uma cena, venha ela de onde vier, com uma tela que prende e sem ela. Um canal não mexe no outro.
 static void opens_every_way() {
     struct Ask { const char* lua; float held, free; };      // o pedido; o que se vê com a tela aberta; e o que se vê depois
-    const Ask veils[] = {{"", 0, 0}, {"escurecer(0, 0)", 0, 0}, {"escurecer(1, 0)", 1, 1}, {"escurecer(0, .3)", 0, 0}, {"escurecer(1, .3)", 0, 1},
+    const Ask veils[] = {{"", 0, 0}, {"escurecer(0, 0)", 0, 0}, {"escurecer(1, 0)", 1, 1}, {"escurecer(0, .3)", 0, 0}, {"escurecer(1, .3)", 1, 1},
         {"escurecer{quanto = 0, segundos = .3, depois = escurecer(1, 0)}", 0, 0}, {"escurecer{quanto = 1, segundos = .3, depois = escurecer(0, .1)}", 0, 1}};
-    const Ask tones[] = {{"", 1, 1}, {"tom({1, 1, 1}, 0)", 1, 1}, {"tom({.4, 1, 1}, 0)", .4f, .4f}, {"tom({1, 1, 1}, .3)", 1, 1}, {"tom({.4, 1, 1}, .3)", 1, .4f}, {"tom{cor = {1, 1, 1}, segundos = .3, depois = tom({.4, 1, 1}, 0)}", 1, 1}};
+    const Ask tones[] = {{"", 1, 1}, {"tom({1, 1, 1}, 0)", 1, 1}, {"tom({.4, 1, 1}, 0)", .4f, .4f}, {"tom({1, 1, 1}, .3)", 1, 1}, {"tom({.4, 1, 1}, .3)", .4f, .4f}, {"tom{cor = {1, 1, 1}, segundos = .3, depois = tom({.4, 1, 1}, 0)}", 1, 1}};
     const fs::path game = field("pares"), other = root / "outro";
     const std::string figure = "mudar(criar{nome = 'Figura', em = {0, 0}}, 'imagem.arquivo', 'figura.png') ";
     const auto bytes = load_file((game / "a.cena.toml").string());
@@ -435,44 +435,34 @@ static void opens_every_way() {
         sees(v.free, t.free, "no fim");
     }
 }
-// Uma tela que prende abre no meio do caminho. Na tela, o que clareia acaba e o que escurece espera; e ao soltar nada volta a escurecer. A cena anda como se nada fosse.
+// Uma tela que prende abre no meio do caminho. O que se vê vai até o fim do movimento que vale, e ao soltar não volta. A cena anda como se nada fosse.
 static void pauses_halfway() {
-    struct Way { const char* name; const char* lua; bool clears; const char* at_20 = nullptr; const char* at_24 = ""; };  // o que se pede pouco antes da pausa, e no passo dela; com `at_20`, a tela está toda escura
+    struct Way { const char* name; const char* lua; float dark, tone; const char* at_24 = ""; };  // o pedido no começo; o que se vê com a tela aberta; e o que se pede no passo em que ela abre
     const Way ways[] = {
-        {"clareia", "escurecer{quanto = 0, segundos = 1, aviso = 'acabou', depois = escurecer(1, 0)} tom{cor = {1, 1, 1}, segundos = 1, depois = tom({.4, 1, 1}, 0)}", true},
-        {"escurece", "escurecer{quanto = 1, segundos = 1, aviso = 'acabou'} tom({.4, 1, 1}, 1)", false},
-        {"escurece e depois clareia", "escurecer{quanto = 0, segundos = .5, aviso = 'acabou', depois = escurecer(1, .8)} tom{cor = {1, 1, 1}, segundos = .5, depois = tom({.4, 1, 1}, .8)}", false},
-        {"clarear na fila, superado por um escuro mais novo", "escurecer(1, 0) tom({.4, 1, 1}, 0) local f = escurecer(1, 1) escurecer{quanto = 0, segundos = .5, depois = f, aviso = 'acabou'} tom{cor = {1, 1, 1}, segundos = .5, depois = f}", false, "escurecer(1, 0) tom({.4, 1, 1}, 0)"},
-        {"clarear superado, e quem ele espera apressado na hora", "escurecer(1, 0) tom({.4, 1, 1}, 0) f = escurecer(1, 1) escurecer{quanto = 0, segundos = .5, depois = f, aviso = 'acabou'} tom{cor = {1, 1, 1}, segundos = .5, depois = f}", false, "escurecer(1, 0) tom({.4, 1, 1}, 0)", "apressar_movimento(f)"},
-        {"clarear depois de quem já acabou", "f = escurecer(1, 0) tom({.4, 1, 1}, 0)", true, "", "escurecer{quanto = 0, segundos = .5, depois = f, aviso = 'acabou'} tom{cor = {1, 1, 1}, segundos = .5, depois = f}"},
-        {"dois na fila do mesmo, e o último escurece", "escurecer(1, 0) tom({.4, 1, 1}, 0) local f = escurecer(1, 1) escurecer{quanto = 0, segundos = .5, depois = f} escurecer{quanto = 1, segundos = .5, depois = f, aviso = 'acabou'} "
-            "tom{cor = {1, 1, 1}, segundos = .5, depois = f} tom{cor = {.4, 1, 1}, segundos = .5, depois = f}", false, ""},
-        {"clarear na fila de um que leva tempo", "escurecer(1, 0) tom({.4, 1, 1}, 0) local f = escurecer(1, 1) escurecer{quanto = 0, segundos = .5, depois = f, aviso = 'acabou'} tom{cor = {1, 1, 1}, segundos = .5, depois = f}", false, ""}};
+        {"clareia", "escurecer{quanto = 0, segundos = 1, aviso = 'acabou', depois = escurecer(1, 0)} tom{cor = {1, 1, 1}, segundos = 1, depois = tom({.4, 1, 1}, 0)}", 0, 1},
+        {"escurece", "escurecer{quanto = 1, segundos = 1, aviso = 'acabou'} tom({.4, 1, 1}, 1)", 1, .4f},
+        {"o aviso do escuro abre a tela", "escurecer{quanto = 1, segundos = .1, aviso = 'acabou'} tom({.4, 1, 1}, .1)", 1, .4f},
+        {"clarear superado, e quem ele espera apressado na hora", "escurecer(1, 0) tom({.4, 1, 1}, 0) f = escurecer(1, 1) escurecer{quanto = 0, segundos = .5, depois = f, aviso = 'acabou'} tom{cor = {1, 1, 1}, segundos = .5, depois = f}", 1, .4f,
+            "escurecer(1, 0) tom({.4, 1, 1}, 0) apressar_movimento(f)"},
+        {"clarear depois de quem já acabou", "f = escurecer(1, 0) tom({.4, 1, 1}, 0)", 0, 1, "escurecer{quanto = 0, segundos = .5, depois = f, aviso = 'acabou'} tom{cor = {1, 1, 1}, segundos = .5, depois = f}"},
+        {"clarear na fila de um que leva tempo", "escurecer(1, 0) tom({.4, 1, 1}, 0) local f = escurecer(1, 1) escurecer{quanto = 0, segundos = .5, depois = f, aviso = 'acabou'} tom{cor = {1, 1, 1}, segundos = .5, depois = f}", 1, .4f}};
     for (const Way& way : ways) {
         const fs::path game = field("meio");
-        const auto script = [&](const char* at_24) { write(game / "cena.lua", "local n = 0 function comeco() mudar(criar{nome = 'Figura', em = {0, 0}}, 'imagem.arquivo', 'figura.png') " + std::string(way.lua) +
-            " end function passo() n = n + 1 if n == 20 then " + (way.at_20 ? way.at_20 : "") + " end if n == 24 then " + way.at_24 + " " + at_24 + " end end function acabou() dizer('acabou no passo ' .. n) end"); };
+        const bool told = std::string(way.name).starts_with("o aviso");
+        const auto script = [&](const std::string& opens) { write(game / "cena.lua", "local n = 0 function comeco() mudar(criar{nome = 'Figura', em = {0, 0}}, 'imagem.arquivo', 'figura.png') " + std::string(way.lua) +
+            " end function passo() n = n + 1 if n == 24 then " + way.at_24 + " " + (told ? "" : opens) + " end end function acabou() dizer('acabou no passo ' .. n) " + (told ? opens : "") + " end"); };
         const std::string what = std::string(way.name) + ": ";
         script("");
         Person straight(game);
         script("abrir_tela('menu')");
         Person paused(game);
-        for (int i = 0; i < 24; i++) paused.frame(), straight.frame();
-        const float dark = darkness(paused), tone = shade(paused);
-        check(way.at_20 ? near(dark, 1) && near(tone, .4) : dark > .1f && dark < .95f && tone > .41f && tone < .99f, what + "a pausa é onde devia: " + std::to_string(dark) + " " + std::to_string(tone));
-        const std::string still = paused.g->scene().write();
-        for (int i = 0; i < 40; i++) paused.frame();
-        check(near(darkness(paused), way.clears ? 0 : double(dark), .03) && near(shade(paused), way.clears ? 1 : double(tone), .03), what + "com a tela aberta, " + std::to_string(darkness(paused)) + " e " + std::to_string(shade(paused)));
-        check(paused.g->scene().write() == still && paused.said.empty(), what + "sem passo nem aviso");
+        for (int i = 0; i < 70; i++) paused.frame();
+        const auto sees = [&] { return near(darkness(paused), double(way.dark)) && near(shade(paused), double(way.tone)); };
+        check(paused.screens->screens.is_open("menu") && sees(), what + "com a tela aberta, " + std::to_string(darkness(paused)) + " e " + std::to_string(shade(paused)));
+        check(paused.said.size() == size_t(told), what + "sem outro aviso");
         paused.screens->screens.close("menu");
-        float most = darkness(paused), least = shade(paused), apart = 0;
-        for (int i = 0; i < 100; i++) {
-            paused.frame(), straight.frame();
-            most = std::max(most, darkness(paused)), least = std::min(least, shade(paused));
-            apart = std::max({apart, std::fabs(darkness(paused) - darkness(straight)), std::fabs(shade(paused) - shade(straight))});
-        }
-        check(!way.clears || (most == 0 && least == 1), what + "ao soltar não escurece de novo: " + std::to_string(most) + " " + std::to_string(least));
-        check(way.clears || apart < .03f, what + "ao soltar, cada quadro é o de quem não parou: " + std::to_string(apart));
+        for (int i = 0; i < 10; i++) paused.frame(), check(sees(), what + "ao soltar não volta atrás: " + std::to_string(darkness(paused)) + " e " + std::to_string(shade(paused)));
+        for (int i = 0; i < 120; i++) paused.frame(), straight.frame();
         check(near(darkness(paused), darkness(straight)) && near(shade(paused), shade(straight)), what + "e acaba como quem não parou");
         check(all(paused.said) == all(straight.said) && paused.said.size() == 1, what + "com o aviso no mesmo passo: " + all(paused.said) + all(straight.said));
     }

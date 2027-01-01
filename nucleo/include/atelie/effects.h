@@ -40,7 +40,7 @@ public:
     void offer(std::vector<ScriptFunction>&);               // pode ser antes de `start`
     void start(Editor&);                                    // cena nova: tudo para. O que escurecia a tela só sai dela no primeiro passo, para não clarear entre duas cenas; e o escuro e o tom pedidos já, com zero segundos, aparecem antes dele
     void forget();                                          // outro jogo: o escuro e o tom que o anterior deixou na tela saem já. Antes de `start`
-    void idle(float seconds);                               // um quadro em que o jogo espera: nada anda e nenhum aviso sai, mas na tela o que clareia vai até o fim, e o pedido de zero segundo vale já. O que escurece com tempo espera
+    void idle(float seconds);                               // um quadro em que o jogo espera: nada anda e nenhum aviso sai, mas na tela o escuro e o tom vão até o fim do movimento que vale
     std::vector<Notice> before(float seconds);              // anda os movimentos e diz o que acabou, na ordem; mande tudo aos scripts
     void after(float seconds);                              // anda o que só se vê: chuva, poeira e o escuro da tela
     void aim(Camera2D&) const;                              // treme a câmera
@@ -85,10 +85,8 @@ private:
     std::vector<Move*> chain(int id);                       // este e os que esperam por ele; zero: todos
     void cancel(int id), hurry(int id, double times);
     void raise(Vec2 at, int count, Color);
-    bool at_once(const Move& m) const { return !plays(m.kind) || m.seconds <= 0; }  // de zero segundo
-    Numbers goal(Kind, Numbers& due) const;                               // aonde o escuro ou o tom chega enquanto o jogo espera
-    const Numbers& wanted(Kind, bool& ahead) const;         // e o que se quer ver quando ele anda
-    static bool lighter(Kind, const Numbers&, const Numbers&);
+    int current(Kind) const;                                // o movimento que vale no escuro ou no tom
+    Numbers wanted(Kind, int& ahead, bool waiting = false) const;  // e o que a tela quer mostrar dele
     void chase(double most, const Numbers& to_veil, const Numbers& to_tone);  // o que se vê segue o que se pediu, no máximo este tanto
     void at_once(const Move&, Numbers& seen) const;         // pedido para já, antes do primeiro passo de uma cena: a tela abre com ele
     float chance();                                         // de 0 a 1, do sorteio daqui: não mexe no do jogo
@@ -103,11 +101,10 @@ private:
     int last = 0;
     Numbers veil, tone;                                     // o valor que o script pediu: vermelho, verde, azul e quanto; e o tom
     Numbers seen_veil, seen_tone;                           // e o que está na tela, que o segue sem piscar
-    Numbers due_veil, due_tone;                             // até onde um pedido de zero segundo os levou: o resto do escuro veio aos poucos
-    bool veil_ahead = false, tone_ahead = false;            // clareou enquanto o jogo esperava, e o valor ainda não chegou lá
+    int veil_ahead = 0, tone_ahead = 0;                     // o movimento que a tela acabou antes da cena, enquanto o jogo esperava
     Vec2 shaking;
     double rain = 0, raining = 0;                           // quanto, e há quantos segundos
-    bool fresh = true;                                      // a cena ainda não deu o primeiro passo
+    bool fresh = true;                                      // a cena ainda não deu o primeiro passo, nem um quadro de espera
     double calm = 1;                                        // há quantos segundos a tela não mudou de uma vez
 };
 }  // namespace atelie
