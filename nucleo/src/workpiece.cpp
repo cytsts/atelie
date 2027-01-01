@@ -8,9 +8,9 @@ namespace atelie {
 constexpr double NoArea = 1e-12;                            // em metros quadrados, e em UV ao quadrado: menos que isto não é triângulo
 constexpr float Against = -1e-3f;                           // o cosseno entre a normal e a face: abaixo disto, ela aponta para dentro
 constexpr float UvSlack = 1e-6f;                            // quanto um UV pode passar de 0 ou de 1 na peça que promete ficar dentro
-constexpr std::array<std::string_view, 8> Rules{"tamanho", "ponto", "triângulo", "furo", "face virada", "uv", "normal", "grade"};  // na ordem de Rule
+constexpr std::array<std::string_view, 8> Rules{"tamanho", "ponto", "triângulo", "furo", "face virada", "uv", "normal", "grade"};  // na ordem de DefectRule
 
-std::string_view rule_name(Rule r) { return Rules[size_t(r)]; }
+std::string_view rule_name(DefectRule r) { return Rules[size_t(r)]; }
 
 static std::string plain(double v) { return Value(v).write(); }
 static std::string plain(float v) { return Value(v).write(); }
@@ -31,7 +31,7 @@ std::vector<Defect> inspect(const Workpiece& s, const Promise& promise) {
     const size_t points = s.positions.size(), triangles = s.triangles();
     // O primeiro de cada tipo é o que fica; os outros só entram na conta.
     const auto note = [](Found& f, long triangle, long point, Vec3 at, std::string more = {}) { if (!f.count++) f.triangle = triangle, f.point = point, f.at = at, f.more = std::move(more); };
-    const auto refuse = [&](Rule rule, const Found& f, const std::string& what, bool somewhere = true) {
+    const auto refuse = [&](DefectRule rule, const Found& f, const std::string& what, bool somewhere = true) {
         if (!f.count) return;
         std::string where = f.more;
         if (somewhere) where += std::string(where.empty() ? "" : ", ") + "em " + place(f.at);
@@ -46,10 +46,10 @@ std::vector<Defect> inspect(const Workpiece& s, const Promise& promise) {
     else if (s.indices.size() % 3) why = "os índices são " + std::to_string(s.indices.size()) + ", e três fazem um triângulo: " + (s.indices.size() % 3 == 1 ? "sobra 1" : "sobram 2");
     else if (!s.normals.empty() && s.normals.size() != points) why = "há " + many(s.normals.size(), "normal", "normais") + " para " + many(points, "ponto", "pontos") + ": é uma por ponto";
     else if (!s.uvs.empty() && s.uvs.size() != points) why = "há " + std::to_string(s.uvs.size()) + " UV para " + many(points, "ponto", "pontos") + ": é um por ponto";
-    if (!why.empty()) return out.push_back({Rule::Size, std::string(rule_name(Rule::Size)) + ": " + why, 1, -1, -1, {}}), out;
+    if (!why.empty()) return out.push_back({DefectRule::Size, std::string(rule_name(DefectRule::Size)) + ": " + why, 1, -1, -1, {}}), out;
     Found beyond;
     for (size_t i = 0; i < s.indices.size(); i++) if (s.indices[i] >= points) note(beyond, long(i / 3), -1, {}, "o primeiro é o triângulo " + std::to_string(i / 3) + ", que pede o ponto " + std::to_string(s.indices[i]));
-    refuse(Rule::Size, beyond, many(beyond.count, "índice aponta", "índices apontam") + " para ponto que não existe: a peça tem " + many(points, "ponto", "pontos"), false);
+    refuse(DefectRule::Size, beyond, many(beyond.count, "índice aponta", "índices apontam") + " para ponto que não existe: a peça tem " + many(points, "ponto", "pontos"), false);
     if (!out.empty()) return out;
 
     // ---- ponto: é número, e algum triângulo o usa? ----
@@ -60,9 +60,9 @@ std::vector<Defect> inspect(const Workpiece& s, const Promise& promise) {
         if (!number(s.positions[i])) note(lost, -1, long(i), {}, first_point(i));
         else if (!used[i]) note(loose, -1, long(i), s.positions[i], first_point(i));
     }
-    refuse(Rule::Point, lost, many(lost.count, "ponto com posição", "pontos com posição") + " que não é número", false);
+    refuse(DefectRule::Point, lost, many(lost.count, "ponto com posição", "pontos com posição") + " que não é número", false);
     if (!out.empty()) return out;
-    refuse(Rule::Point, loose, many(loose.count, "ponto solto", "pontos soltos") + ", que nenhum triângulo usa");
+    refuse(DefectRule::Point, loose, many(loose.count, "ponto solto", "pontos soltos") + ", que nenhum triângulo usa");
 
     // ---- os pontos que estão no mesmo lugar são um só: é por eles que se vê o que encosta em quê ----
     std::vector<uint32_t> order(points), same(points);
@@ -90,8 +90,8 @@ std::vector<Defect> inspect(const Workpiece& s, const Promise& promise) {
         const double o[3] = {double(pa.x) - from.x, double(pa.y) - from.y, double(pa.z) - from.z};
         volume += (o[0] * nx + o[1] * ny + o[2] * nz) / 6;
     }
-    refuse(Rule::Triangle, twice, many(twice.count, "triângulo repete", "triângulos repetem") + " um ponto, e não " + (twice.count == 1 ? "tem" : "têm") + " área");
-    refuse(Rule::Triangle, thin, many(thin.count, "triângulo", "triângulos") + " com área zero: os três pontos estão em linha, ou no mesmo lugar");
+    refuse(DefectRule::Triangle, twice, many(twice.count, "triângulo repete", "triângulos repetem") + " um ponto, e não " + (twice.count == 1 ? "tem" : "têm") + " área");
+    refuse(DefectRule::Triangle, thin, many(thin.count, "triângulo", "triângulos") + " com área zero: os três pontos estão em linha, ou no mesmo lugar");
 
     // ---- furo e face virada: cada aresta tem dois triângulos, e cada um passa por ela num sentido ----
     std::vector<Edge> edges;
@@ -124,13 +124,13 @@ std::vector<Defect> inspect(const Workpiece& s, const Promise& promise) {
             earlier(turned, e, "a primeira é a dos triângulos " + std::to_string(e.corner / 3) + " e " + std::to_string(edges[i + 1].corner / 3) + ", " + between(e));
         }
     }
-    if (promise.closed) refuse(Rule::Hole, open, many(open.count, "aresta de borda", "arestas de borda") + ", com um triângulo só, numa peça que o contrato diz fechada");
-    refuse(Rule::Hole, crowded, many(crowded.count, "aresta", "arestas") + " com mais de dois triângulos: ali a peça não tem dentro e fora");
-    refuse(Rule::Flipped, turned, many(turned.count, "aresta", "arestas") + " em que os dois triângulos vizinhos giram ao contrário um do outro: um deles está virado");
+    if (promise.closed) refuse(DefectRule::Hole, open, many(open.count, "aresta de borda", "arestas de borda") + ", com um triângulo só, numa peça que o contrato diz fechada");
+    refuse(DefectRule::Hole, crowded, many(crowded.count, "aresta", "arestas") + " com mais de dois triângulos: ali a peça não tem dentro e fora");
+    refuse(DefectRule::Flipped, turned, many(turned.count, "aresta", "arestas") + " em que os dois triângulos vizinhos giram ao contrário um do outro: um deles está virado");
     if (!edges.empty() && !open.count && !crowded.count && !turned.count && volume < 0) {  // fechada e toda no mesmo sentido: o sinal do volume diz qual
         Found inside;
         inside.count = edges.size() / 3, inside.triangle = long(edges[0].corner / 3), inside.at = middle_of(edges[0]);
-        refuse(Rule::Flipped, inside, "a peça inteira está do avesso: o volume dela dá " + plain(float(volume)) + " m³, e os " + std::to_string(inside.count) + " triângulos giram no sentido do relógio para quem olha de fora", false);
+        refuse(DefectRule::Flipped, inside, "a peça inteira está do avesso: o volume dela dá " + plain(float(volume)) + " m³, e os " + std::to_string(inside.count) + " triângulos giram no sentido do relógio para quem olha de fora", false);
     }
 
     // ---- uv ----
@@ -151,10 +151,10 @@ std::vector<Defect> inspect(const Workpiece& s, const Promise& promise) {
             if (!(std::fabs(area) > NoArea * 2)) note(flat_uv, long(t), -1, (s.positions[a] + s.positions[b] + s.positions[c]) * (1 / 3.f), first_triangle(t));
         }
     }
-    refuse(Rule::Uv, no_uv, "a peça não tem UV: falta " + std::string(points == 1 ? "no" : "nos") + " " + many(points, "ponto", "pontos") + " dela", false);
-    refuse(Rule::Uv, lost_uv, many(lost_uv.count, "ponto com UV", "pontos com UV") + " que não é número");
-    refuse(Rule::Uv, outside, many(outside.count, "ponto com UV", "pontos com UV") + " fora do intervalo de 0 a 1, que o contrato promete");
-    refuse(Rule::Uv, flat_uv, many(flat_uv.count, "triângulo", "triângulos") + " com área zero no UV: a imagem não tem o que mostrar ali");
+    refuse(DefectRule::Uv, no_uv, "a peça não tem UV: falta " + std::string(points == 1 ? "no" : "nos") + " " + many(points, "ponto", "pontos") + " dela", false);
+    refuse(DefectRule::Uv, lost_uv, many(lost_uv.count, "ponto com UV", "pontos com UV") + " que não é número");
+    refuse(DefectRule::Uv, outside, many(outside.count, "ponto com UV", "pontos com UV") + " fora do intervalo de 0 a 1, que o contrato promete");
+    refuse(DefectRule::Uv, flat_uv, many(flat_uv.count, "triângulo", "triângulos") + " com área zero no UV: a imagem não tem o que mostrar ali");
 
     // ---- normal ----
     Found no_normal, lost_normal, sized, against;
@@ -172,10 +172,10 @@ std::vector<Defect> inspect(const Workpiece& s, const Promise& promise) {
             break;
         }
     }
-    refuse(Rule::Normal, no_normal, "a peça não tem normais: falta " + std::string(points == 1 ? "no" : "nos") + " " + many(points, "ponto", "pontos") + " dela", false);
-    refuse(Rule::Normal, lost_normal, many(lost_normal.count, "ponto com normal", "pontos com normal") + " que não é número");
-    refuse(Rule::Normal, sized, many(sized.count, "ponto com normal", "pontos com normal") + " de tamanho diferente de 1, além da folga de " + plain(NormalSlack));
-    refuse(Rule::Normal, against, many(against.count, "triângulo", "triângulos") + " com normal que aponta contra a face");
+    refuse(DefectRule::Normal, no_normal, "a peça não tem normais: falta " + std::string(points == 1 ? "no" : "nos") + " " + many(points, "ponto", "pontos") + " dela", false);
+    refuse(DefectRule::Normal, lost_normal, many(lost_normal.count, "ponto com normal", "pontos com normal") + " que não é número");
+    refuse(DefectRule::Normal, sized, many(sized.count, "ponto com normal", "pontos com normal") + " de tamanho diferente de 1, além da folga de " + plain(NormalSlack));
+    refuse(DefectRule::Normal, against, many(against.count, "triângulo", "triângulos") + " com normal que aponta contra a face");
 
     // ---- grade: a caixa e os pontos de borda caem nos múltiplos do passo ----
     if (promise.gridded()) {
@@ -198,8 +198,8 @@ std::vector<Defect> inspect(const Workpiece& s, const Promise& promise) {
             note(border, -1, long(i), s.positions[i], "o primeiro é " + said(i, axis));
             break;
         }
-        refuse(Rule::Grid, box, many(box.count, "lado da caixa da peça", "lados da caixa da peça") + " fora da grade: " + step_said);
-        refuse(Rule::Grid, border, many(border.count, "ponto de borda", "pontos de borda") + " fora da grade, onde a peça encosta na vizinha: " + step_said);
+        refuse(DefectRule::Grid, box, many(box.count, "lado da caixa da peça", "lados da caixa da peça") + " fora da grade: " + step_said);
+        refuse(DefectRule::Grid, border, many(border.count, "ponto de borda", "pontos de borda") + " fora da grade, onde a peça encosta na vizinha: " + step_said);
     }
     return out;
 }

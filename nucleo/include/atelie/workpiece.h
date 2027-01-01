@@ -15,12 +15,12 @@ struct Workpiece {
     size_t triangles() const { return indices.size() / 3; }
 };
 
-enum class Rule { Size, Point, Triangle, Hole, Flipped, Uv, Normal, Grid };
-std::string_view rule_name(Rule);                           // como o guia a chama: "tamanho", "ponto", "triângulo", "furo", "face virada", "uv", "normal" e "grade"
+enum class DefectRule { Size, Point, Triangle, Hole, Flipped, Uv, Normal, Grid };
+std::string_view rule_name(DefectRule);                           // como o guia a chama: "tamanho", "ponto", "triângulo", "furo", "face virada", "uv", "normal" e "grade"
 
 // Um defeito: de que regra, quantos são e onde está o primeiro.
 struct Defect {
-    Rule rule = Rule::Size;
+    DefectRule rule = DefectRule::Size;
     std::string what;                                       // a frase inteira: a regra, quantos, o índice do primeiro e o lugar dele em metros
     size_t count = 0;
     long triangle = -1, point = -1;                         // do primeiro; -1 quando o defeito não é de um triângulo, ou de um ponto

@@ -56,7 +56,7 @@ static std::string said(const std::vector<Defect>& all) {
 }
 constexpr long Any = -2;
 // Recusada só por esta regra, e um dos defeitos dela diz isto, com esta conta e com o primeiro neste triângulo e neste ponto.
-static void refused(const Workpiece& s, const Promise& promise, Rule rule, std::string_view says, size_t count, long triangle, long point, const std::string& what) {
+static void refused(const Workpiece& s, const Promise& promise, DefectRule rule, std::string_view says, size_t count, long triangle, long point, const std::string& what) {
     const auto all = inspect(s, promise);
     const bool alone = !all.empty() && std::all_of(all.begin(), all.end(), [&](const Defect& d) { return d.rule == rule && d.what.starts_with(std::string(rule_name(rule)) + ": "); });
     const bool told = std::any_of(all.begin(), all.end(), [&](const Defect& d) { return has(d.what, says) && d.count == count && (triangle == Any || d.triangle == triangle) && (point == Any || d.point == point); });
@@ -87,21 +87,21 @@ static void good() {
     for (Vec3& p : zero.positions) if (p.x == 0) p.x = -0.f;
     zero.positions[0].x = 0;
     accepted(zero, strict(), "o zero negativo é o mesmo lugar que o zero");
-    check(rule_name(Rule::Hole) == "furo" && rule_name(Rule::Flipped) == "face virada" && rule_name(Rule::Uv) == "uv" && rule_name(Rule::Normal) == "normal" && rule_name(Rule::Grid) == "grade" && rule_name(Rule::Size) == "tamanho" &&
-          rule_name(Rule::Point) == "ponto" && rule_name(Rule::Triangle) == "triângulo", "cada regra tem o nome do guia");
+    check(rule_name(DefectRule::Hole) == "furo" && rule_name(DefectRule::Flipped) == "face virada" && rule_name(DefectRule::Uv) == "uv" && rule_name(DefectRule::Normal) == "normal" && rule_name(DefectRule::Grid) == "grade" && rule_name(DefectRule::Size) == "tamanho" &&
+          rule_name(DefectRule::Point) == "ponto" && rule_name(DefectRule::Triangle) == "triângulo", "cada regra tem o nome do guia");
 }
 
 static void holes() {
     const Workpiece s = wall();
     const Workpiece holed = without(s, {11});                   // metade do lado de cima
-    refused(holed, strict(), Rule::Hole, "3 arestas de borda, com um triângulo só, numa peça que o contrato diz fechada; a primeira é do triângulo 0, entre os pontos 1 e 3, em (0, 0.25, 3) m", 3, 0, 1, "o furo de um triângulo que falta");
+    refused(holed, strict(), DefectRule::Hole, "3 arestas de borda, com um triângulo só, numa peça que o contrato diz fechada; a primeira é do triângulo 0, entre os pontos 1 e 3, em (0, 0.25, 3) m", 3, 0, 1, "o furo de um triângulo que falta");
     accepted(holed, open(), "a mesma abertura, na peça que o contrato não diz fechada, é de propósito");
-    refused(without(s, {10, 11}), strict(), Rule::Hole, "4 arestas de borda", 4, 0, Any, "o lado que falta inteiro");
+    refused(without(s, {10, 11}), strict(), DefectRule::Hole, "4 arestas de borda", 4, 0, Any, "o lado que falta inteiro");
     Workpiece fin = s;                                          // uma aba a mais, presa na aresta de cima do lado +x: a aresta fica com três triângulos
     const uint32_t tip = add(fin, {2.5f, 0, 3}, {0, 0, 1}, {.5f, .5f});
     fin.indices.insert(fin.indices.end(), {21, tip, 23});
-    refused(fin, open(), Rule::Hole, "1 aresta com mais de dois triângulos: ali a peça não tem dentro e fora; a primeira tem 3, a começar do triângulo 3, entre os pontos 7 e 6, em (2, 0.25, 3) m", 1, 3, 7, "a aresta com três triângulos, mesmo na peça aberta");
-    refused(fin, strict(), Rule::Hole, "2 arestas de borda", 2, 12, Any, "e na fechada a aba ainda tem borda");
+    refused(fin, open(), DefectRule::Hole, "1 aresta com mais de dois triângulos: ali a peça não tem dentro e fora; a primeira tem 3, a começar do triângulo 3, entre os pontos 7 e 6, em (2, 0.25, 3) m", 1, 3, 7, "a aresta com três triângulos, mesmo na peça aberta");
+    refused(fin, strict(), DefectRule::Hole, "2 arestas de borda", 2, 12, Any, "e na fechada a aba ainda tem borda");
 }
 
 static void flipped() {
@@ -110,58 +110,58 @@ static void flipped() {
     one.normals[22] = -one.normals[22];
     const uint32_t a = add(one, s.positions[20], -s.normals[20], s.uvs[20]), c = add(one, s.positions[23], -s.normals[23], s.uvs[23]);
     one.indices[33] = a, one.indices[34] = 22, one.indices[35] = c;
-    refused(one, strict(), Rule::Flipped, "3 arestas em que os dois triângulos vizinhos giram ao contrário um do outro: um deles está virado; a primeira é a dos triângulos 0 e 11, entre os pontos 1 e 3, em (0, 0.25, 3) m", 3, 0, 1, "um triângulo virado entre os vizinhos");
-    refused(one, open(), Rule::Flipped, "3 arestas", 3, 0, 1, "também na peça aberta");
+    refused(one, strict(), DefectRule::Flipped, "3 arestas em que os dois triângulos vizinhos giram ao contrário um do outro: um deles está virado; a primeira é a dos triângulos 0 e 11, entre os pontos 1 e 3, em (0, 0.25, 3) m", 3, 0, 1, "um triângulo virado entre os vizinhos");
+    refused(one, open(), DefectRule::Flipped, "3 arestas", 3, 0, 1, "também na peça aberta");
     Workpiece inside = s;                                       // todos virados, e as normais junto: nenhum vizinho discorda, e só o volume diz
     for (size_t t = 0; t < inside.triangles(); t++) std::swap(inside.indices[t * 3 + 1], inside.indices[t * 3 + 2]);
     for (Vec3& n : inside.normals) n = -n;
-    refused(inside, strict(), Rule::Flipped, "a peça inteira está do avesso: o volume dela dá -3 m³, e os 12 triângulos giram no sentido do relógio para quem olha de fora", 12, Any, Any, "a peça fechada inteira do avesso");
-    refused(inside, {}, Rule::Flipped, "do avesso", 12, Any, Any, "e quem fecha de fato é conferido mesmo sem prometer");
+    refused(inside, strict(), DefectRule::Flipped, "a peça inteira está do avesso: o volume dela dá -3 m³, e os 12 triângulos giram no sentido do relógio para quem olha de fora", 12, Any, Any, "a peça fechada inteira do avesso");
+    refused(inside, {}, DefectRule::Flipped, "do avesso", 12, Any, Any, "e quem fecha de fato é conferido mesmo sem prometer");
 }
 
 static void uvs() {
     const Workpiece s = wall();
     Workpiece none = s;
     none.uvs.clear();
-    refused(none, strict(), Rule::Uv, "a peça não tem UV: falta nos 24 pontos dela", 24, Any, Any, "a peça sem UV");
+    refused(none, strict(), DefectRule::Uv, "a peça não tem UV: falta nos 24 pontos dela", 24, Any, Any, "a peça sem UV");
     Workpiece lost = s;
     lost.uvs[5].x = NAN;
-    refused(lost, strict(), Rule::Uv, "1 ponto com UV que não é número; o primeiro é o ponto 5, em (2, 0.5, 0) m", 1, -1, 5, "o UV que não é número");
+    refused(lost, strict(), DefectRule::Uv, "1 ponto com UV que não é número; o primeiro é o ponto 5, em (2, 0.5, 0) m", 1, -1, 5, "o UV que não é número");
     lost.uvs[5].x = INFINITY, lost.uvs[9].y = NAN;
-    refused(lost, {}, Rule::Uv, "2 pontos com UV que não é número; o primeiro é o ponto 5", 2, -1, 5, "dois deles, e o infinito também não é número");
+    refused(lost, {}, DefectRule::Uv, "2 pontos com UV que não é número; o primeiro é o ponto 5", 2, -1, 5, "dois deles, e o infinito também não é número");
     Workpiece out = s;
     out.uvs[7] = {1.5f, .5f};
-    refused(out, strict(), Rule::Uv, "1 ponto com UV fora do intervalo de 0 a 1, que o contrato promete; o primeiro é o ponto 7, com UV (1.5, 0.5), em (2, 0.5, 3) m", 1, -1, 7, "o UV fora de 0 a 1");
+    refused(out, strict(), DefectRule::Uv, "1 ponto com UV fora do intervalo de 0 a 1, que o contrato promete; o primeiro é o ponto 7, com UV (1.5, 0.5), em (2, 0.5, 3) m", 1, -1, 7, "o UV fora de 0 a 1");
     accepted(out, {}, "que só é defeito na peça que promete ficar dentro");
     out.uvs[7] = {-.25f, .5f};
-    refused(out, strict(), Rule::Uv, "com UV (-0.25, 0.5)", 1, -1, 7, "abaixo de zero também");
+    refused(out, strict(), DefectRule::Uv, "com UV (-0.25, 0.5)", 1, -1, 7, "abaixo de zero também");
     Workpiece flat = s;
     for (size_t i = 8; i < 12; i++) flat.uvs[i] = {.5f, .5f};  // o lado -y inteiro num ponto só da imagem
-    refused(flat, strict(), Rule::Uv, "2 triângulos com área zero no UV: a imagem não tem o que mostrar ali; o primeiro é o triângulo 4, em", 2, 4, -1, "o triângulo sem área no UV");
+    refused(flat, strict(), DefectRule::Uv, "2 triângulos com área zero no UV: a imagem não tem o que mostrar ali; o primeiro é o triângulo 4, em", 2, 4, -1, "o triângulo sem área no UV");
 }
 
 static void normals() {
     const Workpiece s = wall();
     Workpiece none = s;
     none.normals.clear();
-    refused(none, strict(), Rule::Normal, "a peça não tem normais: falta nos 24 pontos dela", 24, Any, Any, "a peça sem normal");
+    refused(none, strict(), DefectRule::Normal, "a peça não tem normais: falta nos 24 pontos dela", 24, Any, Any, "a peça sem normal");
     Workpiece lost = s;
     lost.normals[9].y = NAN;
-    refused(lost, strict(), Rule::Normal, "1 ponto com normal que não é número; o primeiro é o ponto 9, em (2, 0, 0) m", 1, -1, 9, "a normal que não é número");
+    refused(lost, strict(), DefectRule::Normal, "1 ponto com normal que não é número; o primeiro é o ponto 9, em (2, 0, 0) m", 1, -1, 9, "a normal que não é número");
     Workpiece sized = s;
     sized.normals[9] = sized.normals[9] * .5f;
-    refused(sized, strict(), Rule::Normal, "1 ponto com normal de tamanho diferente de 1, além da folga de 0.02; o primeiro é o ponto 9, com tamanho 0.5, em (2, 0, 0) m", 1, -1, 9, "a normal de tamanho 0,5");
+    refused(sized, strict(), DefectRule::Normal, "1 ponto com normal de tamanho diferente de 1, além da folga de 0.02; o primeiro é o ponto 9, com tamanho 0.5, em (2, 0, 0) m", 1, -1, 9, "a normal de tamanho 0,5");
     sized.normals[9] = s.normals[9] * 1.03f;
-    refused(sized, strict(), Rule::Normal, "com tamanho 1.03", 1, -1, 9, "a comprida demais");
+    refused(sized, strict(), DefectRule::Normal, "com tamanho 1.03", 1, -1, 9, "a comprida demais");
     sized.normals[9] = {};
-    refused(sized, strict(), Rule::Normal, "com tamanho 0", 1, -1, 9, "a de tamanho zero");
+    refused(sized, strict(), DefectRule::Normal, "com tamanho 0", 1, -1, 9, "a de tamanho zero");
     sized.normals[9] = s.normals[9] * 1.015f;
     accepted(sized, strict(), "dentro da folga, o tamanho passa");
     Workpiece back = s;
     back.normals[9] = -back.normals[9];                     // o ponto 9 é só do triângulo 4
-    refused(back, strict(), Rule::Normal, "1 triângulo com normal que aponta contra a face; o primeiro é o triângulo 4, no ponto 9, em (2, 0, 0) m", 1, 4, 9, "a normal que aponta para dentro");
+    refused(back, strict(), DefectRule::Normal, "1 triângulo com normal que aponta contra a face; o primeiro é o triângulo 4, no ponto 9, em (2, 0, 0) m", 1, 4, 9, "a normal que aponta para dentro");
     back.normals[8] = -back.normals[8];                     // o 8 é dos dois triângulos do lado
-    refused(back, strict(), Rule::Normal, "2 triângulos com normal que aponta contra a face; o primeiro é o triângulo 4, no ponto 8", 2, 4, 8, "cada triângulo conta uma vez");
+    refused(back, strict(), DefectRule::Normal, "2 triângulos com normal que aponta contra a face; o primeiro é o triângulo 4, no ponto 8", 2, 4, 8, "cada triângulo conta uma vez");
     Workpiece leaning = s;
     leaning.normals[9] = normalize(Vec3{.9f, -.1f, 0});     // quase deitada na face, mas do lado de fora
     accepted(leaning, strict(), "a normal inclinada, como a de uma quina arredondada, passa");
@@ -171,7 +171,7 @@ static void grid() {
     const Workpiece s = wall();
     Workpiece moved = s;
     for (Vec3& p : moved.positions) p.x += .1f;
-    refused(moved, strict(), Rule::Grid, "2 lados da caixa da peça fora da grade: a grade é de 0.5 x 0.25 x 0.5 m, com folga de 0.0001 m; o primeiro é x = 0.1 no ponto 0, a 0.1 m da grade, em (0.1, 0, 0) m", 2, -1, 0, "a peça fora da grade");
+    refused(moved, strict(), DefectRule::Grid, "2 lados da caixa da peça fora da grade: a grade é de 0.5 x 0.25 x 0.5 m, com folga de 0.0001 m; o primeiro é x = 0.1 no ponto 0, a 0.1 m da grade, em (0.1, 0, 0) m", 2, -1, 0, "a peça fora da grade");
     Promise only_z;
     only_z.closed = true, only_z.grid[2] = .5;
     accepted(moved, only_z, "o eixo sem passo fica livre");
@@ -180,12 +180,12 @@ static void grid() {
     for (Vec3& p : near.positions) p.y += .00005f;
     accepted(near, strict(), "dentro da folga, passa");
     Workpiece tall = box({0, 0, 0}, {2, .5f, 2.8f});
-    refused(tall, strict(), Rule::Grid, "1 lado da caixa da peça fora da grade", 1, -1, Any, "a altura que não é múltiplo do passo");
+    refused(tall, strict(), DefectRule::Grid, "1 lado da caixa da peça fora da grade", 1, -1, Any, "a altura que não é múltiplo do passo");
 
     Workpiece cup = without(s, {10, 11});                       // sem o lado de cima: a boca é por onde ela encosta na vizinha
     accepted(cup, open(), "a peça aberta com a borda na grade passa");
     for (Vec3& p : cup.positions) if (p.x == 2 && p.y == .5f && p.z == 3) p.x = 1.9f;  // um canto da boca para dentro: a caixa continua a mesma
-    refused(cup, open(), Rule::Grid, "1 ponto de borda fora da grade, onde a peça encosta na vizinha: a grade é de 0.5 x 0.25 x 0.5 m, com folga de 0.0001 m; o primeiro é x = 1.9 no ponto 7, a 0.1 m da grade, em (1.9, 0.5, 3) m", 1, -1, 7, "o ponto de borda fora da grade");
+    refused(cup, open(), DefectRule::Grid, "1 ponto de borda fora da grade, onde a peça encosta na vizinha: a grade é de 0.5 x 0.25 x 0.5 m, com folga de 0.0001 m; o primeiro é x = 1.9 no ponto 7, a 0.1 m da grade, em (1.9, 0.5, 3) m", 1, -1, 7, "o ponto de borda fora da grade");
     Promise free_x = open();
     free_x.grid[0] = 0;
     accepted(cup, free_x, "e no eixo livre ele passa");
@@ -195,46 +195,46 @@ static void degenerate() {
     const Workpiece s = wall();
     Workpiece twice = s;
     twice.indices.insert(twice.indices.end(), {0, 0, 1});
-    refused(twice, strict(), Rule::Triangle, "1 triângulo repete um ponto, e não tem área; o primeiro é o triângulo 12, com os pontos 0, 0 e 1, em (0, 0, 1) m", 1, 12, -1, "o triângulo com índice repetido");
+    refused(twice, strict(), DefectRule::Triangle, "1 triângulo repete um ponto, e não tem área; o primeiro é o triângulo 12, com os pontos 0, 0 e 1, em (0, 0, 1) m", 1, 12, -1, "o triângulo com índice repetido");
     Workpiece thin = s;                                         // três pontos em linha, na aresta do lado -x
     const uint32_t middle = add(thin, {0, 0, 1.5f}, s.normals[0], {.5f, 0});
     thin.indices.insert(thin.indices.end(), {0, middle, 1});
-    refused(thin, strict(), Rule::Triangle, "1 triângulo com área zero: os três pontos estão em linha, ou no mesmo lugar; o primeiro é o triângulo 12, em (0, 0, 1.5) m", 1, 12, -1, "o triângulo com área zero");
+    refused(thin, strict(), DefectRule::Triangle, "1 triângulo com área zero: os três pontos estão em linha, ou no mesmo lugar; o primeiro é o triângulo 12, em (0, 0, 1.5) m", 1, 12, -1, "o triângulo com área zero");
 
     Workpiece lost = s;
     lost.positions[3].z = NAN;
-    refused(lost, strict(), Rule::Point, "1 ponto com posição que não é número; o primeiro é o ponto 3", 1, -1, 3, "o ponto que não é número");
+    refused(lost, strict(), DefectRule::Point, "1 ponto com posição que não é número; o primeiro é o ponto 3", 1, -1, 3, "o ponto que não é número");
     lost.positions[3].z = INFINITY, lost.positions[20].x = NAN;
-    refused(lost, strict(), Rule::Point, "2 pontos com posição que não é número; o primeiro é o ponto 3", 2, -1, 3, "dois deles, e o infinito");
+    refused(lost, strict(), DefectRule::Point, "2 pontos com posição que não é número; o primeiro é o ponto 3", 2, -1, 3, "dois deles, e o infinito");
     Workpiece loose = s;
     add(loose, {1, .25f, 1.5f}, {0, 0, 1}, {.5f, .5f});
-    refused(loose, strict(), Rule::Point, "1 ponto solto, que nenhum triângulo usa; o primeiro é o ponto 24, em (1, 0.25, 1.5) m", 1, -1, 24, "o ponto solto");
+    refused(loose, strict(), DefectRule::Point, "1 ponto solto, que nenhum triângulo usa; o primeiro é o ponto 24, em (1, 0.25, 1.5) m", 1, -1, 24, "o ponto solto");
     add(loose, {9.1f, 9.1f, 9.1f}, {0, 0, 1}, {.5f, .5f});
-    refused(loose, strict(), Rule::Point, "2 pontos soltos", 2, -1, 24, "que não entra na caixa da peça, nem fora da grade");
+    refused(loose, strict(), DefectRule::Point, "2 pontos soltos", 2, -1, 24, "que não entra na caixa da peça, nem fora da grade");
 }
 
 static void sizes() {
     const Workpiece s = wall();
-    refused({}, strict(), Rule::Size, "a peça não tem nenhum triângulo", 1, -1, -1, "a peça vazia");
+    refused({}, strict(), DefectRule::Size, "a peça não tem nenhum triângulo", 1, -1, -1, "a peça vazia");
     Workpiece odd = s;
     odd.indices.push_back(0);
-    refused(odd, strict(), Rule::Size, "os índices são 37, e três fazem um triângulo: sobra 1", 1, -1, -1, "índices que não fecham triângulos");
+    refused(odd, strict(), DefectRule::Size, "os índices são 37, e três fazem um triângulo: sobra 1", 1, -1, -1, "índices que não fecham triângulos");
     Workpiece beyond = s;
     beyond.indices[5] = 99;
-    refused(beyond, strict(), Rule::Size, "1 índice aponta para ponto que não existe: a peça tem 24 pontos; o primeiro é o triângulo 1, que pede o ponto 99", 1, 1, -1, "o índice além dos pontos");
+    refused(beyond, strict(), DefectRule::Size, "1 índice aponta para ponto que não existe: a peça tem 24 pontos; o primeiro é o triângulo 1, que pede o ponto 99", 1, 1, -1, "o índice além dos pontos");
     Workpiece fewer = s;
     fewer.normals.pop_back();
-    refused(fewer, strict(), Rule::Size, "há 23 normais para 24 pontos: é uma por ponto", 1, -1, -1, "normais a menos");
+    refused(fewer, strict(), DefectRule::Size, "há 23 normais para 24 pontos: é uma por ponto", 1, -1, -1, "normais a menos");
     fewer = s, fewer.uvs.push_back({});
-    refused(fewer, strict(), Rule::Size, "há 25 UV para 24 pontos: é um por ponto", 1, -1, -1, "UV a mais");
+    refused(fewer, strict(), DefectRule::Size, "há 25 UV para 24 pontos: é um por ponto", 1, -1, -1, "UV a mais");
     Workpiece huge;
     huge.positions.resize(3), huge.indices.resize((MostTriangles + 1) * 3);
-    refused(huge, strict(), Rule::Size, "a peça tem 2000001 triângulos e 3 pontos, e o teto é de 2000000 triângulos", 1, -1, -1, "a peça acima do teto");
+    refused(huge, strict(), DefectRule::Size, "a peça tem 2000001 triângulos e 3 pontos, e o teto é de 2000000 triângulos", 1, -1, -1, "a peça acima do teto");
 
     Workpiece both = without(s, {11});                          // dois defeitos de regras diferentes: os dois são ditos
     both.uvs.clear();
     const auto all = inspect(both, strict());
-    check(all.size() == 2 && all[0].rule == Rule::Hole && all[1].rule == Rule::Uv, "cada regra quebrada é dita, na ordem do guia:" + said(all));
+    check(all.size() == 2 && all[0].rule == DefectRule::Hole && all[1].rule == DefectRule::Uv, "cada regra quebrada é dita, na ordem do guia:" + said(all));
 }
 
 static void same() {
