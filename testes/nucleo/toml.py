@@ -59,4 +59,5 @@ def main():
         sys.exit(1 if wrong or not ok else 0)
 
 
-main()
+if __name__ == "__main__":                                  # o teste do contrato de ferramenta usa o mesmo sorteio
+    main()
