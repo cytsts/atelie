@@ -14,6 +14,7 @@
 #include "atelie/cards.h"
 #include "atelie/character.h"
 #include "atelie/event.h"
+#include "atelie/extension.h"
 #include "atelie/frames_file.h"
 #include "atelie/image.h"
 #include "atelie/json.h"
@@ -197,6 +198,12 @@ static std::string said(const FrameSheet& sheet) {
             s += "  " + (frame.cell < 0 ? "pedaço" : "quadro " + std::to_string(frame.cell)) + " em [" + number(r.x) + ", " + number(r.y) + "], de " + number(r.w) + " x " + number(r.h) + ", por " + number(frame.seconds) + " s" + (frame.cue.empty() ? "" : ", avisa " + frame.cue) + "\n";
         }
     }
+    return s;
+}
+static std::string said(const Extension& e) {
+    std::string s = "extensão " + e.name + " " + e.version.write() + ", em " + e.file + "\n  pede o Ateliê " + e.engine.write() + "\n";
+    for (const Need& n : e.needs) s += "  pede " + n.name + (n.any ? "" : " " + n.version.write()) + "\n";
+    for (const std::string& f : e.offers) s += "  oferece " + f + "\n";
     return s;
 }
 static std::string said(const Project& p) {
@@ -492,6 +499,7 @@ static void files(const fs::path& folder, const fs::path& tmp, const std::string
                           {"tipo", Cards::Format, "Cards::Format (nucleo/include/atelie/cards.h)", [](const std::string& text, std::string& why) { const auto read = hero_files(text, nullptr, why); return read ? said(read->types.at("heroi")) : ""; }},
                           {"fichas", Cards::Format, "Cards::Format (nucleo/include/atelie/cards.h)", [&](const std::string& text, std::string& why) { const auto read = hero_files(heroes, &text, why); return read ? said(*read, "heroi") : ""; }},
                           {"projeto", Project::Format, "Project::Format (nucleo/include/atelie/project.h)", text_file<Project::read>},
+                          {"extensao", Extension::Format, "Extension::Format (nucleo/include/atelie/extension.h)", text_file<Extension::read>},
                           {"tela", GameScreen::Format, "GameScreen::Format (nucleo/include/atelie/screen.h)", text_file<GameScreen::read_file>},
                           {"idioma", Language::Format, "Language::Format (nucleo/include/atelie/language.h)", text_file<Language::read>},
                           {"evento", EventFile::Format, "EventFile::Format (nucleo/include/atelie/event.h)", text_file<EventFile::read>},

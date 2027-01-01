@@ -102,3 +102,4 @@ O evento sem código fecha o jogo com `fechar`, e a função `texto` lê os idio
 O evento sem código sabe se há partida guardada, com `se partida=true`, e o script sabe o tamanho da janela, com `janela()`, e ouve `virou(largura, altura)` quando ele muda, também com uma tela que prende. Depois de uma derrota, `continuar outra_sorte=true` não repete a mesma luta.
 Pacotes que se instalam: `ferramentas/exportar.py PASTA --tipo deb` ou `rpm` põe o jogo no menu, e `ferramentas/empacotar.py` faz o do próprio Ateliê. O programa instalado não grava na pasta do sistema: registros e memória das sombras vão para a da pessoa. Veja `docs/exportar.md`.
 Depurador dos scripts: `jogador PASTA --depurar PORTA` para na linha que você marcar, mostra e muda as variáveis, e fala com o VS Code. Veja `docs/scripts.md`.
+O jogo se estende sem mudar o motor: pastas em `extensoes/`, em Lua ou em C++, que dão funções aos scripts. `ferramentas/extensao.py` cria, compila e aceita uma.

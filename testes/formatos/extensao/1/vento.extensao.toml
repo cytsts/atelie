@@ -1,0 +1,9 @@
+[extensao]
+formato = 1
+nome = "vento"
+versao = "1.2"
+atelie = "0.5.0"
+arquivo = "libvento.so"
+sobre = "empurra o que voa"
+pede = ["contagem", "mapa_maior 2.1"]
+oferece = ["soprar", "parar"]

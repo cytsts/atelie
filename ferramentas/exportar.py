@@ -16,6 +16,7 @@ import unicodedata
 from pathlib import Path, PurePosixPath
 
 import conferir
+import extensao
 import pacote
 from comum import INSTALLED, LETTERS, MEDIA, ROOT, Problem, read_toml
 from pacote import tool
@@ -359,6 +360,15 @@ def export(program, game=None, name="", icon=None, out=OUT, kind="tar", version=
     if game:
         inside |= tree(game, "dados")
 
+    accepted = extensao.carried(inside, program)            # as em C++ são parte do jogo, e o sim delas vai ao lado do programa
+    for path in (path for part, path in inside.items() if part.startswith("dados/extensoes/") and part.endswith(".so")):
+        wanted, places, version = needs(path)
+        if places:
+            raise Problem(f"a extensão {path.name} procura bibliotecas em {', '.join(places)} (RUNPATH), e o jogador não a carrega: compile sem isso")
+        if strange := sorted(set(wanted) - SYSTEM):
+            raise Problem(f"a extensão {path.name} pede {', '.join(strange)}, que não é do sistema: junte a biblioteca a ela")
+        glibc = ".".join(map(str, max(version, tuple(map(int, glibc.split("."))))))
+
     (chosen, known), carded = pieces(program, inside, game), cards(game, inside)
     known |= {part for part, card in carded.items() if part.lower().endswith(LETTERS) and card["licenca"] in NO_TEXT}
     for part in sorted(inside):
@@ -381,6 +391,8 @@ def export(program, game=None, name="", icon=None, out=OUT, kind="tar", version=
         "CREDITOS.txt": credits(name, chosen, carded),
         "licencas/atelie.txt": (ROOT / "LICENSE").read_text(encoding="utf-8"),
     }
+    if accepted:
+        texts[f"programa/{extensao.LIST}"] = accepted
     for piece, text in chosen:
         if text:
             base = slug(piece["nome"]) or "peca"            # nomes iguais, ou que só mudam no acento, não gravam um por cima do outro

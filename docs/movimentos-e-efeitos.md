@@ -113,7 +113,7 @@ function escuro()                                          -- aqui um jogo troca
 end
 ```
 
-Uma cena nova começa clara, sem chuva e sem tom. Para ela abrir aos poucos, o script dela pede, no começo:
+Uma cena nova começa clara, sem chuva e sem tom; só quem sai com a tela coberta chega com ela coberta. Para ela abrir aos poucos, o script dela pede, no começo:
 
 ```lua
 function comeco()

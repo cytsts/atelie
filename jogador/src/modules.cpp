@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Os módulos com que o jogador abre um projeto, e em que ordem: a partida, o som, a física, os efeitos, o mapa, as telas e as opções.
+// Os módulos com que o jogador abre um projeto, e em que ordem: a partida, o som, a física, os efeitos, o mapa, as extensões do projeto, as telas e as opções.
 #include "atelie/game_options.h"
 
 #include <utility>
@@ -81,6 +81,7 @@ std::vector<std::unique_ptr<Module>> modules(Sound& sound) {
     list.push_back(std::move(effects));                     // os efeitos, depois da física: a chuva, a poeira e o escuro andam com cada peça já no lugar, e se desenham por baixo das telas
     list.push_back(std::move(events));                      // os eventos sem código, depois de quem toca, treme e guarda: eles chamam os outros. Recebem a entrada depois das telas
     list.push_back(std::move(maps));                        // o mapa no script e a viagem, depois dos efeitos e da partida: é com eles que escurece e que sorteia. E depois dos eventos: a viagem que um pede acontece no mesmo passo
+    list.push_back(extensions());                           // as do projeto, depois de tudo o que elas usam, e por baixo das telas
     list.push_back(std::move(screens));                     // as telas, por cima do jogo: pintam por último e pegam a entrada antes dele
     list.push_back(std::move(options));                     // as opções, depois delas: a tecla que se está escolhendo não pode acionar um botão
     return list;

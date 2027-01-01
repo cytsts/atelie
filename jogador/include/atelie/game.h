@@ -64,6 +64,8 @@ public:
 std::vector<std::unique_ptr<Module>> modules(Sound&);       // os que o jogador usa. O som vive mais que eles; com Output::Memory, não se ouve nada e tudo segue igual
 std::unique_ptr<Module> physics();                          // a física 2D, que `modules` já traz: docs/fisica-na-cena.md
 
+std::unique_ptr<Module> extensions();                       // as que o projeto liga em `extensoes.usa`, que `modules` também traz: docs/projeto.md, "Extensões"
+
 class Game {
 public:
     static constexpr float Step = 1 / 60.f;                 // todo passo dura isto, em qualquer tela: o mesmo jogo anda igual em toda máquina
@@ -109,6 +111,9 @@ public:
     void tell(std::string_view event, const std::vector<Value>& with = {});  // a todos os scripts, o da cena também
     bool answers(std::string_view event);                   // algum script da cena tem uma função com esse nome
     void show(int width, int height);                       // enche `sprites` e põe a câmera no lugar, para uma tela deste tamanho
+
+    const std::vector<ScriptFunction>& given() const { return offered; }  // tudo o que os scripts desta cena ganham, depois de todos os `offer`
+    void as_script(const std::function<void()>& work);      // faz algo como de dentro de um script: o aviso que nascer dali espera, e não chega por cima de quem o pediu
 
     void paint(Brush& brush, const GameView& view) { for (const auto& part : parts) part->paint(*this, brush, view); }  // o que os módulos desenham por cima, a cada quadro
 

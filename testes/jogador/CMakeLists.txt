@@ -92,6 +92,14 @@ if(lavapipe)
   events_photos(-no-card software "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
 endif()
 
+# As extensões: em Lua e em C++, com cada recusa. As de C++ são criadas e compiladas aqui, fora do repositório.
+add_executable(atelie_extension_test extensions.cpp)
+atelie_defaults(atelie_extension_test)
+target_link_libraries(atelie_extension_test PRIVATE atelie::game atelie::sound)
+add_test(NAME game_extensions COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/extensions.py" $<TARGET_FILE:atelie_extension_test> $<TARGET_FILE:testar> $<TARGET_FILE_DIR:jogador>)
+file(GLOB_RECURSE extensions CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/exemplos/extensoes/*" "${CMAKE_SOURCE_DIR}/ferramentas/moldes/extensao*")
+set_tests_properties(game_extensions PROPERTIES TIMEOUT 300 REQUIRED_FILES "${extensions};${CMAKE_SOURCE_DIR}/ferramentas/extensao.py;${CMAKE_SOURCE_DIR}/ferramentas/exportar.py")
+
 # Joga um percurso gravado num projeto qualquer, sem placa: as demos o usam.
 add_executable(atelie_walk_test walk.cpp)
 atelie_defaults(atelie_walk_test)
