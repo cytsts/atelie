@@ -7,6 +7,9 @@ anotar.nota: obrigatório; maxLength=10000; type=string
 anotar.peca: obrigatório; type=string
 apagar
 apagar.peca: obrigatório; type=string
+apagar_ficha
+apagar_ficha.nome: obrigatório; maxLength=80; type=string
+apagar_ficha.tipo: obrigatório; maxLength=40; type=string
 copiar
 copiar.em: opcional; sem type; diz "Cada número vai de -1000000 a 1000000"
 copiar.nome: opcional; maxLength=200; type=string
@@ -16,6 +19,9 @@ criar.em: opcional; sem type; diz "Cada número vai de -1000000 a 1000000"
 criar.nome: obrigatório; maxLength=200; type=string
 criar.numero: opcional; maxLength=80; type=string
 criar.pai: opcional; type=string
+criar_ficha
+criar_ficha.nome: obrigatório; maxLength=80; type=string
+criar_ficha.tipo: obrigatório; maxLength=40; type=string
 desfazer
 escalar
 escalar.escala: obrigatório; sem type; diz "Cada número vai de -10000 a 10000"
@@ -43,9 +49,18 @@ mudar
 mudar.campo: obrigatório; maxLength=80; type=string
 mudar.peca: obrigatório; type=string
 mudar.valor: obrigatório; sem type; diz "Cada número vai de -1e+300 a 1e+300"
+mudar_ficha
+mudar_ficha.campo: obrigatório; maxLength=40; type=string
+mudar_ficha.nome: obrigatório; maxLength=80; type=string
+mudar_ficha.tipo: obrigatório; maxLength=40; type=string
+mudar_ficha.valor: opcional; sem type; diz "Cada número vai de -1e+300 a 1e+300"
 nomear
 nomear.nome: obrigatório; maxLength=200; type=string
 nomear.peca: obrigatório; type=string
+nomear_ficha
+nomear_ficha.nome: obrigatório; maxLength=80; type=string
+nomear_ficha.novo: obrigatório; maxLength=80; type=string
+nomear_ficha.tipo: obrigatório; maxLength=40; type=string
 prender
 prender.pai: opcional; type=string
 prender.peca: obrigatório; type=string
@@ -62,3 +77,7 @@ usar.numero: opcional; maxLength=80; type=string
 usar.pai: opcional; type=string
 ver
 ver.desde: opcional; maxLength=400; type=string
+ver_fichas
+ver_fichas.desde: opcional; maxLength=80; type=string
+ver_fichas.nome: opcional; maxLength=80; type=string
+ver_fichas.tipo: opcional; maxLength=40; type=string

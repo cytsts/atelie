@@ -11,6 +11,7 @@
 #include <set>
 #include <sstream>
 
+#include "atelie/cards.h"
 #include "atelie/frames_file.h"
 #include "atelie/image.h"
 #include "atelie/json.h"
@@ -156,6 +157,35 @@ static std::string said(const FrameSheet& sheet) {
         }
     }
     return s;
+}
+static std::string said(const CardType& type) {
+    std::string s = "tipo " + type.id + "\n  nome: " + Value(type.name).write() + "\n  sobre: " + Value(type.about).write() + "\n";
+    for (const CardField& f : type.fields) {
+        s += "campo " + f.id + "\n  nome: " + Value(f.name).write() + "\n  sobre: " + Value(f.about).write() + "\n  tipo: " + f.kind_name() + "\n";
+        if (f.kind == CardField::Whole || f.kind == CardField::Number) s += "  limite: de " + Value(f.least).write() + " a " + Value(f.most).write() + "\n";
+        if (f.kind == CardField::Choice) s += "  opcoes: " + Value(f.options).write() + "\n";
+        if (!f.points.empty()) s += "  aponta: " + f.points + "\n";
+        if (f.kind == CardField::Text || f.kind == CardField::Many) s += "  ate: " + Value(f.most).write() + "\n";
+        if (f.points.empty()) s += "  padrao: " + f.otherwise.write() + "\n";
+    }
+    return s;
+}
+// As fichas só se leem com o tipo delas ao lado: o que cada uma vale, também nos campos que não diz.
+static std::string said(const Cards& all, const std::string& type) {
+    std::string s = "fichas de " + type + "\n  topo: " + Value(all.types.at(type).heading).write() + "\n";
+    if (const auto table = all.cards.find(type); table != all.cards.end()) for (const auto& [name, card] : table->second) {
+        s += "ficha " + name + "\n";
+        for (const CardField& f : all.types.at(type).fields) s += "  " + f.id + " = " + all.value(type, name, f.id)->write() + (card.contains(f.id) ? "" : ", o padrão") + "\n";
+    }
+    return s;
+}
+static std::optional<Cards> hero_files(const std::string& type, const std::string* cards, std::string& why) {
+    Flaws flaws;
+    std::vector<Cards::File> both{{std::string("heroi") + Cards::TypeFile, type}};
+    if (cards) both.push_back({std::string("heroi") + Cards::CardsFile, *cards});
+    auto read = Cards::read(both, flaws);
+    if (!read) why = flaws.empty() ? "sem motivo" : flaws[0].say();
+    return read;
 }
 template <auto Read> static std::string text_file(const std::string& text, std::string& why) {  // os que dizem os defeitos em `Flaws`
     Flaws flaws;
@@ -336,11 +366,14 @@ static std::string sealed(const std::string& rest) {
     return b + rest;
 }
 static void files(const fs::path& folder, const fs::path& tmp, const std::string& guide) {
+    const std::string heroes = slurp(folder / "tipo/1/heroi.tipo.toml");  // o tipo dos exemplos de fichas, de qualquer versão delas
     const Kind kinds[] = {{"cena", Scene::Format, "Scene::Format (nucleo/include/atelie/scene.h)", text_file<Scene::read>}, {"contrato", Tool::Format, "Tool::Format (nucleo/include/atelie/tool.h)", text_file<Tool::read>},
                           {"partida", Saves::Format, "Saves::Format (nucleo/include/atelie/save.h)", game_file},
                           {"material", MaterialFile::Format, "MaterialFile::Format (nucleo/include/atelie/material.h)", text_file<MaterialFile::read>},
                           {"mapa", TileMap::Format, "TileMap::Format (nucleo/include/atelie/tilemap.h)", text_file<TileMap::read>},
                           {"quadros", FramesFormat, "FramesFormat (nucleo/include/atelie/frames_file.h)", text_file<read_frames>},
+                          {"tipo", Cards::Format, "Cards::Format (nucleo/include/atelie/cards.h)", [](const std::string& text, std::string& why) { const auto read = hero_files(text, nullptr, why); return read ? said(read->types.at("heroi")) : ""; }},
+                          {"fichas", Cards::Format, "Cards::Format (nucleo/include/atelie/cards.h)", [&](const std::string& text, std::string& why) { const auto read = hero_files(heroes, &text, why); return read ? said(*read, "heroi") : ""; }},
                           {"mcp", Mcp::Tools, "Mcp::Tools (mcp/include/atelie/mcp.h)", [&](const std::string& calls, std::string& why) { return talk(calls, why, (tmp / "conversa.cena.toml").string()); }, "o servidor"}};
     for (const Kind& k : kinds) {
         const auto wrong = complaints(k, folder);
@@ -369,6 +402,9 @@ static void files(const fs::path& folder, const fs::path& tmp, const std::string
     const bool frames = !read_frames("[folha]\nformato = " + std::to_string(FramesFormat + 1) + "\n" + novelty, flaws);
     const std::string of_frames = only("linha 2, folha, formato: foi gravada por um Ateliê mais novo do que este, que lê até o formato " + std::to_string(FramesFormat));
     check(frames && of_frames.empty(), "a folha de quadros" + of_frames);
+    const std::string newer = "formato = " + std::to_string(Cards::Format + 1) + "\n" + novelty, both = "foi escrito para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Cards::Format), strange = "[fichas]\n" + newer;
+    check(!hero_files("[tipo]\n" + newer, nullptr, why) && why == "heroi.tipo.toml: linha 2, tipo, formato: " + both, "o tipo de ficha; disse: " + why);
+    check(!hero_files(heroes, &strange, why) && why == "heroi.fichas.toml: linha 2, fichas, formato: " + both, "as fichas; disse: " + why);
     const bool game = !read_game(sealed("formato = " + std::to_string(Saves::Format + 1) + "\n" + novelty), why);
     check(game && why == "foi gravada por um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Saves::Format), "e a partida; disse: " + why);
 }

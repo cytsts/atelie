@@ -13,6 +13,8 @@ número inteiro, que só sobe quando uma mudança quebra o que já existe. Este 
 | material | `.material.toml`: [materiais](materiais.md#o-material) | `formato`, em `[material]` | `MaterialFile::Format`, em `atelie/material.h` | 1 |
 | mapa | `.mapa.toml`: [mapa de azulejos](mapa-de-azulejos.md#o-arquivo) | `formato`, em `[mapa]` | `TileMap::Format`, em `atelie/tilemap.h` | 1 |
 | quadros | `.quadros.toml`: [folha de quadros](animacao-em-quadros.md#o-arquivo) | `formato`, em `[folha]` | `FramesFormat`, em `atelie/frames_file.h` | 1 |
+| tipo | `.tipo.toml`: [tipo de ficha do jogo](fichas.md) | `formato`, em `[tipo]` | `Cards::Format`, em `atelie/cards.h` | 1 |
+| fichas | `.fichas.toml`: [fichas do jogo](fichas.md) | `formato`, em `[fichas]` | `Cards::Format`: os dois arquivos sobem juntos | 1 |
 | mcp | as ferramentas do [servidor MCP](mcp.md) | `_meta`, na resposta do `initialize` | `Mcp::Tools`, em `atelie/mcp.h` | 1 |
 
 O Ateliê grava sempre na versão de hoje e lê dela para trás. Arquivo de uma versão **mais nova** é recusado por isso, com um motivo só, que diz até
@@ -79,7 +81,7 @@ O teste `formats`, em [testes/formatos/formats.cpp](../testes/formatos/formats.c
 testes/formatos/
   cena/1/patio.cena.toml               um arquivo da versão 1, com tudo o que ela aceita e os limites na beira
   cena/1/patio.cena.toml.esperado      o que o leitor de hoje entende dele, em texto
-  contrato/1/…   partida/1/…   partida/2/…   material/1/…   mapa/1/…   quadros/1/…
+  contrato/1/…   partida/1/…   partida/2/…   material/1/…   mapa/1/…   quadros/1/…   tipo/1/…   fichas/1/…
   mcp/1/conversa.txt                   uma chamada de cada ferramenta da primeira foto, com todos os parâmetros
   mcp/1/conversa.txt.esperado          a cena em que o servidor acaba
   mcp/ferramentas.txt                  a foto: cada ferramenta e cada parâmetro, com o que exige, o tipo e o limite
@@ -137,6 +139,7 @@ build/testes/formatos/atelie_formats_test --foto     # a lista de agora, no text
 - **Os limites dos [comandos](comandos.md)** só entram pela foto do MCP, que os repete.
 - **O [canal](programa-ao-lado.md#o-canal) do programa ao lado e o [bloco](peca-na-memoria.md#o-bloco) da peça** têm versão, mas não são arquivo
   guardado: só valem enquanto os dois programas estão abertos.
-- **`resumo`, `medidas` e `foto`**, do [MCP](mcp.md#ver-e-medir), e os parâmetros `copiar.nome` e `ver.desde` chegaram depois da conversa de exemplo:
-  estão na foto das ferramentas, e não nela.
+- **`resumo`, `medidas` e `foto`**, do [MCP](mcp.md#ver-e-medir), os comandos das [fichas](mcp.md#as-fichas-do-jogo) e os parâmetros `copiar.nome` e
+  `ver.desde` chegaram depois da conversa de exemplo: estão na foto das ferramentas, e não nela. `gravar_fichas` não está nem na foto, porque só o
+  programa do servidor o ensina, e só se o projeto tem fichas.
 - **A partida do seu jogo.** O formato daqui é o do arquivo. O que os campos querem dizer é do jogo, que guarda a versão dele: veja [salvar](salvar.md#formato-antigo).
