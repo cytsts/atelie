@@ -39,7 +39,9 @@ static Scene starter() {
     return s;
 }
 
-constexpr const char* Leftover = "eventos-sem-gravar.txt";
+// O que não pôde ser gravado ao fechar. O segundo nome, e os outros, é para quando o arquivo de antes não abre: por cima dele não se grava.
+static std::filesystem::path leftover_file(const std::filesystem::path& folder, int n) { return folder / (n < 2 ? "eventos-sem-gravar.txt" : "eventos-sem-gravar-" + std::to_string(n) + ".txt"); }
+constexpr int MostLeftovers = 99;
 EditorWindow::EditorWindow() : dock({{"pecas", "Peças"}, {"vista", "Vista"}, {"mapa", "Mapa"}, {"propriedades", "Propriedades"}, {"arquivos", "Arquivos"}, {"conversa", "Conversa"}, {CardsPanel, "Fichas"}, {EventsPanel, "Eventos"}}, Usual), arrange(std::make_unique<Arrange>(starter())), cards(std::make_unique<CardTable>(arrange->commands())), desks(list_desks()), focus(names(desks)) {}
 
 // A pasta do jogo de uma cena: a primeira, dela para cima, que tem um projeto.toml; sem nenhuma, a da própria cena.
@@ -82,7 +84,10 @@ bool EditorWindow::open() {
         events = std::make_unique<EventPanel>(arrange->commands(), project.string(), scene_path.lexically_relative(project).generic_string());
         events->choose_piece = [this](const std::string& id) { arrange->choose(id); };
         events->run_scene = [this](const std::vector<std::string>& lines) { return arrange->run(lines); };
-        if (!folder.empty() && std::filesystem::exists(folder / Leftover, none)) events->refused = true, events->message = "Da outra vez, algo não pôde ser gravado ao fechar. Está em " + (folder / Leftover).string() + ": apague-o depois de olhar";
+        events->save_scene = [this] { save(); };
+        std::string found;
+        for (int n = 1; n <= MostLeftovers && !folder.empty(); n++) if (const auto file = leftover_file(folder, n); std::filesystem::exists(std::filesystem::symlink_status(file, none))) found += (found.empty() ? "" : " e ") + file.string();
+        if (!found.empty()) events->refused = true, events->message = "Da outra vez, algo não pôde ser gravado ao fechar. Está em " + found + ": apague depois de olhar";
     }
     on_gpu.open(renderer, brush), view.open(renderer, queue);
     if (std::string why; !map.open(renderer, queue, why)) return fail(why);
@@ -96,12 +101,20 @@ bool EditorWindow::open() {
 // Fechar não pergunta: o que se escrevia vale e, se algo não pôde ir para o disco, fica inteiro num arquivo ao lado da arrumação, e a próxima vez avisa.
 void EditorWindow::keep_events() {
     if (!events) return;
-    events->keep();
+    events->keep(true);
     const std::string left = events->leftover();
     if (left.empty()) return;
     fprintf(stderr, "Dos eventos, isto não pôde ser gravado:\n%s", left.c_str());
-    std::string none;
-    if (const std::string file = (folder / Leftover).string(); !folder.empty() && !write_safely(file, read_safely(file, none).value_or("") + left)) fprintf(stderr, "Nem guardado em %s.\n", file.c_str());
+    if (folder.empty()) return;
+    for (int n = 1; n <= MostLeftovers; n++) {
+        const std::filesystem::path file = leftover_file(folder, n);
+        std::error_code none;
+        std::string why;
+        const bool there = std::filesystem::exists(std::filesystem::symlink_status(file, none));
+        const auto before = there ? read_safely(file.string(), why) : std::string();
+        if (before && write_safely(file.string(), *before + "######## do projeto em " + project.string() + "\n" + left)) return;
+    }
+    fprintf(stderr, "Nem guardado em %s.\n", folder.string().c_str());
 }
 void EditorWindow::close() { keep_events(), play.reset(), map.close(), view.close(), on_gpu.close(); }
 void EditorWindow::add_shaders() { on_gpu.add_shaders(), view.add_shaders(), map.add_shaders(); }
@@ -617,6 +630,7 @@ void EditorWindow::paint_properties(Rect body) {
     }
     y += 10;
     words("Grade: " + (a.grid.step > 0 ? shown_number(a.grid.step) + " m" : std::string("solta")) + "; giro de " + shown_number(a.grid.turn) + " em " + shown_number(a.grid.turn) + " graus", with(style.text, .45f), Small);
+    if (events && !events->desk.behind().empty()) words("Falta gravar a cena: Ctrl+S", hex(0xF0B060), Letter);  // um nome trocado nos eventos, que no disco ela ainda não tem
     if (!notice.empty() && !play) words(notice, hex(0xF0B060), Small);  // jogando, este painel está apagado, e o aviso fica na vista
 }
 

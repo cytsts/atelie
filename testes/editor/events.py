@@ -127,6 +127,63 @@ with tempfile.TemporaryDirectory() as folder, Screen() as t:
     t.tap("Delete"), p.expect(lambda: 'dar "erva"' not in chest(), "parado o jogo, a tecla vale de novo")
     chord("Control_L", "z"), p.expect(lambda: chest() == before, "e se desfaz"), t.tap("F10"), p.ends_well()
 
+    # fechar não grava a cena: o nome que ela usa não troca, e o que se escreveu vai para o arquivo de sobras. No uso, troca, e a janela diz que falta gravar
+    state, left = read("eventos/estado.toml"), folder / "arrumacao/eventos-sem-gravar.txt"
+    sign = '[cena]\nformato = 1\ntipo = "2d"\n\n[placa]\nnome = "Placa"\nevento.nome = "placa"\nvalor.texto = "Há {v.sorte}"\n\n[nova]\nnome = "Nova"\nevento.nome = "evento-novo"\n'
+    mine = {"cenas/placa.cena.toml": sign, "eventos/estado.toml": '[estado]\nformato = 1\n\n[chaves]\n\n[variaveis]\nsorte = ""\n', "eventos/placa.evento.toml": '[evento]\nformato = 1\n\n[pagina.sempre]\nfaz = """\nfala "eu.texto"\n"""\n'.replace('"""', "'''"),
+            "eventos/evento-novo.evento.toml": '[evento]\nformato = 1\nnome = "Evento novo"\n\n[pagina.sempre]\n'}
+
+    def reach(name, near):
+        """Rola o formulário em que está `near` até o campo aparecer."""
+        for _ in range(20):
+            if name in seen():
+                return
+            hand.to(*seen()[near][:2]), t.button(5), p.wait(lambda: name in seen(), .5)
+
+    def sign_open():
+        """O editor na cena da placa, com tudo como no começo."""
+        for file, words in mine.items():
+            (game / file).write_text(words, encoding="utf-8")
+        p = Program(program, t, "--tela", "1280x720", "--arrumacao", folder / "arrumacao", game / "cenas/placa.cena.toml", "--limite", "400")
+        p.expect(lambda: "PRONTO" in p.said(), "o editor abre a cena da placa", 40)
+        return p, Hand(t, p)
+
+    for steps, field, text, old, new in ((["evento-placa", "do-evento"], "evento-arquivo", "aviso", "eventos/placa.evento.toml", "eventos/aviso.evento.toml"), (["evento-evento-novo", "do-evento"], "evento-titulo", "Carta", "eventos/evento-novo.evento.toml", "eventos/carta.evento.toml"), (["ir-nomes", "variavel-sorte"], "nome-nome", "azar", "", "")):
+        for closing in (True, False):
+            left.unlink(missing_ok=True)
+            p, hand = sign_open()
+            panel("eventos")
+            for step in steps:
+                click(step)
+            p.expect(lambda: "evento-titulo" in seen() or "nome-nome" in seen(), "o formulário abre", 10)
+            reach(field, "evento-titulo" if field.startswith("evento") else "nome-nome"), click(field), chord("Control_L", "a"), write(text)
+            p.expect(lambda: text in seen().get(field, ("",) * 4)[3], f"{field} tem o que se escreveu", 10)
+            if closing:
+                t.tap("F10"), p.ends_well()
+                assert read("cenas/placa.cena.toml") == sign and "azar" not in read("eventos/estado.toml"), "fechar mudou um nome que a cena usa"
+                assert not new or (read(old) and not read(new)), f"fechar trocou o nome de {old}"
+                said = left.read_text(encoding="utf-8")
+                assert said.startswith(f"######## do projeto em {game}") and f"o campo aberto, {field}" in said and f"\n{text}\n" in said, f"o que se escrevia não está nas sobras: {said}"
+                continue
+            t.tap("Return"), p.expect(lambda: "grava-cena" in seen(), f"{field}: trocado o nome, a janela diz que falta gravar a cena", 10)
+            click("grava-cena"), p.expect(lambda: "grava-cena" not in seen(), "e o aviso sai depois de gravar", 10), t.tap("F10"), p.ends_well()
+            assert ("{v.azar}" in read("cenas/placa.cena.toml")) if not new else (read(new) and f'evento.nome = "{Path(new).name.split(".")[0]}"' in read("cenas/placa.cena.toml")), "a cena gravada não tem o nome novo"
+            assert not left.exists(), "gravado tudo, sobrou o arquivo de sobras"
+            if new:
+                (game / new).unlink()
+
+    # fechar sem gravar a cena conta o que ficou para trás, e não escreve por cima de um arquivo de sobras que não abre
+    p, hand = sign_open()
+    left.mkdir(), panel("eventos"), click("ir-nomes"), click("variavel-sorte"), fill("nome-nome", "azar"), p.expect(lambda: "grava-cena" in seen(), "falta gravar", 10), t.tap("F10"), p.ends_well()
+    second = left.with_name("eventos-sem-gravar-2.txt")
+    assert "placa, valor.texto" in second.read_text(encoding="utf-8") and "{v.azar}" in second.read_text(encoding="utf-8") and left.is_dir(), "a cena que ficou para trás não está nas sobras"
+    p, hand = sign_open()
+    panel("eventos"), p.expect(lambda: "eventos-sem-gravar.txt e " in p.last("recado dos eventos ") and "eventos-sem-gravar-2.txt" in p.last("recado dos eventos "), "aberto de novo, ele diz onde estão"), t.tap("F10"), p.ends_well()
+    left.rmdir(), second.unlink()
+    for file in mine:
+        (game / file).unlink(missing_ok=True)
+    (game / "eventos/estado.toml").write_text(state, encoding="utf-8")
+
     # as outras fotos do guia, cada uma com o editor aberto de novo: nada se perdeu
     for name, steps in {"2-pecas": ["ir-pecas", "peca-bau"], "3-por": ["evento-bau", "por"], "4-chaves": ["ir-nomes"]}.items():
         p, hand = opened(name)
