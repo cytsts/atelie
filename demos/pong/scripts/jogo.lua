@@ -22,16 +22,23 @@ local donos = {}                                             -- de que lado é c
 local primeiro = {}                                          -- o dedo que vale em cada lado: o que encostou antes
 local rato, rato_manda                                       -- onde o mouse estava, e se foi ele o último a mandar
 
+local function junto(a, b, folga) return a and b and math.abs(a[1] - b[1]) <= folga and math.abs(a[2] - b[2]) <= folga end
+
+-- O mouse apertado também chega como dedo. Ele estava ali no passo de antes, e o dedo aparece de repente; o que se afasta do cursor também é dedo.
 local function le_dedos()
+  local seta, tocam = cursor(), false
   for numero = 1, 10 do
     local onde = dedo(numero)
     if not onde then
       donos[numero] = nil
-    elseif not donos[numero] then
-      donos[numero] = {lado = (contra_maquina() or onde[1] < 0) and 1 or 2}
-      if rato and onde[1] == rato[1] and onde[2] == rato[2] then donos[numero].lado = nil end  -- é o botão do mouse, que já manda sem apertar
+    else
+      local dele = donos[numero]
+      local do_rato = junto(onde, seta, 0) and (dele and dele.rato or not dele and junto(onde, rato, 60)) or false
+      if not dele or dele.rato ~= do_rato then               -- em dois, o mouse é sempre da direita, onde quer que aperte
+        donos[numero] = {rato = do_rato, lado = contra_maquina() and 1 or do_rato and 2 or onde[1] < 0 and 1 or 2}
+      end
+      donos[numero].y, tocam = onde[2], tocam or not do_rato
     end
-    if donos[numero] then donos[numero].y = onde[2] end
   end
   for lado = 1, 2 do
     if primeiro[lado] and not donos[primeiro[lado]] then primeiro[lado] = nil end
@@ -39,10 +46,9 @@ local function le_dedos()
       if not primeiro[lado] and donos[numero] and donos[numero].lado == lado then primeiro[lado] = numero end
     end
   end
-  local onde = cursor()
-  if onde and next(donos) == nil or rato and onde then       -- numa tela de dedo, `cursor` é o dedo
-    if rato and (onde[1] ~= rato[1] or onde[2] ~= rato[2]) then rato_manda = true end
-    rato = onde
+  if seta and not tocam then                                 -- numa tela de dedo, `cursor` é o dedo
+    if rato and not junto(seta, rato, 0) then rato_manda = true end
+    rato = seta
   end
 end
 

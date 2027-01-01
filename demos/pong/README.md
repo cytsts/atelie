@@ -43,6 +43,7 @@ Antes de começar se escolhem o adversário, o nível e até quantos pontos vai:
 
 - **Dedo e mouse:** a raquete vai até a altura deles. Não salta: anda na mesma velocidade da tecla, 240 pontos por segundo, e cruza a quadra em 0,6 segundo.
 - **Tecla ou alavanca:** sobe e desce. A alavanca pela metade anda metade.
+- **Em dois,** o mouse é sempre do lado direito, onde quer que aperte.
 - Com os dois ao mesmo tempo vale a tecla. Ao soltá-la, a raquete volta a seguir o dedo; o mouse só volta a mandar quando se move.
 - **Dois dedos ao mesmo tempo ficam para o Android.** No Linux o [motor](../../motor/LEIA-ME.md) só vê o primeiro. A tela já dá cada dedo ao lado da quadra em que ele
   encostou, até soltar, mas isso não foi jogado por ninguém.

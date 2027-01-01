@@ -47,6 +47,7 @@ Em `arte/pintar.py`. Quatro pontos da cena valem um das regras: a quadra tem 128
 | `raquete-1.png`, `raquete-2.png` | 28 por 140 | coral e amarela, de canto redondo, com a sombra |
 | `bola.png` | 32 por 32 | creme, com um brilho |
 | `anel.png` | 128 por 128 | um anel branco, que a cena colore na batida |
+| `plateia.png` | 1330 por 500 | fileiras de cabeças que somem no escuro; aparece só na janela em pé |
 | `seta.png` | 60 por 44 | para onde a bola vai sair |
 | `luz.png` | 240 por 12 | a tabela acesa onde a bola bate |
 | `numeros.png` | 1000 por 140 | dez casas de 100, com os algarismos em traço redondo |
@@ -57,14 +58,14 @@ Rode `python3 arte/pintar.py`.
 ## 7. As cenas
 
 Em `menu` e em `jogo`, a câmera tem `altura = 890`, `largura = 1330`, `livre = true`, e fica em `[0, -50]`: cabe a quadra inteira, com uma faixa em cima para os nomes. Há o fundo e a
-quadra, no zero. As outras peças o script cria.
+quadra, no zero, e a plateia em `y = -760` e, girada, em `660`. As outras peças o script cria.
 
 ## 8. A tela do jogo
 
 Em `scripts/jogo.lua`, com uma função para cada coisa:
 
 1. `comeco` recupera a partida, a memória da máquina e a gravação, ou começa com `escolhas`. Lê os quatro sons do disco, tocando-os sem volume.
-2. `le_dedos` dá a cada dedo um lado, do toque até soltar. `ordem(lado)` junta tecla, dedo e mouse e chama `rules.order`. Contra a máquina, as teclas dos dois lados servem a você.
+2. `le_dedos` dá a cada dedo um lado, do toque até soltar. O mouse apertado também chega como dedo: conhece-se porque anda junto do cursor, e em dois é sempre da direita. `ordem(lado)` junta tecla, dedo e mouse e chama `rules.order`. Contra a máquina, as teclas dos dois lados servem a você.
 3. `passo`, sessenta vezes por segundo: as duas ordens, `rules.step`, `recording.add`, e uma função de `acontece` para cada aviso. Depois `mostra` põe tudo no lugar.
 4. `acontece.paddle` toca o som, empurra e engorda **a imagem** da raquete, que é filha da peça que as regras movem, abre um anel e levanta poeira. `acontece.point` acende o número,
    treme a tela e guarda.

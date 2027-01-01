@@ -35,6 +35,13 @@ licenca = "CC0-1.0"
 para = "imagem do jogo"
 
 [[arquivo]]
+nome = "arte/plateia.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/pong/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
 nome = "arte/quadra.png"
 autor = "Colaboradores do Ateliê"
 origem = "demos/pong/arte/pintar.py"

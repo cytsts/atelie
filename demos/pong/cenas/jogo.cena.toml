@@ -29,3 +29,17 @@ imagem.lisa = true
 [pausa]
 nome = "A pausa e o fim"
 script.arquivo = "comum/pausa.lua"
+
+[plateia-cima]
+nome = "Plateia, na janela em pé"
+lugar.em = [0, -760]
+lugar.giro = 0
+imagem.arquivo = "arte/plateia.png"
+imagem.lisa = true
+
+[plateia-baixo]
+nome = "Plateia, na janela em pé"
+lugar.em = [0, 660]
+lugar.giro = 180
+imagem.arquivo = "arte/plateia.png"
+imagem.lisa = true

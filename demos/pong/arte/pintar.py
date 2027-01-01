@@ -62,6 +62,17 @@ def ball():
     return Picture(32, 32).fill(circle(17, 18, 12), 0x08131A, .35).fill(circle(16, 16, 12), shade(BALL, .82)).fill(circle(15.2, 15, 10.6), BALL).fill(circle(12, 11.5, 3), 0xFFFFFF)
 
 
+def crowd():
+    """A plateia, em fileiras que somem no escuro: fica acima e abaixo da quadra, e só aparece na janela em pé, que tem altura sobrando."""
+    picture = Picture(1330, 500)
+    for row in range(7):
+        for place in range(23):
+            x, y = 5 + place * 60 + row % 2 * 30, 470 - row * 68
+            tone = (0x2F6F78, 0x3A5F7D, 0x8C5A4C, 0x86703F, 0x4A5A68)[(place * 7 + row * 11 + place * row) % 5]
+            picture.fill(circle(x, y, 21), tone, .62 - row * .08)
+    return picture
+
+
 def ring():
     return Picture(128, 128).fill(circle(64, 64, 62) + backwards(circle(64, 64, 54)), 0xFFFFFF)
 
@@ -110,7 +121,7 @@ def digits():
 
 PICTURES = {
     "fundo.png": around, "quadra.png": court, "raquete-1.png": lambda: paddle(LEFT), "raquete-2.png": lambda: paddle(RIGHT), "bola.png": ball,
-    "anel.png": ring, "seta.png": arrow, "luz.png": glow, "numeros.png": digits,
+    "anel.png": ring, "plateia.png": crowd, "seta.png": arrow, "luz.png": glow, "numeros.png": digits,
 }
 
 if __name__ == "__main__":
