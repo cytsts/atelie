@@ -39,7 +39,7 @@ std::string Screens::open(const std::string& name) {
     const GameScreen* s = find(name);
     if (!s) return "não há uma tela chamada " + name;
     std::erase_if(opened, [&](const Shown& o) { return o.name == name; });
-    opened.push_back({name, {}, s->first, {}, {}}), release_all();
+    opened.push_back({.name = name, .spots = {}, .focus = s->first, .first = s->first}), release_all();
     return "";
 }
 bool Screens::close(std::string_view name) {
@@ -309,6 +309,7 @@ void Screens::lay(Shown& o) {
         const float y = line == 0 ? room.y : line == 2 ? room.y + room.h - h : std::clamp(room.y + (room.h - h) / 2, top, std::max(top, bottom - h));
         place(*s, o, *b.c, {x, y, b.w, h}, -1, space.safe);
     }
+    if (o.first != s->first) if (o.first = s->first; !o.first.empty()) o.focus = o.first;
     const Control* now = s->find(o.focus);
     if (!now || !now->on() || !o.find(o.focus)) {           // quem tinha o foco sumiu, ou não pode mais ser usado
         o.focus.clear();

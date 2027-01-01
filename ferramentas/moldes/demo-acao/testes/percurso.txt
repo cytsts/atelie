@@ -1,0 +1,32 @@
+# Uma partida inteira, do menu ao fim, saindo no meio. As ordens estão em ferramentas/demo.py.
+espera 30
+foto menu
+aperta pular                 # Jogar
+espera 40
+segura direita
+espera 74
+solta direita
+espera 20
+foto jogando
+aperta pausa
+espera 10
+foto pausa
+aperta pular                 # voltar ao jogo
+reabrir
+espera 30
+aperta pular                 # Continuar
+espera 30
+segura direita
+espera 32
+aperta pular                 # para a segunda
+espera 36
+solta direita
+espera 40
+foto continuou
+segura direita
+espera 26
+aperta pular                 # para a terceira
+espera 60
+solta direita
+espera 60
+foto fim

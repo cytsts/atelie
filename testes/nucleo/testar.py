@@ -204,4 +204,4 @@ end)
     has(run(0, fresh), "testes/animacao.lua", "2 testes, 0 caíram")
     sums = fresh / "regras/animacao.lua"
     sums.write_text(sums.read_text(encoding="utf-8").replace("and no_chao ", ""), encoding="utf-8")
-    has(run(1, fresh), "CAIU  parado, no ar", "testes/animacao.lua, linha 12")
+    has(run(1, fresh), "CAIU  parado, no ar", "testes/animacao.lua, linha 11")

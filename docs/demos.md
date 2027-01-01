@@ -25,27 +25,68 @@ têm as partidas gravadas repetidas.
 Cada uma começa assim que as tarefas de que ela precisa ficam prontas. O RPG vem por último porque usa quase tudo; o que falta para ele saiu
 da [comparação com o RPG Maker](comparacao-rpg-maker.md).
 
-## Pasta de cada uma
+## Como nasce uma demo
 
 ```
-demos/jogo-da-velha/
-  README.md            o que é, como jogar, comandos, como rodar e exportar, créditos
-  COMO-FOI-FEITO.md    passo a passo, para refazer do zero
-  regras/              só a conta do jogo: não conhece tela, som nem toque
-  cenas/  arte/  som/
-  testes/              testes das regras e partidas gravadas
+python3 ferramentas/novo.py "Damas" --demo mesa --em demos     # cartas, tabuleiro, o que se joga por vez
+python3 ferramentas/novo.py "Pong" --demo acao --em demos      # o que não para
+build/jogador/jogador demos/damas                              # já se joga
+python3 ferramentas/conferir.py demo demos/damas               # tudo o que se cobra dela, com o motivo se recusa
 ```
 
-- **Regra separada da tela.** Assim o teste roda sem placa de vídeo, e a mesma regra pode passar para outra linguagem depois.
-- **Código repetido é aceito** em duas demos. Na terceira, vira peça comum.
-- Um comando cria a pasta de uma demo nova, já com tudo isso, e ela passa nos testes.
+A pasta nova já é um jogo inteiro: palitos, no molde de mesa, e três moedas, no de ação. Troca-se o que é dele pelo seu, um arquivo por vez, com o jogo
+sempre abrindo. Se a pasta já existe, com as regras, só entra o que falta, e nada seu é trocado.
+
+| Arquivo | O que faz | O que você faz |
+|---|---|---|
+| `regras/`, `testes/*.lua` | a conta do jogo e a prova dela: não conhecem tela, som nem toque | escreve, ou já tem |
+| `scripts/jogo.lua` | mostra o estado, ouve a pessoa, chama a máquina, guarda e diz quem ganhou | **escreve: é a demo** |
+| `telas/nova.tela.toml` | antes de jogar: adversário, nível e quem começa | tira ou põe listas. Sem nenhuma escolha, apague a tela e o `menu.escolhas` de `cenas/menu.cena.toml` |
+| `telas/placar.tela.toml` | o que fica ao lado do jogo: de quem é a vez, pontos, desfazer e pausa | ajusta |
+| `telas/menu`, `pausa` e `fim` | as outras | deixa |
+| `idiomas/` | todo texto, em português e inglês | troca os de `jogo.`, `nova.` e `fim.` |
+| `arte/pintar.py` | pinta cada imagem de `arte/`, com o pincel de `comum/pincel.py` | escreve as suas, e roda |
+| `som/`, `fichas.toml` | os sons, copiados de `arte/sons`, e de quem é cada arte e som | uma ficha por arquivo |
+| `testes/percurso.txt` | as teclas de uma partida inteira, com uma saída no meio | escreve; as ordens estão em `ferramentas/demo.py` |
+| `README.md`, `COMO-FOI-FEITO.md` | o que é, e como refazer do zero | escreve: o do molde fala de outro jogo, e é recusado |
+| `comum/` | menu, pausa, mesa e pincel, iguais em todas | **não muda.** Faltou algo? Mude no molde, em `ferramentas/moldes/`, e rode `novo.py --comum demos/*/` |
+
+### Pôr a tela numa regra que já existe
+
+1. Crie com o nome da pasta que já há. Ela ganha o resto do molde.
+2. Em `arte/pintar.py`, troque o palito pelas suas peças e rode. A cena do molde de mesa tem 720 pontos de altura, com o zero no meio: uma peça de 100
+   pontos ocupa um sétimo da tela. Deixe livres os 300 pontos de cada lado, onde ficam os botões.
+3. Em `scripts/jogo.lua`, mantenha as funções do molde e troque o miolo:
+
+| Função | O que ela faz em todo jogo de mesa |
+|---|---|
+| `comeco` | recupera a partida, ou começa uma com `partida.escolhas`; cria as peças; abre o placar |
+| `arruma(segundos)` | do estado, calcula onde cada peça está, e manda andar as que mudaram com `mesa.anda` |
+| `lugares` | diz a `mesa.lugares` o que se pode escolher agora |
+| `joga(lance)` | aplica a regra, **guarda**, anima e, com `mesa.depois`, chama `continua` |
+| `continua` | acabou? abre o fim. É a vez da máquina? `mesa.pensa`. Senão, espera a pessoa |
+| `maquina(entrada)` | a conta ao lado: recebe o estado, o nível e uma semente, e devolve o lance. O quadro não trava |
+| `desfaz` | um lance; contra a máquina, o dela e o seu |
+| `passo` | pergunta a `mesa.passo` o que a pessoa escolheu |
+
+4. Escolher em dois tempos, como nas damas, é guardar numa variável a peça escolhida, mostrar com `mesa.marca` para onde ela vai, e jogar na segunda escolha.
+5. Troque os textos, as fichas, o percurso e os dois documentos, e rode `conferir.py demo` até ele não dizer mais nada. Com `--fotos PASTA` ele guarda as
+   fotos do percurso; com `--tela 480x800`, mostra como fica noutra janela. Olhe todas.
+
+A partida guardada é sempre `{jogo, acabou, escolhas, placar, sempre}`. O menu só olha `jogo` e `acabou`; `sempre` é o que passa de uma partida para outra até pelo
+menu, como um recorde. O que a mesa oferece está no alto de `comum/mesa.lua`. No jogo de ação não há mesa: cada peça tem o seu script, e `jogo.lua` conta e guarda.
+
+**Esc** e **Start** pausam em toda demo, e **espaço**, **Enter**, **A** ou um toque escolhem. Não ligue tecla nenhuma.
 
 ## Documentação
 
-Toda em português do Brasil, como a do projeto. O `README.md` termina com a parte **"O que a linguagem precisou"**: o que foi fácil, o que
+Toda em português do Brasil, como a do projeto. O `README.md` tem a parte **"O que a linguagem precisou"**: o que foi fácil, o que
 faltou e o que ficou feio em Lua. É dela que saem os [requisitos da Seriema](seriema.md).
 
 O `COMO-FOI-FEITO.md` é conferido por quem não escreveu: a pessoa, ou um agente, segue só o texto e chega ao mesmo jogo.
+
+Regra separada da tela: assim o teste roda sem placa de vídeo, e a mesma regra pode passar para outra linguagem depois. Código repetido é aceito em duas
+demos; na terceira, vira peça do molde.
 
 ## Como se confere
 
