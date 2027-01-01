@@ -1,0 +1,296 @@
+-- SPDX-License-Identifier: MIT
+-- Os testes de toda hora: cada regra da mesa, a conta das mãos e a mão escondida.
+local help = dofile("demos/poquer/testes/apoio.lua")
+local hands = help.rules("maos")
+local game = help.rules("mesa", hands)
+local bot = help.rules("maquina", hands)
+local same, tests = help.same, {}
+local function test(name, work) tests[#tests + 1] = {name, work} end
+
+-- Uma mão já começada, com as cartas que o teste quer: `holes`, uma por lugar, e `board`, na ordem em que as cinco se abrem.
+-- O botão fica em `button`. O baralho embaralhado é trocado por estas cartas, e as jogadas valem dali em diante.
+local function deal(chips, button, holes, board)
+  local t = game.new{players = #chips, chips = chips, small = 5, big = 10}
+  t.button = (button - 2) % #chips + 1
+  game.start(t, help.dice(1))
+  same(t.button, button, "botão")
+  for at, seat in ipairs(t.seats) do seat.hole = holes[at] and hands.read(holes[at]) or seat.hole end
+  local five = hands.read(board)
+  t.deck = {}
+  for i = 1, 5 do t.deck[i] = five[6 - i] end
+  return t
+end
+
+local function go(t, moves)                                 -- "call raise:40 fold"
+  for word in moves:gmatch("%S+") do
+    local move, amount = word:match("([%a_]+):?(%d*)")
+    local done, why = game.act(t, move, math.tointeger(tonumber(amount)))
+    if not done then error(word .. ": " .. why, 2) end
+  end
+end
+
+local function chips(t)
+  local list = {}
+  for i, seat in ipairs(t.seats) do list[i] = seat.chips end
+  return list
+end
+
+test("as dez categorias, com a sequência que começa no ás", function()
+  local list = {"Ae Ko 9c 7p 2e", "Ae Ao 9c 7p 2e", "Ae Ao 9c 9p 2e", "Ae Ao Ac 7p 2e", "Ae 2o 3c 4p 5e", "Ae Ke 9e 7e 2e", "Ae Ao Ac 7p 7e",
+    "Ae Ao Ac Ap 2e", "Ae 2e 3e 4e 5e", "Ae Ke Qe Je 10e"}
+  for category, text in ipairs(list) do same(hands.category(hands.score(hands.read(text))), category, text) end
+  same(hands.category(hands.score(hands.read("Qe Ko Ac 2p 3e"))), 1, "a sequência não dá a volta no ás")
+end)
+
+test("o desempate vai até a última carta que conta", function()
+  local function order(high, low)
+    assert(hands.score(hands.read(high)) > hands.score(hands.read(low)), high .. " ganha de " .. low)
+  end
+  order("2e 3e 4e 5e 6o", "Ae 2o 3c 4p 5e")
+  order("Ae Ko 9c 7p 3e", "Ac Kp 9e 7o 2c")
+  order("9e 9o Ac 7p 3e", "9c 9p Ae 7o 2c")
+  order("9e 9o 3c 3p Ae", "9c 9p 3e 3o Kc")
+  order("3e 3o 3c 2p 2e", "2c 2o 2p Ae Ao")
+  order("Ae Je 9e 7e 3e", "Ac Jc 9c 7c 2c")
+  same(hands.score(hands.read("Ae Ke 9o 7c 2p")), hands.score(hands.read("Ac Ko 9e 7p 2o")), "naipe não desempata")
+end)
+
+test("a melhor de sete cartas", function()
+  local function seven(text, wanted)
+    local cards = hands.read(text)
+    local five, score = hands.best(cards)
+    same(hands.score(cards), score, text)
+    same(hands.score(hands.read(wanted)), score, text)
+    same(#five, 5, "cartas escolhidas")
+  end
+  seven("Ae Ao Ac Kp Ko Kc 2e", "Ae Ao Ac Kp Ko")           -- duas trincas: a menor serve de par
+  seven("Ae Ao Kc Kp Qo Qc Je", "Ae Ao Kc Kp Qo")           -- três pares: o terceiro só serve de carta alta
+  seven("Ae Ao Kc Kp 3o 3c Qe", "Ae Ao Kc Kp Qe")
+  seven("2e 3e 4e 5e 6e Ae 7o", "2e 3e 4e 5e 6e")           -- a sequência do naipe vale mais que o naipe com o ás
+  seven("9e 10e Je Qe Ko Ac 2e", "Qe Je 10e 9e 2e")         -- naipe ganha de sequência
+  seven("2e 3o 4c 5p 6e 7o 8c", "4c 5p 6e 7o 8c")
+  seven("9e 9o 9c 9p Ko Kc Ae", "9e 9o 9c 9p Ae")
+  local random = help.dice(3)
+  for _ = 1, 500 do
+    local cards, used = {}, {}
+    while #cards < 7 do
+      local card = random(52) - 1
+      if not used[card] then used[card], cards[#cards + 1] = true, card end
+    end
+    local _, score = hands.best(cards)
+    same(hands.score(cards), score, help.write(cards))
+  end
+end)
+
+test("as cegas e a vez, com três e com dois", function()
+  local t = deal({100, 100, 100}, 1, {}, "2e 3e 4e 5e 7o")
+  same({t.seats[1].bet, t.seats[2].bet, t.seats[3].bet, t.turn}, {0, 5, 10, 1}, "três")
+  go(t, "call call")
+  same(t.turn, 3, "a cega grande ainda fala")
+  same(game.moves(t).check, true, "e pode passar")
+  go(t, "check")
+  same({t.street, t.turn, #t.board}, {"flop", 2, 3}, "na mesa, fala primeiro quem está à esquerda do botão")
+  t = deal({100, 100}, 1, {}, "2e 3e 4e 5e 7o")
+  same({t.seats[1].bet, t.seats[2].bet, t.turn}, {5, 10, 1}, "de dois, o botão é a cega pequena e fala primeiro")
+  go(t, "call check")
+  same(t.turn, 2, "e por último na mesa")
+  go(t, "check check check check")
+  same({t.street, #t.board, t.turn}, {"rio", 5, 2}, "até o rio")
+end)
+
+test("o botão anda, pula quem saiu, e ninguém paga a cega grande duas vezes seguidas", function()
+  local t, random = game.new{players = 4, chips = 100, small = 5, big = 10}, help.dice(4)
+  local function hand()
+    game.start(t, random)
+    local big = t.big_seat
+    while t.turn > 0 do go(t, game.moves(t).check and "check" or "fold") end
+    return {t.button, big}
+  end
+  same(hand(), {1, 3}, "primeira")
+  same(hand(), {2, 4}, "segunda")
+  t.seats[3].chips = 0
+  same(hand(), {4, 2}, "o 3 saiu")
+  t.seats[4].chips = 0
+  same(hand(), {2, 1}, "sobraram dois: seria de novo a vez do 2 na cega grande")
+  same(hand(), {1, 2}, "depois, alternam")
+end)
+
+test("o que pode e o que não pode em cada vez", function()
+  local t = deal({100, 100, 100}, 1, {}, "2e 3e 4e 5e 7o")
+  local before = help.write(t)
+  for _, move in ipairs{"check", "raise:19", "raise:101", "raise", "pular"} do
+    local name, amount = move:match("(%a+):?(%d*)")
+    local done, why = game.act(t, name, math.tointeger(tonumber(amount)))
+    assert(not done and why, move .. " devia ser recusada")
+    same(help.write(t), before, "a mesa depois de recusar " .. move)
+  end
+  same(game.act(t, "raise", 20.5), nil, "ficha quebrada")
+  same(game.moves(t), {fold = true, check = false, call = 10, raise = {from = 20, to = 100}}, "na vez")
+  go(t, "raise:30")
+  same(game.moves(t).raise, {from = 50, to = 100}, "o aumento seguinte é pelo menos igual ao de antes")
+  go(t, "fold fold")
+  same(t.street, "fim", "todos desistiram")
+  same(t.result.shown, false, "ninguém mostra as cartas")
+  same(chips(t), {115, 95, 90}, "fichas")
+  same(game.act(t, "check"), nil, "depois do fim não há jogada")
+end)
+
+test("apostar tudo por menos que um aumento inteiro não deixa aumentar de novo", function()
+  local t = deal({130, 500, 500, 500}, 4, {}, "2e 3e 4e 5e 7o")
+  go(t, "raise:100 call all_in fold")                       -- o 1 só chega a 130: faltava ir a 190
+  same({t.turn, t.price}, {3, 130}, "volta a quem apostou")
+  same(game.moves(t), {fold = true, check = false, call = 30}, "que só paga ou desiste")
+  same(game.act(t, "all_in"), nil, "nem com tudo")
+  t = deal({130, 195, 500, 500}, 4, {}, "2e 3e 4e 5e 7o")
+  go(t, "raise:100 fold all_in all_in")                     -- 130 e depois 195: juntos passam de um aumento inteiro de 90
+  same(game.moves(t).raise, nil, "sem rival com fichas não há o que aumentar")
+  t = deal({130, 195, 500, 500}, 4, {}, "2e 3e 4e 5e 7o")
+  go(t, "raise:100 call all_in all_in")
+  same(game.moves(t).raise, {from = 285, to = 500}, "a soma dos dois reabre")
+end)
+
+test("o pote dividido, com a ficha que sobra", function()
+  -- A mesa é a melhor mão de todos: os três que ficaram dividem.
+  local t = deal({100, 100, 100, 100}, 1, {"2e 3o", "2c 3p", "2o 3c", "2p 3e"}, "Ae Ko Qc Jp 10e")
+  go(t, "call call fold check")                             -- 10 de três e 5 da cega pequena: 35
+  go(t, "check check check check check check check check check")
+  same(t.result.pots, {{chips = 35, seats = {1, 3, 4}, winners = {3, 4, 1}, category = 5}}, "pote")
+  same(chips(t), {101, 95, 102, 102}, "as duas que sobram vão aos primeiros à esquerda do botão")
+  t = deal({100, 100, 100}, 1, {"Ae 4o", "Ac 4p", "Ko Qc"}, "Ap 9o 9c 5p 2e")
+  go(t, "call call check check check check check check check check check check")
+  same(t.result.pots[1].winners, {2, 1}, "dois empatam, e o terceiro perde")
+  same(chips(t), {105, 105, 90}, "meio a meio")
+end)
+
+test("os potes laterais, e o que ninguém cobriu volta", function()
+  local t = deal({50, 200, 120, 300}, 4, {"Ae Ao", "Qe Qo", "Ke Ko", "2c 7p"}, "3e 4o 9c Jp 6e")
+  go(t, "all_in all_in all_in all_in")                      -- o 3 fala primeiro: 120, 300, 50, 200
+  same(t.result.back, {seat = 4, chips = 100}, "volta")
+  local pots = t.result.pots
+  same({pots[1].chips, pots[2].chips, pots[3].chips, #pots}, {200, 210, 160, 3}, "potes")
+  same({pots[1].winners, pots[2].winners, pots[3].winners}, {{1}, {3}, {2}}, "quem leva")
+  same(pots[2].seats, {2, 3, 4}, "quem disputa o segundo")
+  same(chips(t), {200, 160, 210, 100}, "fichas")
+  same(#t.board, 5, "a mesa se abre até o fim")
+end)
+
+test("quem desiste deixa as fichas no pote e não leva nada", function()
+  local t = deal({50, 200, 200}, 1, {"Ae Ao", "Ke Ko", "Qe Qo"}, "3e 4o 9c Jp 6e")
+  go(t, "all_in call call raise:60 raise:120 fold")
+  same(t.result.back, {seat = 3, chips = 60}, "a parte que o 2 não cobriu")
+  same({t.result.pots[1].chips, t.result.pots[2].chips}, {150, 120}, "potes")
+  same(chips(t), {150, 90, 210}, "fichas")
+end)
+
+test("a cega que não cabe nas fichas", function()
+  local t = deal({100, 3}, 1, {}, "3e 4o 9c Jp 6e")
+  same({t.street, t.result.back, t.result.pots[1].chips}, {"fim", {seat = 1, chips = 2}, 6}, "já está coberta: não há o que falar")
+  t = deal({100, 100, 3}, 1, {"Ae Ao", "Ke Ko", "2c 7p"}, "3e 4o 9c Jp 6e")
+  same(game.moves(t).call, 10, "com mais gente, o preço é a cega inteira")
+end)
+
+test("em 30 partidas, as fichas somam sempre o mesmo", function()
+  local random = help.dice(30)
+  for _ = 1, 30 do
+    local players = 1 + random(9)
+    local t = game.new{players = players, chips = 200, small = 5, big = 10}
+    help.play(game, t, random, function() return help.any_move(game.moves(t), random) end, function()
+      same(game.sum(t), 200 * players, "soma")
+    end)
+  end
+end)
+
+test("a partida gravada no meio e lida de volta segue igual", function()
+  local function run(saving)
+    local random, t, story = help.dice(9), game.new{players = 4, chips = 300, small = 5, big = 10}, {}
+    for _ = 1, 20 do
+      if not game.winner(t) then
+        game.start(t, random)
+        while t.turn > 0 do
+          if saving then t = help.read(help.write(t)) end
+          game.act(t, help.any_move(game.moves(t), random))
+          story[#story + 1] = help.write(t)
+        end
+      end
+    end
+    return table.concat(story, "\n")
+  end
+  same(run(true), run(false), "história")
+end)
+
+test("a visão não traz carta escondida, e mexer nela não muda a mesa", function()
+  local t = deal({100, 100, 100}, 1, {"Ae Ao", "Ke Ko", "2c 7p"}, "3e 4o 9c Jp 6e")
+  local view = game.view(t, 1)
+  same(view.seats[1].hole, hands.read("Ae Ao"), "as dele")
+  same({view.seats[2].hole, view.seats[3].hole, view.deck == nil}, {{}, {}, true}, "as dos outros e o baralho")
+  same(game.view(t, 2).moves, nil, "só quem está na vez recebe as jogadas")
+  local before = help.write(t)
+  view.seats[1].chips, view.seats[1].hole[1], view.moves.raise.to = 9999, 0, 9999
+  view.board[1] = 5
+  same(help.write(t), before, "a mesa")
+  go(t, "fold call check check check check check check check")
+  view = game.view(t, 1)
+  same({view.seats[1].hole, view.seats[2].hole, view.seats[3].hole}, {hands.read("Ae Ao"), hands.read("Ke Ko"), hands.read("2c 7p")},
+    "no fim, quem ficou mostra")
+  same(game.view(t, 2).seats[1].hole, {}, "quem desistiu não mostra")
+end)
+
+-- A prova da mão escondida: as mesmas apostas e a mesma semente, com todas as cartas que a máquina não vê trocadas de lugar.
+test("trocar as cartas que a máquina não vê não muda a decisão dela", function()
+  local random, looked, swapped = help.dice(11), 0, 0
+  for match = 1, 12 do
+    local t = game.new{players = 2 + match % 3, chips = 400, small = 5, big = 10}
+    for _ = 1, 4 do
+      if game.winner(t) then break end
+      game.start(t, random)
+      while t.turn > 0 do
+        local me, other, hidden = t.turn, help.read(help.write(t)), {}
+        for at, seat in ipairs(other.seats) do
+          if at ~= me then for i, card in ipairs(seat.hole) do hidden[#hidden + 1] = {seat.hole, i, card} end end
+        end
+        for i, card in ipairs(other.deck) do hidden[#hidden + 1] = {other.deck, i, card} end
+        for i = #hidden, 2, -1 do
+          local j = random(i)
+          hidden[i][3], hidden[j][3] = hidden[j][3], hidden[i][3]
+        end
+        for _, one in ipairs(hidden) do one[1][one[2]] = one[3] end
+        if help.write(other) ~= help.write(t) then swapped = swapped + 1 end
+        local seed = random(1 << 30)
+        for level = 1, 3 do
+          local move, amount = bot.decide(game.view(t, me), level, help.dice(seed), 30)
+          same({bot.decide(game.view(other, me), level, help.dice(seed), 30)}, {move, amount}, "decisão do nível " .. level)
+        end
+        looked = looked + 1
+        game.act(t, help.any_move(game.moves(t), random))
+      end
+    end
+  end
+  assert(looked > 100 and swapped == looked, "poucas decisões olhadas: " .. looked)
+end)
+
+test("a chance estimada chega perto da conhecida", function()
+  local t = deal({1000, 1000}, 1, {"Ae Ao", "2c 7p"}, "3e 4o 9c Jp 6e")
+  local chance = bot.chance(game.view(t, 1), 4000, help.dice(5))
+  assert(math.abs(chance - 0.852) < 0.02, "par de ases contra uma mão qualquer ganha 85,2%, e deu " .. chance)
+  t = deal({1000, 1000}, 1, {"Ae Ke", "2c 7p"}, "Qe Je 10e 2o 3c")
+  go(t, "call check")
+  same(bot.chance(game.view(t, 1), 50, help.dice(5)), 1.0, "sequência real na mesa não perde")
+end)
+
+test("a decisão mais cara cabe no teto de instruções de um script", function()
+  local most = 0
+  for players = 2, 10, 4 do
+    local t = game.new{players = players, chips = 4000, small = 5, big = 10}
+    game.start(t, help.dice(6))
+    for turn = 1, 2 * players do                            -- todos na mão, e uma aposta alta em cada rodada
+      local view = game.view(t, t.turn)
+      most = math.max(most, contar(function() bot.decide(view, 3, help.dice(1)) end))
+      go(t, turn == 1 and "raise:60" or turn == players + 1 and "raise:600" or "call")
+    end
+    same(t.street, "virada", "até onde foi")
+  end
+  assert(most > 1000 and most < 1000000, "gastou " .. most .. " de um milhão")
+  print("        a mais cara gastou " .. most)
+end)
+
+help.run("rápido", tests)
