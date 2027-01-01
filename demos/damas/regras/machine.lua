@@ -2,7 +2,7 @@
 -- A máquina que joga damas: olha os lances à frente até gastar as contas que recebeu. Não usa relógio nem sorteio próprio, e por isso a
 -- mesma partida se repete em qualquer aparelho.
 --
--- O arquivo devolve uma função que recebe as regras, de damas.lua, e devolve a máquina.
+-- O arquivo devolve uma função que recebe as regras, de rules.lua, e devolve a máquina.
 return function(draughts)
   local machine = {LEVELS = {40, 400, 4000}}                -- contas por lance: uma conta é listar os lances de uma posição
   local generate, make, unmake = draughts.generate, draughts.make, draughts.unmake

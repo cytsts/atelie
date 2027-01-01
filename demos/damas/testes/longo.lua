@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: MIT
 -- O teste demorado das damas: a contagem publicada com os caminhos repetidos, feita pelo segundo gerador, e cem partidas entre cada dois níveis.
-local draughts = load(arquivo("regras/damas.lua"), "=damas.lua")()
-local machine = load(arquivo("regras/maquina.lua"), "=maquina.lua")()(draughts)
+local draughts = load(arquivo("regras/rules.lua"), "=rules.lua")()
+local machine = load(arquivo("regras/machine.lua"), "=machine.lua")()(draughts)
 local checker = load(arquivo("testes/conferidor.lua"), "=conferidor.lua")()
 
 local DUPLICATES = {7, 49, 302, 1469, 7473, 37628, 187302, 907836}  -- da mesma fonte de contagem.lua: seis tomadas têm dois caminhos

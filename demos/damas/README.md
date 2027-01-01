@@ -45,7 +45,7 @@ O regulamento deixa dúvida em quatro pontos, e escolhemos assim:
 
 Textos em português, como o da [Wikipédia](https://pt.wikipedia.org/wiki/Damas), falam em 20 lances só de damas, e não em 15. Não achamos o texto
 da confederação brasileira para tirar a dúvida, e seguimos o da FMJD inteiro, em vez de misturar os dois. Quem preferir o outro muda
-`KINGS_ONLY` em `regras/damas.lua`.
+`KINGS_ONLY` em `regras/rules.lua`.
 
 ## Como jogar
 
@@ -60,7 +60,7 @@ draughts.undo(game)
 local winner, why = draughts.outcome(game)                  -- nada, se a partida continua
 local saved = draughts.record(game)                         -- lista de textos; draughts.replay(saved) joga tudo de novo
 
-local machine = load_machine(draughts)                      -- a função que regras/maquina.lua devolve
+local machine = load_machine(draughts)                      -- a função que regras/machine.lua devolve
 local move = machine.choose(game, machine.LEVELS[2], random)  -- random(n) devolve um inteiro de 1 a n
 ```
 

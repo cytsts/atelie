@@ -2,8 +2,8 @@
 -- A máquina das damas dentro do teto de instruções que o jogo tem por chamada: pensa aos poucos, um tanto em cada passo, e não mexe em nada de fora.
 local before = {}
 for name in pairs(_G) do before[name] = true end
-local draughts = load(arquivo("regras/damas.lua"), "=damas.lua")()
-local machine = load(arquivo("regras/maquina.lua"), "=maquina.lua")()(draughts)
+local draughts = load(arquivo("regras/rules.lua"), "=rules.lua")()
+local machine = load(arquivo("regras/machine.lua"), "=machine.lua")()(draughts)
 for name in pairs(_G) do if not before[name] then error("as regras criaram o nome global " .. name) end end
 
 local function dice(seed)                                   -- o sorteio vem de fora: aqui, uma conta simples que se repete

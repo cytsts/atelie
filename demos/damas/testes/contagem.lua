@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
 -- A contagem de sequências de lances das damas, contra a publicada, e os lances comparados com os de um segundo gerador em partidas sorteadas.
-local draughts = load(arquivo("regras/damas.lua"), "=damas.lua")()
+local draughts = load(arquivo("regras/rules.lua"), "=rules.lua")()
 local checker = load(arquivo("testes/conferidor.lua"), "=conferidor.lua")()
 
 -- Publicada por Rein Halbersma em ludi-dctl, test/src/perft/initial/board_08x08.cpp, caso Brazilian, sem repetir o lance que toma as mesmas

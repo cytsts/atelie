@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
 -- Um teste para cada regra das damas brasileiras, com o artigo do regulamento da FMJD, e a partida que se desfaz, grava e joga de novo.
-local draughts = load(arquivo("regras/damas.lua"), "=damas.lua")()
+local draughts = load(arquivo("regras/rules.lua"), "=rules.lua")()
 
 local function same(got, wanted, about)
   if got ~= wanted then error(about .. ": veio " .. tostring(got) .. ", e devia ser " .. tostring(wanted), 2) end
