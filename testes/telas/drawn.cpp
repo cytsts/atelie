@@ -105,7 +105,7 @@ private:
         std::vector<uint8_t> dots;
         for (int i = 0; i < 48 * 16; i++) { const Color& c = colors[i % 48 / 16]; for (const float v : {c.r, c.g, c.b, 1.f}) dots.push_back(uint8_t(v * 255 + .5f)); }
         brush.set_picture(50, 48, 16, std::move(dots));
-        screens.figure = [](const std::string& name) { return name == "folha.png" ? std::optional(Figure{50, {}}) : std::nullopt; };
+        screens.figure = [](const std::string& name) { return name == "folha.png" ? std::optional(ScreenPicture{50, {}}) : std::nullopt; };
         GameScreen s;
         const auto cut = [](int i) { return Value::Numbers{double(i) * 16, 0, 16, 16}; };
         const auto put = [&](const std::string& id, const char* kind, const char* in, const ControlFields& with) { if (const std::string why = s.add(id, kind, in, with); !why.empty()) expect(false, id + ": " + why); };

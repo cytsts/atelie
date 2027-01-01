@@ -22,7 +22,7 @@ public:
     bool holds() const override { return screens.grabs() && !lively.contains(screens.holder()); }
 
 private:
-    std::optional<Figure> picture(Game&, const std::string& file);
+    std::optional<ScreenPicture> picture(Game&, const std::string& file);
     std::optional<ScreenKeys> keys;
     Actions* of = nullptr;                                  // de quem `keys` é
     Brush* brush = nullptr;

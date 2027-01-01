@@ -45,7 +45,7 @@ struct ScreenInput {
 struct ScreenEvent { std::string screen, control; Value value; };
 
 // Uma figura que o pincel já tem, e que pedaço dela.
-struct Figure { int picture = 0; Brush::Cut cut{}; };
+struct ScreenPicture { int picture = 0; Brush::Cut cut{}; };
 
 class Screens {
 public:
@@ -53,7 +53,7 @@ public:
     ScreenSpace space;
     // Do nome escrito em `figura`, como "arte/pecas.png", para a figura do pincel; nada se não há. Quem hospeda as telas a dá uma vez. É chamada a cada
     // desenho, para cada figura: guarde o que já abriu.
-    std::function<std::optional<Figure>(const std::string& name)> figure;
+    std::function<std::optional<ScreenPicture>(const std::string& name)> figure;
 
     // Do texto escrito numa tela para o que aparece: é por aqui que "@menu.jogar" vira a frase no idioma de agora. Sem ela, aparece o que está escrito.
     std::function<std::string(const std::string&)> words;
