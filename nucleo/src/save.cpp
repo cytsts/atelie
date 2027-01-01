@@ -183,7 +183,8 @@ std::vector<Saved> Saves::list() const {
 bool Saves::erase(int slot) {
     std::error_code none;
     if (!valid(slot)) return false;
-    for (const std::string_view tail : {std::string_view(), Before, Part}) fs::remove(path(slot) + std::string(tail), none);
+    // A cópia de segurança sai primeiro, e o que não sai para tudo: parando no meio, fica a partida inteira, e não a de antes, que voltaria como recuperada.
+    for (const std::string_view tail : {Before, std::string_view(), Part}) if (fs::remove(path(slot) + std::string(tail), none); none) break;
     return load(slot).state == Saved::Empty;
 }
 

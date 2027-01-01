@@ -124,6 +124,11 @@ static void slots(const std::string& folder, const fs::path& tmp) {
     check(!saves.save(1, bad, why) && has(why, "heroi.vida") && saves.load(1).game == a && !fs::exists(saves.path(1) + ".antes"), "partida que não se pode gravar é recusada com o motivo, e a do espaço fica como estava");
     check(saves.erase(2) && saves.list().size() == 2 && saves.load(2).state == Saved::Empty && saves.load(1).game == a, "apagar tira só aquele espaço");
     check(saves.save(1, b, why) && saves.erase(1) && !fs::exists(saves.path(1)) && !fs::exists(saves.path(1) + ".antes") && saves.erase(1), "e leva a cópia de segurança junto");
+    // A cópia de segurança que não sai: uma pasta com algo dentro, no lugar dela. Se a partida saísse antes, parar aqui deixaria a de antes no lugar da apagada.
+    check(saves.save(1, a, why) && saves.save(1, b, why) && fs::remove(saves.path(1) + ".antes") && fs::create_directories(saves.path(1) + ".antes/presa"), "o teste pôs uma pasta no lugar da cópia de segurança");
+    check(!saves.erase(1) && saves.load(1).state == Saved::Good && saves.load(1).game == b, "apagar começa pela cópia de segurança: se ela não sai, a partida fica inteira");
+    fs::remove_all(saves.path(1) + ".antes");
+    check(saves.erase(1) && saves.load(1).state == Saved::Empty, "e, sem o que prendia, o espaço se apaga");
 
     // A partida gravada no formato 1 abre, e passa ao formato 2 quando se grava de novo. A antiga fica de cópia de segurança.
     const std::string one = slurp(folder + "/partida-1.toml");
