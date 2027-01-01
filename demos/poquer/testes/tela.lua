@@ -186,6 +186,75 @@ teste("a partida que as cegas acabam chega ao fim, e conta uma vez", function()
   assert(nas_cegas > 3 and sairam > 3, "foi pouco para provar algo")
 end)
 
+-- O texto que começa num ponto da cena, lido das letras que estão lá.
+local LETRA = {}
+for _, folha in ipairs(incluir("arte/letras.lua")) do
+  for letra, onde in pairs(folha.letras) do LETRA[folha.arquivo .. " " .. onde[1] .. " " .. onde[2]] = letra end
+end
+local function lido(motor, x, y)
+  local letras = {}
+  for _, como in pairs(motor.pecas) do
+    local pai = motor.pecas[como.pai]
+    if como.nome == "Letra" and pai and pai.em[1] == x and pai.em[2] == y then letras[#letras + 1] = como end
+  end
+  table.sort(letras, function(a, b) return a.em[1] < b.em[1] end)
+  for i, como in ipairs(letras) do
+    local pedaco = como["imagem.pedaco"]
+    letras[i] = LETRA[como["imagem.arquivo"] .. " " .. pedaco[1] .. " " .. pedaco[2]]
+  end
+  return table.concat(letras)
+end
+
+teste("a mão que fecha nas cegas mostra primeiro as cegas, depois a mesa, e só então quem levou", function()
+  local vistas = 0
+  for semente = 1, 40 do
+    local partida = guardada({jogadores = 1, pessoas = 1, nivel = 1, fichas = 1}, {20, 780}, semente, 2)
+    local t = partida.jogo
+    assert(t.turn == 1 and game.act(t, "fold"))              -- sobram 10: a cega grande da mão seguinte leva tudo
+    local motor = novo_motor(partida, function() return 0 end)
+    for _ = 1, 6 do motor.passo() coroutine.yield() end
+    motor.escolhe("seguir")
+    local tem, deu, abriu, acabou = t.seats[1].chips, 0, false, false
+    motor.escritos = {}
+    for _ = 1, 20 do
+      motor.passo()
+      coroutine.yield()
+      local agora = motor.guardada.jogo
+      if not agora.result or agora.hand == t.hand then goto segue end
+      local faces, versos = 0, 0
+      for _, uma in ipairs(motor.cartas()) do
+        if uma.opacidade > 0 then if nome_da_carta(uma.folha) then faces = faces + 1 else versos = versos + 1 end end
+      end
+      if versos == 2 and faces == 2 and not abriu then       -- as cartas dadas: a do outro, de costas
+        deu = deu + 1
+        help.same(lido(motor, -262, 206), "jogo.tudonamesa", "a placa de quem pôs tudo na cega")   -- a chave crua, sem o que as nossas letras não desenham
+        help.same(lido(motor, 0, -214), "780", "a placa do outro, antes de a mesa abrir")
+        if deu == 1 then
+          help.same(lido(motor, -145, 204), tostring(tem), "a cega de quem pôs tudo")
+          help.same(lido(motor, -5, -174), "10", "a cega do outro")
+          help.same(lido(motor, 0, -12), "jogo.pote" .. tem + 10, "o pote")
+        end
+        assert(not motor.escritos["jogo.sem_fichas"], "disse quem perdeu antes de a mesa abrir")
+      end
+      abriu = abriu or versos == 0 and faces >= 4
+      if motor.escritos["jogo.levou"] or motor.escritos["jogo.dividem"] then
+        help.same(faces, 9, "cartas abertas ao dizer quem levou")
+        help.same(motor.escritos["jogo.sem_fichas"] or false, agora.seats[1].chips == 0, "sem fichas")
+        acabou = true
+        break
+      end
+      ::segue::
+    end
+    if motor.guardada.jogo.result and motor.guardada.jogo.hand > t.hand then
+      assert(deu > 0 and acabou, "não se viu a mão inteira")
+      vistas = vistas + 1
+    end
+    motor.fecha()
+  end
+  dizer(vistas .. " mãos fechadas nas cegas")
+  assert(vistas > 10, "foi pouco para provar algo")
+end)
+
 teste("partidas ao acaso, saindo e reabrindo em qualquer passo, chegam ao fim sem mostrar a mão de ninguém", function()
   local reabriu, passou = 0, 0
   for jogadores = 1, 5 do
