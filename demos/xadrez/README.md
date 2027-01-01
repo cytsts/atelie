@@ -3,7 +3,7 @@
 Xadrez completo, do menu ao fim: contra a máquina, em três níveis, ou contra outra pessoa no mesmo aparelho, com a lista dos lances, desfazer, placar, a partida em
 FEN e PGN, e dois idiomas. Regras, máquina e peças são nossas, escritas e desenhadas do zero.
 
-![O peão chegou ao fim, e a tela pergunta em que peça ele vira](../../docs/imagens/xadrez.jpg)
+![Xeque: a casa do rei fica vermelha, e a beira verde mostra as peças que podem tirá-lo dali](../../docs/imagens/xadrez.jpg)
 
 ## As regras
 
