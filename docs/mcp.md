@@ -71,10 +71,9 @@ Se a pasta do projeto tem uma pasta `fichas`, o servidor abre as [fichas do jogo
 `criar_ficha`, `apagar_ficha`, `mudar_ficha` e `nomear_ficha`. `ver_fichas` é como ele lê: sem parâmetro, os tipos com os campos e os limites; com
 `tipo`, as fichas dele; com `nome`, uma só. `desfazer`, `refazer` e `fazer` valem para as fichas como para a cena.
 
-Com as fichas abertas há mais um comando, `gravar_fichas`, que grava na pasta `fichas` só os arquivos que mudaram. Se outro
-programa escreveu num deles desde a leitura, `gravar_fichas` recusa com o motivo e não toca em nada. Ele vai
-sozinho: dentro de um `fazer` com outros comandos é recusado, porque gravar não se desfaz. Fichas com defeito não abrem: o
-servidor diz o arquivo, a linha, a ficha, o campo e o motivo no erro padrão, e sai.
+Com as fichas abertas há mais um comando, `gravar_fichas`, que grava na pasta `fichas` só os arquivos que mudaram. Se outro programa escreveu num
+deles desde a leitura, `gravar_fichas` recusa com o motivo e não toca em nada. Ele vai sozinho: dentro de um `fazer` com outros comandos é recusado,
+porque gravar não se desfaz. Fichas com defeito não abrem: o servidor diz o arquivo, a linha, a ficha, o campo e o motivo no erro padrão, e sai.
 
 ## O que é recusado
 

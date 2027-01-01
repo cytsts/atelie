@@ -157,9 +157,9 @@ heroi.fichas.toml: linha 9, lia, arma: não há a ficha machado em item
 heroi.tipo.toml: linha 19, campos.vida, ate: falta o limite de cima: campo sem limite é recusado
 ```
 
-Também é recusado: escolha fora da lista, texto comprido demais, lista com fichas demais, o mesmo campo duas vezes, linha que não se entende,
-arquivo que não é UTF-8 ou que não se consegue ler, sobra de briga do git (`<<<<<<<`), fichas sem o arquivo do tipo e tipo que aponta para um tipo que não há. Vêm os vinte
-primeiros defeitos e quantos faltam. Com um defeito que seja, nada abre: conserte o arquivo e abra de novo.
+Também é recusado: escolha fora da lista, texto comprido demais, lista com fichas demais, o mesmo campo duas vezes, linha que não se entende, arquivo
+que não é UTF-8 ou que não se consegue ler, sobra de briga do git (`<<<<<<<`), fichas sem o arquivo do tipo e tipo que aponta para um tipo que não há.
+Vêm os vinte primeiros defeitos e quantos faltam. Com um defeito que seja, nada abre: conserte o arquivo e abra de novo.
 
 ## Os comandos
 
@@ -222,8 +222,8 @@ Não é uma planilha: não há copiar e colar, ordenar, filtrar, procurar, nem e
 ## Por MCP
 
 `build/mcp/mcp` abre as fichas da pasta `fichas` do projeto, se ela existir, e o agente ganha os cinco comandos como ferramentas, além de
-`gravar_fichas`, que grava na pasta e não vai junto de outros num `fazer`. `ver_fichas` é como ele lê. `desfazer`, `refazer` e `fazer` valem para as fichas como para a cena. Veja
-[mcp.md](mcp.md).
+`gravar_fichas`, que grava na pasta e não vai junto de outros num `fazer`. `ver_fichas` é como ele lê. `desfazer`, `refazer` e `fazer` valem para as
+fichas como para a cena. Veja [mcp.md](mcp.md).
 
 ## No script
 
