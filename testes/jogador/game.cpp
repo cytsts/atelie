@@ -165,7 +165,8 @@ static void plays() {
     check(g.editor().piece("filho") && g.editor().piece("filho")->yes("vivo.sim"), "a peça que nasce no jogo ganha o script dela");
     g.hold("voltar", 1), g.step();
     check(g.scene().pieces.size() == 1 && x_of(g, "so") == 7 && g.grounds().empty() && g.troubles.empty(), "abrir troca de cena no fim do passo: " + all(g.troubles));
-    check(!g.enter("nada.cena.toml") && !g.enter("funda.cena.toml") && x_of(g, "so") == 7 && g.troubles.size() == 2, "cena que não abre, ou 3D, deixa a de antes: " + all(g.troubles));
+    g.go("nada.cena.toml"), g.step(), g.go("funda.cena.toml"), g.step();
+    check(x_of(g, "so") == 7 && g.troubles.size() == 2, "cena que não abre, ou 3D, deixa a de antes: " + all(g.troubles));
 }
 static void keeps_time() {                                  // o mesmo segundo, cortado de três jeitos
     for (const int rate : {30, 60, 144}) {
@@ -330,6 +331,23 @@ static void remembers() {
     g.editor().run("mudar", {{"peca", "chao"}, {"campo", "lugar.em"}, {"valor", Value(Value::Numbers{32, 0})}}), g.step();
     check(g.grounds().size() == 1 && g.grounds()[0].at.x == 32, "o chão anda com a peça dele");
 }
+// Um módulo que troca de cena de dentro de uma função de script: o script acaba de rodar antes de a cena sair.
+static void leaves_later() {
+    struct Door : Module {
+        void offer(Game& g, std::vector<ScriptFunction>& list) override { list.push_back({"porta", "Troca de cena.", {}, "", [&g](const Arguments&) { g.go("b.cena.toml"); return ScriptReply{}; }}); }
+        void step(Game& g, float) override { if (!g.editor().piece("so")) g.send("heroi", "abre"); }
+    };
+    write("heroi.lua", "function passo() porta(); for i = 1, 100 do mudar(\"heroi\", \"conta.depois\", i) end; dizer(ler(\"heroi\", \"conta.depois\")) end\nfunction abre() porta(); dizer(\"abriu\") end\n");
+    std::vector<std::unique_ptr<Module>> list;
+    list.push_back(std::make_unique<Fake>(&seen)), list.push_back(std::make_unique<Door>());
+    Game g(std::move(list));
+    std::string said;
+    g.says = [&](const std::string& line) { said += line + " "; };
+    if (!start(g)) return;
+    check(g.editor().piece("heroi").has_value(), "começa na primeira cena");
+    g.step();
+    check(said == "100 abriu " && g.editor().piece("so") && !g.editor().piece("heroi") && g.troubles.empty(), "o script termina, e só então a cena troca: " + said + all(g.troubles));
+}
 // Quanto custa um quadro de uma cena de mil peças, com uma peça pronta e um mapa grande. Não confere nada: é para medir antes e depois de uma mudança.
 static void measure() {
     write("pequeno/peca.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[dentro]\nimagem.arquivo = \"folha.png\"\n");
@@ -383,7 +401,7 @@ int main(int argc, char** argv) {
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), survives_big_numbers(), complains();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), survives_big_numbers(), complains();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

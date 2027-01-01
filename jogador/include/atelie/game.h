@@ -6,6 +6,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "atelie/frames.h"
@@ -40,7 +41,7 @@ public:
     explicit Game(std::vector<std::unique_ptr<Module>> modules = {});
     ~Game();
     bool open(const std::string& folder, std::string& why);  // falso se não há projeto ou cena que abra; defeito menor vai em `troubles`
-    bool enter(const std::string& scene);                   // troca de cena já; falso, com aviso, se ela não abre: a de antes continua
+    void go(const std::string& scene) { next = scene; }     // troca de cena no fim do passo; se ela não abre, avisa, e a de antes continua
     void hold(std::string_view input, float value);         // quanto uma das `Inputs` está apertada, de 0 a 1; nome que não há é ignorado
     void advance(float seconds);                            // o tempo que passou de verdade: dá os passos inteiros que cabem nele, até `MostSteps`
     void step();                                            // um passo
@@ -70,6 +71,8 @@ private:
     struct Body { std::string file; FramePlayer player; };
     struct Chart { TileMap map; Cells bounds; };             // a beira se mede uma vez: é preciso varrer o mapa
     const Scene& look();
+    bool enter(const std::string& scene);                   // troca já, e joga fora os scripts: nunca de dentro de um
+    void arrive() { if (!next.empty()) enter(std::exchange(next, {})); }
     void check(const Scene&);
     void refresh();
     bool has_script(const std::string& piece, const std::string& script) const;
@@ -84,7 +87,7 @@ private:
     std::vector<double> numbers(const std::string& id, const Piece&, std::string_view field, std::vector<double> otherwise);
     std::vector<ScriptFunction> functions();
 
-    std::string folder, file, next;                         // `file`: a cena de agora; `next`: a que um script pediu
+    std::string folder, file, next;                         // `file`: a cena de agora; `next`: a que alguém pediu
     std::vector<std::unique_ptr<Module>> parts;
     std::unique_ptr<Library> library;
     std::unique_ptr<Editor> live;

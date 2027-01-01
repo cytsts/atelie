@@ -159,7 +159,7 @@ std::vector<ScriptFunction> Game::functions() {
     ours.push_back({"solido", "Diz se há um azulejo sólido num ponto da cena.", {{"x", "em pontos", Rule::Number}, {"y", "em pontos", Rule::Number}}, "sim ou não",
                     [this, number](const Arguments& with) { return ScriptReply{Value(solid({float(number(with, "x")), float(number(with, "y"))})), ""}; }});
     ours.push_back({"abrir", "Troca de cena, no fim deste passo.", {{"cena", "o arquivo, como \"cenas/fim.cena.toml\"", Rule::Text, 1, 1000}}, "",
-                    [this, word](const Arguments& with) { next = word(with, "cena"); return ScriptReply{}; }});
+                    [this, word](const Arguments& with) { go(word(with, "cena")); return ScriptReply{}; }});
     for (const auto& part : parts) part->offer(*this, ours);
     auto all = script_functions(*live, [this](const std::string& line) { if (says) says(line); else printf("%s\n", line.c_str()), fflush(stdout); });
     for (ScriptFunction& f : ours) {
@@ -269,7 +269,7 @@ void Game::step() {
     animate(Step);
     for (auto& [name, i] : inputs) i.pressed = false;
     live->forget();
-    if (!next.empty()) enter(std::exchange(next, {}));
+    arrive();
 }
 void Game::advance(float seconds) {
     if (std::fabs(seconds - Step) < .002f) seconds = Step;  // numa tela de 60 quadros por segundo, um passo por quadro, sem soluço
