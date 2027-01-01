@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: MIT
+# A cada etiqueta de versão, e pelo botão "Run workflow", compila e deixa o .deb e o .rpm para baixar na página da rodada. Só empacota: quem testa é o
+# validador. Não publica nada e não usa senha.
+name: pacotes
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  deb:
+    runs-on: ubuntu-24.04                                   # o mais velho que atendemos: a glibc de onde se compila é a mais velha que serve
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: O que falta para compilar
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build g++ binutils python3 libx11-6 libxrandr2 libgtk-3-0t64 libglib2.0-0t64 libudev1 libvulkan1
+      - name: Compilar e empacotar
+        run: |
+          cmake -S . -B build -G Ninja -DATELIE_TESTS=OFF -DATELIE_STRICT=OFF
+          cmake --build build
+          python3 -B ferramentas/empacotar.py deb
+          cd out/pacotes && sha256sum *.deb | tee "$(ls *.deb).sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deb
+          path: out/pacotes/
+          if-no-files-found: error
+
+  rpm:
+    runs-on: ubuntu-24.04
+    container: fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+    timeout-minutes: 90
+    steps:
+      - name: O que falta para compilar
+        run: dnf install -y --setopt=install_weak_deps=False git cmake ninja-build gcc-c++ binutils python3 rpm-build libX11 libXrandr gtk3 glib2 systemd-libs vulkan-loader
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compilar e empacotar
+        run: |
+          git config --global --add safe.directory "$PWD"
+          cmake -S . -B build -G Ninja -DATELIE_TESTS=OFF -DATELIE_STRICT=OFF
+          cmake --build build
+          python3 -B ferramentas/empacotar.py rpm
+          cd out/pacotes && sha256sum *.rpm | tee "$(ls *.rpm).sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rpm
+          path: out/pacotes/
+          if-no-files-found: error
