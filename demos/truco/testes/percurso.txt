@@ -56,3 +56,76 @@ foto vale-doze
 aperta direita pular
 espera 800
 foto fim
+# A tela do fim: de novo, com as mesmas escolhas. E a da pausa: voltar ao menu
+aperta pular                 # Jogar de novo
+espera 400
+foto de-novo
+aperta pausa
+espera 10
+aperta baixo baixo pular     # Ir para o menu
+espera 60
+foto menu-da-pausa           # com a partida guardada, Continuar está aceso
+reabrir                      # do menu, com uma partida no meio
+espera 30
+aperta baixo pular           # Jogar: truco paulista, duas pessoas, uma contra a outra
+espera 5
+aperta cima cima baixo baixo pular
+foto nova-a-dois
+aperta baixo baixo baixo baixo pular
+espera 900
+foto passar
+aperta baixo pular           # Pausa, pelo botão desta tela
+espera 10
+foto passar-pausado
+aperta baixo pular           # Opções
+espera 10
+foto opcoes
+aperta pausa                 # e de volta à pausa
+espera 10
+foto opcoes-volta
+aperta cima pular            # Voltar ao jogo
+espera 10
+foto passar-de-novo          # o aparelho ainda está passando de mão, com as cartas viradas; o foco ficou em Pausa
+aperta cima pular            # Ver minhas cartas
+espera 60
+foto pronto
+aperta cima pular            # Truco!
+espera 900
+foto passar-com-pedido
+aperta pular                 # Ver minhas cartas
+espera 60
+foto pedido-da-outra
+aperta direita direita pular # seis
+espera 900
+aperta pular                 # Ver minhas cartas
+espera 60
+aperta direita direita pular # nove
+espera 900
+aperta pular                 # Ver minhas cartas
+espera 60
+aperta direita direita pular # doze
+espera 900
+aperta pular                 # Ver minhas cartas
+espera 60
+aperta pular                 # Aceitar
+espera 900
+foto vale-doze-a-dois
+aperta pular                 # o cinco de ouros
+espera 900
+aperta pular                 # Ver minhas cartas
+espera 60
+foto vaza-da-outra
+aperta direita pular         # o cinco de espadas
+espera 900
+aperta pular                 # Ver minhas cartas
+espera 60
+aperta direita pular         # o quatro de copas
+espera 900
+aperta pular                 # Ver minhas cartas
+espera 60
+aperta pular                 # o dois de espadas
+espera 900
+foto fim-a-dois
+aperta baixo pular           # Ir para o menu
+espera 60
+foto menu-do-fim             # a partida acabou: Continuar está apagado

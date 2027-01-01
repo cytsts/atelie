@@ -157,8 +157,8 @@ Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele,
 primeiros; os demorados são à mão, depois de mexer aqui.
 
 `testes/tela.lua` joga partidas inteiras com `scripts/jogo.lua`, num motor de mentira, nas duas variantes e com uma e duas pessoas. A cada passo olha as cartas da mesa:
-nenhuma está aberta para quem não pode vê-la, nenhuma fica aberta enquanto o aparelho passa de mão, e a máquina recebeu a visão dela e nada mais. Também fecha e
-abre a partida no meio de quarenta jogadas.
+nenhuma está aberta para quem não pode vê-la, e a máquina recebeu a visão dela e nada mais. Enquanto o aparelho passa de mão, a tela é a mesma que seria com outras cartas
+em todas as mãos. Também fecha e abre a partida em passos sorteados, e ela chega ao fim.
 
 ## Exportar
 
