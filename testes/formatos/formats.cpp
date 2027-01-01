@@ -19,6 +19,7 @@
 #include "atelie/material.h"
 #include "atelie/mcp.h"
 #include "atelie/save.h"
+#include "atelie/screen.h"
 #include "atelie/tilemap.h"
 #include "atelie/tool.h"
 
@@ -167,6 +168,17 @@ static std::string said(const CharacterRecipe& r) {
     s += "\n";
     for (const auto& [part, option] : r.options) s += "parte " + part + ": " + option + "\n";
     for (const auto& [part, c] : r.colors) s += "cor de " + part + ": " + std::to_string(c.r) + ", " + std::to_string(c.g) + ", " + std::to_string(c.b) + "\n";
+    return s;
+}
+// A tela: o que cada coisa diz, e onde está. O valor de costume de cada campo também é parte do formato: quem não o escreve conta com ele.
+static std::string said(const GameScreen& screen) {
+    std::string s = "tela\n";
+    for (const char* field : {"fundo", "prende", "comeca", "volta"}) s += "  " + std::string(field) + " = " + screen.read(GameScreen::Itself, field)->write() + "\n";
+    for (const Control& c : screen.controls()) {
+        s += "coisa " + c.id + "\n" + (c.parent.empty() ? "" : "  em: " + c.parent + "\n");
+        std::set<std::string_view> told;                    // o mesmo nome em dois tipos vem duas vezes na lista
+        for (const ControlField& f : control_fields()) if (!told.insert(f.name).second) continue; else if (const auto v = screen.read(c.id, f.name)) s += "  " + std::string(f.name) + " = " + v->write() + (c.find(f.name) ? "" : ", o de costume") + "\n";
+    }
     return s;
 }
 static std::string said(const CardType& type) {
@@ -386,6 +398,7 @@ static void files(const fs::path& folder, const fs::path& tmp, const std::string
                           {"personagem", CharacterRecipe::Format, "CharacterRecipe::Format (nucleo/include/atelie/character.h)", text_file<read_recipe>},
                           {"tipo", Cards::Format, "Cards::Format (nucleo/include/atelie/cards.h)", [](const std::string& text, std::string& why) { const auto read = hero_files(text, nullptr, why); return read ? said(read->types.at("heroi")) : ""; }},
                           {"fichas", Cards::Format, "Cards::Format (nucleo/include/atelie/cards.h)", [&](const std::string& text, std::string& why) { const auto read = hero_files(heroes, &text, why); return read ? said(*read, "heroi") : ""; }},
+                          {"tela", GameScreen::Format, "GameScreen::Format (nucleo/include/atelie/screen.h)", text_file<GameScreen::read_file>},
                           {"mcp", Mcp::Tools, "Mcp::Tools (mcp/include/atelie/mcp.h)", [&](const std::string& calls, std::string& why) { return talk(calls, why, (tmp / "conversa.cena.toml").string()); }, "o servidor"}};
     for (const Kind& k : kinds) {
         const auto wrong = complaints(k, folder);
@@ -417,6 +430,9 @@ static void files(const fs::path& folder, const fs::path& tmp, const std::string
     const bool recipe = !read_recipe("[personagem]\nformato = " + std::to_string(CharacterRecipe::Format + 1) + "\n" + novelty, flaws);
     const std::string of_recipe = only("linha 2, personagem, formato: foi escrita para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(CharacterRecipe::Format));
     check(recipe && of_recipe.empty(), "a receita de personagem" + of_recipe);
+    const bool screen = !GameScreen::read_file("[tela]\nformato = " + std::to_string(GameScreen::Format + 1) + "\n" + novelty + "\n[dado]\ntipo = \"dado\"\n", flaws);
+    const std::string of_screen = only("linha 2, tela, formato: foi feita para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(GameScreen::Format));
+    check(screen && of_screen.empty(), "a tela do jogo" + of_screen);
     const std::string newer = "formato = " + std::to_string(Cards::Format + 1) + "\n" + novelty, both = "foi escrito para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Cards::Format), strange = "[fichas]\n" + newer;
     check(!hero_files("[tipo]\n" + newer, nullptr, why) && why == "heroi.tipo.toml: linha 2, tipo, formato: " + both, "o tipo de ficha; disse: " + why);
     check(!hero_files(heroes, &strange, why) && why == "heroi.fichas.toml: linha 2, fichas, formato: " + both, "as fichas; disse: " + why);

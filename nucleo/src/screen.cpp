@@ -7,7 +7,6 @@
 
 namespace atelie {
 using namespace toml;
-constexpr int Format = 1;
 constexpr size_t MostFlaws = 20, MostControls = 500, MostItems = 2000, MostDeep = 8;
 constexpr const char* KindNames[] = {"caixa", "texto", "botao", "lista", "abas", "aba", "imagem", "deslizante", "ligar", "botao-figura", "grade", "fileira"};
 constexpr const char* Anchors = "centro cima baixo esquerda direita cima-esquerda cima-direita baixo-esquerda baixo-direita";
@@ -279,13 +278,17 @@ std::optional<GameScreen> GameScreen::read_file(std::string_view text, Flaws& ou
         flaw.field = f == fields.end() ? "" : f->first, flaw.what = f == fields.end() ? why : why.substr(cut + 2);
     };
     const auto top = std::find_if(parts.begin(), parts.end(), [](const Part& p) { return p.id == Itself; });
+    const auto version = top == parts.end() ? decltype(top->fields.end()){} : top->fields.find("formato");
+    if (top != parts.end() && version != top->fields.end()) if (const double* v = version->second.value.as<double>(); v && *v > Format) {  // o resto pode ser novidade, e não defeito
+        out = {{Itself, "formato", "foi feita para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Format), version->second.line}};
+        return std::nullopt;
+    }
     if (out.empty()) {
         in = Itself, n = top == parts.end() ? 0 : top->line;
-        const auto format = top == parts.end() ? decltype(top->fields.end()){} : top->fields.find("formato");
-        const double* written = top == parts.end() || format == top->fields.end() ? nullptr : format->second.value.as<double>();
-        if (written) n = format->second.line;
+        const double* written = top == parts.end() || version == top->fields.end() ? nullptr : version->second.value.as<double>();
+        if (written) n = version->second.line;
         if (top == parts.end()) in.clear(), wrong("", "falta a linha [tela], com formato = 1");
-        else if (!written || *written != Format) wrong("formato", written && *written > Format ? "a tela foi feita para um Ateliê mais novo do que este, que lê até o formato 1" : "falta formato = 1");
+        else if (!written || *written != Format) wrong("formato", "falta formato = 1");
         else {
             for (Part& p : parts) {
                 if (p.id == Itself) continue;

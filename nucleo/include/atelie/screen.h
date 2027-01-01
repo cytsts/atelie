@@ -25,6 +25,7 @@ using ControlFields = std::map<std::string, Value, std::less<>>;
 
 class GameScreen {
 public:
+    static constexpr int Format = 1;                        // a versão do arquivo: docs/formatos.md
     static constexpr const char* Itself = "tela";           // o nome da própria tela, para ler e mudar os campos dela
     float veil = .6f;                                       // quanto escurece o que está atrás: 0 é nada, 1 é preto
     bool grabs = true;                                      // fica com todo toque e toda tecla. Falso no placar: só os botões dele recebem, e o jogo segue por baixo
