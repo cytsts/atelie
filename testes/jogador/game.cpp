@@ -140,7 +140,7 @@ struct Fake : Module {
     }
     void open(Game& g) override { log->push_back("abriu com " + std::to_string(g.grounds().size()) + " mapa"); }
     void step(Game& g, float) override { if (log->size() < 3) log->push_back("passo com " + std::to_string(int(x_of(g)))); }
-    void paint(Game&, Brush& b) override { b.rect({}, 0, 0, 10, 10); }
+    void paint(Game&, Brush& b, const GameView&) override { b.rect({}, 0, 0, 10, 10); }
 };
 static std::vector<std::string> seen;
 static Game make() { std::vector<std::unique_ptr<Module>> list; list.push_back(std::make_unique<Fake>(&seen)); return Game(std::move(list)); }
@@ -348,6 +348,93 @@ static void leaves_later() {
     g.step();
     check(said == "100 abriu " && g.editor().piece("so") && !g.editor().piece("heroi") && g.troubles.empty(), "o script termina, e só então a cena troca: " + said + all(g.troubles));
 }
+// O jogo com a entrada de verdade, sem janela: as teclas e os dedos de cada quadro passam pelos módulos.
+struct Hands {
+    Game& g;
+    Actions actions;
+    std::vector<InputEnum> keys;
+    std::vector<Finger> fingers;
+    explicit Hands(Game& game) : g(game) { g.bind(actions); }
+    GameFrame frame() {
+        Moment m;
+        m.seconds = Game::Step, m.width = 400, m.height = 200, m.held = keys, m.fingers = fingers, actions.read(m);
+        GameFrame f{actions, {400, 200, {}}, Game::Step};
+        g.update(f);
+        return f;
+    }
+    void tap(float x, float y) { fingers = {{1, x, y}}, frame(), fingers.clear(), frame(), frame(); }
+};
+static void shares_input() {
+    struct Button : Module {                                // um botão na tela, como os do placar: só o dedo dele é dele
+        int* hits;
+        explicit Button(int* h) : hits(h) {}
+        void input(Game&, GameFrame& f) override { f.actions.bind(Game::FirstFree, {Source::touch({0, 0, 100, 50})}), *hits += f.actions.pressed(Game::FirstFree); }
+    };
+    struct Pause : Module {                                 // uma tela que prende: Esc abre, espaço fecha
+        std::vector<std::string>* log;
+        bool on = false;
+        explicit Pause(std::vector<std::string>* l) : log(l) {}
+        void input(Game&, GameFrame& f) override {
+            f.actions.bind(Game::FirstFree + 1, {K_ESCAPE}), f.actions.bind(Game::FirstFree + 2, {K_SPACE});
+            const bool was = on;
+            if (f.actions.pressed(Game::FirstFree + 1)) on = true;
+            else if (on && f.actions.pressed(Game::FirstFree + 2)) on = false;
+            f.taken = was || on, f.held = on;
+            log->push_back(on ? "espera" : "anda");
+        }
+        void step(Game&, float) override { log->push_back("passo"); }
+    };
+    write("heroi.lua", "local n = 0\nfunction passo() if apertou(\"pular\") then n = n + 1; mudar(\"heroi\", \"conta.pulos\", n) end; if acao(\"direita\") > 0 then mover(\"heroi\", {ler(\"heroi\", \"lugar.em\")[1] + 1, 176}) end end\n");
+    int hits = 0;
+    std::vector<std::string> log;
+    std::vector<std::unique_ptr<Module>> list;
+    list.push_back(std::make_unique<Fake>(&seen)), list.push_back(std::make_unique<Pause>(&log)), list.push_back(std::make_unique<Button>(&hits));
+    Game g(std::move(list));
+    if (!start(g)) return;
+    Hands h(g);
+    const auto jumps = [&] { return g.editor().piece("heroi")->number("conta.pulos"); };
+    h.frame(), h.tap(50, 20);
+    check(hits == 1 && jumps() == 0, "o toque no botão é do módulo, e o personagem não pula");
+    h.tap(300, 100);
+    check(hits == 1 && jumps() == 1, "fora dele, o toque é do jogo: " + std::to_string(jumps()));
+    h.keys = {K_D}, h.frame(), h.frame();
+    check(x_of(g) == 102, "a tecla anda");
+    h.keys = {K_D, K_ESCAPE}, log.clear();
+    const GameFrame opens = h.frame();
+    h.keys = {K_D}, h.frame(), h.frame();
+    check(opens.taken && opens.held && x_of(g) == 102 && std::find(log.begin(), log.end(), "passo") == log.end() && log.size() == 3, "com a pausa, nada anda, e o módulo continua a receber a entrada; quem tem a janela sabe que Esc não é para fechar");
+    h.keys = {K_SPACE};
+    const GameFrame shuts = h.frame();
+    h.frame(), h.frame();
+    check(shuts.taken && !shuts.held && jumps() == 1 && log.back() == "passo", "o espaço que fechou a pausa não faz pular, mesmo seguro");
+    h.keys = {}, h.frame(), h.keys = {K_SPACE};
+    const GameFrame after = h.frame();
+    check(!after.taken && jumps() == 2, "solto e apertado de novo, pula");
+    check(g.troubles.empty(), all(g.troubles));
+}
+static void closes_in_order() {
+    struct Part : Module {
+        std::vector<std::string>* log;
+        std::string name;
+        Part(std::vector<std::string>* l, std::string n) : log(l), name(std::move(n)) {}
+        ~Part() override { log->push_back("acaba " + name); }
+        void open(Game& g) override { log->push_back("abre " + name + " " + g.scene().pieces.begin()->first); }
+        void close(Game& g) override { log->push_back("fecha " + name + " " + g.scene().pieces.begin()->first), g.send("heroi", "fim"); }
+    };
+    write("heroi.lua", "function fim() dizer(\"o script ainda está vivo\") end\n");
+    std::vector<std::string> log;
+    {
+        std::vector<std::unique_ptr<Module>> list;
+        list.push_back(std::make_unique<Fake>(&seen)), list.push_back(std::make_unique<Part>(&log, "som")), list.push_back(std::make_unique<Part>(&log, "telas"));
+        Game g(std::move(list));
+        g.says = [&](const std::string& line) { log.push_back(line); };
+        if (!start(g)) return;
+        g.go("nada.cena.toml"), g.step(), g.go("b.cena.toml"), g.step(), g.close();
+        const std::vector<std::string> want{"abre som camera", "abre telas camera", "fecha telas camera", "fecha som camera", "abre som so", "abre telas so", "fecha telas so", "fecha som so", "acaba telas", "acaba som"};
+        check(log == want, "cada cena abre e fecha os módulos, o último primeiro, com a cena ainda lá e sem os scripts; a que não abre não fecha ninguém: " + all(log));
+    }
+    check(log.size() == 10, "fechar duas vezes não repete nada");
+}
 // Quanto custa um quadro de uma cena de mil peças, com uma peça pronta e um mapa grande. Não confere nada: é para medir antes e depois de uma mudança.
 static void measure() {
     write("pequeno/peca.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[dentro]\nimagem.arquivo = \"folha.png\"\n");
@@ -401,7 +488,7 @@ int main(int argc, char** argv) {
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), survives_big_numbers(), complains();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), survives_big_numbers(), complains();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

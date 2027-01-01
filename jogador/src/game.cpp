@@ -45,7 +45,7 @@ static const std::vector<Field>& fields() {
 static const std::string* words(const Piece& p, std::string_view field) { const Value* v = p.find(field); const auto* t = v ? v->as<std::string>() : nullptr; return t && !t->empty() ? t : nullptr; }
 
 Game::Game(std::vector<std::unique_ptr<Module>> m) : parts(std::move(m)) { for (const char* name : Inputs) inputs[name]; }
-Game::~Game() = default;
+Game::~Game() { close(); }
 
 void Game::trouble(const std::string& what) { if (std::find(troubles.begin(), troubles.end(), what) == troubles.end()) troubles.push_back(what); }
 
@@ -59,6 +59,15 @@ bool Game::open(const std::string& where, std::string& why) {
     if (enter(project.scene)) return true;
     for (const std::string& t : troubles) why += (why.empty() ? "" : "\n") + t;
     return false;
+}
+void Game::leave() {
+    brains.clear(), bodies.clear(), offered.clear();        // os scripts usam o editor e os módulos: saem antes
+    if (live) for (auto part = parts.rbegin(); part != parts.rend(); ++part) (*part)->close(*this);
+    live.reset();
+}
+void Game::close() {
+    leave();
+    while (!parts.empty()) parts.pop_back();
 }
 // O que conta é o lugar de verdade, e não o que está escrito: um atalho também não leva para fora.
 bool Game::inside(const std::string& name) {
@@ -75,7 +84,7 @@ bool Game::enter(const std::string& scene) {
     for (const Flaw& f : flaws) trouble(scene + ": " + f.say());
     if (read && !read->flat) trouble(scene + ": esta cena é 3D, e o jogador só roda as 2D"), read.reset();
     if (!read) return false;
-    brains.clear(), bodies.clear(), offered.clear(), live.reset();  // os scripts usam o editor: saem antes dele
+    leave();
     file = scene, library = std::make_unique<Library>(folder), live = std::make_unique<Editor>(std::move(*read), library.get(), file), live->counted = 0;
     for (const Field& f : fields()) live->teach(f.rule);
     seen.reset(), settled.reset(), sprites = Sprites(), offered = functions();
@@ -202,6 +211,37 @@ bool Game::has_script(const std::string& piece, const std::string& script) const
     if (piece.find('/') == piece.npos) { const auto p = live->scene().pieces.find(piece); return p != live->scene().pieces.end() && p->second.text("script.arquivo") == script; }
     const auto p = live->piece(piece);
     return p && p->text("script.arquivo") == script;
+}
+const std::vector<Source>& Game::sources(size_t input) {
+    static const std::vector<Source> all[] = {
+        {K_A, K_LEFTARROW, GPAD_LEFT, Source::stick(GPAD_LX, -1), Source::pull(Way::Left)},
+        {K_D, K_RIGHTARROW, GPAD_RIGHT, Source::stick(GPAD_LX, 1), Source::pull(Way::Right)},
+        {K_W, K_UPARROW, GPAD_UP, Source::stick(GPAD_LY, 1), Source::pull(Way::Up)},
+        {K_S, K_DOWNARROW, GPAD_DOWN, Source::stick(GPAD_LY, -1), Source::pull(Way::Down)},
+        {K_SPACE, GPAD_A, Source::tap()},
+        {K_E, K_ENTER, GPAD_X},
+        {K_BACKSPACE, GPAD_B},
+    };
+    static_assert(std::size(all) == std::size(Inputs));
+    return all[input];
+}
+void Game::bind(Actions& actions) const { for (size_t i = 0; i < std::size(Inputs); i++) actions.bind(int(i), sources(i)); }
+void Game::feed(const GameFrame& f) {
+    for (size_t i = 0; i < std::size(Inputs); i++) {
+        Input& in = inputs.find(Inputs[i])->second;
+        const float value = f.actions.value(int(i));
+        const bool begins = f.actions.pressed(int(i));
+        if (f.taken || f.held) { in = {.stale = value > .5f}; continue; }
+        if (in.stale && value > .5f && !begins) continue;   // a tecla que escolheu um botão da tela não faz o personagem pular
+        in.stale = false;
+        if (begins) in.value = 0, hold(Inputs[i], 1);       // também o toque que começou e acabou no mesmo quadro
+        hold(Inputs[i], value);
+    }
+}
+void Game::update(GameFrame& f) {
+    for (auto part = parts.rbegin(); part != parts.rend(); ++part) (*part)->input(*this, f);
+    feed(f), arrive();
+    if (!f.held) advance(f.seconds);
 }
 void Game::send(const std::string& piece, std::string_view event, const std::vector<Value>& with) {
     const auto i = brains.find(piece);

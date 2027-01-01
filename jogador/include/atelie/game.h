@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "atelie/actions.h"
 #include "atelie/frames.h"
 #include "atelie/project.h"
 #include "atelie/script.h"
@@ -18,14 +19,28 @@
 namespace atelie {
 class Game;
 
+struct GameView { int width = 0, height = 0; Area safe; };   // a tela, em pontos dela. `safe`: a parte sem recorte de câmera nem borda de gesto; sem largura, é toda
+// O que chegou num quadro. Passa por todos os módulos antes de chegar ao jogo.
+struct GameFrame {
+    Actions& actions;                                       // dedo, teclas e controle, já lidos. O módulo liga as ações dele com número de `Game::FirstFree` em diante
+    GameView view;
+    float seconds = 0;
+    std::optional<Vec2> mouse;                              // onde está o cursor, em pontos da tela
+    bool taken = false;                                     // um módulo ficou com a entrada deste quadro: o jogo não a vê, e Esc não fecha. O que ficou apertado só vale de novo depois de solto
+    bool held = false;                                      // o jogo espera: nem entrada, nem passo
+};
+
 // O que se liga ao jogo sem mexer nele: som, telas, física 2D, sorteio. Cada um é um módulo, e a lista está em `jogador/src/modules.cpp`.
+// Numa cena: offer, open, depois input e step quantas vezes for, e close. O módulo nasce antes da primeira e morre depois da última, com o motor ainda aberto.
 class Module {
 public:
     virtual ~Module() = default;
     virtual void offer(Game&, std::vector<ScriptFunction>&) {}  // põe na lista as funções que os scripts ganham. Os limites delas o jogo confere
     virtual void open(Game&) {}                             // uma cena acabou de abrir, e nenhum script dela rodou ainda
+    virtual void input(Game&, GameFrame&) {}                // a cada quadro, antes dos scripts, também com o jogo à espera. Quem pinta por cima recebe antes
     virtual void step(Game&, float /*segundos*/) {}         // a cada passo, depois dos scripts e antes da câmera
-    virtual void paint(Game&, Brush&) {}                    // a cada quadro, por cima da cena
+    virtual void paint(Game&, Brush&, const GameView&) {}   // a cada quadro, por cima da cena
+    virtual void close(Game&) {}                            // a cena vai sair, ou o jogo vai fechar: os scripts já saíram, e a cena ainda está lá. O último a abrir fecha primeiro
 };
 std::vector<std::unique_ptr<Module>> modules();             // os que o jogador usa
 
@@ -38,17 +53,23 @@ public:
     struct Picture { std::string file; Filter filter; int width, height; };  // `width` zero: não abriu
     struct Ground { std::string piece; const TileMap* map; Vec2 at; Cells bounds; };  // um mapa de azulejos da cena, e onde fica o lugar 0 0 dele
 
+    static constexpr int FirstFree = 100;                   // as ações antes desta são do jogador
+    static const std::vector<Source>& sources(size_t input);  // de onde vem cada uma das `Inputs`, na ordem. A primeira é uma tecla
+
     explicit Game(std::vector<std::unique_ptr<Module>> modules = {});
     ~Game();
     bool open(const std::string& folder, std::string& why);  // falso se não há projeto ou cena que abra; defeito menor vai em `troubles`
     void go(const std::string& scene) { next = scene; }     // troca de cena no fim do passo; se ela não abre, avisa, e a de antes continua
+    void close();                                           // tira os scripts, fecha os módulos e acaba com eles. Chame antes de o motor fechar
+    void bind(Actions&) const;                              // liga as `Inputs`, com os números de 0 em diante
+    void update(GameFrame&);                                // um quadro inteiro: os módulos, a entrada do jogo e os passos. Diz em `taken` e `held` o que eles quiseram
     void hold(std::string_view input, float value);         // quanto uma das `Inputs` está apertada, de 0 a 1; nome que não há é ignorado
     void advance(float seconds);                            // o tempo que passou de verdade: dá os passos inteiros que cabem nele, até `MostSteps`
     void step();                                            // um passo
     void send(const std::string& piece, std::string_view event, const std::vector<Value>& with = {});  // ao script daquela peça, se ela tem um
     void show(int width, int height);                       // enche `sprites` e põe a câmera no lugar, para uma tela deste tamanho
 
-    void paint(Brush& brush) { for (const auto& part : parts) part->paint(*this, brush); }  // o que os módulos desenham por cima, a cada quadro
+    void paint(Brush& brush, const GameView& view) { for (const auto& part : parts) part->paint(*this, brush, view); }  // o que os módulos desenham por cima, a cada quadro
 
     Editor& editor() { return *live; }                      // por onde tudo muda a cena
     const Scene& scene() { return look(); }                 // com as peças prontas abertas. Vale até a próxima mudança: peça de novo, que só se refaz se ela mudou
@@ -63,15 +84,18 @@ public:
     Camera2D camera;
     std::vector<Picture> pictures;                          // só cresce
     std::vector<std::string> troubles;
+    bool over = false;                                      // alguém pediu para fechar o jogo, como o botão de sair de uma tela: quem tem a janela olha a cada quadro
     std::function<void(const std::string&)> says;           // o que os scripts dizem; sem ela, vai para a saída do programa
 
 private:
-    struct Input { float value = 0; bool pressed = false; };
+    struct Input { float value = 0; bool pressed = false, stale = false; };  // `stale`: já estava apertada quando um módulo ficou com a entrada
     struct Brain { std::string file; std::unique_ptr<Script> script; };
     struct Body { std::string file; FramePlayer player; };
     struct Chart { TileMap map; Cells bounds; };             // a beira se mede uma vez: é preciso varrer o mapa
     const Scene& look();
     bool enter(const std::string& scene);                   // troca já, e joga fora os scripts: nunca de dentro de um
+    void leave();                                           // os scripts e os módulos largam a cena
+    void feed(const GameFrame&);
     void arrive() { if (!next.empty()) enter(std::exchange(next, {})); }
     void check(const Scene&);
     void refresh();

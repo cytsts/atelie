@@ -4,6 +4,7 @@
 //   jogador PASTA --sem-janela [O QUE FAZER...]               na ordem: --segura AÇÃO, --solta AÇÃO, --passos QUANTOS e --foto ARQUIVO.png
 //   jogador PASTA --ensaio ARQUIVO.png [O QUE FAZER...]       faz o mesmo na janela, guarda como ela aparece e fecha
 #include <cstdio>
+#include <set>
 #include <string>
 #include <utility>
 
@@ -26,16 +27,10 @@ public:
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
         on_gpu.open(renderer, queue), words.open(renderer, brush);
-        // Na ordem de `Game::Inputs`.
-        actions.bind(0, {K_A, K_LEFTARROW, GPAD_LEFT, Source::stick(GPAD_LX, -1), Source::pull(Way::Left)});
-        actions.bind(1, {K_D, K_RIGHTARROW, GPAD_RIGHT, Source::stick(GPAD_LX, 1), Source::pull(Way::Right)});
-        actions.bind(2, {K_W, K_UPARROW, GPAD_UP, Source::stick(GPAD_LY, 1), Source::pull(Way::Up)});
-        actions.bind(3, {K_S, K_DOWNARROW, GPAD_DOWN, Source::stick(GPAD_LY, -1), Source::pull(Way::Down)});
-        actions.bind(4, {K_SPACE, GPAD_A, Source::tap()}), actions.bind(5, {K_E, K_ENTER, GPAD_X}), actions.bind(6, {K_BACKSPACE, GPAD_B});
-        actions.bind(Fullscreen, {K_F11}), actions.bind(Quit, {K_ESCAPE, GPAD_START});
+        game.bind(actions), actions.bind(Fullscreen, {K_F11}), actions.bind(Quit, {K_ESCAPE, GPAD_START});
         return true;
     }
-    void close() override { words.close(), on_gpu.close(); }
+    void close() override { game.close(), words.close(), on_gpu.close(); }
     void add_shaders() override { on_gpu.add_shaders(), words.add_shaders(); }
     void remove_shaders() override { words.remove_shaders(), on_gpu.remove_shaders(); }
     void add_targets(int w, int h) override { image = make_target(renderer, TinyImageFormat_R8G8B8A8_UNORM, w, h, "imagem pronta"); }
@@ -50,13 +45,10 @@ public:
             if (waited > 1.5f) quit();
             return prepare();
         }
-        if (actions.pressed(Quit)) quit();
         if (actions.pressed(Fullscreen)) toggle_fullscreen();
-        for (int i = 0; i < int(std::size(Game::Inputs)); i++) {
-            if (actions.pressed(i)) game.hold(Game::Inputs[i], 0), game.hold(Game::Inputs[i], 1);  // o toque que começou e acabou no mesmo quadro
-            game.hold(Game::Inputs[i], actions.value(i));
-        }
-        game.advance(dt), prepare();
+        GameFrame now{actions, view(), dt, Vec2{Mouse::x(), Mouse::y()}};
+        game.update(now), prepare();
+        if (game.over || (actions.pressed(Quit) && !now.taken)) quit();
     }
     // Monta o quadro e sobe as imagens que ele pede. Fora do desenho: é onde a placa aceita imagem nova.
     void prepare() {
@@ -74,7 +66,7 @@ public:
         transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
         on_gpu.draw(cmd, frame, game.sprites, width(), height());
         brush.begin(width(), height());
-        game.paint(brush);
+        game.paint(brush, view());
         if (has_window()) for (size_t i = 0; i < std::min<size_t>(game.troubles.size(), 8); i++) brush.text(game.troubles[i], hex(0xFFD0C0), 30, 24 + float(i) * 34, 24, Face::Body, Align::Left, true);
         words.draw(cmd, frame, brush, width(), height());
         unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}});
@@ -94,11 +86,20 @@ public:
 
 private:
     enum { Fullscreen = int(std::size(Game::Inputs)), Quit };
+    GameView view() const { return {width(), height(), {0, 0, float(width()), float(height())}}; }
     void follow(const Order& o) {
-        if (o.what == "--segura") game.hold(o.with, 1);
-        else if (o.what == "--solta") game.hold(o.with, 0);
-        else if (o.what == "--passos") for (int i = std::stoi(o.with); i > 0; i--) game.step();
+        if (o.what == "--segura") down.insert(o.with), game.hold(o.with, 1);
+        else if (o.what == "--solta") down.erase(o.with), game.hold(o.with, 0);
+        else if (o.what == "--passos") for (int i = std::stoi(o.with); i > 0 && !game.over; i--) {  // pelo mesmo caminho da janela, como se a tecla estivesse apertada: os módulos também veem
+            Moment m;
+            m.seconds = Game::Step, m.width = width(), m.height = height();
+            for (size_t k = 0; k < std::size(Game::Inputs); k++) if (down.contains(Game::Inputs[k])) m.held.push_back(Game::sources(k)[0].input);
+            actions.read(m);
+            GameFrame now{actions, view(), Game::Step};
+            game.update(now);
+        }
     }
+    std::set<std::string> down;                             // as ações que O QUE FAZER segura
     SpriteRenderer on_gpu;
     Brush brush;
     BrushRenderer words;
