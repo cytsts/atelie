@@ -1,0 +1,368 @@
+// SPDX-License-Identifier: MIT
+// Os movimentos e efeitos, só com números: o valor no tempo, a sequência, o aviso, cancelar e apressar; a peça apagada no meio; cada efeito desligado
+// com o mesmo fim; a tela que não pisca; a chuva e a poeira com teto e sorteio próprio. E cada exemplo do guia, rodado.
+#include <chrono>
+#include <cstdio>
+
+#include "atelie/effects.h"
+
+using namespace atelie;
+static int errors = 0, done = 0;
+static void check(bool ok, const std::string& what) { done++; if (!ok) errors++, printf("ERRO: %s\n", what.c_str()); }
+static bool near(double a, double b, double slack = 1e-4) { return std::fabs(a - b) <= slack; }
+static constexpr float Step = 1 / 60.f;
+
+// Uma cena 2D com um herói, um inimigo e uma carta, o script e os efeitos, como um jogo os ligaria.
+struct World {
+    Editor editor;
+    Effects effects;
+    FrameSheet cuts;
+    std::unique_ptr<Script> script;
+    std::vector<std::string> said, heard;                   // o que o script disse, e os avisos que saíram
+    Camera2D camera;
+    Sprites sprites;
+
+    explicit World(const std::string& text = "", uint64_t seed = 1) : editor([] { Scene s; s.flat = true; return s; }()), effects(seed) {
+        for (const char* line : {"criar nome=\"Herói\" numero=\"heroi\" em=[0, 0]", "criar nome=\"Inimigo\" numero=\"inimigo\" em=[50, 10]", "criar nome=\"Carta\" numero=\"carta\" em=[10, 20]", "mudar peca=\"carta\" campo=\"imagem.pedaco\" valor=[0, 0, 16, 24]"}) editor.run(line);
+        cuts.grid = {.columns = 4, .w = 32, .h = 32};
+        cuts.add("corte", {0, 1, 2, 3}, .1f, false).frames[2].cue = "acertou";
+        cuts.add("gira", {0, 1}, .1f);
+        effects.strips = [this](const std::string& name) { return name == "arte/corte.quadros.toml" ? Effects::Strip{&cuts, 1} : Effects::Strip{}; };
+        effects.start(editor);
+        auto list = script_functions(editor, [this](const std::string& line) { said.push_back(line); });
+        effects.offer(list);
+        script = lua_script(list);
+        if (!text.empty()) run(text);
+    }
+    void run(const std::string& text) { script->load(text, "teste.lua"); check(!script->error(), script->error() ? script->error()->say() : ""); }
+    void step(int times = 1, float seconds = Step) {
+        for (int i = 0; i < times; i++) {
+            for (const auto& n : effects.before(seconds)) heard.push_back(n.event), script->send(n.event, n.with);
+            script->send(Script::Step, {seconds});
+            effects.after(seconds);
+        }
+    }
+    const Value* field(const char* piece, const char* name) { const auto i = editor.scene().pieces.find(piece); return i == editor.scene().pieces.end() ? nullptr : i->second.find(name); }
+    double at(const char* piece, const char* name, size_t k = 0) {
+        const Value* v = field(piece, name);
+        if (!v) return -999;
+        if (const auto* n = v->as<double>()) return *n;
+        return v->as<Value::Numbers>()->at(k);
+    }
+    void draw(int w = 320, int h = 180) { sprites.list.clear(), sprites.list.push_back({.image = 2, .size = {10, 10}}), effects.draw(sprites, camera, w, h, 0); }
+    size_t drawn(const char* layer, int image) { size_t n = 0; for (const Sprite& s : sprites.list) n += s.image == image && sprites.layers[size_t(s.layer)].name == layer; return n; }
+    std::string picture() {                                 // tudo o que iria para a placa, em texto
+        draw();
+        sprites.arrange(camera, {{64, 32, Filter::Linear}, {128, 32, Filter::Point}, {16, 16, Filter::Point}}, 320, 180);
+        return {reinterpret_cast<const char*>(sprites.quads.data()), sprites.quads.size() * sizeof(Sprites::Quad)};
+    }
+};
+using Heard = std::vector<std::string>;
+
+static void curves() {
+    bool ends = true, forward = true;
+    float most = 0;
+    for (const Curve c : {Curve::Straight, Curve::SlowStart, Curve::SlowEnd, Curve::Spring}) {
+        ends &= bend(c, 0) == 0 && bend(c, 1) == 1 && bend(c, -3) == 0 && bend(c, 7) == 1;
+        for (int i = 1; i <= 100; i++) if (c == Curve::Spring) most = std::max(most, bend(c, float(i) / 100)); else forward &= bend(c, float(i) / 100) > bend(c, float(i - 1) / 100);
+    }
+    check(ends && forward, "toda curva começa em 0 e acaba em 1, e só a mola volta");
+    check(most > 1.03f && most < 1.3f, "a mola passa um pouco do ponto");
+    check(bend(Curve::SlowStart, .25f) < .25f && bend(Curve::SlowEnd, .25f) > .25f && bend(Curve::Straight, .25f) == .25f, "começo suave anda menos no começo, e fim suave, mais");
+}
+
+static void moves() {
+    World w("m = deslizar{peca = 'heroi', em = {100, -40}, segundos = 1, curva = 'reta', aviso = 'chegou'}\nassert(math.type(m) == 'integer')\nfunction chegou(peca) dizer('chegou ' .. peca) end");
+    w.step(30);
+    check(near(w.at("heroi", "lugar.em"), 50, .01) && near(w.at("heroi", "lugar.em", 1), -20, .01) && w.heard.empty(), "no meio do tempo, está no meio do caminho");
+    w.step(29);
+    check(w.heard.empty() && w.at("heroi", "lugar.em") < 100, "não chega antes da hora");
+    w.step();
+    check(*w.field("heroi", "lugar.em") == Value(Vec2{100, -40}) && w.said == Heard{"chegou heroi"} && w.effects.moving() == 0, "em sessenta passos de 1/60 chega ao valor exato, e avisa com a peça");
+    w.step(60);
+    check(w.heard == Heard{"chegou"}, "o aviso sai uma vez só");
+
+    bool exact = true;                                      // com número quebrado, a conta do caminho quase nunca fecha no último dígito
+    for (int i = 1; i < 60; i++) { World odd("deslizar('heroi', {" + std::to_string(i) + " / 7, 0.1}, 0.05)"); odd.editor.run("mover peca=\"heroi\" em=[0.3, 0.7]"), odd.step(4), exact &= odd.at("heroi", "lugar.em") == i / 7. && odd.at("heroi", "lugar.em", 1) == .1; }
+    check(exact, "o valor do fim é o que o script pediu, até o último dígito");
+
+    World all("rodar('heroi', 90, .5)\ncrescer('heroi', 2, .5)\ncolorir('heroi', {1, 0, .5}, .5)\nopacidade('heroi', 0, .5)\ncrescer('inimigo', {2, 3}, .5)");
+    all.step(15);
+    check(all.at("heroi", "lugar.giro") > 0 && all.at("heroi", "lugar.giro") < 90 && all.at("heroi", "lugar.escala") > 1 && all.at("heroi", "imagem.cor", 1) < 1 && all.at("heroi", "imagem.opacidade") < 1, "giro, tamanho, cor e transparência andam juntos, a partir do padrão de cada um");
+    all.step(15);
+    check(all.at("heroi", "lugar.giro") == 90 && *all.field("heroi", "lugar.escala") == Value(2) && *all.field("heroi", "imagem.cor") == Value(Value::Numbers{1, 0, .5}) && all.at("heroi", "imagem.opacidade") == 0 && all.at("inimigo", "lugar.escala", 1) == 3, "e chegam todos exatos");
+    World spring("opacidade('heroi', .5, 0)\nopacidade{peca = 'heroi', quanto = 1, segundos = 1, curva = 'mola', depois = 1}");
+    bool inside = true;
+    for (int i = 0; i < 70; i++) spring.step(), inside &= spring.at("heroi", "imagem.opacidade") <= 1;
+    check(inside && spring.at("heroi", "imagem.opacidade") == 1, "a mola não passa do limite de uma cor ou transparência");
+}
+
+static void order() {
+    const char* text = "a = deslizar{peca = 'heroi', em = {10, 0}, segundos = .25, curva = 'reta', aviso = 'um'}\nb = deslizar{peca = 'heroi', em = {10, 30}, segundos = .25, curva = 'reta', depois = a, aviso = 'dois'}\n"
+                       "rodar{peca = 'heroi', giro = 10, segundos = .5, aviso = 'junto'}";
+    World w(text), coarse(text), one(text);
+    w.step(20);
+    check(w.at("heroi", "lugar.em") == 10 && near(w.at("heroi", "lugar.em", 1), 10, .01) && w.heard == Heard{"um"}, "o segundo só começa quando o primeiro acaba, e parte de onde ele chegou");
+    w.step(10), coarse.step(5, .1f), one.step(1, .5f);
+    const Heard told{"um", "dois", "junto"};
+    check(w.heard == told && coarse.heard == told && one.heard == told && *one.field("heroi", "lugar.em") == Value(Vec2{10, 30}) && *coarse.field("heroi", "lugar.em") == Value(Vec2{10, 30}), "a sequência dura a soma, em trinta passos, em cinco ou num só");
+    World late("deslizar{peca = 'heroi', em = {1, 1}, segundos = 0, depois = 99}");
+    late.step();
+    check(late.at("heroi", "lugar.em") == 1, "esperar por quem já acabou é começar já");
+
+    World twice("deslizar{peca = 'heroi', em = {100, 0}, segundos = 1, aviso = 'velho'}");
+    twice.step(10);
+    twice.run("deslizar{peca = 'heroi', em = {0, 50}, segundos = .2, aviso = 'novo'}");
+    twice.step(60);
+    check(*twice.field("heroi", "lugar.em") == Value(Vec2{0, 50}) && twice.heard == Heard{"novo", "velho"}, "dois no mesmo valor: vale o mais novo, e os dois avisam");
+}
+
+static void stops() {
+    World w("a = deslizar{peca = 'heroi', em = {100, 0}, segundos = 1, aviso = 'a'}\ndeslizar{peca = 'heroi', em = {0, 0}, segundos = 1, depois = a, aviso = 'b'}\nrodar{peca = 'inimigo', giro = 90, segundos = 1, aviso = 'c'}\nfunction para() cancelar(a) end");
+    w.step(30);
+    const double middle = w.at("heroi", "lugar.em");
+    w.script->send("para"), w.step(120);
+    check(middle > 10 && middle < 100 && w.at("heroi", "lugar.em") == middle && w.heard == Heard{"c"}, "cancelado, fica onde está e não avisa, nem quem esperava por ele; o resto segue");
+    World fast("a = deslizar{peca = 'heroi', em = {100, 0}, segundos = 1, aviso = 'a'}\ndeslizar{peca = 'heroi', em = {0, 0}, segundos = 1, depois = a, aviso = 'b'}\napressar(a, 4)");
+    fast.step(14);
+    check(fast.heard.empty(), "quatro vezes mais rápido não é já");
+    fast.step(1);
+    check(fast.heard == Heard{"a"}, "é em um quarto do tempo");
+    fast.step(15);
+    check(fast.heard == Heard{"a", "b"} && fast.at("heroi", "lugar.em") == 0, "e quem esperava por ele também se apressa");
+    World skip("a = deslizar{peca = 'heroi', em = {100, 0}, segundos = 9, aviso = 'a'}\ndeslizar{peca = 'heroi', em = {7, 0}, segundos = 9, depois = a, aviso = 'b'}\ngolpe{folha = 'arte/corte.quadros.toml', onde = 'inimigo', aviso = 'c'}\nfunction pula() apressar() end");
+    skip.step(3), skip.script->send("pula"), skip.step();
+    check(skip.heard == Heard{"a", "b", "acertou", "c"} && skip.at("heroi", "lugar.em") == 7 && skip.effects.moving() == 0, "apressar sem dizer qual acaba tudo no próximo passo, com todos os avisos");
+
+    World gone("deslizar{peca = 'heroi', em = {100, 0}, segundos = .5, aviso = 'a'}\nvirar{peca = 'heroi', segundos = .5, aviso = 'b'}\ngolpe{folha = 'arte/corte.quadros.toml', onde = 'heroi', aviso = 'c'}\nfunction some() apagar('heroi') end");
+    gone.step(5), gone.script->send("some"), gone.step(40), gone.draw();
+    check(!gone.script->error() && gone.heard == Heard{"acertou", "c", "a", "b"} && gone.editor.scene().pieces.size() == 2, "peça apagada no meio não derruba nada, e os avisos saem na hora de sempre");
+}
+
+static void flips() {
+    World w("virar('carta', {16, 0, 16, 24}, .4, 'reta', 'virou')");
+    double least = 9, before = 0;
+    for (int i = 0; i < 24; i++) {
+        w.step();
+        const double wide = w.at("carta", "lugar.escala");
+        if (w.at("carta", "imagem.pedaco") == 0) before = wide;
+        least = std::min(least, wide);
+    }
+    check(least > .009 && least < .02 && before < .15, "a carta fica de lado, nunca com largura zero, e é aí que a imagem troca");
+    check(w.at("carta", "imagem.pedaco") == 16 && *w.field("carta", "lugar.escala") == Value(1) && w.heard == Heard{"virou"}, "no fim, do outro lado e do tamanho de antes");
+    World cut("mudar('carta', 'lugar.escala', {2, 1})\nlocal a = virar('carta', {16, 0, 16, 24}, .4)\nfunction para() cancelar(a) end");
+    cut.step(10), cut.script->send("para");
+    check(cut.at("carta", "lugar.escala") == 2 && cut.at("carta", "lugar.escala", 1) == 1, "cancelada no meio, a carta não fica de lado");
+    World again("virar('carta', {16, 0, 16, 24}, .8)");
+    again.step(20), again.run("virar('carta', {32, 0, 16, 24}, .1)"), again.step(60);
+    check(again.at("carta", "imagem.pedaco") == 32 && *again.field("carta", "lugar.escala") == Value(1), "virar de novo no meio: vale a última imagem, no tamanho certo");
+    World early("virar('carta', {16, 0, 16, 24}, 1)");
+    early.step(5), early.run("virar('carta', {32, 0, 16, 24}, .1)"), early.step(80);
+    check(early.at("carta", "imagem.pedaco") == 32, "mesmo que a primeira ainda não tivesse chegado ao meio");
+    World both("crescer('carta', 3, 1)");
+    both.step(20), both.run("virar('carta', {16, 0, 16, 24}, .2)"), both.step(60);
+    check(*both.field("carta", "lugar.escala") == Value(3) && both.at("carta", "imagem.pedaco") == 16, "virar enquanto cresce acaba no tamanho pedido");
+}
+
+// Cada efeito ligado, desligado e no movimento reduzido: o mesmo fim e os mesmos avisos, na mesma ordem dentro de cada um.
+static void switches() {
+    const std::pair<const char*, const char*> calls[] = {{"deslizar", "deslizar{peca = 'heroi', em = {9, 9}, aviso = 'fim'}"}, {"rodar", "rodar{peca = 'heroi', giro = 30, aviso = 'fim'}"}, {"crescer", "crescer{peca = 'heroi', escala = 2, aviso = 'fim'}"},
+        {"colorir", "colorir{peca = 'heroi', cor = {1, 0, 0}, aviso = 'fim'}"}, {"opacidade", "opacidade{peca = 'heroi', quanto = 0, aviso = 'fim'}"}, {"virar", "virar{peca = 'carta', pedaco = {16, 0, 16, 24}, aviso = 'fim'}"},
+        {"escurecer", "escurecer{quanto = 1, aviso = 'fim'}"}, {"tom", "tom{cor = {.5, .5, 1}, aviso = 'fim'}"}, {"tremer", "tremer{forca = 5, aviso = 'fim'}"}, {"chuva", "chuva{quanto = 1, aviso = 'fim'}"},
+        {"poeira", "poeira('heroi')"}, {"golpe", "golpe{folha = 'arte/corte.quadros.toml', onde = 'heroi', aviso = 'fim'}"}};
+    const Effects fresh;
+    check(fresh.switches.size() == std::size(calls), "há uma chave para cada efeito");
+    for (size_t i = 0; i < std::min(fresh.switches.size(), std::size(calls)); i++) {
+        const auto& [name, call] = calls[i];
+        const std::string who = name;
+        check(fresh.switches[i].name == who && fresh.switches[i].on && !fresh.switches[i].about.empty(), "a chave " + who + " tem o nome da função, e nasce ligada");
+        World on, off, calm, half;
+        off.effects.turn(name, false), calm.effects.reduced = true;
+        on.run(call), off.run(call), calm.run(call), half.run(call);
+        off.step(1), calm.step(1), on.step(5), half.step(5);
+        const Heard whole = who == "poeira" ? Heard{} : who == "golpe" ? Heard{"acertou", "fim"} : Heard{"fim"};
+        check(off.heard == whole && off.effects.moving() == 0, who + " desligado: o aviso sai no primeiro passo");
+        check((calm.effects.moving() == 0) == fresh.switches[i].moves || who == "poeira", who + " no movimento reduzido: " + (fresh.switches[i].moves ? "chega logo" : "continua"));
+        check(half.heard.empty(), who + " ligado leva tempo");
+        half.effects.turn(name, false), half.step(1);
+        check(half.heard == whole && half.effects.moving() == 0, who + " desligado no meio acaba no passo seguinte");
+        on.step(120), off.step(124), calm.step(124);
+        check(on.heard == whole && calm.heard == whole, who + ": os mesmos avisos de todo jeito");
+        check(on.editor.scene() == off.editor.scene() && on.editor.scene() == calm.editor.scene(), who + ": a cena acaba igual, ligado ou não");
+        if (who == "chuva") { off.draw(), calm.draw(), on.draw(); check(on.drawn("efeitos", 0) > 0 && off.drawn("efeitos", 0) == 0 && calm.drawn("efeitos", 0) == 0, "desligada, a chuva não aparece"); }
+        else check(on.picture() == off.picture() && on.picture() == calm.picture(), who + ": e a tela acaba igual");
+    }
+    World dust, none;
+    none.effects.turn("poeira", false);
+    dust.run("poeira('heroi')"), none.run("poeira('heroi')"), dust.step(), none.step();
+    check(dust.effects.dust() == 12 && none.effects.dust() == 0, "desligada, a poeira não sobe");
+    World quiet("tremer(10, 1)"), shaken("tremer(10, 1)");
+    quiet.effects.turn("tremer", false);
+    float most = 0;
+    for (int i = 0; i < 60; i++) { quiet.step(), shaken.step(); Camera2D a, b; quiet.effects.aim(a), shaken.effects.aim(b); check(a.at.x == 0 && a.at.y == 0, "desligado, a câmera não treme"); most = std::max({most, std::fabs(b.at.x), std::fabs(b.at.y)}); check(std::fabs(b.at.x) <= 10 && std::fabs(b.at.y) <= 10, "treme até a força pedida"); }
+    Camera2D still;
+    shaken.effects.aim(still);
+    check(most > 4 && still.at.x == 0 && still.at.y == 0, "treme de verdade, e para no lugar");
+    check(!dust.effects.turn("nao-ha", false), "chave que não há é dita");
+}
+
+static void screen() {
+    const auto cover = [](World& w) { w.draw(); return w.drawn("escuro", 0) ? w.sprites.list.back().color : Color{0, 0, 0, 0}; };
+    World w("escurecer{quanto = 1, segundos = 1, curva = 'reta', aviso = 'escuro'}\nfunction clareia() escurecer(0, 1, 'reta') end");
+    w.step(30);
+    check(near(cover(w).a, .5, .01), "no meio do tempo, a tela está meio escura");
+    w.step(30);
+    check(cover(w).a == 1 && w.sprites.list.back().size.x > std::hypot(320, 180), "no fim, tapa a tela inteira, mesmo girada");
+    w.script->send("clareia"), w.step(60);
+    check(cover(w).a == 0 && w.sprites.list.size() == 1, "e, clara, não desenha nada a mais");
+    World red("escurecer{quanto = .5, cor = {1, 0, 0}, segundos = 1, curva = 'reta'}\nfunction clareia() escurecer(0, 1, 'reta') end");
+    red.step(30);
+    check(cover(red).r == 1 && near(cover(red).a, .25, .01), "a cor do escuro não passa por outra no caminho");
+    red.step(30), red.script->send("clareia"), red.step(30);
+    check(cover(red).r == 1 && near(cover(red).a, .25, .01), "nem na volta");
+
+    // Um script que tenta piscar a cada passo, com o efeito ligado ou não: a tela vai e volta devagar.
+    for (const bool on : {true, false}) {
+        World flash("local lado = 0\nfunction passo() lado = 1 - lado escurecer{quanto = lado, segundos = 0, cor = {1, 1, 1}} tom({lado, lado, lado}, 0) end");
+        flash.effects.turn("escurecer", on), flash.effects.turn("tom", on), flash.step(3);
+        float most = 0, before = cover(flash).a, tone = flash.sprites.list[0].color.r;
+        for (int i = 0; i < 60; i++) { flash.step(); const float a = cover(flash).a, t = flash.sprites.list[0].color.r; most = std::max({most, std::fabs(a - before), std::fabs(t - tone)}), before = a, tone = t; }
+        check(most > 0 && most <= Effects::Swing * Step + 1e-4f, on ? "a tela nunca pisca forte e rápido" : "nem com o efeito desligado");
+    }
+    World next("escurecer(1, 0)");
+    next.step(2);
+    next.effects.start(next.editor);
+    check(cover(next).a == 1, "ao trocar de cena, o escuro não some antes do primeiro passo");
+    next.step(1);
+    check(cover(next).a == 0, "e some nele, se o script novo não pediu de novo");
+
+    World night("tom({.5, .25, 1}, 0)\ngolpe('arte/corte.quadros.toml', {5, 6})");
+    night.step(), night.draw();
+    check(night.sprites.list[0].color.r == .5f && night.sprites.list[0].color.g == .25f && night.sprites.list[0].color.b == 1, "o tom multiplica a cor de tudo o que está na lista");
+    check(night.sprites.list.back().image == 1 && night.sprites.list.back().color.r == 1 && night.sprites.list.back().at.x == 5, "e o golpe brilha por cima, sem ele");
+}
+
+static void weather() {
+    const char* text = "chuva(1, 0)\npoeira({0, 0}, 40)\ntremer(6, 3)";
+    World a(text, 7), b(text, 7), other(text, 8);
+    a.step(20), b.step(20), other.step(20);
+    const std::string shot = a.picture();
+    check(shot.size() > 100 * sizeof(Sprites::Quad) && shot == b.picture(), "a mesma semente dá a mesma imagem, ponto por ponto");
+    check(shot != other.picture(), "e outra semente, outra");
+    other.effects.start(other.editor), other.run(text), other.step(20);
+    World same(text, 8);
+    same.step(20);
+    check(other.picture() == same.picture(), "cada cena recomeça o sorteio");
+    World luck("dizer(math.random(1000000))"), rainy(std::string("chuva(1, 0)\npoeira('heroi', 99)\n") + "dizer(math.random(1000000))");
+    check(luck.said == rainy.said, "o sorteio dos efeitos não mexe no do jogo");
+    a.step(1);
+    check(shot != a.picture(), "a chuva cai");
+    struct View { int w, h; float zoom, turn; };
+    for (const auto& [w, h, zoom, turn] : {View{320, 180, 1, 0}, View{3840, 2160, 1, 0}, View{3840, 2160, .25f, 30}, View{1080, 2400, 2, 0}}) {
+        a.camera.zoom = zoom, a.camera.turn = turn, a.camera.at = {1234, -567}, a.draw(w, h);
+        const size_t n = a.drawn("efeitos", 0);
+        check(n >= 160 && n <= Effects::MostDrops + Effects::MostDust, "a chuva cabe no teto numa tela de " + std::to_string(w) + ": " + std::to_string(n));
+        // Em cada canto da tela também chove.
+        int seen[2][2] = {};
+        for (const Sprite& s : a.sprites.list) { const Vec2 p = a.camera.to_screen(s.at, a.sprites.layers[size_t(s.layer)], w, h); if (p.x > 0 && p.y > 0 && p.x < float(w) && p.y < float(h)) seen[p.x > float(w) / 2][p.y > float(h) / 2]++; }
+        check(seen[0][0] > 8 && seen[0][1] > 8 && seen[1][0] > 8 && seen[1][1] > 8, "e chove na tela inteira");
+    }
+    World dusty("function passo() poeira('heroi', 200) end");
+    dusty.step(30);
+    check(dusty.effects.dust() <= Effects::MostDust && dusty.effects.dust() > Effects::MostDust - 200, "a poeira para no teto");
+    dusty.run(""), dusty.step(60);
+    check(dusty.effects.dust() == 0, "e assenta");
+}
+
+static void strikes() {
+    World w("golpe{folha = 'arte/corte.quadros.toml', onde = 'inimigo', aviso = 'fim', escala = 2}\nfunction acertou(peca) dizer(peca) end");
+    const auto shown = [&] { w.draw(); return w.sprites.list.back(); };
+    w.step(3);
+    check(shown().image == 1 && shown().region == cell(0, 4, 32, 32) && shown().at.x == 50 && shown().at.y == 10 && shown().size.x == 64, "o primeiro quadro, em cima da peça e no tamanho pedido");
+    w.editor.run("mover peca=\"inimigo\" em=[80, 10]");
+    w.step(12);
+    check(shown().region == cell(2, 4, 32, 32) && shown().at.x == 80 && w.said == Heard{"inimigo"} && w.heard == Heard{"acertou"}, "o quadro certo para o tempo, atrás da peça, com o aviso do quadro marcado");
+    w.step(9);
+    check(w.heard == Heard{"acertou", "fim"} && shown().image == 2, "acabou: avisa e some");
+    World inside("prender('heroi', 'inimigo')\nmover('heroi', {5, 5})\nmudar('inimigo', 'lugar.escala', 2)\ngolpe('arte/corte.quadros.toml', 'heroi')");
+    inside.step(), inside.draw();
+    check(inside.sprites.list.back().at.x == 60 && inside.sprites.list.back().at.y == 20, "numa peça dentro de outra, no lugar em que ela aparece");
+}
+
+static void refuses() {
+    World w;
+    const auto wrong = [&](const std::string& call, const std::string& why) {
+        w.script->load(call, "erro.lua");
+        const std::string got = w.script->error() ? w.script->error()->say() : "nada";
+        check(got.find(why) != got.npos && got.find("erro.lua, linha 1") == 0, call + " diz: " + got);
+    };
+    wrong("deslizar('ninguem', {1, 2})", "deslizar: peca: não há peça ninguem");
+    wrong("deslizar('heroi', {1, 2, 3})", "deslizar: em: é uma lista de 2 números");
+    wrong("deslizar('heroi', {1, 2}, -1)", "deslizar: segundos: -1 passa do limite");
+    wrong("deslizar('heroi', {1, 2}, 1, 'torta')", "deslizar: curva: é reta, comeco-suave, fim-suave ou mola, e não torta");
+    wrong("deslizar{peca = 'heroi', para = {1, 2}}", "deslizar: não usa para");
+    wrong("crescer('heroi', 0)", "crescer: escala: 0 passa do limite");
+    wrong("crescer('heroi', 'grande')", "crescer: escala: é uma lista de 2 números");
+    wrong("virar('carta', {1, 2})", "virar: pedaco: é uma lista de 4 números");
+    wrong("tom({2, 0, 0})", "tom: cor: 2 passa do limite");
+    wrong("escurecer(2)", "escurecer: quanto: 2 passa do limite");
+    wrong("poeira('ninguem')", "poeira: onde: não há peça ninguem");
+    wrong("poeira(3)", "poeira: onde: é uma lista de 2 números");
+    wrong("golpe('nao-ha', 'heroi')", "golpe: folha: não há a folha de quadros nao-ha");
+    wrong("golpe('arte/corte.quadros.toml', 'heroi', 'soco')", "golpe: toca: a folha arte/corte.quadros.toml não tem a animação soco");
+    wrong("golpe('arte/corte.quadros.toml', 'heroi', 'gira')", "repete sem fim");
+    wrong("for i = 1, 2000 do deslizar('heroi', {i, 0}) end", "deslizar: já há 1000 movimentos andando");
+    check(w.effects.moving() == Effects::MostMoves, "o teto de movimentos vale");
+    World ok("cancelar(77)\napressar(77, 2)\ncancelar()\napressar()");
+    Effects early;
+    std::vector<ScriptFunction> list;
+    early.offer(list);
+    check(list[0].run({}).wrong == "deslizar: a cena ainda não começou", "antes de start, a função diz por que não dá");
+    Editor solid;                                           // a cena que nasce sem dizer o tipo é 3D
+    solid.run("criar nome=\"Cubo\" numero=\"cubo\"");
+    early.start(solid);
+    check(list[0].run({{"peca", "cubo"}, {"em", Value::Numbers{1, 2}}}).wrong == "deslizar: peca: só numa cena 2D", "numa cena 3D, o erro diz que é só para 2D");
+}
+
+// O guia: cada função e cada argumento na tabela, e cada exemplo em Lua roda como está.
+static void guide(const std::string& path) {
+    const auto bytes = load_file(path);
+    const std::string page(bytes.begin(), bytes.end());
+    Effects e;
+    std::vector<ScriptFunction> list;
+    e.offer(list);
+    for (const auto& f : list) {
+        const size_t at = page.find("| `" + f.name + "` |");
+        const std::string row = at == page.npos ? "" : page.substr(at, page.find('\n', at) - at);
+        check(!row.empty(), "o guia conta a função " + f.name);
+        const bool usual = std::any_of(f.rules.begin(), f.rules.end(), [](const Rule& r) { return r.name == "curva"; });
+        for (const Rule& r : f.rules) if (!usual || (r.name != "segundos" && r.name != "curva" && r.name != "aviso" && r.name != "depois")) check(row.find("`" + r.name + "`") != row.npos, "e o argumento " + r.name + " de " + f.name);
+    }
+    int count = 0;
+    for (size_t at = page.find("```lua\n"); at != page.npos; at = page.find("```lua\n", at + 1)) {
+        const std::string code = page.substr(at + 7, page.find("```", at + 7) - at - 7);
+        World w;
+        w.run(code), w.script->send(Script::Start), w.step(600);
+        check(!w.script->error() && w.effects.moving() == 0, "o exemplo do guia roda e acaba: " + (w.script->error() ? w.script->error()->say() : code.substr(0, 60)));
+        count++;
+    }
+    check(count >= 4, "o guia tem exemplos");
+}
+
+static void timed() {
+    World w("for i = 1, 1000 do deslizar(criar{nome = 'p', numero = 'p' .. i}, {i, i}, 100) end");
+    double best = 1e9;
+    for (int i = 0; i < 30; i++) {
+        const auto start = std::chrono::steady_clock::now();
+        w.effects.before(Step);
+        best = std::min(best, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+    }
+    printf("mil peças deslizando: %.3f ms por passo\n", best);
+    check(best < 8, "mil peças deslizando cabem em meio quadro");
+}
+
+int main(int, char** argv) {
+    curves(), moves(), order(), stops(), flips(), switches(), screen(), weather(), strikes(), refuses(), guide(argv[1]), timed();
+    printf("%d conferências, %d erro(s)\n", done, errors);
+    return errors != 0;
+}
