@@ -137,7 +137,7 @@ void MapPanel::save() {
 static std::string utf8(const std::vector<char32_t>& letters) {  // com o apagar, que é o 8; as outras teclas sem letra não contam
     std::string now;
     for (const char32_t c : letters) {
-        if (c < 32 && c != 8) continue;
+        if ((c < 32 && c != 8) || c == 127) continue;
         if (c < 0x80) now += char(c);
         else if (c < 0x800) now += char(0xC0 | c >> 6), now += char(0x80 | (c & 0x3F));
         else if (c < 0x10000) now += char(0xE0 | c >> 12), now += char(0x80 | (c >> 6 & 0x3F)), now += char(0x80 | (c & 0x3F));

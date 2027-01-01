@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """As três mesas de trabalho da janela do editor em seguida, numa tela virtual: a cena, as fichas e o mapa de azulejos, lado a lado. Escreve numa ficha, pinta
-o mapa, move uma peça, desfaz e refaz em cada uma, grava, joga com F5 e para. A cada passo, confere que só mudou a mesa em uso: as outras duas, e os
+o mapa e escreve num campo dele, move uma peça, desfaz e refaz em cada uma, grava, joga com F5 e para. A cada passo, confere que só mudou a mesa em uso: as outras duas, e os
 arquivos delas, ficam como estavam. Uso: desks.py <atelie_editor_window> <pasta> <fichas de exemplo>"""
 import os, shutil, sys
 from pathlib import Path
@@ -47,7 +47,7 @@ with Screen() as t:
         """O que há em cada mesa: o que se vê nela e o arquivo dela."""
         return {"vista": [p.last(which) for which in ("lista ", "lugar caixa ", "giro ", "câmera ", "escreve ", "pondo ")] + [scene.read_text()],
                 "fichas": [life(), p.last("digita "), heroes.read_text()],
-                "mapa": [p.last(which) for which in ("mapa passos ", "mapa escolha ", "mapa camadas ", "mapa canto ")] + [fase.read_text()]}
+                "mapa": [p.last(which) for which in ("mapa passos ", "mapa escolha ", "mapa camadas ", "mapa canto ", "mapa página ", "mapa campo ")] + [fase.read_text()]}
 
     steps = lambda: p.last("passos ").removeprefix("passos ")  # a fila da cena e das fichas
     painted = lambda: p.last("mapa passos ").removeprefix("mapa passos ")
@@ -88,9 +88,27 @@ with Screen() as t:
     only("mapa", before, "pintar, e bater as teclas do mapa")
     assert steps() == "2 0", "pintar virou passo da cena"
 
-    # Mover a peça pela seta.
+    # Escrever num campo do mapa, com as letras que são atalhos dele mesmo e da cena.
+    before = desks()
+    click(spot("mapa botão regioes "))
+    p.expect(lambda: p.last("mapa página ").startswith("mapa página regioes") and p.last("mapa botão nova "), "a página das regiões")
+    click(spot("mapa botão nova "))
+    p.expect(lambda: painted() == "4 0" and p.last("mapa item encontros "), "uma região nova")
+    click(spot("mapa item encontros "))
+    p.expect(lambda: p.last("mapa campo ") == "mapa campo encontros []", "o campo de quem aparece nela abre, sem letra nenhuma das de antes")
+    [t.tap(key) for key in "xbgpwasd5"], t.tap("Delete"), t.tap("BackSpace")
+    p.expect(lambda: p.last("mapa campo ") == "mapa campo encontros [xbgpwasd]", "o que se escreve vai para o campo, cada letra uma vez")
+    assert painted() == "4 0", f"escrevendo no campo, uma letra valeu como atalho: {painted()}"
+    t.tap("Return")
+    p.expect(lambda: painted() == "5 0" and p.last("mapa campo ") == "mapa campo -", "Enter muda a região")
+    only("mapa", before, "escrever num campo do mapa")
+    click(spot("mapa item encontros ")), t.tap("z")
+    p.expect(lambda: p.last("mapa campo ") == "mapa campo encontros [xbgpwasdz]", "o campo abre de novo")
+
+    # Mover a peça pela seta. Sair do mapa com o campo aberto larga o que não foi mandado.
     click(spot("linha caixa "))
     p.expect(lambda: p.last("teclado ") == "teclado vista" and p.last("escolhida ") == "escolhida caixa" and p.last("alça mover-x "), "um clique na lista das peças leva o teclado para a cena")
+    assert p.last("mapa campo ") == "mapa campo -" and painted() == "5 0", "sair do mapa devia largar o campo aberto, sem mudar nada"
     before, start, tip = desks(), spot("alça mover-x "), spot("alça mover-x ", 3)
     hand.carry(start, (start[0] + 2 * (tip[0] - start[0]), start[1] + 2 * (tip[1] - start[1]))), hand.drop()
     p.expect(lambda: p.last("lugar caixa ") != before["vista"][1] and steps() == "3 0", "a seta leva a peça")
@@ -108,7 +126,7 @@ with Screen() as t:
     click(spot("painel mapa ", 5))
     p.expect(lambda: p.last("teclado ") == "teclado mapa", "a aba do mapa leva o teclado")
     chord("Control_L", "z"), chord("Control_L", "z")
-    p.expect(lambda: painted() == "1 2", "Ctrl+Z no mapa tira a grade e o traço")
+    p.expect(lambda: painted() == "3 2", "Ctrl+Z no mapa tira os nomes e a região")
     only("mapa", before, "desfazer no mapa")
     assert steps() == "2 1", f"desfazer no mapa mexeu na fila da cena: {steps()}"
     before = desks()
@@ -116,11 +134,11 @@ with Screen() as t:
     p.expect(lambda: life() == "120" and "vida = 120" in heroes.read_text() and steps() == "1 2", "Ctrl+Z nas fichas devolve a vida")
     only("fichas", before, "desfazer nas fichas")
     chord("Control_L", "y")
-    p.expect(lambda: life() == "126" and steps() == "2 1" and painted() == "1 2", "Ctrl+Y nas fichas refaz só a vida")
+    p.expect(lambda: life() == "126" and steps() == "2 1" and painted() == "3 2", "Ctrl+Y nas fichas refaz só a vida")
     click(spot("linha caixa ")), chord("Control_L", "y")
     p.expect(lambda: p.last("lugar caixa ") == moved and steps() == "3 0", "na cena, refaz o lugar da peça")
     click(spot("painel mapa ", 5)), chord("Control_L", "y"), chord("Control_L", "y")
-    p.expect(lambda: painted() == "3 0" and steps() == "3 0", "e no mapa, o traço e a grade")
+    p.expect(lambda: painted() == "5 0" and steps() == "3 0", "e no mapa, a região e os nomes")
 
     # Gravar: cada uma grava o seu arquivo.
     before = desks()
@@ -141,7 +159,8 @@ with Screen() as t:
     assert p.last("aviso ").startswith("aviso Jogando uma cópia"), p.last("aviso ")
     click(cell(3, 1))
     p.expect(lambda: p.last("aviso ").startswith("aviso Jogando: pare com F5"), "o clique no mapa, jogando, só traz o aviso")
-    hand.carry(cell(1, 1), cell(5, 1)), hand.drop(), click(spot("mapa olho chao ")), click(spot("mapa botão nova ")), click(spot("mapa botão grade "))
+    hand.carry(cell(1, 1), cell(5, 1)), hand.drop(), click(spot("mapa olho chao ")), click(spot("mapa botão nova ")), click(spot("mapa botão grade ")), click(spot("mapa item encontros ")), t.tap("z")
+    [click(spot(f"mapa botão {page} ")) for page in ("azulejos", "regras", "mapas", "regioes")]
     [t.tap(key) for key in ("x", "g", "Delete", "5", "Return")], [chord("Control_L", key) for key in "zysd"]
     click(spot("celula 0 vida ")), t.tap("7"), click(spot("linha caixa ")), t.tap("Delete")
     only("", before, "jogando, o mouse e o teclado em cada mesa")
@@ -152,8 +171,8 @@ with Screen() as t:
     assert (steps(), painted()) == queues, f"o jogo mexeu nas filas: {queues} virou {(steps(), painted())}"
     assert p.last("teclado ") == "teclado mapa", "depois do jogo, o teclado devia ser de quem o tinha"
     t.tap("g")
-    p.expect(lambda: painted() == "4 0" and p.last("mapa escolha ").endswith(" com grade"), "e as teclas do mapa voltam a valer")
-    click(cell(4, 4))
-    p.expect(lambda: painted() == "5 0", "e ele volta a se pintar")
+    p.expect(lambda: painted() == "6 0" and p.last("mapa escolha ").endswith(" com grade"), "e as teclas do mapa voltam a valer")
+    click(spot("mapa botão azulejos ")), click(cell(4, 4))
+    p.expect(lambda: painted() == "7 0", "e ele volta a se pintar")
     t.tap("F10")
     p.ends_well()
