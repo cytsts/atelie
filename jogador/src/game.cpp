@@ -41,6 +41,8 @@ static const std::vector<Field>& fields() {
     };
     return all;
 }
+// O texto de um campo, sem copiar: nulo se não há, ou se está vazio.
+static const std::string* words(const Piece& p, std::string_view field) { const Value* v = p.find(field); const auto* t = v ? v->as<std::string>() : nullptr; return t && !t->empty() ? t : nullptr; }
 
 Game::Game(std::vector<std::unique_ptr<Module>> m) : parts(std::move(m)) { for (const char* name : Inputs) inputs[name]; }
 Game::~Game() = default;
@@ -76,7 +78,7 @@ bool Game::enter(const std::string& scene) {
     brains.clear(), bodies.clear(), offered.clear(), live.reset();  // os scripts usam o editor: saem antes dele
     file = scene, library = std::make_unique<Library>(folder), live = std::make_unique<Editor>(std::move(*read), library.get(), file), live->counted = 0;
     for (const Field& f : fields()) live->teach(f.rule);
-    sprites = Sprites(), offered = functions();
+    seen.reset(), settled.reset(), sprites = Sprites(), offered = functions();
     check(look());
     lay_floors(look());
     for (const auto& part : parts) part->open(*this);
@@ -128,13 +130,14 @@ const FrameSheet* Game::sheet(const std::string& name) {
     if (read) picture(read->image, Filter::Point);
     return (sheets[name] = read ? std::make_unique<FrameSheet>(std::move(*read)) : nullptr).get();
 }
-const TileMap* Game::map(const std::string& name) {
+const Game::Chart* Game::map(const std::string& name) {
     if (const auto i = maps.find(name); i != maps.end()) return i->second.get();
     Flaws flaws;
     auto read = inside(name) ? TileMap::load(path(name), flaws) : std::nullopt;
     for (const Flaw& f : flaws) trouble(name + ": " + f.say());
     if (read) picture(read->tiles.file, Filter::Point);
-    return (maps[name] = read ? std::make_unique<TileMap>(std::move(*read)) : nullptr).get();
+    const Cells box = read ? read->bounds() : Cells{};
+    return (maps[name] = read ? std::make_unique<Chart>(Chart{std::move(*read), box}) : nullptr).get();
 }
 
 // ---- o que os scripts ganham ----
@@ -179,7 +182,9 @@ bool Game::solid(Vec2 at) const {
 // ---- andar ----
 const Scene& Game::look() {
     const Scene& s = live->scene();
-    if (std::none_of(s.pieces.begin(), s.pieces.end(), [](const auto& p) { return p.second.original(); })) return s;
+    if (seen == live->changes()) return nested ? whole : s;
+    seen = live->changes(), nested = std::any_of(s.pieces.begin(), s.pieces.end(), [](const auto& p) { return p.second.original(); });
+    if (!nested) return s;
     Flaws flaws;
     whole = library->whole(s, file, flaws);
     for (const Flaw& f : flaws) trouble(file + ": " + f.say());
@@ -206,24 +211,30 @@ void Game::send(const std::string& piece, std::string_view event, const std::vec
 void Game::lay_floors(const Scene& view) {
     floors.clear();
     for (const auto& [id, p] : view.pieces) {
-        const std::string m = p.text("mapa.arquivo");
-        const TileMap* t = m.empty() ? nullptr : map(m);
+        const std::string* m = words(p, "mapa.arquivo");
+        const Chart* t = m ? map(*m) : nullptr;
         if (!t) continue;
         const Vec3 at = view.place(id).at;
-        floors.push_back({id, t, {std::round(at.x), std::round(at.y)}, t->bounds()});  // em ponto inteiro, para não abrir fresta entre azulejos
+        floors.push_back({id, &t->map, {std::round(at.x), std::round(at.y)}, t->bounds});  // em ponto inteiro, para não abrir fresta entre azulejos
     }
 }
 // Põe em dia o que nasceu, sumiu ou mudou de arquivo: os mapas do chão e os scripts das peças.
 void Game::refresh() {
+    if (settled == live->changes()) return;
+    settled = live->changes();
     const Scene& view = look();
-    std::vector<std::pair<std::string, std::string>> born;  // primeiro se junta, depois se roda: o script pode mexer na cena
-    std::map<std::string, std::string, std::less<>> wanted;
-    if (const std::string s = view.self.text("script.arquivo"); !s.empty()) wanted["cena"] = s;
-    for (const auto& [id, p] : view.pieces) if (const std::string s = p.text("script.arquivo"); !s.empty()) wanted[id] = s;
     lay_floors(view);
-    std::erase_if(brains, [&](const auto& b) { const auto w = wanted.find(b.first); return w == wanted.end() || w->second != b.second.file; });
+    const auto script = [&](const std::string& id) {
+        const auto p = view.pieces.find(id);
+        return id == "cena" ? words(view.self, "script.arquivo") : p == view.pieces.end() ? nullptr : words(p->second, "script.arquivo");
+    };
+    std::erase_if(brains, [&](const auto& b) { const std::string* s = script(b.first); return !s || *s != b.second.file; });
     std::erase_if(bodies, [&](const auto& b) { return !view.pieces.contains(b.first); });
-    for (const auto& [id, s] : wanted) if (!brains.contains(id)) born.emplace_back(id, s);
+    std::vector<std::pair<std::string, std::string>> born;  // primeiro se junta, depois se roda: o script pode mexer na cena
+    const auto look_at = [&](const std::string& id, const Piece& p) { if (const std::string* s = words(p, "script.arquivo"); s && !brains.contains(id)) born.emplace_back(id, *s); };
+    look_at("cena", view.self);
+    for (const auto& [id, p] : view.pieces) look_at(id, p);
+    std::sort(born.begin(), born.end());                    // a mesma ordem dos passos
     for (const auto& [id, s] : born) {
         if (!has_script(id, s)) continue;
         if (brains.size() >= MostScripts) { trouble(file + ": passou de " + std::to_string(MostScripts) + " peças com script, e as outras ficam sem"); break; }
@@ -236,9 +247,10 @@ void Game::refresh() {
 void Game::animate(float seconds) {
     std::vector<std::pair<std::string, std::string>> cues;
     for (const auto& [id, p] : look().pieces) {
-        const std::string f = p.text("quadros.arquivo");
-        const FrameSheet* s = f.empty() ? nullptr : sheet(f);
+        const std::string* given = words(p, "quadros.arquivo");
+        const FrameSheet* s = given ? sheet(*given) : nullptr;
         if (!s) { bodies.erase(id); continue; }
+        const std::string& f = *given;
         Body& b = bodies[id];
         if (b.file != f) b.file = f, b.player.sheet = s;
         const std::string clip = p.text("quadros.toca", s->clips[0].name);

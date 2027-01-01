@@ -218,7 +218,7 @@ Answer Editor::finish(Change& change, std::string wrong, std::string what) {
         auto after = id == TheScene ? std::optional(live.self) : i == live.pieces.end() ? std::nullopt : std::optional(i->second);
         if (after != p) step.pieces.emplace(id, std::pair{std::move(p), std::move(after)});
     }
-    if (!step.pieces.empty()) steps.resize(now), steps.push_back(std::move(step)), now++;  // o que não mudou nada não vira passo
+    if (!step.pieces.empty()) steps.resize(now), steps.push_back(std::move(step)), now++, changed++;  // o que não mudou nada não vira passo
     return {true, change.made};
 }
 Answer Editor::run(std::string_view name, const Arguments& with) { Change c(live, library, counted ? &*counted : nullptr); std::string wrong = apply(c, name, with); return finish(c, std::move(wrong), std::string(name)); }
@@ -242,12 +242,14 @@ void Editor::put(const std::string& id, const std::optional<Piece>& p) {
 std::string Editor::undo() {
     if (!now) return "";
     const Step& s = steps[--now];
+    changed++;
     for (const auto& [id, p] : s.pieces) put(id, p.first);
     return s.what;
 }
 std::string Editor::redo() {
     if (now == steps.size()) return "";
     const Step& s = steps[now++];
+    changed++;
     for (const auto& [id, p] : s.pieces) put(id, p.second);
     return s.what;
 }

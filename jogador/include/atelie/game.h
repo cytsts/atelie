@@ -50,7 +50,7 @@ public:
     void paint(Brush& brush) { for (const auto& part : parts) part->paint(*this, brush); }  // o que os módulos desenham por cima, a cada quadro
 
     Editor& editor() { return *live; }                      // por onde tudo muda a cena
-    Scene scene() { return look(); }                        // com as peças prontas abertas
+    const Scene& scene() { return look(); }                 // com as peças prontas abertas. Vale até a próxima mudança: peça de novo, que só se refaz se ela mudou
     const std::vector<Ground>& grounds() const { return floors; }
     bool solid(Vec2 at) const;                              // há ali um azulejo de terreno sólido
     std::string path(const std::string& file) const { return folder + "/" + file; }
@@ -68,6 +68,7 @@ private:
     struct Input { float value = 0; bool pressed = false; };
     struct Brain { std::string file; std::unique_ptr<Script> script; };
     struct Body { std::string file; FramePlayer player; };
+    struct Chart { TileMap map; Cells bounds; };             // a beira se mede uma vez: é preciso varrer o mapa
     const Scene& look();
     void check(const Scene&);
     void refresh();
@@ -79,7 +80,7 @@ private:
     void put(const Scene&, const std::string& id, const Piece&, int width);
     int picture(const std::string& file, Filter);
     const FrameSheet* sheet(const std::string& file);
-    const TileMap* map(const std::string& file);
+    const Chart* map(const std::string& file);
     std::vector<double> numbers(const std::string& id, const Piece&, std::string_view field, std::vector<double> otherwise);
     std::vector<ScriptFunction> functions();
 
@@ -87,13 +88,15 @@ private:
     std::vector<std::unique_ptr<Module>> parts;
     std::unique_ptr<Library> library;
     std::unique_ptr<Editor> live;
-    Scene whole;
+    Scene whole;                                            // a cena com as peças prontas abertas; só é usada se há alguma
+    bool nested = false;                                    // há
+    std::optional<size_t> seen, settled;                    // em que mudança da cena `whole` foi montada, e em qual o chão e os scripts ficaram em dia
     std::vector<ScriptFunction> offered;
     std::map<std::string, Input, std::less<>> inputs;
     std::map<std::string, Brain, std::less<>> brains;
     std::map<std::string, Body, std::less<>> bodies;
     std::map<std::string, std::unique_ptr<FrameSheet>> sheets;  // nulo: não abriu
-    std::map<std::string, std::unique_ptr<TileMap>> maps;
+    std::map<std::string, std::unique_ptr<Chart>> maps;
     std::vector<Ground> floors;
     float left = 0;
 };

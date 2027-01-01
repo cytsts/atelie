@@ -2,8 +2,10 @@
 // O jogo rodando, sem placa nem janela: o projeto, os scripts, a câmera, os quadros, as camadas e os módulos.
 //   atelie_game_test PASTA          monta nela um mundo pequeno e confere
 //   atelie_game_test --novo PASTA   confere o projeto que ferramentas/novo.py criou
+//   atelie_game_test --medir PASTA  diz quanto custa um quadro de uma cena de mil peças
 #include "atelie/game.h"
 
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -309,6 +311,52 @@ static void survives_big_numbers() {
     const auto order = [&](const char* id) { return g.sprites.layers[size_t(g.sprites.find_layer(id))].order; };
     check(order("perto") == 1000000 && order("longe") == -1000000, "camada.ordem fora do intervalo fica na ponta dele: " + std::to_string(order("perto")) + " e " + std::to_string(order("longe")));
 }
+// A cena com as prontas abertas é montada uma vez a cada mudança, e está sempre em dia.
+static void remembers() {
+    Game g = make();
+    if (!start(g)) return;
+    for (int i = 0; i < 3; i++) g.step();                   // o que os scripts fazem no começo já passou
+    g.editor().run("apagar", {{"peca", "heroi"}}), g.step();
+    const auto inner = [&] { return &g.scene().pieces.at("vizinho/dentro"); };
+    const Piece* was = inner();
+    g.step(), g.show(400, 200), g.show(400, 200);
+    check(inner() == was, "sem mudança, a cena inteira não se monta de novo");
+    g.editor().run("mover", {{"peca", "vizinho"}, {"em", Value(Value::Numbers{5, 6})}});
+    check(x_of(g, "vizinho/dentro") == 5, "mudou uma peça, a cena inteira muda junto");
+    g.editor().run("mudar", {{"peca", "vizinho/dentro"}, {"campo", "conta.nova"}, {"valor", 3}});
+    check(inner()->number("conta.nova") == 3, "e também a de dentro");
+    g.editor().undo();
+    check(!inner()->find("conta.nova"), "e com o que se desfez");
+    g.editor().run("mudar", {{"peca", "chao"}, {"campo", "lugar.em"}, {"valor", Value(Value::Numbers{32, 0})}}), g.step();
+    check(g.grounds().size() == 1 && g.grounds()[0].at.x == 32, "o chão anda com a peça dele");
+}
+// Quanto custa um quadro de uma cena de mil peças, com uma peça pronta e um mapa grande. Não confere nada: é para medir antes e depois de uma mudança.
+static void measure() {
+    write("pequeno/peca.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[dentro]\nimagem.arquivo = \"folha.png\"\n");
+    write("pequeno/vai.lua", "local eu, n = nil, 0\nfunction comeco(quem) eu = quem end\nfunction passo() n = n + 1; mover(eu, {n % 300, 50}) end\n");
+    std::string rows;
+    for (int y = 0; y < 160; y++) for (int x = 0; x < 640; x += 16) rows += "y" + std::to_string(y) + ".x" + std::to_string(x) + " = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n";
+    write("pequeno/chao.mapa.toml", "[mapa]\nformato = 1\nfolha.arquivo = \"folha.png\"\nfolha.azulejo = [16, 16]\nfolha.colunas = 2\nfolha.beira = 0\nfolha.espaco = 0\n\n[camada.chao]\nordem = -1\n" + rows);
+    for (const int movers : {0, 10}) {
+        std::string scene = "\n[chao]\nmapa.arquivo = \"chao.mapa.toml\"\n";
+        for (int i = 0; i < 1000; i++) {
+            scene += "\n[p" + std::to_string(1000 + i) + "]\nlugar.em = [" + std::to_string(i % 40 * 16) + ", " + std::to_string(i / 40 * 16) + "]\n";
+            scene += i < 10 ? std::string("cena.arquivo = \"peca.cena.toml\"\n") : "imagem.arquivo = \"folha.png\"\nimagem.ordem = 1\n" + std::string(i < 10 + movers ? "script.arquivo = \"vai.lua\"\n" : "");
+        }
+        Game g;
+        if (!small(g, scene)) return;
+        constexpr int Frames = 300;
+        double step = 0, show = 0;
+        for (int i = 0; i < Frames; i++) {
+            const auto a = std::chrono::steady_clock::now();
+            g.step();
+            const auto b = std::chrono::steady_clock::now();
+            g.show(1280, 720);
+            step += std::chrono::duration<double, std::milli>(b - a).count(), show += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - b).count();
+        }
+        printf("mil peças, %d andando: passo %.3f ms, mostrar %.3f ms, quadro %.3f ms\n", movers, step / Frames, show / Frames, (step + show) / Frames);
+    }
+}
 
 static void fresh_project() {
     Game g(modules());
@@ -331,10 +379,11 @@ static void fresh_project() {
 
 int main(int argc, char** argv) {
     const std::string how = argc == 3 ? argv[1] : "";
-    if (argc != 2 && how != "--novo") return 2;
+    if (argc != 2 && how != "--novo" && how != "--medir") return 2;
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), survives_big_numbers(), complains();
+    else if (how == "--medir") build(), measure();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), survives_big_numbers(), complains();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

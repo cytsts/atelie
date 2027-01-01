@@ -83,6 +83,7 @@ public:
     std::string undo();                                     // o que foi desfeito, ou nada se não havia o que desfazer
     std::string redo();
     std::optional<size_t> counted;                          // com valor, a peça nova sem número ganha o próximo da conta, e não um sorteado: o mesmo começo dá os mesmos
+    size_t changes() const { return changed; }              // só cresce, a cada mudança da cena: quem guarda uma conta feita dela sabe quando refazer
     void forget() { steps.clear(), now = 0; }               // larga o que havia para desfazer: é como o jogo rodando não enche a memória
 
 private:
@@ -99,6 +100,7 @@ private:
     std::vector<Command> known;
     std::map<std::string, Rule, std::less<>> fields;
     std::vector<Step> steps;
+    size_t changed = 0;
     size_t now = 0;                                         // quantos passos valem; os de depois são os desfeitos
 };
 
