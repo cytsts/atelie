@@ -158,7 +158,10 @@ assert(#todas == 2 and todas[1].espaco == 0 and todas[2].espaco == 3 and todas[2
     other.fields.insert_or_assign("heroi.vida", 2);
     check(saves.save(6, other, why) && has(run("recuperar(6)"), "não foi guardada por um script"), "partida de outro dono é recusada com motivo");
     other.fields.insert_or_assign(GameTable, "{\"a\": [1, }");
-    check(saves.save(6, other, why) && has(run("recuperar(6)"), "os dados estão estragados"), "texto estragado lá dentro também");
+    other.fields.insert_or_assign(GameMatch, "{\"semente\": \"7\", \"relogio\": \"5\", \"sorteios\": {}}");
+    Game torn({{"jogo.lua", "recuperar(6)"}}, {}, &saves);
+    torn.match.sow(11);
+    check(saves.save(6, other, why) && !torn.load() && has(torn.wrong(), "os dados estão estragados") && torn.match.seed == 11 && torn.match.clock.nanoseconds == 0, "texto estragado lá dentro também, e os sorteios de agora ficam: " + torn.wrong());
     Saves nowhere("/dev/null/x");
     Game g({{"jogo.lua", "assert(guardar({1}):find('não consegui gravar'))"}}, {}, &nowhere);
     check(g.load(), "disco que não deixa não para o script: " + g.wrong());

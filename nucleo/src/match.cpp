@@ -129,6 +129,8 @@ std::vector<ScriptFunction> save_functions(Saves& saves, Match& match) {
             if (!found) return {};
             const Value* table = found.game.find(GameTable);
             if (!table || !table->as<std::string>()) return {std::nullopt, "a partida deste espaço não foi guardada por um script"};
+            std::string why;
+            if (!read_data(*table->as<std::string>(), why)) return {std::nullopt, "os dados estão estragados: " + why};
             const std::string luck = found.game.text(GameMatch);
             if (!luck.empty() && !read_match(luck, match)) return {std::nullopt, "os sorteios guardados estão estragados"};
             return {*table, ""};
