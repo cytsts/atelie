@@ -386,6 +386,9 @@ static void recipes() {
     for (const char* color : {"\"azul\"", "\"#12345\"", "\"#1234567\"", "\"#12345g\"", "\"123456\"", "[1, 2, 3]", "\"#+12345\""})
         refused("a cor que não é cor", good + "[cores]\ncorpo = " + color + "\n", "linha 8, cores, corpo: é a cor para onde a parte vai, como \"#6b3f1d\": # e seis algarismos de 0 a f");
     refused("campo que não existe", "[personagem]\nformato = 1\narquivo = \"b.ora\"\nzoom = 2\n[partes]\ncorpo = \"magro\"\n", "linha 4, personagem, zoom: o trecho [personagem] tem formato, arquivo, anda.tempo e anda.passo");
+    const std::string named = ": o nome da parte tem só minúsculas sem acento, algarismos, - e _, e começa por letra";
+    refused("a parte com letra de controle", good + "a\x1b[2J\xC2\x9B\x7F = \"curto\"\n", "linha 7, partes, a?[2J??" + named);
+    refused("a parte de nome comprido", good + std::string(119, 'x') + "éé = \"curto\"\n", "linha 7, partes, " + std::string(119, 'x') + "..." + named);
     refused("campo duas vezes", good + "corpo = \"largo\"\n", "linha 7, partes, corpo: o campo já está na linha 6");
     refused("trecho duas vezes", good + "[partes]\ncabelo = \"curto\"\n", "linha 7, partes: já está na linha 5: junte as duas");
     refused("trecho que não existe", good + "[roupas]\n", "linha 7: a linha é [personagem], [partes] ou [cores]");

@@ -19,11 +19,16 @@ constexpr const char* Named = "tem só minúsculas sem acento, algarismos, - e _
 
 // A mesma regra do nome de uma animação.
 static bool is_id(std::string_view s) { return !s.empty() && s.size() <= 80 && lower(s[0]) && std::all_of(s.begin(), s.end(), [](char c) { return lower(c) || digit(c) || c == '-' || c == '_'; }); }
-// O que veio do arquivo e vai para uma mensagem: sem letra de controle, e curto.
+// O que veio do arquivo e vai para uma mensagem: sem letra de controle, nem as de U+0080 a U+009F, e curto, sem cortar uma letra ao meio.
 static std::string shown(std::string_view s) {
-    std::string t(s.substr(0, 120));
-    for (char& c : t) if (control(c)) c = '?';
-    return s.size() > 120 ? t + "..." : t;
+    size_t end = std::min<size_t>(s.size(), 120);
+    while (end && end < s.size() && (s[end] & 0xC0) == 0x80) end--;
+    std::string t;
+    for (size_t i = 0; i < end; i++) {
+        const bool high = uint8_t(s[i]) == 0xC2 && i + 1 < end && uint8_t(s[i + 1]) < 0xA0;
+        t += high || s[i] == '\t' || control(s[i]) ? '?' : s[i], i += high;
+    }
+    return end < s.size() ? t + "..." : t;
 }
 static void trim(Flaws& out) {
     if (out.size() <= MostFlaws) return;
@@ -407,7 +412,7 @@ std::optional<CharacterRecipe> read_recipe(std::string_view text, Flaws& out) {
     bool headed = false;                                    // já veio uma linha [...], mesmo que recusada
     std::string id;                                         // o trecho em que estamos
     int n = 0;
-    const auto wrong = [&](std::string_view field, std::string what) { out.push_back({id, std::string(field), std::move(what), n}); };
+    const auto wrong = [&](std::string_view field, std::string what) { out.push_back({id, shown(field), std::move(what), n}); };
     if (text.starts_with("\xEF\xBB\xBF")) { out.push_back({"", "", "o arquivo começa com uma marca invisível, a BOM: grave em UTF-8 sem ela", 1}); return std::nullopt; }
     Reader r{text};
     while (r.next()) {
