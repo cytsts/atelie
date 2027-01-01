@@ -82,6 +82,7 @@ public:
     std::vector<Sprite> list;
     std::vector<Quad> quads;
     std::vector<Batch> batches;
+    bool only_middle = false;                               // `show` não pôs o mapa até a beira da tela, para caber na memória; desligue ao limpar `list`
     Count count;                                            // do último `arrange`
 
 private:

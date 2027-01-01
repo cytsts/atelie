@@ -580,6 +580,8 @@ size_t show(const TileMap& map, Sprites& sprites, const Camera2D& camera, int wi
     const float w = float(map.tiles.width), h = float(map.tiles.height);
     const bool loops_x = around && map.loops_x && !map.area.empty(), loops_y = around && map.loops_y && !map.area.empty();
     size_t shown = 0;
+    struct View { const TileLayer* layer; int to; Cells screen, held; };
+    std::vector<View> views;
     for (const auto& [id, layer] : map.layers) {
         const auto& chunks = layer.chunks();
         if (!layer.visible || chunks.empty()) continue;
@@ -595,9 +597,46 @@ size_t show(const TileMap& map, Sprites& sprites, const Camera2D& camera, int wi
         }
         const auto place = [](float v) { return int(std::clamp(std::floor(v), float(-MapReach), float(MapReach - 1))); };
         Cells screen{place((left - origin.x) / w), place((top - origin.y) / h), place((right - origin.x) / w), place((bottom - origin.y) / h)};
-        const auto narrow = [](int& low, int& high) { if (const int over = high - low + 1 - MostAround; over > 0) low += over / 2, high = low + MostAround - 1; };
+        const auto narrow = [&](int& low, int& high) { if (const int over = high - low + 1 - MostAround; over > 0) low += over / 2, high = low + MostAround - 1, sprites.only_middle = true; };
         if (loops_x) narrow(screen.x0, screen.x1);
         if (loops_y) narrow(screen.y0, screen.y1);
+        views.push_back({&layer, to, screen, {-MapReach, -MapReach, MapReach - 1, MapReach - 1}});
+    }
+    // Quantos azulejos cada camada pode pôr, no máximo. Se todas juntas não cabem, encolhe o pedaço da tela que se enche, o mesmo para todas.
+    const auto area = [](const Cells& c) { return c.empty() ? size_t(0) : size_t(c.x1 - c.x0 + 1) * size_t(c.y1 - c.y0 + 1); };
+    const auto middle = [](Cells c, double part) {
+        for (const auto& [low, high] : {std::pair{&c.x0, &c.x1}, {&c.y0, &c.y1}}) { const int all = *high - *low + 1, keep = std::max(1, int(all * part)); *low += (all - keep) / 2, *high = *low + keep - 1; }
+        return c;
+    };
+    const auto most = [&](double part) {
+        size_t all = 0;
+        for (const View& v : views) {
+            const Cells c = middle(v.screen, part);
+            const size_t full = loops_x || loops_y ? SIZE_MAX : v.layer->chunks().size() * size_t(Span * Span);
+            all += std::min(full, area({std::max(c.x0, v.held.x0), std::max(c.y0, v.held.y0), std::min(c.x1, v.held.x1), std::min(c.y1, v.held.y1)}));
+        }
+        return all;
+    };
+    const size_t room = MostTiles - std::min(MostTiles, sprites.list.size());
+    if (most(1) > room) {
+        for (View& v : views) {                             // o que está fora do pintado não gasta: só agora vale percorrer os pedaços
+            Cells in{INT_MAX, INT_MAX, INT_MIN, INT_MIN};
+            for (const auto& [key, chunk] : v.layer->chunks()) in.x0 = std::min(in.x0, TileLayer::chunk_x(key) * Span), in.y0 = std::min(in.y0, TileLayer::chunk_y(key) * Span), in.x1 = std::max(in.x1, TileLayer::chunk_x(key) * Span + Span - 1), in.y1 = std::max(in.y1, TileLayer::chunk_y(key) * Span + Span - 1);
+            if (!loops_x) v.held.x0 = in.x0, v.held.x1 = in.x1;
+            if (!loops_y) v.held.y0 = in.y0, v.held.y1 = in.y1;
+        }
+        double fits = 0, over = 1;
+        for (int i = 0; i < 30; i++) (most((fits + over) / 2) > room ? over : fits) = (fits + over) / 2;
+        if (most(1) > room) {
+            sprites.only_middle = true;
+            if (most(fits) > room) return 0;
+            for (View& v : views) v.screen = middle(v.screen, fits);
+        }
+    }
+    for (const View& v : views) {
+        const auto& chunks = v.layer->chunks();
+        const Cells& screen = v.screen;
+        const int to = v.to;
         // Uma vez o mapa, ou o pedaço dele que aparece, posto `dx` e `dy` lugares adiante.
         const auto once = [&](Cells see, int dx, int dy) {
             const auto put = [&](const TileLayer::Chunk& chunk, int cx, int cy) {

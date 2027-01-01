@@ -178,6 +178,22 @@ assert all(sum(point) > sum(color(83)) + 30 for point in edge), f"ao abrir, a gr
 assert all(abs(a - b) <= 1 for a, b in zip(photo[int(shown[3, 2][1])][int(shown[3, 2][0])], color(83))), "a camada escondida no arquivo apareceu na foto"
 print("as fotos conferem: cada lugar tem a cor do azulejo dele, e a grade aparece e some")
 
+# De muito longe, o mapa que dá a volta não cabe inteiro na memória: a janela mostra o meio, e diz.
+far = folder / "longe.mapa.toml"
+far.write_text('[mapa]\nformato = 1\nfolha.arquivo = "arte/folha.png"\nfolha.azulejo = [1, 1]\nfolha.colunas = 256\nfolha.beira = 0\nfolha.espaco = 0\narea = [0, 0, 63, 63]\nvolta = ["x", "y"]\n\n[camada.chao]\n'
+               + "".join(f"y{y}.x{x} = {[7] * 16}\n" for y in range(64) for x in range(0, 64, 16)))
+with Screen() as t:
+    p = Program(program, t, *size, "--arrumacao", kept, far, "--foto", folder / "longe.png", "--limite", "120")
+    p.expect(lambda: "PRONTO" in p.said() and p.last("mapa longe ") == "mapa longe inteiro", "de perto, ele aparece inteiro", 20)
+    hand = Hand(t, p)
+    left, top, side = (float(v) for v in p.last("mapa canto ").split()[2:])
+    hand.to(left + 32 * side, top + 32 * side)
+    for _ in range(12):
+        t.button(5)
+    p.expect(lambda: p.last("mapa longe ") == "mapa longe só o meio", "de muito longe, a janela diz que só o meio aparece", 60)
+    t.tap("F10")
+    p.ends_well()
+
 fase.write_text(end.replace("arte/folha.png", "arte/outra.png"))
 done = subprocess.run([program, "--sem-janela", *size, fase, folder / "nada.png"], capture_output=True, text=True, timeout=60)
 assert done.returncode != 0 and not (folder / "nada.png").exists() and "arte/outra.png não abriu" in done.stdout + done.stderr, done.stdout[-600:] + done.stderr[-600:]

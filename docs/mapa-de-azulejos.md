@@ -204,6 +204,10 @@ As operações, numa camada de 1000 × 1000, de uma vez: pintar um terreno no ma
 arquivo de 4,9 MB com 64 mil linhas; ler, 53 ms. Com a máquina ocupada, até o triplo. Pintar um lugar custa o lugar e os oito em volta. Na memória,
 cada pedaço de 16 × 16 com algum azulejo ocupa 1 kB.
 
+**O teto de um quadro** são 2 097 152 azulejos (`MostTiles`), somando as camadas e os mapas: uma tela 4K com azulejo de dois pontos. Cheio, as
+listas pedem 476 MB, medidos; os vértices na placa, que são calculados, 402 MB. Sem o teto, três camadas vistas de muito longe pediam 2,9 GB só nas listas.
+Se passaria disso, todas as camadas mostram só o mesmo meio da tela, `Sprites::only_middle` fica verdadeiro, e a janela do editor avisa.
+
 ## Para as próximas tarefas
 
 - **No jogo:** a cena aponta para o mapa com `mapa.arquivo`, e o [jogador](projeto.md) o desenha e responde `solido(x, y)` ao script.

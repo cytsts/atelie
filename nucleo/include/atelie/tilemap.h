@@ -23,6 +23,7 @@ constexpr int MostHarm = 999999, MostZone = 999;            // o maior dano, e o
 constexpr double MostParallax = 10;
 constexpr size_t MostPassages = 1000;                       // de um mapa: cada uma se confere com todas as outras, a cada comando
 constexpr int MostAround = 2048;                            // quantos lugares `show` enche, em cada sentido em que o mapa dá a volta: cabe uma tela 4K com azulejo de dois pontos
+constexpr size_t MostTiles = size_t(1) << 21;                // quantos azulejos cabem num quadro, em todas as camadas e mapas juntos: uma tela 4K com azulejo de dois pontos. As listas pedem até 480 MB, e a placa, 400
 
 // Os quatro lados de um lugar, na ordem dos bits de `TileRules::shut`: cima 1, direita 2, baixo 4, esquerda 8.
 inline constexpr std::string_view SideNames[] = {"cima", "direita", "baixo", "esquerda"};
@@ -186,6 +187,8 @@ private:
 // `SpriteRenderer::add` devolveu, e `origin` é onde fica o canto do lugar 0 0, em pontos da cena: inteiro, para não abrir fresta.
 // O mapa que dá a volta se repete até encher a tela, e a câmera pode seguir andando sem voltar. `around` falso mostra uma vez só. De muito longe,
 // ele enche só os MostAround lugares do meio da tela, em cada sentido da volta: um mapa pequeno se repetiria sem fim.
+// A lista inteira não passa de MostTiles: se passaria, todas as camadas mostram só o mesmo meio da tela. Nos dois casos `sprites.only_middle` fica
+// verdadeiro; quem limpa a lista o desliga.
 // Dois mapas na mesma tela com camadas de mesmo nome dividem a camada. Para um não mandar na ordem nem na paralaxe do outro, ponha em `sprites` a
 // camada `own_layer(own, nome)`, com `from_map`, e diga `own`: os azulejos vão para ela.
 // Devolve quantos pôs.

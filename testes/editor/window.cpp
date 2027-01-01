@@ -90,6 +90,7 @@ private:
         for (const auto& r : t.files) if (map.changed(r.id)) changed += " " + r.id;
         say("mapa mudados", changed.empty() ? " -" : changed), say("mapa defeito ", d.trouble());  // antes da página: quem espera por ela já tem isto
         say("mapa página ", std::string(Pages[int(d.page())]) + " " + map.path.filename().string());
+        say("mapa longe ", map.only_middle() ? "só o meio" : "inteiro");
         say("mapa campo ", d.writing.empty() ? "-" : d.writing + " [" + d.written + "]");
         for (const auto* rows : {&t.buttons, &t.fields, &t.zones, &t.doors, &t.files}) for (const auto& r : *rows) say("mapa item " + r.id + " ", middle(r.box));
         for (const auto& r : t.buttons) say("mapa diz " + r.id + " ", d.caption(r.id));

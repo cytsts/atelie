@@ -142,8 +142,28 @@ static void around() {
         wide = across.size();
     }
     check(wide >= 3840 / 2, "de longe, a volta ainda enche uma tela 4K: " + std::to_string(wide) + " lugares");
-    check(far("limites area=[1, 0, 1, 0]") == std::pair{size_t(MostAround) * size_t(MostAround), true}, "de muito longe, a volta enche só o meio da tela");
+    const auto one = far("limites area=[1, 0, 1, 0]");
+    check(one.second && one.first > MostTiles / 3 && one.first <= MostTiles, "de muito longe, a volta enche só o meio da tela: " + std::to_string(one.first));
     check(far("limites volta=[\"x\"]").second && far("limites volta=[\"y\"]").first < 20 * size_t(MostAround), "e num sentido só, também");
+}
+// O teto de um quadro soma as camadas e os mapas: passou dele, todas mostram o mesmo meio da tela.
+static void ceiling() {
+    MapEditor e;
+    std::vector<std::string> lines{"folha colunas=16"};
+    for (const char* layer : {"a", "b", "c"}) lines.push_back(std::string("camada numero=\"") + layer + "\""), lines.push_back(std::string("pintar camada=\"") + layer + "\" em=[0, 0] ate=[999, 999] azulejo=1");
+    check(e.run(lines).ok, "três camadas de um milhão de azulejos");
+    const Camera2D camera{.at = {8000, 8000}, .zoom = .125f};
+    Sprites s;
+    check(show(e.map(), s, camera, 1280, 720, 0) == 3 * 641 * 361 && !s.only_middle, "o que cabe aparece inteiro: " + std::to_string(s.list.size()));
+    s.list.clear();
+    const size_t put = show(e.map(), s, {.at = {8000, 8000}, .zoom = .01f}, 1280, 720, 0);
+    size_t each[3] = {};
+    float from = 1e9f, to = 0;
+    for (const Sprite& p : s.list) each[p.layer - 1]++, from = std::min(from, p.at.x), to = std::max(to, p.at.x);
+    check(put == s.list.size() && put <= MostTiles && put > MostTiles * 9 / 10 && s.only_middle, "o que não cabe fica no teto, e isso se diz: " + std::to_string(put));
+    check(each[0] == each[1] && each[1] == each[2] && std::fabs(from + to + 16 - 16000) < 64, "as três camadas mostram o mesmo pedaço, no meio da tela");
+    const size_t more = show(e.map(), s, {.at = {8000, 8000}, .zoom = .01f}, 1280, 720, 0);
+    check(s.list.size() <= MostTiles && more == s.list.size() - put, "o segundo mapa do quadro conta com o primeiro");
 }
 // A emenda do mapa que dá a volta: o que passa dela continua do outro lado, e nada fica escrito onde ninguém chega.
 static void seam() {
@@ -302,7 +322,7 @@ function trocou() return assert(not posso_ir({0, 0}, {1, 0})) end
 }
 
 int main() {
-    walking(), undoing(), zones(), around(), seam(), depth(), tree(), file(), script();
+    walking(), undoing(), zones(), around(), ceiling(), seam(), depth(), tree(), file(), script();
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;
 }

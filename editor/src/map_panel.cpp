@@ -172,7 +172,7 @@ void MapPanel::draw(Cmd* cmd, int frame, int width, int height) {
     if (!desk || canvas.w < 1 || canvas.h < 1) return;
     const MapDesk& d = *desk;
     const auto within = [&](Rect r) { cmdSetViewport(cmd, r.x, r.y, r.w, r.h, 0, 1), cmdSetScissor(cmd, uint32_t(r.x), uint32_t(r.y), uint32_t(r.w), uint32_t(r.h)); };
-    tiles.list.clear(), tiles.layers.resize(1);             // as camadas do mapa mudam de ordem e somem: são refeitas a cada quadro
+    tiles.list.clear(), tiles.only_middle = false, tiles.layers.resize(1);             // as camadas do mapa mudam de ordem e somem: são refeitas a cada quadro
     const int back = tiles.add_layer({.name = " ", .order = INT_MIN, .parallax = {0, 0}});
     tiles.list.push_back({.image = White, .layer = back, .size = {canvas.w / d.camera.zoom + 4, canvas.h / d.camera.zoom + 4}, .color = Void});
     const int sheet = opened.at(file).sheet;
@@ -223,6 +223,7 @@ void MapPanel::paint(Brush& brush, std::optional<Vec2> pointer) const {
         const std::string head = (opened.size() > 1 ? file + "    " : "") + (d.page() != MapDesk::Tiles ? std::string(Doing[d.page()]) : d.layer().empty() ? std::string("Sem camada") : "Camada: " + d.label(d.layer())) + where + (d.notice.empty() ? "" : "    " + d.notice);
         brush.text(brush.shorten(head, Letter, c.w - 28), d.notice.empty() ? style.text : hex(0xF0B060), c.x + 14, c.y + 10, Letter, Face::Body, Align::Left, true);
         if (d.page() == MapDesk::Maps && !d.trouble().empty()) brush.text(brush.shorten(d.trouble(), Small, c.w - 28), hex(0xF0B060), c.x + 14, c.y + 34, Small, Face::Body, Align::Left, true);
+        if (only_middle()) brush.text(brush.shorten("De tão longe, só o meio do mapa aparece. Aproxime com a roda para ver o resto.", Small, c.w - 28), hex(0xF0B060), c.x + 14, c.y + 54, Small, Face::Body, Align::Left, true);
         const char* const hint = "[Shift] arrastar a vista  [Roda] aproximar  [F] enquadrar  [Ctrl] [Z] desfazer  [Ctrl] [S] gravar";
         if (brush.measure_phrase(hint, Small) < c.w - 28) brush.phrase(hint, with(style.text, .85f), c.x + 14, c.y + c.h - 22, Small, Align::Left, true);
     }

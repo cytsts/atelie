@@ -34,6 +34,7 @@ public:
     void keys(const Keyboard&, float seconds, std::optional<Vec2> pointer);  // as teclas do painel e a roda; sem ponteiro, aproxima pelo meio
     void keys(const std::vector<char32_t>& letters, const Keyboard&);  // o mesmo, com um campo de escrever aberto: as letras, já lidas, e Enter
     bool changed(const std::string& file) const { const auto i = opened.find(file); return i != opened.end() && i->second.desk->changed(); }  // um mapa do projeto, aberto e ainda não gravado
+    bool only_middle() const { return tiles.only_middle; }  // de tão longe, no último quadro o mapa não coube inteiro
     bool writing() const { return desk && !desk->writing.empty(); }
     void undo(), redo(), save(), cancel();
 
