@@ -47,7 +47,7 @@ std::vector<ScriptFunction> screen_functions(Screens& screens) {
     offer("fechar_tela", "Fecha uma tela.", {{"tela", "qual; sem isto, a de cima", Rule::Text, 0, 80, false}}, "se ela estava aberta", [&screens](const Arguments& with) { return ScriptReply{Value(screens.close(text(with, "tela"))), ""}; });
     offer("tela_aberta", "Diz que tela está por cima.", {}, "o nome dela, ou nada", [&screens](const Arguments&) { return ScriptReply{screens.top().empty() ? std::optional<Value>() : Value(screens.top()), ""}; });
 
-    std::vector<Rule> all{control, {"tipo", "caixa, texto, botao, lista, abas, aba, imagem, deslizante ou ligar", Rule::Text, 0, 80}, {"em", "a caixa em que fica; só uma caixa pode ficar solta", Rule::Text, 0, 80, false}};
+    std::vector<Rule> all{control, {"tipo", "caixa, texto, botao, lista, abas, aba, imagem, deslizante, ligar ou botao-figura", Rule::Text, 0, 80}, {"em", "a caixa em que fica; só uma caixa pode ficar solta", Rule::Text, 0, 80, false}};
     for (const ControlField& f : control_fields()) if (std::none_of(all.begin(), all.end(), [&](const Rule& r) { return r.name == f.name; })) all.push_back({std::string(f.name), std::string(f.about), Rule::Any, -1e300, 1e300, false});
     all.push_back(which), all.push_back({"posicao", "o lugar entre os que estão na mesma caixa, contado do um; sem isto, no fim", Rule::Whole, 1, 1000, false});
     offer("por_na_tela", "Põe mais uma coisa na tela, com os campos dela.", all, "", [with_screen, does](const Arguments& with) {

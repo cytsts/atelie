@@ -13,10 +13,10 @@
 namespace atelie {
 // Uma coisa da tela. Os campos são os do arquivo, e se leem como os de uma peça da cena: `number`, `text` e `yes`.
 struct Control : Piece {
-    enum Kind { Box, Text, Button, List, Tabs, Tab, Picture, Slider, Switch };  // no arquivo: caixa, texto, botao, lista, abas, aba, imagem, deslizante e ligar
+    enum Kind { Box, Text, Button, List, Tabs, Tab, Picture, Slider, Switch, Figure };  // no arquivo: caixa, texto, botao, lista, abas, aba, imagem, deslizante, ligar e botao-figura
     std::string id;
     Kind kind = Box;
-    bool acts() const { return kind == Button || kind == List || kind == Tabs || kind == Slider || kind == Switch; }  // recebe toque e foco
+    bool acts() const { return kind == Button || kind == List || kind == Tabs || kind == Slider || kind == Switch || kind == Figure; }  // recebe toque e foco
     bool seen() const { return yes("visivel", true); }
     bool on() const { return acts() && yes("ativo", true); }
     const Value::Texts& items() const { static const Value::Texts Empty; const Value* v = find("itens"); const auto* t = v ? v->as<Value::Texts>() : nullptr; return t ? *t : Empty; }

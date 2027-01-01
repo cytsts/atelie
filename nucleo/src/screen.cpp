@@ -9,7 +9,7 @@ namespace atelie {
 using namespace toml;
 constexpr int Format = 1;
 constexpr size_t MostFlaws = 20, MostControls = 500, MostItems = 2000, MostDeep = 8;
-constexpr const char* KindNames[] = {"caixa", "texto", "botao", "lista", "abas", "aba", "imagem", "deslizante", "ligar"};
+constexpr const char* KindNames[] = {"caixa", "texto", "botao", "lista", "abas", "aba", "imagem", "deslizante", "ligar", "botao-figura"};
 constexpr const char* Anchors = "centro cima baixo esquerda direita cima-esquerda cima-direita baixo-esquerda baixo-direita";
 
 // Cada campo, uma vez só: em que coisas ele existe, o que aceita e o que vale quando ninguém o diz. `options` são as palavras aceitas.
@@ -22,23 +22,26 @@ static const std::vector<Field>& table() {
         {"ate", "deslizante", Rule::Number, -1e6, 1e6, 100, "", "o maior valor"},
         {"passo", "deslizante", Rule::Number, 1e-6, 1e6, 1, "", "de quanto em quanto anda"},
         {"itens", "lista", Rule::Any, 0, 0, Value::Texts{}, "", "as linhas: uma lista de textos"},  // este e os três de cima antes de `valor` e `escolhido`, que dependem deles
-        {"texto", "texto botao aba deslizante ligar", Rule::Text, 0, 8000, "", "", "o que está escrito"},
+        {"texto", "texto botao aba deslizante ligar imagem botao-figura", Rule::Text, 0, 8000, "", "", "o que está escrito"},
         {"valor", "deslizante", Rule::Number, -1e6, 1e6, 0, "", "onde o controle está"},
         {"ligado", "ligar", Rule::Yes, 0, 0, false, "", "se está ligado"},
         {"escolhido", "lista", Rule::Whole, 0, double(MostItems), 0, "", "a linha escolhida, contada do um; zero é nenhuma"},
         {"escolhida", "abas", Rule::Text, 0, 80, "", "", "a aba à frente; sem isto, a primeira"},
         {"linhas", "lista", Rule::Whole, 1, 50, 6, "", "quantas linhas aparecem de uma vez"},
-        {"figura", "imagem botao", Rule::Whole, 0, 1e6, 0, "", "o número da figura, na pasta do pincel"},
+        {"escolhido", "imagem botao-figura", Rule::Yes, 0, 0, false, "", "tem a marca de escolhido"},
+        {"destaque", "imagem botao-figura", Rule::Yes, 0, 0, false, "", "tem a marca de destaque, como a casa aonde a peça pode ir"},
+        {"figura", "imagem botao botao-figura", Rule::Any, 0, 1e6, 0, "", "o arquivo da figura, a partir da pasta do projeto, ou o número dela no pincel"},
+        {"recorte", "imagem botao botao-figura", Rule::Any, 0, 1e6, Value::Numbers{}, "", "o pedaço da figura: x, y, largura e altura, em pontos dela"},
         {"largura", "caixa", Rule::Number, 16, 8000, 720, "", "em unidades do pincel; a tela estreita a encolhe"},
-        {"largura", "imagem", Rule::Number, 16, 8000, 240, "", "em unidades do pincel"},
-        {"altura", "imagem", Rule::Number, 16, 8000, 240, "", "em unidades do pincel"},
+        {"largura", "imagem botao-figura", Rule::Number, 16, 8000, 240, "", "em unidades do pincel"},
+        {"altura", "imagem botao-figura", Rule::Number, 16, 8000, 240, "", "em unidades do pincel"},
         {"ancora", "caixa", Rule::Text, 0, 80, "centro", Anchors, "em que parte da tela a caixa fica"},
         {"linha", "caixa", Rule::Yes, 0, 0, false, "", "o que está nela vai lado a lado"},
         {"moldura", "caixa", Rule::Yes, 0, 0, true, "", "tem fundo e margem"},
         {"tamanho", "texto", Rule::Text, 0, 80, "corpo", "corpo titulo pequeno", "o tamanho da letra"},
         {"lado", "texto", Rule::Text, 0, 80, "esquerda", "esquerda centro direita", "para que lado o texto encosta"},
-        {"visivel", "caixa texto botao lista abas aba imagem deslizante ligar", Rule::Yes, 0, 0, true, "", "aparece na tela"},
-        {"ativo", "botao lista abas deslizante ligar", Rule::Yes, 0, 0, true, "", "pode ser usado"},
+        {"visivel", "caixa texto botao lista abas aba imagem deslizante ligar botao-figura", Rule::Yes, 0, 0, true, "", "aparece na tela"},
+        {"ativo", "botao lista abas deslizante ligar botao-figura", Rule::Yes, 0, 0, true, "", "pode ser usado"},
     };
     return list;
 }
@@ -66,6 +69,14 @@ static std::string wrong_value(const Field& f, const Value& v) {
     if (std::string wrong = fits({f.name, f.about, f.kind, f.least, f.most}, v); !wrong.empty()) return wrong;
     const auto* t = v.as<std::string>();
     if (t && !utf8(*t)) return "não é UTF-8";
+    if (std::string_view(f.name) == "figura") {
+        const auto* n = v.as<double>();
+        if (t ? !t->empty() && (t->size() > 400 || !inside(*t)) : !n || *n != std::floor(*n)) return "é o arquivo da figura, dentro da pasta do projeto, como \"arte/pecas.png\", ou o número dela";
+    }
+    if (std::string_view(f.name) == "recorte") {
+        const auto* list = v.as<Value::Numbers>();
+        if (!list || (!list->empty() && (list->size() != 4 || (*list)[2] < 1 || (*list)[3] < 1)) || std::any_of(list->begin(), list->end(), [](double x) { return x != std::floor(x); })) return "são quatro números inteiros: x, y, largura e altura, como [0, 0, 64, 64]";
+    }
     if (*f.options && !word_in(f.options, *t)) return "é um destes: " + std::string(f.options);
     return "";
 }
@@ -117,7 +128,7 @@ std::string GameScreen::add(const std::string& id, std::string_view kind, const 
         for (const Field& f : table()) if (word_in(f.kinds, *k)) names += std::string(names.empty() ? "" : ", ") + f.name;
         return name + ": " + *k + " não tem este campo; tem " + names;
     }
-    for (const Field& f : table()) if (const auto given = fields.find(f.name); given != fields.end()) {  // na ordem da tabela: o limite vem antes do valor
+    for (const Field& f : table()) if (const auto given = fields.find(f.name); given != fields.end() && word_in(f.kinds, *k)) {  // na ordem da tabela: o limite vem antes do valor
         if (const std::string wrong = wrong_value(f, given->second); !wrong.empty()) return given->first + ": " + wrong;
         c.fields.insert_or_assign(given->first, given->second);
     }

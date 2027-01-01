@@ -99,7 +99,7 @@ static std::vector<float> columns(const std::vector<const Control*>& list, float
     std::vector<float> o;
     float fixed = 0;
     int free = 0;
-    for (const Control* c : list) { const bool own = c->kind == Control::Picture || c->find("largura"); o.push_back(own ? float(c->number("largura", 240)) * u : 0), fixed += o.back(), free += !own; }
+    for (const Control* c : list) { const bool own = c->kind == Control::Picture || c->kind == Control::Figure || c->find("largura"); o.push_back(own ? float(c->number("largura", 240)) * u : 0), fixed += o.back(), free += !own; }
     const float room = width - gap * float(list.size() - 1) - fixed;
     if (room < (free ? float(free) * narrow * u : -.01f)) return {};
     for (float& w : o) if (w == 0) w = room / float(free);
@@ -113,7 +113,7 @@ float Screens::tall(const GameScreen& s, const Control& c, float width) {
         case Control::Text: { const float letter = letter_of(c, theme, u); return float(wrap(c.text("texto"), letter, width).size()) * (space.measure ? space.measure("A", letter).y : letter * 1.4f); }
         case Control::Button: case Control::Slider: case Control::Switch: return row;
         case Control::List: return row * float(std::min(std::max(c.items().size(), size_t(1)), size_t(c.number("linhas", 6))));
-        case Control::Picture: return float(c.number("altura", 240)) * u * std::min(1.f, width / (float(c.number("largura", 240)) * u));
+        case Control::Picture: case Control::Figure: return float(c.number("altura", 240)) * u * std::min(1.f, width / (float(c.number("largura", 240)) * u));
         case Control::Tabs: { float h = 0; for (const Control* t : inside(s, c.id)) h = std::max(h, tall(s, *t, width)); return row + gap + h; }  // a mais alta: trocar de aba não mexe na caixa
         case Control::Tab: return stacked(inside(s, c.id), width);
         case Control::Box: {
@@ -140,7 +140,7 @@ void Screens::place(const GameScreen& s, Shown& o, const Control& c, Region all,
     Spot& me = o.spots[self];
     switch (c.kind) {
         case Control::Text: me.letter = letter_of(c, theme, u), me.lines = wrap(c.text("texto"), me.letter, all.w); break;
-        case Control::Picture: {                            // no meio do espaço, sem mudar de proporção
+        case Control::Picture: case Control::Figure: {                          // no meio do espaço, sem mudar de proporção
             const float w = std::min(float(c.number("largura", 240)) * u, all.w);
             me.all = {all.x + (all.w - w) / 2, all.y, w, all.h}, me.seen = common(me.all, clip);
             break;
@@ -299,7 +299,7 @@ void Screens::act(Shown& o, const std::string& id, std::optional<Vec2> at, std::
     const Control* c = s.find(id);
     const Spot* spot = o.find(id);
     if (!c || !c->on()) return;
-    if (c->kind == Control::Button) { out.push_back({o.name, id, true}); return; }
+    if (c->kind == Control::Button || c->kind == Control::Figure) { out.push_back({o.name, id, true}); return; }
     if (c->kind == Control::Switch) { const bool on = !c->yes("ligado"); s.change(id, "ligado", on), out.push_back({o.name, id, on}); return; }
     if (!spot) return;
     if (c->kind == Control::List) {

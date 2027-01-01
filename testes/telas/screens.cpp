@@ -489,6 +489,45 @@ static void orders() {
     check(before, "e a caixa continua antes do que está nela");
 }
 
+// ---- tabuleiro e cartas ----
+// Uma folha com um quadrado vermelho, um verde e um azul, de 16 pontos cada.
+static std::vector<std::string> asked;
+static void give_art(Screens& s) {
+    std::vector<uint8_t> dots;
+    for (int i = 0; i < 48 * 16; i++) for (int k = 0; k < 4; k++) dots.push_back(k == 3 || k == i % 48 / 16 ? 255 : 0);
+    brush.set_picture(50, 48, 16, std::move(dots));
+    s.figure = [](const std::string& name) { asked.push_back(name); return name == "arte/folha.png" ? std::optional(Figure{50, {}}) : std::nullopt; };
+}
+static Value piece(int i) { return Value::Numbers{double(i) * 16, 0, 16, 16}; }
+// A cor da folha no meio do que foi desenhado sobre este ponto: a do último, que é o que se vê. Zero se não há figura ali.
+static uint32_t dot_at(Vec2 at) {
+    uint32_t o = 0;
+    for (const auto& q : brush.quads) if (q.textured == 1 && q.size[0] > 20 && std::fabs(q.center[0] - at.x * brush.scale) < q.size[0] / 2 && std::fabs(q.center[1] - at.y * brush.scale) < q.size[1] / 2) o = brush.sheet[size_t(q.on_sheet[1] + q.on_sheet[3] / 2) * Brush::SheetSide + size_t(q.on_sheet[0] + q.on_sheet[2] / 2)];
+    return o;
+}
+static void figures() {
+    Person p;
+    give_art(p.s);
+    GameScreen t;
+    t.add("c", "caixa", "");
+    check(t.add("carta", "botao-figura", "c", {{"figura", "arte/folha.png"}, {"recorte", piece(1)}, {"largura", 200}, {"altura", 300}}).empty() && t.add("lisa", "botao-figura", "c", {{"texto", "8"}}).empty(), "o botão-figura entra na caixa");
+    check(has(t.change("carta", "figura", "../fora.png"), "dentro da pasta") && has(t.change("carta", "figura", "/etc/x"), "dentro da pasta") && t.change("carta", "figura", 2.5).size() && t.change("carta", "figura", true).size() && t.change("carta", "recorte", Value::Numbers{1, 2, 3}).size() && t.change("carta", "recorte", Value::Numbers{-1, 0, 5, 5}).size() && t.change("carta", "recorte", Value::Numbers{0, 0, 0, 5}).size(), "caminho que sai da pasta e recorte torto são recusados");
+    p.s.put("m", t), p.s.open("m"), p.frame(), p.frame();
+    const auto paint = [&] { brush.begin(1920, 1080), draw_screens(brush, p.s); };
+    const auto* spot = p.s.shown().back().find("carta");
+    check(std::fabs(spot->all.w - 200) < .1f && std::fabs(spot->all.h - 300) < .1f, "ele tem a largura e a altura pedidas");
+    p.touch("carta"), check(p.said() == "carta=true ", "e atende ao dedo"), p.tap(K_ENTER), check(p.said() == "carta=true ", "e ao Enter");
+    paint(), check(dot_at(p.middle("carta")) == 0xFF00FF00, "mostra o pedaço pedido da folha");
+    p.s.find("m")->change("carta", "recorte", piece(2)), paint(), check(dot_at(p.middle("carta")) == 0xFFFF0000, "e o script troca a figura sem refazer a tela");
+    const auto colored = [&](Color c) { return std::any_of(brush.quads.begin(), brush.quads.end(), [&](const Brush::Quad& q) { return q.color[0] == c.r && q.color[1] == c.g && q.color[2] == c.b; }); };
+    check(!colored(p.s.theme.chosen) && !colored(p.s.theme.hint), "sem marca, nada a mais");
+    p.s.find("m")->change("carta", "escolhido", true), p.s.find("m")->change("lisa", "destaque", true), paint(), check(colored(p.s.theme.chosen) && colored(p.s.theme.hint), "escolhido e destaque têm a sua cor");
+    p.s.find("m")->change("carta", "ativo", false), p.frame(), paint();
+    check(std::any_of(brush.quads.begin(), brush.quads.end(), [](const Brush::Quad& q) { return q.size[1] > 290 && q.textured == 1 && q.color[3] < .6f; }), "o desligado fica apagado");
+    p.touch("carta"), check(p.said().empty(), "e não atende");
+    p.s.find("m")->change("carta", "figura", "arte/nao-ha.png"), paint(), check(asked.back() == "arte/nao-ha.png" && brush.quads.size() > 20, "a figura que não há vira uma moldura com o nome dela");
+}
+
 // O corte do pincel: o que passa da caixa some, e o que fica mostra o mesmo pedaço da folha.
 static void cut() {
     brush.begin(1920, 1080);
@@ -515,7 +554,7 @@ static void cost(const std::string& folder) {
 
 int main(int, char** argv) {
     if (!brush.open({font = argv[1]})) return 1;
-    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), orders(), shrunk(), cut(), example(argv[2]), cost(argv[2]);
+    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), orders(), shrunk(), figures(), cut(), example(argv[2]), cost(argv[2]);
     check(stolen == 0, "os tipos de dentro das telas não se misturam com os de outro módulo: " + std::to_string(stolen) + " chamadas trocadas");
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;

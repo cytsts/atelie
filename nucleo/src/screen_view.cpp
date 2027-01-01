@@ -25,9 +25,36 @@ struct Painter {
         const std::string fits = brush.shorten(text, letter, r.w);
         brush.text(fits, c, side == Align::Left ? r.x : side == Align::Right ? r.x + r.w : r.x + r.w / 2, r.y + (r.h - brush.measure(fits, letter).y) / 2, letter, Face::Body, side);
     }
-    void ring(const Region& r) {
-        const float w = 4 * u;
-        for (float k = 0; k < w; k += 1 / brush.scale) brush.box(t.accent, r.x - k, r.y - k, r.w + 2 * k, r.h + 2 * k, t.radius * u + k, false);
+    void ring(const Region& r, Color c, float width, bool inward = false) {  // encostado na borda, por fora ou por dentro
+        for (float i = 0, k = 0; i < width * u * brush.scale; i++, k = (inward ? -i : i) / brush.scale) brush.box(c, r.x - k, r.y - k, r.w + 2 * k, r.h + 2 * k, std::max(t.radius * u + k, 0.f), false);
+    }
+    // A figura do campo `figura`, com o recorte. Falso se não há.
+    bool picture(const Control& c, const Region& r, float alpha = 1) {
+        const Value* v = c.find("figura");
+        const auto* name = v ? v->as<std::string>() : nullptr;
+        std::optional<Figure> f;
+        if (name && !name->empty() && all.figure) f = all.figure(*name);
+        else if (v && !name) f = Figure{int(c.number("figura")), {}};
+        if (!f || !brush.has_picture(f->picture)) return false;
+        if (const Value* w = c.find("recorte")) if (const auto* k = w->as<Value::Numbers>(); k && k->size() == 4) f->cut = {f->cut.x + int((*k)[0]), f->cut.y + int((*k)[1]), int((*k)[2]), int((*k)[3])};
+        brush.picture(f->picture, r.x, r.y, r.w, r.h, false, alpha, f->cut);
+        return true;
+    }
+    // Uma imagem, ou um botão-figura: a figura inteira, o texto por cima e as marcas.
+    void figure(const Screens::Spot& s, const Control& c, bool faded, bool pressed) {
+        const float alpha = faded ? .4f : 1;
+        if (!picture(c, s.all, alpha)) {
+            if (const std::string name = c.text("figura"); !name.empty()) fill(with(t.control, .5f), s.all), line(name, t.quiet, within(s.all, 4), Align::Center, t.small * u);  // a que não há diz o nome
+            else if (s.kind == Control::Figure) fill(with(t.control, alpha), s.all);
+        }
+        if (pressed) fill(with(t.pressed, .4f), s.all);
+        if (c.yes("destaque")) fill(with(t.hint, .4f), s.all);
+        if (const std::string text = c.text("texto"); !text.empty()) {  // do tamanho da figura, e menor se não couber
+            const float room = s.all.w * .85f, letter = std::min(s.all.w, s.all.h) * .45f, wide = brush.measure(text, letter).x, fits = std::max(wide > room ? letter * room / wide : letter, t.small * u * .6f);
+            const std::string shown = brush.shorten(text, fits, room);
+            brush.text(shown, with(t.text, alpha), s.all.x + s.all.w / 2, s.all.y + (s.all.h - brush.measure(shown, fits).y) / 2, fits, Face::Body, Align::Center, true);
+        }
+        if (c.yes("escolhido")) ring(s.all, t.chosen, 6, true);
     }
     void fill(Color c, const Region& r) { brush.box(c, r.x, r.y, r.w, r.h, t.radius * u, true); }
     Region within(const Region& r, float side) const { return {r.x + side * u, r.y, std::max(r.w - 2 * side * u, 1.f), r.h}; }
@@ -51,11 +78,11 @@ struct Painter {
                 for (size_t i = 0; i < s.lines.size(); i++) brush.text(s.lines[i], c.text("tamanho") == "pequeno" && framed ? t.quiet : t.text, s.all.x + (align == Align::Center ? s.all.w / 2 : align == Align::Right ? s.all.w : 0), s.all.y + high * float(i), s.letter, c.text("tamanho") == "titulo" ? Face::Title : Face::Body, align, !framed);
                 break;
             }
-            case Control::Picture: if (const int which = int(c.number("figura")); brush.has_picture(which)) brush.picture(which, s.all.x, s.all.y, s.all.w, s.all.h, false); break;
+            case Control::Picture: case Control::Figure: figure(s, c, c.acts() && !on, pressed); break;
             case Control::Button: {
                 fill(on ? pressed ? t.pressed : t.control : with(t.control, .5f), s.all);
                 Region r = within(s.all, 20);
-                if (c.find("figura") && brush.has_picture(int(c.number("figura")))) { const float side = s.all.h * .7f; brush.picture(int(c.number("figura")), r.x, r.y + (r.h - side) / 2, side, side, false), r.x += side + 12 * u, r.w -= side + 12 * u; }
+                if (const float side = s.all.h * .7f; picture(c, {r.x, r.y + (r.h - side) / 2, side, side}, on ? 1 : .4f)) r.x += side + 12 * u, r.w -= side + 12 * u;
                 line(c.text("texto"), ink, r, Align::Center);
                 break;
             }
@@ -108,7 +135,7 @@ struct Painter {
             }
             case Control::Tab: break;
         }
-        if (focus) ring(s.all);
+        if (focus) ring(s.all, t.accent, 4);
     }
 };
 }

@@ -61,13 +61,14 @@ Os outros trechos têm um `tipo` e, em `em`, a caixa em que ficam:
 | `lista` | linhas que rolam, e uma delas é a escolhida |
 | `abas` | guarda uma `aba` para cada parte; só a da frente aparece |
 | `aba` | guarda o que aparece quando ela está à frente |
-| `imagem` | uma figura da pasta do pincel, pelo número, sem mudar de proporção |
+| `imagem` | uma figura, sem mudar de proporção. Não atende a toque |
+| `botao-figura` | uma figura inteira que se aciona, com texto por cima se quiser. Sem figura, é um quadro liso |
 | `deslizante` | um número entre dois limites |
 | `ligar` | sim ou não |
 
 | Campo | Em que tipo | O que é | Sem ele |
 |---|---|---|---|
-| `texto` | `texto`, `botao`, `aba`, `deslizante`, `ligar` | o que está escrito | vazio |
+| `texto` | `texto`, `botao`, `aba`, `deslizante`, `ligar`, `imagem`, `botao-figura` | o que está escrito; na figura, por cima dela e do tamanho dela | vazio |
 | `itens` | `lista` | as linhas, como `["Praia", "Gruta"]` | nenhuma |
 | `escolhido` | `lista` | a linha escolhida, contada do **um**, como no Lua; zero é nenhuma | `0` |
 | `linhas` | `lista` | quantas linhas aparecem de uma vez | `6` |
@@ -77,9 +78,12 @@ Os outros trechos têm um `tipo` e, em `em`, a caixa em que ficam:
 | `ate` | `deslizante` | o maior valor | `100` |
 | `passo` | `deslizante` | de quanto em quanto anda | `1` |
 | `ligado` | `ligar` | se está ligado | `false` |
-| `figura` | `imagem`, `botao` | o número da figura | nenhuma |
-| `largura` | `caixa`, `imagem` | em unidades do pincel: 1920 é a largura de uma janela de 16 por 9 | `720` e `240` |
-| `altura` | `imagem` | nas mesmas unidades | `240` |
+| `escolhido` | `imagem`, `botao-figura` | tem a marca de escolhido: a beira verde | `false` |
+| `destaque` | `imagem`, `botao-figura` | tem a marca de destaque, azul, como a casa aonde a peça pode ir | `false` |
+| `figura` | `imagem`, `botao`, `botao-figura` | o arquivo, a partir da pasta do projeto, como `"arte/pecas.png"`; ou o número, na pasta do pincel | nenhuma |
+| `recorte` | `imagem`, `botao`, `botao-figura` | o pedaço da figura: `[x, y, largura, altura]`, em pontos dela | ela inteira |
+| `largura` | `caixa`, `imagem`, `botao-figura` | em unidades do pincel: 1920 é a largura de uma janela de 16 por 9 | `720`, `240` e `240` |
+| `altura` | `imagem`, `botao-figura` | nas mesmas unidades | `240` |
 | `ancora` | `caixa` de fora | `centro`, `cima`, `baixo`, `esquerda`, `direita`, `cima-esquerda`, `cima-direita`, `baixo-esquerda` ou `baixo-direita`. Uma caixa em cada lugar | `centro` |
 | `linha` | `caixa` | o que está nela vai lado a lado | `false` |
 | `moldura` | `caixa` | tem fundo e margem | `true` |

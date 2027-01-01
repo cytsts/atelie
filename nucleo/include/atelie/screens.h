@@ -11,6 +11,7 @@
 namespace atelie {
 // As cores e os tamanhos de todas as telas, num lugar só. O jogo troca pelos dele.
 struct ScreenTheme {
+    Color chosen = hex(0x6FDC8C), hint = hex(0x58B7FF);     // as marcas de um botão-figura e de uma imagem
     Color veil = hex(0x05070A), box = hex(0x1B2130, .96f), line = hex(0x4A5876), control = hex(0x2A3349), pressed = hex(0x3E4C6E);
     Color text = hex(0xF2EEE2), quiet = hex(0xAEB6C6), accent = hex(0xF0B64A), on_accent = hex(0x1B1406);
     float row = 72;                                         // a altura de um botão, e de tudo o que se toca
@@ -43,10 +44,16 @@ struct ScreenInput {
 // O que foi acionado. `value`: o botão manda true; a lista, a linha, contada do um; as abas, o nome da aba; os outros, o valor novo.
 struct ScreenEvent { std::string screen, control; Value value; };
 
+// Uma figura que o pincel já tem, e que pedaço dela.
+struct Figure { int picture = 0; Brush::Cut cut{}; };
+
 class Screens {
 public:
     ScreenTheme theme;
     ScreenSpace space;
+    // Do nome escrito em `figura`, como "arte/pecas.png", para a figura do pincel; nada se não há. Quem hospeda as telas a dá uma vez. É chamada a cada
+    // desenho, para cada figura: guarde o que já abriu.
+    std::function<std::optional<Figure>(const std::string& name)> figure;
 
     void put(const std::string& name, GameScreen);          // guarda, sem abrir; a de mesmo nome é trocada
     std::vector<std::string> load(const std::string& folder);  // guarda todo NOME.tela.toml da pasta; devolve os defeitos, com o arquivo e a linha
