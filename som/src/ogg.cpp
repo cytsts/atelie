@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Lê as páginas e os três pacotes de cabeçalho na mesma ordem do stb_vorbis, e recusa o que faria ele errar uma conta de memória. O que ele mesmo confere
-// não se repete aqui. Onde cada recusa se aplica lá está em som/externos/LEIA-ME.md.
+// não se repete aqui. As anotações nem chegam a ele. Onde cada recusa se aplica lá está em som/externos/LEIA-ME.md.
 #include "ogg.h"
 
 #include <algorithm>
 #include <bit>
 #include <string_view>
-#include <vector>
 
 namespace atelie {
 namespace {
@@ -19,7 +18,7 @@ bool starts(Bytes b, std::string_view with) { return b.size() >= with.size() && 
 
 struct Pages {
     Bytes all;
-    size_t at = 0, segment = 0, segments = 0, data = 0;     // `at` é a página seguinte; `data`, o próximo byte desta
+    size_t from = 0, at = 0, segment = 0, segments = 0, data = 0;  // `from` é esta página, `at` a seguinte e `data` o próximo byte
     Bytes table = {};
     bool cut = false;                                       // acabou antes da hora
 
@@ -27,7 +26,7 @@ struct Pages {
         const Bytes b = all.subspan(at);
         if (b.size() < 27 || b.size() < size_t(27) + b[26]) return cut = true, false;
         if (!starts(b, "OggS") || b[4] || !b[26] || bool(b[5] & 1) != continued) return false;
-        segments = b[26], segment = 0, table = b.subspan(27, segments), data = at + 27 + segments;
+        from = at, segments = b[26], segment = 0, table = b.subspan(27, segments), data = at + 27 + segments;
         size_t size = 0;
         for (const uint8_t s : table) size += s;
         if (all.size() - data < size) return cut = true, false;
@@ -45,20 +44,6 @@ struct Pages {
         }
     }
 };
-
-bool comments(Bytes b) {
-    size_t at = 7;
-    const auto number = [&](uint32_t& n) {
-        if (b.size() - at < 4) return false;
-        n = uint32_t(b[at]) | uint32_t(b[at + 1]) << 8 | uint32_t(b[at + 2]) << 16 | uint32_t(b[at + 3]) << 24, at += 4;
-        return true;
-    };
-    const auto text = [&] { uint32_t n = 0; if (!number(n) || n > b.size() - at) return false; at += n; return true; };
-    uint32_t count = 0;
-    if (!starts(b, "\3vorbis") || !text() || !number(count) || count > (b.size() - at) / 4) return false;
-    while (count--) if (!text()) return false;
-    return at < b.size();
-}
 
 struct Bits {
     Bytes b;
@@ -151,19 +136,40 @@ bool setup(Bytes packet, uint32_t channels) {
     }
     return !b.over;
 }
+
+// As páginas de um cabeçalho igual, com as anotações vazias. O que vinha depois dele na última página vai junto.
+std::vector<uint8_t> rewrite(const Pages& pages, Bytes setup) {
+    std::vector<uint8_t> out(pages.all.begin(), pages.all.begin() + 58), data{3, 'v', 'o', 'r', 'b', 'i', 's', 0, 0, 0, 0, 0, 0, 0, 0, 1};  // a primeira página tem sempre 58 bytes
+    std::vector<uint8_t> sizes{uint8_t(data.size())};
+    sizes.insert(sizes.end(), setup.size() / 255, 255), sizes.push_back(uint8_t(setup.size() % 255));
+    for (size_t i = pages.segment; i < pages.segments; i++) sizes.push_back(pages.table[i]);
+    const auto put = [](std::vector<uint8_t>& to, Bytes b) { to.insert(to.end(), b.begin(), b.end()); };
+    put(data, setup), put(data, pages.all.subspan(pages.data, pages.at - pages.data));
+    const Bytes last = pages.all.subspan(pages.from, 27);
+    size_t at = 0;
+    for (size_t s = 0; s < sizes.size(); s += 255) {
+        const size_t n = std::min<size_t>(255, sizes.size() - s), page = out.size();
+        const bool end = s + n == sizes.size();
+        put(out, last), put(out, Bytes(sizes).subspan(s, n));
+        out[page + 5] = uint8_t((s && sizes[s - 1] == 255 ? 1 : 0) | (end ? last[5] & 4 : 0)), out[page + 26] = uint8_t(n);
+        if (!end) std::fill_n(out.begin() + std::ptrdiff_t(page + 6), 8, uint8_t(255));  // o tempo que a página diz é o do último pacote, que está na última
+        size_t size = 0;
+        for (size_t i = s; i < s + n; i++) size += sizes[i];
+        put(out, Bytes(data).subspan(at, size)), at += size;
+    }
+    return out;
+}
 }  // namespace
 
-Ogg ogg_start(Bytes bytes) {
+OggStart ogg_start(Bytes bytes) {
     Pages pages{bytes};
     std::vector<uint8_t> packet;
-    const auto bad = [&] { return pages.cut && bytes.size() >= OggMost ? Ogg::Long : Ogg::Broken; };
+    const auto bad = [&] { return OggStart{pages.cut ? Ogg::Cut : Ogg::Broken, {}, 0}; };
     if (!pages.packet(packet)) return bad();
-    if (pages.segments != 1 || packet.size() != 30 || !starts(packet, "\1vorbis")) return Ogg::Broken;
+    if (pages.segments != 1 || packet.size() != 30 || !starts(packet, "\1vorbis")) return bad();
     const uint32_t channels = packet[11];
-    if (!channels || channels > MostChannels) return Ogg::Broken;
-    if (!pages.packet(packet)) return bad();
-    if (!comments(packet)) return Ogg::Broken;
-    if (!pages.packet(packet)) return bad();
-    return setup(packet, channels) ? Ogg::Fits : Ogg::Broken;
+    if (!channels || channels > MostChannels) return bad();
+    if (!pages.packet(packet) || !starts(packet, "\3vorbis") || !pages.packet(packet) || !setup(packet, channels)) return bad();
+    return {Ogg::Fits, rewrite(pages, packet), pages.at};
 }
 }  // namespace atelie

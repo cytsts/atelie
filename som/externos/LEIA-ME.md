@@ -17,20 +17,24 @@ SHA-256 de cada arquivo:
 ## O que um Ogg mal-intencionado pode fazer
 
 O `stb_vorbis` acredita nos números do arquivo na hora de reservar memória. Como nada aqui se muda, `som/src/ogg.cpp` lê o cabeçalho antes dele e
-recusa o que não fecha. As linhas são do `stb_vorbis.c` desta versão:
+recusa o que não fecha. As anotações (nome, autor, capa) não interessam ao som e não chegam a ele: `miniaudio.cpp` entrega o mesmo arquivo com um
+pacote de anotações vazio no lugar. As linhas são do `stb_vorbis.c` desta versão:
 
-| Linha | O que o arquivo diria | O que aconteceria | O que recusamos |
+| Linha | O que o arquivo diria | O que aconteceria | O que fazemos |
 |---|---|---|---|
-| 3652 a 3676 | nome e anotações maiores que o arquivo, ou em número que dá a volta num `int` | escrita fora da memória, ou 2 GB reservados | o que não cabe no pacote |
-| 3730 a 3912 | livro com `dimensions` vezes `entries` grande demais | escrita e leitura fora da memória | mais de 30 dimensões, 65 536 entradas, ou 1 048 576 valores somando os livros |
-| 1756 | livro sem nenhuma entrada usada | leitura em endereço nulo, ao tocar | livro vazio |
-| 1891 | pedaço de `residue` tipo 2 que não é múltiplo do livro | leitura pouco além do fim do livro, ao tocar | o que não é múltiplo |
-| 4108 | 16 `submaps`, onde cabem 15 | escrita de um byte fora da lista | mais de 15 |
+| 3652 a 3676 | nome e anotações maiores que o arquivo, ou em número que dá a volta num `int` | escrita fora da memória, ou 2 GB reservados | as anotações não chegam a ele |
+| 3669 e 4213 | nada de errado: bastam anotações em mais de uma página, com outras duas depois | o miniaudio tenta abrir só com os primeiros 4 mil bytes, o tamanho seguinte sai negativo, e soltam-se endereços que nunca foram preenchidos | as anotações não chegam a ele |
+| 3730 a 3912 | livro com `dimensions` vezes `entries` grande demais | escrita e leitura fora da memória | recusamos mais de 30 dimensões, 65 536 entradas, ou 1 048 576 valores somando os livros |
+| 1756 | livro sem nenhuma entrada usada | leitura em endereço nulo, ao tocar | recusamos livro vazio |
+| 1891 | pedaço de `residue` tipo 2 que não é múltiplo do livro | leitura pouco além do fim do livro, ao tocar | recusamos o que não é múltiplo |
+| 4108 | 16 `submaps`, onde cabem 15 | escrita de um byte fora da lista | recusamos mais de 15 |
 
-O cabeçalho inteiro tem de caber em 1 MB, porque o miniaudio o relê do começo a cada 4 mil bytes.
+O miniaudio abre o Ogg com 4 mil bytes, depois 8 mil, e assim por diante, e o stb_vorbis só confere se o terceiro pacote chegou inteiro. Com as
+anotações vazias, os dois primeiros cabem sempre nos 4 mil. Conferimos à parte, com o AddressSanitizer, que todo começo cortado do que entregamos abre ou
+pede mais. O cabeçalho do arquivo tem de acabar nos primeiros 16 MB.
 
 **O que sobra:** só o cabeçalho é conferido. Os pacotes de som vão direto para a biblioteca, e ali procuramos contas de memória lendo o código, sem
-achar outra. Também tocamos 4 mil cópias do `la.ogg` com bytes trocados ao acaso, com o AddressSanitizer, sem erro; é pouco perto do que um ataque de
+achar outra. Também tocamos 3 mil cópias do `la.ogg` com bytes trocados ao acaso, com o AddressSanitizer, sem erro; é pouco perto do que um ataque de
 verdade tenta. Um arquivo que passe aqui e mude no disco enquanto toca também não é conferido de novo. Por
 isso, use Ogg só de origem conhecida. Ao trazer versão nova, confira esta tabela outra vez.
 

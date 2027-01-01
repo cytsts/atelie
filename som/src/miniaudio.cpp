@@ -33,23 +33,76 @@ void* take(size_t size, void*) { return size <= Most ? std::malloc(size) : nullp
 void* grow(void* old, size_t size, void*) { return size <= Most ? std::realloc(old, size) : nullptr; }
 void give(void* old, void*) { std::free(old); }
 
-// Todo arquivo se abre por aqui, e o Ogg é conferido antes de chegar ao stb_vorbis. Quem confere e quem lê usam o mesmo arquivo aberto.
-ma_result open_checked(ma_vfs* disk, const char* path, ma_uint32 mode, ma_vfs_file* file) {
-    ma_result r = ma_default_vfs_open(disk, path, mode, file);
-    if (r != MA_SUCCESS) return r;
-    std::vector<uint8_t> start(4);
-    size_t got = 0;
-    ma_default_vfs_read(disk, *file, start.data(), start.size(), &got);
-    if (got == 4 && std::equal(start.begin(), start.end(), "OggS")) {
-        size_t rest = 0;
-        start.resize(OggMost);
-        ma_default_vfs_read(disk, *file, start.data() + got, start.size() - got, &rest);
-        start.resize(got + rest);
-        if (const Ogg said = ogg_start(start); said != Ogg::Fits) r = said == Ogg::Long ? MA_TOO_BIG : MA_INVALID_FILE;
+// Todo arquivo se abre por aqui. Do Ogg, o miniaudio e o stb_vorbis veem `head` no lugar do começo, e depois o arquivo a partir de `rest`. Nos outros,
+// `head` é vazio e nada muda. Quem confere e quem lê usam o mesmo arquivo aberto.
+constexpr size_t OggFirst = size_t(64) << 10, OggMost = size_t(16) << 20;  // quanto se lê para achar o fim do cabeçalho, dobrando, e até onde se procura
+struct File { ma_vfs_file real = nullptr; std::vector<uint8_t> head; ma_int64 rest = 0, at = 0; };
+struct Disk { ma_vfs_callbacks calls{}; ma_default_vfs real{}; };  // `calls` vem primeiro: é por ele que o miniaudio o conhece
+
+ma_result close_file(ma_vfs* vfs, ma_vfs_file file) {
+    const std::unique_ptr<File> f(static_cast<File*>(file));
+    return ma_default_vfs_close(&static_cast<Disk*>(vfs)->real, f->real);
+}
+ma_result seek_file(ma_vfs* vfs, ma_vfs_file file, ma_int64 offset, ma_seek_origin origin) {
+    File& f = *static_cast<File*>(file);
+    ma_vfs* disk = &static_cast<Disk*>(vfs)->real;
+    const ma_int64 head = ma_int64(f.head.size());
+    if (origin == ma_seek_origin_current) offset += f.at;
+    if (origin == ma_seek_origin_end) {
+        ma_file_info info;
+        if (const ma_result r = ma_default_vfs_info(disk, f.real, &info); r != MA_SUCCESS) return r;
+        offset += ma_int64(info.sizeInBytes) - f.rest + head;
     }
-    if (r == MA_SUCCESS) r = ma_default_vfs_seek(disk, *file, 0, ma_seek_origin_start);
-    if (r != MA_SUCCESS) ma_default_vfs_close(disk, *file), *file = nullptr;
+    if (offset < 0) return MA_BAD_SEEK;
+    const ma_result r = ma_default_vfs_seek(disk, f.real, f.rest + std::max<ma_int64>(0, offset - head), ma_seek_origin_start);
+    if (r == MA_SUCCESS) f.at = offset;
     return r;
+}
+ma_result read_file(ma_vfs* vfs, ma_vfs_file file, void* to, size_t size, size_t* got) {
+    File& f = *static_cast<File*>(file);
+    size_t done = 0, more = 0;
+    if (f.at < ma_int64(f.head.size())) {
+        done = std::min(size, f.head.size() - size_t(f.at));
+        std::copy_n(f.head.begin() + std::ptrdiff_t(f.at), done, static_cast<uint8_t*>(to));
+    }
+    const ma_result r = done == size ? MA_SUCCESS : ma_default_vfs_read(&static_cast<Disk*>(vfs)->real, f.real, static_cast<uint8_t*>(to) + done, size - done, &more);
+    f.at += ma_int64(done + more);
+    if (got) *got = done + more;
+    return r == MA_AT_END && done ? MA_SUCCESS : r;
+}
+ma_result tell_file(ma_vfs*, ma_vfs_file file, ma_int64* at) { *at = static_cast<File*>(file)->at; return MA_SUCCESS; }
+ma_result info_file(ma_vfs* vfs, ma_vfs_file file, ma_file_info* info) {
+    const File& f = *static_cast<File*>(file);
+    const ma_result r = ma_default_vfs_info(&static_cast<Disk*>(vfs)->real, f.real, info);
+    if (r == MA_SUCCESS) info->sizeInBytes = ma_uint64(ma_int64(info->sizeInBytes) - f.rest + ma_int64(f.head.size()));
+    return r;
+}
+ma_result open_file(ma_vfs* vfs, const char* path, ma_uint32 mode, ma_vfs_file* file) {
+    ma_vfs* disk = &static_cast<Disk*>(vfs)->real;
+    auto f = std::make_unique<File>();
+    ma_result r = ma_default_vfs_open(disk, path, mode, &f->real);
+    if (r != MA_SUCCESS) return r;
+    std::vector<uint8_t> start;
+    const auto more = [&](size_t size) {                    // lê até o tamanho que se quer; diz se o arquivo chega lá
+        const size_t had = start.size();
+        size_t got = 0;
+        start.resize(size), ma_default_vfs_read(disk, f->real, start.data() + had, size - had, &got), start.resize(had + got);
+        return start.size() == size;
+    };
+    if (more(4) && std::equal(start.begin(), start.end(), "OggS")) {
+        OggStart ogg;
+        for (size_t size = OggFirst;; size *= 2) {
+            const bool full = more(size);
+            ogg = ogg_start(start);
+            if (ogg.said != Ogg::Cut || !full || size >= OggMost) break;
+        }
+        if (ogg.said != Ogg::Fits) r = ogg.said == Ogg::Cut && start.size() == OggMost ? MA_TOO_BIG : MA_INVALID_FILE;
+        f->head = std::move(ogg.head), f->rest = ma_int64(ogg.rest);
+    }
+    if (r == MA_SUCCESS) r = ma_default_vfs_seek(disk, f->real, f->rest, ma_seek_origin_start);
+    if (r != MA_SUCCESS) return ma_default_vfs_close(disk, f->real), r;
+    *file = f.release();
+    return MA_SUCCESS;
 }
 
 float between(float v, float low, float high) { return v >= low ? std::min(v, high) : low; }  // o que não é número vira o menor
@@ -67,7 +120,7 @@ bool streamed(Bus b) { return b == Bus::Music || b == Bus::Ambience; }
 std::string reason(const std::string& path, ma_result r) {
     if (r == MA_DOES_NOT_EXIST) return "não achei " + path;
     if (r == MA_ERROR || r == MA_INVALID_FILE || r == MA_NO_BACKEND || r == MA_INVALID_DATA || r == MA_FORMAT_NOT_SUPPORTED || r == MA_AT_END) return path + " não é um WAV, FLAC, MP3 ou Ogg Vorbis que se possa ler";
-    if (r == MA_TOO_BIG) return path + " tem mais de 1 MB antes do som começar: tire a capa e as anotações dele";
+    if (r == MA_TOO_BIG) return path + " tem mais de 16 MB antes do som começar: tire a capa e as anotações dele";
     if (r == MA_OUT_OF_MEMORY) return path + " pede memória demais";
     return "não consegui abrir " + path + ": " + ma_result_description(r);
 }
@@ -76,7 +129,7 @@ std::string reason(const std::string& path, ma_result r) {
 struct Sound::Inner {
     Output output;
     size_t most;
-    ma_default_vfs disk;
+    Disk disk;
     ma_resource_manager files;
     ma_engine engine;
     std::array<ma_sound_group, Buses> buses;
@@ -91,8 +144,8 @@ struct Sound::Inner {
     Inner(Output o, size_t m) : output(o), most(m) {
         ma_resource_manager_config reading = ma_resource_manager_config_init();
         reading.allocationCallbacks.onMalloc = take, reading.allocationCallbacks.onRealloc = grow, reading.allocationCallbacks.onFree = give;
-        if (const ma_result r = ma_default_vfs_init(&disk, nullptr); r != MA_SUCCESS) fail("som: não consegui preparar a leitura", r);
-        disk.cb.onOpen = open_checked;
+        if (const ma_result r = ma_default_vfs_init(&disk.real, nullptr); r != MA_SUCCESS) fail("som: não consegui preparar a leitura", r);
+        disk.calls.onOpen = open_file, disk.calls.onClose = close_file, disk.calls.onRead = read_file, disk.calls.onSeek = seek_file, disk.calls.onTell = tell_file, disk.calls.onInfo = info_file;
         reading.pVFS = &disk;
         reading.decodedFormat = ma_format_f32;
         reading.decodedSampleRate = 0;                      // como veio: acertar aqui recomeçaria a conta a cada volta, e a emenda se ouviria
