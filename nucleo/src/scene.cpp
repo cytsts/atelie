@@ -52,7 +52,7 @@ static bool good_path(std::string_view s) {                 // peca/de-dentro/ma
     }
 }
 static bool good_file(std::string_view s) { return s.ends_with(".cena.toml") && inside(s) && s != ".cena.toml" && !s.ends_with("/.cena.toml"); }  // a partir da pasta do projeto
-static bool good_field(std::string_view s) {                // parte.campo
+bool good_field(std::string_view s) {
     const size_t dot = s.find('.');
     const auto word = [](std::string_view w) { return !w.empty() && lower(w[0]) && std::all_of(w.begin(), w.end(), [](char c) { return lower(c) || digit(c) || c == '_'; }); };
     return s.size() <= 80 && dot != s.npos && word(s.substr(0, dot)) && word(s.substr(dot + 1));
@@ -99,6 +99,13 @@ std::map<std::string, Piece, std::less<>> Scene::remove(const std::string& id) {
     }
     return out;
 }
+std::string Value::flaw() const {
+    if (const auto* n = as<double>(); n && !std::isfinite(*n)) return "não é um número que se possa gravar";
+    if (const auto* list = as<Numbers>(); list && !std::all_of(list->begin(), list->end(), [](double n) { return std::isfinite(n); })) return "há na lista um número que não se pode gravar";
+    if (const auto* t = as<std::string>(); t && !utf8(*t)) return "o texto não é UTF-8";
+    if (const auto* t = as<Texts>(); t && !std::all_of(t->begin(), t->end(), utf8)) return "há na lista um texto que não é UTF-8";
+    return {};
+}
 
 // ---- o lugar ----
 // Quantos números cada campo do lugar tem, em 2D e em 3D. A escala pode ser um só, para todos os lados.
@@ -133,11 +140,8 @@ static void check_piece(const Scene& s, const std::string& id, const Piece& p, F
     for (const auto& [field, text] : {std::pair{"nome", &p.name}, {"nota", &p.note}}) if (!utf8(*text)) wrong(field, "o texto não é UTF-8");
     for (const auto& [field, value] : p.fields) {
         if (!good_field(field)) { wrong(field, "o campo se escreve parte.campo, com minúsculas sem acento, números e _, como lugar.em"); continue; }
-        if (const auto* n = value.as<double>(); n && !std::isfinite(*n)) wrong(field, "não é um número que se possa gravar");
+        if (std::string why = value.flaw(); !why.empty()) wrong(field, std::move(why));
         const auto* list = value.as<Value::Numbers>();
-        if (list && !std::all_of(list->begin(), list->end(), [](double n) { return std::isfinite(n); })) wrong(field, "há na lista um número que não se pode gravar");
-        if (const auto* t = value.as<std::string>(); t && !utf8(*t)) wrong(field, "o texto não é UTF-8");
-        if (const auto* t = value.as<Value::Texts>(); t && !std::all_of(t->begin(), t->end(), utf8)) wrong(field, "há na lista um texto que não é UTF-8");
         if (field.starts_with("cena.")) {
             const auto* file = value.as<std::string>();
             if (field != "cena.arquivo") wrong(field, "de uma peça pronta só se diz cena.arquivo");
