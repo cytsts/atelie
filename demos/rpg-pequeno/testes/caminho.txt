@@ -3,12 +3,12 @@
 nota o menu
 espera 40
 foto menu
-responde 2 Cinzal dorme
 continua
 nota a casa da Dalva
 foto casa
 sai 5 6 baixo
 nota a vila
+com dedo
 foto vila
 age 17 14 cima
 sai 5 20 cima
@@ -19,10 +19,12 @@ age 8 4 cima
 sai 5 6 baixo
 age 25 20 cima
 age 17 14 cima
+com mouse
 nota a serra
 sai 16 1 cima
 foto serra
 fotos-da-luta luta
+pausa-na-luta
 vai 22 228
 vai 60 224
 descanso 97 193 cima
@@ -31,6 +33,8 @@ vai 74 165
 descanso 112 138 cima
 descansa
 foto fogueira
+com teclado
+pausa-na-luta
 vai 150 160
 vai 170 150
 descanso 192 134 cima
@@ -44,10 +48,12 @@ age 222 41 cima
 foto loja
 compra 2 Caldo
 fecha
+com controle
 nota a mina
 sai 226 35 cima
 foto mina
 fotos-da-luta luta-mina
+pausa-na-luta
 descanso 17 16 direita
 vai 15 8
 age 26 6 cima
@@ -72,9 +78,11 @@ age 24 18 cima
 veste Tião|arma|Machado de rachar
 descansa
 reabrir
-responde 1 Cinzal dorme
 continua
 nota saiu, voltou e continuou
+com dedo
+pausa-na-luta
+sai-da-luta
 age 16 2 cima
 sai 16 1 cima
 nota o fogão velho
@@ -93,7 +101,9 @@ descansa
 veste Nara|arma|Foice de prata
 veste Dalva|roupa|Capa encerada
 veste Nara|roupa|Capa encerada
+com teclado
 nota diante do farol
+fecha-na-vitoria
 sai 16 1 cima
 descanso 11 15 esquerda
 descansa
@@ -107,6 +117,4 @@ sai 5 20 cima
 age 10 5 cima
 sai 6 7 baixo
 fim 17 14 cima
-espera 20
-foto fim
 nota o fim

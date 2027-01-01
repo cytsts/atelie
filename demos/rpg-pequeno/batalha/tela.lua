@@ -5,8 +5,11 @@
 local cards, rules, words = incluir("batalha/cards.lua"), incluir("batalha/rules.lua"), incluir("batalha/words.lua")
 
 local FAR, VIEW = {-30000, -30000}, 92                      -- onde fica o palco, e quanto a câmera olha abaixo do meio dele
+local TALL = 105                                            -- o mesmo, numa janela em pé
 local HEROES = {{-95, 62}, {-180, 94}, {-262, 122}}         -- os pés de cada herói, e de cada inimigo conforme quantos são
 local FOES = {{{150, 96}}, {{110, 70}, {225, 112}}, {{85, 62}, {175, 92}, {262, 122}}, {{75, 58}, {145, 80}, {215, 102}, {275, 126}}}
+local TALL_HEROES = {{5, 186}, {-75, 224}, {-155, 260}}     -- em pé, o grupo fica embaixo, perto da lista, e os inimigos em cima: assim cada um é maior
+local TALL_FOES = {{{80, 84}}, {{10, 50}, {140, 96}}, {{-25, 36}, {65, 66}, {150, 104}}, {{-45, 30}, {25, 54}, {95, 80}, {160, 108}}}
 local STRIKE = {luz = "luz", brasa = "fogo", raiz = "raiz", agua = "agua", breu = "breu"}
 local POSE = {stand = 0, breathe = 1, attack = 2, call = 3, hurt = 4, down = 5}
 local ROW = {dalva = 0, tiao = 1, nara = 2}
@@ -14,6 +17,7 @@ local WAIT = {round = 0.1, turn = 0.05, attack = 0.35, skill = 0.6, item = 0.6, 
 local GAINS = {xp = true, level = true, learned = true, money = true, found = true}
 
 local me, all, fight, stage
+local tall = false                                          -- a janela está em pé
 local queue, wait, clock = {}, 0, 0
 local bodies, numbers, gains, before = {}, {}, {}, {}
 local path, lines = {}, {}                                  -- o que já se escolheu nesta vez, e o que cada linha da lista faz
@@ -37,6 +41,29 @@ local function bar(x, y, wide)
   local front = picture("Vida", x - wide / 2, y, {["imagem.arquivo"] = "arte/branco.png", ["imagem.tamanho"] = {wide, 7}, ["imagem.apoio"] = {0, 0}, ["imagem.cor"] = {0.45, 0.85, 0.4}, ["imagem.ordem"] = 401})
   return {back = back, front = front, wide = wide}
 end
+-- Onde ficam os pés de cada um, pela forma da janela.
+local function spot(i)
+  local heroes = #fight.party.heroes
+  if i <= heroes then return table.unpack((tall and TALL_HEROES or HEROES)[i]) end
+  return table.unpack((tall and TALL_FOES or FOES)[#fight.foes][i - heroes])
+end
+local function is_tall() local window = janela() return window[1] < window[2] end
+local function aim()
+  set("camera", {["camera.segue"] = stage_piece, ["camera.altura"] = tall and 620 or 580, ["camera.largura"] = tall and 440 or 620, ["camera.desvio"] = {0, tall and TALL or VIEW}})
+end
+-- A janela virou: cada um vai para o lugar dele na outra forma, com a barra e a letra.
+local function rearrange()
+  if tall == is_tall() then return end
+  tall = not tall
+  for i, body in ipairs(bodies) do
+    local x, y = spot(i)
+    local function go(piece, dx, dy) if piece then mudar(piece, "lugar.em", {x + dx, y + dy}) end end
+    go(body.piece, 0, 0); go(body.bar.back, -body.bar.wide / 2 - 2, 8); go(body.bar.front, -body.bar.wide / 2, 10); go(body.letter, -58, 13)
+    mudar(body.piece, "imagem.ordem", 100 + y)
+    body.x, body.y = x, y
+  end
+  aim()
+end
 local function pose(body, which)
   if body.pose == which or not body.row then return end
   body.pose = which
@@ -52,6 +79,7 @@ local function show_life(i)
   mudar(body.bar.front, "imagem.cor", share > 0.5 and {0.45, 0.85, 0.4} or share > 0.25 and {0.97, 0.76, 0.3} or {0.93, 0.35, 0.35})
 end
 local function build(group)
+  tall = is_tall()
   stage_piece = criar{nome = "O palco da luta", em = FAR}
   local scene = ({["farol-de-dentro"] = "farol"})[group] or (ler("mapa", "mapa.arquivo") or ""):find("mina") and "mina" or "campo"
   local file = "arte/luta-" .. scene .. ".png"
@@ -59,7 +87,7 @@ local function build(group)
   picture("O alto, sem fim", 0, -238, {["imagem.arquivo"] = file, ["imagem.pedaco"] = {300, 1, 2, 2}, ["imagem.tamanho"] = {2400, 900}, ["imagem.apoio"] = {0.5, 1}, ["imagem.ordem"] = -1})
   picture("O chão, sem fim", 0, 238, {["imagem.arquivo"] = file, ["imagem.pedaco"] = {300, 476, 2, 2}, ["imagem.tamanho"] = {2400, 900}, ["imagem.apoio"] = {0.5, 0}, ["imagem.ordem"] = -1})
   for i, hero in ipairs(fight.party.heroes) do
-    local x, y = table.unpack(HEROES[i])
+    local x, y = spot(i)
     local body = {x = x, y = y, side = 1, row = ROW[hero.card], hp = hero.hp, most = rules.stats(all, fight, i).hp, high = 84}
     body.piece = picture(name(i), x, y, {["imagem.arquivo"] = "arte/lutam.png", ["imagem.pedaco"] = {0, body.row * 192, 176, 192}, ["imagem.apoio"] = {0.45, 0.94}, ["imagem.ordem"] = 100 + y})
     body.bar = bar(x, y + 10, 74)
@@ -68,7 +96,7 @@ local function build(group)
   end
   for place, foe in ipairs(fight.foes) do
     local i, boss = #fight.party.heroes + place, foe.card == "apaga-luz"
-    local x, y = table.unpack(FOES[#fight.foes][place])
+    local x, y = spot(i)
     local size = boss and 300 or foe.card == "mineiro-oco" and 176 or foe.card == "toco-andante" and 168 or 140
     local body = {x = x, y = y, side = -1, hp = foe.hp, most = all.inimigo[foe.card].vida, high = size * 0.5, boss = boss}
     body.piece = picture(name(i), x, y, {["quadros.arquivo"] = boss and "arte/apaga-luz.quadros.toml" or "arte/inimigos.quadros.toml", ["quadros.toca"] = boss and "inteiro" or foe.card,
@@ -83,7 +111,7 @@ end
 local function look()
   for _, field in ipairs{"camera.segue", "camera.limite", "camera.altura", "camera.largura", "camera.desvio"} do before[field] = ler("camera", field) end
   tirar("camera", "camera.limite")
-  set("camera", {["camera.segue"] = stage_piece, ["camera.altura"] = 580, ["camera.largura"] = 620, ["camera.desvio"] = {0, VIEW}})
+  aim()
 end
 local function look_back()
   for _, field in ipairs{"camera.segue", "camera.limite", "camera.altura", "camera.largura", "camera.desvio"} do
@@ -123,6 +151,8 @@ local function offer(question, about)
   mudar_na_tela("sobre", "texto", about or "", "escolha")
   mudar_na_tela("sobre", "visivel", about ~= nil, "escolha")
   mudar_na_tela("voltar", "visivel", #path > 0, "escolha")
+  mudar_na_tela("pausar", "visivel", #path == 0, "escolha")
+  mudar_na_tela("tela", "volta", #path > 0 and "voltar" or "pausar", "escolha")  -- Esc e B: voltam uma lista e, na primeira, pausam
 end
 local begin_turn, send
 local function ask_target(one, said)
@@ -290,18 +320,23 @@ local function finish()
   escurecer{quanto = 1, segundos = 0.25, aviso = "saiu_da_luta"}
   return how
 end
+local function write_result()
+  local said = {}
+  for i, notice in ipairs(gains) do said[i] = words.say(all, fight, notice, texto) end
+  mudar_na_tela("titulo", "texto", texto(fight.stage == "won" and "luta.vitoria" or "luta.derrota"), "resultado")
+  mudar_na_tela("ganhos", "texto", fight.stage == "won" and table.concat(said, "\n") or texto("luta.lost"), "resultado")
+end
 local function result()
   if fight.stage == "fled" then return finish() end
   stage = "result"
   fechar_tela("luta")
   abrir_tela("resultado")
-  mudar_na_tela("titulo", "texto", texto(fight.stage == "won" and "luta.vitoria" or "luta.derrota"), "resultado")
-  mudar_na_tela("ganhos", "texto", fight.stage == "won" and table.concat(gains, "\n") or texto("luta.lost"), "resultado")
+  write_result()
   play(fight.stage == "won" and "vitoria" or "derrota")
 end
 local function show(notice)
   local said = words.say(all, fight, notice, texto)
-  if GAINS[notice.what] then gains[#gains + 1] = said return end
+  if GAINS[notice.what] then gains[#gains + 1] = notice return end
   if SHOW[notice.what] then SHOW[notice.what](notice) end
   if said then mudar_na_tela("aviso", "texto", said, "luta") end
   write("luta")
@@ -346,6 +381,8 @@ function passo(seconds)
     numbers[i].left = numbers[i].left - seconds
     if numbers[i].left <= 0 then apagar(numbers[i].piece); table.remove(numbers, i) end
   end
+  if not stage_piece or stage == "closing" then return end
+  rearrange()
   if stage ~= "show" then return end
   clock = clock + seconds
   if apertou("agir") or apertou("pular") or soltou(1) then wait = 0; apressar_movimento() end
@@ -354,7 +391,19 @@ function passo(seconds)
   for i, body in ipairs(bodies) do if body.row then pose(body, body.hp <= 0 and "down" or clock % 1.2 < 0.6 and "stand" or "breathe") end end
   next_notice()
 end
+-- Com uma tela que prende à frente, Esc chega pelo `volta` dela; aqui, só enquanto os golpes andam.
+function pausa() if stage == "show" and tela_aberta() ~= "pausa" then abrir_tela("pausa") end end
+local function paused(what)
+  if what == "opcoes" then return abrir_opcoes() end
+  if what == "sair" then return abrir("cenas/inicio.cena.toml") end
+  fechar_tela("pausa")
+  if stage == "choose" then write("escolha"); begin_turn()  -- o idioma pode ter mudado
+  elseif stage == "result" then write_result()
+  else write("luta") end
+end
 function acionou(what, value, screen)
+  if screen == "pausa" then return paused(what) end
+  if what == "pausar" then return abrir_tela("pausa") end
   if screen == "resultado" then return finish() end
   if screen ~= "escolha" or stage ~= "choose" then return end
   if what == "voltar" then

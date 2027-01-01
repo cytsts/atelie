@@ -121,7 +121,7 @@ local function open()
   if em_evento() or tela_aberta() == "grupo" then return end
   all, group = all or assert(cards.load(ficha, fichas)), grupo()
   abrir_tela("grupo")
-  put("recado", "texto", " ")
+  put("recado", "texto", texto("grupo.perde"))
   show_party()
   front(ler_da_tela("partes", "escolhida", "grupo"))
   play("carta")
@@ -139,6 +139,6 @@ function acionou(what, value, screen)
     local why = guardar({})
     play(why and "erro" or "salvar")
     put("recado", "texto", why and texto("grupo.nao_guardou", why) or texto("grupo.guardou"))
-  elseif what == "opcoes" then abrir_opcoes()
+  elseif what == "opcoes" then fechar_tela("grupo") abrir_opcoes()  -- ao voltar, os textos daqui estariam no idioma de antes
   elseif what == "sair" then abrir("cenas/inicio.cena.toml") end
 end

@@ -4,7 +4,7 @@
 formato = 1
 fundo = 0.5
 comeca = "seguir"
-volta = "seguir"
+volta = "pausar"
 
 [quadro]
 tipo = "caixa"
@@ -24,3 +24,8 @@ em = "quadro"
 tipo = "botao"
 em = "quadro"
 texto = "@luta.seguir"
+
+[pausar]
+tipo = "botao"
+em = "quadro"
+texto = "@luta.pausar"

@@ -26,9 +26,12 @@ build/jogador/jogador demos/rpg-pequeno
 | ver o grupo, vestir, guardar | no botão **Grupo** | **Esc** | **Start** |
 | escolher na luta | na linha | setas, e **espaço** ou **Enter** | direcional, e **A** |
 | apressar a luta | na tela | **espaço** | **A** |
+| voltar uma lista na luta | no botão **Voltar** | **Esc** | **B** ou **Start** |
+| pausar a luta | no botão **Pausa**, na sua vez | **Esc** | **Start** |
 
 - **Descanse** na cama, nas fogueiras da serra e nos lampiões da mina: a vida volta e a partida é guardada.
 - **Perdeu?** O jogo volta ao último lugar em que você guardou, com o que tinha lá.
+- **Saiu no meio da luta?** Também volta ao último lugar guardado: a luta não se guarda no meio. A vitória sobre o chefe se guarda na hora.
 - **Vista** o que achar: as roupas e as armas dos baús ficam na bolsa até alguém vestir.
 - Chegue ao farol no nível 6. Quem luta com o que está no caminho chega.
 
@@ -247,7 +250,7 @@ build/nucleo/testar demos/rpg-pequeno                        # as regras, as fic
 python3 ferramentas/conferir.py demo demos/rpg-pequeno        # tudo: também o percurso do menu ao fim, nos dois idiomas, e o pacote exportado
 ```
 
-O percurso foi jogado por um robô, só com as teclas: [testes/jogador/rpg.cpp](../../testes/jogador/rpg.cpp). O `ctest` o faz jogar tudo de novo, e ele para no que impede a história de
+O percurso foi jogado por um robô, que troca de mão no caminho, entre teclado, dedo, mouse e controle: [testes/jogador/rpg.cpp](../../testes/jogador/rpg.cpp). O `ctest` o faz jogar tudo de novo, e ele para no que impede a história de
 chegar ao fim.
 
 Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele e com as fichas de verdade, sem placa de vídeo nem janela. O `ctest` roda os
@@ -272,7 +275,7 @@ primeiros; os demorados são à mão.
 | `eventos/` | o que acontece ao falar, abrir e chegar; [como se escrevem](../../docs/eventos.md) | no texto |
 | `fichas/` | heróis, golpes, inimigos, itens, roupas e preços | na tabela do Ateliê |
 | `idiomas/` | todos os textos, em português e inglês | no texto |
-| `telas/` | as telas da luta e do grupo | no editor de telas |
+| `telas/` | as telas da luta, da pausa e do grupo | no editor de telas |
 | `batalha/` | as regras da luta e as duas telas que as usam | é o único script |
 | `arte/` | as figuras, pintadas por `arte/pintar.py` | no programa, ou por cima |
 

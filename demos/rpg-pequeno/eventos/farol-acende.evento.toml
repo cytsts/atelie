@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# Logo depois do chefe. É um evento à parte porque a vitória se guarda na hora: quem fecha o jogo aqui volta aqui, e vê o farol acender.
+[evento]
+formato = 1
+
+[pagina.acende]
+gatilho = "sozinho"
+chave = "farol-aceso"
+sem_chave = "viu-a-manha"
+faz = '''
+som "som/vitoria.wav"
+efeito "tom" cor=[1, 0.92, 0.7] segundos=1.5 espera=true
+fala "@farol.acende"
+fala "@nara.farol" quem="@nara.nome" rosto="arte/rosto-nara.png"
+efeito "escurecer" quanto=1 segundos=1 espera=true
+ir mapa="mapas/vila.mapa.toml" lugar=[16, 10] olha="baixo"
+'''

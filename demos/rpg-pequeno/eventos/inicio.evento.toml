@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# O menu do começo.
+# O menu do começo. Só oferece continuar a quem tem partida guardada.
 [evento]
 formato = 1
 
@@ -8,21 +8,29 @@ gatilho = "sozinho"
 faz = '''
 repetir
   fala "@menu.convite" quem="@menu.nome"
-  escolha
-  opcao "@menu.continuar"
-    continuar
-    fala "@menu.nada"
-  opcao "@menu.novo"
-    recomecar
-    fala "@historia.sal"
-    fala "@historia.farol"
-    fala "@historia.outono"
-    ir mapa="mapas/casa-dalva.mapa.toml" lugar=[3, 4] olha="baixo"
-    parar
-  opcao "@menu.opcoes"
-    tela "opcoes"
-  opcao "@menu.sair"
-    fechar
+  se partida=true
+    escolha
+    opcao "@menu.continuar"
+      continuar
+      fala "@menu.nada"
+    opcao "@menu.novo"
+      chamar "comecar"
+      parar
+    opcao "@menu.opcoes"
+      tela "opcoes"
+    opcao "@menu.sair"
+      fechar
+    fim
+  senao
+    escolha
+    opcao "@menu.novo"
+      chamar "comecar"
+      parar
+    opcao "@menu.opcoes"
+      tela "opcoes"
+    opcao "@menu.sair"
+      fechar
+    fim
   fim
 fim
 '''

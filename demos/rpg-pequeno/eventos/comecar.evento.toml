@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+# Comum: um jogo novo, do menu.
+[evento]
+formato = 1
+
+[pagina.sempre]
+faz = '''
+recomecar
+fala "@historia.sal"
+fala "@historia.farol"
+fala "@historia.outono"
+ir mapa="mapas/casa-dalva.mapa.toml" lugar=[3, 4] olha="baixo"
+'''

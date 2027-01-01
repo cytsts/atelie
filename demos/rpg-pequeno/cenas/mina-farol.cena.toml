@@ -5,6 +5,10 @@ tipo = "2d"
 nome = "O farol de dentro"
 script.arquivo = "batalha/menu.lua"
 
+[acende]
+nome = "O farol que acende"
+evento.nome = "farol-acende"
+
 [apaga-luz]
 nome = "O Apaga-luz"
 evento.nome = "apaga-luz"

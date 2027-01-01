@@ -4,7 +4,7 @@
 formato = 1
 fundo = 0
 comeca = "lista"
-volta = "voltar"
+volta = "pausar"
 
 [topo]
 tipo = "caixa"
@@ -53,6 +53,17 @@ tipo = "texto"
 em = "gente"
 tamanho = "pequeno"
 
+[voltar]
+tipo = "botao"
+em = "gente"
+texto = "@luta.voltar"
+visivel = false
+
+[pausar]
+tipo = "botao"
+em = "gente"
+texto = "@luta.pausar"
+
 [acoes]
 tipo = "caixa"
 em = "baixo"
@@ -62,9 +73,3 @@ moldura = false
 tipo = "lista"
 em = "acoes"
 linhas = 5
-
-[voltar]
-tipo = "botao"
-em = "acoes"
-texto = "@luta.voltar"
-visivel = false

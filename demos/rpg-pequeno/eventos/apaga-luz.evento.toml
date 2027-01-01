@@ -31,13 +31,8 @@ fim
 batalha "farol-de-dentro"
 vitoria
   ligar "farol-aceso"
-  som "som/vitoria.wav"
-  efeito "tom" cor=[1, 0.92, 0.7] segundos=1.5 espera=true
-  fala "@farol.acende"
-  fala "@nara.farol" quem="@nara.nome" rosto="arte/rosto-nara.png"
   cura
-  efeito "escurecer" quanto=1 segundos=1 espera=true
-  ir mapa="mapas/vila.mapa.toml" lugar=[16, 10] olha="baixo"
+  guardar
 derrota
   chamar "derrota"
 fim

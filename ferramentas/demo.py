@@ -5,6 +5,7 @@ O percurso está em testes/percurso.txt, uma ordem por linha; o que vem depois d
 
     aperta pular baixo      cada ação, apertada e solta: esquerda, direita, cima, baixo, pular, agir, voltar, pausa
     segura direita          fica apertada até `solta direita`
+    arrasta 400 430 580 430 60  o dedo encosta no primeiro lugar, vai ao segundo e fica lá 60 passos: é andar com o dedo
     espera 40               passos de jogo; um segundo tem 60
     toca 640 360            com o dedo, em pontos de uma tela de 1280 por 720
     clica 640 360           com o mouse
@@ -148,10 +149,10 @@ def read_route(file, size=SIZE):
                 for name in rest:
                     tap(f" tecla {KEYS[name]}")
             elif order == "segura" and rest:
-                held += [KEYS[name] for name in rest]
+                held += [KEYS.get(name, name) for name in rest]  # também um botão do controle, como GPAD_LEFT
             elif order == "solta" and rest:
                 for name in rest:
-                    held.remove(KEYS[name])
+                    held.remove(KEYS.get(name, name))
             elif order == "espera" and len(rest) == 1:
                 steps(int(rest[0]))
             elif order in ("toca", "clica") and len(rest) == 2:
@@ -161,6 +162,9 @@ def read_route(file, size=SIZE):
                 else:                                        # o mouse chega, aperta e fica; apertado, ele vale como o dedo -1
                     here = f" cursor {x:g} {y:g}"
                     steps(1, here), steps(TAP, f" dedo -1 {x:g} {y:g}{here}"), steps(TAP, here)
+            elif order == "arrasta" and len(rest) == 5:      # de um lugar a outro, e fica lá tantos passos: é andar com o dedo
+                x, y, to_x, to_y = (side / 2 + (float(n) - half) * small for n, side, half in zip(rest, (wide, high, wide, high), (640, 360, 640, 360)))
+                steps(1, f" dedo 1 {x:g} {y:g}"), steps(int(rest[4]), f" dedo 1 {to_x:g} {to_y:g}"), steps(TAP)
             elif order == "botao" and rest:
                 for name in rest:
                     tap(f" tecla {name}")
