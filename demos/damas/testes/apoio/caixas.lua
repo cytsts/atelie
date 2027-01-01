@@ -29,7 +29,7 @@ local function linhas(texto, letra, largura)                 -- quantas, com mei
   return quantas
 end
 
--- `textos` diz que chaves dos idiomas cada texto da tela pode mostrar, como {aviso = {"jogo.tome"}}; acabada em ponto ou _, vale toda a que começa assim.
+-- `textos` diz que chaves dos idiomas cada texto da tela pode mostrar, como {aviso = {"jogo.tome"}}; acabada em ponto ou _, vale toda a que começa assim. Com `false`, ele só aparece no lugar de outro.
 return function(tela, textos)
   local _, controles = ler("telas/" .. tela .. ".tela.toml")
   for _, lingua in ipairs{"pt-BR", "en"} do
@@ -40,7 +40,7 @@ return function(tela, textos)
         local largura, altura, tem = tonumber(caixa.largura), 2 * BORDA - VAO, 0
         if largura > LADO then error(tela .. ", " .. caixa.nome .. ": largura " .. largura .. ", e ao lado do tabuleiro cabem " .. LADO, 0) end
         for _, um in ipairs(controles) do
-          if um.em == caixa.nome then
+          if um.em == caixa.nome and textos[um.nome] ~= false then
             local alto = BOTAO * (um.tipo == "lista" and tonumber(um.linhas) or 1)
             if um.tipo == "botao" then                       -- o que não cabe no botão acaba em reticências
               local frase = frases[um.texto:sub(2)]
