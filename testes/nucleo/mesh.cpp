@@ -152,6 +152,75 @@ static void places() {
     check(m.levels[0].parts.size() == 2 && near(m.middle, {.5f, 7, 2}) && m.radius < 2.1f, "cada material da malha com ossos fica no mesmo lugar: " + std::to_string(m.radius));
 }
 
+// O personagem: a malha parada, os ossos e os movimentos. Parado, tem de ficar igual ao que `load_mesh` lê do mesmo arquivo.
+static bool same_points(const Mesh& a, const Mesh& b) {
+    for (const Mesh* one : {&a, &b}) for (const Point& p : one->points) {
+        bool found = false;
+        for (const Point& q : (one == &a ? b : a).points) found |= near(p.p, q.p, 1e-4f) && std::abs(p.n[0] - q.n[0]) + std::abs(p.n[1] - q.n[1]) + std::abs(p.n[2] - q.n[2]) < 4;
+        if (!found) return false;
+    }
+    return a.indices.size() == b.indices.size();
+}
+static void figures() {
+    std::string why;
+    Glb g;
+    g.put(Corners, 5126, "VEC3", 3), g.put(Two, 5123, "SCALAR", 1), g.put(std::vector<float>{0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1}, 5126, "VEC3", 3);
+    g.put(std::vector<uint8_t>{0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0}, 5121, "VEC4", 4), g.put(std::vector<float>{1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0}, 5126, "VEC4", 4);
+    g.put(std::vector<float>{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -1, 0, 1}, 5126, "MAT4", 16);  // 5: o de cima foi preso um metro acima
+    g.put(std::vector<float>{0, 1}, 5126, "SCALAR", 1), g.put(std::vector<float>{0, 0, 0, 1, 0, 0, .70710678f, .70710678f}, 5126, "VEC4", 4);       // 6 e 7: em um segundo, um quarto de volta em torno de z
+    g.put(std::vector<float>{0, .5f}, 5126, "SCALAR", 1), g.put(std::vector<float>{0, 3, 0, 0, 5, 0}, 5126, "VEC3", 3);                              // 8 e 9: aos 0,5 s, sobe de 3 para 5
+    g.put(std::vector<float>{0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 2, 3, 0, 0, 0}, 5126, "VEC3", 3), g.put(std::vector<float>{1, 0}, 5126, "SCALAR", 1);  // 10: cresce em curva; 11: tempo que anda para trás
+    const std::string mesh = "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0,\"NORMAL\":2,\"JOINTS_0\":3,\"WEIGHTS_0\":4},\"indices\":1}]}],";
+
+    // O mais simples: dois ossos, e o de cima dá um quarto de volta. Conta feita à mão: os pontos de cima, que estavam em x = 0 e 1, três metros acima,
+    // vão para um metro à esquerda, a três e a quatro metros de altura.
+    g.save(folder + "/f.glb", mesh + "\"nodes\":[{\"mesh\":0,\"skin\":0,\"translation\":[50,0,0]},{\"name\":\"base\",\"children\":[2]},{\"name\":\"ponta\",\"translation\":[0,3,0]}],\"skins\":[{\"joints\":[1,2]}],\"scenes\":[{\"nodes\":[0,1]}],"
+                              "\"animations\":[{\"name\":\"Vira\",\"samplers\":[{\"input\":6,\"output\":7}],\"channels\":[{\"sampler\":0,\"target\":{\"node\":2,\"path\":\"rotation\"}}]}]");
+    auto f = load_figure(folder + "/f.glb", why);
+    auto whole = load_mesh(folder + "/f.glb", why);
+    if (!f || !whole) return check(false, "não leu o personagem: " + why);
+    const Skeleton& s = f->skeleton;
+    check(s.bones.size() == 3 && s.joints.size() == 2 && s.find("ponta") >= 0 && s.bones[size_t(s.find("ponta"))].parent == s.find("base") && s.find("nada") == -1, "cada peça do arquivo é um osso, com o nome e o pai dela");
+    check(f->mesh.pulls.size() == f->mesh.points.size() && f->mesh.points.size() == 4 && near(f->mesh.middle, {.5f, 0, .5f}), "a malha vem parada, como foi feita, com os ossos de cada ponto");
+    check(same_points(posed(f->mesh, skin(s, s.rest())), *whole), "parado, o personagem é igual à malha lida de uma vez");
+    check(f->clips.size() == 1 && f->clips[0].name == "Vira" && f->clips[0].seconds == 1 && f->clips[0].tracks.size() == 1, "o movimento vem com o nome e o tempo");
+    Pose p = s.rest();
+    sample(f->clips[0], 1, false, p);
+    const Mesh turned = posed(f->mesh, skin(s, p));
+    int low = 0, high = 0, still = 0;
+    for (const Point& q : turned.points) low += near(q.p, {-1, 0, 3}), high += near(q.p, {-1, 0, 4}), still += near(q.p, {0, 0, 0}) || near(q.p, {1, 0, 0});
+    check(low == 1 && high == 1 && still == 2, "o osso gira como o arquivo manda, já com z para cima");
+
+    // O completo: osso escrito como tabela, com giro e tamanho; pele presa noutro lugar; uma peça dura pendurada no osso; os três jeitos de ir de uma marca a outra.
+    g.save(folder + "/f.glb", mesh + "\"nodes\":[{\"mesh\":0,\"skin\":0},{\"name\":\"base\",\"matrix\":[0,0,-2,0,0,2,0,0,2,0,0,0,0,0,-7,1],\"children\":[2]},{\"name\":\"ponta\",\"translation\":[0,3,0],\"rotation\":[0.5,0.5,0.5,0.5],\"scale\":[1,2,-1],\"children\":[3]},"
+                              "{\"name\":\"espada\",\"mesh\":0,\"translation\":[1,0,0]}],\"skins\":[{\"joints\":[1,2],\"inverseBindMatrices\":5}],\"scenes\":[{\"nodes\":[0,1]}],"
+                              "\"animations\":[{\"name\":\"Dobra\",\"samplers\":[{\"input\":6,\"output\":7},{\"input\":8,\"output\":9,\"interpolation\":\"STEP\"},{\"input\":6,\"output\":10,\"interpolation\":\"CUBICSPLINE\"},{\"input\":11,\"output\":7}],"
+                              "\"channels\":[{\"sampler\":0,\"target\":{\"node\":2,\"path\":\"rotation\"}},{\"sampler\":1,\"target\":{\"node\":2,\"path\":\"translation\"}},{\"sampler\":2,\"target\":{\"node\":1,\"path\":\"scale\"}},{\"sampler\":3,\"target\":{\"node\":3,\"path\":\"rotation\"}}]},"
+                              "{\"name\":\"Torto\",\"samplers\":[{\"input\":11,\"output\":7}],\"channels\":[{\"sampler\":0,\"target\":{\"node\":3,\"path\":\"rotation\"}}]}]");
+    f = load_figure(folder + "/f.glb", why), whole = load_mesh(folder + "/f.glb", why);
+    if (!f || !whole) return check(false, "não leu o personagem completo: " + why);
+    const Skeleton& t = f->skeleton;
+    check(t.bones.size() == 4 && t.joints.size() == 3 && f->mesh.points.size() == 8, "a peça dura entra como mais um osso que puxa");
+    check(same_points(posed(f->mesh, skin(t, t.rest())), *whole) && whole->radius > 3, "parado, o completo também é igual à malha lida de uma vez: giro, tamanho, tabela e pele presa noutro lugar");
+    const Local& base = t.bones[size_t(t.find("base"))].rest;
+    check(near(base.at, {0, 7, 0}) && near(base.size, {2, 2, 2}) && std::fabs(std::fabs(base.turn.z) - .70710678f) < 1e-5f, "o osso escrito como tabela se separa em lugar, giro e tamanho");
+    check(f->clips.size() == 2 && f->clips[0].tracks.size() == 3 && f->clips[0].seconds == 1 && f->clips[1].tracks.empty() && f->clips[1].seconds == 0, "movimento com o tempo andando para trás não entra, e os outros ficam");
+    const int tip = t.find("ponta"), root = t.find("base");
+    p = t.rest(), sample(f->clips[0], .49f, false, p);
+    check(near(p[size_t(tip)].at, {0, 0, 3}), "em degrau, o lugar espera a marca");
+    sample(f->clips[0], .5f, false, p);
+    check(near(p[size_t(tip)].at, {0, 0, 5}) && near(p[size_t(root)].size, {1, 2, 1.5f}), "e a curva, no meio, está a meio caminho: o tamanho troca de eixo junto com o osso");
+    sample(f->clips[0], 1, false, p);
+    check(near(Vec3{p[size_t(tip)].turn.x, p[size_t(tip)].turn.y, p[size_t(tip)].turn.z}, {0, -.70710678f, 0}) && near(p[size_t(root)].size, {1, 3, 2}), "o giro em torno do z do arquivo é em torno do nosso −y");
+    for (const float at : {0.f, .3f, .7f, 1.f}) {           // em qualquer instante, a pose não vira número que não existe
+        sample(f->clips[0], at, true, p);
+        const Mesh now = posed(f->mesh, skin(t, p));
+        check(std::isfinite(now.radius) && now.radius > 0, "a pose do instante " + std::to_string(at) + " é de verdade");
+    }
+    g.save(folder + "/f.glb", "\"nodes\":[{}]");
+    check(!load_figure(folder + "/f.glb", why) && why.find("nenhuma face") != why.npos, "arquivo sem malha é recusado: " + why);
+}
+
 static std::string base64(const std::vector<uint8_t>& v) {
     static const char* const abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     std::string out;
@@ -267,7 +336,7 @@ int main() {
     const auto here = std::filesystem::temp_directory_path() / ("atelie-malha-" + std::to_string(std::filesystem::file_time_type::clock::now().time_since_epoch().count()));
     folder = (here / "modelos").string();
     std::filesystem::create_directories(folder);
-    far_away(), places(), looks(), fits(), squeezed(), refused();
+    far_away(), places(), looks(), fits(), squeezed(), refused(), figures();
     std::filesystem::remove_all(here);
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
