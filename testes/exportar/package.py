@@ -88,6 +88,10 @@ with tempfile.TemporaryDirectory() as place:
     (game / "licencas.toml").write_bytes(b"nome = '\xff'\n")
     refuses("licencas.toml: não se lê", probe, game, out=place)
     (game / "licencas.toml").write_text(DRAWING + LIBRARY)
+    (place / "desvio").symlink_to(game)
+    for inside in (game, game / "falas", game / "nova/pasta", place / "desvio"):
+        refuses("o pacote ficaria dentro da pasta do jogo", probe, game, out=inside)
+    assert not (game / "nova").exists(), "criou a pasta antes de recusar"
     refuses("o nome do jogo", probe, game, name="...", out=place)
 
     # A mesma entrada, com outras datas, permissões e ordem de criação, e saindo em outra pasta, dá os mesmos bytes.

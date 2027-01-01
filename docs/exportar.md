@@ -8,7 +8,8 @@ python3 ferramentas/exportar.py PROGRAMA PASTA --nome "Meu jogo" --icone icone.p
 ```
 
 O programa já tem de estar compilado. Com `PASTA`, ela vai inteira no pacote, menos o que começa com ponto, e o programa a recebe como primeiro
-parâmetro. O pacote sai em `out/pacotes/`, ou onde `--para` disser.
+parâmetro. O pacote sai em `out/pacotes/`, ou onde `--para` disser, menos dentro
+da própria `PASTA`.
 
 ## O que vai dentro
 

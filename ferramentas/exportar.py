@@ -239,6 +239,8 @@ def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
         raise Problem(f"não achei o programa {program.name}: compile antes")
     if game and not game.is_dir():
         raise Problem(f"não achei a pasta do jogo: {game.name}")
+    if game and Path(out).resolve().is_relative_to(game):
+        raise Problem("o pacote ficaria dentro da pasta do jogo, e iria junto no próximo: escolha outro lugar com --para")
     if not short or re.search(r"[\n\r\\]", name):
         raise Problem("o nome do jogo precisa de ao menos uma letra ou número, numa linha só e sem barra invertida")
     if icon.suffix not in (".svg", ".png"):
