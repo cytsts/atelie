@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // A janela do editor: os painéis encaixados, que se arrastam com o mouse ou o dedo, e a arrumação deles guardada numa pasta, para voltar igual ao
-// reabrir. A vista mostra a cena em 3D, e nela se escolhe, move e gira cada peça; as propriedades mostram os números da escolhida. Os outros painéis
-// ainda estão vazios: cada tarefa do marco 0.4 enche o seu, em `paint_panel`. Guias em docs/paineis.md e docs/montar.md.
+// reabrir. A vista mostra a cena em 3D, e nela se escolhe, move e gira cada peça; as propriedades mostram os números da escolhida; as peças listam
+// a cena em árvore, e é por ali que se cria, duplica e apaga. Os outros painéis ainda estão vazios: cada tarefa do marco 0.4 enche o seu, em
+// `paint_panel`. Guias em docs/paineis.md e docs/montar.md.
 #pragma once
 #include <filesystem>
 #include <memory>
@@ -42,12 +43,26 @@ protected:
     std::vector<Field> fields;                              // os deste quadro
     int editing = -1;                                       // qual deles está sendo escrito; -1 se nenhum
     std::string typing;
+    // O painel das peças, de cima para baixo: o que se pode criar, os botões de duplicar e apagar, e a lista da cena em árvore.
+    struct PieceList {
+        struct Line { Rect box; std::string id; int depth = 0; };
+        std::vector<Rect> offers;                           // um por `Arrange::offers`, na mesma ordem; o que não cabe no painel não se mostra nem se clica
+        Rect copy, erase;                                   // os dois botões; sem tamanho se não couberam
+        std::vector<Line> lines;                            // as linhas que cabem; sem caber todas, a da peça escolhida é a última
+        float list_top = 0;                                 // onde fica o título da lista
+        size_t total = 0;                                   // quantas peças a cena tem
+    };
+    PieceList piece_list(Rect body) const;                  // onde fica cada coisa, com as peças neste miolo
+    PieceList list;                                         // a deste quadro
+    int placing = -1;                                       // o que o próximo clique na vista cria, de `Arrange::offers`; -1 se nada
     Brush brush;
 
 private:
     enum { Choose, Cancel, Fullscreen };
-    void paint_sight(Rect body), paint_properties(Rect body);
+    void paint_sight(Rect body), paint_properties(Rect body), paint_pieces(Rect body);
     void shortcuts(), keys(float seconds), type();
+    bool tap_pieces(float x, float y);
+    void copy_chosen(), erase_chosen();
     bool save();
     BrushRenderer on_gpu;
     SceneView view;

@@ -87,11 +87,33 @@ void EditorWindow::keys(float seconds) {
     Arrange& a = *arrange;
     const bool ctrl = keyboard.down(K_LCTRL) || keyboard.down(K_RCTRL), shift = keyboard.down(K_LSHIFT) || keyboard.down(K_RSHIFT);
     if (const float turn = float(keyboard.down(MOUSE_WHEEL_UP)) - float(keyboard.down(MOUSE_WHEEL_DOWN)); turn != 0) a.sight.zoom(turn);
-    if (ctrl) return;                                       // Ctrl+S grava, e não anda para trás
+    if (keyboard.pressed(K_DEL)) erase_chosen();
+    if (ctrl && keyboard.pressed(K_D)) copy_chosen();
+    if (ctrl) return;                                       // Ctrl+S grava e Ctrl+D duplica, e não andam para trás nem para o lado
     const auto held = [&](InputEnum one, InputEnum other) { return float(keyboard.down(one) || keyboard.down(other)); };
     const float pace = std::max(a.sight.distance, 1.f) * .8f * seconds * (shift ? 3.f : 1.f);  // de longe, anda mais a cada passo
     a.sight.walk((held(K_W, K_UPARROW) - held(K_S, K_DOWNARROW)) * pace, (held(K_D, K_RIGHTARROW) - held(K_A, K_LEFTARROW)) * pace, (held(K_E, K_PGUP) - held(K_Q, K_PGDN)) * pace);
     if (keyboard.pressed(K_F)) a.look_at(a.chosen);         // enquadra a peça escolhida; sem nenhuma, a cena toda
+}
+void EditorWindow::copy_chosen() {
+    const std::string why = arrange->duplicate();
+    notice = why.empty() ? arrange->label(arrange->chosen) + " é a cópia, já escolhida." : why;
+}
+void EditorWindow::erase_chosen() {
+    const std::string name = arrange->label(arrange->chosen), why = arrange->erase();
+    notice = why.empty() ? name + " apagada, com o que estava nela. Ctrl+Z a traz de volta." : why;
+}
+// Um clique no painel das peças: arma o que o próximo clique na vista cria, duplica, apaga, ou escolhe a peça da linha.
+bool EditorWindow::tap_pieces(float x, float y) {
+    for (size_t i = 0; i < list.offers.size(); i++) if (list.offers[i].has(x, y)) {
+        placing = placing == int(i) ? -1 : int(i);          // outro clique no mesmo desiste
+        notice = placing < 0 ? "" : "Clique no chão, na vista, para pôr: " + arrange->offers()[i].label + ". Esc desiste.";
+        return true;
+    }
+    if (list.copy.has(x, y)) return copy_chosen(), true;
+    if (list.erase.has(x, y)) return erase_chosen(), true;
+    for (const PieceList::Line& line : list.lines) if (line.box.has(x, y)) return arrange->choose(line.id), notice.clear(), true;
+    return false;
 }
 // O número que se escreve num campo das propriedades. Com janela, vêm as letras já prontas; sem ela, repetindo uma gravação, as teclas.
 void EditorWindow::type() {
@@ -114,9 +136,10 @@ void EditorWindow::update(float seconds) {
     const float s = brush.scale;                            // o ponteiro vem em pontos da janela, e os painéis estão na unidade do pincel
     dock.place({0, 0, float(width()) / s, float(height()) / s});
     view.sync(*arrange);
-    fields = number_fields(front_body("propriedades"));
+    fields = number_fields(front_body("propriedades")), list = piece_list(front_body("pecas"));
     if (editing >= int(fields.size())) editing = -1;
-    if (actions.pressed(Cancel) || !keyboard.focused) dock.cancel(), arrange->cancel(), editing = -1;
+    if (placing >= int(arrange->offers().size())) placing = -1;
+    if (actions.pressed(Cancel) || !keyboard.focused) dock.cancel(), arrange->cancel(), editing = -1, placing = -1;
     shortcuts();
     if (editing >= 0) type(); else keys(seconds);
     if (actions.pressed(Fullscreen)) toggle_fullscreen();
@@ -139,6 +162,12 @@ void EditorWindow::update(float seconds) {
         int field = -1;
         for (size_t i = 0; i < fields.size(); i++) if (fields[i].box.has(x, y)) field = int(i);
         if (field >= 0) { editing = field, typing.clear(), notice.clear(); if (has_window()) typed.read(); }  // o que se bateu antes de clicar não entra no campo
+        else if (tap_pieces(x, y)) editing = -1;
+        else if (body.has(x, y) && placing >= 0) {          // há o que criar: a peça nasce onde o clique aponta no chão, e fica escolhida
+            const std::string why = arrange->create(size_t(placing), x, y, body);
+            notice = why.empty() ? arrange->label(arrange->chosen) + " criada." : why;
+            editing = -1, placing = why.empty() ? -1 : placing;  // recusado, continua armado: é só apontar para outro lugar
+        }
         else if (body.has(x, y)) editing = -1, arrange->tap(x, y, body);
     }
     if (changed && !folder.empty() && !dock.save(folder)) fprintf(stderr, "Não deu para guardar a arrumação dos painéis em %s\n", folder.string().c_str());
@@ -164,6 +193,7 @@ RenderTarget* EditorWindow::draw(Cmd* cmd, int frame) {
 void EditorWindow::paint_panel(const std::string& panel, Rect body) {
     if (panel == "vista") return paint_sight(body);
     if (panel == "propriedades") return paint_properties(body);
+    if (panel == "pecas") return paint_pieces(body);
     const std::string title = brush.shorten(dock.title(panel), 30, body.w - 24, Face::Title);  // vazio, por enquanto: só o nome, apagado, no meio
     if (body.h > 60) brush.text(title, with(brush.style.text, .22f), body.x + body.w / 2, body.y + body.h / 2 - 18, 30, Face::Title, Align::Center);
 }
@@ -224,7 +254,9 @@ void EditorWindow::paint_sight(Rect body) {
     constexpr float Letter = 15;
     float y = body.y + 12;
     for (size_t i = 0; i < a.flaws.size() && i < 3 && body.h > 120; i++, y += Letter + 6) brush.text(brush.shorten(a.flaws[i].say(), Letter, body.w - 28), hex(0xF0B060), body.x + 14, y, Letter, Face::Body, Align::Left, true);
-    const char* const hint = a.chosen.empty() ? "[Clique] escolher  [Arrastar] girar a câmera  [Shift] andar com ela  [Roda] aproximar" : "[Seta] mover  [Arco] girar  [Ctrl] soltar da grade  [Ctrl] [Z] desfazer  [Ctrl] [S] gravar";
+    const char* const hint = placing >= 0 ? "[Clique] no chão põe a peça  [Esc] desistir"
+                             : a.chosen.empty() ? "[Clique] escolher  [Arrastar] girar a câmera  [Shift] andar com ela  [Roda] aproximar"
+                             : "[Seta] mover  [Arco] girar  [Ctrl] soltar da grade  [Del] apagar  [Ctrl] [D] duplicar  [Ctrl] [Z] desfazer";
     if (body.h > 120 && brush.measure_phrase(hint, Letter) < body.w - 28) brush.phrase(hint, with(style.text, .85f), body.x + 14, body.y + body.h - 22, Letter, Align::Left, true);
 }
 static std::string shown_number(double v) {                 // como se escreve aqui: com vírgula
@@ -238,6 +270,7 @@ constexpr float Margin = 14, Letter = 17, Small = 14, Gap = 6, Tall = 32, After 
 constexpr float First = Margin + (Letter + 3 + After) + (Small + After);  // onde acaba o cabeçalho
 constexpr float Group = 6 + (Small + After) + Tall + After;  // a altura de um título com os três campos dele
 constexpr const char* Parts[2] = {"em", "giro"};
+constexpr float Line = 28, Button = 32, Indent = 16;       // no painel das peças: a altura de uma linha e de um botão, e o recuo de quem está dentro de outra
 }
 std::vector<EditorWindow::Field> EditorWindow::number_fields(Rect body) const {
     using namespace look;
@@ -277,6 +310,60 @@ void EditorWindow::paint_properties(Rect body) {
     y += 10;
     words("Grade: " + (a.grid.step > 0 ? shown_number(a.grid.step) + " m" : std::string("solta")) + "; giro de " + shown_number(a.grid.turn) + " em " + shown_number(a.grid.turn) + " graus", with(style.text, .45f), Small);
     if (!notice.empty()) words(notice, hex(0xF0B060), Small);
+}
+
+// As peças, de cima para baixo: um título e uma linha para cada coisa que se cria, os dois botões, outro título e a lista.
+EditorWindow::PieceList EditorWindow::piece_list(Rect body) const {
+    using namespace look;
+    PieceList found;
+    const float wide = body.w - 2 * Margin, bottom = body.y + body.h;
+    if (wide < 60) return found;
+    float y = body.y + Margin + Small + After;
+    for (size_t i = 0; i < arrange->offers().size() && y + Line <= bottom; i++, y += Line + 2) found.offers.push_back({body.x + Margin, y, wide, Line});
+    y += 6;
+    if (y + Button <= bottom) found.copy = {body.x + Margin, y, (wide - Gap) / 2, Button}, found.erase = {body.x + Margin + (wide + Gap) / 2, y, (wide - Gap) / 2, Button};
+    found.list_top = y + Button + 12, y = found.list_top + Small + After;
+    const std::vector<Arrange::Row> rows = arrange->rows();
+    found.total = rows.size();
+    const size_t fit = bottom - 6 > y ? size_t((bottom - 6 - y) / Line) : 0;
+    size_t chosen = 0;
+    for (size_t i = 0; i < rows.size(); i++) if (rows[i].id == arrange->chosen) chosen = i;
+    const size_t first = chosen >= fit && fit > 0 ? chosen - fit + 1 : 0;  // a escolhida aparece sempre: sem caber todas, ela é a última linha
+    for (size_t i = first; i < rows.size() && i < first + fit; i++, y += Line) found.lines.push_back({{body.x + Margin, y, wide, Line}, rows[i].id, rows[i].depth});
+    return found;
+}
+void EditorWindow::paint_pieces(Rect body) {
+    using namespace look;
+    const Arrange& a = *arrange;
+    const Style& style = brush.style;
+    const PieceList all = piece_list(body);
+    const float wide = body.w - 2 * Margin;
+    const auto words = [&](const std::string& text, Rect box, float indent, Color ink) {
+        const std::string cut = brush.shorten(text, Letter, box.w - indent - 8);
+        brush.text(cut, ink, box.x + indent, box.y + (box.h - brush.measure(cut, Letter).y) / 2, Letter);
+    };
+    if (!all.offers.empty()) brush.text(brush.shorten("Criar", Small, wide), with(style.text, .7f), body.x + Margin, body.y + Margin, Small);
+    for (size_t i = 0; i < all.offers.size(); i++) {
+        const Rect r = all.offers[i];
+        const bool armed = placing == int(i);
+        brush.box(mix(style.background, style.text, armed ? .16f : .05f), r.x, r.y, r.w, r.h, 5, true);
+        if (armed) brush.outline(style.accent, r.x, r.y, r.w, r.h);
+        words("+ " + a.offers()[i].label, r, 10, style.text);
+    }
+    if (all.copy.w > 0) for (const auto& [r, name] : {std::pair<Rect, const char*>{all.copy, "Duplicar"}, {all.erase, "Apagar"}}) {
+        brush.box(mix(style.background, style.text, .09f), r.x, r.y, r.w, r.h, 5, true);
+        const std::string cut = brush.shorten(name, Small + 1, r.w - 8);
+        brush.text(cut, with(style.text, a.chosen.empty() ? .35f : 1), r.x + r.w / 2, r.y + (r.h - brush.measure(cut, Small + 1).y) / 2, Small + 1, Face::Body, Align::Center);
+    }
+    if (all.list_top <= 0 || all.list_top + Small > body.y + body.h) return;
+    const std::string title = all.lines.size() < all.total ? "Peças da cena: " + std::to_string(all.lines.size()) + " de " + std::to_string(all.total) : std::string("Peças da cena");
+    brush.text(brush.shorten(title, Small, wide), with(style.text, .7f), body.x + Margin, all.list_top, Small);
+    if (!all.total && all.list_top + Small + After + Letter < body.y + body.h) brush.text(brush.shorten("Nenhuma ainda.", Letter, wide), with(style.text, .45f), body.x + Margin, all.list_top + Small + After, Letter);
+    for (const PieceList::Line& line : all.lines) {
+        const bool chosen = line.id == a.chosen;
+        if (chosen) brush.box(mix(style.background, style.accent, .45f), line.box.x, line.box.y, line.box.w, line.box.h, 5, true);
+        words(a.label(line.id), line.box, 10 + float(line.depth) * Indent, chosen ? style.text : with(style.text, .85f));
+    }
 }
 
 int EditorWindow::check(const std::vector<std::string>& requests) {

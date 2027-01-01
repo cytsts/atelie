@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 // A janela do editor, contando na saída onde está cada painel, o que o mouse está levando e, da cena, onde cada peça e cada alça aparecem, qual é a
-// escolhida e em que lugar ela está, para `window.py` e `assemble.py` conferirem.
-//   atelie_editor_window [--foto <arquivo.png>] [as opções do editor]     F10 guarda a foto da janela, se foi pedida, e fecha
+// escolhida e em que lugar ela está, o que o painel das peças oferece e lista, e quantos passos há para desfazer, para `window.py`, `assemble.py` e
+// `undo.py` conferirem.
+//   atelie_editor_window [--foto <arquivo.png>] [--limite <segundos>] [as opções do editor]     F10 guarda a foto da janela, se foi pedida, e fecha
 #include <cstdio>
+#include <cstdlib>
 #include <map>
 
 #include "atelie/editor_window.h"
@@ -12,10 +14,12 @@ using namespace atelie;
 class Watched : public EditorWindow {
 public:
     std::string shot;
+    float limit = 200;                                      // segundos; o teste comprido pede mais com --limite
 
     void update(float dt) override {
-        if ((elapsed += dt) > 200) quit();                  // se o teste morrer, o programa não fica aberto
+        if ((elapsed += dt) > limit) quit();                // se o teste morrer, o programa não fica aberto
         EditorWindow::update(dt);
+        fields = number_fields(front_body("propriedades")), list = piece_list(front_body("pecas"));  // o que se conta é o que o próximo quadro vai achar no clique
         const float s = brush.scale;                        // tudo em pontos da janela, que é onde o teste põe o mouse
         tell_scene(s);                                      // também sem janela: o roteiro escrito se confere pelas mesmas linhas
         if (!has_window()) return;
@@ -76,6 +80,15 @@ private:
             say(std::string("campo ") + fields[i].part + " " + std::to_string(fields[i].axis) + " ", line);
         }
         say("escreve ", editing < 0 ? "-" : std::string(fields[size_t(editing)].part) + " " + std::to_string(fields[size_t(editing)].axis) + " [" + typing + "]");
+        // O painel das peças: onde clicar para criar cada coisa, os dois botões, e a lista, com o lugar de cada linha.
+        const auto middle = [&](Rect r) { snprintf(line, sizeof line, "%.0f %.0f", double((r.x + r.w / 2) * s), double((r.y + r.h / 2) * s)); return std::string(line); };
+        for (size_t i = 0; i < list.offers.size(); i++) say("oferta " + a.offers()[i].label + " ", middle(list.offers[i]));
+        if (list.copy.w > 0) say("botão duplicar ", middle(list.copy)), say("botão apagar ", middle(list.erase));
+        std::string tree;
+        for (const PieceList::Line& row : list.lines) tree += std::string(size_t(row.depth), '>') + row.id + " ", say("linha " + row.id + " ", middle(row.box));
+        say("lista ", tree + "de " + std::to_string(list.total));
+        say("pondo ", placing < 0 ? "-" : a.offers()[size_t(placing)].label);
+        say("passos ", std::to_string(a.undoable()) + " " + std::to_string(a.redoable()));
         snprintf(line, sizeof line, "%.2f %.2f %.3f alvo %.3f %.3f %.3f", double(a.sight.yaw), double(a.sight.pitch), double(a.sight.distance), double(a.sight.target.x), double(a.sight.target.y), double(a.sight.target.z));
         say("câmera ", line);
         say("aviso ", notice.empty() ? "-" : notice);
@@ -95,6 +108,7 @@ int main(int argc, char** argv) {
     std::vector<char*> rest;
     for (int i = 0; i < argc; i++) {
         if (std::string(argv[i]) == "--foto" && i + 1 < argc) window.shot = std::filesystem::absolute(argv[++i]).string();
+        else if (std::string(argv[i]) == "--limite" && i + 1 < argc) window.limit = float(atof(argv[++i]));
         else rest.push_back(argv[i]);
     }
     return run_editor(int(rest.size()), rest.data(), window);
