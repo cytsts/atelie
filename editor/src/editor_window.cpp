@@ -135,7 +135,7 @@ void EditorWindow::type() {
 void EditorWindow::update(float seconds) {
     const float s = brush.scale;                            // o ponteiro vem em pontos da janela, e os painéis estão na unidade do pincel
     dock.place({0, 0, float(width()) / s, float(height()) / s});
-    view.sync(*arrange);
+    view.sync(arrange->shapes(), arrange->targets(), arrange->grid.step);
     fields = number_fields(front_body("propriedades")), list = piece_list(front_body("pecas"));
     if (editing >= int(fields.size())) editing = -1;
     if (placing >= int(arrange->offers().size())) placing = -1;
@@ -183,7 +183,7 @@ RenderTarget* EditorWindow::draw(Cmd* cmd, int frame) {
     const Rect pixels{left, top, right - left, bottom - top};
     const bool shown = pixels.w >= 1 && pixels.h >= 1 && !arrange->shown().flat;
     draw_dock(brush, dock, [this](const std::string& panel, Rect inside) { paint_panel(panel, inside); }, shown ? "vista" : "");
-    if (shown) view.draw(cmd, frame, *arrange, pixels);
+    if (shown) view.draw(cmd, frame, arrange->targets(), arrange->sight, pixels);
     transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
     if (shown) view.show(cmd, frame, pixels);
     on_gpu.draw(cmd, frame, brush, width(), height());
@@ -368,7 +368,7 @@ void EditorWindow::paint_pieces(Rect body) {
 
 int EditorWindow::check(const std::vector<std::string>& requests) {
     if (requests.size() > 1 && !replay(requests[1])) return 1;
-    view.sync(*arrange);
+    view.sync(arrange->shapes(), arrange->targets(), arrange->grid.step);
     for (int i = 0; i < 3; i++) render();
     return !requests.empty() && save_photo(requests[0]) ? 0 : 1;
 }

@@ -8,7 +8,7 @@ atelie_defaults(atelie_dock)
 target_include_directories(atelie_dock PUBLIC include)
 target_link_libraries(atelie_dock PUBLIC atelie_common)
 
-add_library(atelie_arrange STATIC src/arrange.cpp src/handles.cpp src/sight.cpp)
+add_library(atelie_arrange STATIC src/arrange.cpp src/handles.cpp src/shapes.cpp src/sight.cpp)
 add_library(atelie::arrange ALIAS atelie_arrange)
 atelie_defaults(atelie_arrange)
 target_link_libraries(atelie_arrange PUBLIC atelie_dock atelie::core)
