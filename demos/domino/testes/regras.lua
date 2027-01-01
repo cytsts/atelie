@@ -28,12 +28,21 @@ do
     local done, why = rules.play(state, move)
     assert(done == false and type(why) == "string", "jogada errada passou: " .. help.text(move))
   end
+  for _, move in ipairs{false, 31, "31", true, print, {31, "left"}, {tile = "31", side = "left"}, {tile = 31}, {side = "left"}, {tile = 31, side = "left", pass = true}, {pass = 1}} do
+    local done, why = rules.play(state, move)
+    assert(done == false and type(why) == "string", "jogada malfeita passou")
+  end
+  local done, why = rules.play(state, nil)
+  assert(done == false and type(why) == "string", "jogada nenhuma passou")
   same(help.text(state), before, "jogada recusada mudou o estado")
   assert(rules.play(state, {tile = 31, side = "left"}))
   same(state.line, {13, 36})
   same(state.turn, 2)
   assert(rules.play(state, {tile = 51, side = "left"}))
   same(state.line, {51, 13, 36})
+  local float = table_with("single", {36}, {{64, 0}, {0}, {11}, {22}})
+  assert(rules.play(float, {tile = 64.0, side = "right"}))
+  same(float.line, {36, 64}, "vai para a mesa a pedra da mão, e não o número que veio de fora")
 end
 
 -- Passar: fica anotado em que números, sem repetir.

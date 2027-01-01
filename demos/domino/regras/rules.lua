@@ -173,12 +173,14 @@ end
 -- Faz a jogada de quem está na vez: {tile = 63, side = "left" ou "right"} ou {pass = true}. Recusada, devolve false e o porquê, e nada muda.
 function rules.play(state, move)
   if state.phase ~= "playing" then return false, "a rodada acabou" end
-  local player, allowed = state.turn, false
+  if type(move) ~= "table" then return false, "a jogada é uma tabela, com a pedra e o lado, ou com o passe" end
+  local player, allowed = state.turn, nil
   local hand, line = state.hands[player], state.line
   for _, one in ipairs(rules.moves(hand, line, state.round)) do
-    allowed = allowed or one.tile == move.tile and one.side == move.side and one.pass == move.pass
+    if one.tile == move.tile and one.side == move.side and one.pass == move.pass then allowed = one end
   end
   if not allowed then return false, move.pass and "só passa quem não tem pedra que sirva" or "essa pedra não serve aí" end
+  move = allowed                                            -- daqui em diante vale a jogada das regras, e não a tabela que veio de fora
   state.turn = rules.next_player(player)
   if move.pass then
     note_pass(state, player)
