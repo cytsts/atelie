@@ -3,11 +3,12 @@
 formato = 1
 tipo = "2d"
 nome = "Menu"
-script.arquivo = "scripts/menu.lua"
+script.arquivo = "comum/menu.lua"
 
 [camera]
 nome = "Câmera"
 camera.altura = 176
+camera.largura = 200
 lugar.em = [160, 90]
 
 [chao]
@@ -24,11 +25,12 @@ imagem.apoio = [0, 0]
 imagem.arquivo = "arte/terreno.png"
 imagem.pedaco = [744, 8, 1, 1]
 imagem.repete = true
-imagem.tamanho = [64, 60]
+imagem.tamanho = [64, 200]
 lugar.em = [0, 160]
 
 [forno]
 nome = "Grande Forno"
+script.arquivo = "scripts/menu.lua"
 imagem.apoio = [0.5, 1]
 imagem.ordem = 1
 lugar.em = [258, 149]
@@ -45,11 +47,22 @@ imagem.camada = "fundo"
 imagem.repete = true
 lugar.em = [0, -90]
 
+[fundo-alto]
+nome = "Fundo, para a janela em pé"
+camada.ordem = -5
+camada.paralaxe = [0, 0]
+imagem.apoio = [0, 0]
+imagem.arquivo = "arte/fundo-barreiro.png"
+imagem.camada = "fundo-alto"
+imagem.pedaco = [0, 0, 320, 146]
+imagem.repete = true
+lugar.em = [0, -236]
+
 [heroi]
 nome = "Moringa"
 imagem.apoio = [0.5, 1]
 imagem.ordem = 2
-lugar.em = [44, 150]
+lugar.em = [70, 150]
 lugar.escala = [2, 2]
 quadros.arquivo = "arte/moringa.quadros.toml"
 quadros.toca = "para"

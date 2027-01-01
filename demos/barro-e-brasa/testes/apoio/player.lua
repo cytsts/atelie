@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
--- Quem joga o percurso. testes/jogador/barro.py põe este arquivo no lugar de scripts/controls.lua, numa cópia do jogo, e anota as teclas que ele aperta.
--- O percurso gravado são só essas teclas, e roda no jogo de verdade, sem isto. A conversa se escreve de cima para baixo: cada passo é um `press`.
+-- Quem joga o percurso. testes/jogador/barro.py põe este arquivo no lugar de scripts/controls.lua, numa cópia do jogo, e anota o que ele aperta.
+-- O percurso gravado, testes/percurso.txt, são só essas ações, e roda no jogo de verdade, sem isto. A conversa se escreve de cima para baixo: cada passo é um `press`.
 local rooms = incluir("regras/rooms.lua")
 local world = rooms.load(ler_texto("salas/mundo.txt"), function(id) return ler_texto("salas/" .. id .. ".txt") end)
 local T = rooms.tile
@@ -26,10 +26,16 @@ end
 
 -- ---- o que ele aperta
 
+local FOUND = {duplo = true, garra = true, peso = true, cantaro = true}
+local left                                                   -- quantos achados há na sala, se ele está indo pegar um
 local function press(...)
   local keys = {}
   for i = 1, select("#", ...) do local name = select(i, ...); if name then keys[name] = true end end
   coroutine.yield(keys)
+  if left and #pieces(FOUND) < left then                     -- pegou, e a tela do achado acaba de se fechar: larga tudo por um instante
+    left = nil
+    for _ = 1, 10 do coroutine.yield({}) end
+  end
   return me()
 end
 local function rest(steps) for _ = 1, steps do press() end end
@@ -145,9 +151,12 @@ local function smash()                                       -- cai com o peso, 
   rest(20)
 end
 local function save() rest(30) end
-local function screen(name) dizer("TELA " .. name) end         -- aqui entram as teclas da tela, que barro.py conhece
+local function screen(name)                                   -- aqui entra o que se aperta na tela, que barro.py conhece
+  dizer("TELA " .. name)
+  if name == "duplo" or name == "achado" then left = #pieces(FOUND) end
+end
 
-local function photo(name) dizer("FOTO " .. name) end          -- um bom momento para a foto: percurso.fotos.txt guarda o quadro
+local function photo(name) dizer("FOTO " .. name) end          -- um bom momento para a foto
 
 -- ---- a luta
 
@@ -199,7 +208,7 @@ parts[1] = function()
   go(9); save(); leave("direita")
   go(18.5); leap(21, 7); photo("barreiro"); go(25); leave("direita")
   go(9); save(); leave("direita")
-  go(4); leap(6.5, 7); leap(11.5, 7); screen("achado"); leap(14.2, 9); go(15); skills.duplo = true; rest(10)
+  go(4); leap(6.5, 7); leap(11.5, 7); screen("duplo"); leap(14.2, 9); go(15); skills.duplo = true
   go(14); leap(11.5, 7); leap(6.5, 7); leap(3.5, 9); leave("esquerda")
   go(9); save(); leave("esquerda")
   go(31.5); leap(31.5, 5); leap(31.5, -2); rest(20)           -- pelo alçapão do teto
@@ -216,13 +225,13 @@ parts[1] = function()
   while me().y < Y(19.5) do press(toward(me().x, X(me().y < Y(13.5) and 4.6 or 7), 2)) end
   land(); go(4); press("esquerda"); press("agir"); rest(30)
   leave("direita")
-  go(3); save(); screen("achado"); go(8); skills.garra = true; rest(10); go(3); save(); screen("menu")
+  go(3); save(); screen("achado"); go(8); skills.garra = true; go(3); save(); screen("sair"); rest(10)
 end
 parts[2] = function()
   skills.duplo, skills.garra = true, true
   rest(40); leave("esquerda")
   go(12); climb("direita", 9, "direita"); go(16); leave("direita")
-  go(12.5); screen("achado"); leap(15, 8); skills.peso = true; rest(10)
+  go(12.5); screen("achado"); leap(15, 8); skills.peso = true
   go(12.5); leave("esquerda"); go(12); land(); rest(5); leave("direita")
   go(3); save(); go(14); smash(); land()                     -- o Fundo do Poço: a alavanca C, o cântaro, e de volta pela chaminé
   go(11); press("esquerda"); press(false, "agir"); rest(30); screen("achado"); go(4); go(14); climb("direita", -2, "esquerda"); leave("esquerda")
@@ -231,7 +240,11 @@ parts[2] = function()
   go(9); save(); leave("esquerda"); go(25); leap(21.5, 7); go(13)
   smash(); land()
   go(18); leap(24.5, 9); go(28); leap(34.5, 9); leave("direita")
-  go(3); save(); go(13); leave("direita")
+  go(3); save(); screen("reabrir"); rest(10)
+end
+parts[3] = function()
+  skills.duplo, skills.garra, skills.peso = true, true, true
+  rest(40); go(13); leave("direita")
   go(3); calm(); leap(9, 9); hunt(); go(12); photo("fornalha"); go(18.5); climb("direita", 3, "direita"); press("direita"); press("direita", "agir"); rest(20)
   screen("pausa"); rest(10)
   while me().x > X(19) do press("esquerda") end
@@ -248,8 +261,8 @@ end
 local controls, play = {}, nil
 function controls.read()
   if not play then
-    local saved = recuperar(1)
-    play = coroutine.create(parts[saved and saved.skills.garra and 2 or 1])
+    local saved = recuperar().jogo or {skills = {}}
+    play = coroutine.create(parts[saved.skills.peso and 3 or saved.skills.garra and 2 or 1])
   end
   local keys = {}
   if coroutine.status(play) ~= "dead" then
@@ -261,7 +274,7 @@ function controls.read()
   for _, name in ipairs{"esquerda", "direita", "baixo", "pular", "agir"} do if keys[name] then names[#names + 1] = name end end
   dizer("TECLAS " .. table.concat(names, " "))
   local function begins(name) return keys[name] == true and not before[name] end
-  local want = {way = (keys.direita and 1 or 0) - (keys.esquerda and 1 or 0), jump = begins("pular"), strike = begins("agir"), pause = apertou("voltar"), down = begins("baixo"), held = keys.pular == true}
+  local want = {way = (keys.direita and 1 or 0) - (keys.esquerda and 1 or 0), jump = begins("pular"), strike = begins("agir"), down = begins("baixo"), held = keys.pular == true}
   for _, name in ipairs{"pular", "agir", "baixo"} do before[name] = keys[name] end
   return want
 end

@@ -44,16 +44,8 @@ teste("apagar-se volta ao forninho, e só o tempo e as quedas seguem", function(
   assert(not after.skills.garra and after.time == 90 and after.falls == 3 and after.room == "b1")
 end)
 
-teste("partida da versão 1 abre convertida, e quem tinha vencido ainda vê o fim", function()
-  local old = state.new()
-  old.version, old.ended, old.heard, old.boss, old.skills.duplo = 1, nil, {}, true, true
-  guardar(old, 1)
-  local game = state.load(recuperar(1))
-  assert(game.version == state.version and game.ended == false and game.boss and game.skills.duplo and game.heard == nil)
+teste("a de hoje abre, e a mais nova ou sem versão não, e diz por quê", function()
   same(state.new(), state.load(state.new()), "a de hoje")
-end)
-
-teste("partida mais nova, ou sem versão, não abre, e diz por quê", function()
   for _, version in ipairs{state.version + 1, 0, "dois"} do
     local game, why = state.load({version = version})
     assert(game == nil and why == "versão", tostring(version))

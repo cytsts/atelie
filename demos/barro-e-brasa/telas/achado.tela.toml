@@ -2,7 +2,7 @@
 [tela]
 formato = 1
 comeca = "seguir"
-volta = "seguir"
+volta = "pausar"
 
 [quadro]
 tipo = "caixa"
@@ -31,3 +31,8 @@ lado = "centro"
 tipo = "botao"
 em = "quadro"
 texto = "@achado.seguir"
+
+[pausar]
+tipo = "botao"
+em = "quadro"
+texto = "@jogo.pausar"

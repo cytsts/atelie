@@ -12,7 +12,7 @@ function controls.read(near)
   local way = acao("direita") - acao("esquerda")
   if math.abs(way) < 0.25 then way = 0 end
   return {
-    way = way, jump = jump, strike = strike, pause = apertou("voltar"), down = apertou("baixo") and acao("baixo") > 0.5,
+    way = way, jump = jump, strike = strike, down = apertou("baixo") and acao("baixo") > 0.5,
     held = acao("pular") > 0.5 or tap ~= nil and age < 20,   -- o toque não fica apertado: o pulo dele sai inteiro
   }
 end

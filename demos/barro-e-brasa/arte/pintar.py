@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: MIT
-"""As imagens do Barro e Brasa, pintadas ponto por ponto em Python puro: terreno, fundos, Moringa, bichos, o Fole, coisas, placar e mapa."""
+"""Pinta as imagens do Barro e Brasa, ponto por ponto, e escreve as folhas de quadros delas. Mudou aqui? Rode de novo: python3 arte/pintar.py"""
 import math
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "ferramentas"))
-from arte_2d import Canvas, chance  # noqa: E402
+GAME = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(GAME / "comum"))
+sys.dont_write_bytecode = True
+from pincel import Picture  # noqa: E402
 
 INK = 0x1C1222                                              # o contorno de tudo o que se mexe
 CLAY = (0x8A3F2C, 0xC2653B, 0xE08E52, 0xF6C08A)             # do escuro ao claro
@@ -25,13 +27,27 @@ ROCK = {                                                    # fundo da parede, t
 MASKS = [m for m in range(256) if all(not m & corner or (m & a and m & b) for corner, a, b in ((2, 1, 4), (8, 4, 16), (32, 16, 64), (128, 64, 1)))]
 
 
-class Cell(Canvas):
-    """Um quadro só, que depois vai para o lugar dele na folha."""
+def chance(i, which):
+    """De 0 a 1, sempre o mesmo para os mesmos números."""
+    value = math.sin(i * 127.1 + which * 311.7) * 43758.547
+    return value - math.floor(value)
+
+
+class Cell(Picture):
+    """Um quadro, ou uma folha deles, em pixel art: cada ponto tem uma cor inteira, ou nada."""
+
+    def dot(self, x, y, rgb):
+        if 0 <= x < self.width and 0 <= y < self.height:
+            self.rows[y][x * 4:x * 4 + 4] = rgb.to_bytes(3, "big") + b"\xff"
+
+    def box(self, x, y, width, height, rgb):
+        for j in range(y, y + height):
+            for i in range(x, x + width):
+                self.dot(i, j, rgb)
 
     def at(self, x, y):
-        i = (y * self.width + x) * 4
         inside = 0 <= x < self.width and 0 <= y < self.height
-        return int.from_bytes(self.data[i:i + 3], "big") if inside and self.data[i + 3] else None
+        return int.from_bytes(self.rows[y][x * 4:x * 4 + 3], "big") if inside and self.rows[y][x * 4 + 3] else None
 
     def ball(self, cx, cy, rx, ry, tones):
         """Uma bola com quatro tons, iluminada de cima e da esquerda."""
@@ -73,7 +89,6 @@ def paste(sheet, cell, left, top):
     for y in range(cell.height):
         for x in range(cell.width):
             if cell.at(x, y) is not None:
-                sheet.left = 0
                 sheet.dot(left + x, top + y, cell.at(x, y))
 
 
@@ -131,7 +146,7 @@ def ground(area, mask):
 
 
 def terrain():
-    sheet = Canvas(47 * 16, 48)
+    sheet = Cell(47 * 16, 48)
     for row, area in enumerate(AREAS):
         for i, mask in enumerate(MASKS):
             paste(sheet, ground(area, mask), i * 16, row * 16)
@@ -141,7 +156,7 @@ def terrain():
 # --- fundos: 320 por 180, a altura da tela, e se repetem de lado
 
 def backdrop(area):
-    c = Canvas(320, 180)
+    c = Cell(320, 180)
     top, low, far, near, spark = {"barreiro": (0x6E4A4E, 0xB57A58, 0x8B5A50, 0x754A48, 0xF0B070), "cisterna": (0x1D4A60, 0x3C8490, 0x2C667A, 0x245669, 0x9CE0D8),
                                   "fornalha": (0x3A2230, 0x84403A, 0x5C2F38, 0x4A2732, 0xF08A48)}[area]
     for y in range(180):
@@ -574,14 +589,14 @@ def pack(named, width=512):
             x, y, shelf = 0, y + shelf + 1, 0
         places[name, i] = (x, y, cell.width, cell.height)
         x, shelf = x + cell.width + 1, max(shelf, cell.height)
-    sheet = Canvas(width, y + shelf)
+    sheet = Cell(width, y + shelf)
     for name, i, cell in order:
         paste(sheet, cell, *places[name, i][:2])
     return sheet, places
 
 
 def strip(cells):
-    sheet = Canvas(sum(c.width for c in cells), cells[0].height)
+    sheet = Cell(sum(c.width for c in cells), cells[0].height)
     for i, cell in enumerate(cells):
         paste(sheet, cell, i * cell.width, 0)
     return sheet
@@ -603,7 +618,7 @@ def marks():
     rest.ball(12, 13, 8, 8, CLAY), rest.box(8, 12, 8, 8, GLOW[2]), rest.box(9, 11, 6, 2, GLOW[2]), rest.outline()
     lacks = Cell(24, 24)
     lacks.ball(12, 12, 10, 10, (0x3A2C3C, 0x3A2C3C, 0x4A3A4C, 0x4A3A4C)), lacks.outline()
-    sheet = Canvas(144, 48)
+    sheet = Cell(144, 48)
     for i, cell in enumerate((full, empty, bar, gone, here, rest, skill("duplo"), skill("garra"), skill("peso"), big_jug(), lacks)):
         paste(sheet, cell, i % 6 * 24, i // 6 * 24)
     return sheet
@@ -620,7 +635,7 @@ def raft():
 
 def chart():
     """Os pedaços do mapa, de 40 por 24. Em cada lado: parede, passagem ou a mesma sala. O número é em base três: cima, direita, baixo, esquerda; uma fileira de 81 por área."""
-    sheet = Canvas(27 * 40, 9 * 24)
+    sheet = Cell(27 * 40, 9 * 24)
     for row, (fill, line) in enumerate(((0x9A5440, 0xF6C08A), (0x2C7088, 0xB4F0E4), (0x7A3038, 0xFFB070))):
         for number in range(81):
             c = Cell(40, 24)
@@ -637,14 +652,14 @@ def chart():
 
 def frames_text(image, clips):
     """O arquivo .quadros.toml, com o pedaço de cada quadro."""
-    text = f'# SPDX-License-Identifier: MIT\n# Feito por arte/fazer.py: não edite.\n[folha]\nformato = 1\nimagem = "{image}"\n'
+    text = f'# SPDX-License-Identifier: MIT\n# Feito por arte/pintar.py: não edite.\n[folha]\nformato = 1\nimagem = "{image}"\n'
     for name, (regions, seconds, loop) in sorted(clips.items()):
         text += f"\n[{name}]\npedacos = {[n for region in regions for n in region]}\ntempo = {float(seconds)}\nrepete = {'true' if loop else 'false'}\n"
     return text
 
 
 def everything():
-    """Caminho -> (imagem ou texto, para que serve)."""
+    """Nome do arquivo, nesta pasta -> a imagem, ou o texto da folha de quadros."""
     hero, foes, boss = [jug(p) for p in HERO], FOES, [bellows(p) for p in BOSS]
     cell = lambda size, tall: lambda *which: [(i * size, 0, size, tall) for i in which]
     h, f, b = cell(24, 24), cell(24, 24), cell(72, 56)
@@ -652,19 +667,24 @@ def everything():
     named = things()
     sheet, places = pack(named)
     return {
-        "arte/terreno.png": (terrain(), "as paredes das três áreas, com as 47 beiras"),
-        **{f"arte/fundo-{area}.png": (backdrop(area), f"o fundo da área {area}") for area in AREAS},
-        "arte/moringa.png": (strip(hero), "a heroína"), "arte/bichos.png": (strip(foes), "os quatro bichos"), "arte/fole.png": (strip(boss), "o chefe"),
-        "arte/coisas.png": (sheet, "forninho, portas, perigos, golpes e enfeites"),
-        "arte/vazio.png": (Canvas(16, 16), "o azulejo que não se vê, dos mapas que dizem à câmera o tamanho da sala"),
-        "arte/balsa.png": (strip([raft()]), "a tábua que anda por cima da água"),
-        "arte/placar.png": (marks(), "as brasas do placar e as marcas do mapa"), "arte/mapa.png": (chart(), "os pedaços do mapa"),
-        "arte/moringa.quadros.toml": (frames_text("arte/moringa.png", {
+        "terreno.png": terrain(), **{f"fundo-{area}.png": backdrop(area) for area in AREAS},
+        "moringa.png": strip(hero), "bichos.png": strip(foes), "fole.png": strip(boss), "coisas.png": sheet, "balsa.png": raft(),
+        "vazio.png": Cell(16, 16),                          # o azulejo que não se vê, dos mapas que dizem à câmera o tamanho da sala
+        "placar.png": marks(), "mapa.png": chart(),
+        "moringa.quadros.toml": frames_text("arte/moringa.png", {
             "para": (h(at["idle0"], at["idle1"], at["idle0"], at["idle1"], at["idle0"], at["blink"]), .22, True), "anda": (h(at["run0"], at["run1"], at["run2"], at["run3"]), .085, True),
-            "pula": (h(at["jump"]), 1, True), "cai": (h(at["fall"]), 1, True), "golpe": (h(at["strike"]), 1, True), "parede": (h(at["wall"]), 1, True), "peso": (h(at["stomp"]), 1, True), "fere": (h(at["hurt"]), 1, True)}), ""),
-        "arte/bichos.quadros.toml": (frames_text("arte/bichos.png", {
-            "caco": (f(0, 1), .12, True), "pingo": (f(2, 3), .1, True), "bolota": (f(4), 1, True), "bolota-agacha": (f(5), 1, True), "bolota-salta": (f(6), 1, True), "fuligem": (f(7, 8), .3, True), "fuligem-avisa": (f(9, 7), .09, True)}), ""),
-        "arte/fole.quadros.toml": (frames_text("arte/fole.png", {
-            "para": (b(0, 1), .35, True), "puxa": (b(2), 1, True), "sopra": (b(3), 1, True), "agacha": (b(4), 1, True), "salta": (b(5), 1, True), "cansado": (b(6, 0), .3, True), "caido": (b(7), 1, True)}), ""),
-        "arte/coisas.quadros.toml": (frames_text("arte/coisas.png", {name: ([places[name, i] for i in range(len(cells))], seconds, loop) for name, (cells, seconds, loop) in named.items()}), ""),
+            "pula": (h(at["jump"]), 1, True), "cai": (h(at["fall"]), 1, True), "golpe": (h(at["strike"]), 1, True), "parede": (h(at["wall"]), 1, True), "peso": (h(at["stomp"]), 1, True), "fere": (h(at["hurt"]), 1, True)}),
+        "bichos.quadros.toml": frames_text("arte/bichos.png", {
+            "caco": (f(0, 1), .12, True), "pingo": (f(2, 3), .1, True), "bolota": (f(4), 1, True), "bolota-agacha": (f(5), 1, True), "bolota-salta": (f(6), 1, True), "fuligem": (f(7, 8), .3, True), "fuligem-avisa": (f(9, 7), .09, True)}),
+        "fole.quadros.toml": frames_text("arte/fole.png", {
+            "para": (b(0, 1), .35, True), "puxa": (b(2), 1, True), "sopra": (b(3), 1, True), "agacha": (b(4), 1, True), "salta": (b(5), 1, True), "cansado": (b(6, 0), .3, True), "caido": (b(7), 1, True)}),
+        "coisas.quadros.toml": frames_text("arte/coisas.png", {name: ([places[name, i] for i in range(len(cells))], seconds, loop) for name, (cells, seconds, loop) in named.items()}),
     }
+
+
+if __name__ == "__main__":
+    for name, what in everything().items():
+        if isinstance(what, str):
+            (GAME / "arte" / name).write_text(what, encoding="utf-8")
+        else:
+            what.save(GAME / "arte" / name)
