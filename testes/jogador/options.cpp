@@ -566,6 +566,7 @@ static void guide(const std::string& path) {
     check(s.read(text.substr(kept, text.find("```", kept) - kept), f), "o arquivo da pessoa do guia também");
     for (const char* field : {"video.cheia", "video.sincronia", "video.nivel", "som.geral", "som.musica", "som.efeitos", "teclas.pular", "botoes.pular", "idioma.atual"}) check(p.g->settings.find(field) && has(text, "`" + std::string(field) + "`"), std::string("o guia diz a opção ") + field);
     for (const auto& [key, words] : engine_languages()[0].texts) check(has(text, "\n" + key + " = " + Value(words).write() + "\n"), "o guia diz o texto " + key + " da tela de Opções");
+    for (const char* rule : {"tenta de novo na mudança seguinte, a cada minuto e ao fechar", "Outro nome é recusado, com aviso na tela"}) check(has(text, rule), std::string("o guia diz: ") + rule);
     for (const char* name : {"abrir_opcoes()", "opcao(nome)", "mudar_opcao(nome, valor)", "texto(chave, um, dois, tres, quatro)"}) check(has(text, "| `" + std::string(name) + "` |"), std::string("o guia diz a função ") + name);
 }
 // As letras que o guia promete. A medida de uma letra que não há é a do quadrado vazio, a mesma para todas.

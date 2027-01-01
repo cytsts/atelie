@@ -287,6 +287,7 @@ teclas.pular = "K_J"
 ```
 
 Grava-se um segundo depois da última mudança e ao fechar, num arquivo ao lado que só então toma o lugar do outro: se a luz cai no meio, fica o de antes.
+Se a gravação falha, por disco cheio, o jogo avisa e tenta de novo na mudança seguinte, a cada minuto e ao fechar.
 Arquivo estragado, ou de um Ateliê mais novo, vira `opcoes.toml.antes`, e o jogo abre no padrão, com aviso. Se só um valor não serve, só ele volta ao padrão.
 O idioma cujo arquivo falta ou veio com defeito continua escolhido: o jogo usa o do computador até ele voltar.
 
@@ -305,7 +306,7 @@ struct Shake : Module {
 };
 ```
 
-O nome e a explicação podem ser chaves, como `"@efeitos.tremer"`. Uma opção de outro tipo se oferece com uma `Rule`, como as dos comandos, e um padrão; para aparecer,
+O campo se escreve `parte.campo`, com minúsculas sem acento, números e `_`. Outro nome é recusado, com aviso na tela, e a opção não existe. O nome e a explicação podem ser chaves, como `"@efeitos.tremer"`. Uma opção de outro tipo se oferece com uma `Rule`, como as dos comandos, e um padrão; para aparecer,
 ponha-a na sua tela de Opções.
 
 | Para | Use |
