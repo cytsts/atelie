@@ -160,7 +160,7 @@ static bool unpack(File& f) {
         if (!m.buffer->data || v.size > Full || (all += v.size) > Full || m.offset > m.buffer->size) return false;
         f.opened[i].resize(v.size);
         const Squeeze kind = m.mode == cgltf_meshopt_compression_mode_triangles ? Squeeze::Triangles : m.mode == cgltf_meshopt_compression_mode_indices ? Squeeze::Indices : Squeeze::Points;
-        if (!unsqueeze(f.opened[i].data(), m.count, m.stride, static_cast<const uint8_t*>(m.buffer->data) + m.offset, m.size, kind, Filter(m.filter))) return false;
+        if (!unsqueeze(f.opened[i].data(), m.count, m.stride, static_cast<const uint8_t*>(m.buffer->data) + m.offset, m.size, kind, SqueezeFilter(m.filter))) return false;
         f.buffers[i].data = f.opened[i].data(), f.buffers[i].size = v.size;
         v.buffer = &f.buffers[i], v.offset = 0, v.has_meshopt_compression = false;
     }

@@ -57,7 +57,7 @@ Solid solid(const Mesh&, float error = .02f);
 
 // Abre uma lista comprimida como a EXT_meshopt_compression do glTF pede. Falso se o que veio está estragado.
 enum class Squeeze { Points, Triangles, Indices };
-enum class Filter { Plain, Octahedral, Quaternion, Exponential };
-bool unsqueeze(void* to, size_t count, size_t stride, const uint8_t* from, size_t bytes, Squeeze, Filter);
+enum class SqueezeFilter { Plain, Octahedral, Quaternion, Exponential };
+bool unsqueeze(void* to, size_t count, size_t stride, const uint8_t* from, size_t bytes, Squeeze, SqueezeFilter);
 
 }  // namespace atelie
