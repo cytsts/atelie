@@ -426,6 +426,7 @@ bool Story::one(Run& r) {
     }
     case Sair: return f.left.erase(size_t(jump)), f.at = size_t(f.code->jumps[size_t(jump)]) + 1, true;
     case Fim: return f.code->orders[size_t(jump)] == Repetir ? (f.at = size_t(jump), true) : next();
+        if (r.old && !first && !find(l, "vezes")) return r.stack.clear(), true;  // a página dele já não vale: acaba o que começou, e não dá outra volta
     case Parar: return r.stack.pop_back(), true;
     case Esperar: return r.wait = amount(find(l, "segundos"), 0), wait(Run::Time);
     case Chamar: {

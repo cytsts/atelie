@@ -308,6 +308,10 @@ static void ends() {                                         // a peça que some
     story.arrive("x", {{"p", "gira"}});
     for (int i = 0; i < 10; i++) story.step(.1);
     check(story.state.number("a") == 1 && story.state.number("b") == 1 && story.state.number("c") >= 7, "o paralelo que trocou de página acaba o que fazia, não dá outra volta, e a página nova começa: " + Value(story.state.number("a")).write() + " " + Value(story.state.number("c")).write());
+    Stage late({{"e", "[evento]\nformato = 1\n\n[pagina.a]\ngatilho = \"paralelo\"\nfaz = '''\nligar \"k\"\nesperar 0\nrepetir\n  variavel \"a\" soma=1\n  esperar 0\nfim\nvariavel \"b\" soma=1\n'''\n\n[pagina.b]\nchave = \"k\"\n"}});
+    late.story->arrive("x", {{"p", "e"}});
+    for (int i = 0; i < 9; i++) late.story->step(.1);
+    check(late.story->state.number("a") == 1, "o que troca de página antes do repetir ainda entra nele uma vez, e só uma: " + Value(late.story->state.number("a")).write());
 
     const ScriptFiles files = [](const std::string&, std::string&) -> std::optional<std::string> { return "return {novo = function(n, l) return {card = n, level = l, hp = 9, energy = 4} end, cheio = function(h) mudar_grupo({heroes = {}, bag = {}, money = 3}) return {hp = 9, energy = 4} end}"; };
     std::string why;
