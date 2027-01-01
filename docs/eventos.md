@@ -527,7 +527,7 @@ Com `build/jogador/jogador PASTA` na janela, **F9** para o jogo e abre a tela de
 | **Esc** ou **F9** | volta ao jogo. Com um número no meio, **Esc** só desiste dele |
 
 Também com o mouse, com o controle e com o teclado numérico. As chaves próprias das peças desta cena estão na lista, como `bau-1 · aberto`. O evento começa pela primeira peça da cena que o tem, na página que serve agora, e não
-começa se outro já prende o jogo. Ao voltar, as páginas se conferem, como se um comando tivesse mudado a chave.
+começa se outro já prende o jogo, nem se fala da peça dele, com `eu`, e ela não está nesta cena. Ao voltar, as páginas se conferem, como se um comando tivesse mudado a chave.
 
 A tela não grava nada. Mas o que se mudou é do jogo, e vai na partida se ele a guardar depois. Com `--gravar`, o tempo dela aberta fica fora do percurso, e a mudança também: o percurso repetido
 não a tem. Ela não abre sem janela, nem em projeto sem `eventos/`, nem quando a pessoa deu o F9 a uma ação do jogo. **No pacote exportado ela não existe:** o jogador só a abre com o

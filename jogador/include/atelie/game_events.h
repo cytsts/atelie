@@ -19,7 +19,7 @@ public:
     std::string resume_from(int slot, bool& found) { return load(slot, found); }  // continua a partida deste espaço, com a cena e o lugar: o mesmo que o comando `continuar`
     const std::string& side() const { return facing; }      // para que lado quem joga está virado
     std::vector<Story::Place> seats();                      // as peças com evento, a cena, e os que correm em toda parte
-    std::string begin(const std::string& event);            // começa já este evento, pela peça que o tem nesta cena; por que não, se não deu: "ocupado" ou "sem_pagina"
+    std::string begin(const std::string& event);            // começa já este evento, pela peça que o tem nesta cena; por que não, se não deu: "ocupado", "sem_peca" ou "sem_pagina"
 
 private:
     struct Actor { std::string piece; const EventPage* page = nullptr; Area box, picture; double reach = 1; bool touching = false, person = false; };  // `person`: tem uma folha de quadros, e é mais alta do que o lugar em que pisa

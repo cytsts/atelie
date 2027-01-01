@@ -312,6 +312,7 @@ provas.dica_variavel = "Escreva para procurar. Enter escolhe a que vai mudar. Ta
 provas.dica_evento = "Escreva para procurar. Enter volta ao jogo e começa o evento. Tab troca de aba."
 provas.dica_numero = "Escreva o número e aperte Enter, ou use os botões. Esc desiste."
 provas.ocupado = "Já há um evento no meio: volte ao jogo e acabe com ele antes."
+provas.sem_peca = "Este evento fala da peça dele, e ela não está nesta cena."
 provas.sem_pagina = "Nenhuma página deste evento serve agora: veja as condições dele."
 ```
 

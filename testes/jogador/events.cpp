@@ -537,6 +537,25 @@ static void trials() {
         check(looked.second == plain.second, "abrir, procurar e fechar não muda a partida, nem grava nada");
         check(again.second == looked.second, "o percurso gravado com ela aberta no meio, sem ela, acaba igual");
     }
+    {                                                       // evento de peça que não está na cena: começado sem ela, a chave própria iria para a partida sem dono
+        const std::string calls = event("chamar \"bau\""), own = event("ligar \"eu.aberto\"\nligar \"b\""), talk = event("fala \"eu\"");
+        for (const bool there : {false, true}) {
+            Person p(field({{"a.cena.toml", scene(there ? piece("p", "bau", "[90, 90]") : "")}, {"eventos/bau.evento.toml", own}, {"eventos/chama.evento.toml", calls}, {"eventos/fala.evento.toml", talk}}));
+            p.trial.emplace(*p.g, *p.events), p.frame(3);
+            for (const char* name : {"chama", "bau"}) {
+                if (there && name[0] == 'c') continue;
+                if (!p.trial->open()) p.tap(K_F9);
+                while (!has(shown(p, "partes", "escolhida"), "eventos")) p.tap(K_TAB);
+                for (int i = 0; i < 10; i++) p.tap(K_BACKSPACE);
+                type(p, name), p.tap(K_ENTER), p.frame(3);
+                check(p.trial->open() != there && p.state().on("b") == there && p.state().on("a.cena.toml#p.aberto") == there && p.state().switches.size() == (there ? 2u : 0u), std::string(name) + (there ? ": com a peça, começa" : ": sem a peça, não começa nem cria chave"));
+                if (!there) check(has(shown(p, "aviso"), "não está nesta cena"), "e diz por quê: " + shown(p, "aviso"));
+            }
+            if (there) continue;
+            for (int i = 0; i < 10; i++) p.tap(K_BACKSPACE);
+            type(p, "fala"), p.tap(K_ENTER), p.frame(3), check(!p.trial->open() && p.talks(), "a fala \"eu\" não é da peça, e começa");
+        }
+    }
     {                                                       // a pessoa deu o F9 a uma ação
         Person p(field(files));
         p.trial.emplace(*p.g, *p.events), p.g->settings.set("teclas.pular", "K_F9"), p.frame(3), p.tap(K_F9), p.frame(2);

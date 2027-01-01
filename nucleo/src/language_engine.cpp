@@ -119,6 +119,7 @@ provas.dica_variavel = "Escreva para procurar. Enter escolhe a que vai mudar. Ta
 provas.dica_evento = "Escreva para procurar. Enter volta ao jogo e começa o evento. Tab troca de aba."
 provas.dica_numero = "Escreva o número e aperte Enter, ou use os botões. Esc desiste."
 provas.ocupado = "Já há um evento no meio: volte ao jogo e acabe com ele antes."
+provas.sem_peca = "Este evento fala da peça dele, e ela não está nesta cena."
 provas.sem_pagina = "Nenhuma página deste evento serve agora: veja as condições dele."
 )";
 static constexpr const char* English = R"([idioma]
@@ -237,6 +238,7 @@ provas.dica_variavel = "Type to search. Enter picks the one to change. Tab chang
 provas.dica_evento = "Type to search. Enter goes back to the game and starts the event. Tab changes tabs."
 provas.dica_numero = "Type the number and press Enter, or use the buttons. Esc gives up."
 provas.ocupado = "An event is already running: go back to the game and finish it first."
+provas.sem_peca = "This event talks about its own piece, which is not in this scene."
 provas.sem_pagina = "No page of this event fits now: check its conditions."
 )";
 

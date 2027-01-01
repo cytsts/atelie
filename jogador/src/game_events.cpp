@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <set>
 
 namespace atelie {
 static const std::vector<Rule>& fields() {
@@ -88,10 +89,32 @@ std::vector<Story::Place> GameEvents::seats() {
     for (const auto& [id, p] : game->scene().pieces) if (p.find("evento.nome")) one(id, p);
     return all;
 }
+// O evento, ou um que ele chama, fala da peça dele: chave própria, valor ou `mover "eu"`.
+static bool needs_piece(const Tales& tales, const std::string& event, std::set<std::string>& seen) {
+    const auto e = tales.events.find(event);
+    if (e == tales.events.end() || !seen.insert(event).second) return false;
+    const auto speaks = [](const Arguments& with) { return std::any_of(with.begin(), with.end(), [](const auto& one) {
+        const auto* t = one.second.template as<std::string>();
+        if (t && *t == "eu" && (one.first == "peca" || one.first == "onde" || one.first == "em")) return true;
+        const auto* l = one.second.template as<Value::Texts>();
+        const auto own = [](const std::string& s) { return (s.starts_with("eu.") && s.size() > 3 && s[3] != '.' && s.find(' ') == s.npos) || s.find("{eu.") != s.npos || s.find(".eu.") != s.npos; };
+        return t ? own(*t) : l && std::any_of(l->begin(), l->end(), own);
+    }); };
+    if (speaks(e->second.fields)) return true;
+    for (const EventPage& p : e->second.pages) {
+        if (speaks(p.fields)) return true;
+        for (const EventLine& l : p.lines) {
+            if (speaks(l.with)) return true;
+            if (l.name == "chamar") if (const auto i = l.with.find("evento"); i != l.with.end()) if (const auto* other = i->second.as<std::string>(); other && needs_piece(tales, *other, seen)) return true;
+        }
+    }
+    return false;
+}
 std::string GameEvents::begin(const std::string& event) {
     if (story.busy()) return "ocupado";
     const auto all = seats();
     const auto at = std::find_if(all.begin(), all.end(), [&](const Story::Place& p) { return p.event == event; });
+    if (std::set<std::string> seen; at == all.end() && needs_piece(tales, event, seen)) return "sem_peca";  // sem ela, a chave própria ficaria na partida sem dono
     return story.call(event, at == all.end() ? "" : at->piece) ? "" : "sem_pagina";
 }
 void GameEvents::look() {
