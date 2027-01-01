@@ -2,7 +2,7 @@
 
 <!-- Gerado por ferramentas/planejamento.py a partir de planejamento/marcos.toml. Não edite aqui. -->
 
-10 marcos e 135 tarefas. Cada marco é uma versão publicada, com teste de regressão.
+10 marcos e 139 tarefas. Cada marco é uma versão publicada, com teste de regressão.
 
 - **Quem:** "qualquer" é tarefa boa para quem chega, pessoa ou IA: um teste diz se está certa. "Manutenção" mexe em imagem, movimento ou na ligação entre as partes.
 - **Tamanho:** P, até meio dia; M, um ou dois dias; G, mais que isso; dividir se der.
@@ -175,6 +175,10 @@
 | 6.20 | Tela que segue o estado | quem faz a tela diz como ela é, e não como mudá-la | em Lua, um componente é uma função que devolve a tela a partir dos valores, e funções se combinam; mudou o valor, só o que depende dele é refeito; o foco, a rolagem e o texto em edição continuam onde estavam; é feito sobre as telas de hoje, e as que estão em arquivo seguem valendo; mil linhas mudando cabem no tempo de um quadro | 5.6 | qualquer | G |
 | 6.21 | Componentes de tela prontos | HUD, painel e jogo só de telas sem começar do zero | tabela que ordena e filtra, gráfico de linha e de barras, barra de progresso, abas, janela que se move e se recolhe, dica, aviso que some, campo de texto e arrastar de um lugar a outro; variantes e quatro temas trocados num lugar só; um componente feito com os outros se guarda em arquivo e serve em outro projeto; tudo por dedo, mouse, teclado e controle; um exemplo pequeno de gerenciamento, só de telas, usa todos | 6.20 | qualquer | G |
 | 6.22 | SVG nas telas | ícone e enfeite nítidos em qualquer tamanho | o ThorVG (MIT), da 1.2.0 em diante e com o crédito, transforma o SVG do projeto em imagem quando o jogo é montado, num programa à parte, com teto de tempo e de memória; o jogo pronto leva só as imagens, nos tamanhos pedidos, e nunca abre SVG; texto, caixas e botões continuam nas nossas telas; arquivo estragado, ou que aponte para fora do projeto, é recusado com o motivo; Lottie fica para depois, pelas falhas de segurança que teve em 2026 | 5.6 | qualquer | M |
+| 6.23 | Ruído nosso, igual em toda máquina | a mesma semente dá o mesmo mundo para todo mundo | ruído suave, em camadas, cristas, células e deformação, só com contas inteiras, para o jogo, os scripts e os mapas; cada uso com a sua sub-semente, e mudar um não muda o outro; um mapa de prova sai igual, byte a byte, com GCC e com Clang, com e sem otimização; tempo medido | 5.2 | qualquer | M |
+| 6.24 | FastNoise2 para criar texturas | textura e enfeite variados, sem custo no jogo | o FastNoise2 (MIT), com o crédito, gera imagens e texturas quando se cria o projeto, pelo editor de grafos; o resultado é gravado em arquivo; o jogo pronto não leva a biblioteca, e um teste reprova quem a incluir no jogador | 6.23 | qualquer | M |
+| 6.25 | RVO2 posto à prova | só entra o que se provou | uma cópia do RVO2 (Apache-2.0) num repositório à parte, com o crédito, ganha testes: ninguém atravessa ninguém, todos chegam, a mesma entrada dá o mesmo resultado, lugar apertado, cruzamento e muita gente, com o tempo medido; um teste de mutação mostra quantos erros postos de propósito eles pegam; as correções vão oferecidas ao projeto de origem; no fim, uma conta curta diz se ele serve, e uma pessoa decide | — | qualquer | M |
+| 6.26 | Muitas unidades sem se atropelar | um grupo anda junto e cada um desvia do outro | se o RVO2 passou, ele entra atrás de uma interface nossa, com o crédito; senão, entra o nosso; duzentas unidades num mapa 2D seguem o caminho, desviam umas das outras e das paredes, e chegam, a 60 quadros por segundo; a mesma partida se repete igual | 6.25 | qualquer | M |
 
 ## 0.7 — Mundo 3D
 
