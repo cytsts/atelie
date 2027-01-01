@@ -582,6 +582,7 @@ static void boards() {
         check(apart, where + "cada casa tem um número inteiro de pontos da tela: não há risco entre elas");
         check(inside && kept && left, where + "a grade e as cartas cabem na largura, e de cada carta se vê a beira");
         if (w.w >= 1280 && w.h >= 720 && w.mm < 10) check(!o.find("c")->rolls(), where + "a grade encolhe para a mesa caber sem rolar");
+        if (side == 8 && w.w == 1280) check(o.find("c")->all.h > s.space.safe.h * .85f && first.w * 8 < 1000, where + "e só encolhe o preciso: a mesa ocupa a altura da janela");
     }
     {   // os lugares: a casa dita, a casa na ordem, a peça por cima, e o que não pode
         GameScreen t = table(3, 2);
