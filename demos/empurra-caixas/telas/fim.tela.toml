@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: MIT
+# A fase acabou. O aviso fica em cima e os botões embaixo, nos dois cantos, para se ver o armazém também com a janela em pé.
+[tela]
+formato = 1
+fundo = 0
+comeca = "seguinte"
+volta = "menu"
+
+[quadro]
+tipo = "caixa"
+largura = 320
+ancora = "cima-esquerda"
+
+[resultado]
+tipo = "texto"
+em = "quadro"
+texto = "@fim.pronta"
+tamanho = "titulo"
+
+[detalhe]
+tipo = "texto"
+em = "quadro"
+texto = ""
+
+[botoes]
+tipo = "caixa"
+largura = 320
+ancora = "baixo-direita"
+
+[seguinte]
+tipo = "botao"
+em = "botoes"
+texto = "@fim.seguinte"
+
+[recomecar]
+tipo = "botao"
+em = "botoes"
+texto = "@fim.de_novo"
+
+[desfazer]
+tipo = "botao"
+em = "botoes"
+texto = "@jogo.desfazer"
+
+[sair]
+tipo = "caixa"
+largura = 320
+ancora = "baixo-esquerda"
+
+[escolher]
+tipo = "botao"
+em = "sair"
+texto = "@fases.titulo"
+
+[menu]
+tipo = "botao"
+em = "sair"
+texto = "@pausa.menu"

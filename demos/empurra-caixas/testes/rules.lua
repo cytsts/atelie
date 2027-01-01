@@ -35,6 +35,11 @@ teste("as quatro direções, andando e empurrando", function()
   end
 end)
 
+teste("a distância até a casa do lado serve para o nome do lado e para a letra do passo", function()
+  local level = help.level("#####", "#@$.#", "#####")
+  for name, want in pairs({left = -1, right = 1, up = -5, down = 5, l = -1, R = 1, U = -5, d = 5}) do same(rules.distance(level, name), want, name) end
+end)
+
 teste("empurrar leva a caixa, conta passo e empurrão, e acaba a fase no lugar", function()
   local level = small()
   local seen = {}

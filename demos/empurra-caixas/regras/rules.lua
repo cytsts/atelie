@@ -11,8 +11,9 @@ local rules = {MOST_MOVES = 5000}                              -- abrir uma part
 
 local LETTERS = {left = "l", right = "r", up = "u", down = "d"}
 
-local function distance(level, letter)
-  letter = letter:lower()
+-- Quantas casas há desta até a do lado. Serve o nome do lado, "left", e serve a letra do passo, "l" ou "L".
+function rules.distance(level, way)
+  local letter = way:sub(1, 1):lower()
   return letter == "l" and -1 or letter == "r" and 1 or letter == "u" and -level.width or level.width
 end
 
@@ -44,7 +45,7 @@ end
 -- Um passo na mesa. Devolve a letra dele e a caixa que andou, se alguma andou; ou nil e o motivo.
 local function step(level, board, letter)
   if board.missing == 0 then return nil, "a fase já acabou" end
-  local way = distance(level, letter)
+  local way = rules.distance(level, letter)
   local to = board.player + way
   if level.walls[to] then return nil, "há uma parede" end
   local index, box = board.at[to], nil
@@ -77,7 +78,7 @@ end
 function rules.undo(level, game)
   if game.moves == "" then return nil, "não há passo para desfazer" end
   local board, letter, box = open(level, game), game.moves:sub(-1), nil
-  local way = distance(level, letter)
+  local way = rules.distance(level, letter)
   if letter == letter:upper() then box = carry(level, board, board.at[game.player + way], game.player) end
   board.player = game.player - way
   return close(game, board, game.moves:sub(1, -2)), {from = game.player, to = board.player, box = box, solved = false}

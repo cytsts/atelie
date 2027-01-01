@@ -1,0 +1,94 @@
+# Quatro fases, do menu ao fim, saindo três vezes no meio. Cada botão do fim e da pausa tem de ter dado certo para o percurso chegar lá. Joga-se com o dedo, o mouse, o teclado e o controle.
+# As ordens estão em ferramentas/demo.py.
+espera 30
+foto menu
+aperta pular                 # Jogar
+espera 50
+foto fases
+aperta pular                 # a primeira que falta
+espera 20
+foto fase-1
+toca 546 360                 # o chão ao lado, com o dedo
+espera 30
+clica 640 360                # a caixa encostada, com o mouse
+espera 30
+foto toque
+aperta voltar voltar
+espera 20
+aperta direita direita direita
+espera 90
+foto pronta
+aperta baixo baixo pular     # Desfazer: falta só o último empurrão
+espera 20
+foto desfez-o-fim
+aperta direita
+espera 60
+aperta baixo pular           # Jogar de novo
+espera 20
+aperta direita direita direita
+espera 12
+aperta pausa                 # com as caixas pulando
+espera 10
+aperta baixo pular           # Recomeçar
+espera 20
+foto recomecou
+aperta direita
+espera 10
+reabrir                      # só há partida no meio se recomeçou
+espera 30
+aperta pular                 # Continuar
+espera 50
+aperta direita direita
+espera 90
+aperta baixo baixo esquerda pular  # Ir para o menu
+espera 50
+aperta pular                 # Jogar: a partida acabou, e não há o que continuar
+espera 50
+aperta pular                 # a fase 2, a primeira que falta
+espera 20
+aperta direita direita direita baixo
+botao GPAD_RIGHT GPAD_UP     # a caixa fica presa no canto
+espera 30
+foto presa
+botao GPAD_B GPAD_B GPAD_B
+espera 20
+reabrir
+espera 30
+aperta pular                 # Continuar
+espera 50
+foto continuou
+aperta cima direita baixo baixo
+espera 90
+aperta pular                 # Fase seguinte
+espera 20
+segura direita
+espera 60
+solta direita
+aperta cima esquerda esquerda esquerda
+espera 90
+botao GPAD_DOWN GPAD_LEFT GPAD_A  # Escolher a fase
+espera 30
+foto feitas
+aperta baixo baixo baixo
+botao GPAD_RIGHT GPAD_A
+espera 30
+foto fase-20
+reabrir
+espera 30
+aperta pular
+espera 50
+botao GPAD_START
+espera 10
+foto pausa
+aperta baixo baixo pular     # Escolher a fase
+espera 30
+aperta cima cima cima
+foto volta-a-grade
+aperta pular
+espera 30
+foto fase-5
+arrasta 640 560 690 470      # para cima, inclinado: vale um passo só
+espera 10
+aperta esquerda baixo direita cima direita direita baixo esquerda baixo esquerda cima esquerda esquerda baixo direita
+espera 100
+foto fim

@@ -72,7 +72,7 @@ Opções prontas em todo jogo: imagem, som, teclas e idioma, aplicados na hora e
 Movimentos e efeitos em 2D: a peça desliza, a carta vira, a tela escurece, treme e muda de tom, chove, sobe poeira e o golpe passa por cima, tudo numa linha do script; cada um se desliga sem mudar o jogo. Veja com `build/efeitos/efeitos`. Todo projeto 2D já os tem, e `python3 exemplos/efeitos/criar.py PASTA` cria um jogo pequeno com eles. Cada um tem uma chave na tela de Opções, com **Menos movimento**.
 Um jogo inteiro para copiar, só com arquivos de texto: menu, pausa, opções, física, som, guardar e continuar, em dois idiomas. Veja `exemplos/moedas/LEIA-ME.md`.
 O jogador repete uma partida gravada, com `--repetir`, e o script fecha o jogo com `fechar_jogo()`.
-Empurra-caixas, ainda sem tela: as regras e vinte fases nossas em texto, cada uma com a solução mais curta provada, e o passo a passo para fazer mais. Veja `demos/empurra-caixas/README.md`.
+Demo Empurra-caixas: vinte fases nossas em texto, com a solução mais curta provada, numa grade que guarda o seu recorde de cada uma; joga-se por setas, controle, botão ou toque no chão, e se desfaz até o começo. Veja `demos/empurra-caixas/README.md`.
 Regras da demo Pong: a bola que não atravessa a raquete, dedo e tecla dos dois lados, máquina em três níveis e a gravação que dá o mesmo jogo. Ainda sem tela. Veja `demos/pong/README.md`.
 Pintar o mapa na janela: `build/atelie/atelie fase.mapa.toml` abre o painel Mapa, com pincel, borracha, balde, camadas e grade, e cada traço é um passo do desfazer. Veja `docs/montar-2d.md`.
 As regras de sete das onze demos, em Lua, com testes. Ainda sem tela, menu nem som: não dá para jogar com a mão. Cada uma diz como rodar, em `demos/`.
@@ -95,3 +95,4 @@ Molde das demos: `python3 ferramentas/novo.py "Nome" --demo mesa` ou `--demo aca
 Jogo da velha, a primeira demo que se joga inteira: três níveis, duas pessoas, placar e desfazer, por dedo, mouse, teclado e controle. Veja com `build/jogador/jogador demos/jogo-da-velha`.
 **Esc** e o **Start** do controle agora pausam, com `pausa()` no script, e só fecham o jogo que não a tem. Numa tela, **Start** também volta.
 Mudar `comeca` de uma tela aberta leva o foco na hora. A câmera 2D aceita `camera.largura`, para a janela em pé, e `camera.livre`, para arte alisada.
+Demo 2048: desliza-se com o dedo, o mouse, as setas ou o controle, com recorde que fica e desfazer que devolve também o sorteio. Veja `demos/2048/README.md`.
