@@ -55,9 +55,10 @@ para = "o vento da montanha"
 
 Arte ou som sem ficha vai no pacote, e o comando avisa o nome de cada um.
 
-As letras e as bibliotecas do jogo, que precisam do texto da licença junto, se declaram num `licencas.toml` na pasta dele, no mesmo formato do nosso. Para letra CC0 basta a ficha. Ali tudo conta como em uso, e os caminhos
-partem daquela pasta e não saem dela: caminho absoluto, `..`, atalho e nome que começa com ponto são recusados, para que um projeto baixado de alguém
-não ponha no pacote um arquivo seu. O ícone e o que fica ao lado do programa seguem a mesma regra dos atalhos. Letra ou biblioteca que ninguém declarou é recusada.
+As letras e as bibliotecas do jogo, que precisam do texto da licença junto, se declaram num `licencas.toml` na pasta dele, no mesmo formato do nosso.
+Para letra CC0 basta a ficha. Ali tudo conta como em uso, e os caminhos partem daquela pasta e não saem dela: caminho absoluto, `..`, atalho e nome
+que começa com ponto são recusados, para que um projeto baixado de alguém não ponha no pacote um arquivo seu. O ícone e o que fica ao lado do programa
+seguem a mesma regra dos atalhos. Letra ou biblioteca que ninguém declarou é recusada.
 
 Programa que passou por `strip` perde os nomes das funções. O comando avisa e põe os créditos de todas as peças.
 
