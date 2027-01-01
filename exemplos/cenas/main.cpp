@@ -27,6 +27,7 @@ public:
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"}) || !panel.open(renderer, "Fonts/NotoSans-Regular.ttf")) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
         world = build_world(), go(inside);
         if (hour >= 0) view.hour = hour;
+        quality.limits.phone = {30, .75f};                  // em 3D, o celular faz menos quadros e uma cena menor
         stage.open(renderer, queue, quality, world), on_gpu.open(renderer, brush);
         return true;
     }

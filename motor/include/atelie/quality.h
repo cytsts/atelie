@@ -32,7 +32,7 @@ struct Limits {
 class Quality {
 public:
     Level level = Level::High;                              // só para ler: quem troca é `Program::set_level`
-    PerLevel<Limits> limits{{30, .75f}, {60, 1}, {240, 1}};  // para 3D; em 2D o celular aguenta 60 quadros e a tela inteira
+    PerLevel<Limits> limits{{60, 1}, {60, 1}, {240, 1}};  // de partida, a cena é do tamanho da tela. Quem desenha 3D pede a menor em `open`, como as cenas de prova
 
     bool has(const Effect& e) const { return level >= e.from; }
     template <class T> const T& pick(const PerLevel<T>& values) const { return values.at(level); }

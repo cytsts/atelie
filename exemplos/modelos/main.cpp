@@ -48,6 +48,7 @@ public:
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
         on_gpu.open(renderer, brush), clock.open(renderer, queue, quality), models.open(renderer, queue);
         for (auto*& n : numbers) n = make_buffer(DESCRIPTOR_TYPE_UNIFORM_BUFFER, sizeof(ViewNumbers), nullptr, true, "céu");
+        quality.limits.phone = {30, .75f};                  // em 3D, o celular faz menos quadros e uma cena menor
         const double start = now_ms();
         std::string why;
         if (walker) load_walker();
@@ -116,7 +117,7 @@ public:
         camera.front = facing();
         ViewNumbers n = {};
         const Vec3 right = normalize(cross(camera.front, {0, 0, 1})), up = cross(right, camera.front);
-        const float wide = std::tan(camera.lens * Degree / 2), w = float(width()), h = float(height());
+        const float wide = std::tan(camera.lens * Degree / 2), w = float(scene_width()), h = float(scene_height());
         n.front = as4(camera.front, exposure), n.right = as4(right * wide, 0), n.up = as4(up * (wide * h / w), 0), n.toSun = as4(normalize(day.to_sun), 0);
         n.sun = as4(day.sun, 0), n.sky = as4(day.sky, 0), n.ground = as4(day.ground, 0), n.haze = as4(day.haze, 0);
         memcpy(numbers[f]->pCpuMappedAddress, &n, sizeof n);
@@ -132,13 +133,15 @@ public:
         });
         clock.measure(cmd, Final, [&] {
             transition(cmd, {{image, Read, Paint}}), bind_targets(cmd, {image}, LOAD_ACTION_DONTCARE), cover(1);
-            brush.begin(width(), height());
-            if (has_window() && words && rehearsal.empty()) paint_words();
-            on_gpu.draw(cmd, f, brush, width(), height());
             unbind_targets(cmd), transition(cmd, {{image, Paint, Read}});
         });
         clock.end(cmd);
         return image;
+    }
+    void draw_on_top(Cmd* cmd, int f) override {
+        brush.begin(width(), height());
+        if (has_window() && words && rehearsal.empty()) paint_words();
+        on_gpu.draw(cmd, f, brush, width(), height());
     }
     int check(const std::vector<std::string>& requests) override {
         if (requests.empty()) return 1;

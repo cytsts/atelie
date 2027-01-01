@@ -27,24 +27,25 @@ Efeito que não cabe não deixa imagem. Quem a lê pergunta por `has` e usa outr
 
 ## O que o motor segura
 
-| Nível | Quadros por segundo, no máximo | Tamanho da cena, em cada lado |
-|---|---|---|
-| celular | 30 | 75% da tela |
-| médio | 60 | a tela inteira |
-| alto | 240 | a tela inteira |
+| Nível | Quadros por segundo, no máximo | Tamanho da cena, em cada lado | Nos exemplos em 3D |
+|---|---|---|---|
+| celular | 60 | a tela inteira | 30 quadros, e a cena com 75% da tela |
+| médio | 60 | a tela inteira | igual |
+| alto | 240 | a tela inteira | igual |
 
-São os valores para 3D. O jogo muda em `open`, como faz o exemplo `ola`, que é 2D: `quality.limits.phone = {60, 1};`. Limite que falta ou não
-faz sentido não abre o jogo, e a mensagem diz qual é.
+De partida a cena é do tamanho da tela, e a pixel art não passa por ampliação nenhuma. O jogo em 3D pede a menor em `open`, como fazem as cenas e os
+modelos: `quality.limits.phone = {30, .75f};`. Limite que falta ou não faz sentido não abre o jogo, e a mensagem diz qual é.
 
 - **Teto de quadros.** Poupa bateria e calor. O que sobra do tempo é descanso, no fim do quadro, e o próximo começa lendo o toque mais novo.
-- **Cena menor.** `add_targets` recebe o tamanho da cena, e `draw` desenha nela. O motor amplia.
+- **Cena menor.** `add_targets` recebe o tamanho da cena, e `draw` desenha nela, medindo por `scene_width()` e `scene_height()`. O motor amplia.
 - **Botões inteiros.** O que se desenha em `draw_on_top` vai por cima, no tamanho da tela, e não borra em nível nenhum. O mouse e os dedos também
   são medidos na tela.
 
 ## Quem escolhe
 
-Ao abrir, o programa olha o tipo da placa: celular fica no `celular`, placa separada no `alto`, e a que vem no processador no `médio`. `Options::level`
-ou `--nivel` mandam mais que isso. Quem joga troca quando quiser, e o jogo chama `set_level`: as telas se refazem, sem fechar nada.
+Ao abrir, o programa olha o tipo da placa: a separada fica no `alto`, a que vem no processador no `médio`, e a imitada, quando não há nenhuma, no
+`celular`. `Options::level` ou `--nivel` mandam mais que isso. Quem joga troca quando quiser, e o jogo chama `set_level`: as telas se refazem, sem
+fechar nada.
 
 A escolha ainda não fica guardada para a próxima vez. Isso é da tarefa 5.7, a das opções.
 
@@ -61,4 +62,4 @@ Em 31/12/2026, no vale das cenas, às nove da manhã, em 1920x1080, com uma RTX 
 A ampliação usa nove leituras por ponto, e não uma. Com a cena em 75%, guarda 70% da nitidez da inteira; a comum guardaria 57%. A conta é a
 média da diferença entre pontos vizinhos na foto.
 
-**Nada disso foi medido num celular ainda.** Os valores dele são ponto de partida, e a tarefa 2.6 os acerta.
+**Nada disso foi medido num celular.** O Android está adiado: hoje o nível `celular` serve para computador fraco. A tarefa 2.6 acerta os valores.

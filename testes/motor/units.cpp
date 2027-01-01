@@ -282,7 +282,7 @@ static void levels() {
     Level l = Level::High;
     check(!read_level("ultra", l) && !read_level("", l) && l == Level::High, "nível que não existe não muda nada");
     check(read_level("celular", l) && l == Level::Phone && read_level("medio", l) && l == Level::Medium && read_level("alto", l) && l == Level::High && read_level(name_of(Level::Medium), l) && l == Level::Medium, "lê os três, com e sem acento");
-    check(q.wrong().empty(), "os limites de partida servem");
+    check(q.wrong().empty() && q.limits.phone.scene == 1 && q.limits.medium.scene == 1 && q.limits.high.scene == 1, "os limites de partida servem, e só tem cena menor quem pede");
     const auto refused = [](Limits bad, const char* part) {
         Quality a, b, c;
         a.limits.phone = bad, b.limits.medium = bad, c.limits.high = bad;

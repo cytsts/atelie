@@ -47,7 +47,6 @@ public:
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
         on_gpu.open(renderer, brush), gpu_clock.open(renderer, queue, quality);
-        quality.limits.phone = {60, 1};                     // é tudo em 2D e leve: o celular dá conta da tela inteira
         // Cada coisa que se pode fazer, no teclado, no controle e no dedo; o mouse apertado vale como dedo.
         actions.bind(Left, {K_A, K_LEFTARROW, GPAD_LEFT, Source::stick(GPAD_LX, -1), Source::pull(Way::Left)});
         actions.bind(Right, {K_D, K_RIGHTARROW, GPAD_RIGHT, Source::stick(GPAD_LX, 1), Source::pull(Way::Right)});
