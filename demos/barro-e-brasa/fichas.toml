@@ -1,87 +1,87 @@
 # SPDX-License-Identifier: MIT
-# Feito por arte/fazer.py: não edite.
+# De quem é cada imagem e cada som: vai nos créditos do pacote exportado.
 
 [[arquivo]]
 nome = "arte/balsa.png"
 autor = "Colaboradores do Ateliê"
-origem = "demos/barro-e-brasa/arte/pintura.py"
+origem = "demos/barro-e-brasa/arte/pintar.py"
 licenca = "CC0-1.0"
 para = "a tábua que anda por cima da água"
 
 [[arquivo]]
 nome = "arte/bichos.png"
 autor = "Colaboradores do Ateliê"
-origem = "demos/barro-e-brasa/arte/pintura.py"
+origem = "demos/barro-e-brasa/arte/pintar.py"
 licenca = "CC0-1.0"
 para = "os quatro bichos"
 
 [[arquivo]]
 nome = "arte/coisas.png"
 autor = "Colaboradores do Ateliê"
-origem = "demos/barro-e-brasa/arte/pintura.py"
+origem = "demos/barro-e-brasa/arte/pintar.py"
 licenca = "CC0-1.0"
 para = "forninho, portas, perigos, golpes e enfeites"
 
 [[arquivo]]
 nome = "arte/fole.png"
 autor = "Colaboradores do Ateliê"
-origem = "demos/barro-e-brasa/arte/pintura.py"
+origem = "demos/barro-e-brasa/arte/pintar.py"
 licenca = "CC0-1.0"
 para = "o chefe"
 
 [[arquivo]]
 nome = "arte/fundo-barreiro.png"
 autor = "Colaboradores do Ateliê"
-origem = "demos/barro-e-brasa/arte/pintura.py"
+origem = "demos/barro-e-brasa/arte/pintar.py"
 licenca = "CC0-1.0"
 para = "o fundo da área barreiro"
 
 [[arquivo]]
 nome = "arte/fundo-cisterna.png"
 autor = "Colaboradores do Ateliê"
-origem = "demos/barro-e-brasa/arte/pintura.py"
+origem = "demos/barro-e-brasa/arte/pintar.py"
 licenca = "CC0-1.0"
 para = "o fundo da área cisterna"
 
 [[arquivo]]
 nome = "arte/fundo-fornalha.png"
 autor = "Colaboradores do Ateliê"
-origem = "demos/barro-e-brasa/arte/pintura.py"
+origem = "demos/barro-e-brasa/arte/pintar.py"
 licenca = "CC0-1.0"
 para = "o fundo da área fornalha"
 
 [[arquivo]]
 nome = "arte/mapa.png"
 autor = "Colaboradores do Ateliê"
-origem = "demos/barro-e-brasa/arte/pintura.py"
+origem = "demos/barro-e-brasa/arte/pintar.py"
 licenca = "CC0-1.0"
 para = "os pedaços do mapa"
 
 [[arquivo]]
 nome = "arte/moringa.png"
 autor = "Colaboradores do Ateliê"
-origem = "demos/barro-e-brasa/arte/pintura.py"
+origem = "demos/barro-e-brasa/arte/pintar.py"
 licenca = "CC0-1.0"
 para = "a heroína"
 
 [[arquivo]]
 nome = "arte/placar.png"
 autor = "Colaboradores do Ateliê"
-origem = "demos/barro-e-brasa/arte/pintura.py"
+origem = "demos/barro-e-brasa/arte/pintar.py"
 licenca = "CC0-1.0"
 para = "as brasas do placar e as marcas do mapa"
 
 [[arquivo]]
 nome = "arte/terreno.png"
 autor = "Colaboradores do Ateliê"
-origem = "demos/barro-e-brasa/arte/pintura.py"
+origem = "demos/barro-e-brasa/arte/pintar.py"
 licenca = "CC0-1.0"
 para = "as paredes das três áreas, com as 47 beiras"
 
 [[arquivo]]
 nome = "arte/vazio.png"
 autor = "Colaboradores do Ateliê"
-origem = "demos/barro-e-brasa/arte/pintura.py"
+origem = "demos/barro-e-brasa/arte/pintar.py"
 licenca = "CC0-1.0"
 para = "o azulejo que não se vê, dos mapas que dizem à câmera o tamanho da sala"
 
@@ -114,140 +114,140 @@ licenca = "CC0-1.0"
 para = "a Fornalha"
 
 [[arquivo]]
-nome = "sons/acerta.wav"
+nome = "som/acerta.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "o golpe acerta"
 
 [[arquivo]]
-nome = "sons/achado.wav"
+nome = "som/achado.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "uma habilidade ou um cântaro"
 
 [[arquivo]]
-nome = "sons/alavanca.wav"
+nome = "som/alavanca.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "a alavanca vira e a porta abre"
 
 [[arquivo]]
-nome = "sons/apaga.wav"
+nome = "som/apaga.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "a brasa se apaga"
 
 [[arquivo]]
-nome = "sons/clique.wav"
+nome = "som/clique.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "apertar um botão"
 
 [[arquivo]]
-nome = "sons/cospe.wav"
+nome = "som/cospe.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "a Fuligem cospe"
 
 [[arquivo]]
-nome = "sons/fere.wav"
+nome = "som/fere.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "Moringa se fere"
 
 [[arquivo]]
-nome = "sons/golpe.wav"
+nome = "som/golpe.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "o golpe de brasa corta o ar"
 
 [[arquivo]]
-nome = "sons/parede.wav"
+nome = "som/parede.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "o pulo na parede"
 
 [[arquivo]]
-nome = "sons/pulo.wav"
+nome = "som/pulo.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "Moringa pula"
 
 [[arquivo]]
-nome = "sons/puxa.wav"
+nome = "som/puxa.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "o Fole puxa o ar: lá vem golpe"
 
 [[arquivo]]
-nome = "sons/quebra.wav"
+nome = "som/quebra.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "um jarro ou um bicho de barro se parte"
 
 [[arquivo]]
-nome = "sons/queda.wav"
+nome = "som/queda.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "o peso bate no chão"
 
 [[arquivo]]
-nome = "sons/racha.wav"
+nome = "som/racha.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "o chão quebra"
 
 [[arquivo]]
-nome = "sons/salta.wav"
+nome = "som/salta.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "o Fole salta"
 
 [[arquivo]]
-nome = "sons/salva.wav"
+nome = "som/salva.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "o forninho guarda a partida"
 
 [[arquivo]]
-nome = "sons/sopra.wav"
+nome = "som/sopra.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "o Fole sopra"
 
 [[arquivo]]
-nome = "sons/tomba.wav"
+nome = "som/tomba.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "o Fole cai no chão"
 
 [[arquivo]]
-nome = "sons/vapor.wav"
+nome = "som/vapor.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"
 para = "o segundo pulo, de vapor"
 
 [[arquivo]]
-nome = "sons/vence.wav"
+nome = "som/vence.wav"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/toques.py"
 licenca = "CC0-1.0"

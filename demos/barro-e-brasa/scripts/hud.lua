@@ -4,6 +4,7 @@ local chart = incluir("regras/chart.lua")
 local state = incluir("regras/state.lua")
 local hud = {}
 local told, tip_time, drawn = {}, 0, 0
+local tipped, got                                            -- a última linha de baixo, {nome, ações}, e o último achado: para dizer de novo
 local MARKS = "arte/placar.png"
 
 local function put(name, field, value)                       -- só fala com a tela quando algo muda
@@ -46,19 +47,20 @@ local function key(action)
 end
 
 -- Uma linha embaixo, por alguns segundos. As teclas entram nos lugares {1} a {4}.
-function hud.tip(name, ...)
-  local words = "@" .. name
-  for _, action in ipairs{...} do words = words .. "|" .. key(action) end
+local function write_tip()
+  local words = "@" .. tipped[1]
+  for i = 2, #tipped do words = words .. "|" .. key(tipped[i]) end
+  if tipped.unsaved then words = texto("guardar.titulo") .. ". " .. texto("guardar.porque") end   -- os dois são do Ateliê
   put("dica", "texto", words)
-  put("rodape", "visivel", true)
-  tip_time = 6
 end
-
-function hud.say(name, seconds)
-  put("dica", "texto", "@" .. name)
+local function show_tip(line, seconds)
+  tipped, tip_time = line, seconds
+  write_tip()
   put("rodape", "visivel", true)
-  tip_time = seconds or 2.5
 end
+function hud.tip(...) show_tip({...}, 6) end
+function hud.say(name, seconds) show_tip({name}, seconds or 2.5) end
+function hud.unsaved() show_tip({"guardar.porque", unsaved = true}, 8) end
 
 function hud.step(dt)
   if tip_time <= 0 then return end
@@ -68,16 +70,26 @@ end
 
 local PICTURE = {duplo = 1, garra = 2, peso = 3}
 local KEYS = {duplo = "pular", garra = "pular", peso = "baixo"}
-function hud.found(name)
-  abrir_tela("achado")
+local function write_found()
+  local name = got
   mudar_na_tela("nome", "texto", "@achado." .. name, "achado")
   mudar_na_tela("como", "texto", "@achado." .. name .. "_como" .. (KEYS[name] and "|" .. key(KEYS[name]) or ""), "achado")
   mudar_na_tela("figura", "recorte", {((PICTURE[name] or 4) - 1) * 24, 24, 24, 24}, "achado")
 end
+function hud.found(name)
+  got = name
+  write_found()
+  abrir_tela("achado")
+end
 
--- A pausa, com o mapa das salas vistas.
-function hud.pause(game, world, x, y)
-  abrir_tela("pausa")
+-- As teclas, e o nome delas no idioma de agora: a pessoa pode ter mudado os dois nas Opções.
+function hud.again()
+  if tipped then write_tip() end
+  if got then write_found() end
+end
+
+-- O mapa das salas vistas, na tela da pausa. Quem a abre, logo depois, é comum/pausa.lua.
+function hud.map(game, world, x, y)
   for i = 1, drawn do tirar_da_tela("m" .. i, "pausa") end
   drawn = 0
   local function add(house, figure, cut)

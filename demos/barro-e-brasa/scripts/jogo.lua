@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT
--- O jogo: a cada passo, lê o que a pessoa quer, pergunta às regras e mostra na cena. O que precisa de conta está em regras/.
+-- O jogo: a cada passo, lê o que a pessoa quer, pergunta às regras e mostra na cena. O que precisa de conta está em regras/; menu, pausa e fim, em comum/.
 -- Nada aqui espera por efeito: com todos desligados nas Opções, a partida é a mesma.
 local rooms = incluir("regras/rooms.lua")
 local state = incluir("regras/state.lua")
@@ -11,8 +11,10 @@ local controls = incluir("scripts/controls.lua")
 local view = incluir("scripts/view.lua")
 local hud = incluir("scripts/hud.lua")
 
-local SAVE, T = 1, rooms.tile
-local world, game                                            -- o mundo desenhado, e a partida que se guarda
+local T = rooms.tile
+local NEAR = ler("camera", "camera.largura")                 -- quantos pontos têm de caber de lado, nas salas em que se anda
+local world, game                                            -- o mundo desenhado, e o estado, de regras/state.lua
+local match                                                  -- {jogo, acabou}: o que se guarda, como diz comum/menu.lua
 local room, built, h, eye                                    -- a sala de agora, as peças dela, a Moringa e a câmera
 local critters, shots, things, lift = {}, {}, {}, nil
 local wait                                                   -- uma pausa do jogo, com o que fazer no fim: {time, act}
@@ -29,13 +31,22 @@ for _, name in ipairs(fichas("bicho")) do CARDS[name] = card("bicho", name) end
 
 local air = {solid = function(x, y) return x < room.left or x >= room.right or rooms.solid(room, game, x, y, shut ~= nil) end}
 
-local function sound(name, x, y) tocar{arquivo = "sons/" .. name .. ".wav", em = x and {x, y} or nil} end
+local function sound(name, x, y) tocar{arquivo = "som/" .. name .. ".wav", em = x and {x, y} or nil} end
 local function pause_for(time, act) wait = {time = time, act = act} end
 local function hero_at() local at = ler("heroi", "lugar.em"); return at[1], at[2] end
+local function stored() return state.load((recuperar() or {}).jogo) or state.new() end
 
 -- ---- as salas
 
-local TIPS = {b1 = {"dica.andar", "esquerda", "direita", "pular"}, b2 = {"dica.golpe", "agir"}, b3 = {"dica.forninho"}, c2 = {"dica.alavanca", "agir"}, c4 = {"dica.mapa", "voltar"}, f3 = {"dica.chamine"}}
+local TIPS = {b1 = {"dica.andar", "esquerda", "direita", "pular"}, b2 = {"dica.golpe", "agir"}, b3 = {"dica.forninho"}, c2 = {"dica.alavanca", "agir"}, c4 = {"dica.mapa"}, f3 = {"dica.chamine"}}
+
+-- Na sala do Fole a câmera mostra a sala inteira, para ele nunca ficar de fora: numa janela em pé a imagem diminui. Nas outras, e na janela deitada, tudo igual.
+local function frame()
+  local whole = false
+  for _, t in ipairs(built.things) do whole = whole or t.kind == "boss" end
+  mudar("camera", "camera.largura", whole and room.right - room.left or NEAR)
+  mudar("camera", "camera.livre", whole)
+end
 
 local function enter(id, x, y)
   room = world.rooms[id]
@@ -70,7 +81,8 @@ local function enter(id, x, y)
       mudar(lift.piece, "corpo.tipo", "levado")
     end
   end
-  eye = camera.new(x, y, h.way, room)
+  frame()
+  eye = camera.new(x, y, h.way)
   mover("olho", {eye.x, eye.y})
   safe_x, safe_y = x, y
   musica("musicas/" .. room.area .. ".wav", 1.5)
@@ -128,7 +140,7 @@ local function fall_asleep()                                 -- a brasa se apago
   pause_for(0.7, function()
     fade(0.4)
     pause_for(0.5, function()
-      game = state.back(game, state.load(recuperar(SAVE)) or state.new())
+      game = state.back(game, stored())
       wake()
       clear()
     end)
@@ -166,8 +178,9 @@ local function sink(x, y)
 end
 
 local function store()                                       -- devolve o motivo, se não deu
-  local why = guardar(game, SAVE, room.id)
-  if why then dizer("não guardou: " .. why); hud.say("jogo.nao_guardou") end
+  match.jogo, match.acabou = game, game.ended
+  local why = guardar(match)
+  if why then dizer("não guardou: " .. why); hud.unsaved() end
   return why
 end
 
@@ -455,14 +468,15 @@ end
 
 -- ---- o que o motor chama
 
-function comeco()
-  escurecer{quanto = 0, segundos = 0.5, depois = escurecer(1, 0)}
+function comeco()                                            -- quem clareia a cena é comum/pausa.lua
   world = rooms.load(ler_texto("salas/mundo.txt"), function(id) return ler_texto("salas/" .. id .. ".txt") end)
-  game = state.load(recuperar(SAVE)) or state.new()
+  match = recuperar() or {}
+  game = state.load(match.jogo) or state.new()
   mudar("heroi", "personagem.velocidade", HERO.velocidade)
   mudar("heroi", "personagem.pulo", HERO.pulo)
   hud.open()
   wake()
+  if not match.jogo then store() end                         -- a partida nova já se pode continuar
 end
 
 function passo(dt)
@@ -474,11 +488,6 @@ function passo(dt)
     return
   end
   local want = controls.read(near_target)
-  if want.pause then
-    local x, y = hero_at()
-    sound("clique")
-    return hud.pause(game, world, x, y)
-  end
   game.time = game.time + dt
   move_lift(dt)
   local x, y, is = move_hero(want, dt)
@@ -493,16 +502,16 @@ function passo(dt)
   touch_things(x, y)
   local to = rooms.at(world, x, y - 9)
   if to and to ~= room then return cross(to, x, y) end
-  mover("olho", {camera.step(eye, x, y, h.way, is.ground, room, dt)})
+  mover("olho", {camera.step(eye, x, y, h.way, is.ground, dt)})
 end
 
-function acionou(name)
-  sound("clique")
-  if name == "mapa_botao" then
-    local x, y = hero_at()
-    if not wait then hud.pause(game, world, x, y) end
-  elseif name == "seguir" then fechar_tela()
-  elseif name == "opcoes" then abrir_opcoes()
-  elseif name == "menu" then abrir("cenas/menu.cena.toml")
-  end
+function pausa()                                             -- a tela quem abre é comum/pausa.lua, que ouve depois deste
+  hud.map(game, world, hero_at())
+end
+
+function acionou(name, _, screen)
+  if name == "pausar" then pausa()
+  elseif name == "explorar" then sound("clique"); fechar_tela("fim")
+  elseif name == "seguir" and screen == "achado" then sound("clique"); fechar_tela("achado")
+  elseif name == "seguir" then hud.again() end               -- as Opções, abertas na pausa, podem ter mudado o idioma e as teclas
 end

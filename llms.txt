@@ -68,7 +68,8 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/cenas.md](docs/cenas.md): cenas em 2D e 3D e os jeitos de criar
 - [docs/demos.md](docs/demos.md): os onze jogos do marco 0.5, como nasce uma demo com um comando, o que cada arquivo faz e como se confere
 - [demos/jogo-da-velha/COMO-FOI-FEITO.md](demos/jogo-da-velha/COMO-FOI-FEITO.md): uma demo de mesa inteira, passo a passo: regras, máquina, tela, som, dois idiomas e percurso
-- [demos/barro-e-brasa/README.md](demos/barro-e-brasa/README.md): o minimetroidvania: o mapa das salas, a sala em texto, as fichas, e o percurso gravado do menu ao fim
+- [demos/barro-e-brasa/README.md](demos/barro-e-brasa/README.md): o minimetroidvania: o mapa das salas, a sala em texto, as fichas, e as receitas de sala e de inimigo
+- [demos/barro-e-brasa/COMO-FOI-FEITO.md](demos/barro-e-brasa/COMO-FOI-FEITO.md): uma demo de ação inteira, passo a passo: caminho, salas, física, chefe, telas, percurso gravado e entradas ao acaso
 - [demos/2048/README.md](demos/2048/README.md): o 2048 inteiro: gesto, peça que desliza, recorde, e sorteio que se desfaz
 - [demos/empurra-caixas/README.md](demos/empurra-caixas/README.md): o Empurra-caixas inteiro, e a fase em arquivo de texto: o formato, o que é recusado e como fazer uma nova
 - [demos/pong/README.md](demos/pong/README.md): o Pong, que se joga: as regras, a entrada de cada lado, os três níveis medidos e a gravação que se repete; o passo a passo está em COMO-FOI-FEITO.md

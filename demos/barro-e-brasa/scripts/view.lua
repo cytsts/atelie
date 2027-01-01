@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT
--- A sala na cena: transforma o desenho em texto em paredes, chão, portas e enfeites. Só cria e apaga peças; quem decide é game.lua.
+-- A sala na cena: transforma o desenho em texto em paredes, chão, portas e enfeites. Só cria e apaga peças; quem decide é jogo.lua.
 local rooms = incluir("regras/rooms.lua")
 local view = {}
 local T, SHEET = rooms.tile, "arte/coisas.quadros.toml"
@@ -38,11 +38,13 @@ function view.put(clip, x, y, order, name, sheet)
   return id
 end
 
-local function stretch(room, b)                              -- numa tela mais larga que a sala, a parede continua
-  local x, w = b.x, b.w
-  if x < room.left then x, w = x - 400, w + 400 end
-  if b.x + b.w > room.right then w = w + 400 end
-  return {x = x, y = b.y, w = w, h = b.h}
+local function stretch(room, b)                              -- numa janela mais larga ou mais alta que a sala, a parede continua
+  local x, y, right, bottom = b.x, b.y, b.x + b.w, b.y + b.h
+  if x < room.left then x = x - 400 end
+  if right > room.right then right = right + 400 end
+  if y < room.top then y = y - 200 end
+  if bottom > room.bottom then bottom = bottom + 200 end
+  return {x = x, y = y, w = right - x, h = bottom - y}
 end
 
 local function walls(room)
@@ -119,7 +121,6 @@ function view.build(room, game)
     mudar(name, "imagem.arquivo", "arte/fundo-" .. room.area .. ".png")
     mudar(name, "imagem.pedaco", {0, 0, 320, i == 1 and 180 or 146})
     mover(name, {0, room.bottom - 178 - (i - 1) * 146})
-    mudar(name, "imagem.visivel", i == 1 or room.h > 1)
   end
   walls(room)
   block(room, "=", "tabua", 13, true)

@@ -7,7 +7,7 @@ prende = false
 [canto]
 tipo = "caixa"
 ancora = "cima-esquerda"
-largura = 420
+largura = 440
 linha = true
 moldura = false
 
@@ -59,10 +59,17 @@ recorte = [0, 0, 24, 24]
 largura = 60
 altura = 60
 
+[baixo]
+tipo = "caixa"
+ancora = "baixo"
+largura = 980
+moldura = false
+
 [chefe]
 tipo = "caixa"
-ancora = "cima"
+em = "baixo"
 largura = 640
+linha = true
 visivel = false
 
 [chefe_nome]
@@ -170,14 +177,14 @@ ancora = "cima-direita"
 largura = 210
 moldura = false
 
-[mapa_botao]
+[pausar]
 tipo = "botao"
 em = "direita"
-texto = "@jogo.mapa"
+texto = "@jogo.pausar"
 
 [rodape]
 tipo = "caixa"
-ancora = "baixo"
+em = "baixo"
 largura = 980
 visivel = false
 

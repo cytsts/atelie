@@ -87,6 +87,7 @@ Um percurso gravado se repete em qualquer projeto sem placa de vídeo, com `atel
 Demo do truco, do menu ao fim: paulista e mineiro, em dupla, com balão de fala, mão de onze e uma tela para passar o aparelho. Baralho nosso, pintado por script. Veja `demos/truco/README.md`.
 Molde das demos: `python3 ferramentas/novo.py "Nome" --demo mesa` ou `--demo acao` cria um jogo inteiro, com menu, continuar, opções, pausa, fim, salvar, dois idiomas, testes e documentos, e `python3 ferramentas/conferir.py demo PASTA` o joga do menu ao fim e recusa o que falta, com o motivo. Veja `docs/demos.md`.
 Jogo da velha, a primeira demo que se joga inteira: três níveis, duas pessoas, placar e desfazer, por dedo, mouse, teclado e controle. Veja com `build/jogador/jogador demos/jogo-da-velha`.
+Barro e Brasa passa na mesma conferência das outras demos: **Esc** e **Start** pausam em qualquer momento, também na luta, na troca de sala e quando a brasa se apaga; numa janela em pé veem-se 240 pontos da sala; e quem venceu continua explorando.
 **Esc** e o **Start** do controle agora pausam, com `pausa()` no script, e só fecham o jogo que não a tem. Numa tela, **Start** também volta.
 Mudar `comeca` de uma tela aberta leva o foco na hora. A câmera 2D aceita `camera.largura`, para a janela em pé, e `camera.livre`, para arte alisada.
 Demo 2048: desliza-se com o dedo, o mouse, as setas ou o controle, com recorde que fica e desfazer que devolve também o sorteio. Veja `demos/2048/README.md`.

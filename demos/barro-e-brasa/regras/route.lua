@@ -64,16 +64,20 @@ local function take(at, have)
   return now
 end
 
--- Para onde dá para ir daqui, com o que se tem: cada um com o lugar e o que se passa a ter, que só muda se o chão quebra.
+-- Para onde dá para ir daqui, com o que se tem: uma lista de {place = o lugar, have = o que se passa a ter}.
 function route.moves(at, have)
   local list = {}
   for _, link in ipairs(route.links) do
-    if link[1] == at and fits(link[3], have) then
-      local now = {[link.breaks or at] = link.breaks and true}
-      for name in pairs(have) do now[name] = true end
-      list[#list + 1] = {link[2], now}
+    local from, to, go, back = table.unpack(link, 1, 4)
+    if at == from and fits(go, have) then
+      local now = have
+      if link.breaks then                                    -- na ida o chão se quebra, e fica quebrado
+        now = {[link.breaks] = true}
+        for name in pairs(have) do now[name] = true end
+      end
+      list[#list + 1] = {place = to, have = now}
     end
-    if link[2] == at and link[4] and fits(link[4], have) then list[#list + 1] = {link[1], have} end
+    if at == to and back and fits(back, have) then list[#list + 1] = {place = from, have = have} end
   end
   return list
 end
@@ -96,7 +100,7 @@ function route.explore(without)
   while states[i] do
     local s = states[i]
     s.next[#s.next + 1] = add(s.at, take(s.at, s.have))        -- pegar o que há, ou seguir sem
-    for _, to in ipairs(route.moves(s.at, s.have)) do s.next[#s.next + 1] = add(to[1], to[2]) end
+    for _, to in ipairs(route.moves(s.at, s.have)) do s.next[#s.next + 1] = add(to.place, to.have) end
     i = i + 1
   end
   return states
