@@ -140,6 +140,12 @@ def with_screen(build):
         for program, log in (("jogador", "Ilha do Fim.log"), ("atelie", "Ateliê.log")):
             assert (state / f"usr+lib+atelie+build+{program}/registros" / log).stat().st_size, f"o {program} não gravou na pasta da pessoa"
         print("certo: cria, testa, joga e abre o editor, com a pasta do sistema só de leitura")
+        run("atelie-extensao", "nova", "cpp", "ilha-do-fim", "vento")
+        run("atelie-extensao", "compilar", "ilha-do-fim/extensoes/vento", "--aceitar")
+        (home / "ilha-do-fim/projeto.toml").open("a").write('extensoes.usa = ["vento"]\n')
+        said = run("sh", "-c", "atelie-jogar ilha-do-fim --sem-janela --passos 3 2>&1")
+        assert "vento" not in said, f"a extensão feita com o que veio no pacote não serve: {said}"
+        print("certo: uma extensão em C++ se compila com o que veio no pacote, e o jogador de lá a aceita")
 
         for name in names:
             run("atelie-exportar", exportar.slug(name), "--tipo", "deb")

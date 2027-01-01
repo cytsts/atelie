@@ -361,13 +361,14 @@ def export(program, game=None, name="", icon=None, out=OUT, kind="tar", version=
         inside |= tree(game, "dados")
 
     accepted = extensao.carried(inside, program)            # as em C++ são parte do jogo, e o sim delas vai ao lado do programa
-    for path in (path for part, path in inside.items() if part.startswith("dados/extensoes/") and part.endswith(".so")):
-        wanted, places, version = needs(path)
+    native = [path for part, path in inside.items() if part.startswith("dados/extensoes/") and part.endswith(".so")]
+    for path in native:
+        wanted, places, least = needs(path)
         if places:
             raise Problem(f"a extensão {path.name} procura bibliotecas em {', '.join(places)} (RUNPATH), e o jogador não a carrega: compile sem isso")
         if strange := sorted(set(wanted) - SYSTEM):
             raise Problem(f"a extensão {path.name} pede {', '.join(strange)}, que não é do sistema: junte a biblioteca a ela")
-        glibc = ".".join(map(str, max(version, tuple(map(int, glibc.split("."))))))
+        glibc = ".".join(map(str, max(least, tuple(map(int, glibc.split("."))))))
 
     (chosen, known), carded = pieces(program, inside, game), cards(game, inside)
     known |= {part for part, card in carded.items() if part.lower().endswith(LETTERS) and card["licenca"] in NO_TEXT}
@@ -407,7 +408,7 @@ def export(program, game=None, name="", icon=None, out=OUT, kind="tar", version=
         target = Path(out).resolve() / f"{short}-linux-x86_64.tar.gz"
         pacote.pack(target, short, entries)
     else:
-        package = installed(name, short, version, entries, icon, rights(texts["CREDITOS.txt"], chosen), system, [program, *carried.values()])
+        package = installed(name, short, version, entries, icon, rights(texts["CREDITOS.txt"], chosen), system, [program, *carried.values(), *native])
         target, entries = pacote.write(package, kind, out), package.files()
     print(f"{target}\n  {target.stat().st_size / 1e6:.1f} MB, {len(entries)} arquivos e pastas; {len(chosen)} peças de fora nos créditos")
     print(f"  pede glibc {glibc} ou mais nova e, do sistema: {', '.join(system)}")
