@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MIT
-"""O truco e o pôquer dividem quatro arquivos, um em cada pasta: têm de ser iguais. Diz qual mudou, e em que linha.
+"""O truco e o pôquer dividem cinco arquivos, um em cada pasta: têm de ser iguais. Diz qual mudou, e em que linha.
 Uso: card_demos.py [PASTA DO truco] [PASTA DO pôquer]"""
 import sys
 from itertools import zip_longest
 from pathlib import Path
 
 DEMOS = Path(__file__).resolve().parents[2] / "demos"
-SHARED = ("arte/baralho.py", "scripts/cartas.lua", "telas/passar.tela.toml", "testes/apoio/motor.lua")
+SHARED = ("arte/baralho.py", "arte/letras.lua", "scripts/cartas.lua", "telas/passar.tela.toml", "testes/apoio/motor.lua")
 
 
 def differences(one, other):
