@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+# O começo do jogo: corre sozinho uma vez, e a chave o tira.
+[evento]
+formato = 1
+
+[pagina.primeira]
+gatilho = "sozinho"
+faz = '''
+ligar "eu.visto"
+esperar 0.5
+fala "@chegada.ola"
+'''
+
+[pagina.depois]
+chave = "eu.visto"

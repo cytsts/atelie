@@ -4,11 +4,10 @@
 
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
-#include <sstream>
+
+#include "atelie/save.h"
 
 namespace atelie {
-constexpr uintmax_t MostScript = 16u << 20;                 // um arquivo de script maior que isto é engano
 static std::string text(const Arguments& a, std::string_view name) { const auto i = a.find(name); const auto* t = i == a.end() ? nullptr : i->second.as<std::string>(); return t ? *t : ""; }
 
 std::vector<ScriptFunction> script_functions(Editor& editor, std::function<void(const std::string&)> said) {
@@ -76,21 +75,15 @@ ScriptFiles project_files(const std::string& folder) {
         const fs::path root = fs::canonical(folder, none), path = fs::canonical(root / file, lost);  // sem atalho nenhum no caminho: é onde o arquivo está de verdade
         if (none || lost) { why = "não há esse arquivo na pasta do projeto"; return std::nullopt; }
         if (std::mismatch(root.begin(), root.end(), path.begin(), path.end()).first != root.end()) { why = "sai da pasta do projeto"; return std::nullopt; }
-        if (!fs::is_regular_file(path, none) || fs::file_size(path, none) > MostScript || none) { why = "não é um arquivo, ou é grande demais"; return std::nullopt; }
-        std::ifstream in(path, std::ios::binary);
-        std::ostringstream all;
-        if (in.peek() != std::char_traits<char>::eof()) all << in.rdbuf(); else in.clear();
-        if (!in) { why = "não consegui ler o arquivo"; return std::nullopt; }
-        return all.str();
+        return read_safely(path.string(), why, MostScript);
     };
 }
 
 bool Script::open(const std::string& path, const std::string& called) {
-    std::ifstream in(path, std::ios::binary);
-    std::ostringstream all;
-    all << in.rdbuf();
+    std::string why;
+    const auto text = read_safely(path, why, MostScript);
     const std::string name = called.empty() ? path.substr(path.rfind('/') + 1) : called;
-    if (in) return load(all.str(), name);
+    if (text) return load(*text, name);
     stopped = ScriptError{name, "não consegui ler o arquivo"};  // o que estava rodando para: quem pediu queria outro
     return false;
 }

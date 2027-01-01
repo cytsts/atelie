@@ -96,6 +96,8 @@ static void finds_missing() {
     check(got == std::vector<std::string>{"idiomas/pt-BR.idioma.toml: falta a.dois, que em en é \"2\"", "scripts/s.lua, linha 1: não há o texto a.script", "telas/t.tela.toml, linha 6: não há o texto a.tela"}, "a conferência diz o que falta, com o arquivo e a linha:\n" + all(got));
     write(game / "idiomas/pt-BR.idioma.toml", "[idioma]\nformato = 1\na.um = 1\n");
     check(has(all(language_flaws(game.string())), "idiomas/pt-BR.idioma.toml: linha 3, idioma, a.um"), "e o arquivo que não abre");
+    write(game / "grande.lua", "-- " + std::string(size_t(5) << 20, 'x') + "\ndizer('@nao.ha')\n"), write(game / "enorme.lua", "--"), fs::resize_file(game / "enorme.lua", uintmax_t(5) << 30);
+    check(has(all(language_flaws(game.string())), "grande.lua, linha 2: não há o texto nao.ha") && has(all(language_flaws(game.string())), "enorme.lua: o arquivo é grande demais"), "o script que o jogo abre se lê inteiro, e o que não se lê é dito");
 }
 
 // ---- as opções, sem jogo ----

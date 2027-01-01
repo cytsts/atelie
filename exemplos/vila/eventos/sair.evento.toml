@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+
+[pagina.sempre]
+gatilho = "encostar"
+passa = true
+faz = '''
+efeito "escurecer" quanto=1 segundos=0.3 espera=true
+ir "cenas/vila.cena.toml" em="frente-da-adega" olha="baixo"
+efeito "escurecer" quanto=0 segundos=0.3
+'''

@@ -39,6 +39,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/comandos.md](docs/comandos.md): os comandos que mudam uma cena, os limites, o desfazer e como fazer um novo
 - [docs/scripts.md](docs/scripts.md): dar comportamento às peças com um script em Lua, em um arquivo ou vários, os eventos, os tetos e a lista do que o motor oferece
 - [docs/telas.md](docs/telas.md): menu, opções, placar, tabuleiro e cartas: o arquivo da tela, as funções do script, as teclas e como ela se ajeita em qualquer janela
+- [docs/eventos.md](docs/eventos.md): eventos sem código, em comandos em português: baú, porta, loja, missão e conversa; chaves, variáveis, grupo e bolsa, o contrato com o script e a batalha, o teste em texto e a conferência
 - [docs/opcoes-e-idiomas.md](docs/opcoes-e-idiomas.md): a tela de Opções pronta ou a do jogo, os textos num arquivo por idioma, a conferência de tradução, as opções de um módulo e o que a letra cobre
 - [docs/sorteio-e-conta-longa.md](docs/sorteio-e-conta-longa.md): a partida que se repete com a mesma semente, o relógio do jogo e a conta que roda ao lado, por número de instruções
 - [docs/testar-o-jogo.md](docs/testar-o-jogo.md): testar as regras de um jogo sem tela, com testes em Lua e partidas gravadas que se repetem

@@ -140,7 +140,11 @@ struct Painter {
                     const Region r{s.view.x, s.view.y + float(i) * s.row - rolled, s.view.w, s.row};
                     if (i == at && (focus || pressed)) fill(t.pressed, r);
                     if (i == chosen) brush.rect(t.accent, r.x + 6 * u, r.y + r.h * .2f, 5 * u, r.h * .6f);
-                    line(all.say(items[size_t(i)]), i == chosen ? t.accent : ink, within(r, 24));
+                    if (size_t(i) >= s.lines.size()) { line(all.say(items[size_t(i)]), i == chosen ? t.accent : ink, within(r, 24)); continue; }
+                    const std::string& text = s.lines[size_t(i)];
+                    const float high = brush.measure("A", s.letter).y;
+                    float y = r.y + (r.h - high * float(1 + std::count(text.begin(), text.end(), '\n'))) / 2;
+                    for (size_t at_letter = 0; at_letter <= text.size(); y += high) { const size_t end = std::min(text.find('\n', at_letter), text.size()); brush.text(text.substr(at_letter, end - at_letter), i == chosen ? t.accent : ink, r.x + 24 * u, y, s.letter); at_letter = end + 1; }
                 }
                 brush.cut(from, s.view.x, s.view.y, s.view.w, s.view.h), thumb(s);
                 break;

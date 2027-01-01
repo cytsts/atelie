@@ -90,6 +90,8 @@ public:
     void close();                                           // tira os scripts, fecha os módulos e acaba com eles. Chame antes de o motor fechar
     void bind(Actions&) const;                              // liga as `Inputs`, com os números de 0 em diante, ao que `origins` diz agora
     void update(GameFrame&);                                // um quadro inteiro: os módulos, a entrada do jogo e os passos. Diz em `taken` e `held` o que eles quiseram
+    float input(std::string_view name) const { const auto i = inputs.find(name); return i == inputs.end() ? 0 : i->second.value; }  // o mesmo que `acao`, para um módulo; num passo
+    bool pressed(std::string_view name) const { const auto i = inputs.find(name); return i != inputs.end() && i->second.pressed; }  // e `apertou`
     void hold(std::string_view input, float value);         // quanto uma das `Inputs` está apertada, de 0 a 1; nome que não há é ignorado
     void advance(float seconds);                            // o tempo que passou de verdade: dá os passos inteiros que cabem nele, até `MostSteps`, e para se um módulo pede que o jogo espere
     void step();                                            // um passo
@@ -98,6 +100,8 @@ public:
     // Devolve quem ouviu: cada script que começa tem um número só dele. Zero: ninguém, ou o aviso ainda espera.
     size_t send(const std::string& piece, std::string_view event, const std::vector<Value>& with = {});
     size_t hearer(const std::string& piece);                // o número do script que ouve agora por ela; zero se não há, se trocou ou se ainda não começou. O trocado acaba aqui: pôr o arquivo de volta começa outro
+    bool fell(const std::string& piece) const { const auto i = brains.find(piece); return i == brains.end() || i->second.script->error(); }  // o script dela parou com erro, ou não há
+    bool hears(const std::string& piece, std::string_view event) const { const auto i = brains.find(piece); return i != brains.end() && i->second.script->hears(event); }  // ele tem uma função com este nome
     size_t begun() const { return births; }                 // o do último que começou
     void tell(std::string_view event, const std::vector<Value>& with = {});  // a todos os scripts, o da cena também
     void show(int width, int height);                       // enche `sprites` e põe a câmera no lugar, para uma tela deste tamanho

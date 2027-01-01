@@ -1,0 +1,17 @@
+[teste]
+formato = 1
+
+[caso.passa]
+faz = '''
+dinheiro 10
+responde [1]
+agir "ponte" peca="guarda"
+espera chave="ponte-aberta" ate_dinheiro=0 fala="@guarda.pede"
+'''
+
+[caso.recusa]
+faz = '''
+responde ["@nao"]
+agir "ponte"
+espera sem_chave="ponte-aberta"
+'''

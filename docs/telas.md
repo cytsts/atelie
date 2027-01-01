@@ -74,6 +74,7 @@ Os outros trechos têm um `tipo` e, em `em`, a caixa em que ficam. Uma coisa fic
 | `itens` | `lista` | as linhas, como `["Praia", "Gruta"]` | nenhuma |
 | `escolhido` | `lista` | a linha escolhida, contada do **um**, como no Lua; zero é nenhuma | `0` |
 | `linhas` | `lista` | quantas linhas aparecem de uma vez | `6` |
+| `quebra` | `lista` | a linha que não cabe na largura vira mais de uma, e todas ficam da altura da maior | acaba em reticências |
 | `escolhida` | `abas` | a aba à frente, pelo nome | a primeira |
 | `valor` | `deslizante` | onde o controle está | o menor |
 | `de` | `deslizante` | o menor valor | `0` |

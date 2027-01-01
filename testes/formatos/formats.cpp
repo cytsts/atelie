@@ -13,6 +13,7 @@
 
 #include "atelie/cards.h"
 #include "atelie/character.h"
+#include "atelie/event.h"
 #include "atelie/frames_file.h"
 #include "atelie/image.h"
 #include "atelie/json.h"
@@ -192,6 +193,33 @@ static std::string said(const GameScreen& screen) {
 static std::string said(const Language& l) {
     std::string s = "idioma " + Value(l.name).write() + "\n";
     for (const auto& [key, text] : l.texts) s += "  " + key + " = " + Value(text).write() + "\n";
+    return s;
+}
+static std::string said(const EventLines& lines) {          // o que cada comando recebe, com todos os campos pelo nome
+    std::string s;
+    for (const EventLine& l : lines) {
+        s += "  " + (l.name.empty() ? "comentário" : l.name) + "\n";
+        for (const auto& [field, value] : l.with) s += "    " + field + " = " + value.write() + "\n";
+        if (!l.comment.empty()) s += "    diz: " + Value(l.comment).write() + "\n";
+    }
+    return s;
+}
+static std::string said(const EventFile& e) {
+    std::string s = "evento\n";
+    for (const auto& [field, value] : e.fields) s += "  " + field + " = " + value.write() + "\n";
+    for (const EventPage& p : e.pages) {
+        s += "página " + p.name + ", começa por " + p.trigger() + "\n";
+        for (const auto& [field, value] : p.fields) s += "  " + field + " = " + value.write() + "\n";
+        if (!p.lines.empty()) s += " faz\n" + said(p.lines);
+    }
+    return s;
+}
+static std::string said(const EventTests& t) { std::string s; for (const auto& c : t.cases) s += "caso " + c.name + "\n" + said(c.lines); return s; }
+static std::string said(const StateFile& f) {
+    std::string s = "estado\n";
+    for (const auto& [field, value] : f.fields) s += "  " + field + " = " + value.write() + "\n";
+    for (const auto& [name, what] : f.switches) s += "chave " + name + ": " + what + "\n";
+    for (const auto& [name, what] : f.variables) s += "variável " + name + ": " + what + "\n";
     return s;
 }
 // As opções só se entendem com o que o jogo oferece. A que ninguém oferece continua no arquivo.
@@ -425,6 +453,9 @@ static void files(const fs::path& folder, const fs::path& tmp, const std::string
                           {"projeto", Project::Format, "Project::Format (nucleo/include/atelie/project.h)", text_file<Project::read>},
                           {"tela", GameScreen::Format, "GameScreen::Format (nucleo/include/atelie/screen.h)", text_file<GameScreen::read_file>},
                           {"idioma", Language::Format, "Language::Format (nucleo/include/atelie/language.h)", text_file<Language::read>},
+                          {"evento", EventFile::Format, "EventFile::Format (nucleo/include/atelie/event.h)", text_file<EventFile::read>},
+                          {"estado", StateFile::Format, "StateFile::Format (nucleo/include/atelie/event.h)", text_file<StateFile::read>},
+                          {"roteiro", EventTests::Format, "EventTests::Format (nucleo/include/atelie/event.h)", text_file<EventTests::read>},
                           {"opcoes", Settings::Format, "Settings::Format (nucleo/include/atelie/settings.h)", options_file},
                           {"mcp", Mcp::Tools, "Mcp::Tools (mcp/include/atelie/mcp.h)", [&](const std::string& calls, std::string& why) { return talk(calls, why, (tmp / "conversa.cena.toml").string()); }, "o servidor"}};
     for (const Kind& k : kinds) {
@@ -467,6 +498,15 @@ static void files(const fs::path& folder, const fs::path& tmp, const std::string
     const bool language = !Language::read("[idioma]\nformato = " + std::to_string(Language::Format + 1) + "\n" + novelty, flaws);
     const std::string of_language = only("linha 2, idioma, formato: " + table + std::to_string(Language::Format));
     check(language && of_language.empty(), "o idioma" + of_language);
+    const bool event = !EventFile::read("[evento]\nformato = " + std::to_string(EventFile::Format + 1) + "\n" + novelty, flaws);
+    const std::string of_event = only("linha 2, evento, formato: " + table + std::to_string(EventFile::Format));
+    check(event && of_event.empty(), "o evento" + of_event);
+    const bool state = !StateFile::read("[estado]\nformato = " + std::to_string(StateFile::Format + 1) + "\n" + novelty, flaws);
+    const std::string of_state = only("linha 2, estado, formato: " + table + std::to_string(StateFile::Format));
+    check(state && of_state.empty(), "o estado do começo" + of_state);
+    const bool cases = !EventTests::read("[teste]\nformato = " + std::to_string(EventTests::Format + 1) + "\n" + novelty, flaws);
+    const std::string of_cases = only("linha 2, teste, formato: " + table + std::to_string(EventTests::Format));
+    check(cases && of_cases.empty(), "o teste dos eventos" + of_cases);
     Settings options;
     const bool refused = !options.read("[opcoes]\nformato = " + std::to_string(Settings::Format + 1) + "\n" + novelty, flaws);
     const std::string of_options = only("linha 2, opcoes, formato: " + table + std::to_string(Settings::Format));
