@@ -30,7 +30,7 @@ int main(int argc, char** argv) {
         scene = std::move(*read);
     }
     Editor editor(std::move(scene), &library, file);
-    Mcp server(editor, file);
+    Mcp server(editor, file, &library);
     signal(SIGPIPE, SIG_IGN);                               // se o agente fechar no meio de uma resposta, o servidor sai pela porta, e não derrubado
     fprintf(stderr, "mcp: %s, com %zu peças. Esperando um agente na entrada padrão.\n", file.empty() ? "cena nova, só na memória" : file.c_str(), editor.scene().pieces.size());
     server.serve(stdin, stdout);

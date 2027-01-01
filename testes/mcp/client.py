@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: MIT
-"""Um agente de fora, de ponta a ponta: abre o servidor MCP, lista as ferramentas, cria uma peça, move, desfaz e confere a cena, só pela entrada e saída padrão."""
+"""Um agente de fora, de ponta a ponta: abre o servidor MCP, lista as ferramentas, cria uma peça, move, desfaz e confere a cena, só pela entrada e saída padrão.
+Depois confere o que fez sem ler a cena inteira: o resumo e as medidas, com um modelo de tamanho sabido, e o teto de tamanho das respostas."""
+import base64
 import json
 import re
 import select
+import struct
 import subprocess
 import sys
 import tempfile
@@ -11,6 +14,8 @@ from pathlib import Path
 
 SERVER, SCENE_TOOL = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
 GUIDE = Path(__file__).resolve().parents[2] / "docs" / "mcp.md"
+FIXED = {"desfazer", "refazer", "fazer", "ver", "gravar", "resumo", "medidas"}  # as ferramentas que não são comando
+MOST_TEXT = 32768                                           # o teto, em bytes, do texto de uma resposta: o guia diz este número
 START = '# SPDX-License-Identifier: MIT\n[cena]\nformato = 1\ntipo = "3d"\nnome = "Pátio"\n\n[mesa]\nnome = "Mesa de pedra"\nlugar.em = [2, -1.25, 0]\n'
 wrong = checks = 0
 
@@ -104,10 +109,11 @@ def session(folder):
     for name, (needed, optional) in known.items():
         schema = tools.get(name, {}).get("inputSchema", {})
         check(schema.get("required", []) == needed and sorted(schema.get("properties", {})) == sorted(needed + optional), f"{name} pede o mesmo que o núcleo: {schema}")
-    check(set(tools) - set(known) == {"desfazer", "refazer", "fazer", "ver", "gravar"}, f"e o que não é comando são só as cinco: {sorted(set(tools) - set(known))}")
+    check(set(tools) - set(known) == FIXED, f"e o que não é comando são só estas: {sorted(set(tools) - set(known))}")
     check(all(re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", name) and tool.get("description") for name, tool in tools.items()), "todo nome serve a qualquer agente, e toda ferramenta diz para que serve")
     guide = GUIDE.read_text(encoding="utf-8")
-    check(all(f"`{name}`" in guide for name in set(tools) - set(known)), "o guia conta as ferramentas que não são comando")
+    check(all(f"| `{name}` |" in guide for name in set(tools) - set(known)), "o guia conta as ferramentas que não são comando")
+    check(hello.get("protocolVersion") in guide and "2024-11-05" in guide, "e as versões do protocolo que o servidor fala")
 
     start = agent.scene()
     bench, good = agent.call("criar", nome="Banco de praça", em=[2, 1, 0])
@@ -150,6 +156,77 @@ def session(folder):
     check(again.close() == 0, "e sai de novo sem erro")
 
 
+def box(file, wide, deep, tall):
+    """Um modelo de tamanho sabido: uma caixa com um canto na origem. No glTF o y é que sobe; no Ateliê, o z."""
+    corners = [(x, y, z) for x in (0, wide) for y in (0, tall) for z in (0, -deep)]
+    faces = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]
+    data = b"".join(struct.pack("<3f", *corner) for corner in corners) + struct.pack("<36H", *faces)
+    model = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(data), "uri": "data:application/octet-stream;base64," + base64.b64encode(data).decode()}],
+             "bufferViews": [{"buffer": 0, "byteLength": 96}, {"buffer": 0, "byteOffset": 96, "byteLength": 72}],
+             "accessors": [{"bufferView": 0, "componentType": 5126, "type": "VEC3", "count": 8, "min": [0, 0, -deep], "max": [wide, tall, 0]}, {"bufferView": 1, "componentType": 5123, "type": "SCALAR", "count": 36}],
+             "materials": [{"doubleSided": True, "pbrMetallicRoughness": {"baseColorFactor": [0.8, 0.3, 0.2, 1], "metallicFactor": 0}}],
+             "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1, "material": 0}]}], "nodes": [{"mesh": 0}], "scenes": [{"nodes": [0]}], "scene": 0}
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(json.dumps(model), encoding="utf-8")
+
+
+def looking(folder):
+    """O agente confere o que fez: o resumo e as medidas são da cena como ela está agora, com o tamanho dos modelos, e não do arquivo gravado."""
+    box(folder / "modelos" / "caixa.gltf", 2, 1, 3)
+    (folder / "vazia.cena.toml").write_text(START.partition("[mesa]")[0], encoding="utf-8")
+    agent = Agent("--pasta", str(folder), "vazia.cena.toml")
+    crate, good = agent.call("criar", nome="Caixa", em=[5, 0, 0])
+    check(good and agent.call("mudar", peca=crate, campo="malha.arquivo", valor="modelos/caixa.gltf")[1], "uma peça que mostra o modelo")
+    lamp, _ = agent.call("criar", nome="Lampião", pai=crate, em=[1, 0, 4])
+
+    said, good = agent.call("resumo")
+    summary = json.loads(said) if good else {}
+    check(summary.get("arquivo") == "vazia.cena.toml" and summary.get("pecas") == 2 and summary.get("faltam") == [] and summary.get("tipos_de_fora") == 0, f"o resumo é da cena como está, e o arquivo ainda não tem peça nenhuma: {said[:300]}")
+    check(summary.get("de_m") == [5, 0, 0] and summary.get("ate_m") == [7, 1, 4] and [summary.get(side) for side in ("largura_m", "profundidade_m", "altura_m")] == [2, 1, 4], f"com o tamanho do modelo: {said[:400]}")
+    check("Lampião" in {kind["tipo"] for kind in summary.get("tipos", [])} and len(said.encode()) <= MOST_TEXT, "e um tipo por linha")
+
+    said, good = agent.call("medidas", pecas=[crate, "Lampião"], sozinhas=True)
+    measures = json.loads(said) if good else {}
+    first, second = (measures.get("pecas") or [{}, {}])[:2]
+    check(first.get("peca") == crate and first.get("nome") == "Caixa" and first.get("lugar_m") == [5, 0, 0] and first.get("de_m") == [5, 0, 0] and first.get("ate_m") == [7, 1, 3], f"a caixa sozinha tem o tamanho do modelo: {first}")
+    check([first.get(side) for side in ("largura_m", "profundidade_m", "altura_m")] == [2, 1, 3] and second.get("peca") == lamp and second.get("lugar_m") == [6, 0, 4], f"e o lampião, pedido pelo nome, está onde o pai o põe: {second}")
+    check(measures.get("distancia") == {"entre_lugares_m": 4.1231, "entre_caixas_m": 1} and measures.get("ficaram_de_fora") == 0 and measures.get("faltam") == [], f"duas peças trazem a distância: {measures.get('distancia')}")
+    said, good = agent.call("medidas", pecas=[crate])
+    check(good and json.loads(said)["pecas"][0]["ate_m"] == [7, 1, 4], "sem pedir sozinha, a caixa conta o lampião que está nela")
+    check(agent.call("girar", peca=crate, giro=[0, 0, 90])[1] and agent.call("escalar", peca=crate, escala=2)[1], "virada e com o dobro do tamanho")
+    said, good = agent.call("medidas", pecas=[crate], sozinhas=True)
+    turned = json.loads(said)["pecas"][0] if good else {}
+    check([turned.get(side) for side in ("largura_m", "profundidade_m", "altura_m")] == [2, 4, 6] and turned.get("lugar_m") == [5, 0, 0], f"a caixa vira e cresce com a peça: {turned}")
+
+    for arguments, why in (({"pecas": ["sofa"]}, "medidas: não há peça sofa"), ({}, "medidas: pecas é uma lista com pelo menos um texto"), ({"pecas": [crate], "sozinhas": "sim"}, "medidas: sozinhas: é true ou false"),
+                           ({"pecas": [crate], "de": "longe"}, "medidas: não usa de")):
+        said, good = agent.call("medidas", **arguments)
+        check(not good and said.startswith(why), f"medidas {arguments} é recusado com o motivo: {said}")
+    check(agent.call("mudar", peca=lamp, campo="malha.arquivo", valor="modelos/nao-ha.glb")[1], "um modelo que não existe")
+    said, good = agent.call("resumo")
+    check(good and [missing.partition(":")[0] for missing in json.loads(said)["faltam"]] == ["modelos/nao-ha.glb"], f"o resumo diz o modelo que falta, e mede o resto: {said[-300:]}")
+    said, good = agent.call("medidas", pecas=[crate] * 60)
+    check(good and len(json.loads(said)["pecas"]) == 50 and json.loads(said)["ficaram_de_fora"] == 10, "o pedido de medidas tem teto, e diz quantas ficaram de fora")
+
+    # O teto do texto, pela porta de verdade: uma cena que não cabe numa resposta vem em partes, e as partes dão a cena.
+    made, good = agent.call("fazer", comandos=[f'criar nome="Estaca {n}" numero="estaca-{n + 1000}" em=[{n}, 2, 0]' for n in range(900)])
+    check(good, f"novecentas estacas de uma vez: {made[:200]}")
+    parts, text, good = [], *agent.call("ver")
+    while good and "\n# cortado: ficaram de fora " in text and len(parts) < 50:
+        body, _, note = text.rpartition("# cortado: ficaram de fora ")
+        parts.append(body)
+        check(len(text.encode()) <= MOST_TEXT and int(note.split()[0]) > 0, f"cada parte cabe no teto e diz quantas peças ficaram de fora: {note}")
+        text, good = agent.call("ver", desde=re.search(r'desde="([^"]+)"', note)[1])
+    whole = tomllib.loads("".join(parts) + text) if good else {}
+    check(len(parts) >= 1 and len(text.encode()) <= MOST_TEXT and len(whole) == 903 and whole.get("estaca-1899", {}).get("lugar") == {"em": [899, 2, 0]}, f"ver traz a cena grande em {len(parts) + 1} partes, que juntas são a cena inteira")
+    said, good = agent.call("ver", desde="sofa")
+    check(not good and said == "ver: desde: não há peça sofa", f"e recusa começar de uma peça que não há: {said}")
+    said, good = agent.call("resumo")
+    check(good and len(said.encode()) <= MOST_TEXT and json.loads(said)["pecas"] == 902, "o resumo da cena grande cabe no teto")
+    check(str(MOST_TEXT) in GUIDE.read_text(encoding="utf-8") or "32 KiB" in GUIDE.read_text(encoding="utf-8"), "o guia diz o teto do texto")
+    check(agent.close() == 0, "fechada a entrada, o servidor sai sem erro")
+
+
 def without_file(folder):
     agent = Agent("--pasta", str(folder))
     lamp, good = agent.call("criar", nome="Lampião")
@@ -173,7 +250,7 @@ def refused_to_open(folder):
 
 def main():
     with tempfile.TemporaryDirectory(prefix="atelie-mcp-") as folder:
-        session(Path(folder)), without_file(Path(folder)), refused_to_open(Path(folder))
+        session(Path(folder)), looking(Path(folder)), without_file(Path(folder)), refused_to_open(Path(folder))
     print(f"{checks} conferências, {wrong} erros")
     sys.exit(1 if wrong else 0)
 
