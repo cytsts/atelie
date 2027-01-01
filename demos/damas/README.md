@@ -113,7 +113,7 @@ A máquina não sabe das contas de empate: ganhando, ela pode deixar os lances a
 
 ```
 build/nucleo/testar demos/damas                   # as regras, as contagens, gravar e abrir, em meio minuto
-build/nucleo/testar demos/damas --longos          # as partidas entre os níveis, em um minuto
+build/nucleo/testar demos/damas --longos          # as partidas entre os níveis, em um minuto e meio
 ```
 
 Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
