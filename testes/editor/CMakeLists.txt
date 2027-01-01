@@ -60,6 +60,10 @@ set_tests_properties(editor_cards PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LAB
 add_test(NAME editor_keyboard COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/keyboard.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}" "${CMAKE_SOURCE_DIR}/testes/nucleo/fichas")
 set_tests_properties(editor_keyboard PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
 
+# As três mesas em seguida: uma ficha, o mapa e uma peça, com desfazer, gravar e jogar; nada vai para a mesa errada.
+add_test(NAME editor-desks COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/desks.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}" "${CMAKE_SOURCE_DIR}/testes/nucleo/fichas")
+set_tests_properties(editor-desks PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
+
 # Pintar um mapa de azulejos nela, com o mouse e o teclado, e conferir o arquivo gravado e a foto.
 add_test(NAME editor-paint COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/paint.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}")
 set_tests_properties(editor-paint PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
@@ -80,6 +84,8 @@ if(lavapipe)
   set_tests_properties(editor-undo-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
   add_test(NAME editor-play-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/play.py" $<TARGET_FILE:atelie_editor_window> $<TARGET_FILE:atelie_compare> "${CMAKE_BINARY_DIR}/sem-placa")
   set_tests_properties(editor-play-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+  add_test(NAME editor-desks-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/desks.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa" "${CMAKE_SOURCE_DIR}/testes/nucleo/fichas")
+  set_tests_properties(editor-desks-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
   add_test(NAME editor-paint-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/paint.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa")
   set_tests_properties(editor-paint-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
 endif()

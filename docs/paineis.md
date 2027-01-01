@@ -103,8 +103,9 @@ draw_dock(brush, dock, [&](const std::string& panel, Rect body) { /* o miolo */ 
 |---|---|---|
 | `dock` | encaixe nos quatro lados e como aba, divisória e mínimo, arrasto, arquivo que volta igual, mais de vinte arquivos estragados, e o que o pincel recebe | nada |
 | `editor` | com o mouse: puxa a divisória, arrasta um painel, fecha, reabre e confere o lugar e a foto; arquivo estragado dá a padrão | placa de vídeo e `Xvfb` |
+| `editor-desks` | as três mesas em seguida: escreve numa ficha, pinta o mapa, move uma peça, desfaz, grava e joga, e só muda a mesa em uso | placa de vídeo e `Xvfb` |
 
-O `editor` usa uma tela virtual: nada aparece nem mexe na sua. Sem placa, roda como `editor-no-card`, na imitada pelo processador. Os testes da
+Os dois de janela usam uma tela virtual: nada aparece nem mexe na sua. Sem placa, rodam como `editor-no-card` e `editor-desks-no-card`, na imitada pelo processador. Os testes da
 tabela das fichas, `card_table` e `editor_cards`, estão em [fichas.md](fichas.md#testes).
 
 ## Falta
