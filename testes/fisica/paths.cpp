@@ -307,6 +307,7 @@ static void refusals() {
     refuses(make({-1e4f, -1e4f, 0}, {1e4f, 1e4f, 5}, {}, .25f), "área grande demais para o detalhe"), refuses(make(Low, High, {.step = -1}, .5f), "degrau negativo");
     // 1250 km por 10 cm: pela área seriam dois milhões de colunas, mas o lado estreito arredonda para uma inteira, e são cinco milhões.
     refuses(make({0, 0, 0}, {1.25e6f, .1f, 5}, {}, .25f), "faixa comprida e mais estreita que o detalhe");
+    try { make({0, 0, 0}, {1.25e6f, .1f, 5}, {}, .25f)(); } catch (const std::invalid_argument& e) { check(strstr(e.what(), "quatro milhões de colunas") != nullptr, "e o teto é dito em colunas, a palavra do guia"); }
     Paths paths(w, Low, High, {}, .5f);
     const auto path = paths.find({-5, 0, 0}, {5, 0, 0});
     refuses([&] { paths.changed({0, 0, NAN}, {1, 1, 1}); }, "aviso de mudança com caixa que não é número"), refuses([&] { paths.changed({0, 0, 0}, {1, INFINITY, 1}); }, "nem com infinito");
