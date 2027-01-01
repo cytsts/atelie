@@ -35,7 +35,7 @@ Escolha qualquer uma das vinte fases. O cartão verde é o da que você já fez,
 | recomeçar, ou escolher outra fase | no botão, ou na pausa | na pausa | na pausa |
 | pausar | no botão | **Esc** | **Start** |
 
-Na tela do fim, tudo se faz pelos botões, também desfazer.
+Na tela do fim, tudo se faz pelos botões dela, também desfazer. Ali, **Esc**, **Start** e **B** levam ao menu.
 
 A caixa muda de cara: madeira, fora do lugar; verde, com um certo, no lugar; cinza, com um xis, presa num canto. Cada passo é guardado: saia quando quiser, e volte em
 **Continuar**. O que acaba a fase também, com o recorde, antes de as caixas pararem. Os recordes ficam, também se você começar outra fase.
@@ -165,7 +165,7 @@ python3 ferramentas/conferir.py demo demos/empurra-caixas    # tudo: também o p
 
 Os primeiros rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` os roda.
 
-[testes/screen.lua](testes/screen.lua) joga com a tela de verdade e um jogador de mentira: a solução das vinte fases passo a passo, com todas as peças dentro da tela,
+[testes/screen.lua](testes/screen.lua) joga com a tela de verdade e um jogador de mentira: a solução das vinte fases passo a passo, com todas as peças dentro da tela, entradas ao acaso em qualquer passo,
 o toque, o arrasto, o desfazer até o começo, o recorde, e cada botão da tela do fim.
 
 ## O que a linguagem precisou

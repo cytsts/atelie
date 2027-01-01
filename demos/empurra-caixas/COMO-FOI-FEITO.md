@@ -78,8 +78,9 @@ Em `cenas/menu.cena.toml`, atrás do menu, ponha um armazém: fileiras de chão 
 - `telas/fases.tela.toml`: ao lado da grade, o título, quantas estão feitas, a dica, o aviso de fase estragada, que toma o lugar dela, e **Pausa**.
 - `telas/placar.tela.toml`: o número e o nome da fase, os passos e o melhor; **Desfazer**, **Recomeçar** e **Pausa**; e, no outro canto, uma `grade` de duas linhas por três colunas com os
   quatro botões de direção, nas casas 2, 4, 5 e 6.
-- `telas/fim.tela.toml`: **Fase seguinte**, **Jogar de novo**, **Desfazer**, **Escolher a fase** e **Ir para o menu**, com o aviso em cima e os botões embaixo, para não tapar o armazém em pé.
-  `volta = "menu"`, como no molde: **Esc** e **Start** nunca passam de fase.
+- `telas/fim.tela.toml`: **Fase seguinte**, **Jogar de novo**, **Desfazer**, **Escolher a fase** e **Ir para o menu**, com o aviso em cima e os botões embaixo, três num canto
+  e dois no outro, para não tapar o armazém em pé.
+  `volta = "menu"`, como no molde: **Esc**, **Start** e **B** vão para o menu, e nunca passam de fase.
 - `telas/pausa.tela.toml`: a do molde, com **Recomeçar** e **Escolher a fase** a mais, que o script esconde quando não há fase aberta.
 
 Em `idiomas/`, o nome de cada fase é `fases.nome_1` a `fases.nome_20`.
@@ -101,7 +102,9 @@ Em `scripts/jogo.lua`. A grade e a fase são a mesma cena: troca-se o que está 
    esperar soltar. Soltou antes disso: é um toque naquela casa. O jogador manda o arrasto também como seta, até o passo em que o dedo solta: ali as teclas não se ouvem.
 6. `vai` empurra, se é a caixa encostada, ou segue o caminho de `regras/path.lua`, um passo por vez. Na própria pessoa, nada faz.
 7. `teclas`: a batida vale já; segurada, repete. O mesmo para desfazer.
-8. `pede` põe cada pedido numa fila de três. Enquanto há algum, `apressar_movimento` leva ao fim o que anda, e eles vêm em ordem.
+8. `pede` põe cada pedido numa fila de três. Enquanto há algum, `apressar_movimento` leva ao fim o que anda, e eles vêm em ordem. Cada um que sai da fila acaba com o caminho que se seguia.
+   `larga` esquece a fila, o caminho com o anel, a tecla segurada e o gesto do dedo. Chame-a sempre que a tela ou a fase muda: no fim, na pausa, em cada botão dessas telas e ao abrir fase
+   ou grade. Sem isso, a pessoa anda sozinha depois.
 9. Com a fase acabada, `pula` faz as caixas crescerem de 0,75 ao tamanho delas. Com tudo parado e a fila vazia, `mostra_fim` abre a tela `fim`. Ela prende: não há mais passo, e um pedido
    na fila nunca sairia dela. Por isso os botões dela agem na hora, em `acionou`. Os da pausa esperam na fila, porque pode haver peça andando quando ela fecha.
 
@@ -132,5 +135,6 @@ aonde não se chega.
 ## 9. As provas
 
 `testes/screen.lua` roda o script da tela com um jogador de mentira, e joga as vinte soluções. Como o de verdade, ele não dá passo com uma tela que prende aberta: aperte nele
-cada botão dessas telas. `testes/percurso.txt` faz quatro fases com o dedo, o mouse, o teclado e o controle, prende uma
+cada botão dessas telas. O último teste dele sorteia teclas, toques, arrastos e botões em qualquer passo, também com as peças andando, e confere que cada botão fez só o que pede, e que o que se vê é
+o que se guardou. `testes/percurso.txt` faz quatro fases com o dedo, o mouse, o teclado e o controle, prende uma
 caixa e desfaz, passa por todos os botões do fim, **sai** no meio e volta. Rode `python3 ferramentas/conferir.py demo demos/empurra-caixas --fotos FOTOS`, olhe as fotos, e de novo com `--tela 480x800`.

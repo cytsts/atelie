@@ -40,7 +40,7 @@ aperta pular                 # Continuar
 espera 50
 aperta direita direita
 espera 90
-aperta baixo baixo baixo baixo pular  # Ir para o menu
+aperta baixo baixo esquerda pular  # Ir para o menu
 espera 50
 aperta pular                 # Jogar: a partida acabou, e não há o que continuar
 espera 50
@@ -66,7 +66,7 @@ espera 60
 solta direita
 aperta cima esquerda esquerda esquerda
 espera 90
-botao GPAD_DOWN GPAD_DOWN GPAD_DOWN GPAD_A  # Escolher a fase
+botao GPAD_DOWN GPAD_LEFT GPAD_A  # Escolher a fase
 espera 30
 foto feitas
 aperta baixo baixo baixo

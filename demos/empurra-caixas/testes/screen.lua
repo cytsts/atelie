@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT
--- A tela sem janela: o jogador é de mentira, e tudo o que anda chega no passo seguinte. Confere a grade, o toque, as teclas e o que se guarda.
+-- A tela sem janela: o jogador é de mentira, e o que anda chega no passo seguinte, ou em `world.takes` passos. Confere a grade, o toque, as teclas e o que se guarda.
 local help = incluir("testes/apoio/common.lua")
 local solutions = incluir("testes/apoio/solutions.lua")
 local rules, levels, same = help.rules, help.levels, help.same
@@ -7,7 +7,7 @@ local KEY = {l = "esquerda", r = "direita", u = "cima", d = "baixo"}
 
 -- O jogo aberto com o que está guardado. `world` tem o dedo, as teclas, os textos e as telas abertas.
 local function open(saved, broken)
-  local world = {open = {}, texts = {}, keys = {}, held = {}, done = {}, pieces = {}, sounds = {}, said = {}, count = 0}
+  local world = {open = {}, texts = {}, keys = {}, held = {}, done = {}, pieces = {}, sounds = {}, said = {}, count = 0, takes = 1}
   local nothing = function() end
   local env = {math = math, table = table, string = string, ipairs = ipairs, pairs = pairs, next = next, tostring = tostring, tonumber = tonumber, error = error, type = type, pcall = pcall}
   env._G = env
@@ -15,14 +15,21 @@ local function open(saved, broken)
   env.criar = function(how) world.count = world.count + 1 world.pieces[world.count] = {at = how.em} return world.count end
   env.mudar = function(piece, field, value) assert(world.pieces[piece], "peça apagada")[field] = value end
   env.mover = function(piece, at) assert(world.pieces[piece], "peça apagada").at = at end
-  env.apagar = function(piece) assert(world.pieces[piece], "peça apagada duas vezes") world.pieces[piece] = nil end
+  env.apagar = function(piece)
+    assert(world.pieces[piece], "peça apagada duas vezes")
+    for _, one in ipairs(world.done) do assert(one.piece ~= piece, "peça apagada andando") end
+    world.pieces[piece] = nil
+  end
   env.girar, env.cancelar = nothing, nothing
   env.tocar = function(sound) world.sounds[#world.sounds + 1] = sound.arquivo or sound end
   env.dizer = function(text) world.said[#world.said + 1] = text end
   env.ler_texto = function(file) return file == broken and "nome: Estragada\n###\n" or ler_texto(file) end
-  env.apressar_movimento = function() world.slow = false end   -- com `slow`, o que anda só chega se for apressado
-  env.deslizar = function(how) assert(world.pieces[how.peca]).at = how.em world.done[#world.done + 1] = how.aviso end
-  env.crescer = function(how) assert(world.pieces[how.peca]) world.done[#world.done + 1] = how.aviso end
+  env.apressar_movimento = function()
+    world.slow = false
+    for _, one in ipairs(world.done) do one.left = 1 end
+  end   -- com `slow`, o que anda só chega se for apressado
+  env.deslizar = function(how) assert(world.pieces[how.peca]).at = how.em world.done[#world.done + 1] = {piece = how.peca, name = how.aviso, left = world.takes} end
+  env.crescer = function(how) assert(world.pieces[how.peca]) world.done[#world.done + 1] = {piece = how.peca, name = how.aviso, left = world.takes} end
   env.abrir_tela = function(name) world.open[name] = true end
   env.fechar_tela = function(name) world.open[assert(name)] = nil end
   env.mudar_na_tela = function(name, field, value, screen) world.texts[screen .. "." .. name .. "." .. field] = value end
@@ -34,6 +41,8 @@ local function open(saved, broken)
   if saved then assert(not guardar(saved)) end
   incluir("scripts/jogo.lua", env)
   env.comeco()
+  local pause = setmetatable({escurecer = function() return 1 end, abrir = function(scene) world.left = scene end, abrir_opcoes = nothing}, {__index = env})
+  incluir("comum/pausa.lua", pause)
 
   local function stopped()                                    -- com uma tela que prende aberta, o jogador não dá passo nem move nada
     for name in pairs(world.open) do
@@ -42,10 +51,19 @@ local function open(saved, broken)
   end
   function world.steps(count)
     for _ = 1, count do
-      if stopped() then return end
+      if stopped() then                                       -- e esquece o dedo e as teclas que estavam ali
+        world.finger, world.lifted, world.keys, world.held = nil, false, {}, {}
+        return
+      end
       local done = world.slow and {} or world.done
       if not world.slow then world.done = {} end
-      for _, name in ipairs(done) do env[name]() end
+      for _, one in ipairs(done) do
+        one.left = one.left - 1
+        if one.left > 0 then world.done[#world.done + 1] = one end
+      end
+      for _, one in ipairs(done) do
+        if one.left <= 0 then env[one.name]() end
+      end
       env.passo(1 / 60)
       world.keys, world.lifted = {}, false
     end
@@ -67,7 +85,17 @@ local function open(saved, broken)
     for _, name in ipairs(keys) do world.keys[name] = true end
     world.steps(1)
   end
-  function world.press(name, screen) env.acionou(name, true, screen) world.steps(4) end
+  world.stopped = stopped
+  function world.button(name, screen)                         -- um botão, como o jogador avisa: a todos os scripts
+    if stopped() then world.steps(1) end                      -- a tela já estava ali, e o que havia no dedo e nas teclas se foi
+    env.acionou(name, true, screen)
+    pause.acionou(name, true, screen)
+  end
+  function world.press(name, screen) world.button(name, screen) world.steps(4) end
+  function world.escape()                                     -- Esc ou Start, com nenhuma tela que prende
+    env.pausa()
+    pause.pausa()
+  end
   function world.play(moves)
     for number = 1, #moves do world.key(KEY[moves:sub(number, number):lower()]) end
     world.steps(5)
@@ -81,11 +109,18 @@ local function open(saved, broken)
       local kind = (piece["imagem.arquivo"] or ""):match("arte/(.-)%.png")
       local x, y = piece.at[1] / side + (level.width - 1) / 2, piece.at[2] / side + (level.height - 1) / 2
       local cell = math.floor(y + 0.5) * level.width + math.floor(x + 0.5) + 1
-      assert(math.abs(piece.at[1]) + side / 2 <= 315.5 and math.abs(piece.at[2]) + side / 2 <= 315.5, "peça fora da tela")
+      assert(piece["imagem.visivel"] == false or math.abs(piece.at[1]) + side / 2 <= 315.5 and math.abs(piece.at[2]) + side / 2 <= 315.5, "peça fora da tela")
       if kind:find("^caixa") then boxes[cell] = kind end
       if kind:find("^pessoa") then player = cell end
     end
     return player, boxes
+  end
+  function world.target()                                     -- quantos anéis se veem, de onde se tocou
+    local count = 0
+    for _, piece in pairs(world.pieces) do
+      if piece["imagem.arquivo"] == "arte/alvo.png" and piece["imagem.visivel"] then count = count + 1 end
+    end
+    return count
   end
   function world.same_as(level, game, what)
     local player, seen = world.seen(level)
@@ -313,6 +348,196 @@ teste("fase com o arquivo errado avisa e fica na grade, do cartão, da fase de a
   same(world.said[2], world.said[1])
   same(world.open, {fases = true})
   refused(open(at(2), "fases/02.txt"))
+end)
+
+teste("o caminho até onde se tocou acaba com a fase, com o pedido seguinte e com a pausa", function()
+  local world = open(at(1))
+  world.play("rr")
+  world.takes = 8
+  world.key("direita", 0)
+  world.tap(-180, 0)                                          -- longe, com o último empurrão andando
+  world.steps(60)
+  same(world.open, {fim = true})
+  same(world.target(), 0, "o anel ficou atrás da tela")
+  world.press("desfazer", "fim")
+  world.steps(60)
+  same(recuperar().jogo.partida.moves, "rR")
+  world.tap(-180, 0)                                          -- duas casas; desfaz logo no primeiro passo
+  world.key("voltar", 60)
+  same(recuperar().jogo.partida.moves, "rR")
+  world.tap(-180, 0)
+  same(recuperar().jogo.partida.moves, "rRl")
+  world.takes = 1
+  world.steps(3)
+  world.tap(0, 0)
+  world.steps(10)
+  world.takes = 8
+  world.tap(-180, 0)
+  world.escape()
+  same(world.target(), 0, "o anel ficou atrás da pausa")
+  local before = recuperar().jogo.partida.moves
+  world.press("seguir", "pausa")
+  world.steps(60)
+  same(recuperar().jogo.partida.moves, before)
+end)
+
+teste("o dedo e a tecla que já estavam ali quando se recomeça não valem na fase nova", function()
+  local level = levels.open(1)
+  local world = open(at(1))
+  world.play("r")
+  world.finger = {-90, 0}                                     -- ao lado de onde ela recomeça
+  world.steps(2)
+  world.button("recomecar", "placar")
+  world.steps(3)
+  world.finger, world.lifted = nil, true
+  world.steps(20)
+  same(recuperar().jogo.partida, rules.new_game(level))
+  world.tap(-90, 0)                                           -- e o toque seguinte vale
+  same(recuperar().jogo.partida.moves, "r")
+  world = open(at(2))
+  world.held.baixo = true
+  world.steps(60)
+  assert(#recuperar().jogo.partida.moves > 1, "a tecla segurada não repetiu")
+  world.button("recomecar", "placar")
+  world.steps(8)                                              -- menos que a espera: a segurada conta de novo, do começo
+  same(recuperar().jogo.partida, rules.new_game(levels.open(2)))
+end)
+
+-- Entradas ao acaso, em qualquer passo. Cada semente joga `turns` vezes, e a mesma joga sempre igual.
+local function shuffle(seed, turns)
+  local function pick(n) seed = seed * 1103515245 + 12345 & 0x7fffffff return (seed >> 12) % n + 1 end
+  local first, world, seen = seed, open(at(1)), {}
+  local way = {"esquerda", "direita", "cima", "baixo"}
+  local where
+
+  local function calm(what)                                   -- sem ninguém mexer: para, e o que se vê, o que se joga e o que se guardou são o mesmo
+    if world.finger then world.finger, world.lifted = nil, true end
+    world.held = {}
+    world.steps(250)
+    local saved = recuperar()
+    world.steps(30)
+    same(recuperar(), saved, what .. ": continuou a andar sozinha")
+    if not saved.jogo then                                    -- ainda não se escolheu fase
+      same(world.open, {fases = true}, what)
+      return saved
+    end
+    local level = assert(levels.open(saved.jogo.fase))
+    local game = assert(rules.restore(level, saved.jogo.partida))
+    same(saved.acabou, rules.is_solved(level, game), what)
+    if world.open.fases then
+      same(world.open, {fases = true}, what)
+    else
+      same(world.open, {[saved.acabou and "fim" or "placar"] = true}, what)
+      world.same_as(level, game, what)
+      same(world.target(), 0, what .. ": o anel ficou")
+      if not saved.acabou then same({world.texts["placar.passos.texto"], world.texts["placar.fase.texto"]}, {"@jogo.passos|" .. rules.steps(game), "@jogo.fase|" .. saved.jogo.fase}, what) end
+    end
+    return saved, level
+  end
+
+  -- O que tem de estar guardado, e em que tela, depois do botão, a partir do que estava guardado antes dele.
+  local function after(name, saved)
+    if not saved.jogo then return end
+    local number, game = saved.jogo.fase, saved.jogo.partida
+    local level = levels.open(number)
+    if name == "recomecar" then return number, rules.new_game(level) end
+    if name == "desfazer" then return number, (rules.undo(level, game)) end
+    if name == "seguinte" then return number + 1, rules.new_game(levels.open(number + 1)) end
+    return number, game
+  end
+
+  for turn = 1, turns do
+    where = "semente " .. first .. ", vez " .. turn
+    if world.stopped() then
+      local screen = world.open.pausa and "pausa" or "fim"
+      local names = screen == "fim" and {"seguinte", "recomecar", "desfazer", "escolher", "menu"} or world.open.fases and {"seguir", "menu"} or {"seguir", "recomecar", "escolher", "menu"}
+      local name = names[pick(#names)]
+      local saved = recuperar()
+      local number, game = after(name, saved)
+      where = where .. ", " .. screen .. ", " .. name
+      seen[screen .. "." .. name] = true
+      local grid = name == "escolher" or name == "seguir" and world.open.fases
+      world.button(name, screen)
+      if name == "menu" then
+        assert(world.left == "cenas/menu.cena.toml", where)
+        same(recuperar(), saved, where)
+        local takes = world.takes
+        world = open(saved.acabou and {sempre = saved.sempre} or nil)
+        world.takes = takes
+        if saved.acabou then same(world.open, {fases = true}, where) end
+      else
+        local now = calm(where)
+        same({now.jogo or {}, world.open.fases or false, now.sempre}, {{fase = number, partida = game}, grid or false, saved.sempre}, where)
+      end
+    elseif world.open.fases then
+      if pick(6) == 1 then
+        world.escape()
+      else
+        local number, saved = pick(4), recuperar() or {}
+        world.tap(126 * (number - 3), -189)
+        local goes = saved.jogo and saved.jogo.fase == number and not saved.acabou
+        local now = calm(where .. ", cartão " .. number)
+        same({now.jogo.fase, now.jogo.partida}, {number, goes and saved.jogo.partida or rules.new_game(levels.open(number))}, where)
+      end
+    else
+      local what = pick(20)
+      if what <= 6 then                                       -- uma tecla, às vezes a da solução, batida ou segurada
+        local saved = recuperar().jogo
+        local moves, done = solutions[saved.fase].moves, saved.partida.moves
+        local name = way[pick(4)]
+        if pick(3) > 1 and moves:sub(1, #done) == done and #done < #moves then name = KEY[moves:sub(#done + 1, #done + 1):lower()] end
+        world.keys[name], world.held[name] = true, pick(5) == 1 or nil
+      elseif what == 7 then
+        world.keys.voltar, world.held.voltar = true, pick(3) == 1 or nil
+      elseif what == 8 then
+        world.held = {}
+      elseif what <= 12 then                                  -- o dedo encosta, anda ou solta, e o arrasto chega também como seta
+        local level = levels.open(recuperar().jogo.fase)
+        local half = math.min(96, 630 // level.width) * level.width // 2
+        world.finger = {pick(2 * half) - half, pick(2 * half) - half}
+        if pick(2) == 1 then world.keys[way[pick(4)]] = true end
+      elseif what <= 15 and world.finger then
+        world.finger, world.lifted = nil, true
+        if pick(2) == 1 then world.keys[way[pick(4)]] = true end
+      elseif what == 16 then
+        local names = {"esquerda", "direita", "cima", "baixo", "desfazer"}
+        world.button(names[pick(5)], "placar")
+      elseif what == 17 and pick(3) == 1 then                 -- recomeçar, que só vale com passo dado
+        if rules.steps(recuperar().jogo.partida) > 0 then
+          local number = recuperar().jogo.fase
+          world.button("recomecar", "placar")
+          same(calm(where .. ", recomeçar").jogo, {fase = number, partida = rules.new_game(levels.open(number))}, where)
+        end
+      elseif what == 18 and pick(2) == 1 then
+        if pick(2) == 1 then world.escape() else world.button("pausar", "placar") end
+      elseif what == 19 and pick(3) == 1 then                 -- a partida anda: o lado que pode, com tudo parado, dá um passo
+        local saved, level = calm(where)
+        for _, one in ipairs({{"esquerda", "left"}, {"direita", "right"}, {"cima", "up"}, {"baixo", "down"}}) do
+          local game = not saved.acabou and rules.move(level, saved.jogo.partida, one[2])
+          if game then
+            world.keys[one[1]] = true
+            same(calm(where .. ", anda").jogo.partida, game, where)
+            break
+          end
+        end
+      elseif what == 20 then
+        world.takes = pick(12)
+      end
+      world.steps(pick(6) - 1)
+    end
+    coroutine.yield()
+  end
+  return seen
+end
+
+teste("com entradas ao acaso, em qualquer passo, cada botão faz só o que pede, e o que se vê é o que se guardou", function()
+  local seen = {}
+  for seed = 1, 12 do
+    for name in pairs(shuffle(seed, 700)) do seen[name] = true end
+  end
+  for _, name in ipairs({"fim.seguinte", "fim.recomecar", "fim.desfazer", "fim.escolher", "fim.menu", "pausa.seguir", "pausa.recomecar", "pausa.escolher", "pausa.menu"}) do
+    assert(seen[name], "o sorteio nunca apertou " .. name)
+  end
 end)
 
 teste("partida estragada recomeça a fase, e os textos dos nomes são os dos arquivos", function()

@@ -59,14 +59,22 @@ local function guarda()
   if motivo then dizer("não guardou: " .. motivo) end
 end
 
+-- Larga o que se pediu e ainda não aconteceu, e o que o dedo e as teclas estavam fazendo. Toda troca de tela e de fase passa por aqui.
+local function larga()
+  pedidos, caminho, segurada, desde = {}, nil, nil, 0
+  arrastou = encostou_em ~= nil                              -- o dedo que continua ali não vale mais nada, até soltar
+  if alvo then mudar(alvo, "imagem.visivel", false) end
+end
+
 local function na_pausa(aparece)                             -- estes dois só servem com uma fase aberta
   for _, nome in ipairs({"recomecar", "escolher"}) do mudar_na_tela(nome, "visivel", aparece, "pausa") end
 end
 
 -- ---- a grade das fases ----
 local function abre_grade()
+  larga()
   limpa()
-  fase, pedidos, caminho, pronta = nil, {}, nil, nil
+  fase, pronta = nil, nil
   for _, tela in ipairs({"placar", "fim"}) do fechar_tela(tela) end
   abrir_tela("fases")
   na_pausa(false)
@@ -153,7 +161,8 @@ local function abre_fase(n, guardada)
     tocar{arquivo = "som/erro.wav", volume = 0.5}
     return
   end
-  fase, level, pedidos, caminho, pronta = n, nova, {}, nil, nil
+  larga()
+  fase, level, pronta = n, nova, nil
   game = guardada and rules.restore(level, guardada) or rules.new_game(level)  -- a estragada, ou de uma fase que mudou, recomeça
   guarda()
   mesa.lugares({})
@@ -168,6 +177,7 @@ end
 local function mostra_fim()                                  -- a tela para o jogo: só vem com tudo parado, e sem pedido na fila
   local passos, antes = rules.steps(game), pronta
   pronta = nil
+  larga()
   fechar_tela("placar")
   abrir_tela("fim")
   mudar_na_tela("detalhe", "texto", (antes == 0 and "@fim.primeira|" or passos < antes and "@fim.recorde|" or "@fim.passos|") .. passos .. "|" .. antes, "fim")
@@ -227,7 +237,6 @@ end
 
 local function pede(funcao, ...)                             -- quem joga depressa não espera: o que anda chega já, e o pedido vem em seguida
   local valores = {...}
-  caminho = nil
   if #pedidos < FILA then pedidos[#pedidos + 1] = function() funcao(table.unpack(valores)) end end
 end
 
@@ -285,6 +294,7 @@ local function joga(segundos)
   end
   local agora = table.remove(pedidos, 1)
   if agora then
+    caminho = nil                                            -- o que se pede depois vale mais que o resto do caminho
     agora()
   elseif pronta then
     mostra_fim()
@@ -307,6 +317,8 @@ function comeco()
   if antes and not partida.acabou then abre_fase(antes.fase, antes.partida) else abre_grade() end
 end
 
+function pausa() larga() end                                 -- a tela quem abre é comum/pausa.lua
+
 function passo(segundos)
   local escolhido = mesa.passo(segundos)
   if fase then
@@ -322,18 +334,18 @@ local SONS = {recomecar = true, escolher = true, seguinte = true}
 
 function acionou(nome, _, tela)
   if SONS[nome] then tocar("som/clique.wav") end
-  local function troca(funcao)                               -- no fim não há passo para esperar, e está tudo parado; fora dele, as peças chegam antes
+  if tela == "placar" then
+    for _, lado in ipairs(LADOS) do
+      if nome == lado[1] then pede(anda, lado[2], ANDA) end
+    end
+    if nome == "desfazer" then pede(desfaz) end
+  end
+  local function troca(funcao)                               -- só isto acontece. No fim não há passo para esperar, e está tudo parado; fora dele, as peças chegam antes
+    larga()
     if tela == "fim" then funcao() else pedidos = {funcao} end
   end
-  for _, lado in ipairs(LADOS) do
-    if nome == lado[1] and tela == "placar" then pede(anda, lado[2], ANDA) end
-  end
-  if nome == "desfazer" and tela == "fim" then
-    fechar_tela("fim")
-    abrir_tela("placar")
-    desfaz()
-  elseif nome == "desfazer" then
-    pede(desfaz)
+  if nome == "pausar" then
+    larga()
   elseif nome == "recomecar" then                            -- no placar, no fim ou na pausa
     fechar_tela("pausa")
     troca(function() abre_fase(fase) end)
@@ -341,6 +353,10 @@ function acionou(nome, _, tela)
     fechar_tela("pausa")
     troca(abre_grade)
   elseif nome == "seguinte" then
-    abre_fase(fase + 1)
+    troca(function() abre_fase(fase + 1) end)
+  elseif nome == "desfazer" and tela == "fim" then
+    fechar_tela("fim")
+    abrir_tela("placar")
+    troca(desfaz)
   end
 end
