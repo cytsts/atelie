@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Barro e Brasa, de demos/barro-e-brasa, do menu ao fim, pelo percurso gravado.
-Uso: barro.py <atelie_walk_test> <letra.ttf> [--refazer]          o percurso termina igual duas vezes, e também com os efeitos e os sons desligados; e o começo se joga com o dedo e com o controle
+Uso: barro.py <atelie_walk_test> <letra.ttf> [--refazer]          o percurso termina igual duas vezes, e também com os efeitos e os sons desligados; e o começo se joga com o dedo e com o controle; e o fim não se perde
      barro.py <jogador> <atelie_compare> <PASTA DAS FOTOS>        com placa: as fotos, e o mesmo fim no pacote exportado, aberto de outra pasta
 --refazer põe quem joga (testes/apoio/player.lua) numa cópia do jogo, anota as teclas e grava percurso.txt: é o que se faz depois de mudar o jogo de propósito."""
 import contextlib
@@ -119,6 +119,37 @@ def other_hands(program, font, place):
         assert saved["x"] > 100 and "em cenas/menu.cena.toml" in out, f"{name}: não chegou ao forninho, ou não voltou ao menu: {saved}, {out}"
 
 
+def damaged(program, font, place):
+    """Partida estragada, sem cópia: Jogo novo pergunta antes de gravar por cima."""
+    for name, more, kept_it in (("pergunta", [""] * 30, True), ("aceita", [" tecla K_DOWNARROW", "", "", " tecla K_ENTER", *[""] * 30], False)):
+        folder = place / f"estragada-{name}/atelie/Barro-e-Brasa"
+        folder.mkdir(parents=True)
+        (folder / "espaco-1.partida.toml").write_text("isto não é uma partida\n")
+        lines = [" tela 1280 720 3.7795277", *[""] * 10, " tecla K_ENTER", "", "", *more]
+        (place / "estragada.txt").write_text("atelie-momentos 1\n" + "".join(f"0.016666668{line}\n" for line in lines))
+        out, _ = run(program, GAME, font, place / "estragada.txt", place / f"estragada-{name}")
+        same = (folder / "espaco-1.partida.toml").read_text() == "isto não é uma partida\n"
+        assert same == kept_it and ("em cenas/menu.cena.toml" in out) == kept_it, f"partida estragada, {name}: {out[-300:]}"
+
+
+def ending(program, font, place):
+    """O fim chega sempre: para quem corre para a saída logo depois do último golpe, e para quem fecha o jogo antes de ele aparecer e continua."""
+    won = int(dict(line.split() for line in MARKS.read_text().splitlines())["vitoria"])
+    frames = ROUTE.read_text().splitlines()[:won + 1]
+
+    def play(name, home, lines):
+        (place / "fim.txt").write_text("\n".join(lines) + "\n")
+        out, _ = run(program, GAME, font, place / "fim.txt", place / home)
+        return out, table(place / home)
+    still, menu = ["0.016666668"], ["0.016666668 tecla K_DOWNARROW", "0.016666668", "0.016666668 tecla K_ENTER", *["0.016666668"] * 20]  # na tela do fim: ir para o menu
+    out, saved = play("foge", "foge", [*frames, *["0.016666668 tecla K_A"] * 300, *still * 10, *menu])
+    assert "em cenas/menu.cena.toml" in out and saved["boss"] and saved.get("ended"), f"quem corre para a saída não vê o fim: {saved}, {out[-200:]}"
+    out, saved = play("fecha", "fecha", [*frames, *still * 40])
+    assert saved["boss"] and not saved.get("ended"), f"a vitória não se guardou na hora: {saved}"
+    out, saved = play("volta", "fecha", ["atelie-momentos 1", "0.016666668 tela 1280 720 3.7795277", *still * 10, "0.016666668 tecla K_ENTER", *still * 330, *menu])
+    assert "em cenas/menu.cena.toml" in out and saved.get("ended"), f"quem fecha o jogo antes do fim e continua não o vê: {saved}, {out[-200:]}"
+
+
 def numbers(program, font):
     with tempfile.TemporaryDirectory() as place:
         place = Path(place)
@@ -140,6 +171,8 @@ def numbers(program, font):
         assert b"efeitos.tremer = false" in kept(quiet)["opcoes.toml"] and "opções" not in out, f"as opções desligadas não valeram: {out[:400]}"
         assert table(quiet) == saved, f"sem efeitos e sem som, a partida acabou de outro jeito: {table(quiet)}, e não {saved}"
         other_hands(program, font, place)
+        ending(program, font, place)
+        damaged(program, font, place)
         print(f"{slow.strip()}; {saved['time']:.0f} s de jogo, {len(saved['seen'])} salas, {saved['falls']} quedas")
         print("tudo certo")
 

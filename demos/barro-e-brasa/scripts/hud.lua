@@ -17,7 +17,7 @@ function hud.open()
 end
 
 function hud.life(game)
-  for i = 1, 6 do
+  for i = 1, state.start_life + state.most_jugs do
     put("brasa" .. i, "visivel", i <= game.top)
     local full = i <= game.life
     if told["full" .. i] ~= full then
@@ -90,14 +90,14 @@ function hud.pause(game, world, x, y)
     if c.here then add(c.house, MARKS, {96, 0, 24, 24}) end
   end
   for name, n in pairs(PICTURE) do mudar_na_tela("tem_" .. name, "recorte", {(game.skills[name] and n - 1 or 4) * 24, 24, 24, 24}, "pausa") end
-  mudar_na_tela("vistas", "texto", "@pausa.vistas|" .. state.count(game.seen) .. "|" .. #world.order .. "|" .. state.count(game.jugs), "pausa")
+  mudar_na_tela("vistas", "texto", "@pausa.vistas|" .. state.count(game.seen) .. "|" .. #world.order .. "|" .. state.count(game.jugs) .. "|" .. state.most_jugs, "pausa")
 end
 
 function hud.finish(game, world)
   abrir_tela("fim")
   local minutes = math.floor(game.time / 60)
   mudar_na_tela("conta", "texto", ("@fim.conta|%d|%02d|%d"):format(minutes, math.floor(game.time) % 60, game.falls), "fim")
-  mudar_na_tela("achou", "texto", "@pausa.vistas|" .. state.count(game.seen) .. "|" .. #world.order .. "|" .. state.count(game.jugs), "fim")
+  mudar_na_tela("achou", "texto", "@pausa.vistas|" .. state.count(game.seen) .. "|" .. #world.order .. "|" .. state.count(game.jugs) .. "|" .. state.most_jugs, "fim")
 end
 
 return hud
