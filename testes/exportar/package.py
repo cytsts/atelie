@@ -139,6 +139,16 @@ with tempfile.TemporaryDirectory() as place:
         assert right in (said := run(folder, "sh", "-c", '"PACOTE/por-no-menu.sh" && grep "^Icon=/.*/icone.svg$" /tmp/.local/share/applications/vila-de-acucar.desktop && gio launch /tmp/.local/share/applications/vila-de-acucar.desktop | cat')), said
         print("certo: abre pelo .desktop e pelo menu")
 
+    # Nomes iguais, ou que só mudam no acento, e um que é o do nosso próprio texto: cada peça fica com o dela.
+    (game / "licencas.toml").write_text("".join(LIBRARY.replace("Sonda", name).replace("sonda.txt", f"{number}.txt") for number, name in enumerate(("Sonda", "Sonda", "Sônda", "Ateliê", "★"))))
+    for number in range(5):
+        (game / f"{number}.txt").write_text(f"licença número {number}\n")
+    made, _said = quietly(probe, game, out=place / "iguais")
+    texts = {path.name: path.read_text() for path in (unpack(made, place / "iguais-aberto") / "licencas").iterdir()}
+    assert texts.pop("atelie.txt") == (ROOT / "LICENSE").read_text(), "uma peça sobrescreveu a licença do Ateliê"
+    assert {name: text.split("licença número ")[1].strip() for name, text in texts.items()} == {"sonda.txt": "0", "sonda-2.txt": "1", "sonda-3.txt": "2", "atelie-2.txt": "3", "peca.txt": "4"}, texts
+    print("certo: peças de mesmo nome não se sobrescrevem")
+
     # Os créditos são só do que está no programa.
     credits = (folder / "CREDITOS.txt").read_text()
     assert "Desenho de teste" in credits and "Sonda" in credits and "Ateliê" in credits and "Jolt" not in credits and "The Forge" not in credits and "Noto" not in credits, credits

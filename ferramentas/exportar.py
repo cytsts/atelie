@@ -9,6 +9,7 @@ O mesmo programa e a mesma pasta dão o mesmo pacote, byte a byte. Como usar: do
 import argparse
 import gzip
 import io
+import itertools
 import os
 import re
 import subprocess
@@ -285,7 +286,9 @@ def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
     }
     for piece, text in chosen:
         if text:
-            texts[f"licencas/{slug(piece['nome'])}.txt"] = f"{piece['nome']}\n{piece['origem']}\n{piece['licenca']}\n\n{text}\n"
+            base = slug(piece["nome"]) or "peca"            # nomes iguais, ou que só mudam no acento, não gravam um por cima do outro
+            free = next(name for name in itertools.chain([base], (f"{base}-{number}" for number in itertools.count(2))) if f"licencas/{name}.txt" not in texts)
+            texts[f"licencas/{free}.txt"] = f"{piece['nome']}\n{piece['origem']}\n{piece['licenca']}\n\n{text}\n"
     entries |= {part: (text.encode(), part in ("jogar", "por-no-menu.sh")) for part, text in texts.items()}
 
     for part, (data, _runs) in sorted(entries.items()):
