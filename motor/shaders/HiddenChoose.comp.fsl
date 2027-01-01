@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Para cada cópia: está no que se vê? Em que versão? E, na segunda passada, há algo na frente dela inteira? A conta é a de src/hidden.cpp e a de
-// Models::draw, na mesma ordem, para a foto sair igual à de quando o processador escolhe.
+// Models::pick, na mesma ordem, para a foto sair igual à de quando o processador escolhe.
 #include "Hidden.srt.h"
 ROOT_SIGNATURE(ComputeRootSignature)
 NUM_THREADS(64, 1, 1)

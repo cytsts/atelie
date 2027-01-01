@@ -71,7 +71,10 @@ static void converts(const std::string& folder) {
         {"formato = 1\n[dados]\nheroi.vida = 1\n", "linha 2: não conheço a parte [dados]"}, {"formato = 1\nnome = \"A\"\nnota = \"B\"\n", "linha 3: não conheço o campo nota"},
         {"formato = 1\nnome = 3\n", "linha 2: nome: é um \"texto\""}, {"formato = 1\nvida = 3\n", "não conheço o campo vida"}, {"formato = 1\nheroi.vida = 1\nheroi.vida = 1\n", "linha 3: o campo heroi.vida está duas vezes"},
         {"formato = 1\nheroi.vida = [1, 2\n", "linha 2: heroi.vida: falta o ] da lista"}, {"formato = 1\nheroi.vida\n", "linha 2: não entendi a linha"}};
-    for (const auto& [text, say] : wrong) check(!read_game(text, why) && has(why, say), std::string("no formato 1, recusa dizendo: ") + say + "; disse: " + why);
+    for (const auto& [text, say] : wrong) {
+        const bool refused = !read_game(text, why) && has(why, say);  // antes de montar a mensagem, que mostra o motivo deste caso, e não o do anterior
+        check(refused, std::string("no formato 1, recusa dizendo: ") + say + "; disse: " + why);
+    }
     check(!read_game(sealed(one), why) && has(why, "não tinha soma"), "formato 1 com soma não existe");
     check(read_game("formato = 1\nnome = \"A\"\n# solto\n\nheroi.vida = 1\n", why) && read_game("formato = 1\n", why), "linha vazia e comentário passam");
 
@@ -94,7 +97,10 @@ static void refusals(const std::string& folder) {
         {sealed("formato = 2\n[partida]\nheroi.vida = 3\n"), "não conheço o campo heroi.vida"}, {sealed("formato = 2\nheroi.vida = 3\n"), "linha 3: não conheço o campo heroi.vida"},
         {sealed("formato = 2\n[dados]\nnome = \"A\"\n"), "não conheço o campo nome"}, {sealed("formato = 2\n[dados]\nheroi.nome = \"\xFF\"\n"), "heroi.nome: o texto não é UTF-8"},
         {sealed("formato = 2\n[dados]\nheroi.vida = 1e999\n"), "não entendi o valor"}, {sealed("formato = 2\r\n[dados]\r\n"), "falta o formato"}};
-    for (const auto& [text, say] : wrong) check(!read_game(text, why) && has(why, say), std::string("recusa dizendo: ") + say + "; disse: " + why);
+    for (const auto& [text, say] : wrong) {
+        const bool refused = !read_game(text, why) && has(why, say);  // antes de montar a mensagem, como em `converts`
+        check(refused, std::string("recusa dizendo: ") + say + "; disse: " + why);
+    }
     check(!read_game(sealed("formato = 3\n<partida nome='de um jeito que ainda não existe'/>\n"), why, &format) && format == 3 && has(why, "mais novo do que este, que lê até o formato 2"), "partida de um Ateliê mais novo é recusada pelo motivo certo, e não como estragada");
     check(read_game(sealed("formato = 2\n"), why) && read_game(sealed("formato = 2\n\n# solto\n[dados]\n[partida]\n"), why), "o que falta fica vazio, e a ordem das partes não importa");
 }
@@ -118,6 +124,11 @@ static void slots(const std::string& folder, const fs::path& tmp) {
     check(!saves.save(1, bad, why) && has(why, "heroi.vida") && saves.load(1).game == a && !fs::exists(saves.path(1) + ".antes"), "partida que não se pode gravar é recusada com o motivo, e a do espaço fica como estava");
     check(saves.erase(2) && saves.list().size() == 2 && saves.load(2).state == Saved::Empty && saves.load(1).game == a, "apagar tira só aquele espaço");
     check(saves.save(1, b, why) && saves.erase(1) && !fs::exists(saves.path(1)) && !fs::exists(saves.path(1) + ".antes") && saves.erase(1), "e leva a cópia de segurança junto");
+    // A cópia de segurança que não sai: uma pasta com algo dentro, no lugar dela. Se a partida saísse antes, parar aqui deixaria a de antes no lugar da apagada.
+    check(saves.save(1, a, why) && saves.save(1, b, why) && fs::remove(saves.path(1) + ".antes") && fs::create_directories(saves.path(1) + ".antes/presa"), "o teste pôs uma pasta no lugar da cópia de segurança");
+    check(!saves.erase(1) && saves.load(1).state == Saved::Good && saves.load(1).game == b, "apagar começa pela cópia de segurança: se ela não sai, a partida fica inteira");
+    fs::remove_all(saves.path(1) + ".antes");
+    check(saves.erase(1) && saves.load(1).state == Saved::Empty, "e, sem o que prendia, o espaço se apaga");
 
     // A partida gravada no formato 1 abre, e passa ao formato 2 quando se grava de novo. A antiga fica de cópia de segurança.
     const std::string one = slurp(folder + "/partida-1.toml");
@@ -197,6 +208,11 @@ static void torn(const fs::path& tmp) {
     fs::remove(part), fs::create_directory(part);
     check(!saves.save(1, a, why) && has(why, "não consegui gravar") && saves.load(1).state == Saved::Good && saves.load(1).game == c && slurp(before) == write_game(b), "sem conseguir abrir o arquivo ao lado, nada muda");
     fs::remove(part);
+    fs::remove(before), fs::create_directory(before);       // a partida boa não tem como virar cópia de segurança: há uma pasta no lugar
+    check(!saves.save(1, a, why) && has(why, "não consegui guardar a partida de antes") && !fs::exists(part), "sem conseguir guardar a partida de antes, a gravação é recusada com o motivo, sem sobra");
+    check(saves.load(1).state == Saved::Good && saves.load(1).game == c, "e a partida de antes continua no espaço, em vez de se perder sem aviso");
+    fs::remove(before);
+    check(saves.save(1, a, why) && saves.load(1).game == a && slurp(before) == write_game(c), "e o espaço volta a gravar");
 }
 
 static void automatic(const fs::path& tmp) {
