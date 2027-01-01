@@ -26,4 +26,15 @@ inline std::string summary_name(const std::string& file) { return file + ".resum
 bool has_summary(std::string_view file);                    // se é modelo ou cena
 std::string summarize(const std::string& file, Library& library, std::string& why);  // o texto do resumo; vazio se não deu. O caminho conta a partir da pasta do projeto
 
+// ---- da cena que está na memória, com o que mudou desde o arquivo ----
+constexpr size_t MostSummaryTypes = 200, MostMeasured = 50;  // quantos tipos cabem num resumo, e quantas peças num pedido de medidas
+// O mesmo resumo, com o `hash` do texto que seria gravado. `file` é o nome da cena no projeto, ou nada. Com `most`, em bytes, entram os tipos que
+// couberem, e `tipos_de_fora` diz quantos ficaram sem linha.
+std::string summarize(const Scene& scene, const std::string& file, Library& library, std::string& why, size_t most);
+// Onde está cada peça pedida, pelo número ou pelo nome, e a caixa em que ela cabe com tudo o que está nela; com `alone`, só com o modelo dela.
+// Com duas, vem a distância entre elas. Além de `MostMeasured`, o texto diz quantas ficaram de fora. Vazio, com o motivo, se uma não há.
+std::string measures(const Scene& scene, const std::string& file, Library& library, const std::vector<std::string>& pieces, bool alone, std::string& why);
+// A peça que `said` diz, na cena inteira: o número fixo dela, ou o nome, se for de uma só. Nulo, com o motivo, se não há ou se são várias.
+const std::string* find_piece(const Scene& all, const std::string& said, std::string& why);
+
 }  // namespace atelie
