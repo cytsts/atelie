@@ -299,6 +299,8 @@ function Chess.read_game(text) return start(function(job) return read(job, text)
 -- O que se guarda da partida: onde começou e os lances, só texto e números. Chess.load refaz o resto, conferindo cada lance sem gerar os outros.
 function Chess.save(s) return {start = s.start, moves = table.move(s.moves, 1, s.count, 1, {})} end
 function Chess.load(saved)
+  if type(saved) ~= "table" or type(saved.start) ~= "string" then return nil, "partida guardada: falta onde ela começou" end
+  if type(saved.moves) ~= "table" then return nil, "partida guardada: falta a lista dos lances" end
   local s, wrong = Chess.read_position(saved.start)
   if not s then return nil, wrong end
   if #saved.moves > Chess.Longest then return nil, ("partida guardada: são %d meios lances, e vai até %d"):format(#saved.moves, Chess.Longest) end

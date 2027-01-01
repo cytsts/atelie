@@ -118,6 +118,17 @@ test("o que se guarda é texto e números, e volta inteiro", function()
   equal(again.key, s.key, "a mesma posição")
   saved.moves[2] = saved.moves[1]
   equal(Chess.load(saved), nil, "lance estragado")
+  local broken = {
+    {{moves = {}}, "onde ela começou"}, {{start = 7, moves = {}}, "onde ela começou"}, {{start = Chess.Start}, "a lista dos lances"},
+    {{start = Chess.Start, moves = "e4"}, "a lista dos lances"}, {{}, "onde ela começou"}, {{start = "nada", moves = {}}, "FEN"},
+    {{start = Chess.Start, moves = {"e4"}}, "lance 1: não é possível"}, {false, "onde ela começou"},
+  }
+  for i, one in ipairs(broken) do
+    local good, game, why = pcall(Chess.load, one[1])
+    equal(good, true, "estragada " .. i .. ", sem erro")
+    equal(game, nil, "estragada " .. i)
+    equal(tostring(why):find(one[2], 1, true) ~= nil, true, "o motivo da " .. i .. ": " .. tostring(why))
+  end
 end)
 test("a partida guardada mais longa abre numa chamada do motor, e maior que isso é recusada", function()
   local s = wander(Chess.read_position(), Chess.Longest, 1)
