@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: MIT
+# Exemplo do formato 1 do mapa de azulejos: um terreno de cada regra, duas camadas e fileiras dos dois lados do zero. Não mude.
+
+[mapa]
+formato = 1
+nome = "Ilha"
+nota = "A ponte ainda falta."
+folha.arquivo = "arte/ilha.png"
+folha.azulejo = [16, 24]
+folha.colunas = 12
+folha.beira = 1
+folha.espaco = 2
+
+[terreno.grama]
+nome = "Grama"
+regra = "vizinhos"
+primeiro = 1
+
+[terreno.muro]
+regra = "lados"
+primeiro = 48
+solido = true
+
+[terreno.poste]
+regra = "um"
+primeiro = 64
+solido = true
+
+[camada.chao]
+nome = "Chão"
+ordem = -1
+y-1.x-16 = [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 5]
+y0.x0 = [1, -1, 999999]
+y0.x16 = [64]
+
+[camada.telhado]
+ordem = 3
+visivel = false
+y2.x0 = [-1, 48]

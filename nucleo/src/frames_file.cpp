@@ -8,7 +8,6 @@
 
 namespace atelie {
 using namespace toml;
-constexpr int Format = 1;
 constexpr size_t MostFlaws = 20;
 constexpr double Most = 1e6;                                // o maior número de quadro e a maior medida da grade: além disso é engano
 constexpr const char* Topmost = "comentário aqui se perderia ao gravar: fica só no topo do arquivo";
@@ -54,7 +53,7 @@ Flaws frame_flaws(const FrameSheet& s) {
 
 // ---- gravar ----
 std::string write_frames(const FrameSheet& s) {
-    std::string t = s.heading + "[folha]\nformato = " + std::to_string(Format) + "\n";
+    std::string t = s.heading + "[folha]\nformato = " + std::to_string(FramesFormat) + "\n";
     if (!s.image.empty()) t += "imagem = " + Value(s.image).write() + "\n";
     if (const FrameGrid& g = s.grid; g != FrameGrid{}) {
         t += "grade.quadro = " + list({double(g.w), double(g.h)}) + "\ngrade.colunas = " + std::to_string(g.columns) + "\n";
@@ -154,10 +153,10 @@ std::optional<FrameSheet> read_frames(std::string_view text, Flaws& out) {
     const auto find = [](const Part& p, std::string_view field) { const auto i = p.fields.find(field); return i == p.fields.end() ? nullptr : &i->second; };
     in = "folha", n = 0;
     int format = 0;
-    if (top == parts.end()) in.clear(), wrong("", "falta a linha [folha], com formato = " + std::to_string(Format));
-    else if (const Entry* f = find(*top, "formato"); n = f ? f->line : top->line, !f || !whole(f->value, 0, format) || format != Format) {
-        if (format > Format) out.clear();                   // o resto pode ser novidade, e não defeito
-        wrong("formato", format > Format ? "foi gravada por um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Format) : "falta formato = " + std::to_string(Format));
+    if (top == parts.end()) in.clear(), wrong("", "falta a linha [folha], com formato = " + std::to_string(FramesFormat));
+    else if (const Entry* f = find(*top, "formato"); n = f ? f->line : top->line, !f || !whole(f->value, 0, format) || format != FramesFormat) {
+        if (format > FramesFormat) out.clear();             // o resto pode ser novidade, e não defeito
+        wrong("formato", format > FramesFormat ? "foi gravada por um Ateliê mais novo do que este, que lê até o formato " + std::to_string(FramesFormat) : "falta formato = " + std::to_string(FramesFormat));
     } else if (written) {
         FrameGrid& g = sheet.grid;
         std::vector<int> size;

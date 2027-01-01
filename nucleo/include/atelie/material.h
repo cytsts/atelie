@@ -9,6 +9,7 @@
 namespace atelie {
 
 struct MaterialFile {
+    static constexpr int Format = 1;                        // a versão do arquivo que este Ateliê lê. Só sobe em mudança que quebra, e o leitor segue lendo as anteriores: docs/formatos.md
     static constexpr int Widest = 8192;                     // o maior lado de uma imagem, em pontos
     Material look;                                          // os números; as imagens ficam em `images`, e os índices dele não valem
     std::string images[4];                                  // cor, superfície, relevo e brilho: o caminho a partir da pasta do projeto, ou vazio

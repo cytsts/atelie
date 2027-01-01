@@ -1,0 +1,10 @@
+ferramenta "Módulo de muro"
+  faz: "Faz um trecho de muro que encaixa no vizinho."
+  script: "modulo.py"
+medida largura
+  nome: "largura"
+  sobre: ""
+  tipo: metros
+  limite: de 0.5 a 8, de 0.5 em 0.5
+  padrao: 2
+peça fechada, na grade de 0.5 x 0 x 0.25 m, com folga de 0.001 m, UV de 0 a 1, duas rodadas iguais até 1e-05 m

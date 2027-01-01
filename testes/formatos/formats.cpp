@@ -11,10 +11,13 @@
 #include <set>
 #include <sstream>
 
+#include "atelie/frames_file.h"
 #include "atelie/image.h"
 #include "atelie/json.h"
+#include "atelie/material.h"
 #include "atelie/mcp.h"
 #include "atelie/save.h"
+#include "atelie/tilemap.h"
 #include "atelie/tool.h"
 
 using namespace atelie;
@@ -115,19 +118,50 @@ static std::string said(const Tool& tool) {
         else if (m.kind != Measure::Yes) s += "  limite: de " + Value(m.least).write() + " a " + Value(m.most).write() + (m.step > 0 ? ", de " + Value(m.step).write() + " em " + Value(m.step).write() : ", sem passo") + "\n";
         s += "  padrao: " + m.otherwise.write() + "\n";
     }
+    return tool.promise == Promise{} ? s : s + "peça " + tool.promise.say() + "\n";  // sem nada prometido, não se escreve: é o mesmo que não ter a tabela
+}
+static std::string number(float v) { return Value(v).write(); }
+static std::string said(const MaterialFile& m) {
+    const Material& k = m.look;
+    std::string s = "material " + Value(k.name).write() + "\n  cor: " + number(k.color.x) + ", " + number(k.color.y) + ", " + number(k.color.z) + ", opaco " + number(k.color.w) + "\n  aspereza: " + number(k.rough) + "\n  metal: " + number(k.metal) + "\n";
+    s += "  relevo: " + number(k.bump) + "\n  brilho: " + Value(k.glow).write() + "\n  recorte: " + number(k.cut) + "\n  dois lados: " + (k.two_sided ? "sim" : "não") + "\n";
+    const char* const names[4] = {"cor", "superfície", "relevo", "brilho"};
+    for (size_t i = 0; i < 4; i++) if (!m.images[i].empty()) s += std::string("  imagem de ") + names[i] + ": " + Value(m.images[i]).write() + "\n";
     return s;
 }
-static std::string scene_file(const std::string& text, std::string& why) {
-    Flaws flaws;
-    const auto scene = Scene::read(text, flaws);
-    if (!scene) why = flaws.empty() ? "sem motivo" : flaws[0].say();
-    return scene ? said(*scene) : "";
+static std::string said(const TileMap& map) {
+    const Tileset& t = map.tiles;
+    std::string s = "mapa " + Value(map.name).write() + "\n  nota: " + Value(map.note).write() + "\n  topo: " + Value(map.heading).write() + "\n  folha: " + Value(t.file).write() + ", azulejo de " + std::to_string(t.width) + " x " + std::to_string(t.height) +
+                    ", " + std::to_string(t.columns) + " por fileira, beira " + std::to_string(t.margin) + ", espaço " + std::to_string(t.gap) + "\n";
+    for (const auto& [id, land] : map.terrains) s += "terreno " + id + "\n  nome: " + Value(land.name).write() + "\n  regra: " + std::string(RuleNames[land.rule]) + "\n  primeiro: " + std::to_string(land.first) + "\n  sólido: " + (land.solid ? "sim" : "não") + "\n";
+    for (const auto& [id, layer] : map.layers) {
+        s += "camada " + id + "\n  nome: " + Value(layer.name).write() + "\n  ordem: " + std::to_string(layer.order) + "\n  aparece: " + (layer.visible ? "sim" : "não") + "\n";
+        std::map<std::pair<int, int>, int> tiles;           // por fileira e, nela, da esquerda para a direita
+        for (const auto& [key, chunk] : layer.chunks()) for (int y = 0; y < TileLayer::Span; y++) for (int x = 0; x < TileLayer::Span; x++) {
+            const int at_x = TileLayer::chunk_x(key) * TileLayer::Span + x, at_y = TileLayer::chunk_y(key) * TileLayer::Span + y;
+            if (const int tile = layer.at(at_x, at_y); tile != NoTile) tiles[{at_y, at_x}] = tile;
+        }
+        for (const auto& [place, tile] : tiles) s += "  em [" + std::to_string(place.second) + ", " + std::to_string(place.first) + "]: " + std::to_string(tile) + "\n";
+    }
+    return s;
 }
-static std::string tool_file(const std::string& text, std::string& why) {
+static std::string said(const FrameSheet& sheet) {
+    const FrameGrid& g = sheet.grid;
+    std::string s = "folha " + Value(sheet.image).write() + "\n  topo: " + Value(sheet.heading).write() + "\n  grade: quadro de " + std::to_string(g.w) + " x " + std::to_string(g.h) + ", " + std::to_string(g.columns) + " por linha, beira " + std::to_string(g.margin) + ", espaço " + std::to_string(g.gap) + "\n";
+    for (const FrameClip& clip : sheet.clips) {
+        s += "animação " + clip.name + (clip.loop ? ", repete\n" : ", para no fim\n");
+        for (const auto& frame : clip.frames) {             // o pedaço da folha, e não só o número: é ele que aparece na tela
+            const Region r = sheet.region(frame);
+            s += "  " + (frame.cell < 0 ? "pedaço" : "quadro " + std::to_string(frame.cell)) + " em [" + number(r.x) + ", " + number(r.y) + "], de " + number(r.w) + " x " + number(r.h) + ", por " + number(frame.seconds) + " s" + (frame.cue.empty() ? "" : ", avisa " + frame.cue) + "\n";
+        }
+    }
+    return s;
+}
+template <auto Read> static std::string text_file(const std::string& text, std::string& why) {  // os que dizem os defeitos em `Flaws`
     Flaws flaws;
-    const auto tool = Tool::read(text, flaws);
-    if (!tool) why = flaws.empty() ? "sem motivo" : flaws[0].say();
-    return tool ? said(*tool) : "";
+    const auto read = Read(text, flaws);
+    if (!read) why = flaws.empty() ? "sem motivo" : flaws[0].say();
+    return read ? said(*read) : "";
 }
 static std::string game_file(const std::string& text, std::string& why) {
     int format = 0;
@@ -302,8 +336,11 @@ static std::string sealed(const std::string& rest) {
     return b + rest;
 }
 static void files(const fs::path& folder, const fs::path& tmp, const std::string& guide) {
-    const Kind kinds[] = {{"cena", Scene::Format, "Scene::Format (nucleo/include/atelie/scene.h)", scene_file}, {"contrato", Tool::Format, "Tool::Format (nucleo/include/atelie/tool.h)", tool_file},
+    const Kind kinds[] = {{"cena", Scene::Format, "Scene::Format (nucleo/include/atelie/scene.h)", text_file<Scene::read>}, {"contrato", Tool::Format, "Tool::Format (nucleo/include/atelie/tool.h)", text_file<Tool::read>},
                           {"partida", Saves::Format, "Saves::Format (nucleo/include/atelie/save.h)", game_file},
+                          {"material", MaterialFile::Format, "MaterialFile::Format (nucleo/include/atelie/material.h)", text_file<MaterialFile::read>},
+                          {"mapa", TileMap::Format, "TileMap::Format (nucleo/include/atelie/tilemap.h)", text_file<TileMap::read>},
+                          {"quadros", FramesFormat, "FramesFormat (nucleo/include/atelie/frames_file.h)", text_file<read_frames>},
                           {"mcp", Mcp::Tools, "Mcp::Tools (mcp/include/atelie/mcp.h)", [&](const std::string& calls, std::string& why) { return talk(calls, why, (tmp / "conversa.cena.toml").string()); }, "o servidor"}};
     for (const Kind& k : kinds) {
         const auto wrong = complaints(k, folder);
@@ -323,6 +360,15 @@ static void files(const fs::path& folder, const fs::path& tmp, const std::string
     const bool tool = !Tool::read("[ferramenta]\nformato = " + std::to_string(Tool::Format + 1) + "\n" + novelty, flaws);
     const std::string of_tool = only("linha 2, ferramenta, formato: foi escrito para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Tool::Format));
     check(tool && of_tool.empty(), "o contrato também" + of_tool);
+    const bool material = !MaterialFile::read("[material]\nformato = " + std::to_string(MaterialFile::Format + 1) + "\n" + novelty, flaws);
+    const std::string of_material = only("linha 2, formato: foi escrito para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(MaterialFile::Format));
+    check(material && of_material.empty(), "o material" + of_material);
+    const bool map = !TileMap::read("[mapa]\nformato = " + std::to_string(TileMap::Format + 1) + "\n" + novelty, flaws);
+    const std::string of_map = only("linha 2, mapa, formato: foi gravado por um Ateliê mais novo do que este, que lê até o formato " + std::to_string(TileMap::Format));
+    check(map && of_map.empty(), "o mapa de azulejos" + of_map);
+    const bool frames = !read_frames("[folha]\nformato = " + std::to_string(FramesFormat + 1) + "\n" + novelty, flaws);
+    const std::string of_frames = only("linha 2, folha, formato: foi gravada por um Ateliê mais novo do que este, que lê até o formato " + std::to_string(FramesFormat));
+    check(frames && of_frames.empty(), "a folha de quadros" + of_frames);
     const bool game = !read_game(sealed("formato = " + std::to_string(Saves::Format + 1) + "\n" + novelty), why);
     check(game && why == "foi gravada por um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Saves::Format), "e a partida; disse: " + why);
 }

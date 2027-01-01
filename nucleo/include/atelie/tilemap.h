@@ -86,6 +86,7 @@ using Edits = std::map<std::string, std::vector<Edit>>;     // por camada, na or
 
 class TileMap {
 public:
+    static constexpr int Format = 1;                        // a versão do arquivo que este Ateliê grava. Só sobe em mudança que quebra, e o leitor segue lendo as anteriores: docs/formatos.md
     std::string heading;                                    // os comentários do topo do arquivo, como o da licença
     std::string name, note;
     Tileset tiles;

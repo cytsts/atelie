@@ -9,7 +9,6 @@
 
 namespace atelie {
 using toml::control, toml::good_id, toml::inside, toml::utf8;
-constexpr int Format = 1;
 constexpr size_t MostFlaws = 20;
 constexpr int Span = TileLayer::Span, Shift = 4;            // o pedaço de um lugar é `lugar >> Shift`, também nos negativos
 static_assert(1 << Shift == Span);

@@ -8,7 +8,6 @@
 
 namespace atelie {
 using namespace toml;
-constexpr int Format = 1;
 constexpr size_t MostFlaws = 20, LongestText = size_t(64) << 10, Heaviest = size_t(64) << 20;  // o texto do material em bytes, e cada imagem ainda fechada
 constexpr const char* WholeField = "material.arquivo";
 constexpr std::string_view PartField = "material.parte_";

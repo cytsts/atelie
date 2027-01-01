@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+# Exemplo do formato 1 do contrato, com a tabela [peca] e todos os campos dela: o que a ferramenta promete da peça pronta. Não mude.
+[ferramenta]
+formato = 1
+nome = "Módulo de muro"
+faz = "Faz um trecho de muro que encaixa no vizinho."
+script = "modulo.py"
+
+[peca]
+fechada = true
+grade = [0.5, 0, 0.25]   # em y ele não encaixa em nada
+folga_da_grade = 0.001
+uv_de_0_a_1 = true
+folga_entre_rodadas = 0.00001
+
+[medidas.largura]
+tipo = "metros"
+de = 0.5
+ate = 8
+padrao = 2
+passo = 0.5

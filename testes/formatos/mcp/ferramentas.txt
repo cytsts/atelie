@@ -1,6 +1,6 @@
 # A foto das ferramentas que o servidor MCP do Ateliê dá em tools/list: uma linha por ferramenta e uma por parâmetro, com o que é exigido, o tipo e os
-# limites. Quem compara é testes/formatos/formats.cpp, e a regra está em docs/formatos.md. Linha nova entra à vontade; linha que sai ou muda é mudança que
-# quebra, e pede versão nova.
+# limites. Quem compara é testes/formatos/formats.cpp, e a regra está em docs/formatos.md. Linha nova não pede versão, mas tem de
+# entrar aqui: até lá o teste reprova. Linha que sai ou muda é mudança que quebra, e pede versão nova.
 versão 1
 anotar
 anotar.nota: obrigatório; maxLength=10000; type=string
@@ -9,6 +9,7 @@ apagar
 apagar.peca: obrigatório; type=string
 copiar
 copiar.em: opcional; sem type; diz "Cada número vai de -1000000 a 1000000"
+copiar.nome: opcional; maxLength=200; type=string
 copiar.peca: obrigatório; type=string
 criar
 criar.em: opcional; sem type; diz "Cada número vai de -1000000 a 1000000"
@@ -21,10 +22,20 @@ escalar.escala: obrigatório; sem type; diz "Cada número vai de -10000 a 10000"
 escalar.peca: obrigatório; type=string
 fazer
 fazer.comandos: obrigatório; items.type=string; minItems=1; type=array
+foto
+foto.abertura: opcional; maximum=170; minimum=1; type=number
+foto.altura: opcional; maximum=1024; minimum=64; type=integer
+foto.alvo: opcional; items.maximum=1000000; items.minimum=-1000000; items.type=number; maxItems=3; minItems=3; type=array
+foto.camera: opcional; maxLength=400; type=string
+foto.largura: opcional; maximum=1024; minimum=64; type=integer
+foto.lugar: opcional; items.maximum=1000000; items.minimum=-1000000; items.type=number; maxItems=3; minItems=3; type=array
 girar
 girar.giro: obrigatório; sem type; diz "Cada número vai de -36000 a 36000"
 girar.peca: obrigatório; type=string
 gravar
+medidas
+medidas.pecas: obrigatório; items.type=string; minItems=1; type=array
+medidas.sozinhas: opcional; type=boolean
 mover
 mover.em: obrigatório; sem type; diz "Cada número vai de -1000000 a 1000000"
 mover.peca: obrigatório; type=string
@@ -39,6 +50,7 @@ prender
 prender.pai: opcional; type=string
 prender.peca: obrigatório; type=string
 refazer
+resumo
 tirar
 tirar.campo: obrigatório; maxLength=80; type=string
 tirar.peca: obrigatório; type=string
@@ -49,3 +61,4 @@ usar.nome: opcional; maxLength=200; type=string
 usar.numero: opcional; maxLength=80; type=string
 usar.pai: opcional; type=string
 ver
+ver.desde: opcional; maxLength=400; type=string

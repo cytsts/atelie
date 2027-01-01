@@ -1,0 +1,32 @@
+mapa "Ilha"
+  nota: "A ponte ainda falta."
+  topo: "# SPDX-License-Identifier: MIT\n# Exemplo do formato 1 do mapa de azulejos: um terreno de cada regra, duas camadas e fileiras dos dois lados do zero. Não mude.\n\n"
+  folha: "arte/ilha.png", azulejo de 16 x 24, 12 por fileira, beira 1, espaço 2
+terreno grama
+  nome: "Grama"
+  regra: vizinhos
+  primeiro: 1
+  sólido: não
+terreno muro
+  nome: ""
+  regra: lados
+  primeiro: 48
+  sólido: sim
+terreno poste
+  nome: ""
+  regra: um
+  primeiro: 64
+  sólido: sim
+camada chao
+  nome: "Chão"
+  ordem: -1
+  aparece: sim
+  em [-1, -1]: 5
+  em [0, 0]: 1
+  em [2, 0]: 999999
+  em [16, 0]: 64
+camada telhado
+  nome: ""
+  ordem: 3
+  aparece: não
+  em [1, 2]: 48

@@ -39,7 +39,7 @@ Montar a cena no editor: a vista mostra a cena em 3D, e a peça escolhida se mov
 Dois módulos grudados não deixam fresta: giro de 90 em 90 graus sai exato, e as faces ficam no mesmo plano, bit a bit.
 Animação em quadros: a folha de quadros vira animações com nome, tempo por quadro e aviso no quadro marcado, e dura o mesmo com qualquer número de quadros por segundo.
 Mapa de azulejos: pintar, preencher e apagar por comandos, com a borda que se acerta sozinha, num arquivo em que mudar um azulejo muda uma linha. Veja com `build/azulejos/azulejos`.
-Formatos firmes: cena, contrato, partida e ferramentas do MCP têm versão, e a mudança que quebra sem conversor é reprovada. Veja `docs/formatos.md`.
+Formatos firmes: cena, contrato, partida, material, mapa de azulejos, folha de quadros e ferramentas do MCP têm versão, e a mudança que quebra sem conversor é reprovada. Veja `docs/formatos.md`.
 Modelo de fora e material: `trazer` põe um glTF conferido na pasta do projeto, e `revestir` dá a ele um material escrito em texto. Veja `docs/materiais.md`.
 Criar, duplicar e apagar peças na janela do editor: o painel Peças lista a cena em árvore, um clique no chão põe a peça nova, **Ctrl+D** duplica e **Delete** apaga.
 Desfazer sem perda: cada gesto da janela é um passo, e cem passos desfeitos devolvem o arquivo igual, byte a byte. O teto é de dez mil passos.

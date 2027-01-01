@@ -7,6 +7,7 @@
 #include "atelie/scene.h"
 
 namespace atelie {
+constexpr int FramesFormat = 1;                             // a versão do arquivo que este Ateliê grava. Só sobe em mudança que quebra, e o leitor segue lendo as anteriores: docs/formatos.md
 // Em `Flaw`, `piece` é a animação, ou "folha" para o que é da folha inteira.
 Flaws frame_flaws(const FrameSheet&);                       // vazio quando a folha pode ser gravada
 std::string write_frames(const FrameSheet&);                // gravar, ler e gravar de novo dá o mesmo texto
