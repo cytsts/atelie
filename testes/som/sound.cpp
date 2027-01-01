@@ -74,7 +74,13 @@ static void plays() {
 }
 
 // O pedaço tem um número inteiro de ondas: repetido sem emenda, é um tom só, do começo ao fim. Um quadro a mais ou a menos já estraga.
-static void repeats() {
+static void repeats(const fs::path& samples) {
+    for (const char* name : {"la.flac", "la.ogg"}) for (const Bus bus : {Bus::Effect, Bus::Ambience}) {
+        Sound sound(Output::Memory);
+        const Voice v = sound.play((samples / name).string(), {.bus = bus, .repeat = true});
+        const Heard h = hear(sound.mix(5), 440, .01, 5);
+        check(near_to(h.loud, .5, .03) && h.rest < .03 && sound.playing(v), std::string("repete sem emenda ") + name + (bus == Bus::Effect ? ", da memória" : ", do disco") + ": resto " + std::to_string(h.rest));
+    }
     const std::string bit = file("volta.wav", tone(440, .1, 44100), 44100);
     for (const Bus bus : {Bus::Effect, Bus::Ambience}) {
         Sound sound(Output::Memory);
@@ -177,6 +183,32 @@ static void formats(const fs::path& samples) {
     }
 }
 
+// Metade do arquivo: toca o que há, acaba, e repetido segue. Só com o começo, recusa ou fica mudo, e nunca trava.
+static void cut(const fs::path& samples) {
+    file("la.wav", tone(440, .5, 44100), 44100);
+    for (const char* name : {"la.wav", "la.flac", "la.mp3", "la.ogg"}) for (const Bus bus : {Bus::Effect, Bus::Music}) {
+        const fs::path whole = (name == std::string("la.wav") ? folder : samples) / name, half = folder / (std::string("metade-") + name);
+        const std::string what = name + std::string(bus == Bus::Music ? ", do disco" : ", na memória");
+        fs::copy_file(whole, half, fs::copy_options::overwrite_existing);
+        // O Ogg e o FLAC gastam boa parte do arquivo antes do som: deles sai menos.
+        fs::resize_file(half, has(name, "ogg") ? fs::file_size(whole) - 200 : fs::file_size(whole) * (has(name, "flac") ? 3 : 2) / 4);
+        Sound sound(Output::Memory);
+        const Voice v = sound.play(half.string(), {.bus = bus});
+        const auto s = sound.mix(1);
+        check(v && peak(s, .05, .15) > .4 && peak(s, .48, 1) == 0 && !sound.playing(v), "cortado, toca o que há e acaba: " + what + ": " + sound.error());
+        const Voice again = sound.play(half.string(), {.bus = bus, .repeat = true});
+        check(again && peak(sound.mix(3), 2.5, 3) > .4 && sound.playing(again), "e repetido, segue: " + what);
+        for (const size_t size : {size_t(0), size_t(20), size_t(44), size_t(100)}) {
+            const fs::path stub = folder / ("toco-" + std::to_string(size) + name);
+            fs::copy_file(whole, stub), fs::resize_file(stub, size);
+            Sound other(Output::Memory);
+            const Voice w = other.play(stub.string(), {.bus = bus, .repeat = true});
+            check(w ? peak(other.mix(.5), .1, .5) < .51 : !other.error().empty(), "só o começo não trava: " + what);
+            fs::remove(stub);
+        }
+    }
+}
+
 static void fails() {
     Sound sound(Output::Memory, 2);
     std::ofstream(folder / "texto.wav") << "isto não é som, e é comprido o bastante para alguém tentar ler como se fosse um cabeçalho de arquivo";
@@ -275,7 +307,7 @@ int main(int argc, char** argv) {
     if (argc != 3) return 2;
     folder = fs::path(argv[2]) / "sons";
     fs::remove_all(folder), fs::create_directories(folder);
-    plays(), repeats(), has_place(), long_music(), volumes(), changes_music(), formats(argv[1]), fails(), full(), all_stop(), stop_twice(), one_name(), no_card(), writes();
+    plays(), repeats(argv[1]), has_place(), long_music(), volumes(), changes_music(), formats(argv[1]), cut(argv[1]), fails(), full(), all_stop(), stop_twice(), one_name(), no_card(), writes();
     fs::remove_all(folder);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
