@@ -238,6 +238,7 @@ bool MapDesk::tap_tray(const Tray& t, float x, float y) {
     for (size_t i = 0; i < 3; i++) if (t.tools[i].has(x, y)) return cancel(), tool = Tool(i), true;
     if (t.tools[3].has(x, y)) return set_grid(!choice.grid), true;
     for (const Tray::Row& r : t.layers) {
+        if (!map().layers.contains(r.id)) continue;         // a coluna é a do começo do quadro, e um desfazer no meio dele pode ter tirado a camada
         if (r.eye.has(x, y)) return show_layer(r.id, !map().layers.at(r.id).visible), true;
         if (r.box.has(x, y)) return choose_layer(r.id), true;
     }

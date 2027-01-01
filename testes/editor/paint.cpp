@@ -141,6 +141,10 @@ static void column() {
     check(click(t.tools[2]) && click(t.lands[1].box) && d.ink.terrain == "pedra" && d.tool == MapDesk::Bucket, "clicar num terreno o escolhe, e o balde continua na mão");
     check(click(t.tools[3]) && !d.grid() && click({t.layers[1].box.x, t.layers[1].box.y, 20, 20}) && d.layer() == "agua" && click(t.layers[0].eye) && !d.map().layers.at("chao").visible && d.layer() == "agua" && click(t.add) && d.undoable() == 4, "a grade, a camada, o olho e a camada nova são quatro passos");
     check(!d.tap_tray(t, t.all.x + 1, t.all.y + 1), "no vão da coluna não há o que clicar");
+    t = d.tray(panel), d.undo();
+    bool held = t.layers[0].id == "camada-1" && !d.map().layers.contains("camada-1");
+    try { const Vec2 eye = middle(t.layers[0].eye), name = middle(t.layers[0].box); held &= !d.tap_tray(t, eye.x, eye.y) && !d.tap_tray(t, name.x, name.y); } catch (...) { held = false; }
+    check(held && d.undoable() == 3, "o clique na camada que o desfazer acabou de tirar não faz nada");
 
     // Uma folha maior que a coluna, com a roda.
     MapDesk big(pond(), 2000);
