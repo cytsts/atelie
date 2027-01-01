@@ -49,7 +49,7 @@ Rodam separados, em outro processo. Nada deles entra no nosso programa.
 | Projeto | Para quê | Licença | Situação |
 |---|---|---|---|
 | [glslang](https://github.com/KhronosGroup/glslang) | compilar as sombras | BSD-3-Clause | em uso |
-| [Blender](https://www.blender.org) | modelagem e geração procedural | GPL-3.0-or-later | planejado |
+| [Blender](https://www.blender.org) | modelagem e geração procedural | GPL-3.0-or-later | em uso |
 | [nodebpy](https://github.com/BradyAJohnston/nodebpy) | Geometry Nodes escritos em Python | GPL-3.0-or-later | planejado |
 | [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) | agentes no Blender com janela | GPL-3.0-or-later | planejado |
 | [O-MVLL](https://github.com/open-obfuscator/o-mvll) | embaralhar funções do jogo no Android, para quem quiser | Apache-2.0 | planejado |

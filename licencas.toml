@@ -274,6 +274,7 @@ licenca = "GPL-3.0-or-later"
 entra = "ao lado"
 origem = "https://www.blender.org"
 para = "modelagem e geração procedural"
+situacao = "em uso"
 
 [[peca]]
 nome = "nodebpy"

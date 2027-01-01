@@ -42,7 +42,7 @@ de `~/.local/share`; no Android, a que o sistema entrega ao aplicativo. Se a pas
 | `save(espaço, partida, motivo)` | grava, tudo ou nada. Recusa, com o motivo, o número que não se pode gravar e o texto que não é UTF-8 |
 | `load(espaço)` | lê sem mexer no disco. O estado diz o que houve |
 | `list()` | os espaços em que há arquivo, o automático primeiro, cada um já lido: serve para montar a tela de partidas |
-| `erase(espaço)` | apaga a partida e a cópia de segurança dela |
+| `erase(espaço)` | apaga a partida e a cópia de segurança dela, a cópia primeiro. Devolve falso, com a partida inteira, se a cópia não sai |
 
 | Estado | Quer dizer |
 |---|---|
@@ -127,6 +127,9 @@ o do arquivo, e não sabe o que os campos querem dizer.
 
 Faltou luz ou encheu o disco no passo 1: o arquivo do espaço nem foi tocado. Entre o 2 e o 3: o espaço fica sem arquivo, e `load` devolve a cópia
 de segurança, com o estado `Restored`. A sobra `.parte` não atrapalha, e some na gravação seguinte.
+
+Se a troca do passo 2 falha, `save` recusa com o motivo e o arquivo do espaço fica como estava. Se a que falha é a do passo 3, `save` também recusa, e
+a partida de antes, que já virou `.antes`, volta como `Restored`.
 
 ## Limites
 

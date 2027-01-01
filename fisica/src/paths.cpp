@@ -39,7 +39,7 @@ float raise(const Walker& w, Vec3 low, Vec3 high, float detail) {
     if (!finite(low) || !finite(high) || !(high.x > low.x) || !(high.y > low.y) || !(high.z > low.z)) throw Bad("caminhos: a caixa vai de `low` a `high`, com `high` maior nos três eixos");
     if (!std::isfinite(detail) || !(detail > 0)) throw Bad("caminhos: o detalhe é maior que zero");
     // Com os lados já arredondados, como a grade os usa: a faixa comprida e mais estreita que o detalhe tem pouca área e muita coluna.
-    if (!(cells(low.x, high.x, detail) * cells(low.y, high.y, detail) <= MostColumns)) throw Bad("caminhos: área grande demais para esse detalhe; são no máximo quatro milhões de células");
+    if (!(cells(low.x, high.x, detail) * cells(low.y, high.y, detail) <= MostColumns)) throw Bad("caminhos: área grande demais para esse detalhe; são no máximo quatro milhões de colunas");
     if (!std::isfinite(w.height) || !(w.radius > 0) || !(w.step >= 0) || !(w.slope > 0) || !(w.slope < 90)) throw Bad("caminhos: raio maior que zero, degrau de zero para cima e rampa entre 0 e 90 graus");
     const float lift = std::max(w.step, w.radius * (1 / cosine(w.slope) - 1)) + 2 * Slack;
     if (!(w.height - lift > w.radius * 2 + Slack)) throw Bad("caminhos: a altura de quem anda, menos o degrau, passa de dois raios");
@@ -132,7 +132,6 @@ struct Paths::Inner {
 
     // Olha de novo as colunas em que a caixa pode ter mudado alguma coisa, e refaz as ligações delas e das vizinhas.
     void redo(Vec3 from, Vec3 to) {
-        if (!finite(from) || !finite(to)) return;
         const float reach = who.radius + cell * 1.5f;       // quem está a essa distância ainda encosta na caixa ao andar para o vizinho
         const int c0 = std::max(column(from.x - reach), 0), c1 = std::min(column(to.x + reach), columns - 1), r0 = std::max(row(from.y - reach), 0), r1 = std::min(row(to.y + reach), rows - 1);
         if (c0 > c1 || r0 > r1) return;
