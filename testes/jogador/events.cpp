@@ -33,6 +33,7 @@ struct Person {
     Actions actions;
     std::vector<InputEnum> keys;
     std::vector<Finger> fingers;
+    std::vector<Moment::Stick> sticks;
     std::vector<std::string> said;
     std::string tape = MomentsHeader;
     Moment last;
@@ -59,10 +60,11 @@ struct Person {
     void frame(int times = 1) {
         for (int i = 0; i < times; i++) {
             Moment m;
-            m.seconds = Game::Step, m.width = 1280, m.height = 720, m.held = keys, m.fingers = fingers, play(m);
+            m.seconds = Game::Step, m.width = 1280, m.height = 720, m.held = keys, m.fingers = fingers, m.sticks = sticks, play(m);
         }
     }
     void tap(InputEnum k) { keys = {k}, frame(), keys = {}, frame(); }
+    void push(InputEnum axis, float v) { sticks = {{axis, v}}, frame(2), sticks.clear(), frame(2); }
     void touch(Vec2 p) { fingers = {{1, p.x, p.y}}, frame(2), fingers = {}, frame(2); }
     std::string written(const char* screen, const char* id) { const auto v = screens->screens.find(screen)->read(id, "texto"); return v && v->as<std::string>() ? screens->screens.say(*v->as<std::string>()) : ""; }
     std::string flat() { std::string s = written("conversa", "texto"); for (char& c : s) if (c == '\n') c = ' '; while (!s.empty() && s.back() == ' ') s.pop_back(); return s; }
@@ -546,6 +548,18 @@ static void trials() {
 
 // Abre a tela de provas, muda uma chave e volta.
 static void turns(Person& p, std::string_view name, InputEnum leave = K_F9) { p.tap(K_F9), check(p.trial->open(), "abre"), type(p, name), p.tap(K_ENTER), p.tap(leave), check(!p.trial->open(), "fecha"); }
+static void trials_by_pad() {                               // só com o controle, e o que ele larga ao fechar
+    Person p(field({{"a.cena.toml", scene("")}}));
+    p.trial.emplace(*p.g, *p.events), p.frame(3), p.tap(K_F9);
+    p.push(GPAD_LY, -1), p.tap(GPAD_A), check(p.state().on("b") && !p.state().on("a"), "a alavanca desce na lista: " + shown(p, "chave", "itens"));
+    p.push(GPAD_LY, 1), p.tap(GPAD_A), check(p.state().on("a"), "e sobe");
+    p.tap(GPAD_R1), p.push(GPAD_LY, -1), p.tap(GPAD_A), check(shown(p, "numero", "visivel") == "true", "R1 troca de aba, e A escolhe a variável");
+    p.tap(GPAD_B), check(p.trial->open() && shown(p, "numero", "visivel") == "false", "B desiste do número, e a tela fica");
+    p.tap(GPAD_B), check(!p.trial->open(), "de novo, volta ao jogo");
+    const Vec2 was = p.at();
+    p.sticks = {{GPAD_LX, 1}}, p.frame(10), p.sticks.clear(), p.frame(), check(p.at().x > was.x, "e a alavanca é do jogo outra vez");
+    p.fingers = {{1, 640, 360}}, p.frame(2), check(p.actions.fingers().size() == 1, "o dedo também"), p.fingers.clear(), p.frame();
+}
 static void trials_in_between() {                           // aberta no meio de outra coisa, ela não trava nem perde nada, e o que mudou vale assim que fecha
     const std::string other = piece("q", "some", "[90, 90]"), gone = "[evento]\nformato = 1\n\n[pagina.aqui]\n\n[pagina.sumiu]\nchave = \"a\"\nimagem.visivel = false\n";
     const auto starts = [](Person& p) { p.trial.emplace(*p.g, *p.events), p.frame(3), p.tap(K_UPARROW), p.tap(K_E); };
@@ -612,7 +626,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[2]}), "a letra abre");
-    talks(), nothing_lost(), triggers(), routes(), fights(), real_fight(argv[5]), others(), broken(), trials(), trials_in_between(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
+    talks(), nothing_lost(), triggers(), routes(), fights(), real_fight(argv[5]), others(), broken(), trials(), trials_by_pad(), trials_in_between(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

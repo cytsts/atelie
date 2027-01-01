@@ -12,7 +12,7 @@ namespace atelie {
 constexpr int FirstPicture = 1000;                          // no pincel, longe dos números da pasta dele
 constexpr std::string_view Ending = ".tela.toml";
 
-static void fit(Screens& screens, Brush& brush, const GameView& v) {
+void fit_screens(Screens& screens, Brush& brush, const GameView& v) {
     const Region safe = v.safe.width > 0 ? Region{v.safe.x, v.safe.y, v.safe.width, v.safe.height} : Region{0, 0, float(v.width), float(v.height)};
     screens.space = screen_space(brush, safe, v.mm);
 }
@@ -53,7 +53,7 @@ void GameScreens::input(Game& game, GameFrame& f) {
     if (brush != f.view.brush) brush = f.view.brush, numbers.clear();
     if (of != &f.actions) of = &f.actions, keys.emplace(f.actions);
     const bool was = screens.grabs(), stopped = holds();    // a batida que fecha a tela ainda é dela
-    brush->begin(f.view.width, f.view.height), fit(screens, *brush, f.view);
+    brush->begin(f.view.width, f.view.height), fit_screens(screens, *brush, f.view);
     ScreenInput in = keys->read(screens, f.seconds, f.mouse);
     touched = !std::exchange(finger, in.finger.has_value()) && finger;
     if (f.taken) in = {.seconds = f.seconds, .lost = true};  // um módulo de cima já ficou com ela
@@ -63,5 +63,5 @@ void GameScreens::input(Game& game, GameFrame& f) {
     const float s = screens.space.scale;                    // sobre um botão do placar, o mouse é dele. O dedo que encosta ali já é, pelas ações
     if (f.mouse) for (const Region& r : screens.touch_areas()) if (Area{r.x * s, r.y * s, r.w * s, r.h * s}.has(*f.mouse)) { f.mouse.reset(); break; }
 }
-void GameScreens::paint(Game&, Brush& b, const GameView& v) { fit(screens, b, v), draw_screens(b, screens); }
+void GameScreens::paint(Game&, Brush& b, const GameView& v) { fit_screens(screens, b, v), draw_screens(b, screens); }
 }  // namespace atelie

@@ -10,12 +10,17 @@ namespace atelie {
 //     for (const ScreenEvent& e : screens.update(keys.read(screens, seconds))) ...
 class ScreenKeys {
 public:
-    explicit ScreenKeys(Actions& a, int first = 1 << 20) : actions(a), base(first) {
-        a.bind(base + Up, {K_UPARROW, K_W, GPAD_UP, Source::stick(GPAD_LY, 1)}), a.bind(base + Down, {K_DOWNARROW, K_S, GPAD_DOWN, Source::stick(GPAD_LY, -1)});
-        a.bind(base + Left, {K_LEFTARROW, K_A, GPAD_LEFT, Source::stick(GPAD_LX, -1)}), a.bind(base + Right, {K_RIGHTARROW, K_D, GPAD_RIGHT, Source::stick(GPAD_LX, 1)});
-        a.bind(base + Confirm, {K_ENTER, K_KP_ENTER, K_SPACE, GPAD_A}), a.bind(base + Back, {K_ESCAPE, GPAD_B});
-        a.bind(base + Previous, {K_Q, GPAD_L1}), a.bind(base + Next, {K_E, K_TAB, GPAD_R1});
-        a.bind(base + WheelUp, {MOUSE_WHEEL_UP}), a.bind(base + WheelDown, {MOUSE_WHEEL_DOWN});
+    // `writing`: a tela tem onde escrever. Letra, espaço e Tab ficam com ela, e não andam nem acionam.
+    explicit ScreenKeys(Actions& a, int first = 1 << 20, bool writing = false) : actions(a), base(first) {
+        const auto bind = [&](int action, std::vector<Source> from) {
+            if (writing) std::erase_if(from, [](const Source& s) { return s.kind == Source::Key && ((s.input >= K_A && s.input <= K_Z) || s.input == K_SPACE || s.input == K_TAB); });
+            a.bind(base + action, std::move(from));
+        };
+        bind(Up, {K_UPARROW, K_W, GPAD_UP, Source::stick(GPAD_LY, 1)}), bind(Down, {K_DOWNARROW, K_S, GPAD_DOWN, Source::stick(GPAD_LY, -1)});
+        bind(Left, {K_LEFTARROW, K_A, GPAD_LEFT, Source::stick(GPAD_LX, -1)}), bind(Right, {K_RIGHTARROW, K_D, GPAD_RIGHT, Source::stick(GPAD_LX, 1)});
+        bind(Confirm, {K_ENTER, K_KP_ENTER, K_SPACE, GPAD_A}), bind(Back, {K_ESCAPE, GPAD_B});
+        bind(Previous, {K_Q, GPAD_L1}), bind(Next, {K_E, K_TAB, GPAD_R1});
+        bind(WheelUp, {MOUSE_WHEEL_UP}), bind(WheelDown, {MOUSE_WHEEL_DOWN});
     }
     // Uma vez por quadro, em `update`. `mouse` é onde está o cursor, em pontos da tela; sem ele, passar por cima de um botão não lhe dá o foco.
     ScreenInput read(const Screens& screens, float seconds, std::optional<Vec2> mouse = {}) {
@@ -32,6 +37,7 @@ public:
         actions.bind(base + Touch, std::move(touch));
         return in;
     }
+    void release() { for (int a = Up; a <= Touch; a++) actions.bind(base + a, {}); }  // larga tudo: o dedo volta a ser do jogo
 
 private:
     enum { Up, Down, Left, Right, Confirm, Back, Previous, Next, WheelUp, WheelDown, Touch };

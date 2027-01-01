@@ -10,6 +10,7 @@
 namespace atelie {
 namespace {
 constexpr const char* Tabs[] = {"chaves", "variaveis", "eventos"}, * Lists[] = {"chave", "variavel", "evento"};
+constexpr int FirstAction = (1 << 20) + 100;                // longe das do jogo e das das telas dele
 constexpr std::pair<const char*, int> Steps[] = {{"menos-10", -10}, {"menos-1", -1}, {"mais-1", 1}, {"mais-10", 10}};
 bool has(const std::vector<InputEnum>& list, InputEnum k) { return std::find(list.begin(), list.end(), k) != list.end(); }
 // Sem acento nem maiúscula, e com um espaço no lugar de todo sinal: "Porta da Adega" e "porta-da-adega" se acham do mesmo jeito.
@@ -31,7 +32,6 @@ std::string shorten(std::string s, size_t most) {
     return s.substr(0, most) + "…";
 }
 std::vector<std::string> names(const Value& v) { const auto* t = v.as<std::string>(); const auto* l = v.as<Value::Texts>(); return t ? std::vector<std::string>{*t} : l ? std::vector<std::string>(l->begin(), l->end()) : std::vector<std::string>{}; }
-Region safe_of(const GameView& v) { return v.safe.width > 0 ? Region{v.safe.x, v.safe.y, v.safe.width, v.safe.height} : Region{0, 0, float(v.width), float(v.height)}; }
 }  // namespace
 
 // ---- o que há ----
@@ -112,48 +112,43 @@ void GameTrial::turn_to(Part p) {
 }
 
 // ---- abrir e fechar ----
-void GameTrial::watch(const Actions& a) {
+void GameTrial::watch(Actions& a) {
     const bool asked = has(a.held, K_F9) && !has(before, K_F9);
     before = a.held;
     for (const auto& keys : game.origins) for (const Source& s : keys) if (s.kind == Source::Key && s.input == K_F9) return;  // a pessoa deu o F9 a uma ação do jogo
-    if (asked && events.tales.any && a.fingers().empty() && !has(a.held, MOUSE_1)) stage = Open, wanted.clear();  // com um dedo no meio de um gesto, o jogo ficaria sem saber que ele soltou
+    if (asked && events.tales.any && a.fingers().empty() && !has(a.held, MOUSE_1)) stage = Open, wanted.clear(), keys.emplace(a, FirstAction, true);  // com um dedo no meio de um gesto, o jogo ficaria sem saber que ele soltou
 }
+void GameTrial::leave() { stage = Leaving, screens.close(Name), keys->release(), keys.reset(); }
 void GameTrial::begin() { gather(), build(), turn_to(part); }
-void GameTrial::update(const Actions& a, const GameView& v, float seconds) {
-    if (!v.brush) { stage = Closed; return; }
+void GameTrial::update(Actions& a, const GameView& v, float seconds) {
+    if (!v.brush && stage == Open) leave();
     if (stage == Leaving) {                                 // o que a fechou não é do jogo: ele volta com tudo solto
         before = a.held;
         if (a.held.empty() && a.fingers().empty()) stage = Closed;
         return;
     }
-    v.brush->begin(v.width, v.height), screens.space = screen_space(*v.brush, safe_of(v), v.mm);
+    v.brush->begin(v.width, v.height), fit_screens(screens, *v.brush, v);
     if (!screens.is_open(Name)) begin();
-    const auto down = [&](std::initializer_list<InputEnum> keys) { return std::any_of(keys.begin(), keys.end(), [&](InputEnum k) { return has(a.held, k); }); };
     std::vector<InputEnum> fresh;
     for (const InputEnum k : a.held) if (!has(before, k)) fresh.push_back(k);
     before = a.held;
     for (const InputEnum k : fresh) { write(k); if (stage != Open) return; }
-    const bool confirm = down({K_ENTER, K_KP_ENTER, GPAD_A}), back = down({K_ESCAPE, GPAD_B});
-    kept = kept && (confirm || back);
-    const float s = screens.space.scale;
-    ScreenInput in{.x = down({K_RIGHTARROW, GPAD_RIGHT}) - down({K_LEFTARROW, GPAD_LEFT}), .y = down({K_DOWNARROW, GPAD_DOWN}) - down({K_UPARROW, GPAD_UP}), .confirm = confirm && !kept, .back = back && !kept,
-                   .previous = down({GPAD_L1}), .next = down({GPAD_R1}), .wheel = float(down({MOUSE_WHEEL_DOWN}) - down({MOUSE_WHEEL_UP})), .seconds = seconds, .lost = a.lost};
-    if (a.cursor) in.mouse = Vec2{a.cursor->x / s, a.cursor->y / s};
-    if (has(a.held, MOUSE_1)) in.finger = in.mouse; else if (const auto fingers = a.fingers(); !fingers.empty()) in.finger = Vec2{fingers[0].x / s, fingers[0].y / s};
+    ScreenInput in = keys->read(screens, seconds, a.cursor);
+    kept = kept && (in.confirm || in.back), in.confirm = in.confirm && !kept, in.back = in.back && !kept;
     for (const ScreenEvent& e : screens.update(in)) { chosen(e); if (stage != Open) break; }
 }
 void GameTrial::paint(Brush& b, const GameView& v) {
     if (stage != Open || !screens.is_open(Name)) return;
-    screens.space = screen_space(b, safe_of(v), v.mm), draw_screens(b, screens);
+    fit_screens(screens, b, v), draw_screens(b, screens);
 }
 
 // ---- mudar ----
 void GameTrial::write(InputEnum k) {
-    if (k == K_F9) { stage = Leaving, screens.close(Name); return; }
+    if (k == K_F9) return leave();
     if (k == K_TAB) return turn_to(Part((part + 1) % 3));
     const char digit = k >= K_0 && k <= K_9 ? char('0' + (k - K_0)) : char(0), letter = k >= K_A && k <= K_Z ? char('a' + (k - K_A)) : k == K_SPACE || k == K_MINUS ? ' ' : digit;
     if (!editing.empty()) {
-        if (k == K_ESCAPE) kept = true, editing.clear(), number.clear();
+        if (k == K_ESCAPE || k == GPAD_B) kept = true, editing.clear(), number.clear();
         else if ((k == K_ENTER || k == K_KP_ENTER) && !number.empty()) {
             double n = 0;
             kept = true;
@@ -174,7 +169,7 @@ void GameTrial::write(InputEnum k) {
 }
 void GameTrial::change(double value) { events.story.state.set(editing, value), number.clear(), fill(), say(tell("mudou", {shorten(editing, 120), game.languages.number(events.story.state.number(editing))})); }
 void GameTrial::chosen(const ScreenEvent& e) {
-    if (e.control == "sair") { stage = Leaving, screens.close(Name); return; }
+    if (e.control == "sair") return leave();
     if (e.control == "partes") {
         for (int i = 0; i < 3; i++) if (e.value == Value(Tabs[i])) part = Part(i), editing.clear(), number.clear(), find();
         return;
@@ -188,6 +183,6 @@ void GameTrial::chosen(const ScreenEvent& e) {
     if (part == Switches) state.turn(one.name, !state.on(one.name)), fill(), say(tell("mudou", {shorten(one.label, 120), tell(state.on(one.name) ? "ligada" : "desligada")}));
     else if (part == Variables) editing = one.name, number.clear(), fill(), say(tell("dica_numero"));
     else if (const std::string why = events.begin(one.name); !why.empty()) say(tell(why.c_str()));
-    else stage = Leaving, screens.close(Name);
+    else leave();
 }
 }  // namespace atelie

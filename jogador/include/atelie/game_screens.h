@@ -7,6 +7,8 @@
 #include "atelie/screen_keys.h"
 
 namespace atelie {
+void fit_screens(Screens&, Brush&, const GameView&);        // põe as telas na área segura da janela
+
 class GameScreens : public Module {
 public:
     Screens screens;

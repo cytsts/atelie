@@ -11,9 +11,9 @@ public:
     static constexpr const char* Name = "provas", * Permit = "provas.txt";  // `Permit`: o arquivo que a compilação deixa ao lado do jogador, e que o pacote não leva
     GameTrial(Game& g, GameEvents& e) : game(g), events(e) {}
 
-    void watch(const Actions&);                             // a cada quadro do jogo, depois dele: o F9 a abre no seguinte
+    void watch(Actions&);                                   // a cada quadro do jogo, depois dele: o F9 a abre no seguinte
     bool open() const { return stage != Closed; }           // o jogo não recebe este quadro, nem a gravação. Vale até soltar a tecla que a fechou
-    void update(const Actions&, const GameView&, float seconds);  // no lugar do quadro do jogo, enquanto está aberta
+    void update(Actions&, const GameView&, float seconds);  // no lugar do quadro do jogo, enquanto está aberta
     void paint(Brush&, const GameView&);
     Screens screens;                                        // só dela: as do jogo ficam como estavam
 
@@ -21,6 +21,7 @@ private:
     enum Part { Switches, Variables, Events };
     struct Entry { std::string name, label, about, looked; };  // `looked`: o que se procura, sem acento nem maiúscula
     void begin();
+    void leave();
     void gather();                                          // o que há para mudar, na cena de agora
     void build();
     void find();                                            // o que serve ao que se escreveu, desde a primeira linha
@@ -35,6 +36,7 @@ private:
 
     Game& game;
     GameEvents& events;
+    std::optional<ScreenKeys> keys;                         // só enquanto está aberta
     enum { Closed, Open, Leaving } stage = Closed;
     Part part = Switches;
     std::vector<Entry> all[3];
