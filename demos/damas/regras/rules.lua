@@ -6,7 +6,13 @@
 --
 -- O tabuleiro é uma lista de 32 números, só com as casas escuras: a1 é a 1, c1 a 2, b2 a 5, e h8 a 32. Casa vazia é 0, pedra branca 1, dama
 -- branca 2, pedra preta -1 e dama preta -2. O lado também é um número: 1 para as brancas e -1 para as pretas.
+--
+-- As regras não sorteiam nada. Só a máquina sorteia, pela semente dela, que fica na partida, em game.machine_seed: por isso a partida gravada
+-- no meio continua como continuaria.
 local draughts = {WHITE = 1, BLACK = -1}
+
+-- A semente tem 52 bits porque o Ateliê grava número como double: com 64, os últimos se perderiam ao gravar.
+local SEED_MASK = (1 << 52) - 1
 
 local START = "W:Wa1,c1,e1,g1,b2,d2,f2,h2,a3,c3,e3,g3:Bb6,d6,f6,h6,a7,c7,e7,g7,b8,d8,f8,h8"
 -- Quantos meios-lances cabem em cada contagem de empate: o dobro dos lances da regra, porque conta os dois lados.
@@ -16,6 +22,14 @@ local BALANCE = {[4] = 60, [5] = 60, [6] = 120, [7] = 120}
 local names, numbers = {}, {}                               -- 1 -> "a1" e "a1" -> 1
 local rays = {{}, {}, {}, {}}                               -- rays[direção][casa]: as casas dali até a borda. 1 e 2 sobem; 3 e 4 descem
 local long = {}                                             -- as casas da diagonal grande, de a1 a h8
+
+-- O sorteio: um inteiro de 1 a n, e a semente seguinte. Só conta com inteiros, e com a mesma semente responde sempre igual.
+function draughts.draw(seed, n)
+  seed = seed + 0x9E3779B97F4A7C15 & SEED_MASK
+  local mixed = (seed ~ seed >> 30) * 0xBF58476D1CE4E5B9
+  mixed = (mixed ~ mixed >> 27) * 0x94D049BB133111EB
+  return ((mixed ~ mixed >> 31) >> 1) % n + 1, seed
+end
 
 local function square(column, row)                          -- de 0 a 7
   if column >= 0 and column < 8 and row >= 0 and row < 8 then return row * 4 + column // 2 + 1 end
@@ -153,8 +167,11 @@ local function key(board, turn) return table.concat(board, ",") .. (turn == 1 an
 -- Uma partida nova. Sem `position`, a do começo, com a vez das brancas (3.3). A posição se escreve "W:Wa1,Kc3:Bb6": de quem é a vez, as
 -- brancas e as pretas, com K antes da casa de uma dama.
 --
+-- `machine_seed` é um inteiro sorteado fora daqui, e só contam os 52 bits de baixo. Sem máquina, não precisa.
+--
 -- A partida é uma tabela só de números, textos e outras tabelas assim: dá para gravar e ler de volta.
-function draughts.new(position)
+function draughts.new(position, machine_seed)
+  if machine_seed ~= nil and math.type(machine_seed) ~= "integer" then return nil, "a semente da máquina é um inteiro" end
   position = position or START
   local turn, white, black = position:match("^([WB]):W([^:]*):B([^:]*)$")
   if not turn then return nil, "a posição se escreve como W:Wa1,Kc3:Bb6" end
@@ -170,6 +187,7 @@ function draughts.new(position)
     end
   end
   local game = {start = position, board = board, turn = turn == "W" and 1 or -1, log = {}}
+  game.machine_seed = machine_seed and machine_seed & SEED_MASK
   game.first = key(board, game.turn)
   -- Há quantos meios-lances: só dama anda, sem tomada; ninguém toma nem vira dama; dura este final; a dama sozinha está na diagonal grande.
   game.kings_only, game.balance, game.alone, game.diagonal = 0, 0, 0, 0
@@ -246,20 +264,23 @@ function draughts.text(move)
   return table.concat(parts, ":")
 end
 
--- A partida inteira numa lista de textos: a posição do começo e os lances. `replay` joga tudo de novo e recusa o que a regra não deixa.
+-- A partida inteira numa lista só de textos, que é o que cabe num campo do Ateliê: a posição do começo, a semente da máquina agora, ou nada
+-- no lugar dela, e os lances. `replay` joga tudo de novo e recusa o que a regra não deixa.
 function draughts.record(game)
-  local list = {game.start}
-  for i, step in ipairs(game.log) do list[i + 1] = draughts.text(step.move) end
+  local list = {game.start, game.machine_seed and tostring(game.machine_seed) or ""}
+  for i, step in ipairs(game.log) do list[i + 2] = draughts.text(step.move) end
   return list
 end
 
 function draughts.replay(list)
-  local game, wrong = draughts.new(list[1])
+  local seed = tonumber(list[2])
+  if not seed and list[2] ~= "" then return nil, "depois da posição vem a semente da máquina, ou um texto vazio" end
+  local game, wrong = draughts.new(list[1], seed)
   if not game then return nil, wrong end
-  for i = 2, #list do
+  for i = 3, #list do
     local chosen
     for _, move in ipairs(draughts.moves(game)) do if draughts.text(move) == list[i] then chosen = move end end
-    if not chosen or draughts.outcome(game) then return nil, "lance " .. i - 1 .. ": não se pode jogar " .. tostring(list[i]) end
+    if not chosen or draughts.outcome(game) then return nil, "lance " .. i - 2 .. ": não se pode jogar " .. tostring(list[i]) end
     draughts.play(game, chosen)
   end
   return game

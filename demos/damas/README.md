@@ -53,16 +53,22 @@ O lance se escreve com a casa de onde a peça sai e a de onde ela para: `c3-d4`.
 escreve `W:Wa1,Kc3:Bb6`: a vez, as brancas e as pretas, com K na dama.
 
 ```lua
-local game = draughts.new()                                 -- ou draughts.new("W:WKa1:Bd4")
+local game = draughts.new(nil, machine_seed)                -- um inteiro sorteado fora; ou draughts.new("W:WKa1:Bd4", machine_seed)
 local list = draughts.moves(game)                           -- {from = 9, to = 13}, e mais `taken` e `path` numa tomada
 draughts.play(game, list[1])
 draughts.undo(game)
 local winner, why = draughts.outcome(game)                  -- nada, se a partida continua
-local saved = draughts.record(game)                         -- lista de textos; draughts.replay(saved) joga tudo de novo
+local saved = draughts.record(game)                         -- lista de textos, com a semente; draughts.replay(saved) joga tudo de novo
 
 local machine = load_machine(draughts)                      -- a função que regras/machine.lua devolve
-local move = machine.choose(game, machine.LEVELS[2], random)  -- random(n) devolve um inteiro de 1 a n
+local move, after = machine.choose(game, machine.LEVELS[2], game.machine_seed)
+game.machine_seed = after                                   -- guarde a semente seguinte, e depois draughts.play(game, move)
 ```
+
+**A semente.** As regras não sorteiam nada. A máquina sorteia entre lances que valem o mesmo, e só por `draughts.draw(seed, n)`, que devolve um
+inteiro de 1 a `n` e a semente seguinte. A semente fica na partida, em `game.machine_seed`, e vai na lista de `record`. Por isso a partida
+gravada no meio e aberta depois segue igual até o fim, desde que se guarde a que `choose` devolve. Ela tem 52 bits, porque o Ateliê grava
+número como `double`. Entre duas pessoas, não precisa dela.
 
 A partida é uma tabela só de números, sim ou não, textos e outras tabelas assim. Dois caminhos de tomada que saem da mesma casa, param na mesma e
 tomam as mesmas peças são um lance só, e `path` traz um deles: a tela compara a origem, o destino e as peças tomadas.
@@ -70,7 +76,7 @@ tomam as mesmas peças são um lance só, e `path` traz um deles: a tela compara
 ## A máquina
 
 Ela olha os lances à frente até gastar as contas que recebe; uma conta é listar os lances de uma posição. Não usa relógio, e por isso joga igual
-num aparelho lento. O sorteio, entre lances que valem o mesmo, também vem de fora.
+num aparelho lento.
 
 | Nível | Contas por lance | Cem partidas contra o nível de baixo, trocando de lado |
 |---|---|---|
@@ -80,9 +86,10 @@ num aparelho lento. O sorteio, entre lances que valem o mesmo, também vem de fo
 
 Vitória vale um ponto e empate, meio. O mínimo é 60.
 
-Um lance do nível forte não cabe no teto de um milhão de instruções que um script tem por chamada. `machine.thinking(game, contas, random)` pensa
-aos poucos: devolve uma função que se chama a cada passo do jogo, com quantas contas fazer, e dá o mesmo lance. Quinhentas contas por passo cabem
-no teto.
+Um lance do nível forte não cabe no teto de um milhão de instruções que um script tem por chamada. `machine.thinking(game, contas, semente)` pensa
+aos poucos: devolve uma função que se chama a cada passo do jogo, com quantas contas fazer, e dá o mesmo lance e a mesma semente seguinte.
+Quinhentas contas por passo cabem no teto. Gravada no meio da conta, a partida ainda tem a semente de antes: quem a abre pensa de novo, e chega
+ao mesmo lance.
 
 A máquina não sabe das contas de empate: ganhando, ela pode deixar os lances acabarem.
 
@@ -116,10 +123,11 @@ Foi fácil:
 - **Tabela para tudo.** Partida, lance e tabuleiro são a mesma coisa, e gravar é só percorrer.
 - **Operações de bits**, para saber se dois caminhos tomam as mesmas peças.
 - **Função que para e continua**, a corrotina: a máquina pensa aos poucos sem mudar a conta dela.
-- **Devolver dois valores**: quem ganhou e por quê.
+- **Devolver dois valores**: quem ganhou e por quê, ou o lance e a semente seguinte.
 
 Faltou:
 
+- **Um sorteio com a semente à vista.** O `math.random` a esconde, e a partida gravada precisa dela.
 - **Vários arquivos.** O script do jogo não tem `require` nem abre arquivo. Cada arquivo daqui devolve uma tabela, e quem junta os dois é o
   programa, que dá o texto de um ao outro com `load`. É o item mais urgente para a tela.
 - **Sair de dois laços de uma vez e pular uma volta** pedem `goto`; aqui deu para escapar.

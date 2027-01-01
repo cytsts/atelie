@@ -15,6 +15,7 @@ if [ ! -e "$made" ] || [ -n "$(find nucleo motor/include demos/damas/testes -new
     nucleo/src/lua.cpp nucleo/src/script.cpp nucleo/src/scene.cpp demos/damas/testes/rodar.cpp -o "$made"
 fi
 "$made" demos/damas regras.lua 100000000000
+"$made" demos/damas gravar.lua 100000000000
 "$made" demos/damas contagem.lua 100000000000
 "$made" demos/damas teto.lua                                # com o teto de instruções que o jogo tem
 if [ "$1" = longo ]; then "$made" demos/damas longo.lua 100000000000; fi

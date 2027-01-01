@@ -184,8 +184,8 @@ local tests = {
       table.sort(parts)
       return "{" .. table.concat(parts, ";") .. "}"
     end
-    for _ = 1, 30 do
-      local game, before = draughts.new(), {}
+    for round = 1, 30 do
+      local game, before = draughts.new(nil, round % 2 == 0 and -round or nil), {}  -- a semente de um número negativo é das maiores
       while not draughts.outcome(game) do
         before[#before + 1] = flat(game)
         local list = draughts.moves(game)
@@ -204,7 +204,13 @@ local tests = {
     for _, text in ipairs{"", "W:Wa2:Bb6", "W:Wa1:Ba1", "W:Wc3:Bc3", "W:Wb8:Ba3", "X:Wa1:Bb6"} do
       if draughts.new(text) then error("aceitou " .. text) end
     end
-    local game, wrong = draughts.replay{"W:Wa1:Bh8", "a1-b2", "h8-e5"}
+    for _, seed in ipairs{7.0, "7", false} do
+      if draughts.new(nil, seed) then error("aceitou a semente " .. tostring(seed)) end
+    end
+    for _, list in ipairs{{"W:Wa1:Bh8"}, {"W:Wa1:Bh8", "a1-b2"}, {"W:Wa1:Bh8", "1.5"}} do
+      if draughts.replay(list) then error("aceitou gravada sem a semente no lugar") end
+    end
+    local game, wrong = draughts.replay{"W:Wa1:Bh8", "", "a1-b2", "h8-e5"}
     same(game, nil, "lance que não existe")
     same(wrong, "lance 2: não se pode jogar h8-e5", "o recado")
   end},

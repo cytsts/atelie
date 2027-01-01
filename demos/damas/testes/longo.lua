@@ -11,20 +11,15 @@ for depth, wanted in ipairs(DUPLICATES) do
 end
 dizer("segundo gerador: igual à publicada, com caminhos repetidos, até a profundidade " .. #DUPLICATES)
 
-local function dice(seed)
-  return function(n)
-    seed = (seed * 1103515245 + 12345) % 2147483648
-    return seed // 65536 % n + 1
-  end
-end
 -- Cem partidas, trocando de lado. Vitória vale um ponto e empate, meio (docs/demos.md).
 for level = 2, #machine.LEVELS do
   local wins, draws = 0, 0
   for round = 1, 100 do
-    local game, random, strong = draughts.new(), dice(round * 7919), round % 2 == 1 and 1 or -1
-    local winner
+    local game, strong = draughts.new(nil, round), round % 2 == 1 and 1 or -1
+    local winner, move
     repeat
-      draughts.play(game, machine.choose(game, machine.LEVELS[game.turn == strong and level or level - 1], random))
+      move, game.machine_seed = machine.choose(game, machine.LEVELS[game.turn == strong and level or level - 1], game.machine_seed)
+      draughts.play(game, move)
       winner = draughts.outcome(game)
     until winner
     if winner == strong then wins = wins + 1 elseif winner == 0 then draws = draws + 1 end
