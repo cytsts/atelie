@@ -469,6 +469,40 @@ static void shares_input() {
     check(g.troubles.empty(), all(g.troubles));
 }
 // Um módulo que avisa um script ou todos, e percebe a peça que sumiu; e o toque numa imagem, que chega à peça da frente.
+// As ações do projeto: cada uma com as suas teclas, ao lado das sete.
+static void own_actions() {
+    const std::string project = "[projeto]\nformato = 1\nnome = \"Dois\"\ncena = \"dois.cena.toml\"\npontos_por_metro = 16\n", kept = root;
+    root += "/acoes";
+    write("dois.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"dois.lua\"\n\n[conta]\nlugar.em = [0, 0]\n");
+    write("dois.lua", "local batidas = 0\nfunction passo()\n  if apertou('sobe_um') then batidas = batidas + 1 end\n  mover('conta', {acao('sobe_um') * 10 + acao('sobe_dois') * 100 + acao('cima') * 1000, batidas})\nend\n");
+    write("projeto.toml", project + "acoes.sobe_um = [\"K_W\"]\nacoes.sobe_dois = [\"K_UPARROW\", \"GPAD_LY+\"]\n");
+    Game g;
+    std::string why;
+    check(g.open(root, why) && g.troubles.empty(), "as ações do projeto abrem: " + why + all(g.troubles));
+    Actions actions;
+    g.bind(actions);
+    const auto after = [&](std::vector<InputEnum> keys, std::vector<Moment::Stick> sticks, bool taken = false) {
+        Moment m;
+        m.seconds = Game::Step, m.width = 640, m.height = 360, m.held = std::move(keys), m.sticks = std::move(sticks);
+        actions.read(m);
+        GameFrame f{actions, {640, 360}, Game::Step};
+        f.taken = taken, g.update(f);
+        return g.scene().place("conta").at;
+    };
+    check(after({K_W}, {}).x == 1010, "a tecla de um lado vale só para ele, e para a ação de sempre");
+    check(after({K_W, K_UPARROW}, {}).x == 1110, "as duas ao mesmo tempo, cada uma na sua");
+    check(near(after({}, {{GPAD_LY, .5f}}).x, 550) && near(after({}, {{GPAD_LY, -.5f}}).x, 0), "a alavanca pela metade vale metade, e só para o lado do sinal");
+    check(after({K_W}, {}).y == 2 && after({K_W}, {}).y == 2, "a batida conta uma vez");
+    check(after({K_W}, {}, true).x == 0 && after({K_W}, {}).x == 0, "a tecla que foi de uma tela só vale depois de solta");
+
+    write("projeto.toml", project + "acoes.cima = [\"K_I\"]\nacoes.nada = []\nacoes.errada = [\"K_J\", \"K_NADA\", \"GPAD_LY\", \"K_W+\", \"K_ESCAPE\"]\n");
+    check(g.open(root, why), "ação com defeito não impede o jogo: " + why);
+    const std::string said = all(g.troubles);
+    for (const char* part : {"acoes.cima: esta ação já existe", "acoes.nada: é a lista", "\"K_NADA\" não serve", "\"GPAD_LY\" não serve", "\"K_W+\" não serve", "\"K_ESCAPE\" não serve", "não há a ação sobe_um"})
+        check((g.step(), all(g.troubles)).find(part) != std::string::npos, std::string("avisa \"") + part + "\": " + said);
+    check(said.find("K_J") == said.npos, "a tecla boa da mesma lista fica");
+    root = kept;
+}
 static void talks() {
     struct Bell : Module {
         std::string gone;
@@ -933,7 +967,7 @@ int main(int argc, char** argv) {
     if (how == "--novo") fresh_project();
     else if (how == "--guia") guide();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), points(), swaps_forever(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds(), deals_cards();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), own_actions(), closes_in_order(), serves_match(), talks(), points(), swaps_forever(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds(), deals_cards();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

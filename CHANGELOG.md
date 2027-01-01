@@ -76,3 +76,4 @@ Empurra-caixas, ainda sem tela: as regras e vinte fases nossas em texto, cada um
 Regras da demo Pong: a bola que não atravessa a raquete, dedo e tecla dos dois lados, máquina em três níveis e a gravação que dá o mesmo jogo. Ainda sem tela. Veja `demos/pong/README.md`.
 Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a pasta `fichas/`, e diz a linha se há defeito nelas.
 Demo do RPG pequeno, só a batalha por turno: heróis, golpes, inimigos e chefe são fichas, e quem troca a ficha muda o jogo. Veja `demos/rpg-pequeno/README.md`.
+Num projeto 2D, o jogo cria ações com as teclas dele, no `projeto.toml`: `acoes.sobe_esquerda = ["K_W"]`. Assim duas pessoas dividem o teclado.
