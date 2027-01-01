@@ -81,10 +81,11 @@ num aparelho lento.
 | Nível | Contas por lance | Cem partidas contra o nível de baixo, trocando de lado |
 |---|---|---|
 | 1 | 40 | |
-| 2 | 400 | 85,5 pontos: 77 vitórias, 17 empates e 6 derrotas |
-| 3 | 4.000 | 86 pontos: 78 vitórias, 16 empates e 6 derrotas |
+| 2 | 400 | 84,5 pontos: 78 vitórias, 13 empates e 9 derrotas |
+| 3 | 4.000 | 87,5 pontos: 79 vitórias, 17 empates e 4 derrotas |
 
-Vitória vale um ponto e empate, meio. O mínimo é 60.
+Vitória vale um ponto e empate, meio. O mínimo é 60. Gravada no meio, aberta e jogada até o fim, a partida acabou igual à de quem não parou nas
+96 vezes, nos três níveis: uma parte gravada no meio da conta, outra depois de um lance, e outra na lista de `record`.
 
 Um lance do nível forte não cabe no teto de um milhão de instruções que um script tem por chamada. `machine.thinking(game, contas, semente)` pensa
 aos poucos: devolve uma função que se chama a cada passo do jogo, com quantas contas fazer, e dá o mesmo lance e a mesma semente seguinte.
