@@ -154,7 +154,7 @@ Body World2D::add(const Shape2D& shape, const Put2D& put) {
     b.type = put.motion == Motion::Free ? b2_dynamicBody : put.motion == Motion::Driven ? b2_kinematicBody : b2_staticBody;
     b.position = out(put.at.at), b.rotation = out(put.at.turn);
     if (put.motion == Motion::Free) b.linearVelocity = out(put.speed);
-    b.linearDamping = put.drag, b.angularDamping = put.spin_drag;
+    if (put.motion == Motion::Free) b.linearDamping = put.drag, b.angularDamping = put.spin_drag;  // o Box2D amorteceria também o levado
     b.motionLocks.angularZ = put.upright, b.isBullet = put.fast;
     b2ShapeDef s = b2DefaultShapeDef();
     s.density = 100, s.material.friction = put.friction, s.material.restitution = put.bounce, s.filter = filter(put.group, put.meets);

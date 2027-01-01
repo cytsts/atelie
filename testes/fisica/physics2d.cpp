@@ -65,6 +65,9 @@ static void falls() {
     check(near(half, 3 * std::exp(-1.5f), .03f) && green.resting(putt) && near(green.place(putt).at, {0, 2}, .1f), "com amortecimento, a bola para sozinha, perto de velocidade sobre amortecimento");
     check(green.resting(bank) && near(green.place(bank).at.x, .8f, .2f), "e também depois de bater na tabela");
     check(turned != 0 && near(green.place(spun).turn, rests, .01f) && !green.resting(hits), "o giro também para, e quem não tem amortecimento segue");
+    const Body cart = green.add(Crate, {.at = {{20, 0}}, .motion = Motion::Driven, .drag = 5, .spin_drag = 5});
+    green.drive(cart, {{24, 0}, 90}, 1), run(green, .5f);
+    check(near(green.place(cart).at, {22, 0}, .01f) && near(green.place(cart).turn, 45, .1f) && near(green.speed(cart), {4, 0}, .01f), "o levado não se amortece: vai no passo pedido");
     World2D plain;
     plain.add(Shape2D::box({80, 1}), {.at = {{0, .5f}}});
     const Body rolls = plain.add(Shape2D::ball(.1f), {.at = {{-30, -.1f}}, .motion = Motion::Free, .speed = {3, 0}}), stops = plain.add(Shape2D::ball(.1f), {.at = {{0, -.1f}}, .motion = Motion::Free, .speed = {3, 0}, .drag = 1, .spin_drag = 1});
