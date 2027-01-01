@@ -43,6 +43,7 @@ Escreva as chaves antes dos eventos. Chave que nenhum evento usa, e evento que p
 ## 3. A arte
 
 ```
+cp arte/azulejos/terrenos.png demos/rpg-pequeno/arte/     # o chão de onde se parte, da arte de começo do Ateliê
 python3 demos/rpg-pequeno/arte/pintar.py            # tudo; ou com nomes, só aquelas
 ```
 
@@ -97,7 +98,7 @@ chamam não têm peça: outro evento os chama.
 | `zeca` | agir | na vila: conta do portão; some quando sobe a serra; volta no fim |
 | `portao` | encostar | sem `grupo-completo`, barra; depois, `passa = true` |
 | `placa` | agir | diz `valor.texto`. O poço também é uma |
-| `passagem` | encostar | vai a `valor.mapa`, em `valor.lugar` |
+| `passagem` | encostar | escurece em 0,15 s, vai a `valor.mapa`, em `valor.lugar`, e clareia em 0,2 |
 | `parede` | | só barra |
 | `musica` | paralelo | toca `valor.musica`. A mesma música segue de uma cena a outra |
 | `chegada-na-serra` | sozinho | sem `zeca-subiu`: duas falas, a ajuda do menu, e guarda |
@@ -130,7 +131,7 @@ O que não se adivinha:
 - **Uma decisão só muda o jogo:** a do óleo. Ela fica em `oleo-usado` ou `chama-guardada`, e Celeste, Amália, a janela e o fim a leem.
 - **`encontro_a_cada = 50`** passos, em `estado.toml`, com três regiões na serra. Com 70, o grupo chegava no nível 3 às escoras, que pedem 4. Na mina só se luta com quem se vê.
 - **Descanso** fica a uma ou duas lutas do seguinte: quatro fogueiras na serra, e um lampião em cada sala.
-- **O escuro é do evento.** A cena nova abre clara: quem troca de cena cobre de novo logo depois do `ir`, com `segundos=0`, e então clareia. Sem isso há um clarão.
+- **O escuro é do evento:** escurecer, `ir`, clarear. Quem sai com a tela toda coberta chega com ela coberta.
 - **Guardar** vem por último, porque ao abrir o evento não continua.
 
 ```
@@ -250,7 +251,7 @@ para devolver. O `limite` se tira: com ele a câmera não sai do mapa.
 | dois | 110,70; 225,112 | 75,32; 180,84 |
 | três | 85,62; 175,92; 262,122 | 30,26; 115,52; 195,96 |
 | quatro | 75,58; 145,80; 215,102; 275,126 | 10,24; 75,44; 140,68; 205,100 |
-| cinco a oito, em fila | de 55,50 a 288,132 | de -20,22 a 205,108 |
+| cinco a oito, um atrás e um na frente | x de 60 a 440, y 36 e 112 | x de -30 a 200, y -40 e 42 |
 
 Os pés se contam do meio do palco, com o y para baixo. Quem diz a forma é `janela()`, olhada a cada passo: virar o telefone no meio da luta muda todos de lugar.
 

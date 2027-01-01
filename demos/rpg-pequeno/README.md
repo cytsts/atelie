@@ -29,11 +29,11 @@ build/jogador/jogador demos/rpg-pequeno
 | voltar uma lista na luta | no botão **Voltar** | **Esc** | **B** ou **Start** |
 | pausar a luta | no botão **Pausa**, na sua vez | **Esc** | **Start** |
 
-- **Descanse** na cama, nas fogueiras da serra e nos lampiões da mina: a vida volta e a partida é guardada.
-- **Perdeu?** O jogo volta ao último lugar em que você guardou, com o que tinha lá.
+- **Descanse** na cama da Dalva, no pouso da vila, nas fogueiras da serra e nos lampiões da mina: a vida volta e a partida é guardada.
+- **Perdeu?** O jogo volta ao último lugar em que você guardou, com o que tinha lá. A luta seguinte não se repete igual.
 - **Saiu no meio da luta?** Também volta ao último lugar guardado: a luta não se guarda no meio. A vitória sobre o chefe se guarda na hora.
 - **Vista** o que achar: as roupas e as armas dos baús ficam na bolsa até alguém vestir.
-- Chegue ao farol no nível 6. Quem luta com o que está no caminho chega.
+- Chegue ao farol no nível 6. Quem luta com o que está no caminho chega. Gaste o que juntar: arma, roupa e caldo pesam.
 
 ## As regras
 

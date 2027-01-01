@@ -47,8 +47,8 @@ local function spot(i)
   if i <= heroes then return table.unpack((tall and TALL_HEROES or HEROES)[i]) end
   local places = (tall and TALL_FOES or FOES)[many]
   if places then return table.unpack(places[i - heroes]) end
-  local step, from, to = (i - heroes - 1) / (many - 1), tall and {-20, 22} or {55, 50}, tall and {205, 108} or {288, 132}
-  return from[1] + (to[1] - from[1]) * step, from[2] + (to[2] - from[2]) * step  -- de cinco em diante, em fila, e menores
+  local k, left, right, back, front = i - heroes - 1, tall and -30 or 60, tall and 200 or 440, tall and -40 or 36, tall and 42 or 112
+  return left + (right - left) * k / (many - 1), k % 2 == 0 and back or front  -- de cinco em diante, em duas fileiras, e menores
 end
 -- O desenho do inimigo é o que a ficha diz. Sem ele, ou com nome que a folha não tem, ele luta do mesmo jeito: aparece como uma sombra.
 local SHADE, SHADE_COLOR = "limo-de-poco", {0.3, 0.27, 0.42}
@@ -115,7 +115,7 @@ local function build(group)
       ["imagem.tamanho"] = {size, size}, ["imagem.apoio"] = {0.5, 0.93}, ["imagem.ordem"] = 100 + y})
     body.bar = bar(x, y + 10, wide)
     local letter = words.letter(fight, i)
-    if letter then body.letter = picture("Letra", x - 58, y + 13, {["imagem.arquivo"] = "arte/letras.png", ["imagem.pedaco"] = {(letter - 1) * 36, 0, 36, 48}, ["imagem.tamanho"] = {18, 24}, ["imagem.ordem"] = 402}) end
+    if letter then body.letter = picture("Letra", x - wide // 2 - 16, y + 13, {["imagem.arquivo"] = "arte/letras.png", ["imagem.pedaco"] = {(letter - 1) * 36, 0, 36, 48}, ["imagem.tamanho"] = {18, 24}, ["imagem.ordem"] = 402}) end
     bodies[i] = body
   end
   for i = 1, #bodies do show_life(i) end

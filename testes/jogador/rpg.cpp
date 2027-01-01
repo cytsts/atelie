@@ -322,7 +322,7 @@ struct Player {
         for (const Hero& h : all) if (h.name == who && h.energy < 5 && boss && use(3, "Café", who)) return;
         if (boss && who != "Nara" && use(3, "Lampião", "")) return;
         bool roots = false;                                 // o que é de raiz teme a brasa
-        for (const auto& [id, p] : g->scene().pieces) roots |= p.text("nome").starts_with("Toco andante");
+        for (const auto& [id, p] : g->scene().pieces) roots |= p.name.starts_with("Toco andante");
         if (who == "Dalva" && roots && use(2, "Labareda", "")) return;
         for (const char* skill : who == "Dalva" ? (boss ? std::initializer_list<const char*>{"Sol de bolso", "Clarão", "Fagulha"} : std::initializer_list<const char*>{"Clarão", "Labareda", "Fagulha"})
                                  : who == "Tião" ? std::initializer_list<const char*>{"Derrubada", "Machadada"} : std::initializer_list<const char*>{"Jato da mina", "Espinho"}) if (use(2, skill, "")) return;
@@ -485,10 +485,19 @@ entra "tiao"
 entra "nara"
 dar "canja"
 batalha "bodes"
+derrota
+  esperar 0
+fim
 cura
 batalha "muitos"
+derrota
+  esperar 0
+fim
 cura
 batalha "oito"
+derrota
+  esperar 0
+fim
 cura
 ligar "acordou"
 '''
@@ -498,7 +507,7 @@ ligar "acordou"
     p.peek = [&] {                                          // o que há no palco quando se vai escolher
         int goats = 0, rats = 0;
         for (const auto& [id, piece] : p.g->scene().pieces) {
-            const std::string name = piece.text("nome"), shape = piece.text("quadros.toca");
+            const std::string name = piece.name, shape = piece.text("quadros.toca");
             goats += name.starts_with("Bode da mina ") && shape == "limo-de-poco", rats += name.starts_with("Rato de sal") && shape == "rato-de-sal";
         }
         drawn += std::to_string(goats) + "+" + std::to_string(rats) + " ";

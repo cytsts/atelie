@@ -7,5 +7,7 @@ formato = 1
 gatilho = "encostar"
 passa = true
 faz = '''
+efeito "escurecer" quanto=1 segundos=0.15 espera=true
 ir mapa="eu.mapa" lugar="eu.lugar"
+efeito "escurecer" quanto=0 segundos=0.2
 '''

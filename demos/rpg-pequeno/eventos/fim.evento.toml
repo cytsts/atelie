@@ -14,6 +14,5 @@ fim
 fala "@fim.obrigado"
 efeito "escurecer" quanto=1 segundos=1 espera=true
 ir cena="cenas/inicio.cena.toml"
-efeito "escurecer" quanto=1 segundos=0
 efeito "escurecer" quanto=0 segundos=1
 '''
