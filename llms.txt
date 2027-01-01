@@ -24,6 +24,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/plataformas.md](docs/plataformas.md): o que o Linux desktop e o Android exigem, e as regras de desempenho
 - [docs/formato-da-cena.md](docs/formato-da-cena.md): como uma cena se escreve, em 2D e 3D, e como conferir uma
 - [docs/comandos.md](docs/comandos.md): os comandos que mudam uma cena, os limites, o desfazer e como fazer um novo
+- [docs/scripts.md](docs/scripts.md): dar comportamento às peças com um script em Lua, os eventos, os tetos e a lista do que o motor oferece
 - [docs/pecas-prontas.md](docs/pecas-prontas.md): pôr uma cena dentro de outra, e o que cada cópia tem de diferente
 - [docs/resumos.md](docs/resumos.md): contar e medir um modelo ou uma cena sem abrir o arquivo
 - [docs/fisica.md](docs/fisica.md): corpos, colisão, raios e consultas, e como trocar a biblioteca de física
