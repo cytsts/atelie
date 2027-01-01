@@ -9,10 +9,15 @@ std::vector<Body> add_solids(World2D& world, const TileMap& map, float points_pe
     const float w = float(map.tiles.width) / points_per_metre, h = float(map.tiles.height) / points_per_metre;
     std::vector<Body> all;
     like.motion = Motion::Fixed;
-    for (const Cells& c : map.solid_blocks()) {
-        const Vec2 from{float(c.x0) * w, float(c.y0) * h}, to{float(c.x1 + 1) * w, float(c.y1 + 1) * h};
-        like.at = {{origin.x + (from.x + to.x) / 2, origin.y + (from.y + to.y) / 2}};
-        all.push_back(world.add(Shape2D::box({to.x - from.x, to.y - from.y}), like));
+    try {
+        for (const Cells& c : map.solid_blocks()) {
+            const Vec2 from{float(c.x0) * w, float(c.y0) * h}, to{float(c.x1 + 1) * w, float(c.y1 + 1) * h};
+            like.at = {{origin.x + (from.x + to.x) / 2, origin.y + (from.y + to.y) / 2}};
+            all.push_back(world.add(Shape2D::box({to.x - from.x, to.y - from.y}), like));
+        }
+    } catch (...) {                                         // ou entra o mapa inteiro, ou nada
+        for (const Body b : all) world.remove(b);
+        throw;
     }
     return all;
 }

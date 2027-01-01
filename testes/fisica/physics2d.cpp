@@ -527,6 +527,12 @@ static void tiles() {
         same &= m.solid(x, y) == !w.touching(Shape2D::ball(.1f), {{100 + (float(x) + .5f) / 2, 50 + (float(y) + .5f) / 2}}, 1 << 3).empty();
     check(same, "onde o mapa é sólido há corpo, na escala e no lugar pedidos, e onde não é, não há");
     refuses<std::invalid_argument>([&] { add_solids(w, m, 0); }, "escala zero");
+    const size_t before = w.size();                         // o primeiro retângulo cabe, e o azulejo sozinho é pequeno demais
+    TileMap tiny;
+    tiny.tiles.columns = 64, tiny.terrains["terra"] = {.name = "Terra", .rule = Terrain::Sides, .first = 0, .solid = true}, tiny.layers["chao"];
+    tiny.paint_terrain("chao", {0, 0, 30, 30}, "terra"), tiny.paint_terrain("chao", {40, 40, 40, 40}, "terra");
+    refuses<std::invalid_argument>([&] { add_solids(w, tiny, 16000); }, "azulejo de um milímetro");
+    check(w.size() == before, "e o que já tinha entrado sai");
 }
 
 static void scripts() {
