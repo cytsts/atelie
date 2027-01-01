@@ -19,6 +19,7 @@ enum Form { Box, Ball, Capsule, Ramp };
 constexpr float Jump = 2;                                   // em metros: o levado que muda para mais longe que isto num passo só aparece lá, sem empurrar ninguém pelo caminho
 constexpr float Edge = 1e6f;                                // em pontos: o alcance da cena, para cada lado
 constexpr size_t MostRamps = 5000;                          // nos mapas de uma cena: cada azulejo de rampa é um corpo, e um mapa inteiro deles travaria o jogo
+constexpr float Least = .1f;                                // em metros: a carta que vira fica de lado, e o corpo dela não estreita mais que isto. O que já é menor fica como é
 constexpr float Near = .02f;                                // em metros: a esta distância, o personagem encosta
 
 struct Known { Rule rule; int where; };                     // um campo, e em que tipos ele vale
@@ -274,7 +275,8 @@ std::optional<Want> Physics::wanted(const Fields& f, Vec2 times, bool mirror, Ve
     anchor = figure.anchor;
     if (const Value* v = f.find("corpo.medida")) { if (const auto given = two(*v)) size = *given; else f.wrong("corpo.medida", "é uma lista de 2 números, [largura, altura]"); }
     if (!(size.x > 0) || !(size.y > 0)) return f.wrong("corpo.medida", "falta: sem imagem, não há de onde tirar o tamanho"), std::nullopt;
-    w.w = size.x * times.x / metre, w.h = size.y * times.y / metre;
+    const auto side = [&](float points, float many) { const float whole = points / metre; return std::max(whole * many, std::min(whole, Least)); };
+    w.w = side(size.x, times.x), w.h = side(size.y, times.y);
     if (!within({w.w * metre, w.h * metre})) return f.wrong("corpo.medida", "com a escala, passa de um milhão de pontos"), std::nullopt;
     w.left = w.form == Ramp && mirror != f.p.yes("imagem.espelhada");  // como a imagem aparece
     w.group = int(f.number("corpo.grupo", 0)), w.meets = f.meets();

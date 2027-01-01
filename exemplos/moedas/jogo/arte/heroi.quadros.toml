@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+[folha]
+formato = 1
+imagem = "arte/heroi.png"
+grade.quadro = [16, 28]
+grade.colunas = 4
+
+[anda]
+quadros = [1, 0, 2, 0]
+tempo = 0.12
+repete = true
+aviso.passo = [0, 2]
+
+[para]
+quadros = [0, 3]
+tempo = [2.5, 0.15]
+repete = true

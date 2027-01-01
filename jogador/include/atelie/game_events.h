@@ -53,7 +53,7 @@ private:
 
     GameScreens& screens;
     Game* game = nullptr;
-    std::string project;
+    size_t project = 0;                                     // de qual dos que o jogo abriu são os eventos
     bool begun = false;
     std::map<std::string, ScriptFunction, std::less<>> known;  // dos outros módulos, as que os comandos usam
     std::map<std::string, std::map<std::string, std::optional<Value>>> worn;  // como era cada campo que uma página mudou

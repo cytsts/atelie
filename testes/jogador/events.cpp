@@ -288,6 +288,11 @@ static void others() {                                      // chama os outros m
     check(p.screens->screens.is_open("t") && !p.state().on("c"), "a tela abre, e o evento espera");
     p.tap(K_ESCAPE), p.frame(5), check(p.state().on("c") && p.g->troubles.size() == 1, "fechou, segue: " + all(p.g->troubles));
 
+    std::string why;                                        // outro projeto no mesmo jogo, com um evento ainda aberto: começa limpo
+    p.tap(K_E), p.frame(3), check(p.events->story.busy() && p.g->open(field({{"a.cena.toml", scene(piece("p", "um", "[0, -25]"))}, {"eventos/um.evento.toml", event("variavel \"n\" soma=1")}}).string(), why), "abre outro: " + why);
+    p.frame(3), check(!p.events->story.busy() && !p.state().on("a") && !p.events->tales.events.contains("tudo") && p.events->tales.events.contains("um"), "nada do anterior fica");
+    p.tap(K_UPARROW), p.tap(K_E), p.frame(3), check(p.state().number("n") == 1 && p.g->troubles.empty(), "e os eventos dele funcionam: " + all(p.g->troubles));
+
     fs::remove_all(root / "jogo/eventos");
     Person q(root / "jogo");
     q.keys = {K_RIGHTARROW}, q.frame(30), check(!q.events->tales.any && q.at().x == 0, "sem a pasta eventos/, o módulo não mexe em nada");

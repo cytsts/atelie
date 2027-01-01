@@ -38,7 +38,7 @@ public:
     // ---- o jogo ----
     std::function<Strip(const std::string&)> strips;        // quem acha a folha que o script pediu em `golpe`; sem folha, o script recebe o erro
     void offer(std::vector<ScriptFunction>&);               // pode ser antes de `start`
-    void start(Editor&);                                    // cena nova: tudo para. O que escurecia a tela só sai dela no primeiro passo, para não clarear entre duas cenas
+    void start(Editor&);                                    // cena nova: tudo para. O que escurecia a tela só sai dela no primeiro passo, para não clarear entre duas cenas; e o escuro e o tom pedidos já, com zero segundos, aparecem antes dele
     std::vector<Notice> before(float seconds);              // anda os movimentos e diz o que acabou, na ordem; mande tudo aos scripts
     void after(float seconds);                              // anda o que só se vê: chuva, poeira e o escuro da tela
     void aim(Camera2D&) const;                              // treme a câmera
@@ -83,6 +83,7 @@ private:
     std::vector<Move*> chain(int id);                       // este e os que esperam por ele; zero: todos
     void cancel(int id), hurry(int id, double times);
     void raise(Vec2 at, int count, Color);
+    void at_once(const Move&, Numbers& seen) const;         // pedido para já, antes do primeiro passo de uma cena: a tela abre com ele
     float chance();                                         // de 0 a 1, do sorteio daqui: não mexe no do jogo
 
     Editor* editor = nullptr;

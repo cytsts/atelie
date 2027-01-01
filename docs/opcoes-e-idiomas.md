@@ -19,7 +19,7 @@ Uma chamada do script a abre por cima do que houver: `abrir_opcoes()`.
 | Imagem | tela cheia, sincronia com a tela e o [nível](qualidade.md): leve, médio ou alto |
 | Som | volume geral, da música e dos efeitos |
 | Teclas | a tecla e o botão do controle de cada ação, e **Voltar ao padrão** |
-| Efeitos | o que os módulos do jogo puserem; sem nenhum, a aba não aparece |
+| Efeitos | **Menos movimento**, e cada um dos [movimentos e efeitos](movimentos-e-efeitos.md#desligar); e o que outro módulo do jogo puser |
 | Idioma | os que o jogo tem; com menos de dois, a aba não aparece |
 
 **Trocar uma tecla.** Acione o botão dela e aperte a nova. **Esc**, um clique ou o outro aparelho desistem. **Esc**, **F11** e o **Start** não se podem
@@ -74,10 +74,11 @@ texto = "@opcoes.voltar"
 | `som.geral`, `som.musica`, `som.efeitos` | `som-geral`, `som-musica`, `som-efeitos` | `deslizante` | de 0 a 100; começam em 100 |
 | `teclas.pular`, e uma para cada ação | `teclas-pular` | `botao` | como `K_SPACE` |
 | `botoes.pular`, e uma para cada ação | `botoes-pular` | `botao` | como `GPAD_A` |
+| `efeitos.reduzido`, e um para cada efeito, como `efeitos.chuva` | `efeitos-reduzido` | `ligar` | `reduzido` começa em `false`, e os outros, em `true` |
 | `idioma.atual` | `idioma-atual` | `lista` | o código, como `en`; vazio, o do computador |
 
 E três que não são opção: `voltar` fecha, `teclas-padrao` desfaz as trocas de tecla, e `teclas-aviso`, um `texto`, diz qual se repete. O que tiver outro nome
-avisa o script, com `acionou`, como em qualquer tela.
+avisa o script, com `acionou`, como em qualquer tela. Vale também para o que o script puser na tela pronta, com `por_na_tela` e `tela = "opcoes"`.
 
 ## Os textos
 
@@ -214,6 +215,20 @@ opcoes.sons = "Efeitos"
 opcoes.aperte = "Aperte a nova"
 opcoes.padrao = "Voltar ao padrão"
 opcoes.repetida = "{1} está em duas ações: {2} e {3}."
+efeitos.reduzido = "Menos movimento"
+efeitos.reduzido_sobre = "O que anda, gira ou treme chega logo. Para quem passa mal com a tela que se mexe."
+efeitos.deslizar = "Peças que deslizam"
+efeitos.rodar = "Peças que giram"
+efeitos.crescer = "Peças que mudam de tamanho"
+efeitos.colorir = "Peças que mudam de cor"
+efeitos.opacidade = "Peças que aparecem e somem aos poucos"
+efeitos.virar = "Cartas que viram"
+efeitos.escurecer = "Tela que escurece aos poucos"
+efeitos.tom = "Cena que muda de tom aos poucos"
+efeitos.tremer = "Tela que treme"
+efeitos.chuva = "Chuva"
+efeitos.poeira = "Poeira"
+efeitos.golpe = "Animação de golpe"
 nivel.celular = "Leve"
 nivel.medio = "Médio"
 nivel.alto = "Alto"
@@ -303,6 +318,7 @@ teclas.pular = "K_J"
 ```
 
 Grava-se um segundo depois da última mudança e ao fechar, num arquivo ao lado que só então toma o lugar do outro: se a luz cai no meio, fica o de antes.
+Se a gravação falha, por disco cheio, o jogo avisa e tenta de novo na mudança seguinte, a cada minuto e ao fechar.
 Arquivo estragado, ou de um Ateliê mais novo, vira `opcoes.toml.antes`, e o jogo abre no padrão, com aviso. Se só um valor não serve, só ele volta ao padrão.
 O idioma cujo arquivo falta ou veio com defeito continua escolhido: o jogo usa o do computador até ele voltar.
 
@@ -321,7 +337,7 @@ struct Shake : Module {
 };
 ```
 
-O nome e a explicação podem ser chaves, como `"@efeitos.tremer"`. Uma opção de outro tipo se oferece com uma `Rule`, como as dos comandos, e um padrão; para aparecer,
+O campo se escreve `parte.campo`, com minúsculas sem acento, números e `_`. Outro nome é recusado, com aviso na tela, e a opção não existe. O nome e a explicação podem ser chaves, como `"@efeitos.tremer"`. Uma opção de outro tipo se oferece com uma `Rule`, como as dos comandos, e um padrão; para aparecer,
 ponha-a na sua tela de Opções.
 
 | Para | Use |

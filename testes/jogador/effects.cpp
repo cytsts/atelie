@@ -214,19 +214,20 @@ static void chooses() {
     if (!p.scene("function passo() if apertou('agir') then deslizar('a', {60, 0}, 1, 'reta', 'chegou') end if apertou('direita') then opacidade('a', 0, 1, 'reta') end end\nfunction comeco() chuva(1, 0) end\nfunction chegou() dizer('chegou') end")) return;
     const auto options = p.module->options();
     std::set<std::string> fields, names;
-    bool right = options.size() == p.module->effects.switches.size() + 1 && options[0].field == GameEffects::Calm && !options[0].otherwise && !options[0].about.empty();
-    for (const auto& o : options) right &= fields.insert(o.field).second && names.insert(o.name).second && o.field.starts_with("efeitos.") && o.field.find('.', 8) == o.field.npos && std::isupper(uint8_t(o.name[0])) && p.module->set(o.field, o.otherwise);
-    check(right && fields.contains("efeitos.chuva"), "cada efeito tem a sua chave, e o movimento reduzido, a primeira");
+    bool right = options.size() == p.module->effects.switches.size() + 1 && options[0].field == GameEffects::Calm && !options[0].otherwise && options[0].about == "@efeitos.reduzido_sobre";
+    for (const auto& o : options) right &= fields.insert(o.field).second && names.insert(o.name).second && p.game->settings.find(o.field) && o.field.starts_with("efeitos.") && o.name == "@" + o.field && p.game->settings.yes(o.field) == o.otherwise;
+    for (const Language& l : engine_languages()) for (const auto& o : options) for (const std::string& key : {o.name, o.about}) check(key.empty() || l.texts.contains(key.substr(1)), l.code + ": falta o texto " + key);
+    check(right && fields.contains("efeitos.chuva"), "cada efeito tem a sua chave nas opções, e o movimento reduzido, a primeira");
     check(!p.module->set("efeitos.nada", true) && !p.module->set("chuva", false) && !p.module->set("", false), "campo que não há é recusado");
     p.frames(2);
     check(!p.seen("#efeitos").empty(), "ligada, chove");
-    p.module->set("efeitos.chuva", false), p.frames();
+    p.game->settings.set("efeitos.chuva", false), p.frames();
     check(p.seen("#efeitos").empty(), "desligada, para na hora");
-    p.module->set("efeitos.chuva", true), p.frames();
+    p.game->settings.set("efeitos.chuva", true), p.frames();
     check(!p.seen("#efeitos").empty(), "e volta");
-    p.keys = {K_E}, p.frames(), p.keys.clear(), p.frames(5), p.module->set("efeitos.deslizar", false), p.frames();
+    p.keys = {K_E}, p.frames(), p.keys.clear(), p.frames(5), p.game->settings.set("efeitos.deslizar", false), p.frames();
     check(p.number("a", "lugar.em") == 60 && p.said == std::vector<std::string>{"chegou"}, "desligado no meio, o movimento chega no próximo passo, com o aviso");
-    p.module->set("efeitos.deslizar", true), p.module->set(GameEffects::Calm, true), p.game->editor().run("mover", {{"peca", "a"}, {"em", Value(Value::Numbers{0, 0})}});
+    p.game->settings.set("efeitos.deslizar", true), p.game->settings.set(GameEffects::Calm, true), p.game->editor().run("mover", {{"peca", "a"}, {"em", Value(Value::Numbers{0, 0})}});
     p.keys = {K_E, K_D}, p.frames(), p.keys.clear(), p.frames(2);
     check(p.number("a", "lugar.em") == 60 && p.seen("#efeitos").empty() && p.number("a", "imagem.opacidade") > .9 && p.number("a", "imagem.opacidade") < 1, "com menos movimento, o que anda chega logo, não chove, e o que some aos poucos continua");
 }
@@ -260,8 +261,9 @@ static void example(const std::string& folder) {
         Table p;
         p.width = 640, p.height = 360;
         const std::string how = std::string(finger ? "pelo dedo" : "pelas teclas") + (on ? "" : ", com tudo desligado") + ": ";
-        if (!on) for (const auto& o : p.module->options()) if (o.field != GameEffects::Calm) p.module->set(o.field, false);
         if (!p.open(folder)) return;
+        check(p.dark() == 1, how + "a tela já abre escura, antes do primeiro passo: quem pede escurecer(1, 0) não mostra a cena de relance");
+        if (!on) for (const auto& o : p.module->options()) if (o.field != GameEffects::Calm) p.game->settings.set(o.field, false);
         const auto does = [&](const char* piece, InputEnum key) { if (finger) p.tap(piece); else p.press(key); };
         p.frames(40);
         check(p.dark() == 0, how + "a cena abre clara");

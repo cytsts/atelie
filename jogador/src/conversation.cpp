@@ -12,6 +12,7 @@ static size_t letters(const std::string& s) { return size_t(std::count_if(s.begi
 void Conversation::ready(Game&) {
     if (!screens.screens.find(Talk)) {
         GameScreen s;
+        s.built_in = true;
         s.change(GameScreen::Itself, "fundo", 0);
         s.add("quadro", "caixa", "", {{"largura", 1400}, {"ancora", "baixo"}, {"linha", true}});
         s.add("rosto", "imagem", "quadro", {{"largura", 200}, {"altura", 200}, {"visivel", false}});
@@ -22,6 +23,7 @@ void Conversation::ready(Game&) {
     }
     if (!screens.screens.find(Shop)) {
         GameScreen s;
+        s.built_in = true;
         s.add("quadro", "caixa", "", {{"largura", 1100}}), s.add("titulo", "texto", "quadro", {{"texto", "@loja.titulo"}, {"tamanho", "titulo"}}), s.add("dinheiro", "texto", "quadro"), s.add("partes", "abas", "quadro");
         s.add("comprar", "aba", "partes", {{"texto", "@loja.comprar"}}), s.add("compra", "lista", "comprar", {{"linhas", 5}});
         s.add("vender", "aba", "partes", {{"texto", "@loja.vender"}}), s.add("venda", "lista", "vender", {{"linhas", 5}});

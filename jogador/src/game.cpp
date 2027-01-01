@@ -55,15 +55,21 @@ void Game::trouble(const std::string& what) { if (std::find(troubles.begin(), tr
 // ---- abrir ----
 bool Game::open(const std::string& where, std::string& why) {
     if (busy("open")) { why = "há um script rodando: abra outro projeto depois que ele volta"; return false; }
-    folder = where;
+    // O caminho inteiro: um relativo se juntaria de novo ao nome de cada ficha, e a conferência olharia para o lugar errado.
+    const std::string before = std::exchange(folder, std::filesystem::absolute(where).lexically_normal().string());
     Flaws flaws;
     auto read = Project::load(folder, flaws);
-    if (!read) { for (const Flaw& f : flaws) why += (why.empty() ? "projeto.toml: " : "\nprojeto.toml: ") + f.say(); return false; }
-    project = std::move(*read), dealt = Cards();
-    if (std::error_code none; std::filesystem::is_directory(path("fichas"), none)) {  // com defeito, não abrem pela metade
-        dealt = Cards::load(path("fichas"), flaws, [this](const std::string& f) { return within(f) ? "" : "fica fora da pasta do projeto"; });
-        if (!dealt) { for (const Flaw& f : flaws) why += (why.empty() ? "fichas/" : "\nfichas/") + f.say(); return false; }
+    if (!read) for (const Flaw& f : flaws) why += (why.empty() ? "projeto.toml: " : "\nprojeto.toml: ") + f.say();
+    std::optional<Cards> cards = Cards();
+    if (std::error_code none; read && std::filesystem::is_directory(path("fichas"), none)) {  // com defeito, não abrem pela metade
+        cards = Cards::load(path("fichas"), flaws, [this](const std::string& f) { return within(f) ? "" : "fica fora da pasta do projeto"; });
+        if (!cards) for (const Flaw& f : flaws) why += (why.empty() ? "fichas/" : "\nfichas/") + f.say();
     }
+    if (!read || !cards) return folder = before, false;     // o jogo que estava aberto continua
+    leave();
+    if (projects++ && seed == sown) seed = fresh_seed();    // ninguém pôs outra: a do jogo anterior não serve a este
+    sown = seed, project = std::move(*read), dealt = std::move(cards);
+    sheets.clear(), maps.clear(), older = pictures.size(), troubles.clear(), notices.clear(), next.clear(), over = false, left = 0;
     if (enter(project.scene)) return true;
     for (const std::string& t : troubles) why += (why.empty() ? "" : "\n") + t;
     return false;
@@ -141,7 +147,7 @@ std::vector<double> Game::numbers(const std::string& id, const Piece& p, std::st
     return otherwise;
 }
 int Game::picture(const std::string& name, Filter filter) {
-    for (size_t i = 0; i < pictures.size(); i++) if (pictures[i].file == name && pictures[i].filter == filter && pictures[i].made.data.empty()) return int(i);
+    for (size_t i = older; i < pictures.size(); i++) if (pictures[i].file == name && pictures[i].filter == filter && pictures[i].made.data.empty()) return int(i);
     const bool ours = inside(name);
     const auto bytes = ours ? load_file(path(name)) : std::vector<uint8_t>{};
     const Pixels size = bytes.empty() ? Pixels{} : image_size(bytes.data(), bytes.size());

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// Os módulos com que o jogador abre um projeto, e em que ordem: a partida, o som, a física, os efeitos, as telas e as opções.
 #include "atelie/game_options.h"
 
 #include <utility>
@@ -13,8 +14,9 @@ struct MatchModule : Module {
     Match match;
     std::unique_ptr<Saves> saves;
     SaveMore more;                                          // o que os eventos põem na partida
+    size_t of = 0;                                          // de qual dos projetos que o jogo já abriu
     void offer(Game& game, std::vector<ScriptFunction>& list) override {
-        if (!saves) saves = std::make_unique<Saves>(person_folder(game.project.name)), match.sow(game.seed);  // uma vez por jogo: a cena seguinte continua os sorteios
+        if (std::exchange(of, game.opened()) != game.opened()) saves = std::make_unique<Saves>(person_folder(game.project.name)), match = Match(game.seed);  // uma vez por jogo: a cena seguinte continua os sorteios
         for (auto& all : {match_functions(match), save_functions(*saves, match, &more)}) list.insert(list.end(), all.begin(), all.end());
     }
     void before(Game&, float seconds) override { match.clock.step(double(seconds)); }
@@ -24,13 +26,16 @@ struct MatchModule : Module {
 struct SoundModule : Module {
     static constexpr float Away = 5;                        // quantos metros para fora da tela fica quem ouve: o que passa pelo meio não pula de um lado para o outro
     Sound& sound;
-    bool begun = false;
+    size_t of = 0;                                          // como em MatchModule
     explicit SoundModule(Sound& s) : sound(s) {}
     ~SoundModule() override { sound.stop_all(); }
     void offer(Game& game, std::vector<ScriptFunction>& list) override {
-        if (const auto v = game.project.fields.find("som.volume"); !std::exchange(begun, true) && v != game.project.fields.end()) {
-            const double* n = v->second.as<double>();
-            if (n && *n >= 0 && *n <= 4) sound.volume(Bus::All, float(*n)); else game.trouble("projeto.toml: som.volume: é um número de 0 a 4");
+        if (std::exchange(of, game.opened()) != game.opened()) {
+            if (game.opened() > 1) sound.stop_all(), sound.volumes({1, 1, 1, 1, 1});  // a música e o volume do projeto anterior não passam para este
+            if (const auto v = game.project.fields.find("som.volume"); v != game.project.fields.end()) {
+                const double* n = v->second.as<double>();
+                if (n && *n >= 0 && *n <= 4) sound.volume(Bus::All, float(*n)); else game.trouble("projeto.toml: som.volume: é um número de 0 a 4");
+            }
         }
         for (ScriptFunction f : sound_functions(game.editor(), sound, game.path("."))) {
             if (f.name == "tocar") f.run = [&game, run = f.run](const Arguments& with) {

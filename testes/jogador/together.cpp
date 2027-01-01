@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Os módulos de verdade, na ordem do jogador: o que um decide para o outro. Sem placa nem janela, e com o som na memória.
 //   atelie_together_test PASTA LETRA.ttf
+//   atelie_together_test --percurso JOGO LETRA.ttf PERCURSO PASTA   joga o que o jogador gravou, duas vezes, e depois começa o mesmo jogo pelo dedo
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -8,6 +9,7 @@
 #include <numbers>
 #include <set>
 
+#include "atelie/game_effects.h"
 #include "atelie/game_options.h"
 #include "atelie/image.h"
 #include "atelie/sound.h"
@@ -37,7 +39,7 @@ struct Person {
     std::vector<Finger> fingers;
     std::optional<Vec2> cursor;
     std::vector<std::string> said;
-    explicit Person(const fs::path& folder) {
+    explicit Person(const fs::path& folder, std::optional<uint64_t> seed = {}) {
         auto list = modules(sound);
         size_t at = 0;
         for (size_t i = 0; i < list.size(); i++) if (auto* s = dynamic_cast<GameScreens*>(list[i].get())) screens = s, at = i;
@@ -45,15 +47,20 @@ struct Person {
         below = one.get();
         list.insert(list.begin() + std::ptrdiff_t(at), std::move(one));
         g = std::make_unique<Game>(std::move(list)), g->says = [this](const std::string& s) { said.push_back(s); };
+        if (seed) g->seed = *seed;
         std::string why;
         check(g->open(folder.string(), why), "o jogo abre: " + why);
         g->bind(actions);
     }
     GameFrame frame(float seconds = Game::Step) {
         Moment m;
-        m.seconds = seconds, m.width = 1280, m.height = 720, m.held = keys, m.fingers = fingers, m.cursor = cursor, actions.read(m);
-        GameFrame f{actions, {1280, 720, {}, m.mm, &brush}, seconds, actions.cursor};
-        g->update(f);
+        m.seconds = seconds, m.width = 1280, m.height = 720, m.held = keys, m.fingers = fingers, m.cursor = cursor;
+        return play(m);
+    }
+    GameFrame play(const Moment& m) {
+        actions.read(m);
+        GameFrame f{actions, {m.width, m.height, {}, m.mm, &brush}, m.step(), actions.cursor};
+        if (!g->over) g->update(f);
         return f;
     }
     void tap(InputEnum k) { keys = {k}, frame(), keys = {}, frame(), frame(); }
@@ -224,12 +231,156 @@ static void keeps_the_order() {
     check(all(p.said) == "acionou seguir\npular\n", "o seguinte já é do jogo: " + all(p.said));
 }
 
+// Os movimentos dos efeitos em cada tipo de corpo, ligados e desligados: onde a peça fica, e o que o corpo dela conta aos scripts. O guia diz a mesma coisa, em
+// docs/movimentos-e-efeitos.md.
+static void moves_bodies() {
+    const std::string box = "corpo.medida = [16, 16]\n", hero = "corpo.medida = [10, 28]\npersonagem.velocidade = 80\n";
+    for (const std::string kind : {"parado", "levado", "solto", "personagem"}) for (const std::string effect : {"deslizar", "rodar", "virar"}) for (const bool on : {true, false}) {
+        const std::string what = effect + " em " + kind + (on ? "" : ", desligado") + ": ", call = effect == "deslizar" ? "deslizar('p', {60, ler('p', 'lugar.em')[2]}, .3, 'reta', 'fim')" : effect == "rodar" ? "rodar('p', 90, .3, 'reta', 'fim')" : "virar{peca = 'p', segundos = .4, aviso = 'fim'}";
+        const fs::path game = field("corpos");
+        write(game / "a.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[chao]\ncorpo.medida = [800, 20]\ncorpo.tipo = \"parado\"\nlugar.em = [0, 10]\n\n[outra]\ncorpo.medida = [16, 16]\ncorpo.tipo = \"solto\"\nlugar.em = [30, -8]\n\n[p]\nscript.arquivo = \"p.lua\"\ncorpo.tipo = \"" + kind + "\"\nlugar.em = [0, " + (kind == "personagem" ? "-14]\n" + hero : "-8]\n" + box));
+        write(game / "p.lua", "function passo()\n  if acao('direita') > 0 then andar('p', 1) end\n  if apertou('agir') then " + call + " end\n  velocidade('p')\nend\nfunction fim() dizer('fim') end\nfunction largou(q) dizer('largou ' .. q) end\nfunction encostou(q) dizer('encostou ' .. q) end\n");
+        if (effect != "deslizar") {                         // a outra só serve para ser empurrada
+            std::string text = "";
+            for (const auto b : load_file((game / "a.cena.toml").string())) text += char(b);
+            const size_t from = text.find("[outra]");
+            write(game / "a.cena.toml", text.erase(from, text.find("[p]") - from));
+        }
+        Person p(game);
+        for (const auto& o : GameEffects().options()) if (o.otherwise) p.g->settings.set(o.field, on);
+        for (int i = 0; i < 30; i++) p.frame();             // assenta
+        check(p.g->troubles.empty(), what + "a cena abre: " + all(p.g->troubles));
+        const bool walks = kind == "personagem" && effect == "virar";  // este vira andando
+        if (walks) p.keys = {K_D}, p.frame(), p.frame(), p.frame(), p.frame(), p.frame(), p.frame(), p.frame(), p.frame(), p.frame(), p.frame();
+        const double low = p.number("p", "lugar.em", 1), crate = effect == "deslizar" ? p.number("outra", "lugar.em") : 0;
+        p.said.clear(), p.keys = {K_E};
+        if (walks) p.keys.push_back(K_D);
+        p.frame(), p.keys = walks ? std::vector<InputEnum>{K_D} : std::vector<InputEnum>{};
+        double least = 1, slowest = 1e9, last = p.number("p", "lugar.em"), sunk = 0;
+        for (int i = 0; i < 40; i++) {
+            p.frame();
+            const double x = p.number("p", "lugar.em"), wide = p.number("p", "lugar.escala");
+            if (!std::isnan(wide)) least = std::min(least, wide);
+            slowest = std::min(slowest, x - last), last = x, sunk = std::max(sunk, std::fabs(p.number("p", "lugar.em", 1) - low));
+        }
+        const std::string heard = all(p.said);
+        const bool ends = heard.find("fim\n") != heard.npos, floor = heard.find("largou chao") == heard.npos;
+        check(ends && p.g->troubles.empty(), what + "acaba, com o aviso, e o corpo continua valendo: " + all(p.g->troubles));
+        check(effect != "rodar" || (kind == "solto" ? p.number("p", "lugar.giro") > 45 : p.number("p", "lugar.giro") == 90), what + "chega ao ângulo");
+        if (effect == "virar") {
+            check((least < .02) == on && p.g->scene().pieces.at("p").find("lugar.escala"), what + "a imagem estreita só com o efeito ligado: " + std::to_string(least));
+            check(floor && sunk < .5, what + "quem está no chão continua nele, sem soltar nem afundar: " + std::to_string(sunk) + "\n" + heard);
+            check(!walks || slowest > 1, what + "e não perde velocidade: " + std::to_string(slowest) + " no passo mais curto");
+        }
+        if (effect == "deslizar") {
+            const double pushed = p.number("outra", "lugar.em") - crate;
+            check(near(p.number("p", "lugar.em"), 60, .01), what + "chega ao lugar: " + std::to_string(p.number("p", "lugar.em")));
+            check(!on ? pushed == 0 : kind == "levado" ? pushed > 30 : pushed < 2, what + "só o levado empurra quem encontra, e só com o efeito ligado: " + std::to_string(pushed));
+            check((heard.find("encostou outra") != heard.npos) == on, what + "e desligado passa sem encostar:\n" + heard);
+        }
+        if (effect == "rodar") check(floor || (kind == "solto" && on), what + "só o solto levanta do chão com as próprias quinas:\n" + heard);
+    }
+}
+
+// Abrir outro projeto com os mesmos módulos é começar do zero; e um caminho relativo vale como o inteiro.
+static void opens_another() {
+    const fs::path first = field("primeiro"), second = root / "outro";
+    fs::remove_all(second), fs::create_directories(second);
+    write(first / "projeto.toml", "[projeto]\nformato = 1\nnome = \"primeiro\"\ncena = \"a.cena.toml\"\npontos_por_metro = 16\nsom.volume = 0.5\n");
+    for (const char* name : {"a.cena.toml", "heroi.lua", "tom.wav"}) fs::copy_file(first / name, second / name);
+    write(second / "projeto.toml", "[projeto]\nformato = 1\nnome = \"segundo\"\ncena = \"a.cena.toml\"\npontos_por_metro = 16\n");
+    write(second / "cena.lua", "function comeco() tocar('tom.wav') dizer('sorte ' .. sortear(1, 1000000000)) end");
+    write(first / "cena.lua", "function comeco() sortear(1, 6) end");
+    Person p(first);
+    for (int i = 0; i < 30; i++) p.frame();
+    p.g->settings.set("som.geral", 50);
+    const uint64_t seed = p.g->seed;
+    std::string why;
+    fs::current_path(root);
+    check(!p.g->open("nada", why) && !why.empty() && p.g->project.name == "primeiro", "projeto que não abre não derruba o que está aberto");
+    p.frame(), why.clear(), p.said.clear();
+    const bool second_opens = p.g->open("outro", why);
+    check(second_opens && p.g->path("x") == (second / "x").string(), "o segundo abre, por um caminho relativo: " + why);
+    check(near(p.loud(), .5), "e não herda o volume do projeto nem o da pessoa no outro: " + std::to_string(p.loud()));
+    p.frame();
+    check(near(p.number("heroi", "conta.relogio"), double(Game::Step), 1e-6), "nem o relógio: " + std::to_string(p.number("heroi", "conta.relogio")));
+    Person alone(second);
+    const std::string luck = p.said.empty() ? "" : p.said[0];
+    check(p.g->seed != seed && luck.starts_with("sorte "), "nem a semente");
+    std::vector<std::string> heard;
+    Sound quiet{Output::Memory};
+    Game same(modules(quiet));
+    same.seed = p.g->seed, same.says = [&](const std::string& s) { heard.push_back(s); };
+    check(same.open(second.string(), why) && !heard.empty() && heard[0] == luck, "os sorteios são os da semente nova, do começo: " + luck);
+    p.tap(K_BACKSPACE), p.frame();
+    check(fs::exists(root / "pessoa/atelie/segundo/automatico.partida.toml") && !fs::exists(root / "pessoa/atelie/primeiro/automatico.partida.toml") && fs::exists(root / "pessoa/atelie/primeiro/opcoes.toml"), "e cada um guarda na pasta dele");
+
+    // as fichas de um caminho relativo, e o atalho para fora
+    write(second / "fichas/heroi.tipo.toml", "[tipo]\nformato = 1\nnome = \"Herói\"\n\n[campos.vida]\nnome = \"Vida\"\ntipo = \"inteiro\"\nde = 1\nate = 999\npadrao = 10\n");
+    write(root / "fora.fichas.toml", "[fichas]\nformato = 1\n\n[ana]\nvida = 30\n");
+    write(second / "cena.lua", "function comeco() dizer('fichas ' .. #fichas('heroi')) end");
+    fs::copy_file(root / "fora.fichas.toml", second / "fichas/heroi.fichas.toml");
+    p.said.clear(), why.clear();
+    const bool cards = p.g->open("outro", why);
+    check(cards && all(p.said) == "fichas 1\n", "as fichas abrem por um caminho relativo: " + why + all(p.said) + all(p.g->troubles));
+    fs::remove(second / "fichas/heroi.fichas.toml"), fs::create_symlink(root / "fora.fichas.toml", second / "fichas/heroi.fichas.toml"), why.clear();
+    const bool link = p.g->open("outro", why);
+    check(!link && why.find("fica fora da pasta do projeto") != why.npos, "e o atalho que leva para fora é recusado também assim: " + why);
+}
+
+// O que o script pede já, no começo, está na tela antes do primeiro passo.
+static void opens_dark() {
+    const fs::path game = field("escuro");
+    write(game / "cena.lua", "function comeco() local f = escurecer(1, 0) escurecer{quanto = 0, segundos = .5, depois = f} abrir_tela('menu') end");
+    Person p(game);
+    const auto dark = [&] { p.g->show(1280, 720); const int layer = p.g->sprites.find_layer("#escuro"); for (const Sprite& s : p.g->sprites.list) if (s.layer == layer) return s.color.a; return 0.f; };
+    check(dark() == 1, "a cena que abre escurecida não aparece clara antes do primeiro passo: " + std::to_string(dark()));
+    p.frame(), p.frame();
+    check(dark() == 1, "nem enquanto um menu segura o jogo: " + std::to_string(dark()));
+    p.screens->screens.close("menu");
+    for (int i = 0; i < 40; i++) p.frame();
+    check(dark() == 0, "e depois clareia: " + std::to_string(dark()));
+}
+
+// O jogo de exemplos/moedas, do menu ao fim.
+static void route(const fs::path& game, const char* file) {
+    const auto bytes = load_file(file);
+    std::vector<Moment> list;
+    std::string why;
+    check(read_moments({bytes.begin(), bytes.end()}, list, why) && list.size() > 300, "o percurso se lê: " + why);
+    std::vector<std::string> laps;
+    for (int lap = 0; lap < 2; lap++) {
+        fs::remove_all(root / "pessoa");
+        Person p(game, 7);
+        bool won = false;
+        for (const Moment& m : list) p.play(m), won |= p.screens->screens.is_open("vitoria");
+        std::string end = all(p.said) + p.g->playing() + "\n" + p.g->scene().write();
+        for (const char* name : {"automatico.partida.toml", "opcoes.toml"}) for (const auto b : load_file((root / "pessoa/atelie/Três-moedas" / name).string())) end += char(b);
+        check(won && p.g->over && p.said.size() == 3 && p.g->troubles.empty(), "vai do menu à vitória, e sai pelo menu: " + all(p.said) + all(p.g->troubles));
+        laps.push_back(end);
+    }
+    check(laps[0] == laps[1] && laps[0].find("moeda-3") != laps[0].npos, "e termina igual duas vezes:\n" + laps[0] + "---\n" + laps[1]);
+
+    fs::remove_all(root / "pessoa");
+    Person p(game, 7);
+    p.frame(), p.press(p.middle(p.seen("jogar"))), p.frame();
+    check(p.g->playing() == "cenas/fase.cena.toml", "pelo dedo, o menu também começa o jogo");
+    for (int i = 0; i < 40; i++) p.frame();
+    p.press(p.middle(p.seen("pausar")));
+    check(p.screens->screens.top() == "pausa", "e o botão do placar pausa");
+    const double y = p.number("heroi", "lugar.em", 1);
+    for (int i = 0; i < 10; i++) p.frame();
+    check(p.number("heroi", "lugar.em", 1) == y && p.g->troubles.empty(), "sem que o herói pule: " + all(p.g->troubles));
+}
+
 int main(int argc, char** argv) {
-    if (argc != 3) return 2;
-    root = fs::absolute(argv[1]);
+    const bool play = argc == 6 && std::string(argv[1]) == "--percurso";
+    if (argc != 3 && !play) return 2;
+    root = fs::absolute(argv[play ? 5 : 1]);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
-    check(brush.open({argv[2]}), "a letra abre");
-    hears_the_person(), keeps_one_folder(), shares_the_finger(), waits(), keeps_the_order();
+    check(brush.open({argv[play ? 3 : 2]}), "a letra abre");
+    if (play) return route(fs::absolute(argv[2]), argv[4]), printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors), errors != 0;
+    hears_the_person(), keeps_one_folder(), shares_the_finger(), waits(), keeps_the_order(), moves_bodies(), opens_another(), opens_dark();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

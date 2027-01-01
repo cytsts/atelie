@@ -24,6 +24,7 @@ void GameScreens::offer(Game& game, std::vector<ScriptFunction>& list) {
 }
 // As da cena que saiu já fecharam. O arquivo se lê de novo a cada cena: o que um script mudou numa tela não passa para a seguinte.
 void GameScreens::open(Game& game) {
+    if (std::exchange(project, game.opened()) != game.opened()) numbers.clear();  // a figura de mesmo nome, noutro projeto, é outra
     std::vector<std::string> names;
     std::error_code none;
     for (const auto& f : std::filesystem::directory_iterator(game.path("telas"), none)) if (const std::string name = f.path().filename().string(); name.ends_with(Ending)) names.push_back(name);

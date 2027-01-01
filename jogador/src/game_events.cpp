@@ -39,8 +39,8 @@ GameEvents::GameEvents(GameScreens& all, Match& match, SaveMore& more) : story(t
 // ---- entrar no jogo ----
 void GameEvents::offer(Game& g, std::vector<ScriptFunction>& list) {
     game = &g;
-    if (project != g.path("")) {
-        project = g.path(""), begun = false;
+    if (std::exchange(project, g.opened()) != g.opened()) { // outro jogo: nada do anterior passa para ele
+        begun = false, story.stop(), talk.close(), worn.clear(), routes.clear(), actors.clear(), fighter.clear(), fought.clear(), arrival.reset(), resume.reset(), facing = "baixo";
         Flaws flaws;
         tales = Tales::load(g.path("."), flaws, [&](const std::string& f) { return g.inside(f); });
         for (const Flaw& f : flaws) g.trouble(f.say());

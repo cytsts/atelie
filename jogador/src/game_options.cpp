@@ -135,7 +135,7 @@ void GameOptions::open(Game& game) {
     for (const std::string& wrong : game.settings.mend("idioma.atual")) game.trouble("opcoes.toml: " + wrong + "; ficou o padrão"), fresh = true;
     apply(game);                                            // o idioma cujo arquivo veio com defeito continua escolhido: volta quando o arquivo voltar
     if (std::exchange(fresh, false)) save(game);
-    if ((ours = !screens.screens.find(Screen))) screens.screens.put(Screen, ready(game));
+    if (!screens.screens.find(Screen)) screens.screens.put(Screen, ready(game));
     show(game);
 }
 void GameOptions::close(Game& game) {
@@ -160,6 +160,7 @@ void GameOptions::apply(Game& game) {
 // ---- a tela ----
 GameScreen GameOptions::ready(const Game& game) const {
     GameScreen s;
+    s.built_in = true;
     s.change(GameScreen::Itself, "fundo", .75);
     s.add("quadro", "caixa", "", {{"largura", 1180}}), s.add("titulo", "texto", "quadro", {{"texto", "@opcoes.titulo"}, {"tamanho", "titulo"}}), s.add("partes", "abas", "quadro");
     const auto tab = [&](const char* id, const char* words) { s.add(id, "aba", "partes", {{"texto", words}}); };
@@ -218,7 +219,7 @@ bool GameOptions::act(Game& game, const ScreenEvent& e) {
     else if (field == "teclas.padrao") s.reset("teclas."), s.reset("botoes.");
     else if (field == "video.nivel" && row) s.set(field, Levels[std::clamp(int(*row), 1, 3) - 1]);
     else if (field == "idioma.atual" && row && *row >= 1 && size_t(*row) <= game.languages.all.size()) s.set(field, game.languages.all[size_t(*row) - 1].code);
-    else if (!s.find(field)) return ours;                     // na pronta, trocar de aba não é assunto do script
+    else if (!s.find(field)) return e.control == "partes" && screens.screens.find(Screen)->built_in;  // na pronta, trocar de aba não é assunto do script; o que ele pôs nela é
     else if (field.starts_with("teclas.") || field.starts_with("botoes.")) waiting = field, listening = false;
     else s.set(field, e.value);
     return true;

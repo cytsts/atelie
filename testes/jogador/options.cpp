@@ -2,6 +2,9 @@
 // As opções, os idiomas e as telas dentro do jogador, sem placa nem janela: o jogo do exemplo é usado pelo dedo e pelas teclas, e cada troca vale na hora, volta ao
 // reabrir e sobrevive a arquivo estragado.
 //   atelie_options_test PASTA LETRA.ttf docs/opcoes-e-idiomas.md exemplos/idiomas
+#include <sys/stat.h>
+#include <unistd.h>
+
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -435,8 +438,10 @@ static void keeps_language() {
     { Person p(game); check(p.g->languages.text("a.b") == "um", "sem o arquivo do idioma escolhido, vale o padrão"); }
     check(has(slurp(file), "idioma.atual = \"en\"") && !has(slurp(file), "K_NADA"), "e a escolha não se apaga, mesmo quando o arquivo é regravado: " + slurp(file));
     write(game / "idiomas/en.idioma.toml", english);
-    Person p(game);
-    check(p.g->languages.text("a.b") == "one", "consertado, ela volta a valer");
+    { Person p(game); check(p.g->languages.text("a.b") == "one", "consertado, ela volta a valer"); }
+    write(game / "idiomas/en.idioma.toml", english + "torto\n"), write(game / "heroi.lua", "function comeco() mudar_opcao(\"idioma.atual\", \"\") end\n");
+    { Person p(game); p.frame(); }
+    check(!has(slurp(file), "\"en\""), "mas quem pede o do computador, com ele indisponível, larga a escolha: " + slurp(file));
 }
 static void tries_again() {                                 // o disco encheu, e depois abriu espaço
     const fs::path game = field("disco"), file = persons("disco");
@@ -449,6 +454,18 @@ static void tries_again() {                                 // o disco encheu, e
         fs::remove(file.parent_path());
     }
     check(has(slurp(file), "som.geral = 20"), "ao fechar, tenta de novo e grava");
+    for (const bool change : {true, false}) {
+        fs::remove_all(file.parent_path()), write(file.parent_path(), "um arquivo no lugar da pasta");
+        Person p(game);
+        p.g->settings.set("som.geral", 30);
+        for (int i = 0; i < 3; i++) p.frame(1);
+        fs::remove(file.parent_path());
+        for (int i = 0; i < 30; i++) p.frame(1);
+        check(p.g->troubles.size() == 1 && !fs::exists(file), "depois da falha, não insiste a cada quadro");
+        if (change) p.g->settings.set("som.geral", 40);
+        for (int i = 0; i < (change ? 3 : 32); i++) p.frame(1);
+        check(has(slurp(file), change ? "som.geral = 40" : "som.geral = 30"), change ? "a mudança seguinte grava, sem esperar o minuto" : "sem mudança nenhuma, um minuto depois grava");
+    }
 }
 static void spares_damaged() {                              // o estragado não pôde ir para o lado: ninguém grava por cima dele
     const fs::path game = field("preso"), file = persons("preso");
@@ -477,10 +494,13 @@ static void limits_files() {
     const std::string good = "[idioma]\nformato = 1\nnome = \"E\"\n";
     write(game / "idiomas/en.idioma.toml", good + "#" + std::string(Language::Most - good.size() - 1, 'x')), write(game / "idiomas/fr.idioma.toml", good + "#" + std::string(Language::Most - good.size(), 'x'));
     fs::create_directories(game / "idiomas/de.idioma.toml");
+    check(mkfifo((game / "idiomas/es.idioma.toml").c_str(), 0600) == 0, "faz um cano");
+    alarm(10);                                              // quem o abre para ler não volta: o teste acaba aqui, e não prende a bateria
     Languages l;
     const auto said = l.load(game.string());
+    alarm(0);
     check(l.all.size() == 1 && l.all[0].code == "en", "no teto, abre; um byte a mais, não");
-    check(said.size() == 2 && has(said[0], "de.idioma.toml: não é um arquivo comum") && has(said[1], "fr.idioma.toml: o arquivo é grande demais: cabem 4 MB"), "e cada um diz por quê: " + all(said));
+    check(said.size() == 3 && has(said[0], "de.idioma.toml: não é um arquivo comum") && has(said[1], "es.idioma.toml: não é um arquivo comum") && has(said[2], "fr.idioma.toml: o arquivo é grande demais: cabem 4 MB"), "e cada um diz por quê: " + all(said));
 }
 static void translates_switches() {                         // o nome e a explicação da chave de um módulo, pela chave do texto
     struct Keyed : Module { void offer(Game& g, std::vector<ScriptFunction>&) override { g.settings.offer({"efeitos.tremer", "@efeitos.tremer", "@efeitos.sobre_tremer", true}); } };
@@ -493,6 +513,36 @@ static void translates_switches() {                         // o nome e a explic
     check(p.written("opcoes", "efeitos-tremer") == "Treme" && p.shown("sobre-efeitos-tremer") == "Nas batidas", "a chave do módulo aparece no idioma de agora");
     p.g->settings.set("idioma.atual", "en"), p.frame(), p.frame();
     check(p.written("opcoes", "efeitos-tremer") == "Shakes" && p.shown("sobre-efeitos-tremer") == "On hits", "e muda com ele, com a tela aberta: " + p.shown("sobre-efeitos-tremer"));
+}
+// O script põe um botão na tela pronta, ou faz outra no lugar dela: o que é dele chega em acionou.
+static void hears_added() {
+    const fs::path game = field("botao");
+    write(game / "heroi.lua", R"(
+function comeco() por_na_tela{tela = "opcoes", nome = "creditos", tipo = "botao", em = "quadro", texto = "Créditos"}; abrir_opcoes() end
+function passo() end
+function acionou(nome, valor, tela) dizer(tela .. "." .. nome) end
+)");
+    {
+        Person p(game);
+        p.frame(), p.tab("som"), p.press("creditos");
+        check(p.said == std::vector<std::string>{"opcoes.creditos"}, "na pronta, o botão do script chega a ele, e a troca de aba não: " + all(p.said));
+    }
+    write(game / "heroi.lua", R"(
+function comeco()
+  criar_tela("opcoes")
+  por_na_tela{tela = "opcoes", nome = "q", tipo = "caixa"}
+  por_na_tela{tela = "opcoes", nome = "partes", tipo = "abas", em = "q"}
+  por_na_tela{tela = "opcoes", nome = "um", tipo = "aba", em = "partes", texto = "Um"}
+  por_na_tela{tela = "opcoes", nome = "dois", tipo = "aba", em = "partes", texto = "Dois"}
+  por_na_tela{tela = "opcoes", nome = "creditos", tipo = "botao", em = "q", texto = "Créditos"}
+  abrir_opcoes()
+end
+function passo() end
+function acionou(nome, valor, tela) dizer(tela .. "." .. nome) end
+)");
+    Person p(game);
+    p.frame(), p.tab("dois"), p.press("creditos");
+    check(p.said == std::vector<std::string>{"opcoes.partes", "opcoes.creditos"}, "na que o script fez no lugar, tudo chega, também a aba: " + all(p.said) + all(p.g->troubles));
 }
 // ---- o guia ----
 static void guide(const std::string& path) {
@@ -516,6 +566,7 @@ static void guide(const std::string& path) {
     check(s.read(text.substr(kept, text.find("```", kept) - kept), f), "o arquivo da pessoa do guia também");
     for (const char* field : {"video.cheia", "video.sincronia", "video.nivel", "som.geral", "som.musica", "som.efeitos", "teclas.pular", "botoes.pular", "idioma.atual"}) check(p.g->settings.find(field) && has(text, "`" + std::string(field) + "`"), std::string("o guia diz a opção ") + field);
     for (const auto& [key, words] : engine_languages()[0].texts) check(has(text, "\n" + key + " = " + Value(words).write() + "\n"), "o guia diz o texto " + key + " da tela de Opções");
+    for (const char* rule : {"tenta de novo na mudança seguinte, a cada minuto e ao fechar", "Outro nome é recusado, com aviso na tela"}) check(has(text, rule), std::string("o guia diz: ") + rule);
     for (const char* name : {"abrir_opcoes()", "opcao(nome)", "mudar_opcao(nome, valor)", "texto(chave, um, dois, tres, quatro)"}) check(has(text, "| `" + std::string(name) + "` |"), std::string("o guia diz a função ") + name);
 }
 // As letras que o guia promete. A medida de uma letra que não há é a do quadrado vazio, a mesma para todas.
@@ -535,7 +586,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1);
     check(brush.open({argv[2]}), "a letra abre");
-    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), tries_again(), spares_damaged(), refuses_names(), limits_files(), translates_switches(), guide(argv[3]), letters();
+    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), tries_again(), spares_damaged(), refuses_names(), limits_files(), translates_switches(), hears_added(), guide(argv[3]), letters();
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

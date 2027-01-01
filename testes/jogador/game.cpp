@@ -795,7 +795,7 @@ static void plays_a_match() {
     const auto one = play(7), two = play(7), other = play({}), another = play({});
     check(one[0] == two[0] && one[0] != other[0] && other[0] != another[0], "a semente é a que o teste diz; sem ela, outra a cada jogo");
     check(one[1] == "1 0" && two[1] == "2 0" && other[1] == "3 0", "a partida guardada passa de um jogo para o outro, com o relógio dela: " + two[1]);
-    check(std::filesystem::exists(root + "/dados/atelie/Jogo-----1/automatico.partida.toml"), "na pasta de dados da pessoa, e o nome do jogo não sai dela");
+    check(std::filesystem::exists(root + "/dados/atelie/Jogo%3A-%2E%2E%2F1/automatico.partida.toml"), "na pasta de dados da pessoa, e o nome do jogo não sai dela");
 
     // A semente é do jogo, e não da cena: a seguinte continua os sorteios e o relógio de onde estavam.
     write("b.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"scripts/b.lua\"\n");

@@ -86,6 +86,9 @@ static void includes() {
     fails({{"jogo.lua", "ler_texto('a.txt', {})"}, {"a.txt", "x"}}, "jogo.lua", 1, "recebe só o caminho", "o que vem a mais é engano");
     fails({{"jogo.lua", "ler_texto('a.txt')"}, {"a.txt", "caf\xe9"}}, "jogo.lua", 1, "não é um texto em UTF-8", "o que não é texto");
     fails({{"jogo.lua", "ler_texto('a.txt')"}, {"a.txt", std::string((size_t(1) << 20) + 1, 'x')}}, "jogo.lua", 1, "passa de 1 MB", "o teto de tamanho");
+    Game spared({{"jogo.lua", "for _ = 1, 3 do assert(not pcall(ler_texto, 'grande.txt')) end\nassert(#ler_texto('a.txt') == 700000 and #ler_texto('b.txt') == 700000)"}, {"grande.txt", std::string(size_t(3) << 20, 'x')}, {"a.txt", std::string(700000, 'x')}, {"b.txt", std::string(700000, 'y')}}, {.memory = size_t(4) << 20});
+    check(spared.load(), "o recusado por tamanho não gasta o teto de memória: " + spared.wrong());
+    fails({{"jogo.lua", "ler_texto('grande.txt')"}, {"grande.txt", std::string(size_t(5) << 20, 'x')}}, "jogo.lua", 1, "passa de 1 MB", "maior que os dois tetos, o motivo é o do texto", {.memory = size_t(4) << 20});
     Game full({{"jogo.lua", "assert(#ler_texto('a.txt') == 1 << 20)"}, {"a.txt", std::string(size_t(1) << 20, 'x')}});
     check(full.load(), "e 1 MB cabe: " + full.wrong());
     Editor e;

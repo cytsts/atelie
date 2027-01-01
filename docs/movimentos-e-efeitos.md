@@ -122,10 +122,11 @@ function comeco()
 end
 ```
 
-Entre uma cena e outra, o escuro fica na tela até o primeiro passo: não há um clarão no meio.
+O que se pede já, com zero segundos, está na tela desde o primeiro quadro, mesmo que um menu segure o jogo. Entre uma cena e outra, o escuro fica até o
+primeiro passo. Não há um clarão em nenhum dos dois casos. As telas do projeto se desenham por cima do escuro.
 
 - **O tom** só multiplica: escurece e colore. Ele não clareia nem deixa em preto e branco. Para clarear, `escurecer{quanto = 0.3, cor = {1, 1, 1}}`.
-- **O que treme** é a câmera. Camada com paralaxe 0, como o céu, fica parada. Na beira do mapa, pode aparecer o que há além dele.
+- **O que treme** é a câmera. Camada com paralaxe 0, como o céu, fica parada. Na beira do mapa pode aparecer o que há além dele, também com `camera.limite`.
 - **As camadas** dos efeitos se chamam `#efeitos` e `#escuro`, e ficam na frente de todas. O `#` é reservado: nem peça nem camada de mapa o tem.
 - **O tom não alcança o golpe**, que brilha por cima, nem as letras e menus que o pincel desenha depois.
 
@@ -212,10 +213,13 @@ A peça com `corpo.tipo` tem dois donos: o movimento escreve o lugar dela antes 
 |---|---|---|
 | `"parado"` | muda de lugar, sem empurrar quem encontra | gira, sem empurrar |
 | `"levado"` | vai e empurra quem encontra: é o certo para elevador e porta. Se são mais de dois metros num passo, como pode ser com o efeito desligado, aparece lá, sem empurrar | o mesmo |
-| `"solto"` | vai pelo caminho, também através de parede, mas o peso continua a contar: no fim, ele cai já com velocidade | a cada passo volta ao ângulo do movimento |
+| `"solto"` | vai pelo caminho, também através de parede, mas o peso continua a contar: no fim, ele cai já com velocidade | a cada passo volta ao ângulo do movimento, e as quinas o levantam do chão: ele ouve `largou` e depois `encostou` |
 | `"personagem"` | vai, também através de parede, e perde a velocidade a cada passo | o corpo dele não gira; só a imagem |
 
-- **`crescer` muda o corpo junto**, e `virar` também: de lado, a carta tem um corpo de um centésimo da largura, e quem estava em cima cai.
+- **`crescer` muda o corpo junto**, e `virar` também, até um piso: nenhum lado do corpo fica com menos de 10 cm, ou com menos do que já tinha. Assim quem vira
+  andando não perde velocidade nem solta o chão; mas de lado a carta é estreita, e quem estava em cima dela cai.
+- **Com o efeito desligado**, `deslizar` chega de um passo para o outro e não encosta em quem está no caminho. Se encostar importa, não dependa dele. Veja
+  [a física na cena](fisica-na-cena.md).
 - **Para só enfeitar**, ponha a imagem numa peça filha, sem corpo, e mova a filha. O corpo fica quieto, e o jogo não muda com o efeito desligado.
 - **Os outros** não tocam no corpo: cor, opacidade, tela, chuva, poeira e golpe são só imagem. `tremer` balança a câmera, e não o mundo.
 
@@ -231,7 +235,8 @@ mesmo jeito, com os avisos dos quadros do golpe na mesma ordem. Chuva, poeira, t
 | `colorir`, `opacidade`, `escurecer`, `tom`, `golpe` | continuam: aparecem e somem, mas não andam |
 
 No jogador, cada chave é um campo, `efeitos.` e o nome, como `efeitos.chuva`, e o movimento reduzido é `efeitos.reduzido`. Os efeitos
-começam ligados, e ele, desligado. Quem mostra as chaves e guarda a escolha é a tela de Opções.
+começam ligados, e ele, desligado. A [tela de Opções](opcoes-e-idiomas.md) as mostra na aba **Efeitos**, no idioma do jogo, e guarda a escolha, que vale na hora. No
+script, `mudar_opcao("efeitos.chuva", false)` faz o mesmo.
 
 O **movimento reduzido** é para quem passa mal com a tela que anda.
 
@@ -242,8 +247,8 @@ desenha: evite quadros que alternem claro e escuro na tela toda.
 
 ## No programa
 
-Isto é para um programa seu. No jogador, quem faz é o módulo [game_effects.h](../jogador/include/atelie/game_effects.h): `options()` dá a lista para a tela de
-Opções, com campo, nome, explicação e padrão, e `set(campo, ligado)` aplica na hora.
+Isto é para um programa seu. No jogador, quem faz é o módulo [game_effects.h](../jogador/include/atelie/game_effects.h): ele oferece as chaves de
+`options()` às opções do jogo, e segue o que a pessoa escolhe.
 
 ```cpp
 #include "atelie/effects.h"                                       // no CMake: atelie::script
@@ -331,7 +336,6 @@ dez mil imagens são 0,01 ms por quadro, no processador, medidos em 01/01/2027 p
 ## O que ainda não faz
 
 - **Celular:** nada disto foi medido no Android.
-- **Ligar e desligar pelo jogador:** as chaves estão prontas, e a tela de Opções que as mostra é da 5.7.
 - **Outro clima:** neve, folhas e vento. A chuva cai sempre para o mesmo lado.
 - **Movimento por um caminho** de vários pontos: faça uma sequência com `depois`.
 - **Cena 3D:** os movimentos de peça são só para a cena 2D.

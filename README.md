@@ -54,6 +54,9 @@ Lua. Atendem igual a dedo, mouse, teclado e controle, e se ajeitam em janela de 
 `build/jogador/jogador exemplos/idiomas` mostra um jogo em dois idiomas, com a tela de Opções que todo jogo ganha: imagem, som, teclas e idioma.
 [Como funciona](docs/opcoes-e-idiomas.md).
 
+`python3 exemplos/moedas/criar.py ~/moedas` cria um jogo inteiro, pequeno, para copiar: menu, pausa, opções, física, som, partida guardada e dois idiomas, só com
+arquivos de texto. [O que há nele](exemplos/moedas/LEIA-ME.md).
+
 `python3 exemplos/vila/criar.py ~/vila` cria uma vila com baú, porta trancada, missão e loja, em dois idiomas e sem nenhum script: cada um é um arquivo curto de
 comandos em português. `build/jogador/jogador ~/vila` a abre. [Como funciona](docs/eventos.md).
 

@@ -84,7 +84,8 @@ public:
 
     explicit Game(std::vector<std::unique_ptr<Module>> modules = {});
     ~Game();
-    bool open(const std::string& folder, std::string& why);  // falso se não há projeto ou cena que abra; defeito menor vai em `troubles`
+    bool open(const std::string& folder, std::string& why);  // falso se não há projeto ou cena que abra; defeito menor vai em `troubles`. Serve para abrir outro depois: nada do anterior passa para ele
+    size_t opened() const { return projects; }              // quantos já abriu: mudou, é outro jogo, e o módulo larga o que guardava do anterior
     void go(const std::string& scene) { next = scene; }     // troca de cena no fim do passo; se ela não abre, avisa, e a de antes continua
     void close();                                           // tira os scripts, fecha os módulos e acaba com eles. Chame antes de o motor fechar
     void bind(Actions&) const;                              // liga as `Inputs`, com os números de 0 em diante, ao que `origins` diz agora
@@ -126,7 +127,7 @@ public:
     Camera2D camera;
     std::vector<Picture> pictures;                          // só cresce
     std::vector<std::string> troubles;
-    uint64_t seed = fresh_seed();                                          // a da partida, para quem sorteia: outra a cada jogo que abre. Para repetir uma partida, ponha a dela antes de `open`
+    uint64_t seed = fresh_seed();                           // a da partida, para quem sorteia: outra a cada jogo que abre. Para repetir uma partida, ponha a dela antes do primeiro `open`
     ScriptLimits limits;                                    // os de cada script; valem para os que ainda vão abrir
     bool over = false;                                      // alguém pediu para fechar o jogo, como o botão de sair de uma tela: quem tem a janela olha a cada quadro
     std::function<void(const std::string&)> says;           // o que os scripts dizem; sem ela, vai para a saída do programa
@@ -163,6 +164,8 @@ private:
     std::vector<double> numbers(const std::string& id, const Piece&, std::string_view field, std::vector<double> otherwise);
     std::vector<ScriptFunction> functions();
 
+    size_t projects = 0, older = 0;                         // `older`: quantas de `pictures` são dos projetos de antes
+    uint64_t sown = 0;                                      // a semente do projeto anterior
     std::string folder, file, next;                         // `file`: a cena de agora; `next`: a que alguém pediu
     std::vector<std::unique_ptr<Module>> parts;
     std::optional<Cards> dealt;                             // as fichas da pasta do projeto, até a primeira cena as receber. Daí em diante são as do editor, e passam de uma cena para a outra
