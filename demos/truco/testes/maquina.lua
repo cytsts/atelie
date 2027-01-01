@@ -131,20 +131,22 @@ tests["em mil partidas, de 5% a 30% dos pedidos são blefe"] = function()
   equal(table.concat(wrong, ", "), "", "fora da medida")
 end
 
-tests["cada decisão cabe no teto de um milhão de instruções do script"] = function()
-  local most = 0
-  for _, variant in ipairs(common.variants) do
-    for seed = 1, 20 do
-      local before
-      common.match(variant, seed, {"hard", "hard"}, function(state, view)
-        before = instructions()
-        machine.choose(view, variant, "hard", seed)
-        most = math.max(most, instructions() - before)
-      end)
+-- A vez inteira, com a visão, a decisão e a jogada na mesma chamada. O teto do Ateliê é de um milhão, e sobra um quinto para a tela.
+tests["a vez inteira gasta no máximo 800 mil instruções, nos três níveis"] = function()
+  for _, level in ipairs(machine.order) do
+    local most = 0
+    for _, variant in ipairs(common.variants) do
+      for seed = 1, 40 do
+        local before = instructions()
+        common.match(variant, seed, {level, level}, nil, function()
+          most = math.max(most, instructions() - before)
+          before = instructions()
+        end)
+      end
     end
+    print("        " .. level .. ", a mais cara: " .. most)
+    assert(most > 1000 and most < 800000, level .. ", instruções: " .. most)
   end
-  print("        a mais cara: " .. most)
-  assert(most > 0 and most < 900000, "instruções: " .. most)
 end
 
 return tests
