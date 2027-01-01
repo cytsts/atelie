@@ -34,7 +34,7 @@ local function close(tape)
   return letters(tape.left) .. letters(tape.right) .. letters(tape.count)
 end
 
--- Anota as ordens de um passo que rules.step aceitou. É a única função das regras que muda o que recebe: copiar a gravação a cada passo custaria caro.
+-- Anota as ordens de um passo, depois de rules.step o aceitar: o recusado não aconteceu, e não se anota. É a única função das regras que muda o que recebe: copiar a gravação a cada passo custaria caro.
 -- Cheia, devolve nil e o motivo, e daí em diante não anota mais nada, nem depois de guardada e aberta: um passo depois do que faltou faria outro
 -- jogo. O que já tem continua valendo, até onde foi.
 function recording.add(tape, left, right)

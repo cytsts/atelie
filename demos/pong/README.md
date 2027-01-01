@@ -74,9 +74,11 @@ local tape = recording.new(semente, 7)
 local left = rules.order(dedo, tecla)                        -- dedo: o y em pontos da cena, ou nil; tecla: de -1, para cima, a 1, ou nil
 local right
 memory, right = machine.play(memory, rules.view(game, 2))    -- ou rules.order(...) de outra pessoa
-recording.add(tape, left, right)
-local notices
-game, notices = rules.step(game, left, right)
+local after, notices = rules.step(game, left, right)         -- recusado, nil e o motivo
+if after then
+  game = after
+  recording.add(tape, left, right)                           -- só o passo aceito, e por isso depois dele
+end
 ```
 
 `rules.step` e `machine.play` devolvem uma tabela nova, e a que receberam continua como era. Só `recording.add` muda a fita que recebe: copiá-la a
