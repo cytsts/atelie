@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: MIT
-// Tira a foto de uma cena 3D, sem janela: as peças com malha.arquivo, vistas de onde se pede. É quem desenha para o servidor MCP, que não conhece a placa.
+// Tira a foto de uma cena 3D, sem janela: as peças com malha.arquivo, no material que cada uma escolheu, vistas de onde se pede. É quem desenha para o servidor MCP, que não conhece a placa.
 //   foto --pasta <projeto> --olho x,y,z --alvo x,y,z [--abertura graus] [--tela LARGURAxALTURA] <arquivo.cena.toml> <foto.png>
-// Os modelos e as peças prontas contam a partir da pasta do projeto, e não saem dela. Sai com 0 e a foto gravada; senão, com o motivo na última linha
+// Os modelos, os materiais e as peças prontas contam a partir da pasta do projeto, e não saem dela. Sai com 0 e a foto gravada; senão, com o motivo na última linha
 // do erro padrão. O que não depende da placa, como o modelo que falta, é dito antes de ela ser aberta.
 #include <cstdio>
 #include <filesystem>
 #include <map>
 
 #include "atelie/library.h"
+#include "atelie/material.h"
 #include "atelie/model.h"
 #include "atelie/program.h"
 #include "atelie/view.h"
@@ -105,15 +106,16 @@ int main(int argc, char** argv) {
     Library library(folder);
     const Scene all = library.whole(*scene, "", flaws);
     if (!flaws.empty()) return refuse(flaws[0].say());
-    std::map<std::string, int> known;
+    std::map<std::string, int> known;                       // o modelo com os materiais que a peça escolheu: cada combinação se lê e sobe uma vez
     for (const auto& [id, piece] : all.pieces) {
         const std::string mesh = piece.text("malha.arquivo");
         if (mesh.empty()) continue;
-        const auto [at, fresh] = known.try_emplace(mesh, int(photographer.meshes.size()));
+        const auto [at, fresh] = known.try_emplace(mesh + "\n" + dressing(piece), int(photographer.meshes.size()));
         if (fresh) {
             std::string why = "está fora da pasta do projeto";
             auto read = mesh.starts_with('/') || mesh.find("..") != mesh.npos ? std::nullopt : load_mesh(library.path(mesh), why);
             if (!read) return refuse(id + ", malha.arquivo: " + mesh + ": " + why);
+            if (!dress(*read, piece, folder, why)) return refuse(id + ", " + why);
             photographer.meshes.push_back(std::move(*read));
         }
         photographer.copies.push_back({at->second, all.place(id)});

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """A foto pelo servidor MCP, de ponta a ponta e com a placa de vídeo: um agente monta a cena, pede a foto e confere que é um PNG do tamanho pedido,
-que mostra a peça onde ela está, e que mudar a cena muda a foto. Roda na placa de verdade e na imitada pelo processador: quem escolhe é o ambiente.
+que mostra a peça onde ela está e no material que ela escolheu, e que mudar a cena muda a foto. Roda na placa de verdade e na imitada pelo processador: quem escolhe é o ambiente.
 
 Uso: photo.py <mcp> <cena> <foto>"""
 import base64
@@ -61,6 +61,11 @@ def red(point):
     return point[0] > point[2] + 40
 
 
+def blue(point):
+    """Se o ponto é da caixa revestida de azul."""
+    return point[2] > point[0] + 40
+
+
 def at(rows, x, y):
     """O ponto em (x, y), de 0 a 1: a partir da esquerda e de cima."""
     return rows[min(int(y * len(rows)), len(rows) - 1)][min(int(x * len(rows[0])), len(rows[0]) - 1)]
@@ -94,6 +99,20 @@ def pictures(folder):
     check(agent.call("desfazer")[1], "desfeito o passo")
     back = points(shoot(agent, **low)[0])
     check(differ(first, back) < .01, f"desfeito, a foto volta a ser a de antes: {differ(first, back):.3f} dos pontos")
+
+    # O material que a peça escolheu entra na foto, e só nela: a vizinha, do mesmo modelo, fica com o que veio nele.
+    (folder / "materiais").mkdir(exist_ok=True)
+    (folder / "materiais" / "azul.material.toml").write_text("[material]\nformato = 1\ncor = [0.05, 0.1, 0.9]\naspereza = 1\nmetal = 0\n", encoding="utf-8")
+    twin, good = agent.call("copiar", peca=crate, em=[-4, 0, 0])
+    check(good and agent.call("mudar", peca=crate, campo="material.arquivo", valor="materiais/azul.material.toml")[1], "duas caixas do mesmo modelo, uma delas com outro material")
+    dressed = points(shoot(agent, **low)[0])
+    check(blue(at(dressed, .7, .3)) and red(at(dressed, .3, .3)), f"a caixa revestida sai azul, e a outra, da cor do modelo: {at(dressed, .7, .3)} {at(dressed, .3, .3)}")
+    check(agent.call("mudar", peca=twin, campo="material.parte_1", valor="materiais/azul.material.toml")[1], "a outra escolhe o material só para a primeira parte")
+    check(blue(at(points(shoot(agent, **low)[0]), .3, .3)), "e a parte escolhida também sai na foto")
+    check(agent.call("mudar", peca=crate, campo="material.arquivo", valor="materiais/nao-ha.material.toml")[1], "um material que não existe")
+    png, said = shoot(agent, **low)
+    check(png is None and said == "foto: caixa, materiais/nao-ha.material.toml: não consegui ler, ou está vazio", f"o material que falta é dito, com a peça: {said}")
+    check(all(agent.call("desfazer")[1] for _ in range(4)) and differ(first, points(shoot(agent, **low)[0])) < .01, "desfeitos os quatro passos, a foto volta a ser a de antes")
 
     # A câmera é uma peça da cena: olha para onde o y dela aponta, e a abertura dela fecha ou abre a vista.
     camera, good = agent.call("criar", nome="Câmera", em=[1, -9, 1.5])

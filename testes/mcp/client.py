@@ -19,6 +19,7 @@ from pathlib import Path
 SERVER, SCENE_TOOL, DRAWER = (Path(one).resolve() for one in sys.argv[1:4])
 GUIDE = Path(__file__).resolve().parents[2] / "docs" / "mcp.md"
 FIXED = {"desfazer", "refazer", "fazer", "ver", "gravar", "resumo", "medidas", "foto"}  # as ferramentas que não são comando
+TAUGHT = {"trazer", "revestir"}                             # a ferramenta `cena` os ensina ao editor dela, e o servidor ainda não: docs/materiais.md
 MOST_TEXT = 32768                                           # o teto, em bytes, do texto de uma resposta: o guia diz este número
 START = '# SPDX-License-Identifier: MIT\n[cena]\nformato = 1\ntipo = "3d"\nnome = "Pátio"\n\n[mesa]\nnome = "Mesa de pedra"\nlugar.em = [2, -1.25, 0]\n'
 wrong = checks = 0
@@ -109,6 +110,8 @@ def session(folder):
 
     tools = {tool["name"]: tool for tool in agent.ask("tools/list").get("result", {}).get("tools", [])}
     known = commands()
+    check(TAUGHT <= set(known) and not TAUGHT & set(tools), f"trazer e revestir existem na ferramenta cena, e o servidor ainda não os oferece: {sorted(TAUGHT & set(tools))}")
+    known = {name: parameters for name, parameters in known.items() if name not in TAUGHT}
     check(len(known) >= 12 and set(known) <= set(tools), f"todo comando do núcleo é uma ferramenta; faltam {sorted(set(known) - set(tools))}")
     for name, (needed, optional) in known.items():
         schema = tools.get(name, {}).get("inputSchema", {})

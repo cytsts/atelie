@@ -112,8 +112,9 @@ de tamanho zero, no lugar dela. A caixa vem da leitura do modelo, a mesma do res
 
 ## A foto
 
-`foto` mostra a cena 3D de onde se pede: as peças que têm [modelo](pecas-prontas.md), em `malha.arquivo`, sob um céu claro e com sol fixo. Luzes,
-imagens e o 2D ainda não entram. A câmera se diz de um de dois jeitos:
+`foto` mostra a cena 3D de onde se pede: as peças que têm [modelo](pecas-prontas.md), em `malha.arquivo`, sob um céu claro e com sol fixo. Cada
+uma sai no [material que escolheu](materiais.md#revestir), se a cena diz algum, ou no que veio no modelo. Luzes, imagens 2D e a cena 2D ainda não
+entram. A câmera se diz de um de dois jeitos:
 
 | Parâmetro | O que é |
 |---|---|
@@ -140,7 +141,7 @@ recusada com o motivo, e o resto continua valendo:
 foto: não há placa de vídeo com Vulkan 1.1 ou mais novo, nem a imitada pelo processador (lavapipe, do Mesa): sem uma delas não há foto
 ```
 
-O modelo que não abre, a cena sem nenhum modelo e a cena 2D também são recusados com o motivo.
+O modelo ou o material que não abre, a cena sem nenhum modelo e a cena 2D também são recusados com o motivo.
 
 ## O teto de tamanho
 
