@@ -483,7 +483,7 @@ bool MapDesk::press(const std::string& id) {
     if (id == "tamanho") return arriving = false, framing = !framing, notice = framing ? "Arraste um retângulo do tamanho do mapa." : "", true;
     if (id == "dentro") return hanging = !hanging, notice = hanging ? "Clique na árvore: este mapa fica dentro do que você escolher. Nele mesmo, fica solto." : "", true;
     if (id == "chegada") return arriving = !arriving, notice = arriving ? "Clique onde se chega. Se for em outro mapa, abra-o antes na árvore." : "", true;
-    if (id == "olha") {
+    if (id == "olha" && map().passages.contains(passage)) {
         const int next = map().passages.at(passage).facing + 1;
         return act({"passagem" + quoted("numero", passage) + quoted("olha", next > 3 ? "" : std::string(SideNames[next]))}, choice), true;
     }
@@ -545,6 +545,7 @@ MapDesk::Tray MapDesk::tray(Rect panel) const {
         t.tiles.push_back({{x + float(n % each) * Cell, y + float(n / each) * Cell, Cell - 2, Cell - 2}, int(i)});
     return t;
 }
+// A coluna é a do começo do quadro, e um desfazer no meio dele pode ter tirado a camada, a região ou a passagem que ela ainda mostra.
 bool MapDesk::tap_tray(const Tray& t, float x, float y) {
     for (size_t i = 0; i < 4; i++) if (t.pages[i].has(x, y)) return turn_to(Page(i)), true;
     for (size_t i = 0; i < 3; i++) if (t.tools[i].has(x, y)) return cancel(), tool = Tool(i), true;
@@ -552,12 +553,12 @@ bool MapDesk::tap_tray(const Tray& t, float x, float y) {
     for (const Tray::Row& r : t.buttons) if (r.box.has(x, y)) return press(r.id);
     for (const Tray::Row& r : t.fields) if (r.box.has(x, y)) return open_field(r.id), true;
     for (const Tray::Row& r : t.layers) {
-        if (!map().layers.contains(r.id)) continue;         // a coluna é a do começo do quadro, e um desfazer no meio dele pode ter tirado a camada
+        if (!map().layers.contains(r.id)) continue;
         if (r.eye.has(x, y)) return show_layer(r.id, !map().layers.at(r.id).visible), true;
         if (r.box.has(x, y)) return choose_layer(r.id), true;
     }
-    for (const Tray::Row& r : t.zones) if (r.box.has(x, y)) return cancel(), zone = std::stoi(r.id), tool = tool == Eraser ? Pencil : tool, true;
-    for (const Tray::Row& r : t.doors) if (r.box.has(x, y)) return cancel(), passage = r.id, true;
+    for (const Tray::Row& r : t.zones) if (map().zones.contains(std::stoi(r.id)) && r.box.has(x, y)) return cancel(), zone = std::stoi(r.id), tool = tool == Eraser ? Pencil : tool, true;
+    for (const Tray::Row& r : t.doors) if (map().passages.contains(r.id) && r.box.has(x, y)) return cancel(), passage = r.id, true;
     for (const Tray::Row& r : t.files) if (r.box.has(x, y)) return cancel(), choose_file(r.id);
     if (t.add.has(x, y)) return open == Zones ? add_zone() : add_layer(), true;
     const auto take = [&](Ink i) {                          // quem escolhe a tinta quer pintar; na página das regras, o clique já põe a regra nela

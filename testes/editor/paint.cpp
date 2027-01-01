@@ -242,6 +242,20 @@ static void meaning() {
     while (d.redo()) {}
     check(d.map().write() == end, "e, refeito, igual ao do fim");
 }
+// A coluna do começo do quadro, clicada depois de desfazer: o que ela ainda mostra, e não há mais, não se escolhe.
+static void stale() {
+    const Rect panel{100, 40, 1000, 800};
+    const auto press = [](MapDesk& d, const MapDesk::Tray& t, const Rect& r) { return r.w > 0 && d.tap_tray(t, r.x + 5, r.y + 5); };
+    MapDesk d = desk();
+    d.turn_to(MapDesk::Zones);
+    MapDesk::Tray t = d.tray(panel);
+    press(d, t, t.add), t = d.tray(panel);
+    check(d.zone == 1 && t.zones.size() == 1 && d.undo() && !press(d, t, t.zones[0].box) && d.zone == 0, "a região desfeita não se escolhe");
+    d.turn_to(MapDesk::Maps), carry(d, over(d, 4, 0), over(d, 6, 0)), d.drag(false, {}, {}), t = d.tray(panel);
+    const auto side = std::find_if(t.buttons.begin(), t.buttons.end(), [](const auto& r) { return r.id == "olha"; });
+    check(t.doors.size() == 1 && side != t.buttons.end() && d.undo() && !press(d, t, t.doors[0].box) && d.passage.empty(), "nem a passagem");
+    check(side != t.buttons.end() && !press(d, t, side->box) && d.undoable() == 0, "e o botão do lado dela não faz nada");
+}
 // A árvore com defeito: dois mapas, um dentro do outro, em círculo, e este de fora dele. Nada do que anda por ela pode ficar preso.
 static const Rect Panel{100, 40, 1000, 800};
 static bool press_on(MapDesk& d, const std::string& id) {
@@ -339,7 +353,7 @@ static void keyboard() {
 }
 
 int main() {
-    strokes(), bucket(), layers_and_grid(), view(), column(), meaning(), circle(), seam(), shaky(), unsaved(), keyboard();
+    strokes(), bucket(), layers_and_grid(), view(), column(), meaning(), stale(), circle(), seam(), shaky(), unsaved(), keyboard();
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }
