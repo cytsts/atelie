@@ -25,7 +25,8 @@ if (const int zone = map.zone_at(x, y)) fight(map.zones.at(zone).encounters);
 if (const Passage* door = map.passage_at(x, y)) travel(door->to, door->x, door->y, door->facing);  // `to` vazio é este mesmo mapa
 ```
 
-No script, as mesmas perguntas entram com `map_questions`, somadas à [lista do motor](scripts.md#uma-lista-só):
+No script, as mesmas perguntas entram com `map_questions`, somadas à [lista do motor](scripts.md#uma-lista-só). O [jogador](projeto.md) ainda não as
+junta: por enquanto, é para quem carrega o script pelo próprio programa.
 
 ```cpp
 auto list = script_functions(editor);
