@@ -127,6 +127,7 @@ with Screen() as t:
     shoot("boneco-na-janela", "--boneco", "--tempo=2.3", how="--ensaio", environment=t.environment)
     assert changed("boneco-andando", "boneco-na-janela") == 0, "a janela não mostra o mesmo boneco da foto"
 shoot("cena-celular", folder / "modelos.cena.toml", level="celular"), shoot("cena-alto", folder / "modelos.cena.toml", level="alto")
+assert changed("cena-celular", "cena-alto") > 0, "no nível do celular a cena não ficou menor: a foto é a mesma do alto"
 most = float(re.search(r"em média ([\d.]+)", compared("cena-celular", "cena-alto"))[1])  # o comparador recusa fotos de tamanhos diferentes
 assert 0 < most < 1.5, f"no celular a cena é menor e ampliada, e era para ficar perto da inteira: muda {most} de 255 em média"
 print("modelo sem imagem, cena e janela conferem, e a peça espelhada não vira do avesso")
