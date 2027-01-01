@@ -71,8 +71,10 @@ help.run({
         check(game)
       end
     end
+    rules.draw = draw                                          -- os testes seguintes usam o das regras
     print("        " .. moves .. " lances; a maior peça foi " .. biggest)
   end},
+  {"o sorteio das regras está de volta", function() assert(rules.draw == draw, "ficou o que anota") end},
   {"o movimento, refeito à mão, dá a mesma mesa; e a partida de antes não muda", function()
     for number = 1, 40 do
       play(number, function(game, direction, after, motion)
