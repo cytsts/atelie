@@ -7,8 +7,9 @@ O percurso está em testes/percurso.txt, uma ordem por linha; o que vem depois d
     segura direita          fica apertada até `solta direita`
     espera 40               passos de jogo; um segundo tem 60
     toca 640 360            com o dedo, em pontos de uma tela de 1280 por 720
-    arrasta 360 640 440 560   o dedo encosta no primeiro lugar, e solta no segundo
     clica 640 360           com o mouse
+    arrasta 640 360 500 360 o dedo encosta no primeiro ponto, vai até o segundo e solta
+    puxa 640 360 500 360    o mesmo, com o mouse apertado
     botao GPAD_A            do controle; `botao K_ENTER` é uma tecla
     foto jogando            para olhar; sai na pasta de --fotos
     reabrir                 fecha o programa no meio da partida, e abre de novo
@@ -37,7 +38,7 @@ BACK = {"menu": None, "nova": "voltar", "pausa": "seguir", "fim": "menu"}  # o q
 OPEN_ART = ("CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0")
 STEP = "0.016666668"
 SIZE, SEED = "1280x720", "7"
-DRAG = 10                                                    # passos que o dedo leva de um lugar ao outro
+DRAG = 8                                                     # passos que um arrasto leva de uma ponta à outra
 TAP = 3                                                      # passos que uma batida fica apertada, e depois solta
 
 
@@ -132,6 +133,9 @@ def read_route(file, size=SIZE):
         for _ in range(count):
             moments.append(STEP + (first if not moments else "") + "".join(f" tecla {key}" for key in held) + more)
 
+    def spot(x, y):
+        return wide / 2 + (float(x) - 640) * small, high / 2 + (float(y) - 360) * small
+
     def tap(more):
         steps(TAP, more), steps(TAP)
 
@@ -152,17 +156,18 @@ def read_route(file, size=SIZE):
             elif order == "espera" and len(rest) == 1:
                 steps(int(rest[0]))
             elif order in ("toca", "clica") and len(rest) == 2:
-                x, y = wide / 2 + (float(rest[0]) - 640) * small, high / 2 + (float(rest[1]) - 360) * small
+                x, y = spot(*rest)
                 if order == "toca":
                     tap(f" dedo 1 {x:g} {y:g}")
                 else:                                        # o mouse chega, aperta e fica; apertado, ele vale como o dedo -1
                     here = f" cursor {x:g} {y:g}"
                     steps(1, here), steps(TAP, f" dedo -1 {x:g} {y:g}{here}"), steps(TAP, here)
-            elif order == "arrasta" and len(rest) == 4:
-                x, y, to_x, to_y = (half + (float(n) - middle) * small for n, half, middle in zip(rest, (wide / 2, high / 2) * 2, (640, 360) * 2))
-                for i in range(DRAG + 1):
-                    steps(1, f" dedo 1 {x + (to_x - x) * i / DRAG:g} {y + (to_y - y) * i / DRAG:g}")
-                steps(TAP)
+            elif order in ("arrasta", "puxa") and len(rest) == 4:
+                (x0, y0), (x1, y1) = spot(*rest[:2]), spot(*rest[2:])
+                places = [f"{x0 + (x1 - x0) * i / DRAG:g} {y0 + (y1 - y0) * i / DRAG:g}" for i in range(DRAG + 1)]
+                for here in places:
+                    steps(1, f" dedo 1 {here}" if order == "arrasta" else f" dedo -1 {here} cursor {here}")
+                steps(TAP, "" if order == "arrasta" else f" cursor {places[-1]}")
             elif order == "botao" and rest:
                 for name in rest:
                     tap(f" tecla {name}")
