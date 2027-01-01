@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <utility>
 
+#include "atelie/game_effects.h"
 #include "atelie/sound_script.h"
 
 namespace atelie {
@@ -67,6 +68,7 @@ std::vector<std::unique_ptr<Module>> modules(Sound& sound) {
     std::vector<std::unique_ptr<Module>> list;
     list.push_back(std::make_unique<MatchModule>());
     list.push_back(std::make_unique<SoundModule>(sound));
+    list.push_back(std::make_unique<GameEffects>());
     return list;
 }
 }  // namespace atelie

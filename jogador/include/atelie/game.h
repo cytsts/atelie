@@ -13,6 +13,7 @@
 
 #include "atelie/actions.h"
 #include "atelie/frames.h"
+#include "atelie/image.h"
 #include "atelie/match.h"
 #include "atelie/project.h"
 #include "atelie/script.h"
@@ -44,6 +45,8 @@ public:
     virtual void input(Game&, GameFrame&) {}                // a cada quadro, antes dos scripts, também com o jogo à espera. Quem pinta por cima recebe antes
     virtual void before(Game&, float /*segundos*/) {}       // a cada passo, antes dos scripts: é onde o relógio do jogo anda. Com o jogo à espera, não há passo
     virtual void step(Game&, float /*segundos*/) {}         // a cada passo, depois dos scripts e antes da câmera
+    virtual void aim(Game&) {}                              // ao mostrar, com `camera` no lugar e a lista ainda vazia: é onde se balança a câmera. Não mude a cena aqui, nem em `draw`
+    virtual void draw(Game&, int /*largura*/, int /*altura*/) {}  // ao mostrar, com a cena toda em `sprites.list`: ponha mais imagens no fim, sem tirar nem trocar de ordem
     virtual void paint(Game&, Brush&, const GameView&) {}   // a cada quadro, por cima da cena
     virtual void close(Game&) {}                            // a cena vai sair, ou o jogo vai fechar: os scripts já saíram, e a cena ainda está lá. O último a abrir fecha primeiro
 };
@@ -56,7 +59,7 @@ public:
     static constexpr size_t MostScripts = 1000;             // peças com script: a partir daí, as outras ficam sem, com aviso
     static constexpr size_t MostNotices = 10000;            // num passo, dos que nascem de dentro de um script: uma porta que avisa a outra, que avisa a primeira, não prende o jogo
     static constexpr const char* Inputs[] = {"esquerda", "direita", "cima", "baixo", "pular", "agir", "voltar"};  // o que o script pergunta em `acao`
-    struct Picture { std::string file; Filter filter; int width, height; };  // `width` zero: não abriu
+    struct Picture { std::string file; Filter filter; int width, height; Pixels made = {}; };  // `width` zero: não abriu. `made`: a que um módulo fez, sem arquivo
     struct Ground { std::string piece; const TileMap* map; Vec2 at; Cells bounds; };  // um mapa de azulejos da cena, e onde fica o lugar 0 0 dele
 
     static constexpr int Tap = int(std::size(Inputs));      // a ação do toque que vai para as peças
@@ -87,6 +90,9 @@ public:
     bool solid(Vec2 at) const;                              // há ali um azulejo de terreno sólido
     std::string path(const std::string& file) const { return folder + "/" + file; }
     bool inside(const std::string& file);                   // ele fica mesmo na pasta do projeto; se não fica, avisa. Pergunte antes de abrir o que um script ou uma cena pediu
+    int picture(const std::string& file, Filter);           // o lugar dela em `pictures`; abre se ainda não está lá
+    int picture(const std::string& name, Pixels made, Filter);  // uma feita em memória, de 4 canais: outra a cada chamada, e por isso só uma vez por jogo
+    const FrameSheet* sheet(const std::string& file);       // a folha de quadros, que vale até o jogo acabar; nulo, com aviso, se não abre
     void trouble(const std::string& what);                  // avisa um defeito, uma vez só cada um; o jogo segue
 
     Project project;
@@ -123,8 +129,6 @@ private:
     void aim(const Scene&, int width, int height);
     void arrange_layers(const Scene&);
     void put(const Scene&, const std::string& id, const Piece&, int width);
-    int picture(const std::string& file, Filter);
-    const FrameSheet* sheet(const std::string& file);
     const Chart* map(const std::string& file);
     std::vector<double> numbers(const std::string& id, const Piece&, std::string_view field, std::vector<double> otherwise);
     std::vector<ScriptFunction> functions();

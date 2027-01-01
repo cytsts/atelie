@@ -15,12 +15,14 @@ void Game::show(int width, int height) {
     const Scene& view = look();
     sprites.list.clear(), touchable.clear();
     arrange_layers(view), aim(view, width, height);
+    for (const auto& part : parts) part->aim(*this);        // antes dos mapas, que só põem na lista o que a câmera vê
     for (const Ground& g : floors) atelie::show(*g.map, sprites, camera, width, height, picture(g.map->tiles.file, Filter::Point), g.at);
     for (const auto& [id, p] : view.pieces) {
         const size_t first = sprites.list.size();
         put(view, id, p, width);
         if (sprites.list.size() > first && brains.contains(id)) touchable.push_back({id, first, sprites.list.size()});
     }
+    for (const auto& part : parts) part->draw(*this, width, height);
 }
 // O que se toca é o retângulo da imagem, girado e no lugar em que o último quadro a mostrou.
 void Game::touch(Vec2 pixel, const GameView& screen) {
@@ -96,6 +98,8 @@ void Game::put(const Scene& view, const std::string& id, const Piece& p, int wid
     if (side.y != 0 || side.x < 0) s.turn = std::atan2(side.y, side.x) * 180 / 3.14159265f;
     s.flip_x = mirrored != p.yes("imagem.espelhada");
     if (mirrored) s.anchor.x = 1 - s.anchor.x;
+    const auto tint = numbers(id, p, "imagem.cor", {1, 1, 1});
+    s.color.r = float(tint[0]), s.color.g = float(tint[1]), s.color.b = float(tint[2]);
     s.color.a = float(p.number("imagem.opacidade", 1)), s.order = float(p.number("imagem.ordem"));
     if (!p.yes("imagem.repete") || s.size.x < 1) return sprites.list.push_back(s);
     const Layer& l = sprites.layers[size_t(s.layer)];
