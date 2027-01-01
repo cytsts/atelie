@@ -4,7 +4,7 @@ sem derrubar nem encher a memória.
 
 Uso: paintings.py <atelie_painting>. Os arquivos são feitos aqui, por código, e conferidos por um leitor de PNG que também é daqui.
 """
-import io, random, resource, struct, subprocess, sys, tempfile, zipfile, zlib
+import io, random, resource, struct, subprocess, sys, tempfile, warnings, zipfile, zlib
 from pathlib import Path
 
 TOOL = str(Path(sys.argv[1]).resolve())                     # ele roda de dentro de outra pasta
@@ -357,6 +357,12 @@ with tempfile.TemporaryDirectory() as folder:
     squeeze = zlib.compressobj(9, zlib.DEFLATED, 15, 1)
     lines = squeeze.compress(b"".join(b"\0" + noise[y * 1200:(y + 1) * 1200] for y in range(200))) + squeeze.flush()
     opens(SIGN + chunk(b"IHDR", struct.pack(">IIBBBBB", 300, 200, 8, 6, 0, 0, 0)) + chunk(b"IDAT", lines) + chunk(b"IEND", b""), "memoria-minima.png", noise, 300, 200)
+    # Uma lista com 60 mil nomes, procurada por 4096 camadas; e, do nome repetido, vale o primeiro.
+    crowd = [(f"{i:05}", b"") for i in range(60000)] + [("data/a.png", dot), ("data/a.png", png())]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")                      # o zipfile avisa do nome repetido
+        code, said, _ = layers_of(layered(cited, files=crowd, method=zipfile.ZIP_STORED), "multidao.ora", out=False, patience=10)
+    assert code == 0 and len(said) == 4097 and "\t1 x 1\t" in said[1], said[:2]
     for number, (data, why) in enumerate(spoiled):
         no_layers(data, why, f"camadas-estragadas-{number}.ora")
     luck, mixed_layers = random.Random(617), 0

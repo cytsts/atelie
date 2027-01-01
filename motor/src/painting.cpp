@@ -6,6 +6,7 @@
 #include <charconv>
 #include <cstring>
 #include <filesystem>
+#include <map>
 
 namespace atelie {
 
@@ -108,7 +109,12 @@ static uint32_t checksum(const uint8_t* p, size_t n) {      // o CRC-32 do zip
 // O .kra e o .ora são zip. Um arquivo de dentro só é procurado pelo nome exato, e nada é gravado: um nome como "../mergedimage.png" ou "/etc/…"
 // não é o que se procura, e não vai para lugar nenhum.
 namespace {
-struct Zip { const uint8_t* f = nullptr; size_t list = 0, list_end = 0, count = 0, blocks = painting_blocks; };
+struct Zip {
+    const uint8_t* f = nullptr;
+    size_t list = 0, blocks = painting_blocks;              // `blocks`: quantos blocos do deflate ainda se pode abrir
+    std::map<std::string_view, const uint8_t*> files;       // o nome de cada arquivo e o lugar dele na lista; do nome repetido, vale o primeiro
+    bool broken = false;                                    // a lista está estragada depois do último de `files`
+};
 enum class Found { Yes, No, Broken };
 }
 static bool open_zip(const uint8_t* f, size_t n, Zip& z, std::string& why) {
@@ -119,7 +125,16 @@ static bool open_zip(const uint8_t* f, size_t n, Zip& z, std::string& why) {
     const size_t count = little(f + end + 10, 2), list_size = little(f + end + 12, 4), list = little(f + end + 16, 4);
     if (count == 0xFFFF || list_size == 0xFFFFFFFF || list == 0xFFFFFFFF) return why = "zip de mais de 4 GB (zip64) não é lido", false;
     if (list > end || list_size > end - list) return why = "a lista de arquivos do zip aponta para fora dele", false;
-    z = {f, list, list + list_size, count, painting_blocks};
+    // A lista é lida uma vez só: procurada de novo a cada camada, uma com 65 mil nomes custaria centenas de milhões de passos.
+    z.f = f, z.list = list;
+    for (size_t at = list, k = 0; k < count; k++) {
+        const size_t left = list + list_size - at;
+        const uint8_t* e = f + at;
+        if ((z.broken = left < 46 || little(e, 4) != 0x02014b50)) break;
+        const size_t name = little(e + 28, 2), size = 46 + name + little(e + 30, 2) + little(e + 32, 2);
+        if ((z.broken = size > left)) break;
+        z.files.emplace(std::string_view(reinterpret_cast<const char*>(e + 46), name), e), at += size;
+    }
     return true;
 }
 
@@ -128,41 +143,34 @@ static bool open_zip(const uint8_t* f, size_t n, Zip& z, std::string& why) {
 static Found entry(Zip& z, std::string_view wanted, const std::string& what, size_t ceiling, std::vector<uint8_t>& kept, const uint8_t*& out, size_t& size, std::string& why) {
     const uint8_t* f = z.f;
     const auto broken = [&](std::string reason) { why = std::move(reason); return Found::Broken; };
-    for (size_t at = z.list, k = 0; k < z.count; k++) {
-        if (z.list_end - at < 46 || little(f + at, 4) != 0x02014b50) return broken("a lista de arquivos do zip está estragada");
-        const uint8_t* e = f + at;
-        const size_t name = little(e + 28, 2), tail = size_t(little(e + 30, 2)) + little(e + 32, 2);
-        if (z.list_end - at - 46 < name + tail) return broken("a lista de arquivos do zip está estragada");
-        at += 46 + name + tail;
-        if (name != wanted.size() || memcmp(e + 46, wanted.data(), name)) continue;
-
-        const uint32_t flags = little(e + 8, 2), method = little(e + 10, 2), sum = little(e + 16, 4);
-        const size_t packed = little(e + 20, 4), full = little(e + 24, 4), local = little(e + 42, 4);
-        size = full;
-        if (flags & 1) return broken(what + " está protegida por senha");
-        if (method != 0 && method != 8) return broken(what + " está comprimida de um jeito que não é lido");
-        if (!full) return broken(what + " está vazia");
-        if (full > ceiling) return broken(what + " diz que passa do teto de " + std::to_string(ceiling >> 20) + " MB");
-        if (local > z.list || z.list - local < 30 || little(f + local, 4) != 0x04034b50) return broken(what + " aponta para fora do zip");
-        const size_t data = local + 30 + little(f + local + 26, 2) + little(f + local + 28, 2);
-        if (data > z.list || packed > z.list - data) return broken("o zip está cortado: " + what + " não cabe nele");
-        if (method == 0) {
-            if (packed != full) return broken(what + " mente o tamanho");
-            out = f + data;
-        } else {
-            // O deflate rende no máximo 1032 por 1: quem promete mais é bomba, e nem a memória é pedida. A saída é do tamanho dito, e o que passar dele para.
-            if (full / 1032 > packed) return broken(what + " mente o tamanho: não cabe tanto em tão pouco");
-            // E nenhum programa que comprime gasta mais que 9 bits por byte, que é o pior do código fixo, e uns poucos no fim: o que passa disso é recheio,
-            // blocos que não dão byte nenhum, e citado por mil camadas prenderia o programa.
-            if (packed > full + full / 8 + 1024) return broken(what + " não se desdobra direito: é maior comprimida do que solta");
-            kept = inflate_raw(f + data, packed, full, &z.blocks);
-            if (kept.size() != full) return broken(what + " não se desdobra no tamanho que o zip diz");
-            out = kept.data();
-        }
-        if (checksum(out, full) != sum) return broken(what + " está estragada: a soma do zip não confere");
-        return Found::Yes;
+    const auto known = z.files.find(wanted);
+    if (known == z.files.end()) return z.broken ? broken("a lista de arquivos do zip está estragada") : Found::No;
+    const uint8_t* e = known->second;
+    const uint32_t flags = little(e + 8, 2), method = little(e + 10, 2), sum = little(e + 16, 4);
+    const size_t packed = little(e + 20, 4), full = little(e + 24, 4), local = little(e + 42, 4);
+    size = full;
+    if (flags & 1) return broken(what + " está protegida por senha");
+    if (method != 0 && method != 8) return broken(what + " está comprimida de um jeito que não é lido");
+    if (!full) return broken(what + " está vazia");
+    if (full > ceiling) return broken(what + " diz que passa do teto de " + std::to_string(ceiling >> 20) + " MB");
+    if (local > z.list || z.list - local < 30 || little(f + local, 4) != 0x04034b50) return broken(what + " aponta para fora do zip");
+    const size_t data = local + 30 + little(f + local + 26, 2) + little(f + local + 28, 2);
+    if (data > z.list || packed > z.list - data) return broken("o zip está cortado: " + what + " não cabe nele");
+    if (method == 0) {
+        if (packed != full) return broken(what + " mente o tamanho");
+        out = f + data;
+    } else {
+        // O deflate rende no máximo 1032 por 1: quem promete mais é bomba, e nem a memória é pedida. A saída é do tamanho dito, e o que passar dele para.
+        if (full / 1032 > packed) return broken(what + " mente o tamanho: não cabe tanto em tão pouco");
+        // E nenhum programa que comprime gasta mais que 9 bits por byte, que é o pior do código fixo, e uns poucos no fim: o que passa disso é recheio,
+        // blocos que não dão byte nenhum, e citado por mil camadas prenderia o programa.
+        if (packed > full + full / 8 + 1024) return broken(what + " não se desdobra direito: é maior comprimida do que solta");
+        kept = inflate_raw(f + data, packed, full, &z.blocks);
+        if (kept.size() != full) return broken(what + " não se desdobra no tamanho que o zip diz");
+        out = kept.data();
     }
-    return Found::No;
+    if (checksum(out, full) != sum) return broken(what + " está estragada: a soma do zip não confere");
+    return Found::Yes;
 }
 
 // A imagem juntada do .kra e do .ora: um PNG na raiz do zip.
