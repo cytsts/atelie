@@ -12,6 +12,7 @@ local view = incluir("scripts/view.lua")
 local hud = incluir("scripts/hud.lua")
 
 local T = rooms.tile
+local NEAR = ler("camera", "camera.largura")                 -- quantos pontos têm de caber de lado, nas salas em que se anda
 local world, game                                            -- o mundo desenhado, e o estado, de regras/state.lua
 local match                                                  -- {jogo, acabou}: o que se guarda, como diz comum/menu.lua
 local room, built, h, eye                                    -- a sala de agora, as peças dela, a Moringa e a câmera
@@ -38,6 +39,14 @@ local function stored() return state.load((recuperar() or {}).jogo) or state.new
 -- ---- as salas
 
 local TIPS = {b1 = {"dica.andar", "esquerda", "direita", "pular"}, b2 = {"dica.golpe", "agir"}, b3 = {"dica.forninho"}, c2 = {"dica.alavanca", "agir"}, c4 = {"dica.mapa"}, f3 = {"dica.chamine"}}
+
+-- Na sala do Fole a câmera mostra a sala inteira, para ele nunca ficar de fora: numa janela em pé a imagem diminui. Nas outras, e na janela deitada, tudo igual.
+local function frame()
+  local whole = false
+  for _, t in ipairs(built.things) do whole = whole or t.kind == "boss" end
+  mudar("camera", "camera.largura", whole and room.right - room.left or NEAR)
+  mudar("camera", "camera.livre", whole)
+end
 
 local function enter(id, x, y)
   room = world.rooms[id]
@@ -72,6 +81,7 @@ local function enter(id, x, y)
       mudar(lift.piece, "corpo.tipo", "levado")
     end
   end
+  frame()
   eye = camera.new(x, y, h.way)
   mover("olho", {eye.x, eye.y})
   safe_x, safe_y = x, y
