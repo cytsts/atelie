@@ -129,20 +129,38 @@ static std::string said(const MaterialFile& m) {
     for (size_t i = 0; i < 4; i++) if (!m.images[i].empty()) s += std::string("  imagem de ") + names[i] + ": " + Value(m.images[i]).write() + "\n";
     return s;
 }
+// O que o azulejo, ou o terreno, faz. Cada linha só existe se há o que dizer: o arquivo de antes destes campos continua entendido letra por letra.
+static std::string said(const TileRules& r) {
+    std::string s, shut;
+    for (size_t i = 0; i < 4; i++) if (r.shut >> i & 1) shut += " " + std::string(SideNames[i]);
+    return s + (shut.empty() ? "" : "  fecha:" + shut + "\n") + (r.harm ? "  dano: " + std::to_string(r.harm) + "\n" : "") + (r.counter ? "  balcão: sim\n" : "") + (r.ladder ? "  escada: sim\n" : "") + (r.mark.empty() ? "" : "  marca: " + Value(r.mark).write() + "\n");
+}
+static std::string grid(const TileLayer& layer) {
+    std::map<std::pair<int, int>, int> tiles;               // por fileira e, nela, da esquerda para a direita
+    std::string s;
+    for (const auto& [key, chunk] : layer.chunks()) for (int y = 0; y < TileLayer::Span; y++) for (int x = 0; x < TileLayer::Span; x++) {
+        const int at_x = TileLayer::chunk_x(key) * TileLayer::Span + x, at_y = TileLayer::chunk_y(key) * TileLayer::Span + y;
+        if (const int tile = layer.at(at_x, at_y); tile != NoTile) tiles[{at_y, at_x}] = tile;
+    }
+    for (const auto& [place, tile] : tiles) s += "  em [" + std::to_string(place.second) + ", " + std::to_string(place.first) + "]: " + std::to_string(tile) + "\n";
+    return s;
+}
 static std::string said(const TileMap& map) {
     const Tileset& t = map.tiles;
     std::string s = "mapa " + Value(map.name).write() + "\n  nota: " + Value(map.note).write() + "\n  topo: " + Value(map.heading).write() + "\n  folha: " + Value(t.file).write() + ", azulejo de " + std::to_string(t.width) + " x " + std::to_string(t.height) +
                     ", " + std::to_string(t.columns) + " por fileira, beira " + std::to_string(t.margin) + ", espaço " + std::to_string(t.gap) + "\n";
-    for (const auto& [id, land] : map.terrains) s += "terreno " + id + "\n  nome: " + Value(land.name).write() + "\n  regra: " + std::string(RuleNames[land.rule]) + "\n  primeiro: " + std::to_string(land.first) + "\n  sólido: " + (land.solid ? "sim" : "não") + "\n";
+    for (const auto& [id, land] : map.terrains) s += "terreno " + id + "\n  nome: " + Value(land.name).write() + "\n  regra: " + std::string(RuleNames[land.rule]) + "\n  primeiro: " + std::to_string(land.first) + "\n  sólido: " + (land.solid ? "sim" : "não") + "\n" + said(land.rules);
     for (const auto& [id, layer] : map.layers) {
         s += "camada " + id + "\n  nome: " + Value(layer.name).write() + "\n  ordem: " + std::to_string(layer.order) + "\n  aparece: " + (layer.visible ? "sim" : "não") + "\n";
-        std::map<std::pair<int, int>, int> tiles;           // por fileira e, nela, da esquerda para a direita
-        for (const auto& [key, chunk] : layer.chunks()) for (int y = 0; y < TileLayer::Span; y++) for (int x = 0; x < TileLayer::Span; x++) {
-            const int at_x = TileLayer::chunk_x(key) * TileLayer::Span + x, at_y = TileLayer::chunk_y(key) * TileLayer::Span + y;
-            if (const int tile = layer.at(at_x, at_y); tile != NoTile) tiles[{at_y, at_x}] = tile;
-        }
-        for (const auto& [place, tile] : tiles) s += "  em [" + std::to_string(place.second) + ", " + std::to_string(place.first) + "]: " + std::to_string(tile) + "\n";
+        if (!layer.in_world()) s += "  paralaxe: " + Value(Value::Numbers{layer.parallax[0], layer.parallax[1]}).write() + "\n";
+        s += grid(layer);
     }
+    if (!map.zoned.chunks().empty()) s += "regiões\n" + grid(map.zoned);
+    for (const auto& [number, zone] : map.zones) s += "região " + std::to_string(number) + "\n  nome: " + Value(zone.name).write() + "\n  encontros: " + Value(zone.encounters).write() + "\n";
+    for (const auto& [tile, r] : map.rules) s += "azulejo " + std::to_string(tile) + "\n" + said(r);
+    for (const auto& [id, p] : map.passages) s += "passagem " + id + "\n  de: [" + std::to_string(p.from.x0) + ", " + std::to_string(p.from.y0) + "] a [" + std::to_string(p.from.x1) + ", " + std::to_string(p.from.y1) + "]\n  para: " + Value(p.to).write() + ", em [" + std::to_string(p.x) + ", " + std::to_string(p.y) + "], olhando " + (p.facing < 0 ? "como estava" : std::string(SideNames[p.facing])) + "\n";
+    if (!map.parent.empty()) s += "pai " + Value(map.parent).write() + "\n";
+    if (!map.area.empty()) s += "tamanho de [" + std::to_string(map.area.x0) + ", " + std::to_string(map.area.y0) + "] a [" + std::to_string(map.area.x1) + ", " + std::to_string(map.area.y1) + "], volta" + (map.loops_x ? " x" : "") + (map.loops_y ? " y" : "") + "\n";
     return s;
 }
 static std::string said(const FrameSheet& sheet) {

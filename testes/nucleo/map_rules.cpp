@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: MIT
+// O mapa que o jogo entende: a passagem por lado, o que machuca, o balcão e a escada, as regiões, o fundo que anda mais devagar, o mapa que dá a volta,
+// as passagens e a árvore dos mapas. Cada um por comando, com desfazer, no arquivo, e respondendo ao jogo e ao script.
+#include <cstdio>
+#include <filesystem>
+#include <random>
+
+#include "atelie/map_tree.h"
+#include "atelie/script.h"
+#include "atelie/tilemap_commands.h"
+
+using namespace atelie;
+static int errors = 0, done = 0;
+static void check(bool ok, const std::string& what) { done++; if (!ok) errors++, printf("ERRO: %s\n", what.c_str()); }
+static constexpr int Up = 0, Right = 1, Down = 2, Left = 3;
+
+// Uma sala de 8 × 6: chão, um muro em (3, 1), lava em (5, 1), uma mureta que só fecha em cima em (1, 3), balcão em (4, 3) e escada em (6, 3).
+static MapEditor room() {
+    MapEditor e;
+    const Answer a = e.run({"folha colunas=16", "terreno numero=\"muro\" regra=\"lados\" primeiro=16 solido=true", "terreno numero=\"lava\" regra=\"lados\" primeiro=32",
+                            "camada numero=\"chao\" ordem=0", "camada numero=\"cima\" ordem=1", "pintar camada=\"chao\" em=[0, 0] ate=[7, 5] azulejo=1",
+                            "pintar camada=\"cima\" em=[3, 1] terreno=\"muro\"", "pintar camada=\"chao\" em=[5, 1] terreno=\"lava\"",
+                            "pintar camada=\"cima\" em=[1, 3] azulejo=2", "pintar camada=\"cima\" em=[4, 3] azulejo=3", "pintar camada=\"cima\" em=[6, 3] azulejo=4",
+                            "propriedade terreno=\"lava\" dano=10 marca=\"quente\"", "propriedade azulejo=2 fecha=[\"cima\"]", "propriedade azulejo=3 fecha=[\"cima\", \"direita\", \"baixo\", \"esquerda\"] balcao=true", "propriedade azulejo=4 escada=true"});
+    check(a.ok, "a sala se monta por comandos: " + a.said);
+    return e;
+}
+static std::string again(const TileMap& m) {                // o arquivo, lido e gravado de novo
+    Flaws f;
+    const auto back = TileMap::read(m.write(), f);
+    return !back ? f[0].say() : !(*back == m) ? "o mapa lido é outro" : back->write() == m.write() ? "" : "o arquivo gravado de novo é outro";
+}
+
+static void walking() {
+    MapEditor e = room();
+    const TileMap& m = e.map();
+    check(m.can_go(0, 0, 1, 0) && m.can_go(0, 0, 0, 0) && !m.can_go(0, 0, 2, 0), "anda-se para um vizinho livre, e só para um vizinho");
+    check(!m.can_go(2, 1, 3, 1) && !m.can_go(3, 0, 3, 1) && !m.can_go(3, 1, 4, 1) && m.solid(3, 1) && !m.solid(2, 1), "parede barra de todos os lados");
+    check(!m.can_go(1, 2, 1, 3) && !m.can_go(1, 3, 1, 2), "o lado fechado não se atravessa, nem para entrar nem para sair");
+    check(m.can_go(0, 3, 1, 3) && m.can_go(1, 3, 2, 3) && m.can_go(1, 4, 1, 3) && !m.solid(1, 3), "e os outros três continuam abertos");
+    check(!m.can_go(2, 0, 3, 1) && !m.can_go(2, 1, 3, 2) && !m.can_go(0, 2, 1, 3) && m.can_go(6, 0, 7, 1), "na diagonal não se corta canto de parede");
+    check(m.can_go(0, 0, -1, 0), "sem tamanho dito, o mapa não tem beira");
+    check(e.run("limites area=[0, 0, 7, 5]").ok && !m.can_go(0, 0, -1, 0) && !m.can_go(7, 5, 7, 6) && m.can_go(6, 5, 7, 5), "com tamanho, não se sai dele");
+
+    check(m.here(5, 1).harm == 10 && m.here(5, 1).mark == "quente" && m.can_go(4, 1, 5, 1) && m.here(0, 0) == TileRules{}, "a lava machuca, e não barra");
+    check(m.here(4, 3).counter && m.here(6, 3).ladder && !m.here(6, 3).counter, "o balcão e a escada se dizem");
+    const auto over = m.ahead(4, 4, Up), near = m.ahead(1, 1, Right), edge = m.ahead(3, 3, Right);
+    check(over == std::array{4, 2} && near == std::array{2, 1} && edge == std::array{5, 3}, "fala-se por cima do balcão, e, sem ele, com quem está na frente");
+
+    // O azulejo soma com o terreno dele, e as camadas somam entre si; a marca é a da frente.
+    check(e.run({"propriedade azulejo=32 fecha=[\"baixo\"] dano=3", "pintar camada=\"cima\" em=[5, 1] azulejo=5", "propriedade azulejo=5 dano=25 marca=\"espinho\""}).ok, "mais regras");
+    const TileRules both = m.here(5, 1);
+    check(both.harm == 25 && both.mark == "espinho" && both.shut == 1 << Down, "vale o maior dano, fecha o que qualquer um fecha, e a marca é a da camada da frente");
+    check(e.run("camada numero=\"cima\" visivel=false").ok && m.here(5, 1) == both, "camada escondida continua valendo");
+    check(e.run("camada numero=\"cima\" paralaxe=[0.5, 1]").ok && m.here(5, 1).harm == 10 && !m.solid(3, 1), "a de fundo, não: ela não está no lugar em que aparece");
+}
+static void undoing() {
+    MapEditor e = room();
+    const std::string start = e.map().write();
+    const size_t steps = e.undoable();
+    const std::vector<std::string> lines{
+        "propriedade azulejo=2 fecha=[] escada=true", "propriedade terreno=\"muro\" marca=\"pedra\"", "regiao numero=3 nome=\"Mata\" encontros=[\"lobo\", \"lobo\", \"morcego\"]",
+        "marcar em=[0, 0] ate=[2, 2] regiao=3", "marcar em=[7, 5] regiao=3 balde=true", "marcar em=[1, 1] regiao=0", "camada numero=\"cima\" paralaxe=[0.25, 0]", "limites area=[0, 0, 7, 5] volta=[\"x\"]",
+        "passagem numero=\"porta\" em=[2, 0] ate=[1, 0] para=\"casa.mapa.toml\" chega=[5, 9] olha=\"cima\"", "passagem numero=\"porta\" para=\"\" olha=\"\"", "pai mapa=\"vila.mapa.toml\"", "tirar passagem=\"porta\""};
+    std::vector<std::string> files{start};
+    for (const std::string& line : lines) {
+        const Answer a = e.run(line);
+        check(a.ok, line + ": " + a.said), files.push_back(e.map().write());
+        check(files.back() != files[files.size() - 2], line + ": muda o arquivo");
+        if (const std::string wrong = again(e.map()); !wrong.empty()) check(false, line + ": " + wrong);
+    }
+    check(e.undoable() == steps + lines.size(), "cada comando é um passo");
+    bool back = true, forth = true;
+    for (size_t i = lines.size(); i-- > 0;) e.undo(), back &= e.map().write() == files[i];
+    for (size_t i = 0; i < lines.size(); i++) e.redo(), forth &= e.map().write() == files[i + 1];
+    check(back && forth, "e cada um se desfaz e se refaz, com o arquivo igual, letra por letra");
+
+    struct Case { const char *line, *says; };
+    const std::string before = e.map().write();
+    const Case cases[] = {{"propriedade dano=3", "diga azulejo ou terreno"}, {"propriedade azulejo=1 fecha=[\"norte\"]", "fecha: é uma lista com os lados fechados"}, {"propriedade terreno=\"gelo\" dano=1", "não há o terreno gelo"},
+                          {"propriedade azulejo=1 dano=-1", "passa do limite"}, {"marcar em=[0, 0] regiao=9", "não há a região 9"}, {"regiao numero=4 encontros=[1, 2]", "encontros: é uma lista de nomes"}, {"regiao numero=4 encontros=[\"\"]", "nenhum vazio"},
+                          {"limites area=[3, 3, 1, 1]", "area: o segundo canto"}, {"limites area=[]", "precisa dizer o tamanho"}, {"limites volta=[\"z\"]", "volta: é uma lista"}, {"passagem numero=\"p\" em=[0, 0]", "pede em e chega"},
+                          {"passagem numero=\"p\" em=[0, 0] chega=[1, 1] para=\"/etc/casa.mapa.toml\"", "para: é o caminho de um mapa"}, {"passagem numero=\"p\" em=[0, 0] chega=[1, 1] olha=\"norte\"", "olha: é \"cima\""}, {"tirar passagem=\"p\"", "não há a passagem p"},
+                          {"pai mapa=\"vila.txt\"", "pai: é o caminho de um mapa"}, {"camada numero=\"cima\" paralaxe=[1]", "paralaxe: é [para os lados"}};
+    for (const Case& c : cases) {
+        const Answer a = e.run(c.line);
+        check(!a.ok && a.said.find(c.says) != std::string::npos && e.map().write() == before, std::string(c.line) + " é recusado, e nada muda: " + a.said);
+    }
+}
+static void zones() {
+    MapEditor e = room();
+    const TileMap& m = e.map();
+    check(e.run({"regiao numero=1 encontros=[\"slime\"]", "regiao numero=2", "marcar em=[2, 0] ate=[2, 5] regiao=1"}).ok && m.zone_at(2, 4) == 1 && m.zone_at(3, 4) == 0 && m.zones.at(1).encounters == Value::Texts{"slime"}, "uma região se pinta por cima do mapa, e diz quem aparece nela");
+    const Answer a = e.run("marcar em=[7, 0] regiao=2 balde=true");
+    check(a.ok && a.said == "30" && m.zone_at(3, 5) == 2 && m.zone_at(1, 0) == 0 && m.zone_at(2, 2) == 1, "o balde enche até a outra região e até a beira do mapa: " + a.said);
+    check(m.layers.at("chao").at(7, 0) == 1, "e os azulejos de baixo ficam como estavam");
+}
+static void around() {
+    MapEditor e = room();
+    const TileMap& m = e.map();
+    check(!e.run("limites volta=[\"x\"]").ok && e.run("limites area=[0, 0, 7, 5] volta=[\"x\"]").ok, "para dar a volta, o mapa precisa de tamanho");
+    check(m.can_go(0, 0, -1, 0) && m.can_go(0, 0, 7, 0) && m.can_go(7, 2, 8, 2) && !m.can_go(0, 0, 0, -1) && !m.can_go(0, 0, 6, 0), "nos lados ele dá a volta; em cima e embaixo, acaba");
+    check(m.here(5 + 8, 1).harm == 10 && m.here(5 - 16, 1).harm == 10 && !m.can_go(2 + 8, 1, 3 + 8, 1), "o que vale num lugar vale em cada volta dele");
+    int x = -1, y = -1;
+    m.wrap(x, y);
+    check(x == 7 && y == -1, "o lugar de fora vira o de dentro, só no sentido que dá a volta");
+
+    // O desenho: a câmera na beira vê o outro lado do mapa, sem falha, e cada azulejo é o do lugar depois da volta.
+    const auto seen = [&](bool turn) {
+        Sprites s;
+        show(m, s, {.at = {0, 48}}, 320, 96, 0, {}, turn);
+        size_t right = 0, ground = 0;
+        for (const Sprite& p : s.list) if (s.layers[size_t(p.layer)].name == "chao") {
+            const int tx = int(p.at.x) / 16, ty = int(p.at.y) / 16;
+            const Region want = m.tiles.region(m.layers.at("chao").at(((tx % 8) + 8) % 8, ty));
+            ground++, right += p.region == want;
+        }
+        return std::pair{ground, right};
+    };
+    // Sem a volta, aparecem as oito colunas do mapa. Com ela, da -10 à 10, que só encosta na beira da tela.
+    check(seen(false) == std::pair<size_t, size_t>{8 * 6, 8 * 6}, "sem a volta, o mapa aparece uma vez só");
+    check(seen(true) == std::pair<size_t, size_t>{21 * 6, 21 * 6}, "com ela, ele se repete até encher a tela, com o azulejo certo em cada lugar");
+    check(e.run("limites volta=[\"x\", \"y\"]").ok && m.can_go(0, 0, 0, -1) && m.can_go(0, 0, -1, -1) && seen(true).first == 21 * 7, "nos dois sentidos, também para cima e na quina");
+}
+static void depth() {
+    MapEditor e = room();
+    check(e.run(std::vector<std::string>{"camada numero=\"serra\" ordem=-5 paralaxe=[0.5, 0.25]", "pintar camada=\"serra\" em=[0, 0] ate=[40, 20] azulejo=9"}).ok && again(e.map()).empty(), "o fundo é uma camada que anda menos");
+    Sprites s;
+    show(e.map(), s, {}, 320, 200, 0);
+    const Layer& back = s.layers[size_t(s.find_layer("serra"))];
+    const Camera2D a{.at = {0, 0}}, b{.at = {100, 40}};
+    const auto moved = [&](const Layer& l) { const Vec2 p = a.to_screen({50, 50}, l, 320, 200), q = b.to_screen({50, 50}, l, 320, 200); return std::array{p.x - q.x, p.y - q.y}; };
+    check(moved(back) == std::array{50.f, 10.f} && moved(s.layers[size_t(s.find_layer("chao"))]) == std::array{100.f, 40.f}, "a câmera anda 100, e ele anda 50: cada camada na velocidade dela");
+}
+
+// Três mapas que se ligam, no disco, e a árvore deles.
+static void tree() {
+    const auto folder = std::filesystem::temp_directory_path() / ("atelie-arvore-" + std::to_string(std::random_device{}()));
+    std::filesystem::create_directories(folder / "casas"), std::filesystem::create_directories(folder / ".git");
+    const auto make = [&](const char* file, const std::vector<std::string>& lines) { MapEditor e; const Answer a = e.run(lines); Flaws f; check(a.ok && e.map().save((folder / file).string(), f), std::string(file) + ": " + a.said); };
+    make("vila.mapa.toml", {"nomear nome=\"Vila\"", "passagem numero=\"porta\" em=[3, 4] para=\"casas/ferreiro.mapa.toml\" chega=[2, 7] olha=\"cima\""});
+    make("casas/ferreiro.mapa.toml", {"pai mapa=\"vila.mapa.toml\"", "limites area=[0, 0, 9, 7]", "passagem numero=\"saida\" em=[2, 8] para=\"vila.mapa.toml\" chega=[3, 5] olha=\"baixo\""});
+    make("porao.mapa.toml", {"pai mapa=\"casas/ferreiro.mapa.toml\""});
+    make(".git/velho.mapa.toml", {"nomear nome=\"Não conta\""});
+    MapTree t = MapTree::load(folder.string());
+    const std::vector<MapTree::Line> want{{"vila.mapa.toml", 0}, {"casas/ferreiro.mapa.toml", 1}, {"porao.mapa.toml", 2}};
+    check(t.lines() == want && t.flaws().empty(), "a árvore sai do pai que cada mapa diz, e as passagens conferem");
+    const Passage* door = t.maps.at("vila.mapa.toml").passage_at(3, 4);
+    check(door && door->to == "casas/ferreiro.mapa.toml" && door->x == 2 && door->y == 7 && door->facing == Up && !t.maps.at("vila.mapa.toml").passage_at(3, 5), "a passagem diz o mapa, o lugar e para onde se chega olhando");
+
+    t.maps.at("vila.mapa.toml").passages.at("porta").y = 8, t.maps.at("porao.mapa.toml").passages["alçapao"] = {{0, 0, 0, 0}, "torre.mapa.toml", 0, 0, -1}, t.maps.at("vila.mapa.toml").parent = "porao.mapa.toml";
+    const auto wrong = t.flaws();
+    const auto says = [&](const char* what) { return std::any_of(wrong.begin(), wrong.end(), [&](const std::string& w) { return w.find(what) != w.npos; }); };
+    check(says("chega em [2, 8], fora do tamanho de casas/ferreiro.mapa.toml") && says("leva a torre.mapa.toml, que não está no projeto") && says("vila.mapa.toml: ele fica dentro de si mesmo") && t.lines().size() == 3, "passagem para fora, mapa que não há e círculo na árvore são ditos, e todos os mapas aparecem");
+    std::filesystem::remove_all(folder);
+}
+static void file() {
+    const std::string top = "[mapa]\nformato = 1\n\n";       // três linhas
+    struct Case { std::string text; int line; const char* says; };
+    const Case cases[] = {{top + "[azulejo.3]\nfecha = [\"norte\"]\n", 5, "azulejo.3, fecha: é uma lista com os lados fechados"}, {top + "[azulejo.03]\ndano = 1\n", 4, "aqui vai uma linha só com"}, {top + "[azulejo.3]\nsolido = true\n", 5, "o azulejo tem fecha, dano"},
+                          {top + "[azulejo.3]\ndano = -2\n", 5, "azulejo.3, dano: vai de 0 a 999999"}, {top + "[regiao.0]\n", 4, "aqui vai uma linha só com"}, {top + "[regiao.2]\nencontros = [1]\n", 5, "é uma lista de nomes"}, {top + "[regioes]\ny0.x0 = [5]\n", 4, "há lugares da região 5, e não há [regiao.5]"},
+                          {top + "[regiao.5]\n[regioes]\ny0.x0 = [0, 5]\n", 6, "números inteiros de 1 a 999"}, {top + "[regioes]\nnome = \"x\"\n", 5, "aqui só vão as fileiras das regiões"}, {top + "[passagem.a]\nem = [1, 1]\n", 4, "passagem.a, chega: falta chega"}, {top + "[passagem.a]\nem = [1, 1]\nate = [0, 1]\nchega = [0, 0]\n", 5, "passagem.a, em: é [x, y], e ate é o outro canto"},
+                          {top + "[passagem.a]\nem = [1, 1]\nchega = [0, 0]\n[passagem.b]\nem = [0, 1]\nate = [2, 1]\nchega = [0, 0]\n", 8, "passagem.b, em: um lugar dela já é da passagem a"}, {"[mapa]\nformato = 1\nvolta = [\"x\"]\n", 3, "precisa dizer o tamanho"}, {"[mapa]\nformato = 1\narea = [0, 0, 3]\n", 3, "mapa, area: é [x, y, x, y]"},
+                          {"[mapa]\nformato = 1\npai = \"../x.mapa.toml\"\n", 3, "mapa, pai: é o caminho de um mapa"}, {top + "[camada.a]\nparalaxe = [1, 11]\n", 5, "camada.a, paralaxe: cada número vai de 0 a 10"}};
+    for (const Case& c : cases) {
+        Flaws f;
+        const auto m = TileMap::read(c.text, f);
+        const std::string said = f.empty() ? "aceito" : f[0].say();
+        check(!m && f[0].line == c.line && said.find(c.says) != std::string::npos, std::string(c.says) + " → " + said);
+    }
+}
+static void script() {
+    TileMap m = room().map();
+    MapEditor e(m);
+    check(e.run({"regiao numero=2 encontros=[\"lobo\"]", "marcar em=[0, 5] regiao=2", "passagem numero=\"porta\" em=[7, 0] para=\"casa.mapa.toml\" chega=[5, 9] olha=\"cima\"", "passagem numero=\"furo\" em=[7, 1] chega=[0, 0]"}).ok, "o mapa do script");
+    m = e.map();
+    const auto s = lua_script(map_questions(m));
+    const char* text = R"(assert(posso_ir({0, 0}, {1, 0}) and not posso_ir({2, 1}, {3, 1}) and not posso_ir{de = {1, 2}, ate = {1, 3}})
+assert(no_lugar({5, 1}, "dano") == 10 and no_lugar({5, 1}, "marca") == "quente" and no_lugar({0, 0}, "marca") == nil)
+assert(no_lugar({4, 3}, "balcao") and no_lugar({6, 3}, "escada") and no_lugar({1, 3}, "fecha")[1] == "cima")
+assert(a_frente({4, 4}, "cima")[2] == 2)
+assert(regiao_em({0, 5}) == 2 and regiao_em({1, 5}) == nil and encontros(2)[1] == "lobo" and #encontros(7) == 0)
+assert(passagem_em({7, 0}, "para") == "casa.mapa.toml" and passagem_em({7, 0}, "chega")[2] == 9 and passagem_em({7, 0}, "olha") == "cima")
+assert(passagem_em({6, 0}, "para") == nil and passagem_em({7, 1}, "para") == "" and passagem_em({7, 1}, "olha") == nil)
+local ok, why = pcall(posso_ir, {0, 0}, {1.5, 0})
+assert(not ok and why:find("posso_ir: ate: é {x, y}", 1, true), why)
+ok, why = pcall(no_lugar, {0, 0}, "cor")
+assert(not ok and why:find("no_lugar: campo: é", 1, true), why)
+function trocou() return assert(not posso_ir({0, 0}, {1, 0})) end
+)";
+    check(s->load(text, "andar.lua"), "o script pergunta ao mapa" + (s->error() ? ": " + s->error()->say() : ""));
+    e.run("propriedade azulejo=1 fecha=[\"direita\"]"), m = e.map();
+    check(s->send("trocou"), "e a resposta é a do mapa de agora" + (s->error() ? ": " + s->error()->say() : ""));
+}
+
+int main() {
+    walking(), undoing(), zones(), around(), depth(), tree(), file(), script();
+    printf("%d conferências, %d erro(s)\n", done, errors);
+    return errors ? 1 : 0;
+}
