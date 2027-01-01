@@ -28,3 +28,4 @@ Validar não trava mais a máquina: um quarto das threads, prioridade baixa, e u
 Validar demora menos: só roda de novo o que mudou. `validar.py rodar --completa` faz tudo do zero.
 Janela do editor, em `build/atelie/atelie`: painéis que se arrastam, se encaixam e viram abas, e voltam para o lugar ao reabrir. Ainda vazios.
 Animação: o personagem com ossos toca e mistura os movimentos do modelo, e assenta os pés no chão inclinado. Veja com `build/modelos/modelos --boneco`.
+Mapa de azulejos: pintar, preencher e apagar por comandos, com a borda que se acerta sozinha, num arquivo em que mudar um azulejo muda uma linha. Veja com `build/azulejos/azulejos`.

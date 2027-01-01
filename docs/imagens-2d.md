@@ -105,7 +105,7 @@ teste `sprites_photos` mede e reprova acima disso.
 
 ## Para o mapa de azulejos e a animação
 
-As tarefas 3.6 e 3.7 usam o que está aqui:
+O [mapa de azulejos](mapa-de-azulejos.md) e a tarefa 3.7 usam o que está aqui:
 
 - **Azulejo:** `cell` dá o pedaço pelo número, com beira e espaço entre vizinhos. Com `anchor = {0, 0}` e lugares inteiros, os vizinhos dividem o
   mesmo canto. Um mapa inteiro de uma folha é um desenho.
