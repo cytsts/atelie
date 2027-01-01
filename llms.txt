@@ -26,6 +26,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/tapado.md](docs/tapado.md): a placa de vídeo deixa de fora as cópias tapadas por outras, sem piscar; como usar, desligar e quanto custa
 - [docs/animacao-em-quadros.md](docs/animacao-em-quadros.md): personagem 2D de folha de quadros: animações com nome, tempo por quadro e aviso no quadro marcado, e o arquivo em texto
 - [docs/mapa-de-azulejos.md](docs/mapa-de-azulejos.md): o mapa de azulejos: pintar, preencher, a borda que se acerta sozinha, o arquivo feito para o git e quanto custa
+- [docs/mapa-para-o-jogo.md](docs/mapa-para-o-jogo.md): passagem por lado, dano, balcão, escada, regiões com encontros, fundo, mapa que dá a volta, passagens e a árvore dos mapas, e o que o jogo e o script perguntam
 - [docs/plataformas.md](docs/plataformas.md): o que o Linux desktop e o Android exigem, e as regras de desempenho
 - [docs/formato-da-cena.md](docs/formato-da-cena.md): como uma cena se escreve, em 2D e 3D, e como conferir uma
 - [docs/formatos.md](docs/formatos.md): a versão de cada arquivo e das ferramentas do MCP, o que quebra, o conversor que se exige e o teste que cobra
@@ -44,7 +45,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/paineis.md](docs/paineis.md): a janela do editor, com painéis que se encaixam, e o arquivo que guarda a arrumação
 - [docs/animacao.md](docs/animacao.md): personagem com ossos: tocar e misturar movimentos, e assentar os pés no chão
 - [docs/montar.md](docs/montar.md): criar, duplicar, apagar, escolher, mover e girar peças na janela do editor, o desfazer sem perda e o teto dele, a grade e os pontos de encaixe
-- [docs/montar-2d.md](docs/montar-2d.md): pintar o mapa de azulejos na janela do editor: pincel, borracha, balde, camadas e grade, com desfazer, e o que é um passo
+- [docs/montar-2d.md](docs/montar-2d.md): pintar o mapa de azulejos na janela do editor: pincel, borracha, balde, camadas e grade, e as regras, regiões e passagens, com desfazer, e o que é um passo
 - [docs/cenas.md](docs/cenas.md): cenas em 2D e 3D e os jeitos de criar
 - [docs/demos.md](docs/demos.md): os onze jogos do marco 0.5 e o que cada um prova
 - [docs/comparacao-rpg-maker.md](docs/comparacao-rpg-maker.md): o que ele oferece e onde o plano cobre

@@ -48,3 +48,4 @@ Conferência de peça: furo, face virada, UV, normal, grade e mesma seed, com o 
 Peça direto na memória: a malha que o script faz no Blender chega à cena sem arquivo, com `entregar(objeto)`. Doze mil triângulos, em 13 ms. Veja `docs/peca-na-memoria.md`.
 Pelo MCP o agente também vê o que fez: `resumo`, `medidas` e `foto` da cena aberta, e toda resposta tem teto de tamanho.
 Pintar o mapa na janela: `build/atelie/atelie fase.mapa.toml` abre o painel Mapa, com pincel, borracha, balde, camadas e grade, e cada traço é um passo do desfazer. Veja `docs/montar-2d.md`.
+Mapa que o jogo entende: lado fechado, dano, balcão, escada, regiões com encontros, fundo, mapa que dá a volta, passagens e árvore de mapas, pintados na janela e perguntados por jogo e script. Veja `docs/mapa-para-o-jogo.md`.

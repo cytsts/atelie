@@ -32,13 +32,38 @@ ou JPEG, fica a partir da pasta do mapa. Se ela não abre, o editor diz qual é 
 
 A roda em cima da coluna da esquerda passa a lista que está sob o ponteiro. Em cima do mapa aparecem a camada, o lugar sob o ponteiro e o último aviso.
 
+## O que o jogo entende
+
+Os quatro botões do alto da coluna trocam o que se pinta. Os três últimos são o [mapa que o jogo entende](mapa-para-o-jogo.md); por cima do mapa aparece o
+que já está dito, e cada clique ou arrasto é um passo.
+
+| Página | Para | Faça |
+|---|---|---|
+| **Regras** | fechar um lado, machucar, pôr balcão, escada ou marca | escolha o botão e clique num lugar do mapa, num terreno ou num azulejo da folha. De novo, tira |
+| | mudar o dano ou a palavra da marca | clique no campo, escreva e **Enter** |
+| | tirar tudo de um azulejo | **Apagar**, e clique nele |
+| **Regiões** | criar, e dizer quem aparece | **+ Região nova**, e os campos: os nomes se separam com vírgula |
+| | pintar, apagar e encher | as mesmas ferramentas dos azulejos |
+| **Mapas** | criar uma passagem | arraste no mapa, ou clique num lugar. Clicar numa que há a escolhe; com **Apagar**, a tira |
+| | dizer aonde ela leva | **Chegada**, e clique no lugar. Se é em outro mapa, abra-o antes na árvore: depois do clique, a janela volta |
+| | dizer para que lado se chega olhando | **Chega olhando**, até aparecer o lado |
+| | dizer o tamanho do mapa | **Tamanho**, e arraste o retângulo |
+| | fazer o mapa dar a volta | **Volta lados** e **Volta alto** |
+| | abrir outro mapa do projeto | clique nele na árvore. Cada mapa guarda os passos dele, e se grava por si, com **Ctrl+S** |
+| | pôr este mapa dentro de outro | **Dentro de**, e clique no outro; nele mesmo, fica solto |
+| **Azulejos** | dar profundidade a uma camada | **Fundo**: 0.75, 0.5, 0.25, 0 e de volta |
+
+A regra posta num lugar do mapa vale para o azulejo, em todo lugar em que ele aparece; se ele é de um terreno, vale para o terreno inteiro. Para mudar só um
+azulejo de um terreno, clique nele na folha. Por cima do mapa, a barra vermelha é o lado fechado, o número é o dano, **B** é balcão, **E** é escada e
+`*` é marca. Camada de fundo se pinta onde ela aparece, com a grade dela. No mapa que dá a volta, pinta-se em qualquer das vezes em que ele aparece.
+
 ## O que é um passo
 
 - **O traço inteiro.** Enquanto o botão está apertado, o que se vê é uma prova: nada foi ao mapa. Solto, vira um lote de comandos e um passo. **Esc**,
   ou **Ctrl+Z** no meio, larga o traço, e o resto do arrasto não conta.
 - **O ponteiro rápido não deixa buraco:** entre dois quadros, o traço anda lugar por lugar, só pelos lados, e um caminho ou muro sai ligado.
 - **Trocar de camada e ligar a grade também são passos,** embora não vão para o arquivo: **Ctrl+Z** devolve a camada em que se pintava.
-  Ferramenta, tinta e vista não são.
+  Ferramenta, tinta, página e vista não são, nem o dano e a marca que se vai pôr.
 - **O que não mudou nada não é passo,** como pintar grama onde já há grama.
 - Desfeitos todos, o arquivo gravado volta igual ao do começo, byte a byte.
 
@@ -74,11 +99,14 @@ Cada traço anda numa cópia do mapa, feita quando ele começa.
 |---|---|---|
 | `paint` | o traço num passo só, sem buraco e com a borda certa; largar, desfazer no meio, o balde, as camadas, a grade, o zoom, a coluna, e quem recebe as teclas | nada |
 | `editor-paint` | com o mouse e o teclado: pinta, apaga, enche, troca, cria e esconde camada, grava e confere o arquivo lugar por lugar; desfaz tudo e ele volta igual; as teclas de um painel não mexem no outro; e a cor de cada azulejo na foto | placa de vídeo e `Xvfb` |
+| `editor-world` | com o mouse e o teclado: dano, lado fechado, região com nomes escritos, passagem que chega em outro mapa, fundo e volta; o arquivo gravado, o desfazer até o começo, e a foto | placa de vídeo e `Xvfb` |
 
-O de janela usa uma tela virtual. Sem placa, roda como `editor-paint-no-card`, na imitada pelo processador.
+O de janela usa uma tela virtual. Sem placa, roda como `editor-paint-no-card` e `editor-world-no-card`, na imitada pelo processador.
 
 ## Falta
 
+- Mudar o lugar ou o nome de uma passagem, e apagar uma região: hoje a passagem se refaz, e a região se tira no arquivo.
+- A árvore é lida ao abrir o editor: mapa criado depois, por fora, só aparece ao reabrir.
 - Criar o mapa, escolher a folha e criar terreno pela janela: hoje é pela ferramenta `mapa`.
 - Mudar o nome e a ordem de uma camada, e apagar uma.
 - Pintar um retângulo arrastando, pegar com o mouse o azulejo que já está no mapa, copiar e colar um pedaço.

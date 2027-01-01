@@ -65,6 +65,9 @@ ensina ao editor também vira função, se for ensinado antes de `script_functio
 | `filhas` | (`pai`) | a lista dos números das peças que estão em `pai`; sem ele, das que estão soltas na cena |
 | `dizer` | `recado` | nada. Escreve um recado para quem está fazendo o jogo |
 
+Num jogo de azulejos, o script também pergunta ao mapa se dá para passar, o que há num lugar e aonde a porta leva:
+[mapa-para-o-jogo.md](mapa-para-o-jogo.md#perguntar).
+
 Os argumentos vão na ordem da tabela, ou pelo nome, entre chaves:
 
 ```lua
