@@ -39,6 +39,8 @@ public:
 
     std::string undo();                                     // o que foi desfeito, ou nada se não havia o que desfazer
     std::string redo();
+    size_t undoable() const { return now; }                 // quantos passos há para desfazer, e para refazer
+    size_t redoable() const { return steps.size() - now; }
 
 private:
     struct Step { std::string what; Edits cells; std::optional<std::pair<TileMap, TileMap>> outline; };

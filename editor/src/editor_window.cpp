@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "atelie/editor_window.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <utility>
@@ -11,7 +12,7 @@
 
 namespace atelie {
 // Peças e propriedades dos lados, a vista no meio, e embaixo o que se consulta de vez em quando.
-static const char* const Usual = "atelie-paineis 1\nlado 0.18\n  abas 0 pecas\n  pilha 0.74\n    lado 0.77\n      abas 0 vista\n      abas 0 propriedades\n    abas 0 arquivos conversa\n";
+static const char* const Usual = "atelie-paineis 1\nlado 0.18\n  abas 0 pecas\n  pilha 0.74\n    lado 0.77\n      abas 0 vista mapa\n      abas 0 propriedades\n    abas 0 arquivos conversa\n";
 static const Color AxisColor[3] = {hex(0xE2574C), hex(0x7CC04B), hex(0x4C93E2)};  // x, y e z, como em todo programa de 3D
 
 // Sem cena dita, o editor abre com três paredes de 4 m e um piso, que se encaixam: dá para experimentar antes de ter um projeto.
@@ -33,7 +34,7 @@ static Scene starter() {
     return s;
 }
 
-EditorWindow::EditorWindow() : dock({{"pecas", "Peças"}, {"vista", "Vista"}, {"propriedades", "Propriedades"}, {"arquivos", "Arquivos"}, {"conversa", "Conversa"}}, Usual), arrange(std::make_unique<Arrange>(starter())) {}
+EditorWindow::EditorWindow() : dock({{"pecas", "Peças"}, {"vista", "Vista"}, {"mapa", "Mapa"}, {"propriedades", "Propriedades"}, {"arquivos", "Arquivos"}, {"conversa", "Conversa"}}, Usual), arrange(std::make_unique<Arrange>(starter())), desks(list_desks()), focus(names(desks)) {}
 
 bool EditorWindow::open() {
     if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
@@ -46,18 +47,20 @@ bool EditorWindow::open() {
         arrange->look_at();                                 // a cena pode estar longe da origem
     }
     on_gpu.open(renderer, brush), view.open(renderer, queue);
+    if (std::string why; !map.open(renderer, queue, why)) return fail(why);
     actions.bind(Choose, {Source::tap()}), actions.bind(Cancel, {K_ESCAPE}), actions.bind(Fullscreen, {K_F11});
     actions.quick_tap = 3600;                               // com o mouse, um clique demorado ainda é um clique
     if (!folder.empty()) dock.load(folder);                 // sem arquivo, ou com um que não se entende, fica a arrumação padrão
+    for (const auto& [asked, panel] : {std::pair{!scene_path.empty(), "vista"}, {!map.path.empty(), "mapa"}}) if (asked) dock.select(panel), focus.give(panel);  // o que se pediu para abrir vem para a frente
     return true;
 }
-void EditorWindow::close() { view.close(), on_gpu.close(); }
-void EditorWindow::add_shaders() { on_gpu.add_shaders(), view.add_shaders(); }
-void EditorWindow::remove_shaders() { view.remove_shaders(), on_gpu.remove_shaders(); }
+void EditorWindow::close() { map.close(), view.close(), on_gpu.close(); }
+void EditorWindow::add_shaders() { on_gpu.add_shaders(), view.add_shaders(), map.add_shaders(); }
+void EditorWindow::remove_shaders() { map.remove_shaders(), view.remove_shaders(), on_gpu.remove_shaders(); }
 void EditorWindow::add_targets(int w, int h) { image = make_target(renderer, TinyImageFormat_R8G8B8A8_UNORM, w, h, "janela do editor"), view.add_targets(w, h), brush.begin(w, h); }
 void EditorWindow::remove_targets() { view.remove_targets(), release(renderer, image); }
-void EditorWindow::add_pipelines() { on_gpu.add_pipelines(), view.add_pipelines(); }
-void EditorWindow::remove_pipelines() { view.remove_pipelines(), on_gpu.remove_pipelines(); }
+void EditorWindow::add_pipelines() { on_gpu.add_pipelines(), view.add_pipelines(), map.add_pipelines(); }
+void EditorWindow::remove_pipelines() { map.remove_pipelines(), view.remove_pipelines(), on_gpu.remove_pipelines(); }
 
 Rect EditorWindow::front_body(const std::string& panel) const {
     const Dock::Pane* pane = dock.pane(panel);
@@ -72,16 +75,42 @@ bool EditorWindow::save() {
 }
 
 // ---- o teclado ----
-// Os atalhos que valem sempre, também com um campo de número aberto. Gravar deixa o campo como está: o que se escreveu nele ainda não é da cena.
-// Desfazer e refazer fecham o campo sem usar o que se escreveu, porque a peça dele pode nem existir mais depois.
-void EditorWindow::shortcuts() {
-    Arrange& a = *arrange;
+// Na cena, gravar deixa o campo de número aberto como está: o que se escreveu nele ainda não é dela. Desfazer e refazer fecham o campo sem usar o que
+// se escreveu, porque a peça dele pode nem existir mais depois.
+std::vector<EditorWindow::Desk> EditorWindow::list_desks() {
+    const auto drop = [this] { editing = -1, typing.clear(); };
+    return {{.who = {"vista", {"pecas", "propriedades"}},
+             .undo = [this, drop] { drop(), notice = arrange->undo() ? "Desfeito." : "Não há o que desfazer."; },
+             .redo = [this, drop] { drop(), notice = arrange->redo() ? "Refeito." : "Não há o que refazer."; },
+             .save = [this] { save(); },
+             .leave = [this, drop] { drop(), arrange->cancel(), placing = -1; },
+             .keys = [this](float seconds) { if (editing >= 0) type(); else keys(seconds); }},
+            {.who = {"mapa", {}},
+             .undo = [this] { map.undo(); },
+             .redo = [this] { map.redo(); },
+             .save = [this] { map.save(); },
+             .leave = [this] { map.cancel(); },
+             .keys = [this](float seconds) { map.keys(keyboard, seconds, pointer()); }}};
+}
+std::vector<Focus::Desk> EditorWindow::names(const std::vector<Desk>& all) {
+    std::vector<Focus::Desk> found;
+    for (const Desk& d : all) found.push_back(d.who);
+    return found;
+}
+std::optional<Vec2> EditorWindow::pointer() const { return has_window() ? std::optional(Vec2{Mouse::x(), Mouse::y()}) : std::nullopt; }
+// O único lugar que decide para quem vão as teclas: a mesa que `focus` diz, e nenhuma outra.
+void EditorWindow::shortcuts(float seconds) {
+    const std::string who = focus.owner(dock);
+    for (const Desk& d : desks) if (d.who.main == at_keys && at_keys != who) d.leave();
+    at_keys = who;
+    const auto desk = std::find_if(desks.begin(), desks.end(), [&](const Desk& d) { return d.who.main == who; });
+    if (desk == desks.end()) return;
     const bool ctrl = keyboard.down(K_LCTRL) || keyboard.down(K_RCTRL), shift = keyboard.down(K_LSHIFT) || keyboard.down(K_RSHIFT);
     const bool back = ctrl && !shift && keyboard.pressed(K_Z), again = ctrl && ((shift && keyboard.pressed(K_Z)) || keyboard.pressed(K_Y));
-    if (back || again) editing = -1, typing.clear();
-    if (back) notice = a.undo() ? "Desfeito." : "Não há o que desfazer.";
-    if (again) notice = a.redo() ? "Refeito." : "Não há o que refazer.";
-    if (ctrl && keyboard.pressed(K_S)) save();
+    if (back) desk->undo();
+    if (again) desk->redo();
+    if (ctrl && keyboard.pressed(K_S)) desk->save();
+    desk->keys(seconds);
 }
 void EditorWindow::keys(float seconds) {
     Arrange& a = *arrange;
@@ -135,30 +164,33 @@ void EditorWindow::type() {
 void EditorWindow::update(float seconds) {
     const float s = brush.scale;                            // o ponteiro vem em pontos da janela, e os painéis estão na unidade do pincel
     dock.place({0, 0, float(width()) / s, float(height()) / s});
-    view.sync(*arrange);
+    view.sync(*arrange), map.place(front_body("mapa"), s);
     fields = number_fields(front_body("propriedades")), list = piece_list(front_body("pecas"));
     if (editing >= int(fields.size())) editing = -1;
     if (placing >= int(arrange->offers().size())) placing = -1;
-    if (actions.pressed(Cancel) || !keyboard.focused) dock.cancel(), arrange->cancel(), editing = -1, placing = -1;
-    shortcuts();
-    if (editing >= 0) type(); else keys(seconds);
+    if (actions.pressed(Cancel) || !keyboard.focused) dock.cancel(), arrange->cancel(), map.cancel(), editing = -1, placing = -1;
+    shortcuts(seconds);
     if (actions.pressed(Fullscreen)) toggle_fullscreen();
 
     const Actions::Drag& d = actions.drag;
     const Vec2 from{d.from.x / s, d.from.y / s}, at{d.at.x / s, d.at.y / s};
     const Rect body = front_body("vista");
     bool changed = dock.drag(d.fingers > 0, from.x, from.y, at.x, at.y);
-    if (d.fingers > 0 && !dragging) {                       // a vista fica com o arrasto que não é dos painéis: o que começa dentro dela, longe das divisórias
+    if (d.fingers > 0 && !dragging) {                       // a vista e o mapa ficam com o arrasto que não é dos painéis: o que começa dentro deles, longe das divisórias
         const float edge = dock.grip + 1;
-        drag_in_sight = dock.carried().empty() && Rect{body.x + edge, body.y + edge, body.w - 2 * edge, body.h - 2 * edge}.has(from.x, from.y);
+        const auto starts_in = [&](Rect r) { return dock.carried().empty() && Rect{r.x + edge, r.y + edge, r.w - 2 * edge, r.h - 2 * edge}.has(from.x, from.y); };
+        drag_in_sight = starts_in(body), drag_in_map = starts_in(front_body("mapa")) && map.on_canvas(d.from);
+        focus.touch(dock, from.x, from.y);
     }
     dragging = d.fingers > 0;
     const bool ctrl = keyboard.down(K_LCTRL) || keyboard.down(K_RCTRL), shift = keyboard.down(K_LSHIFT) || keyboard.down(K_RSHIFT);
     if (arrange->drag(dragging && drag_in_sight, from, at, body, shift, ctrl)) notice.clear();
     else if (!arrange->refused.empty()) notice = std::exchange(arrange->refused, {});  // o lugar em que a peça foi solta não serve: diz por quê
+    map.drag(dragging && drag_in_map, d.from, d.at, shift);
     if (const auto where = actions.place(Choose); where && actions.pressed(Choose)) {
         const float x = where->x / s, y = where->y / s;
-        changed |= dock.tap(x, y);
+        if (front_body("mapa").has(x, y)) map.tap(*where);  // antes de trocar de aba: o que estava à frente é o que foi clicado
+        changed |= dock.tap(x, y), focus.touch(dock, x, y);
         int field = -1;
         for (size_t i = 0; i < fields.size(); i++) if (fields[i].box.has(x, y)) field = int(i);
         if (field >= 0) { editing = field, typing.clear(), notice.clear(); if (has_window()) typed.read(); }  // o que se bateu antes de clicar não entra no campo
@@ -182,16 +214,22 @@ RenderTarget* EditorWindow::draw(Cmd* cmd, int frame) {
     const float left = std::round(body.x * s), top = std::round(body.y * s), right = std::min(std::round((body.x + body.w) * s), float(width())), bottom = std::min(std::round((body.y + body.h) * s), float(height()));
     const Rect pixels{left, top, right - left, bottom - top};
     const bool shown = pixels.w >= 1 && pixels.h >= 1 && !arrange->shown().flat;
-    draw_dock(brush, dock, [this](const std::string& panel, Rect inside) { paint_panel(panel, inside); }, shown ? "vista" : "");
+    map.place(front_body("mapa"), s);
+    std::vector<std::string> bare;                          // os que a placa de vídeo desenha por baixo
+    if (shown) bare.push_back("vista");
+    if (map.desk) bare.push_back("mapa");
+    draw_dock(brush, dock, [this](const std::string& panel, Rect inside) { paint_panel(panel, inside); }, bare);
     if (shown) view.draw(cmd, frame, *arrange, pixels);
     transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
     if (shown) view.show(cmd, frame, pixels);
+    map.draw(cmd, frame, width(), height());
     on_gpu.draw(cmd, frame, brush, width(), height());
     unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}});
     return image;
 }
 void EditorWindow::paint_panel(const std::string& panel, Rect body) {
     if (panel == "vista") return paint_sight(body);
+    if (panel == "mapa") return map.paint(brush, pointer());
     if (panel == "propriedades") return paint_properties(body);
     if (panel == "pecas") return paint_pieces(body);
     const std::string title = brush.shorten(dock.title(panel), 30, body.w - 24, Face::Title);  // vazio, por enquanto: só o nome, apagado, no meio
@@ -387,6 +425,7 @@ int run_editor(int argc, char** argv, EditorWindow& window) {
         if (rest[i] == "--arrumacao" && i + 1 < rest.size()) window.folder = std::filesystem::absolute(rest[++i]);
         else if (rest[i].rfind("--", 0) == 0) { fprintf(stderr, "Não conheço a opção %s. Há --arrumacao PASTA, --tela LARGURAxALTURA, --sem-janela e --gravar ARQUIVO.\n", rest[i].c_str()); return 2; }
         else if (rest[i].ends_with(".cena.toml")) window.scene_path = std::filesystem::absolute(rest[i]);
+        else if (rest[i].ends_with(".mapa.toml")) window.map.path = std::filesystem::absolute(rest[i]);
         else requests.push_back(std::filesystem::absolute(rest[i]).string());  // o programa entra na pasta dele antes de abrir
     }
     if (window.folder.empty() && !options.headless) window.folder = settings_folder();

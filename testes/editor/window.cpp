@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // A janela do editor, contando na saída onde está cada painel, o que o mouse está levando e, da cena, onde cada peça e cada alça aparecem, qual é a
-// escolhida e em que lugar ela está, o que o painel das peças oferece e lista, e quantos passos há para desfazer, para `window.py`, `assemble.py` e
-// `undo.py` conferirem.
+// escolhida e em que lugar ela está, o que o painel das peças oferece e lista, e quantos passos há para desfazer, e, do mapa de
+// azulejos, onde ele aparece, o que está escolhido e onde clicar, para `window.py`, `assemble.py`, `undo.py` e `paint.py` conferirem.
 //   atelie_editor_window [--foto <arquivo.png>] [--limite <segundos>] [as opções do editor]     F10 guarda a foto da janela, se foi pedida, e fecha
 #include <cstdio>
 #include <cstdlib>
@@ -21,6 +21,8 @@ public:
         EditorWindow::update(dt);
         fields = number_fields(front_body("propriedades")), list = piece_list(front_body("pecas"));  // o que se conta é o que o próximo quadro vai achar no clique
         const float s = brush.scale;                        // tudo em pontos da janela, que é onde o teste põe o mouse
+        say("teclas ", focus.owner(dock));
+        map.place(front_body("mapa"), s), tell_map(s);
         tell_scene(s);                                      // também sem janela: o roteiro escrito se confere pelas mesmas linhas
         if (!has_window()) return;
         char line[200];
@@ -50,6 +52,28 @@ public:
     }
 
 private:
+    // O mapa de azulejos: onde fica o canto do lugar 0 0 e quantos pontos da janela mede um azulejo, o que se escolheu, e o meio de cada botão.
+    void tell_map(float s) {
+        if (!map.desk) return;
+        const MapDesk& d = *map.desk;
+        const Vec2 corner = d.camera.to_screen({0, 0}, Layer{}, d.width, d.height);
+        const Rect c = map.canvas_pixels();
+        char line[200];
+        snprintf(line, sizeof line, "%.0f %.0f %.2f", double(c.x + corner.x), double(c.y + corner.y), double(d.camera.zoom * float(d.map().tiles.width)));
+        say("mapa canto ", line);
+        static const char* const Tools[] = {"pincel", "apagar", "balde", "grade"};
+        say("mapa escolha ", (d.layer().empty() ? "-" : d.layer()) + " " + Tools[int(d.tool)] + " " + (d.ink.terrain.empty() ? std::to_string(d.ink.tile) : d.ink.terrain) + (d.grid() ? " com grade" : " sem grade"));
+        say("mapa passos ", std::to_string(d.undoable()) + " " + std::to_string(d.redoable()));
+        say("mapa aviso ", d.notice.empty() ? "-" : d.notice);
+        const auto middle = [&](Rect r) { snprintf(line, sizeof line, "%.0f %.0f", double((r.x + r.w / 2) * s), double((r.y + r.h / 2) * s)); return std::string(line); };
+        const MapDesk::Tray& t = map.tray();
+        for (size_t i = 0; i < 4; i++) say(std::string("mapa botão ") + Tools[i] + " ", middle(t.tools[i]));
+        std::string all;
+        for (const auto& r : t.layers) all += r.id + (d.map().layers.at(r.id).visible ? " " : "(escondida) "), say("mapa linha " + r.id + " ", middle({r.box.x, r.box.y, r.box.w / 2, r.box.h})), say("mapa olho " + r.id + " ", middle(r.eye));
+        say("mapa camadas ", all), say("mapa botão nova ", middle(t.add));
+        for (const auto& r : t.lands) say("mapa terreno " + r.id + " ", middle(r.box));
+        for (const auto& r : t.tiles) say("mapa azulejo " + std::to_string(r.tile) + " ", middle(r.box));
+    }
     // A cena: tudo o que é lugar na janela vem em pontos dela; o que é lugar na cena, em metros, com todos os algarismos.
     void tell_scene(float s) {
         const Arrange& a = *arrange;
