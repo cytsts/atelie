@@ -3,7 +3,7 @@
 local VELOCIDADE = 4      -- metros por segundo
 local METADE = 5          -- pontos do meio do corpo até a beira dele
 
-local andar = trazer("regras/andar.lua")
+local andar = incluir("regras/andar.lua")
 
 local eu                  -- o número desta peça na cena
 

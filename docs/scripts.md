@@ -83,7 +83,7 @@ Sorteio com semente, relógio do jogo e conta que roda ao lado, com `pensar`, t�
 
 ## Vários arquivos
 
-`trazer` roda outro `.lua` do projeto e dá o que ele devolveu com `return`:
+`incluir` roda outro `.lua` do projeto e dá o que ele devolveu com `return`:
 
 ```lua
 -- regras/mesa.lua
@@ -93,19 +93,19 @@ return mesa
 ```
 ```lua
 -- scripts/jogo.lua
-local mesa = trazer("regras/mesa.lua")
+local mesa = incluir("regras/mesa.lua")
 ```
 
 | Função | Argumentos | O que devolve |
 |---|---|---|
-| `trazer` | `arquivo` | o que o arquivo devolveu com `return`, ou `nil` |
+| `incluir` | `arquivo` | o que o arquivo devolveu com `return`, ou `nil` |
 
 - O caminho conta a partir da pasta do projeto, sem `.` nem `..`. O que sai dela, também por um atalho do disco, é recusado.
-- **Cada arquivo roda uma vez por script.** Trazido de novo, por qualquer outro, dá a mesma tabela. Dois scripts não dividem nada.
+- **Cada arquivo roda uma vez por script.** Incluído de novo, por qualquer outro, dá a mesma tabela. Dois scripts não dividem nada.
 - O erro diz o arquivo e a linha em que aconteceu, com o caminho inteiro: `regras/mesa.lua, linha 2: ...`.
-- Dois arquivos que se trazem um ao outro são recusados, com a volta que deram.
-- Os tetos são os do script inteiro: o que roda ao trazer conta nas instruções daquela chamada, e tudo cabe na mesma memória.
-- A [conta ao lado](sorteio-e-conta-longa.md#conta-longa) traz os mesmos textos que o jogo já leu. Mudou o arquivo? Vale ao carregar o script de novo.
+- Dois arquivos que se incluem um ao outro são recusados, com a volta que deram.
+- Os tetos são os do script inteiro: o que roda ao incluir conta nas instruções daquela chamada, e tudo cabe na mesma memória.
+- A [conta ao lado](sorteio-e-conta-longa.md#conta-longa) usa os mesmos textos que o jogo já leu. Mudou o arquivo? Vale ao carregar o script de novo.
 
 Quem lê é o motor. Num programa seu, dê a `lua_script` a pasta, ou qualquer função que receba o caminho e dê o texto:
 
@@ -129,7 +129,7 @@ caixa.lua, linha 3: unexpected symbol near '='
 
 ## O que o script não faz
 
-- **Não alcança arquivo sozinho nem roda programa.** Só há `trazer`, que o motor atende. Não há `io`, `os`, `package`, `debug`, `require`, `dofile` nem `loadfile`: nem são compilados.
+- **Não alcança arquivo sozinho nem roda programa.** Só há `incluir`, que o motor atende. Não há `io`, `os`, `package`, `debug`, `require`, `dofile` nem `loadfile`: nem são compilados.
 - **Não carrega código já compilado.** `load` só lê texto, e não há `string.dump`.
 - **Não trava o jogo.** Cada chamada tem um teto de um milhão de instruções. Um laço sem fim vira erro, com a linha, e `pcall` não o segura.
 - **Não enche a memória.** Tudo o que o script guarda cabe em 64 MB; passou, é erro.
@@ -178,4 +178,4 @@ uma função como `lua_script`, que recebe a mesma lista. O jogo, a cena e os co
 
 - Cada comando do script vira um passo de desfazer. Num jogo rodando, isso encheria a memória: o [jogador](projeto.md) chama `editor.forget()` a cada passo.
 - Um script não manda evento para outro.
-- `trazer` não lê de dentro de um pacote: isso é do exportar.
+- `incluir` não lê de dentro de um pacote: isso é do exportar.

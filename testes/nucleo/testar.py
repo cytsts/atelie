@@ -18,8 +18,8 @@ function regras.tirar(jogo, n)
 end
 return regras
 """
-TESTS = """local regras = trazer("regras/palitos.lua")
-function pensa(n) return trazer("regras/palitos.lua").nova(n).palitos end
+TESTS = """local regras = incluir("regras/palitos.lua")
+function pensa(n) return incluir("regras/palitos.lua").nova(n).palitos end
 
 teste("a vez passa", function()
   local jogo = regras.nova(5)

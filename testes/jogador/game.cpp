@@ -222,7 +222,7 @@ static void plays_a_match() {
     write("projeto.toml", "[projeto]\nformato = 1\nnome = \"Jogo: ../1\"\ncena = \"a.cena.toml\"\npontos_por_metro = 16\n");
     write("a.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"scripts/a.lua\"\n");
     write("regras/r.lua", "return function(t) t.vez = t.vez + 1 return t end");
-    write("scripts/a.lua", "local soma = trazer('regras/r.lua')\nfunction comeco() dizer(sortear(1, 1000000000)) guardar(soma(recuperar() or {vez = 0, casas = {{1}}})) end\n"
+    write("scripts/a.lua", "local soma = incluir('regras/r.lua')\nfunction comeco() dizer(sortear(1, 1000000000)) guardar(soma(recuperar() or {vez = 0, casas = {{1}}})) end\n"
                            "function passo() dizer(recuperar().vez .. ' ' .. math.floor(relogio() * 60 + .5)) pcall(sortear) sortear(2, 1) end");
     std::vector<std::string> said;
     const auto play = [&](std::optional<uint64_t> seed) {

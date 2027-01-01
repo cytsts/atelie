@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
 -- Os testes da conta de andar. Na pasta do Ateliê: build/nucleo/testar PASTA-DESTE-JOGO
-local andar = trazer("regras/andar.lua")
+local andar = incluir("regras/andar.lua")
 
 local function parede(x) return x < 0 or x > 100 end
 

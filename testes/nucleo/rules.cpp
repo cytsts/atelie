@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Um script em vários arquivos, e a partida inteira guardada: o que o script traz vem por uma interface, que aqui é de mentira, e a tabela volta igual.
+// Um script em vários arquivos, e a partida inteira guardada: o que o script inclui vem por uma interface, que aqui é de mentira, e a tabela volta igual.
 #include <atomic>
 #include <cstdio>
 #include <filesystem>
@@ -39,13 +39,13 @@ struct Game {
     std::unique_ptr<Script> script;
 };
 
-static void brings() {
-    Game g({{"jogo.lua", "local regras = trazer('regras/mesa.lua')\nassert(regras.dobro(21) == 42 and trazer('regras/mesa.lua') == regras)\nassert(trazer('regras/conta.lua').vezes == 1 and trazer('vazio.lua') == nil and trazer('vazio.lua') == nil and vezes_vazio == 1)\n"
+static void includes() {
+    Game g({{"jogo.lua", "local regras = incluir('regras/mesa.lua')\nassert(regras.dobro(21) == 42 and incluir('regras/mesa.lua') == regras)\nassert(incluir('regras/conta.lua').vezes == 1 and incluir('vazio.lua') == nil and incluir('vazio.lua') == nil and vezes_vazio == 1)\n"
                          "function pensa(n) return regras.dobro(n) end\nfunction comeco() pensar('pensa', 4, function(r, erro) dizer(erro or r) end) end"},
-            {"regras/mesa.lua", "local conta = trazer('regras/conta.lua')\nconta.vezes = conta.vezes + 1\nreturn {dobro = function(n) return conta.soma(n, n) end}"},
+            {"regras/mesa.lua", "local conta = incluir('regras/conta.lua')\nconta.vezes = conta.vezes + 1\nreturn {dobro = function(n) return conta.soma(n, n) end}"},
             {"regras/conta.lua", "return {vezes = 0, soma = function(a, b) return a + b end}"},
             {"vazio.lua", "vezes_vazio = (vezes_vazio or 0) + 1"}});
-    check(g.load() && g.reads == 3, "o script traz um arquivo, que traz outro, e cada um roda uma vez só: " + g.wrong());
+    check(g.load() && g.reads == 3, "o script inclui um arquivo, que inclui outro, e cada um roda uma vez só: " + g.wrong());
     g.files["regras/conta.lua"] = "return {soma = function(a, b) return a == 4 and 'mudou no meio' or a + b end, vezes = 0}";
     check(g.script->send(Script::Start) && g.script->send(Script::Step, {.1}) && g.said == std::vector<std::string>{"8"} && g.reads == 3, "a conta ao lado usa as mesmas regras, sem ler de novo: " + g.wrong() + (g.said.empty() ? "" : g.said[0]));
     check(g.load() && g.script->send(Script::Start) && g.script->send(Script::Step, {.1}) && g.said.back() == "mudou no meio", "carregar de novo lê tudo de novo");
@@ -58,21 +58,21 @@ static void brings() {
         check(!ran && e && e->file == file && e->line == line && has(e->what, part), what + ": " + bad.wrong());
     };
     const std::string deep = "regras/uma-pasta-de-nome-comprido/outra-pasta-de-nome-comprido/mais-uma/mesa.lua";
-    fails({{"jogo.lua", "\ntrazer('a.lua')"}, {"a.lua", "local x = 1\nlocal = 2"}}, "a.lua", 2, "near '='", "erro de sintaxe no arquivo trazido");
-    fails({{"jogo.lua", "local m = trazer('" + deep + "')\nfunction comeco()\n m() end"}, {deep, "return function()\n\n  return nada.x\nend"}}, deep, 3, "'nada'", "erro ao rodar, com o caminho inteiro");
-    fails({{"jogo.lua", "local m = trazer('a.lua')\nfunction comeco() m() end"}, {"a.lua", "return function()\n  assert(false, 'não bateu')\nend"}}, "a.lua", 2, "não bateu", "assert, que não diz linha");
-    fails({{"jogo.lua", "\ntrazer('sumiu.lua')"}}, "jogo.lua", 2, "trazer: sumiu.lua: não há esse arquivo", "arquivo que não há, na linha de quem pediu");
-    fails({{"jogo.lua", "trazer('a.lua')"}, {"a.lua", "\ntrazer('b.lua')"}, {"b.lua", "\n\ntrazer('a.lua')"}}, "b.lua", 3, "os arquivos dão a volta: a.lua traz b.lua traz a.lua", "ciclo");
-    fails({{"jogo.lua", "trazer('a.lua')"}, {"a.lua", "trazer('jogo.lua')"}}, "a.lua", 1, "é o script que já está rodando", "ciclo pelo próprio script");
-    fails({{"jogo.lua", "pcall(trazer, 'a.lua')\nassert(trazer('a.lua') == 7)\ntrazer('x.txt')"}, {"a.lua", "tentou = (tentou or 0) + 1\nif tentou == 1 then error('ainda não') end\nreturn 7"}}, "jogo.lua", 3, "é o caminho de um .lua", "o que falhou se pode trazer de novo; e só .lua");
+    fails({{"jogo.lua", "\nincluir('a.lua')"}, {"a.lua", "local x = 1\nlocal = 2"}}, "a.lua", 2, "near '='", "erro de sintaxe no arquivo incluído");
+    fails({{"jogo.lua", "local m = incluir('" + deep + "')\nfunction comeco()\n m() end"}, {deep, "return function()\n\n  return nada.x\nend"}}, deep, 3, "'nada'", "erro ao rodar, com o caminho inteiro");
+    fails({{"jogo.lua", "local m = incluir('a.lua')\nfunction comeco() m() end"}, {"a.lua", "return function()\n  assert(false, 'não bateu')\nend"}}, "a.lua", 2, "não bateu", "assert, que não diz linha");
+    fails({{"jogo.lua", "\nincluir('sumiu.lua')"}}, "jogo.lua", 2, "incluir: sumiu.lua: não há esse arquivo", "arquivo que não há, na linha de quem pediu");
+    fails({{"jogo.lua", "incluir('a.lua')"}, {"a.lua", "\nincluir('b.lua')"}, {"b.lua", "\n\nincluir('a.lua')"}}, "b.lua", 3, "os arquivos dão a volta: a.lua inclui b.lua inclui a.lua", "ciclo");
+    fails({{"jogo.lua", "incluir('a.lua')"}, {"a.lua", "incluir('jogo.lua')"}}, "a.lua", 1, "é o script que já está rodando", "ciclo pelo próprio script");
+    fails({{"jogo.lua", "pcall(incluir, 'a.lua')\nassert(incluir('a.lua') == 7)\nincluir('x.txt')"}, {"a.lua", "tentou = (tentou or 0) + 1\nif tentou == 1 then error('ainda não') end\nreturn 7"}}, "jogo.lua", 3, "é o caminho de um .lua", "o que falhou se pode incluir de novo; e só .lua");
     for (const char* path : {"../fora.lua", "/tmp/fora.lua", "regras/../../fora.lua", "./a.lua", "regras//a.lua", "regras\\\\a.lua", ""})
-        fails({{"jogo.lua", std::string("trazer('") + path + "')"}, {path, "return 1"}}, "jogo.lua", 1, "sem sair dela", std::string("caminho recusado antes de chegar a quem lê: ") + path);
-    fails({{"jogo.lua", "trazer('a.lua')"}, {"a.lua", "\nwhile true do end"}}, "a.lua", 2, "passou de 20000 instruções", "o teto de instruções vale no arquivo trazido", {.steps = 20'000});
-    fails({{"jogo.lua", "trazer('a.lua')"}, {"a.lua", "return ('x'):rep(5000000)"}}, "jogo.lua", 0, "teto de memória", "e o de memória", {.memory = size_t(4) << 20});
-    fails({{"jogo.lua", "trazer('a.lua')"}, {"a.lua", std::string(size_t(5) << 20, ' ')}}, "jogo.lua", 1, "teto de memória", "também para o texto dele", {.memory = size_t(4) << 20});
+        fails({{"jogo.lua", std::string("incluir('") + path + "')"}, {path, "return 1"}}, "jogo.lua", 1, "sem sair dela", std::string("caminho recusado antes de chegar a quem lê: ") + path);
+    fails({{"jogo.lua", "incluir('a.lua')"}, {"a.lua", "\nwhile true do end"}}, "a.lua", 2, "passou de 20000 instruções", "o teto de instruções vale no arquivo incluído", {.steps = 20'000});
+    fails({{"jogo.lua", "incluir('a.lua')"}, {"a.lua", "return ('x'):rep(5000000)"}}, "jogo.lua", 0, "teto de memória", "e o de memória", {.memory = size_t(4) << 20});
+    fails({{"jogo.lua", "incluir('a.lua')"}, {"a.lua", std::string(size_t(5) << 20, ' ')}}, "jogo.lua", 1, "teto de memória", "também para o texto dele", {.memory = size_t(4) << 20});
     Editor e;
     const auto alone = lua_script(script_functions(e));
-    check(!alone->load("trazer('a.lua')", "so.lua") && has(alone->error()->what, "não há pasta de projeto") && alone->load("assert(require == nil and io == nil and dofile == nil)", "so.lua"), "sem quem leia, o script não alcança arquivo nenhum");
+    check(!alone->load("incluir('a.lua')", "so.lua") && has(alone->error()->what, "não há pasta de projeto") && alone->load("assert(require == nil and io == nil and dofile == nil)", "so.lua"), "sem quem leia, o script não alcança arquivo nenhum");
 }
 
 static void from_disk() {
@@ -203,13 +203,13 @@ static void guides(const fs::path& docs) {
         check(!row.empty(), "o guia conta a função " + f.name);
         for (const Rule& r : f.rules) check(has(row, "`" + r.name + "`"), "e o argumento " + r.name);
     }
-    check(has(page("scripts.md"), "| `trazer` |"), "o guia conta trazer");
+    check(has(page("scripts.md"), "| `incluir` |"), "o guia conta incluir");
 }
 
 int main(int argc, char** argv) {
     if (argc != 2) return 2;
     root = argv[1];
-    brings(), from_disk(), tables(), continues(), pieces(), seeds(), guides(fs::path(__FILE__).parent_path() / "../../docs");
+    includes(), from_disk(), tables(), continues(), pieces(), seeds(), guides(fs::path(__FILE__).parent_path() / "../../docs");
     fs::remove_all(root);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;

@@ -21,11 +21,11 @@ O projeto que `novo.py` cria já traz um teste, `testes/andar.lua`. Serve a qual
 
 ## Escrever um teste
 
-Ponha a conta do jogo em `regras/`, longe da tela, e [traga](scripts.md#vários-arquivos) esse arquivo. Cada `.lua` de `testes/` é rodado; o que não chama
+Ponha a conta do jogo em `regras/`, longe da tela, e [inclua](scripts.md#vários-arquivos) esse arquivo. Cada `.lua` de `testes/` é rodado; o que não chama
 `teste` nem `repetir` serve de apoio aos outros.
 
 ```lua
-local regras = trazer("regras/palitos.lua")
+local regras = incluir("regras/palitos.lua")
 
 teste("a vez passa", function()
   local jogo = regras.nova(5)
