@@ -9,8 +9,8 @@ de antes, idêntica: o que roda é uma cópia, e parar a joga fora.
 | começar da câmera | **Shift+F5**, ou o botão **Jogar daqui** |
 | girar a câmera do jogo, andar com ela e aproximar | como ao [montar](montar.md): arrastar, **W A S D**, **Q**, **E** e a roda |
 
-Durante o jogo a vista ganha uma moldura, e **Peças** e **Propriedades** ficam apagadas. Nada se edita nem se grava: o aviso manda parar antes. Ao
-parar, a peça escolhida, a câmera e a fila de desfazer estão onde estavam, e o arquivo gravado sai igual ao de antes, byte a byte. Um arrasto que estava no
+Durante o jogo a vista ganha uma moldura, e **Peças** e **Propriedades** ficam apagadas. Nada se edita nem se grava: o aviso, na própria vista, manda parar antes.
+Ao parar, a peça escolhida, a câmera e a fila de desfazer estão onde estavam, e o arquivo gravado sai igual ao de antes, byte a byte. Um arrasto que estava no
 meio é largado ao começar.
 
 ## O que roda

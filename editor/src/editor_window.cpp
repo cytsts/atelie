@@ -267,9 +267,13 @@ void EditorWindow::paint_play(Rect body) {
     if (play) {
         for (int k = 0; k < 3; k++) brush.outline(style.accent, body.x + float(k), body.y + float(k), body.w - 2 * float(k), body.h - 2 * float(k));
         if (body.h < 120) return;
-        brush.text(brush.shorten("Jogando", 20, body.w - 140), style.accent, body.x + 16, body.y + 14, 20, Face::Body, Align::Left, true);
-        float y = body.y + 48;
-        for (const Flaws flaws = play->flaws(); const Flaw& f : flaws) { if (y > body.y + 48 + 2 * Step) break; brush.text(brush.shorten(f.say(), 15, body.w - 32), hex(0xF0B060), body.x + 16, y, 15, Face::Body, Align::Left, true), y += Step; }
+        const std::vector<std::string> lines = lines_of(notice, Letter, buttons.play.w > 0 ? buttons.play.x - body.x - 40 : body.w - 48);  // sem passar por baixo do botão
+        float wide = 0, y = body.y + 20;
+        for (const std::string& line : lines) wide = std::max(wide, brush.measure(line, Letter).x);
+        brush.box(with(style.background, .85f), body.x + 12, body.y + 12, wide + 20, float(lines.size()) * Step + 10, 5, true);
+        for (const std::string& line : lines) brush.text(line, notice == Locked ? hex(0xF0B060) : style.accent, body.x + 22, y, Letter), y += Step;
+        y += 10;
+        for (const float top = y; const Flaw& f : play->flaws()) { if (y > top + 2 * Step) break; brush.text(brush.shorten(f.say(), 15, body.w - 32), hex(0xF0B060), body.x + 16, y, 15, Face::Body, Align::Left, true), y += Step; }
         y = body.y + body.h - 40 - Step * float(play->said().size());
         for (const std::string& line : play->said()) { if (y > body.y + 120) brush.text(brush.shorten(line, Letter, body.w - 32), style.text, body.x + 16, y, Letter, Face::Body, Align::Left, true); y += Step; }
     } else if (!broken.empty() && body.w > 120) {
@@ -423,7 +427,7 @@ void EditorWindow::paint_properties(Rect body) {
     }
     y += 10;
     words("Grade: " + (a.grid.step > 0 ? shown_number(a.grid.step) + " m" : std::string("solta")) + "; giro de " + shown_number(a.grid.turn) + " em " + shown_number(a.grid.turn) + " graus", with(style.text, .45f), Small);
-    if (!notice.empty()) words(notice, hex(0xF0B060), Small);
+    if (!notice.empty() && !play) words(notice, hex(0xF0B060), Small);  // jogando, este painel está apagado, e o aviso fica na vista
 }
 
 // As peças, de cima para baixo: um título e uma linha para cada coisa que se cria, os dois botões, outro título e a lista.

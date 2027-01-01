@@ -3,7 +3,7 @@
 gravada é igual à de antes, byte a byte, com a escolha, a câmera e o desfazer onde estavam. Depois começa da câmera, pelo botão; de outra cena, noutro
 lugar e com uma partida; e com um script que erra. Por fim, a gravação é repetida sem janela, e a foto tem de ser a mesma.
 Uso: play.py <atelie_editor_window> <atelie_compare> <pasta>"""
-import shutil, subprocess, sys
+import shutil, struct, subprocess, sys, zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "motor"))
@@ -34,6 +34,29 @@ start = scene.read_bytes()
 
 def numbers(line, skip):
     return [float(v) for v in line.split()[skip:]]
+
+
+def orange(photo, rect):
+    """Quantos pontos da foto, dentro do retângulo, são de um laranja mais claro que o da moldura: só o aviso é assim. A letra, pequena, não chega à cor cheia."""
+    data, parts, i = photo.read_bytes(), {}, 8
+    while i < len(data):
+        length, kind = struct.unpack(">I4s", data[i:i + 8])
+        parts[kind], i = parts.get(kind, b"") + data[i + 8:i + 8 + length], i + length + 12
+    wide, tall, depth, kind = struct.unpack(">IIBB", parts[b"IHDR"][:10])
+    assert depth == 8 and kind in (2, 6), "a foto não é um PNG de 8 bits por cor"
+    size, raw, found = 3 if kind == 2 else 4, zlib.decompress(parts[b"IDAT"]), 0
+    above, (x, y, w, h) = bytearray(wide * size), rect
+    for line in range(min(tall, y + h)):
+        at = line * (wide * size + 1)
+        how, row = raw[at], bytearray(raw[at + 1:at + 1 + wide * size])
+        for k in range(len(row) if how else 0):
+            a, b, c = row[k - size] if k >= size else 0, above[k], above[k - size] if k >= size else 0
+            near = min((abs(b - c), 0, a), (abs(a - c), 1, b), (abs(a + b - 2 * c), 2, c))[2]
+            row[k] = (row[k] + (0, a, b, (a + b) // 2, near)[how]) & 255
+        above = row
+        if line >= y:
+            found += sum(row[k * size] > 186 and row[k * size] - row[k * size + 2] > 85 for k in range(x, min(x + w, wide)))
+    return found
 
 
 with Screen() as t:
@@ -105,7 +128,13 @@ with Screen() as t:
     p.expect(lambda: p.last("jogando ") == "jogando não" and p.last("lugar heroi "), "parado, a vista volta à rua")
     t.tap("F5")
     p.expect(lambda: p.last("jogando ") == "jogando sim", "e joga outra vez")
+    t.tap("Delete")
+    p.expect(lambda: p.last("aviso ").startswith("aviso Jogando: pare com F5"), "tentar editar traz o aviso")
+    sight = [int(v) for v in p.last("painel vista ").split()[2:6]]
     t.tap("F10"), p.ends_well()                            # fechar no meio do jogo também acaba bem
+    seen = orange(folder / "jogando.png", sight)
+    assert seen > 20, f"o aviso de parar devia estar escrito na vista, com a cor dele: {seen} pontos"
+    print("certo: o aviso está na vista")
 
     # O script erra no meio do jogo: ele para, o motivo aparece, e o editor continua.
     p = Program(program, t, *size, *kept, folder / "projeto" / "ruim.cena.toml", "--foto", folder / "erro.png")
