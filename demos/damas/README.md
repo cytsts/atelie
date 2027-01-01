@@ -38,6 +38,7 @@ A partida empata quando:
 O regulamento deixa dúvida em quatro pontos, e escolhemos assim:
 
 - **A conta é de lances dos dois lados**, e o empate vem sozinho quando ela acaba. Ele fala no 15º e no 5º lance; não pede que ninguém reclame.
+  Depois do fim, `play` recusa qualquer lance, com o motivo.
 - **Quem ganha no último lance da conta ganha.** A ressalva "se não há posição ganha", dos artigos 8.6 e 8.7, pede um juiz, e ficou de fora.
 - **As contas de final** (8.3, 8.6 e 8.7) começam no lance que deixou aquelas peças. Fazer dama sem mudar de caso não as recomeça. A da diagonal
   grande para quando a dama sozinha sai dela, e recomeça se ela volta.

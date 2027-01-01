@@ -32,7 +32,7 @@ local function finish(game, counts, slice, watch)
       move, after = machine.choose(game, counts, game.machine_seed)
     end
     game.machine_seed = after
-    draughts.play(game, move)
+    assert(draughts.play(game, move))
     if watch then watch(game, false) end
   end
   return text(game)

@@ -19,7 +19,7 @@ for level = 2, #machine.LEVELS do
     local winner, move
     repeat
       move, game.machine_seed = machine.choose(game, machine.LEVELS[game.turn == strong and level or level - 1], game.machine_seed)
-      draughts.play(game, move)
+      assert(draughts.play(game, move))
       winner = draughts.outcome(game)
     until winner
     if winner == strong then wins = wins + 1 elseif winner == 0 then draws = draws + 1 end

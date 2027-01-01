@@ -161,9 +161,22 @@ local tests = {
   end},
   {"tomar na última hora ganha, e não empata", function()
     local game = draughts.new("W:WKa1:BKg1")
-    game.alone = 9
-    play(game, "a1-d4", "g1:c5")                            -- a dama preta toma a branca no lance em que a conta acabaria
+    game.alone = 8
+    play(game, "a1-d4", "g1:c5")                            -- a dama preta toma a branca no décimo meio-lance, em que a conta acabaria
     same(outcome(game), "-1 no_pieces", "vitória")
+  end},
+  {"depois do empate, por repetição ou por contagem, nada mais se joga, e a gravada abre", function()
+    for why, game in pairs{
+      repetition = play(draughts.new("W:WKa1,a3,c1,e1:BKb8,h6,f8,d8"), "a1-b2", "b8-a7", "b2-a1", "a7-b8", "a1-b2", "b8-a7", "b2-a1", "a7-b8"),
+      few_pieces = play(draughts.new("W:WKb8:BKg1"), "b8-c7", "g1-f2", "c7-b8", "f2-e1", "b8-c7", "e1-f2", "c7-d8", "f2-g1", "d8-e7", "g1-h2"),
+    } do
+      same(outcome(game), "0 " .. why, "o empate")
+      local plies, done, reason = #game.log, draughts.play(game, draughts.moves(game)[1])
+      same(done, false, why .. ": lance depois do empate")
+      same(reason, "a partida já acabou", "o motivo")
+      same(#game.log, plies, "lances guardados")
+      same(outcome(assert(draughts.replay(draughts.record(game)))), "0 " .. why, "a gravada")
+    end
   end},
   {"tomar e virar dama recomeçam as contas; pedra que anda, só a de damas", function()
     local game = draughts.new("W:WKb8,Ke1,a3,c7:BKg1,h6,Kh2")

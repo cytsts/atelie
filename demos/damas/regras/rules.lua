@@ -206,6 +206,7 @@ end
 -- Joga um dos lances que `moves` devolveu: contam a origem, o destino e as peças tomadas. Recusado, devolve false e o porquê, e nada muda.
 function draughts.play(game, move)
   if type(move) ~= "table" then return false, "o lance é uma tabela, com from e to, e com taken na tomada" end
+  if draughts.outcome(game) then return false, "a partida já acabou" end
   local allowed
   for _, one in ipairs(draughts.moves(game)) do
     if one.from == move.from and one.to == move.to and same_taken(one.taken, move.taken) then allowed = one end
