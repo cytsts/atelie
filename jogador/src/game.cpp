@@ -53,7 +53,11 @@ Game::Game(std::vector<std::unique_ptr<Module>> m) : parts(std::move(m)) {
 }
 Game::~Game() { close(); }
 
-void Game::trouble(const std::string& what) { if (std::find(troubles.begin(), troubles.end(), what) == troubles.end()) troubles.push_back(what); }
+void Game::trouble(const std::string& what, const ScriptPlace& where, bool fell) {
+    if (std::find(troubles.begin(), troubles.end(), what) != troubles.end()) return;
+    troubles.push_back(what);
+    if (warns) warns(what, where, fell);
+}
 
 // ---- abrir ----
 bool Game::open(const std::string& where, std::string& why) {
@@ -370,10 +374,9 @@ void Game::deliver() {
         }
         if (i->second.script->error()) continue;
         if (n.heard) *n.heard = i->second.number;
-        running = true;
-        const bool fine = i->second.script->send(n.event, n.with);
-        running = false;
-        if (!fine && i->second.script->error()) trouble(i->second.script->error()->say());
+        Script& script_now = *i->second.script;
+        const bool fine = act(script_now, n.piece, [&] { return script_now.send(n.event, n.with); });
+        if (const auto& e = script_now.error(); !fine && e) trouble(e->say(), {e->file, e->line}, true);
     }
 }
 void Game::tell(std::string_view event, const std::vector<Value>& with) {
@@ -436,9 +439,8 @@ bool Game::begin(const std::string& id, const std::string& s) {
     if (brains.size() >= MostScripts) return trouble(file + ": passou de " + std::to_string(MostScripts) + " peças com script, e as outras ficam sem"), false;
     Brain& b = brains[id];
     b.file = s, b.script = lua_script(offered, limits, project_files(folder)), b.number = ++births;
-    running = true;                                         // ler já roda o que está fora das funções
-    if (inside(s) && !b.script->open(path(s), s)) trouble(b.script->error()->say());
-    running = false;
+    b.script->debug(debugger);
+    if (!act(*b.script, id, [&] { return !inside(s) || b.script->open(path(s), s); })) { const ScriptError e = *b.script->error(); trouble(e.say(), {e.file, e.line}, true); }  // ler já roda o que está fora das funções
     notices.push_front({id, Script::Start, {id}});          // antes de qualquer aviso que ele tenha pedido ao ser lido
     return true;
 }

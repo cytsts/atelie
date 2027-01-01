@@ -5,16 +5,19 @@
 //   jogador PASTA --semente NÚMERO                            a mesma partida toda vez, para teste; sem isto, outra a cada vez
 //   jogador PASTA --sem-janela [O QUE FAZER...]               na ordem: --segura AÇÃO, --solta AÇÃO, --passos QUANTOS e --foto ARQUIVO.png
 //                                                             --repetir PERCURSO joga o que --gravar PERCURSO guardou, na janela ou aqui
+//   jogador PASTA --depurar PORTA|SOQUETE                     espera um depurador, que entra com a senha de ATELIE_DEPURAR_SENHA: docs/scripts.md
 //   jogador PASTA --ensaio ARQUIVO.png [O QUE FAZER...]       faz o mesmo na janela, guarda como ela aparece e fecha
 #include <algorithm>
 #include <charconv>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <set>
 #include <string>
 #include <utility>
 
 #include "atelie/brush_renderer.h"
+#include "atelie/debugger.h"
 #include "atelie/game.h"
 #include "atelie/program.h"
 #include "atelie/sound.h"
@@ -34,6 +37,13 @@ public:
     std::string rehearsal, level;                           // `level`: o último nível das opções que se seguiu
     std::string record;                                     // sem janela, onde gravar o que `--passos` joga; com ela, quem grava é o programa
 
+    Debugger* debugger = nullptr;                           // só com --depurar
+
+    bool rest() {                                           // o script está parado: a imagem fica como estava, e a janela atende
+        if (!std::exchange(resting, true)) sound.hold(true);
+        return breathe();
+    }
+    void awake() { if (std::exchange(resting, false)) sound.hold(false); }
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
         on_gpu.open(renderer, queue), words.open(renderer, brush);
@@ -43,7 +53,7 @@ public:
     void close() override { game.close(), words.close(), on_gpu.close(); }
     void add_shaders() override { on_gpu.add_shaders(), words.add_shaders(); }
     void remove_shaders() override { words.remove_shaders(), on_gpu.remove_shaders(); }
-    void add_targets(int w, int h) override { image = make_target(renderer, TinyImageFormat_R8G8B8A8_UNORM, w, h, "imagem pronta"); }
+    void add_targets(int w, int h) override { image = make_target(renderer, TinyImageFormat_R8G8B8A8_UNORM, w, h, "imagem pronta"), drawn = false; }
     void remove_targets() override { release(renderer, image); }
     void add_pipelines() override { on_gpu.add_pipelines(), words.add_pipelines(); }
     void remove_pipelines() override { words.remove_pipelines(), on_gpu.remove_pipelines(); }
@@ -55,10 +65,11 @@ public:
             if (waited > 1.5f) quit();
             return prepare();
         }
+        listen();
         if (game.over) return prepare(), quit();            // o script fechou o jogo já no começo da primeira cena
         if (actions.pressed(Fullscreen)) game.settings.set("video.cheia", !fullscreen());
         GameFrame now{actions, view(), dt, actions.cursor};
-        game.update(now), obey(), prepare();
+        game.update(now), awake(), obey(), prepare();
         if (game.over) quit();
     }
     // Monta o quadro e sobe as imagens que ele pede. Fora do desenho: é onde a placa aceita imagem nova.
@@ -75,6 +86,8 @@ public:
         for (; told < game.troubles.size(); told++) fprintf(stderr, "%s\n", game.troubles[told].c_str());
     }
     RenderTarget* draw(Cmd* cmd, int frame) override {
+        kept = std::exchange(drawn, true) && resting;
+        if (kept) return image;                             // com o que se pintou por cima e tudo
         transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
         on_gpu.draw(cmd, frame, game.sprites, scene_width(), scene_height());
         unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}});
@@ -82,6 +95,8 @@ public:
     }
     void draw_on_top(Cmd* cmd, int frame) override {        // o que os módulos pintam e os avisos: no tamanho da tela, nunca borram
         brush.begin(width(), height());
+        if (kept) return;
+        if (resting) return words.draw(cmd, frame, brush, width(), height());  // mudou de tamanho: o que já estava pintado, sem perguntar nada a um jogo que está no meio de um passo
         game.paint(brush, view());
         if (has_window()) for (size_t i = 0; i < std::min<size_t>(game.troubles.size(), 8); i++) brush.text(game.troubles[i], hex(0xFFD0C0), 30, 24 + float(i) * 34, 24, Face::Body, Align::Left, true);
         words.draw(cmd, frame, brush, width(), height());
@@ -107,6 +122,7 @@ private:
         set_vsync(game.settings.yes("video.sincronia"));
         if (const std::string now = game.settings.text("video.nivel"); now != std::exchange(level, now)) if (Level l; read_level(now, l)) set_level(l);
     }
+    void listen() { if (debugger) debugger->look(); }
     void follow(const Order& o) {
         if (o.what == "--segura") down.insert(o.with), game.hold(o.with, 1);
         else if (o.what == "--solta") down.erase(o.with), game.hold(o.with, 0);
@@ -118,7 +134,7 @@ private:
             if (tape.is_open()) tape << write_moment(m, last), last = m;
             actions.read(m);
             GameFrame now{actions, view(), Game::Step};
-            game.update(now);
+            listen(), game.update(now), awake();
         }
     }
     std::ofstream tape;
@@ -131,9 +147,10 @@ private:
     size_t told = 0;
     float waited = 0;
     bool asked = false, followed = false;
+    bool resting = false, drawn = false, kept = false;      // o script está parado; `image` tem um quadro inteiro; e é ele que se mostra de novo
 };
 int usage(const std::string& why) {
-    fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA] [--nivel celular|medio|alto] [--recorte ESQUERDA,CIMA,DIREITA,BAIXO] [--semente NÚMERO]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] [--repetir PERCURSO] ... [--gravar PERCURSO]\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());
+    fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA] [--nivel celular|medio|alto] [--recorte ESQUERDA,CIMA,DIREITA,BAIXO] [--semente NÚMERO] [--depurar PORTA|SOQUETE]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] [--repetir PERCURSO] ... [--gravar PERCURSO]\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());
     for (const char* name : Game::Inputs) fprintf(stderr, " %s", name);
     return fprintf(stderr, " pausa\n"), 2;
 }
@@ -141,18 +158,19 @@ int usage(const std::string& why) {
 
 int main(int argc, char** argv) {
     Options first, options;
-    std::string folder;
+    std::string folder, debug;
     const auto rest = read_options(argc, argv, first);
     const bool quiet = first.headless || std::find(rest.begin(), rest.end(), "--ensaio") != rest.end();  // é teste: nada se ouve, e duas voltas dão o mesmo
     static Player player(quiet ? Output::Memory : Output::Speaker);
     for (size_t i = 0; i < rest.size(); i++) {
         const std::string& a = rest[i];
         if (!a.starts_with("--")) { if (!folder.empty()) return usage("só cabe uma pasta: " + folder + " ou " + a); folder = a; continue; }
-        if (a != "--segura" && a != "--solta" && a != "--passos" && a != "--foto" && a != "--repetir" && a != "--ensaio" && a != "--semente") return usage("não conheço " + a);
+        if (a != "--segura" && a != "--solta" && a != "--passos" && a != "--foto" && a != "--repetir" && a != "--ensaio" && a != "--semente" && a != "--depurar") return usage("não conheço " + a);
         if (i + 1 == rest.size()) return usage("falta o que vem depois de " + a);
         std::string with = rest[++i];
         if ((a == "--segura" || a == "--solta") && !input(with)) return usage("não há a ação " + with);
         if (a == "--passos" && (with.empty() || with.size() > 7 || with.find_first_not_of("0123456789") != with.npos)) return usage("--passos pede um número inteiro");
+        if (a == "--depurar") { debug = with; continue; }
         if (a == "--semente") {
             const auto [end, wrong] = std::from_chars(with.data(), with.data() + with.size(), player.game.seed);
             if (wrong != std::errc() || end != with.data() + with.size()) return usage("--semente pede um número inteiro, de 0 a 18446744073709551615");
@@ -167,10 +185,27 @@ int main(int argc, char** argv) {
     if (first.headless) player.record = first.record;
     player.game.limits.wait = quiet;                 // a conta ao lado chega sempre no passo seguinte
     std::string why;
-    if (!player.game.open(std::filesystem::absolute(folder).string(), why)) return fprintf(stderr, "%s\n", why.c_str()), 1;
+    std::unique_ptr<Debugger> debugger;
+    if (!debug.empty()) {
+        const char* password = getenv("ATELIE_DEPURAR_SENHA");  // e não na linha de comando, que os outros usuários da máquina leem
+        debugger = std::make_unique<Debugger>(player.game, std::filesystem::absolute(folder).string());
+        if (!debugger->listen(debug, password ? password : "", why)) return usage("--depurar: " + why + (password ? "" : ". Ponha-a em ATELIE_DEPURAR_SENHA"));
+        unsetenv("ATELIE_DEPURAR_SENHA");
+        fprintf(stderr, "Depurador: esperando em %s\n", debugger->address.c_str());
+        player.debugger = debugger.get(), debugger->wait();
+        debugger->idle = [] { return player.rest(); };
+    }
+    if (!player.game.open(std::filesystem::absolute(folder).string(), why)) {
+        fprintf(stderr, "%s\n", why.c_str());
+        if (debugger) debugger->finish(1);
+        return 1;
+    }
+    player.awake();
     player.level = player.game.settings.text("video.nivel");  // --nivel vale mais que o guardado, só desta vez
     if (Level l; !first.level && read_level(player.level, l)) options.level = l;
     options.vsync = player.game.settings.yes("video.sincronia"), options.name = player.game.project.name, options.width = player.game.project.width, options.height = player.game.project.height;
     read_options(argc, argv, options);                      // --tela vale mais que o projeto
-    return run(argc, argv, player, options);
+    const int code = run(argc, argv, player, options);
+    if (debugger) debugger->finish(code);
+    return code;
 }
