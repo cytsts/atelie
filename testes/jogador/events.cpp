@@ -593,6 +593,22 @@ static void by_script() {                                   // o que fala da pe�
         check(starts ? p.g->troubles.empty() && p.said == std::vector<std::string>{"true"} : p.g->troubles.size() == 1 && has(p.g->troubles[0], "s.lua, linha 2") && has(p.g->troubles[0], "o evento " + std::string(name) + " fala da peça dele"), what + ", o que se diz: " + all(p.said) + all(p.g->troubles));
     }
 }
+static void just_given() {                                  // a peça que o script acabou de criar, de trocar de evento ou de apagar já vale no mesmo passo
+    const std::string bau = "[evento]\nformato = 1\n\n[pagina.a]\nimagem.cor = [0, 1, 0]\nfaz = '''\nligar \"eu.aberto\"\n'''\n", tinge = "[evento]\nformato = 1\n\n[pagina.a]\nimagem.cor = [1, 0, 0]\nimagem.visivel = false\nfaz = '''\nligar \"b\"\n'''\n";
+    for (const char* when : {"comeco", "passo"}) for (const auto& [what, lua, owner] : std::vector<std::array<std::string, 3>>{
+        {"criada", "local n = criar('Nova') mudar(n, 'evento.nome', 'bau') dizer(n)", "?"}, {"trocada", "mudar('p', 'evento.nome', 'bau') dizer('p')", "p"}, {"apagada", "apagar('q') dizer('q')", ""}, {"tirada", "mudar('q', 'evento.nome', 'tinge') dizer('q')", ""}}) {
+        const bool has_q = owner.empty();
+        Person p(field({{"a.cena.toml", scene(piece("p", "tinge", "[90, 90]") + (has_q ? piece("q", "bau", "[90, 60]") : "") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"eventos/bau.evento.toml", bau}, {"eventos/tinge.evento.toml", tinge},
+            {"s.lua", "local n = 0\nfunction " + std::string(when) + "() n = n + 1 if n == " + (when == std::string("passo") ? "3" : "1") + " then " + lua + " dizer(tostring(comecar_evento('bau'))) end end\n"}}));
+        p.frame(8);
+        const std::string name = p.said.empty() ? "" : p.said[0], told = what + " em " + when + ": " + all(p.said) + all(p.g->troubles) + all({p.state().switches.begin(), p.state().switches.end()});
+        if (owner.empty()) { check(p.said.size() == 1 && p.state().switches.empty() && p.g->troubles.size() == 1 && has(p.g->troubles[0], "o evento bau fala da peça dele"), told); continue; }
+        check(p.g->troubles.empty() && p.said.size() == 2 && p.said[1] == "true" && p.state().switches.size() == 1 && p.state().on("a.cena.toml#" + name + ".aberto"), told);
+        const Piece& now = p.g->scene().pieces.at(name);
+        const auto* color = now.find("imagem.cor") ? now.find("imagem.cor")->as<Value::Numbers>() : nullptr;
+        check(color && (*color)[1] == 1 && !now.find("imagem.visivel"), told + ", e veste só a página do evento novo");
+    }
+}
 static void broken() {                                      // o que some, falha ou não abre no meio de um evento não prende o jogo
     {
         Person p(field({{"a.cena.toml", scene(piece("p", "pede", "[0, -25]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"s.lua", "local n = 0\nfunction passo() n = n + 1 if n == 40 and chave('a') then apagar('p') end end\n"},
@@ -839,7 +855,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[2]}), "a letra abre");
-    talks(), nothing_lost(), triggers(), routes(), travels(), curtain(), halts(), beside(), dark(), rules(), fights(), real_fight(argv[5]), others(), by_script(), broken(), trials(), trials_by_pad(), trials_in_between(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
+    talks(), nothing_lost(), triggers(), routes(), travels(), curtain(), halts(), beside(), dark(), rules(), fights(), real_fight(argv[5]), others(), by_script(), just_given(), broken(), trials(), trials_by_pad(), trials_in_between(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

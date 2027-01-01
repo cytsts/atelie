@@ -318,6 +318,8 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
             if (need.named) r.add(place, "nome", name);
         }
     }
+    std::set<std::string> owned;                            // os que uma peça tem, na cena ou porque um script lho deu: o script começa por ela
+    for (const EventUse& u : out) if (u.command == "evento.nome") owned.insert(u.name);
     Notes nobody;                                           // só para perguntar que funções há
     Match match(1);
     Story story(*this, match, nobody);
@@ -325,12 +327,15 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
     for (const std::string& file : files(folder, "", ".lua")) {
         std::istringstream text(slurp(fs::path(folder) / file));
         std::string line;
-        for (int n = 1; std::getline(text, line); n++) for (const auto& [function, kind] : functions) if (const std::string& call = function.name; !kind.empty()) for (size_t i = line.find(call); i != line.npos; i = line.find(call, i + 1)) {
-            size_t k = i + call.size();
-            if ((i && (std::isalnum(uint8_t(line[i - 1])) || line[i - 1] == '_' || line[i - 1] == '.')) || line.find("--") < i) continue;
-            while (k < line.size() && (line[k] == ' ' || line[k] == '(' || line[k] == '{')) k++;
-            if (k >= line.size() || k == i + call.size() || (line[k] != '"' && line[k] != '\'')) continue;
-            if (const size_t end = line.find(line[k], k + 1); end != line.npos && line.find("..", end) != end + 1 && line.find("..", end) != end + 2) out.push_back({kind, line.substr(k + 1, end - k - 1), file, "", line.substr(line.find_first_not_of(" \t")), n, call});
+        for (int n = 1; std::getline(text, line); n++) {
+            if (line.find("evento.nome") < line.find("--")) for (const auto& [name, e] : events) for (const char* mark : {"\"", "'"}) if (line.find(mark + name + mark) != line.npos) owned.insert(name);
+            for (const auto& [function, kind] : functions) if (const std::string& call = function.name; !kind.empty()) for (size_t i = line.find(call); i != line.npos; i = line.find(call, i + 1)) {
+                size_t k = i + call.size();
+                if ((i && (std::isalnum(uint8_t(line[i - 1])) || line[i - 1] == '_' || line[i - 1] == '.')) || line.find("--") < i) continue;
+                while (k < line.size() && (line[k] == ' ' || line[k] == '(' || line[k] == '{')) k++;
+                if (k >= line.size() || k == i + call.size() || (line[k] != '"' && line[k] != '\'')) continue;
+                if (const size_t end = line.find(line[k], k + 1); end != line.npos && line.find("..", end) != end + 1 && line.find("..", end) != end + 2) out.push_back({kind, line.substr(k + 1, end - k - 1), file, "", line.substr(line.find_first_not_of(" \t")), n, call});
+            }
         }
     }
     for (const std::string& file : files(folder, "testes", EventTests::Ending)) {
@@ -338,8 +343,6 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
         const auto tests = EventTests::read(slurp(fs::path(folder) / file), none);
         if (tests) for (const auto& c : tests->cases) r.lines(c.lines, {"", "", file, c.name, "", 0, ""});
     }
-    std::set<std::string> owned;                            // os que uma peça tem: o script começa por ela
-    for (const EventUse& u : out) if (u.command == "evento.nome") owned.insert(u.name);
     // Estes o começam sem peça. No `encontro`, o jogo lhe dá o valor de mesmo nome.
     for (const EventUse& u : out) if (u.kind == "evento" && (u.file == home || (u.file.ends_with(".lua") && !owned.contains(u.name)))) {
         std::set<std::string> seen;

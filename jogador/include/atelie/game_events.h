@@ -23,7 +23,7 @@ public:
     std::string begin(const std::string& event);            // começa já este evento, pela peça que o tem nesta cena; por que não, se não deu: "ocupado", "sem_peca" ou "sem_pagina"
 
 private:
-    struct Actor { std::string piece; const EventPage* page = nullptr; Area box, picture; double reach = 1; bool touching = false, person = false; };  // `person`: tem uma folha de quadros, e é mais alta do que o lugar em que pisa
+    struct Actor { std::string piece, event; const EventPage* page = nullptr; Area box, picture; double reach = 1; bool touching = false, person = false; };  // `person`: tem uma folha de quadros, e é mais alta do que o lugar em que pisa
     struct Route { StoryRoute asked; size_t at = 0; bool begun = false; Vec2 from, to; double left = 0, stuck = 0; };
     struct Kept { std::optional<Value> place; std::string side, scene, map; };  // onde a partida guardada estava
     void ask(const StoryAsk&) override;

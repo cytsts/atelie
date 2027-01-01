@@ -185,7 +185,8 @@ Só um evento prende o jogo por vez. Enquanto ele corre, quem joga não anda, e 
 fazia, e a página nova começa. Um `repetir` sem `vezes` dá então uma volta só: acaba a que estava no meio, ou faz a primeira, se ainda não tinha entrado. Vale também para o que viajou e corre fora da cena dele. A peça que um script apaga leva o evento dela.
 
 **Evento comum** é um arquivo que nenhuma peça usa: outro o chama com `chamar "nome"`. Ele também tem páginas, e vale a última que serve. Para um correr em
-toda cena, ponha o nome dele em `em_toda_cena`, [no estado](#o-estado-do-jogo); para correr numa cena só, ponha `evento.nome` em `[cena]`.
+toda cena, ponha o nome dele em `em_toda_cena`, [no estado](#o-estado-do-jogo); para correr numa cena só, ponha `evento.nome` em `[cena]`. O que corre em toda
+cena não fala de `eu.`, porque `eu.` é de uma peça, e ali não há uma: use uma chave ou uma variável do jogo.
 
 ### As peças de um mapa
 

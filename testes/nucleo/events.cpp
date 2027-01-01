@@ -491,6 +491,13 @@ static void speaks_of_piece(const fs::path& root) {         // quem começa um e
         const Flaws found = t.check();
         check(std::any_of(found.begin(), found.end(), [](const Flaw& f) { return f.file == "a.lua" && f.line == 1 && has(f.what, "o evento e usa eu") && has(f.what, "aqui não há uma"); }) == (own && !there), std::string(line) + ": a conferência da pasta diz o mesmo do script" + (there ? ", e aceita quando uma peça o tem:" : ":") + all(found));
     }
+    for (const auto& [lua, gives] : std::map<std::string, bool>{{"mudar(criar('P'), 'evento.nome', 'e')", true}, {"mudar(\"p\", \"evento.nome\", \"e\")", true}, {"mudar('p', 'evento.nome', 'outro')", false}, {"-- mudar('p', 'evento.nome', 'e')", false}}) {
+        fs::remove_all(root);                               // o script que dá o evento a uma peça pode começá-lo
+        write(root / "eventos/estado.toml", "[estado]\nformato = 1\n"), write(root / "eventos/e.evento.toml", body("ligar \"eu.a\"")), write(root / "a.lua", lua + "\ncomecar_evento('e')\n");
+        Flaws flaws;
+        const Flaws found = Tales::load(root.string(), flaws).check();
+        check(flaws.empty() && has(all(found), "aqui não há uma") != gives, lua + ":" + all(flaws) + all(found));
+    }
     for (const auto& [line, wrong] : std::map<std::string, std::string>{{"fala \"{eu.encontro}\"", ""}, {"batalha \"eu.encontro\"\nfim", ""}, {"ligar \"eu.encontro\"", "eu.encontro"}, {"fala \"{eu.encontro} {eu.nome}\"", "eu.nome"}, {"mover \"eu\" [\"cima 1\"]", "eu"}}) {
         fs::remove_all(root);                               // no encontro, o jogo dá o valor de mesmo nome, e mais nada
         write(root / "eventos/estado.toml", "[estado]\nformato = 1\nencontro = \"e\"\n"), write(root / "eventos/e.evento.toml", body(line));
