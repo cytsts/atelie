@@ -176,6 +176,7 @@ local function key(board, turn) return table.concat(board, ",") .. (turn == 1 an
 function draughts.new(position, machine_seed)
   if machine_seed ~= nil and math.type(machine_seed) ~= "integer" then return nil, "a semente da máquina é um inteiro" end
   position = position or START
+  if type(position) ~= "string" then return nil, "a posição é um texto" end
   local turn, white, black = position:match("^([WB]):W([^:]*):B([^:]*)$")
   if not turn then return nil, "a posição se escreve como W:Wa1,Kc3:Bb6" end
   local board = {}
@@ -200,9 +201,15 @@ end
 
 function draughts.moves(game) return draughts.generate(game.board, game.turn) end
 
+-- As mesmas peças tomadas, em qualquer ordem: dois caminhos que tomam as mesmas são o mesmo lance.
 local function same_taken(one, other)
   if not one or type(other) ~= "table" then return one == other end
-  for i = 1, math.max(#one, #other) do if one[i] ~= other[i] then return false end end
+  if #one ~= #other then return false end
+  for _, at in ipairs(one) do
+    local found = false
+    for _, also in ipairs(other) do found = found or also == at end
+    if not found then return false end
+  end
   return true
 end
 
@@ -308,7 +315,9 @@ end
 draughts.SLICE = 100                                        -- quantos meios-lances refazer por passo do jogo
 function draughts.replaying(list)
   local game, wrong, done = nil, nil, 2
-  if #list - 2 > draughts.LONGEST then
+  if type(list) ~= "table" or type(list[1]) ~= "string" then
+    wrong = "a partida gravada é uma lista de textos, e o primeiro é a posição do começo"
+  elseif #list - 2 > draughts.LONGEST then
     wrong = TOO_LONG
   elseif list[2] ~= "" and not tonumber(list[2]) then
     wrong = "depois da posição vem a semente da máquina, ou um texto vazio"

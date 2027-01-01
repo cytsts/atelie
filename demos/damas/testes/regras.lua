@@ -178,6 +178,15 @@ local tests = {
       same(outcome(assert(draughts.replay(draughts.record(game)))), "0 " .. why, "a gravada")
     end
   end},
+  {"na tomada valem as peças, em qualquer ordem, e não faltam nem se repetem", function()
+    local game = draughts.new("W:Wc3:Bd4,d6,b6,b4")
+    local move = draughts.moves(game)[1]
+    local a, b, c, d = table.unpack(move.taken)
+    for _, taken in ipairs{{a, b, c}, {a, b, c, c}, {a, a, b, c}, {a, b, c, d, d}} do
+      same(draughts.play(game, {from = move.from, to = move.to, taken = taken}), false, "peças que não são as tomadas")
+    end
+    same(draughts.play(game, {from = move.from, to = move.to, taken = {d, c, b, a}}), true, "a mesma tomada, pelo outro lado")
+  end},
   {"tomar e virar dama recomeçam as contas; pedra que anda, só a de damas", function()
     local game = draughts.new("W:WKb8,Ke1,a3,c7:BKg1,h6,Kh2")
     play(game, "e1-d2", "h2-g3")
@@ -243,6 +252,12 @@ local tests = {
     end
     for _, list in ipairs{{"W:Wa1:Bh8"}, {"W:Wa1:Bh8", "a1-b2"}, {"W:Wa1:Bh8", "1.5"}} do
       if draughts.replay(list) then error("aceitou gravada sem a semente no lugar") end
+    end
+    same(draughts.new(7), nil, "posição que é um número")
+    for _, list in ipairs{false, 7, {}, {false, ""}, {7, ""}, {{}, ""}} do
+      local game, wrong = draughts.replay(list)
+      same(game, false, "gravada sem a posição")
+      same(type(wrong), "string", "o motivo")
     end
     local game, wrong = draughts.replay{"W:Wa1:Bh8", "", "a1-b2", "h8-e5"}
     same(game, false, "lance que não existe")

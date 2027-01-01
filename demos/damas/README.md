@@ -44,6 +44,9 @@ O regulamento deixa dúvida em quatro pontos, e escolhemos assim:
   grande para quando a dama sozinha sai dela, e recomeça se ela volta.
 - **Empate combinado e desistência** (7.1.1 e 7.2.1) são da tela, que ainda não existe.
 
+Dois artigos ficaram de fora: o 8.1, empate quando nenhum dos dois consegue ganhar, que pede um juiz; e o 8.8, que dá o empate sem jogar certos
+finais quando o relógio não acrescenta segundos por lance, porque a demo não tem relógio.
+
 Textos em português, como o da [Wikipédia](https://pt.wikipedia.org/wiki/Damas), falam em 20 lances só de damas, e não em 15. Não achamos o texto
 da confederação brasileira para tirar a dúvida, e seguimos o da FMJD inteiro, em vez de misturar os dois. Quem preferir o outro muda
 `KINGS_ONLY` em `regras/rules.lua`.
@@ -79,7 +82,7 @@ instruções, o dobro do teto de um script, e por isso vai de 100 em 100 meios-l
 17 mil. `draughts.replay(saved)` faz tudo de uma vez, e serve fora do script ou para partida curta: trezentos meios-lances gastam 592 mil.
 
 A partida é uma tabela só de números, sim ou não, textos e outras tabelas assim. Dois caminhos de tomada que saem da mesma casa, param na mesma e
-tomam as mesmas peças são um lance só, e `path` traz um deles: a tela compara a origem, o destino e as peças tomadas.
+tomam as mesmas peças são um lance só, e `path` traz um deles: a tela compara a origem, o destino e as peças tomadas, em qualquer ordem.
 
 ## A máquina
 
