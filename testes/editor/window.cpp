@@ -74,6 +74,16 @@ private:
             say(std::string("alça ") + Names[3 + k] + " ", on_screen(h->arc(k, a.sight.eye())[6]) + " fim " + on_screen(h->arc(k, a.sight.eye())[10]));
             if (!k) snprintf(line, sizeof line, "%.2f", double(a.sight.per_metre(h->origin, view) * s)), say("metro ", line);  // quantos pontos da janela vale um metro, ali
         }
+        // O jogo: se anda, onde está cada peça da cópia, onde fica cada botão e por que parou.
+        say("jogando ", play ? "sim" : "não");
+        if (play) for (const Target& t : stage) {
+            snprintf(line, sizeof line, "%.4f %.4f %.4f", double(t.place.at.x), double(t.place.at.y), double(t.place.at.z));
+            say("jogo " + t.id + " ", line);
+        }
+        if (play && !play->said().empty()) say("recado ", play->said().back());
+        say("parou ", broken.empty() ? "-" : broken);
+        const PlayButtons go = play_buttons(view);
+        for (const auto& [r, name] : {std::pair<Rect, const char*>{go.play, "botão jogar "}, {go.here, "botão daqui "}}) snprintf(line, sizeof line, "%.0f %.0f", double((r.x + r.w / 2) * s), double((r.y + r.h / 2) * s)), say(name, r.w > 0 ? line : "-");
         say("gruda ", a.joined() ? a.owner(a.joined()->other.piece) + " " + a.joined()->other.name : "-");
         for (size_t i = 0; i < fields.size(); i++) {
             snprintf(line, sizeof line, "%.0f %.0f", double((fields[i].box.x + fields[i].box.w / 2) * s), double((fields[i].box.y + fields[i].box.h / 2) * s));

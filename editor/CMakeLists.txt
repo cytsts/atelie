@@ -24,7 +24,7 @@ add_library(atelie_editor STATIC src/editor_window.cpp src/scene_view.cpp)
 add_library(atelie::editor ALIAS atelie_editor)
 atelie_defaults(atelie_editor)
 target_include_directories(atelie_editor PRIVATE .)
-target_link_libraries(atelie_editor PUBLIC atelie_arrange atelie::engine PRIVATE atelie::summary)
+target_link_libraries(atelie_editor PUBLIC atelie_arrange atelie_play atelie::engine PRIVATE atelie::summary)
 
 # Todo programa que abre a janela do editor leva as sombras dela: atelie_program(... SHADERS "${ATELIE_EDITOR_SHADERS}").
 set(ATELIE_EDITOR_SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/editor.list" CACHE INTERNAL "")
