@@ -225,7 +225,7 @@ private:
 };
 
 // ---- da cena para os corpos ----
-// O chão. Segura por todos os lados o lugar fechado dos quatro, como o de `solido`; só por cima, o que só fecha em cima; e, como a peça diz, os terrenos dela. O fundo de paralaxe não segura.
+// O chão. Segura por todos os lados o lugar fechado dos quatro, como o de `solido`; só por cima, o que fecha em cima e deixa algum lado aberto; e, como a peça diz, os terrenos dela. O fundo de paralaxe não segura.
 void Physics::lay(Game& game) {
     std::vector<Ground> now;
     for (const Game::Ground& g : game.grounds()) {
@@ -257,7 +257,7 @@ void Physics::lay(Game& game) {
         const auto says = [&](int tile) { const size_t list = list_of(tile); return list == 3 ? unsigned(map.rules_of(tile).shut) : list == 0 ? Listed : 0u; };
         Blocks& all = blocks.emplace_back();
         all.solid = map.blocks(says, [](unsigned v) { return (v & 15) == 15; });
-        all.shelf = map.blocks(says, [](unsigned v) { return v == 1 || (v & Listed && (v & 15) != 15); });  // só o lado de cima fechado é uma plataforma, como o terreno que a peça diz
+        all.shelf = map.blocks(says, [](unsigned v) { return (v & 15) != 15 && v & (1 | Listed); });  // o que fecha em cima, e não dos quatro lados, é uma plataforma, como o terreno que a peça diz
         for (const size_t list : {1, 2}) {
             if (g.terrains[list].empty()) continue;
             for (const Cells& c : map.blocks([&](int tile) { return list_of(tile) == list ? 1u : 0u; }, [](unsigned v) { return v == 1; })) for (int y = c.y0; y <= c.y1; y++) for (int x = c.x0; x <= c.x1; x++) {

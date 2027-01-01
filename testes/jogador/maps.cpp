@@ -283,6 +283,7 @@ static void holds_up() {
     check(near(wall->at().y, 48, .5), "e dele não se desce");
     auto shelf = stands("fecha = [\"cima\"]", "", Here);
     check(near(shelf->at().y, 48, .5), "o que só fecha em cima segura quem vem por cima: " + std::to_string(shelf->at().y));
+    for (const char* more : {"direita", "baixo"}) check(near(stands(std::string("fecha = [\"cima\", \"") + more + "\"]", "", Here)->at().y, 48, .5), std::string("o que fecha em cima e de outro lado também: ") + more);
     shelf->tap(K_S), shelf->frames(40);
     check(near(shelf->at().y, 80, .5), "dele se desce: " + std::to_string(shelf->at().y));
     shelf->keys = {K_SPACE}, shelf->frames(150), shelf->keys = {};
