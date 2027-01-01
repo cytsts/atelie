@@ -35,7 +35,7 @@ endif()
 string(SUBSTRING "${text}" ${from} ${size} text)
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/include/atelie/keys.h" CONTENT "// Gerado de motor/${input}. Não edite aqui.\n#pragma once\n#include <cstdint>\n${text}" @ONLY)
 
-add_library(atelie_engine STATIC src/actions.cpp src/brush_renderer.cpp src/gpu.cpp src/keyboard.cpp src/models.cpp src/mouse.cpp src/panel.cpp src/program.cpp src/proof.cpp src/sprite_renderer.cpp src/text_input.cpp)
+add_library(atelie_engine STATIC src/actions.cpp src/brush_renderer.cpp src/gpu.cpp src/keyboard.cpp src/models.cpp src/mouse.cpp src/panel.cpp src/program.cpp src/proof.cpp src/sprite_renderer.cpp src/text_input.cpp src/view.cpp)
 add_library(atelie::engine ALIAS atelie_engine)
 atelie_defaults(atelie_engine)
 target_include_directories(atelie_engine PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/include" PRIVATE .)

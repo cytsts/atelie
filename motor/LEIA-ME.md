@@ -12,6 +12,7 @@ C++20 sobre a [nossa cópia do The Forge](forge/LEIA-ME.md). Hoje roda no Linux:
 | `panel.h` | o painel de ajustes: uma tecla abre e fecha, e nele se mexe em números e se veem os tempos |
 | `proof.h` | provas: a foto e o tempo de lugares e horas fixos, para comparar |
 | `mesh.h`, `models.h` | [modelos](../docs/modelos.md): a malha, as versões de longe e o desenho de milhares de cópias |
+| `view.h` | o céu e a passagem final, que leva a luz para a tela, em volta do desenho dos modelos |
 | `hidden.h` | [o que está tapado](../docs/tapado.md): a caixa de cada peça, onde ela cai na tela e a pirâmide de fundos, só com números |
 | `sprites.h`, `sprite_renderer.h` | [imagens 2D](../docs/imagens-2d.md): pedaços de uma folha, em camadas, vistos por uma câmera que não borra nem treme |
 | `base.h`, `image.h`, `compress.h` | matemática, tarefas em paralelo, PNG e JPEG, compressão de textura |

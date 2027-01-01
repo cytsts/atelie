@@ -20,14 +20,11 @@
 #include "atelie/brush_renderer.h"
 #include "atelie/library.h"
 #include "atelie/model.h"
-#include "atelie/models.h"
 #include "atelie/program.h"
 #include "atelie/proof.h"
-#include "Common_3/Resources/ResourceLoader/Interfaces/IResourceLoader.h"
-#include "Common_3/Graphics/FSL/defaults.h"
+#include "atelie/view.h"
 #include "ruins.h"
 #include "walker.h"
-#include "shaders/View.srt.h"
 
 using namespace atelie;
 
@@ -45,8 +42,7 @@ public:
 
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
-        on_gpu.open(renderer, brush), clock.open(renderer, queue), models.open(renderer, queue);
-        for (auto*& n : numbers) n = make_buffer(DESCRIPTOR_TYPE_UNIFORM_BUFFER, sizeof(ViewNumbers), nullptr, true, "céu");
+        on_gpu.open(renderer, brush), clock.open(renderer, queue), models.open(renderer, queue), view.open(renderer);
         const double start = now_ms();
         std::string why;
         if (walker) load_walker();
@@ -55,39 +51,13 @@ public:
         loading = now_ms() - start;
         return true;
     }
-    void close() override { models.close(), clock.close(), on_gpu.close(); for (auto*& n : numbers) release(n); }
-    void add_shaders() override {
-        models.add_shaders(), on_gpu.add_shaders();
-        for (int k = 0; k < 2; k++) { ShaderLoadDesc s = {}; s.mVert.pFileName = "view.vert", s.mFrag.pFileName = k ? "view-final.frag" : "view-sky.frag", addShader(renderer, &s, &shaders[k]); }
-        DescriptorSetDesc d = SRT_SET_DESC(ViewData, PerFrame, FramesInFlight, 0);
-        addDescriptorSet(renderer, &d, &descriptors);
-    }
-    void remove_shaders() override { removeDescriptorSet(renderer, descriptors); for (auto* s : shaders) removeShader(renderer, s); on_gpu.remove_shaders(), models.remove_shaders(); }
+    void close() override { models.close(), clock.close(), on_gpu.close(), view.close(); }
+    void add_shaders() override { models.add_shaders(), on_gpu.add_shaders(), view.add_shaders(); }
+    void remove_shaders() override { view.remove_shaders(), on_gpu.remove_shaders(), models.remove_shaders(); }
     void add_targets(int w, int h) override { light = make_target(renderer, Light, w, h, "luz", SAMPLE_COUNT_4), depth = make_target(renderer, Far, w, h, "fundo", SAMPLE_COUNT_4), image = make_target(renderer, Ready, w, h, "imagem pronta"); }
     void remove_targets() override { release(renderer, light), release(renderer, depth), release(renderer, image); }
-    void add_pipelines() override {
-        models.add_pipelines(Light, Far, SAMPLE_COUNT_4), on_gpu.add_pipelines(Ready);
-        RasterizerStateDesc two_sided = {};
-        two_sided.mCullMode = CULL_MODE_NONE;
-        DepthStateDesc behind = {};
-        behind.mDepthTest = true, behind.mDepthFunc = CMP_GEQUAL;
-        for (int k = 0; k < 2; k++) {
-            TinyImageFormat to = k ? Ready : Light;
-            PipelineDesc p = {};
-            p.mType = PIPELINE_TYPE_GRAPHICS;
-            PIPELINE_LAYOUT_DESC(p, NULL, SRT_LAYOUT_DESC(ViewData, PerFrame), NULL, NULL);
-            auto& g = p.mGraphicsDesc;
-            g.mPrimitiveTopo = PRIMITIVE_TOPO_TRI_LIST, g.mRenderTargetCount = 1, g.pColorFormats = &to, g.mSampleCount = k ? SAMPLE_COUNT_1 : SAMPLE_COUNT_4, g.mDepthStencilFormat = k ? TinyImageFormat_UNDEFINED : Far;
-            g.pDepthState = k ? nullptr : &behind, g.pRasterizerState = &two_sided, g.pShaderProgram = shaders[k];
-            addPipeline(renderer, &p, &pipelines[k]);
-        }
-        for (uint32_t f = 0; f < FramesInFlight; f++) {
-            DescriptorData d[2] = {};
-            d[0].mIndex = SRT_RES_IDX(ViewData, PerFrame, gView), d[0].ppBuffers = &numbers[f], d[1].mIndex = SRT_RES_IDX(ViewData, PerFrame, gLight), d[1].ppTextures = &light->pTexture;
-            updateDescriptorSet(renderer, f, descriptors, 2, d);
-        }
-    }
-    void remove_pipelines() override { for (auto* p : pipelines) removePipeline(renderer, p); on_gpu.remove_pipelines(), models.remove_pipelines(); }
+    void add_pipelines() override { models.add_pipelines(Light, Far, SAMPLE_COUNT_4), on_gpu.add_pipelines(Ready), view.add_pipelines(light, Far, Ready); }
+    void remove_pipelines() override { view.remove_pipelines(), on_gpu.remove_pipelines(), models.remove_pipelines(); }
 
     void update(float dt) override {
         if (!rehearsal.empty()) {                           // o ensaio fica parado, para a foto sair igual à que não tem janela
@@ -113,24 +83,18 @@ public:
     }
     RenderTarget* draw(Cmd* cmd, int f) override {
         camera.front = facing();
-        ViewNumbers n = {};
-        const Vec3 right = normalize(cross(camera.front, {0, 0, 1})), up = cross(right, camera.front);
-        const float wide = std::tan(camera.lens * Degree / 2), w = float(width()), h = float(height());
-        n.front = as4(camera.front, exposure), n.right = as4(right * wide, 0), n.up = as4(up * (wide * h / w), 0), n.toSun = as4(normalize(day.to_sun), 0);
-        n.sun = as4(day.sun, 0), n.sky = as4(day.sky, 0), n.ground = as4(day.ground, 0), n.haze = as4(day.haze, 0);
-        memcpy(numbers[f]->pCpuMappedAddress, &n, sizeof n);
-        const auto cover = [&](int k) { cmdBindPipeline(cmd, pipelines[k]), cmdBindDescriptorSet(cmd, uint32_t(f), descriptors), cmdDraw(cmd, 3, 0); };
+        view.look(f, camera, day, float(width()), float(height()));
 
         clock.begin(cmd, f);
         clock.measure(cmd, "modelos", [&] {
             transition(cmd, {{light, Read, Paint}, {depth, Read, Sink}});
             const double start = now_ms();
             models.draw(cmd, f, camera, day, copies, light, depth), choosing = now_ms() - start;  // limpa as telas e as deixa presas
-            cover(0);
+            view.sky(cmd, f);
             unbind_targets(cmd), transition(cmd, {{light, Paint, Read}, {depth, Sink, Read}});
         });
         clock.measure(cmd, "tela", [&] {
-            transition(cmd, {{image, Read, Paint}}), bind_targets(cmd, {image}, LOAD_ACTION_DONTCARE), cover(1);
+            transition(cmd, {{image, Read, Paint}}), bind_targets(cmd, {image}, LOAD_ACTION_DONTCARE), view.film(cmd, f);
             brush.begin(width(), height());
             if (has_window() && words && rehearsal.empty()) paint_words();
             on_gpu.draw(cmd, f, brush, width(), height());
@@ -279,17 +243,14 @@ private:
     Daylight day{.to_sun = {-.5f, -.7f, .8f}, .haze = {1.5f, 1.6f, 1.7f}};
     std::vector<Copy> copies;
     std::vector<std::pair<Vec3, float>> sizes;
-    float yaw = 0, pitch = 0, pace = 2.4f, exposure = .42f, waited = 0;
+    float yaw = 0, pitch = 0, pace = 2.4f, waited = 0;
     double loading = 0, choosing = 0;
     bool words = true, asked = false;
     Brush brush;
     BrushRenderer on_gpu;
     GpuClock clock;
-    Buffer* numbers[FramesInFlight] = {};
+    View view;                                              // o céu e o filme
     RenderTarget *light = nullptr, *depth = nullptr, *image = nullptr;
-    Shader* shaders[2] = {};
-    Pipeline* pipelines[2] = {};
-    DescriptorSet* descriptors = nullptr;
 };
 
 int main(int argc, char** argv) {
