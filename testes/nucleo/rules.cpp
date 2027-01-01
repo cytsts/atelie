@@ -147,6 +147,9 @@ assert(#todas == 2 and todas[1].espaco == 0 and todas[2].espaco == 3 and todas[2
     check(has(run("guardar({}, 100)"), "guardar: espaco: 100 passa do limite"), "espaço que não há");
     check(has(run("function f() guardar({}) end guardar{vez = 1, casas = {}} assert(recuperar().vez == 1) error('fim', 0)"), ": fim"), "uma tabela só, com nomes, é a partida, e não os argumentos");
 
+    Game aside({{"jogo.lua", "function pensa() guardar({casas = {{1}, {2}}}) end\nfunction comeco() pensar('pensa', nil, function(r, erro) dizer(erro) end) end"}}, {.wait = true}, &saves);
+    check(aside.load() && aside.script->send(Script::Start) && aside.script->send(Script::Step, {.1}) && aside.said.size() == 1 && has(aside.said[0], "linha 1: guardar: a conta ao lado não alcança"), "guardar numa conta ao lado diz que dali não alcança: " + (aside.said.empty() ? aside.wrong() : aside.said[0]));
+
     // Arquivo estragado: volta a cópia de segurança, e sem ela não há partida. O jogo segue nos dois.
     check(run("guardar({vez = 3}, 3)").empty(), "grava por cima");
     std::ofstream(saves.path(3), std::ios::app) << "x";

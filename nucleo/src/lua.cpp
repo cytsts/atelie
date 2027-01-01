@@ -257,6 +257,7 @@ std::string table_text(lua_State* L, int at, const std::string& name) {
 int call(lua_State* L) {
     const ScriptFunction& f = machine(L).functions[size_t(lua_tointeger(L, lua_upvalueindex(1)))];
     const auto refuse = [&](const std::string& why) { return luaL_error(L, "%s", why.c_str()); };
+    if (!f.run) return refuse(f.name + ": a conta ao lado não alcança a cena nem o jogo: mande na entrada o que ela precisa");
     const auto take = [&](const std::string& name, int at) -> Value {
         if (name == f.table) return Value(table_text(L, at, f.name + ": " + name));
         std::string odd;
@@ -564,7 +565,7 @@ void think(const Machine& game, Work& w) {
         std::erase_if(list, [](const ScriptFunction& f) { return f.name == "relogio"; });
         for (const ScriptFunction& f : game.functions)
             if (std::none_of(list.begin(), list.end(), [&](const ScriptFunction& has) { return has.name == f.name; }))
-                list.push_back({f.name, f.about, f.rules, f.gives, [name = f.name](const Arguments&) { return ScriptReply{std::nullopt, name + ": a conta ao lado não alcança a cena nem o jogo: mande na entrada o que ela precisa"}; }});
+                list.push_back({f.name, f.about, f.rules, f.gives, {}});  // sem `run`: existe só para dizer que dali não se alcança
         Machine side(std::move(list), game.limits, {});
         side.stop = &w.stop, side.shelf = game.shelf;
         const bool loads = side.load(game.source, game.loaded);
