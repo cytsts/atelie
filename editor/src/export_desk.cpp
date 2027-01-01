@@ -34,7 +34,7 @@ void ExportDesk::start() {
     if (script.empty()) { message = "Falta o ferramentas/exportar.py do Ateliê."; return; }
     if (python.empty()) { message = "Falta o Python: instale o python3."; return; }
     std::vector<std::string> command{python.string(), "-B", "-u", script.string()};
-    if (const fs::path usual = script.parent_path().parent_path() / "build/jogador/jogador"; !fs::is_regular_file(usual, none) && !program.empty()) command.push_back(program.string());  // compilado noutra pasta
+    if (!program.empty()) command.push_back(program.string());  // o jogador deste editor, e não um de outra compilação
     command.insert(command.end(), {project.string(), "--tipo", kind});
     if (!out.empty()) command.insert(command.end(), {"--para", out.string()});
     if (!(process = Process::start(command, message, {"PYTHONIOENCODING=utf-8"}))) return;

@@ -60,7 +60,7 @@ da validação direta. Lá dentro:
 | gravar fora | só a pasta temporária e a memória dividida (`/dev/shm` e `/dev/mqueue`) aceitam escrita, e somem no fim |
 | gastar memória demais | para em 5 GB, contando também o que grava. Muda-se com `ATELIE_MEMORIA=8g` |
 | tomar o processador | usa um quarto das suas threads, e dá a vez aos seus programas. Muda-se com `ATELIE_PROCESSADORES=8` |
-| abrir programas sem parar, ou não acabar nunca | para em 512 processos, e em 30 minutos. O relógio fica aqui fora, onde ela não o alcança |
+| abrir programas sem parar, ou não acabar nunca | para em 512 processos, e em 90 minutos. O relógio fica aqui fora, onde ela não o alcança |
 | devolver um recibo inventado | aqui fora se confere se ele fala do commit pedido, com todas as etapas e nenhum campo a mais |
 | apagar a sua tela, ou mexer no que você copiou | o que ela escreve chega sem os códigos de terminal |
 | afrouxar o validador, também com arquivo novo em `ferramentas/` | passa, com um aviso para você ler antes de acreditar |

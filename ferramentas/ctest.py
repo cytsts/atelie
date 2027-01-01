@@ -36,9 +36,9 @@ def finder(source, build):
     return inside, beside, {file for file in build.rglob("*.so*") if file.is_file()}, {file for file in tree if file.match("testes/*/*.py")}
 
 
-def looks_at(texts, source, build, found_before):
+def looks_at(texts, source, build, answers):
     """Os arquivos de que um teste depende: o programa e o que vai ao lado dele, o roteiro e os dados. Na dúvida, entra."""
-    found, (inside, beside, libraries, scripts) = set(), found_before
+    found, (inside, beside, libraries, scripts) = set(), answers
     for part in {Path(path) for text in texts for path in [text, *re.findall(r"/[^\s\"'`:;,=()<>|&$]+", text)]}:  # também o caminho no meio de uma frase
         if not part.is_absolute() or not part.exists():
             continue
@@ -66,11 +66,11 @@ def listed(build, chosen):
 
 
 def marked(tests, source, build):
-    marks, found_before = {}, finder(source, build)
+    marks, answers = {}, finder(source, build)
     for test in tests:
         told = {one["name"]: one["value"] for one in test.get("properties", [])}
         texts = [*test["command"], *told.get("REQUIRED_FILES", []), *told.get("ENVIRONMENT", []), told.get("WORKING_DIRECTORY", "")]
-        marks[test["name"]] = mark([test["command"], test.get("properties")], looks_at(texts, source, build, found_before), source)
+        marks[test["name"]] = mark([test["command"], test.get("properties")], looks_at(texts, source, build, answers), source)
     return marks
 
 
