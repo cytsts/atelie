@@ -74,8 +74,9 @@ void GameOptions::read(Game& game) {
 }
 void GameOptions::save(Game& game) {
     if (file.empty()) return;
-    saved = game.settings.changes(), quiet = 0;
-    if (!write_safely(file, game.settings.write())) game.trouble("Não consegui guardar as opções em " + file);
+    if (write_safely(file, game.settings.write())) { saved = game.settings.changes(), quiet = 0; return; }
+    saved = size_t(-1), quiet = -60;                        // tenta de novo daqui a um minuto, na próxima mudança e ao fechar
+    game.trouble("Não consegui guardar as opções em " + file);
 }
 
 // ---- entrar no jogo ----

@@ -437,6 +437,18 @@ static void keeps_language() {
     Person p(game);
     check(p.g->languages.text("a.b") == "one", "consertado, ela volta a valer");
 }
+static void tries_again() {                                 // o disco encheu, e depois abriu espaço
+    const fs::path game = field("disco"), file = persons("disco");
+    write(file.parent_path(), "um arquivo no lugar da pasta");
+    {
+        Person p(game);
+        p.g->settings.set("som.geral", 20);
+        for (int i = 0; i < 70; i++) p.frame();
+        check(p.g->troubles.size() == 1, "não gravou, e avisou uma vez: " + all(p.g->troubles));
+        fs::remove(file.parent_path());
+    }
+    check(has(slurp(file), "som.geral = 20"), "ao fechar, tenta de novo e grava");
+}
 // ---- o guia ----
 static void guide(const std::string& path) {
     const std::string text = slurp(path);
@@ -478,7 +490,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1);
     check(brush.open({argv[2]}), "a letra abre");
-    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), guide(argv[3]), letters();
+    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), tries_again(), guide(argv[3]), letters();
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }
