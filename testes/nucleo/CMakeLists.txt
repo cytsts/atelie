@@ -92,6 +92,7 @@ atelie_defaults(atelie_event_desk_test)
 target_link_libraries(atelie_event_desk_test PRIVATE atelie::script)
 add_test(NAME event_desk COMMAND atelie_event_desk_test "${CMAKE_CURRENT_BINARY_DIR}/mesa-de-eventos")
 add_test(NAME event_desk_time COMMAND atelie_event_desk_test --tempo "${CMAKE_CURRENT_BINARY_DIR}/mesa-de-eventos-tempo")
+set_tests_properties(event_desk_time PROPERTIES RUN_SERIAL TRUE)  # mede tempo: outro teste ao lado falsearia a conta
 add_test(NAME events_guide COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/eventos.py" $<TARGET_FILE:eventos> $<TARGET_FILE:testar>)
 file(GLOB_RECURSE village CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/exemplos/vila/*")
 set_tests_properties(events_guide PROPERTIES REQUIRED_FILES "${village};${CMAKE_SOURCE_DIR}/docs/eventos.md;${CMAKE_SOURCE_DIR}/ferramentas/arte_2d.py")
