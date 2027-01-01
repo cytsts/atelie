@@ -82,6 +82,9 @@ Sem `quem`, é quem a câmera segue. Ao chegar, todos os scripts ouvem `chegou(q
   outras peças dela ficam: é o jeito de ir de sala em sala. Quem mora num mapa só vai na cena dele.
 - **No escuro,** a física e os scripts continuam, mas `acao`, `apertou` e `dedo` respondem que nada está apertado. A tecla que segue apertada volta a valer na
   chegada, sem contar como nova.
+- **O escuro do seu jeito:** com `segundos = 0`, `ir` não escurece nem clareia. Se a tela já estava toda coberta por `escurecer`, chega-se com ela coberta, da mesma
+  cor, também noutra cena: chame `escurecer(0, 0.3)` na chegada. Se em um segundo ninguém chama `escurecer`, ela clareia sozinha; para ficar mais no escuro, peça
+  `escurecer(1, 0)` de novo.
 - **Quem chega em cima de uma passagem** não volta por ela: ela vale de novo depois que se sai.
 - **Os pés** ficam na beira de baixo do lugar, no meio, pelo `corpo.medida` ou, sem corpo, pela imagem. Num personagem de lado, é o lugar logo acima do chão.
 - **Se o mapa ou a cena não abre,** o jogo avisa e segue onde estava.

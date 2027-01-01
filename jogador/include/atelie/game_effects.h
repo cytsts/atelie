@@ -13,6 +13,7 @@ public:
     bool set(std::string_view field, bool on);              // vale já, também no meio de um movimento; falso se não há esse campo
 
     Effects effects;
+    size_t veils = 0;                                       // quantas vezes alguém já chamou `escurecer`
 
     void offer(Game&, std::vector<ScriptFunction>&) override;
     void open(Game&) override;

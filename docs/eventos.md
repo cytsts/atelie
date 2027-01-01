@@ -200,14 +200,16 @@ Abre a cena dele, se ela existe, e quem joga fica com os pés nesse lugar da gra
 salas iguais. O evento segue do outro lado, na linha de baixo, também o `"paralelo"`; os outros paralelos da cena de antes acabam. Duas
 cenas podem usar o mesmo mapa, como a vila de dia e a de noite: aí `ir` diz a `cena`. Se dois eventos pedem viagem no mesmo passo, vale a última, e os dois seguem.
 
-O escuro é do evento. Os efeitos acabam com a cena, e a nova abre clara: cubra-a de novo logo depois do `ir`, e então clareie. Sem troca de cena, a terceira linha não muda nada.
+O escuro é do evento: escureça antes do `ir`, e clareie depois.
 
 ```
 efeito "escurecer" quanto=1 segundos=0.3 espera=true
 ir mapa="mapas/vila.mapa.toml" lugar=[12, 7]
-efeito "escurecer" quanto=1 segundos=0
 efeito "escurecer" quanto=0 segundos=0.3
 ```
+
+Quem sai com a tela toda coberta chega com ela coberta, da mesma cor, e assim ela fica até alguém usar `escurecer`. O evento que prende o jogo pode esperar ou falar no escuro
+quanto quiser. Se ele acaba sem clarear, ou se é `"paralelo"`, a tela espera um segundo e clareia sozinha. Meia luz, como `quanto=0.5`, não passa para a outra cena.
 
 ### O que o mapa diz
 
@@ -242,8 +244,8 @@ fim
 
 Conta cada lugar da grade em que quem joga entra, andando, numa região com encontros. Nome repetido na lista sai mais vezes. Parado, levado por uma rota ou no meio de
 outro evento, não conta. Se nenhuma página serve, aquele encontro não acontece. A conferência diz o nome de uma região que o evento não sabe usar, como uma
-batalha sem ficha. Para outro jeito de sortear, deixe `encontro` de fora e chame `comecar_evento` num script: esse não dá `"eu.encontro"`, e o nome sorteado vai
-numa variável ou numa chave.
+batalha sem ficha. Para outro jeito de sortear, deixe `encontro` de fora e chame `comecar_evento` num script: esse não dá `"eu.encontro"`, e o
+script diz quem saiu ligando uma chave antes, com `mudar_chave`.
 
 ### Os comandos
 

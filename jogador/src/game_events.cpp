@@ -17,6 +17,7 @@ static std::string side_of(Vec2 v) { return std::fabs(v.x) > std::fabs(v.y) ? v.
 
 GameEvents::GameEvents(GameScreens& all, Match& chances, SaveMore& more, GameMaps& places) : story(tales, chances, *this), talk(all), match(chances), screens(all), maps(places) {
     maps.landed = [this](const std::string& who, const std::string& side) { landed(who, side); };
+    maps.busy = [this] { return mover && story.holder() == mover; };
     all.first = [this, next = std::move(all.first)](Game& g, const ScreenEvent& e) {
         if (const GameScreen* s = lent == e.screen ? screens.screens.find(lent) : nullptr; s && Value(e.control) == s->read(GameScreen::Itself, "volta")) screens.screens.close(lent);  // quem a abriu foi um evento: pode não haver script que a feche
         return talk.event(g, e, story) || (next && next(g, e));
@@ -148,6 +149,7 @@ void GameEvents::turn(const std::string& id, const std::string& side, bool moves
 }
 void GameEvents::landed(const std::string& who, const std::string& side) {
     if (!tales.any) return;
+    mover = story.holder();
     if (const auto r = routes.find(who); r != routes.end()) {  // a rota era do lugar de antes, e o levaria de volta
         routes.erase(r), seen.reset();
         if (who != hero && here(who)) if (const std::string clip = game->scene().pieces.find(who)->second.text("quadros.toca"); clip.starts_with("anda-")) turn(who, side.empty() ? clip.substr(5) : side, false);
