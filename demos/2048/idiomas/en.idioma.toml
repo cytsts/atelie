@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+[idioma]
+formato = 1
+nome = "English"
+menu.continuar = "Continue"
+menu.jogar = "Play"
+menu.sair = "Quit"
+jogo.pontos = "Score"
+jogo.recorde = "Best"
+jogo.dica = "Drag the board, or use the arrow keys."
+jogo.desfazer = "Undo"
+jogo.pausar = "Pause"
+pausa.titulo = "Paused"
+pausa.seguir = "Back to the game"
+pausa.menu = "Go to the menu"
+venceu.titulo = "You won!"
+venceu.detalhe = "The {1} tile is on the board."
+venceu.seguir = "Keep playing"
+fim.acabou = "Game over"
+fim.pontos = "The board is full. Score: {1}. Best: {2}."
+fim.de_novo = "Play again"

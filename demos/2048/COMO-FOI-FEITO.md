@@ -1,0 +1,75 @@
+# Como foi feito o 2048
+
+Passo a passo para refazer do zero, com o Ateliê compilado. As regras vieram antes da tela, e foram provadas sem ela.
+
+## 1. As regras
+
+Em `regras/rules.lua`, funções que recebem uma partida e devolvem outra, sem mexer na que receberam.
+
+- A partida: `cells`, as 16 casas, com 0 na vazia; `score`, `best`, `won`, `seed` e `past`, os lances que se podem desfazer.
+- `new_game(seed, best)`, `slide(game, direction)`, `undo(game)`, `legal_moves(game)` e `is_over(game)`.
+- `slide` devolve também o movimento: de onde para onde foi cada peça, quais se juntaram e qual nasceu. É tudo o que a tela precisa para animar.
+- O sorteio é nosso, só com inteiros, e a semente fica na partida: desfazer a devolve junto.
+
+Os testes estão em `testes/regras.lua`, `testes/partidas.lua` e, os demorados, em `testes/longos/`. Rode `build/nucleo/testar demos/2048`.
+
+## 2. O resto da pasta
+
+```
+python3 ferramentas/novo.py "2048" --demo mesa --em demos
+```
+
+A pasta já existia, com as regras: entrou só o que faltava. `comum/` não se muda. Não há o que escolher antes de jogar: apague `telas/nova.tela.toml` e a linha
+`menu.escolhas` de `cenas/menu.cena.toml`, e **Jogar** começa na hora.
+
+## 3. A arte
+
+Em `arte/pintar.py`, troque o palito do molde por estas, e apague `palito.png`:
+
+| Imagem | Tamanho | O que é |
+|---|---|---|
+| `mesa.png` | 660 por 660 | roxo escuro, com 16 casas de 150 e 12 de espaço |
+| `peca-2.png` a `peca-131072.png` | 150 por 150 | uma por valor, 17 ao todo: 131072 é a maior que cabe na mesa |
+| `fundo.png` | 256 por 256 | roxo, mais claro no meio; a cena o estica |
+
+As cores vão do verde-mar claro ao azul, ao roxo e ao vermelho; a de 2048 é dourada, e dela em diante há quatro brilhos. O número é escuro na peça clara e branco na escura.
+Cada algarismo são traços grossos de ponta redonda, numa caixa de 0,6 por 1: assim o jogo não precisa de um arquivo de letra. Rode `python3 arte/pintar.py`.
+
+Em `cenas/menu.cena.toml`, atrás do menu, ponha a mesa com uma partida adiantada, e peças soltas em volta: as dos lados aparecem com a janela deitada, e as de cima e de baixo, em pé.
+
+## 4. As telas e os textos
+
+- `telas/menu.tela.toml`: o nome do jogo, escrito ali mesmo, e não por chave, para se trocar num lugar só. Apague `menu.nome` dos dois idiomas.
+- `telas/placar.tela.toml`: os pontos em cima, à esquerda; o recorde, à direita; **Desfazer** e **Pausa** embaixo, um em cada canto. Assim cabe também em pé. Uma dica
+  aparece só até o primeiro lance.
+- `telas/fim.tela.toml`: a do molde, com **Desfazer** a mais, e em duas caixas: o aviso em cima e os botões embaixo, para a mesa aparecer inteira em pé.
+- `telas/venceu.tela.toml`: nova, com **Seguir jogando** e **Pausa**.
+
+Nas duas que prendem o jogo, `volta = "pausar"`: **Esc** e **Start** pausam ali também, e nunca decidem nada.
+
+Em `idiomas/`, ficam os textos de `menu.`, `jogo.`, `pausa.`, `venceu.` e `fim.`, em português e em inglês.
+
+## 5. A tela do jogo
+
+Em `scripts/jogo.lua`. De `comum/mesa.lua` só se usa o que anda (`mesa.anda`) e o que espera (`mesa.depois`): não há lugar para escolher.
+
+1. `comeco` recupera a partida, ou começa uma com o recorde guardado em `sempre`. Põe a mesa e uma peça por casa, a 162 pontos uma da outra.
+2. `pelo_gesto` guarda onde o dedo encostou. Quando ele anda 40 pontos, o lance vale, para o lado em que andou mais; o resto daquele gesto não conta. Solto antes,
+   valem 16 pontos. O mouse apertado também é um dedo.
+3. `pelas_teclas` lê as quatro setas. O jogador manda o arrasto também como seta: enquanto há dedo, e seis passos depois, elas não contam.
+4. `pede` guarda o lance. Se há peça andando, `apressar_movimento` a leva ao fim, e o lance vem em seguida.
+5. `desliza` aplica a regra, **guarda** e manda cada peça para onde o movimento diz. Quando todas chegam, `chegaram` apaga a segunda de cada par, troca a imagem da
+   primeira, que cresce um instante, e faz nascer a peça sorteada.
+6. Depois disso, e só então, abre a tela `venceu` ou a `fim`: tela que prende para o jogo, e uma peça ficaria no meio do caminho.
+   Quem ganhou e fechou o jogo ali, sem seguir, encontra a mesma tela ao voltar: é o campo `venceu` da partida guardada.
+7. `desfaz` volta a partida e refaz a mesa do estado. Vale também na tela do fim.
+
+## 6. O som
+
+Os do molde, menos `escolher.wav`, e mais `acerto.wav`, copiado de `arte/sons`, para quando duas peças se juntam. Uma ficha por imagem e por som em `fichas.toml`.
+
+## 7. As provas
+
+`testes/tela.lua` roda o script da tela com um jogador de mentira. `testes/percurso.txt` joga uma partida curta até a mesa encher: com o dedo, o mouse, o teclado e o controle,
+desfazendo, pausando, **saindo** e voltando. Os lances do fim dele são os que enchem a mesa mais cedo com a semente 7, achados por programa; mudou a ordem dos sorteios ou o
+começo do percurso? Procure outros. Rode `python3 ferramentas/conferir.py demo demos/2048 --fotos FOTOS`, olhe as fotos, e de novo com `--tela 480x800`.

@@ -1,0 +1,208 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Menu"
+script.arquivo = "comum/menu.lua"
+
+[camera]
+nome = "Câmera"
+camera.altura = 720
+camera.largura = 720
+camera.livre = true
+
+[fundo]
+nome = "Mesa"
+camada.ordem = -10
+camada.paralaxe = [0, 0]
+imagem.arquivo = "arte/fundo.png"
+imagem.camada = "fundo"
+imagem.lisa = true
+imagem.tamanho = [3000, 3000]
+
+[mesa]
+nome = "mesa"
+lugar.em = [0, 0]
+imagem.arquivo = "arte/mesa.png"
+imagem.lisa = true
+imagem.ordem = 1
+
+[peca-1]
+nome = "peca-1"
+lugar.em = [-243, -243]
+imagem.arquivo = "arte/peca-2.png"
+imagem.lisa = true
+imagem.ordem = 2
+
+[peca-2]
+nome = "peca-2"
+lugar.em = [-81, -243]
+imagem.arquivo = "arte/peca-4.png"
+imagem.lisa = true
+imagem.ordem = 2
+
+[peca-3]
+nome = "peca-3"
+lugar.em = [81, -243]
+imagem.arquivo = "arte/peca-16.png"
+imagem.lisa = true
+imagem.ordem = 2
+
+[peca-4]
+nome = "peca-4"
+lugar.em = [243, -243]
+imagem.arquivo = "arte/peca-2048.png"
+imagem.lisa = true
+imagem.ordem = 2
+
+[peca-5]
+nome = "peca-5"
+lugar.em = [-243, -81]
+imagem.arquivo = "arte/peca-32.png"
+imagem.lisa = true
+imagem.ordem = 2
+
+[peca-8]
+nome = "peca-8"
+lugar.em = [243, -81]
+imagem.arquivo = "arte/peca-1024.png"
+imagem.lisa = true
+imagem.ordem = 2
+
+[peca-9]
+nome = "peca-9"
+lugar.em = [-243, 81]
+imagem.arquivo = "arte/peca-64.png"
+imagem.lisa = true
+imagem.ordem = 2
+
+[peca-12]
+nome = "peca-12"
+lugar.em = [243, 81]
+imagem.arquivo = "arte/peca-512.png"
+imagem.lisa = true
+imagem.ordem = 2
+
+[peca-13]
+nome = "peca-13"
+lugar.em = [-243, 243]
+imagem.arquivo = "arte/peca-8.png"
+imagem.lisa = true
+imagem.ordem = 2
+
+[peca-14]
+nome = "peca-14"
+lugar.em = [-81, 243]
+imagem.arquivo = "arte/peca-128.png"
+imagem.lisa = true
+imagem.ordem = 2
+
+[peca-15]
+nome = "peca-15"
+lugar.em = [81, 243]
+imagem.arquivo = "arte/peca-2.png"
+imagem.lisa = true
+imagem.ordem = 2
+
+[peca-16]
+nome = "peca-16"
+lugar.em = [243, 243]
+imagem.arquivo = "arte/peca-256.png"
+imagem.lisa = true
+imagem.ordem = 2
+
+[solta-1]
+nome = "solta-1"
+lugar.em = [-500, -190]
+imagem.arquivo = "arte/peca-128.png"
+imagem.lisa = true
+imagem.ordem = 2
+lugar.giro = -14
+
+[solta-2]
+nome = "solta-2"
+lugar.em = [-455, 70]
+imagem.arquivo = "arte/peca-4.png"
+imagem.lisa = true
+imagem.ordem = 2
+lugar.giro = 9
+
+[solta-3]
+nome = "solta-3"
+lugar.em = [-540, 260]
+imagem.arquivo = "arte/peca-1024.png"
+imagem.lisa = true
+imagem.ordem = 2
+lugar.giro = -6
+
+[solta-4]
+nome = "solta-4"
+lugar.em = [490, -230]
+imagem.arquivo = "arte/peca-32.png"
+imagem.lisa = true
+imagem.ordem = 2
+lugar.giro = 12
+
+[solta-5]
+nome = "solta-5"
+lugar.em = [465, 20]
+imagem.arquivo = "arte/peca-2048.png"
+imagem.lisa = true
+imagem.ordem = 2
+lugar.giro = -8
+
+[solta-6]
+nome = "solta-6"
+lugar.em = [540, 240]
+imagem.arquivo = "arte/peca-8.png"
+imagem.lisa = true
+imagem.ordem = 2
+lugar.giro = 15
+
+[solta-7]
+nome = "solta-7"
+lugar.em = [-210, -465]
+imagem.arquivo = "arte/peca-256.png"
+imagem.lisa = true
+imagem.ordem = 2
+lugar.giro = -10
+
+[solta-8]
+nome = "solta-8"
+lugar.em = [10, -500]
+imagem.arquivo = "arte/peca-2.png"
+imagem.lisa = true
+imagem.ordem = 2
+lugar.giro = 7
+
+[solta-9]
+nome = "solta-9"
+lugar.em = [220, -455]
+imagem.arquivo = "arte/peca-64.png"
+imagem.lisa = true
+imagem.ordem = 2
+lugar.giro = -5
+
+[solta-10]
+nome = "solta-10"
+lugar.em = [-225, 470]
+imagem.arquivo = "arte/peca-16.png"
+imagem.lisa = true
+imagem.ordem = 2
+lugar.giro = 8
+
+[solta-11]
+nome = "solta-11"
+lugar.em = [0, 505]
+imagem.arquivo = "arte/peca-512.png"
+imagem.lisa = true
+imagem.ordem = 2
+lugar.giro = -9
+
+[solta-12]
+nome = "solta-12"
+lugar.em = [215, 460]
+imagem.arquivo = "arte/peca-4096.png"
+imagem.lisa = true
+imagem.ordem = 2
+lugar.giro = 12

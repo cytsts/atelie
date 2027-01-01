@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MIT
+[idioma]
+formato = 1
+nome = "Português do Brasil"
+menu.continuar = "Continuar"
+menu.jogar = "Jogar"
+menu.sair = "Sair"
+jogo.pontos = "Pontos"
+jogo.recorde = "Recorde"
+jogo.dica = "Arraste a mesa, ou use as setas."
+jogo.desfazer = "Desfazer"
+jogo.pausar = "Pausa"
+pausa.titulo = "Pausa"
+pausa.seguir = "Voltar ao jogo"
+pausa.menu = "Ir para o menu"
+venceu.titulo = "Você ganhou!"
+venceu.detalhe = "A peça de {1} está na mesa."
+venceu.seguir = "Seguir jogando"
+fim.acabou = "Acabou"
+fim.pontos = "A mesa encheu. Pontos: {1}. Recorde: {2}."
+fim.de_novo = "Jogar de novo"

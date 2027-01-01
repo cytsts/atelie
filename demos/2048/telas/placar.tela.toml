@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+fundo = 0
+prende = false
+
+[quadro-pontos]
+tipo = "caixa"
+largura = 400
+ancora = "cima-esquerda"
+
+[nome-pontos]
+tipo = "texto"
+em = "quadro-pontos"
+texto = "@jogo.pontos"
+
+[pontos]
+tipo = "texto"
+em = "quadro-pontos"
+texto = "0"
+tamanho = "titulo"
+
+[dica]
+tipo = "texto"
+em = "quadro-pontos"
+texto = "@jogo.dica"
+visivel = false
+
+[quadro-recorde]
+tipo = "caixa"
+largura = 400
+ancora = "cima-direita"
+
+[nome-recorde]
+tipo = "texto"
+em = "quadro-recorde"
+texto = "@jogo.recorde"
+
+[recorde]
+tipo = "texto"
+em = "quadro-recorde"
+texto = "0"
+tamanho = "titulo"
+
+[canto-desfazer]
+tipo = "caixa"
+largura = 400
+moldura = false
+ancora = "baixo-esquerda"
+
+[desfazer]
+tipo = "botao"
+em = "canto-desfazer"
+texto = "@jogo.desfazer"
+
+[canto-pausar]
+tipo = "caixa"
+largura = 400
+moldura = false
+ancora = "baixo-direita"
+
+[pausar]
+tipo = "botao"
+em = "canto-pausar"
+texto = "@jogo.pausar"

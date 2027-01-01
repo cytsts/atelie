@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MIT
+# A mesa encheu. O aviso fica em cima e os botões embaixo, para se ver a mesa também com a janela em pé. Desfazer ainda vale aqui.
+[tela]
+formato = 1
+fundo = 0
+comeca = "de-novo"
+volta = "pausar"
+
+[quadro]
+tipo = "caixa"
+largura = 440
+ancora = "cima-esquerda"
+
+[resultado]
+tipo = "texto"
+em = "quadro"
+texto = "@fim.acabou"
+tamanho = "titulo"
+
+[detalhe]
+tipo = "texto"
+em = "quadro"
+texto = ""
+
+[botoes]
+tipo = "caixa"
+largura = 440
+ancora = "baixo-direita"
+
+[de-novo]
+tipo = "botao"
+em = "botoes"
+texto = "@fim.de_novo"
+
+[desfazer]
+tipo = "botao"
+em = "botoes"
+texto = "@jogo.desfazer"
+
+[pausar]
+tipo = "botao"
+em = "botoes"
+texto = "@jogo.pausar"
