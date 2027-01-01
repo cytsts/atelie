@@ -1,7 +1,7 @@
 # Contrato de ferramenta
 
 Uma ferramenta faz uma peça a partir de medidas: uma parede, uma escada, uma árvore. O contrato é um arquivo de texto ao lado do script dela, que
-acaba em `.ferramenta.toml` e diz o nome, o que ela faz, o script que roda e cada medida, com limite e padrão. É [TOML](https://toml.io/pt/), como a
+se chama `NOME.ferramenta.toml` e diz o nome, o que ela faz, o script que roda e cada medida, com limite e padrão. É [TOML](https://toml.io/pt/), como a
 [cena](formato-da-cena.md): qualquer linguagem lê.
 
 Dele saem os controles, o catálogo e a conferência dos valores antes de o script rodar. Quem não diz o limite de uma medida é recusado.
@@ -82,7 +82,8 @@ todos juntos; sem eles, os de conteúdo.
 - script que sai da pasta do contrato;
 - a mesma tabela ou o mesmo campo duas vezes.
 
-Comentário vale em linha própria e depois de um valor; dentro de uma lista, não. Do TOML, não cabe o mesmo que [não cabe na cena](formato-da-cena.md#do-toml-o-que-não-cabe).
+Comentário vale em linha própria e depois de um valor; dentro de uma lista, não. Do TOML, não cabe o mesmo que
+[não cabe na cena](formato-da-cena.md#do-toml-o-que-não-cabe), com uma diferença: a medida é uma tabela dentro de outra, `[medidas.nome]`, e é a única que vale.
 
 ## Conferir e preencher
 
