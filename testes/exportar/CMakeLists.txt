@@ -9,16 +9,23 @@ target_link_options(atelie_probe PRIVATE -Wl,--disable-new-dtags)
 set_target_properties(atelie_probe atelie_probe_lib PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/probe" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/probe/lib" BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "\$ORIGIN/lib")
 set(used "${CMAKE_SOURCE_DIR}/ferramentas/exportar.py" "${CMAKE_SOURCE_DIR}/ferramentas/conferir.py" "${CMAKE_SOURCE_DIR}/ferramentas/comum.py" "${CMAKE_SOURCE_DIR}/ferramentas/icone-do-jogo.svg"
   "${CMAKE_SOURCE_DIR}/licencas.toml" "${CMAKE_CURRENT_SOURCE_DIR}/outside.py")
-add_test(NAME export COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/package.py" $<TARGET_FILE:atelie_probe> $<TARGET_FILE:colisao>)
+add_test(NAME export COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/package.py" $<TARGET_FILE:atelie_probe> $<TARGET_FILE:colisao> $<TARGET_FILE:atelie_sound_test>)
 set_tests_properties(export PROPERTIES REQUIRED_FILES "${used}")
 
 # Um exemplo de verdade, aberto do pacote numa tela virtual, em janela e em tela cheia, sem ver a pasta do projeto.
 list(APPEND used "${CMAKE_SOURCE_DIR}/testes/motor/virtual_screen.py")
 add_test(NAME export_opens COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/opens.py" $<TARGET_FILE:imagens>)
 set_tests_properties(export_opens PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK imagens LABELS gpu REQUIRED_FILES "${used}")
+
+# Do projeto novo ao pacote, com o jogador: sem a pasta do projeto, o pacote mostra e diz o mesmo que ela.
+set(whole ${used} "${CMAKE_SOURCE_DIR}/ferramentas/novo.py" "${CMAKE_SOURCE_DIR}/ferramentas/arte_2d.py")
+add_test(NAME export_game COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/game.py" $<TARGET_FILE:jogador> $<TARGET_FILE:atelie_compare>)
+set_tests_properties(export_game PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK jogador LABELS gpu REQUIRED_FILES "${whole}")
 file(GLOB lavapipe /usr/share/vulkan/icd.d/lvp_icd*.json)
 if(lavapipe)
   list(GET lavapipe 0 lavapipe)
   add_test(NAME export_opens-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/opens.py" $<TARGET_FILE:imagens>)
   set_tests_properties(export_opens-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK imagens LABELS software REQUIRED_FILES "${used}" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+  add_test(NAME export_game-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/game.py" $<TARGET_FILE:jogador> $<TARGET_FILE:atelie_compare>)
+  set_tests_properties(export_game-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK jogador LABELS software REQUIRED_FILES "${whole}" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
 endif()

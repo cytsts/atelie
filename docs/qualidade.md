@@ -11,8 +11,8 @@ Com ele aberto, `F1` mostra os três, para trocar na hora.
 
 ## No código
 
-Todo passe do desenho é um **efeito**, com nome e o nível de onde entra. O que muda de tamanho diz os três valores. Faltou o nível ou um dos
-valores, não compila.
+O que se mede com `clock.measure` é um **efeito**, com nome e o nível de onde entra. O desenho que não passa por ali vai em todos os níveis, e ninguém
+confere. O que muda de tamanho diz os três valores. Faltou o nível ou um dos valores, não compila.
 
 ```cpp
 static constexpr Effect Sun{"sombras", Level::Phone}, Mirror{"reflexo", Level::Medium};

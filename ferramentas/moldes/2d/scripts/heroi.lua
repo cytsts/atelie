@@ -3,6 +3,8 @@
 local VELOCIDADE = 4      -- metros por segundo
 local METADE = 5          -- pontos do meio do corpo até a beira dele
 
+local andar = incluir("regras/andar.lua")
+
 local eu                  -- o número desta peça na cena
 
 function comeco(quem)
@@ -17,9 +19,8 @@ function passo(segundos)
   end
   mudar(eu, "imagem.espelhada", lado < 0)
   local em = ler(eu, "lugar.em")
-  local x = em[1] + lado * pontos(VELOCIDADE) * segundos
-  local beira = x + (lado > 0 and METADE or -METADE)
-  if solido(beira, em[2] - 1) then
+  local x = andar(em[1], lado, pontos(VELOCIDADE) * segundos, METADE, function(beira) return solido(beira, em[2] - 1) end)
+  if not x then
     mudar(eu, "quadros.toca", "para")
   else
     mover(eu, {x, em[2]})

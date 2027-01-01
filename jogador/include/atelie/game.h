@@ -13,6 +13,7 @@
 
 #include "atelie/actions.h"
 #include "atelie/frames.h"
+#include "atelie/match.h"
 #include "atelie/project.h"
 #include "atelie/script.h"
 #include "atelie/sprites.h"
@@ -20,6 +21,7 @@
 
 namespace atelie {
 class Game;
+class Sound;
 
 struct GameView { int width = 0, height = 0; Area safe; };   // a tela, em pontos dela. `safe`: a parte sem recorte de câmera nem borda de gesto; sem largura, é toda
 // O que chegou num quadro. Passa por todos os módulos antes de chegar ao jogo.
@@ -45,7 +47,7 @@ public:
     virtual void paint(Game&, Brush&, const GameView&) {}   // a cada quadro, por cima da cena
     virtual void close(Game&) {}                            // a cena vai sair, ou o jogo vai fechar: os scripts já saíram, e a cena ainda está lá. O último a abrir fecha primeiro
 };
-std::vector<std::unique_ptr<Module>> modules();             // os que o jogador usa
+std::vector<std::unique_ptr<Module>> modules(Sound&);       // os que o jogador usa. O som vive mais que eles; com Output::Memory, não se ouve nada e tudo segue igual
 
 class Game {
 public:
@@ -92,7 +94,7 @@ public:
     Camera2D camera;
     std::vector<Picture> pictures;                          // só cresce
     std::vector<std::string> troubles;
-    uint64_t seed;                                          // a da partida, para quem sorteia: outra a cada jogo que abre. Para repetir uma partida, ponha a dela antes de `open`
+    uint64_t seed = fresh_seed();                                          // a da partida, para quem sorteia: outra a cada jogo que abre. Para repetir uma partida, ponha a dela antes de `open`
     ScriptLimits limits;                                    // os de cada script; valem para os que ainda vão abrir
     bool over = false;                                      // alguém pediu para fechar o jogo, como o botão de sair de uma tela: quem tem a janela olha a cada quadro
     std::function<void(const std::string&)> says;           // o que os scripts dizem; sem ela, vai para a saída do programa
@@ -129,6 +131,7 @@ private:
 
     std::string folder, file, next;                         // `file`: a cena de agora; `next`: a que alguém pediu
     std::vector<std::unique_ptr<Module>> parts;
+    std::optional<Cards> dealt;                             // as fichas da pasta do projeto, até a primeira cena as receber. Daí em diante são as do editor, e passam de uma cena para a outra
     std::unique_ptr<Library> library;
     std::unique_ptr<Editor> live;
     Scene whole;                                            // a cena com as peças prontas abertas; só é usada se há alguma

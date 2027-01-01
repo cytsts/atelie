@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT
--- O que os dois testes usam: carregar as regras isoladas, sortear com semente, comparar, gravar e jogar uma partida.
+-- O que os testes dividem: carregar as regras isoladas, sortear com semente, comparar, gravar e jogar uma partida.
 local help = {}
 
 -- As regras só enxergam isto. Tela, arquivo, hora, sorteio próprio ou variável solta é erro na hora.
@@ -7,14 +7,17 @@ local allowed = {assert = assert, error = error, ipairs = ipairs, pairs = pairs,
 for name, part in pairs(math) do
   if name ~= "random" and name ~= "randomseed" then allowed.math[name] = part end
 end
-local sealed = setmetatable({}, {
-  __index = function(_, name) return allowed[name] or error("as regras usam " .. name .. ", que não é delas", 2) end,
-  __newindex = function(_, name) error("as regras criam a variável solta " .. name, 2) end,
-})
 
-function help.rules(name, ...)
-  local path = "demos/poquer/regras/" .. name .. ".lua"
-  return assert(load(read_file(path), "@" .. path, "t", sealed))(...)
+-- Os quatro arquivos das regras, abertos do zero: hands, draw, game e bot.
+function help.rules()
+  local sealed = {}
+  function sealed.incluir(file) return incluir(file, sealed) end
+  setmetatable(sealed, {
+    __index = function(_, name) return allowed[name] or error("as regras usam " .. name .. ", que não é delas", 2) end,
+    __newindex = function(_, name) error("as regras criam a variável solta " .. name, 2) end,
+  })
+  local function open(name) return sealed.incluir("regras/" .. name .. ".lua") end
+  return open("hands"), open("draw"), open("table"), open("machine")
 end
 
 -- O sorteio dos testes, separado dos do jogo: random(n) dá de 1 a n. É um xorshift de 64 bits.
@@ -91,22 +94,19 @@ function help.play(game, t, choose, each)
       local done, why = game.act(t, move, amount)
       if not done then error(("%s %s recusada: %s"):format(move, amount, why)) end
       if each then each(t) end
+      coroutine.yield()                                     -- o teto de instruções é por vez, como no jogo
     end
     if hands > 20000 then error("a partida não acaba") end
   end
   return game.winner(t), hands
 end
 
--- Roda os testes na ordem e, no fim, diz quantos passaram. Um que falha não esconde os outros.
-function help.run(title, tests)
-  local failed = 0
-  for _, test in ipairs(tests) do
-    local good, why = pcall(test[2])
-    if not good then failed = failed + 1 end
-    print((good and "passou  " or "FALHOU  ") .. test[1] .. (good and "" or "\n        " .. tostring(why)))
-  end
-  print(("pôquer, %s: %d de %d passaram"):format(title, #tests - failed, #tests))
-  if failed > 0 then error(failed .. " teste(s) falharam", 0) end
+-- Quantas instruções uma chamada gasta, de mil em mil. Ela tem o teto inteiro.
+function help.spent(run)
+  coroutine.yield()
+  local before = restam()
+  run()
+  return before - restam()
 end
 
 return help

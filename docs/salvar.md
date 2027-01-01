@@ -35,6 +35,41 @@ está numa peça da cena, como `lugar.em`, vai para a partida e volta sem tradu�
 **A pasta vem de quem chama.** O núcleo não sabe onde cada sistema guarda os dados do jogo. No Linux desktop costuma ser uma pasta do jogo dentro
 de `~/.local/share`; no Android, a que o sistema entrega ao aplicativo. Se a pasta não existe, a primeira gravação cria.
 
+## Do script
+
+A partida inteira é uma tabela, com listas e tabelas dentro. O script a guarda e abre com uma chamada:
+
+```lua
+local motivo = guardar(jogo, 1, "Antes do chefe")
+if motivo then dizer("não guardou: " .. motivo) end
+
+jogo = recuperar(1) or regras.nova()
+```
+
+| Função | Argumentos | O que devolve |
+|---|---|---|
+| `guardar` | `partida`, (`espaco`), (`nome`) | nada, se deu certo; se o disco não deixou, o motivo |
+| `recuperar` | (`espaco`) | a tabela, ou `nil` se o espaço está vazio ou estragado |
+| `espacos` | nenhum | a lista das partidas: `espaco`, `nome`, `estado` (`"boa"`, `"recuperada"` ou `"estragada"`) e, se houve defeito, `aviso` |
+
+Sem `espaco`, vale o automático. O que volta é igual ao que foi: inteiro continua inteiro, e `3.0` continua com vírgula. Cabem números, textos, sim ou não, e
+tabelas que são **uma lista, de 1 até o fim, ou só têm nomes**. O resto é erro no script, que diz onde está:
+
+```
+jogo.lua, linha 8: guardar: partida.maos[2]: só passam valores: sim ou não, número, texto e tabela deles
+```
+
+- Função, tabela que contém ela mesma, lista com buraco, lista misturada com nomes e chave que não é nome são recusadas.
+- **Inteiro que não cabe exato num double é recusado**, e não arredondado. Até 2⁵³ todos cabem: numa semente, use até 52 bits.
+- Até 50 tabelas uma dentro da outra, e 1 MB de texto.
+
+**Os sorteios vão junto.** `guardar` grava também a semente, cada [sorteio](sorteio-e-conta-longa.md) com nome e o relógio do jogo, e `recuperar` os põe de volta: a
+partida aberta no meio sorteia o que sortearia.
+
+O arquivo é o mesmo, no formato 2: a tabela vai em JSON, num campo só, `jogo.tabela`, e os sorteios em `jogo.sorteios`, com os números de 64 bits escritos como texto. Em C++, `write_data` e `read_data`, de
+[data.h](../nucleo/include/atelie/data.h), fazem e leem esse texto, e `save_functions(saves, match)` dá as três funções para a lista do script. No
+[jogador](projeto.md#o-que-o-script-ganha) elas já estão, e as partidas ficam em `~/.local/share/atelie/NOME-DO-JOGO`, ou dentro de `XDG_DATA_HOME`.
+
 ## Espaços
 
 | Função | O que faz |
@@ -134,6 +169,7 @@ a partida de antes, que já virou `.antes`, volta como `Restored`.
 ## Limites
 
 - Um arquivo passa de 64 MiB? Não é gravado nem aberto.
+- O script ainda não apaga uma partida guardada: só grava por cima.
 - Gravar demora o tempo do disco, no mesmo quadro. Ninguém mediu ainda uma partida grande num celular.
 - A cópia de segurança é uma só: a gravação anterior.
 - Duas gravações ao mesmo tempo no mesmo espaço, de dois programas ou de duas threads, não foram testadas.

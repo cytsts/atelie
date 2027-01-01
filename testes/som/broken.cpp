@@ -6,9 +6,17 @@
 #include <bit>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <new>
+
+// A memória que acaba: acima deste tamanho, todo `new` deste programa falha. Sem `noinline`, o GCC vê o malloc de um lado, o delete do outro, e avisa.
+static size_t most_new = SIZE_MAX;
+[[gnu::noinline]] void* operator new(size_t size) { if (void* p = size <= most_new ? std::malloc(size ? size : 1) : nullptr) return p; throw std::bad_alloc(); }
+[[gnu::noinline]] void operator delete(void* p) noexcept { std::free(p); }
+[[gnu::noinline]] void operator delete(void* p, size_t) noexcept { std::free(p); }
 
 using namespace atelie;
 namespace fs = std::filesystem;
@@ -162,11 +170,27 @@ static void notes(const fs::path& samples) {
     }
 }
 
+// Falta memória no meio da leitura: é uma recusa como as outras, e o arquivo não fica aberto.
+static void no_room(const fs::path& samples) {
+    const std::string path = (samples / "la.ogg").string();
+    const auto open_now = [] { return std::distance(fs::directory_iterator("/proc/self/fd"), {}); };
+    for (const Bus bus : {Bus::Effect, Bus::Music}) {
+        Sound sound(Output::Memory);
+        const auto before = open_now();
+        most_new = 4000;                                    // cabe o que o som guarda de cada voz, e não o começo do arquivo
+        const Voice v = sound.play(path, {.bus = bus});
+        most_new = SIZE_MAX;
+        check(!v && has(sound.error(), "memória demais"), "sem memória para o começo do Ogg, recusa: " + sound.error());
+        check(open_now() == before, "e fecha o arquivo");
+        check(bool(sound.play(path, {.bus = bus})), "com memória de novo, o mesmo arquivo toca: " + sound.error());
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc != 3) return 2;
     folder = fs::path(argv[2]) / "mentiras";
     fs::remove_all(folder), fs::create_directories(folder);
-    liars(argv[1]), vorbis(argv[1]), notes(argv[1]);
+    liars(argv[1]), vorbis(argv[1]), notes(argv[1]), no_room(argv[1]);
     fs::remove_all(folder);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;

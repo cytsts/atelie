@@ -112,11 +112,13 @@ A máquina não sabe das contas de empate: ganhando, ela pode deixar os lances a
 ## Testes
 
 ```
-ferramentas/pesado.py demos/damas/testes/rodar.sh          # o rápido, em menos de um minuto
-ferramentas/pesado.py demos/damas/testes/rodar.sh longo    # mais o longo: as cem partidas entre os níveis, uns dois minutos
+build/nucleo/testar demos/damas                   # as regras, as contagens, gravar e abrir, em meio minuto
+build/nucleo/testar demos/damas --longos          # as partidas entre os níveis, em um minuto e meio
 ```
 
-Eles rodam no Lua do projeto, com a mesma proteção do jogo, sem placa de vídeo nem janela. O `ctest` e o validador ainda não os chamam.
+Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
+primeiros; os demorados são à mão, depois de mexer aqui. Entre os níveis são 40 partidas de cada vez; as cem levam dois minutos e meio: ponha
+`GAMES = 100` em [testes/longos/maquina.lua](testes/longos/maquina.lua), e rode assim ao mexer na máquina.
 
 **Contar sequências de lances.** Da posição inicial, sem repetir a tomada que tem dois caminhos:
 
@@ -144,8 +146,6 @@ Foi fácil:
 Faltou:
 
 - **Um sorteio com a semente à vista.** O `math.random` a esconde, e a partida gravada precisa dela.
-- **Vários arquivos.** O script do jogo não tem `require` nem abre arquivo. Cada arquivo daqui devolve uma tabela, e quem junta os dois é o
-  programa, que dá o texto de um ao outro com `load`. É o item mais urgente para a tela.
 - **Sair de dois laços de uma vez e pular uma volta** pedem `goto`; aqui deu para escapar.
 - **Tipo conferido.** Errar o nome de um campo dá `nil`, e o erro só aparece longe dali, ou não aparece.
 - **Lista que não muda.** `moves` e `outcome` mexem no tabuleiro e o devolvem como estava; nada na linguagem garante isso.

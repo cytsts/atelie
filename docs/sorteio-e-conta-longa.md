@@ -66,6 +66,17 @@ No CMake: `target_link_libraries(jogo PRIVATE atelie::script)`. Não precisa de 
 - **Use estes, e não `math.random`**, que começa sempre igual e não conhece a semente da partida.
 - Para uma chance de trinta em cem: `sortear(1, 100) <= 30`.
 
+### A semente de uma partida nova
+
+Ela vem do motor: `Match match(fresh_seed())` dá outra a cada vez, e o [jogador](projeto.md) já faz isso. Uma regra que guarda a própria semente a pede assim,
+a cada jogo novo:
+
+```lua
+jogo = regras.nova(sortear(0, 1000000000000000))             -- na conta do jogo, daqui em diante só vale esta
+```
+
+No meio da partida, [`guardar`](salvar.md#do-script) leva os sorteios e o relógio, e `recuperar` os traz. O teste diz a semente dele: `match.sow(7)` em C++, ou `game.seed = 7` antes de abrir o jogo, `semear(7)` no script, ou `jogador PASTA --semente 7`.
+
 ### A conta
 
 O sorteio é o **SplitMix64**, de Steele, Lea e Flood, escrito por nós. Tem um estado só, de 64 bits, e tudo dá a volta em 2⁶⁴:
@@ -103,6 +114,7 @@ linha e o motivo. Erro na conta não para o script.
 
 **É outro Lua, em outra thread.** O script é carregado de novo só para aquela conta, e depois some. Por isso:
 
+- O que ele [traz](scripts.md#vários-arquivos) vem junto: a conta usa as mesmas regras, com o texto que o jogo já leu.
 - O que está fora das funções roda outra vez, lá. Deixe ali só funções e tabelas fixas, e ponha `criar` e o resto em `comeco`.
 - Passam só valores: sim ou não, número, texto e tabela deles, uma dentro da outra. A tabela vai copiada: mudar lá não muda aqui.
 - A conta não vê as variáveis do jogo, a cena nem o relógio. Mande na `entrada` o que ela precisa.
@@ -161,5 +173,4 @@ script de novo, e esse tempo não foi medido à parte.
   também muda de ordem. Não faça a conta depender disso.
 - `math.sin`, `math.exp` e parecidas vêm do sistema, e a última casa pode mudar de um sistema para outro. `sortear` e a conta com inteiros, não.
 - No celular, nada disto foi testado: o Android está adiado.
-- Guardar o sorteio no meio da partida: o estado está em `match.all`, mas ainda não há uma função que o ponha na [partida guardada](salvar.md).
 - Uma função que o jogo acrescentou à lista não roda na conta ao lado, mesmo que só faça conta.

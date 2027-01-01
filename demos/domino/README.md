@@ -62,6 +62,8 @@ o teste para em oitocentas mil, para sobrar o que a tela gasta.
 ## Usar as regras
 
 ```lua
+local rules = incluir("regras/rules.lua")
+local machine = incluir("regras/machine.lua")(rules)
 local state = rules.new("pairs", seed, machine_seed)         -- ou "single"; dois inteiros sorteados fora das regras
 local view = rules.view(state, state.turn)                   -- o que o jogador da vez vê
 for _, move in ipairs(rules.moves(view.hand, view.line, view.round)) do end
@@ -92,12 +94,12 @@ depois segue igual até o fim, desde que se guarde a semente que `decide` devolv
 ## Testes
 
 ```
-python3 ferramentas/pesado.py sh demos/domino/testes/rodar.sh            # todos, em menos de um minuto
-python3 ferramentas/pesado.py sh demos/domino/testes/rodar.sh regras     # um só: regras, partidas ou maquina
+build/nucleo/testar demos/domino                  # as regras, duzentas partidas e a mão escondida, em 40 segundos
+build/nucleo/testar demos/domino --longos         # mil partidas, e cada nível contra o de baixo, em 40 segundos
 ```
 
-Na primeira vez ele compila, em `out/domino/`, um interpretador com o Lua do projeto. Precisa só de um compilador C. Estes testes ainda não
-entram no `ctest` nem no validador: rode à mão depois de mexer aqui.
+Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
+primeiros; os demorados são à mão, depois de mexer aqui.
 
 ## O que a linguagem precisou
 
@@ -106,13 +108,12 @@ entram no `ctest` nem no validador: rode à mão depois de mexer aqui.
 - Devolver mais de um valor: as duas pontas da mesa, ou `false` e o porquê de uma jogada recusada.
 - Estado em tabela: gravar, copiar e comparar saem em poucas linhas.
 - Conta de inteiros com os bits à mão: o sorteio cabe em cinco linhas, e a partida se repete.
+- Juntar arquivos, com o `incluir` do motor: `machine.lua` devolve uma função que recebe as regras, e por isso a máquina só tem o que lhe dão.
 - Divisão inteira (`//`) e resto: a pedra cabe num número.
 
 **Faltou**
 
 - Um sorteio da linguagem com a semente à vista. O `math.random` a esconde, e a partida gravada precisa dela.
-- Juntar arquivos. O Ateliê não tem `require`: `machine.lua` devolve uma função que recebe as regras, e quem carrega os dois é que os liga.
-  O motor hoje abre um arquivo só por script, e a tela vai precisar resolver isso.
 - Tabela que não se muda. A visão precisa ser cópia para a máquina não mexer na partida.
 - Copiar e comparar tabelas: escritos à mão.
 - Enumeração: o fim da rodada e o lado da mesa são textos, e um erro de letra só aparece rodando.

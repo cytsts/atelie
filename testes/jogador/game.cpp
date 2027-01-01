@@ -2,6 +2,7 @@
 // O jogo rodando, sem placa nem janela: o projeto, os scripts, a câmera, os quadros, as camadas e os módulos.
 //   atelie_game_test PASTA          monta nela um mundo pequeno e confere
 //   atelie_game_test --novo PASTA   confere o projeto que ferramentas/novo.py criou
+//   atelie_game_test --guia PASTA   confere esse projeto com o script de exemplo de docs/projeto.md
 //   atelie_game_test --medir PASTA  diz quanto custa um quadro de uma cena de mil peças
 #include "atelie/game.h"
 
@@ -9,8 +10,10 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <numbers>
 
 #include "atelie/image.h"
+#include "atelie/sound.h"
 
 using namespace atelie;
 static int errors = 0;
@@ -539,6 +542,15 @@ static void waits_turn() {
         post->pings = 0, g.step();
         check(said == "anda; anda; " && post->pings == int(Game::MostNotices) + 1 && g.troubles.size() == 1, "o teto é de cada passo: " + std::to_string(post->pings) + " " + said);
     }
+    write("pequeno/volta.lua", "function vem() avisar(\"ida\", \"vai\") end\nfunction passo() abrir(\"outra.cena.toml\") end\n");
+    write("pequeno/nova.lua", "function comeco() avisar(\"nova\", \"ouve\") end\nfunction ouve() dizer(\"ouviu\") end\n");
+    write("pequeno/outra.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n" + piece("nova"));
+    {
+        Game g(one(post));
+        if (!world(g, said, piece("ida") + piece("volta"))) return;
+        said.clear(), g.step();
+        check(said == "ouviu; " && g.troubles.size() == 1, "a cena que abre não herda o teto gasto pela que saiu: " + said + all(g.troubles));
+    }
     write("pequeno/teima.lua", "function passo() dizer(teimar() and \"abriu\" or \"não abriu\") end\n");
     {
         Game g(one(post));
@@ -675,8 +687,118 @@ static void measure() {
     }
 }
 
+// O que `modules()` dá aos scripts: outros arquivos, sorteio, relógio e a partida guardada.
+static void plays_a_match() {
+    setenv("XDG_DATA_HOME", (root + "/dados").c_str(), 1);
+    write("projeto.toml", "[projeto]\nformato = 1\nnome = \"Jogo: ../1\"\ncena = \"a.cena.toml\"\npontos_por_metro = 16\n");
+    write("a.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"scripts/a.lua\"\n");
+    write("regras/r.lua", "return function(t) t.vez = t.vez + 1 return t end");
+    write("scripts/a.lua", "local soma = incluir('regras/r.lua')\nfunction comeco() dizer(sortear(1, 1000000000)) guardar(soma(recuperar() or {vez = 0, casas = {{1}}})) end\n"
+                           "function passo() dizer(recuperar().vez .. ' ' .. math.floor(relogio() * 60 + .5)) pcall(sortear) sortear(2, 1) end");
+    std::vector<std::string> said;
+    const auto play = [&](std::optional<uint64_t> seed) {
+        Sound quiet(Output::Memory);
+        Game g(modules(quiet));
+        std::string why;
+        said.clear(), g.says = [&](const std::string& line) { said.push_back(line); };
+        if (seed) g.seed = *seed;
+        check(g.open(root, why) && g.troubles.empty(), "abre: " + why + all(g.troubles));
+        g.step(), g.step();
+        check(g.troubles == std::vector<std::string>{"scripts/a.lua, linha 3: sortear: de é maior que ate"}, "o erro diz o caminho e a função, uma vez: " + all(g.troubles));
+        said.resize(2);
+        return said;
+    };
+    const auto one = play(7), two = play(7), other = play({}), another = play({});
+    check(one[0] == two[0] && one[0] != other[0] && other[0] != another[0], "a semente é a que o teste diz; sem ela, outra a cada jogo");
+    check(one[1] == "1 0" && two[1] == "2 0" && other[1] == "3 0", "a partida guardada passa de um jogo para o outro, com o relógio dela: " + two[1]);
+    check(std::filesystem::exists(root + "/dados/atelie/Jogo-----1/automatico.partida.toml"), "na pasta de dados da pessoa, e o nome do jogo não sai dela");
+
+    // A semente é do jogo, e não da cena: a seguinte continua os sorteios e o relógio de onde estavam.
+    write("b.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"scripts/b.lua\"\n");
+    write("scripts/a.lua", "function comeco() dizer(sortear(1, 1000000000)) end\nfunction passo() if relogio() > .04 then abrir('b.cena.toml') end end");
+    write("scripts/b.lua", "function comeco() dizer(sortear(1, 1000000000)) dizer(math.floor(relogio() * 60 + .5)) end");
+    Sound quiet(Output::Memory);
+    Game g(modules(quiet));
+    std::string why, heard;
+    g.seed = 18446744073709551615u, g.says = [&](const std::string& line) { heard += line + " "; };
+    check(g.open(root, why), why);
+    for (int i = 0; i < 4; i++) g.step();
+    Match same(18446744073709551615u);
+    const std::string first = std::to_string(same.dice().between(1, 1000000000)), second = std::to_string(same.dice().between(1, 1000000000));
+    check(heard == first + " " + second + " 3 " && g.troubles.empty(), "duas cenas, uma partida só: " + heard + all(g.troubles));
+}
+
+static void deals_cards() {
+    write("projeto.toml", "[projeto]\nformato = 1\nnome = \"Fichas\"\ncena = \"a.cena.toml\"\npontos_por_metro = 16\n");
+    write("fichas/heroi.tipo.toml", "[tipo]\nformato = 1\nnome = \"Herói\"\n\n[campos.nome]\nnome = \"Nome\"\ntipo = \"texto\"\nate = 40\npadrao = \"\"\n\n[campos.vida]\nnome = \"Vida\"\ntipo = \"inteiro\"\nde = 1\nate = 999\npadrao = 10\n");
+    write("fichas/heroi.fichas.toml", "[fichas]\nformato = 1\n\n[ana]\nnome = \"Ana\"\nvida = 30\n\n[rui]\nnome = \"Rui\"\n");
+    write("a.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"scripts/a.lua\"\n");
+    write("b.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"scripts/b.lua\"\n");
+    const std::string tell = "dizer(table.concat(fichas('heroi'), ',') .. ' ' .. ficha('heroi', 'ana', 'vida') .. ' ' .. ficha('heroi', 'rui', 'vida'))";
+    write("scripts/a.lua", "function comeco() " + tell + " mudar_ficha('heroi', 'ana', 'vida', 7) abrir('b.cena.toml') end");
+    write("scripts/b.lua", "function comeco() " + tell + " end");
+    Sound quiet(Output::Memory);
+    Game g(modules(quiet));
+    std::string why, heard;
+    g.says = [&](const std::string& line) { heard += line + "; "; };
+    check(g.open(root, why), "abre: " + why);
+    g.step(), g.step();
+    check(heard == "ana,rui 30 10; ana,rui 7 10; " && g.troubles.empty(), "o script lê as fichas do projeto, e elas passam para a cena seguinte como estão: " + heard + all(g.troubles));
+    heard.clear();
+    check(g.open(root, why) && heard == "ana,rui 30 10; ", "aberto de novo, valem as da pasta: " + heard);
+    write("fichas/heroi.fichas.toml", "[fichas]\nformato = 1\n\n[ana]\nvida = 5000\n");
+    Game bad(modules(quiet));
+    check(!bad.open(root, why) && why == "fichas/heroi.fichas.toml: linha 5, ana, vida: 5000 passa do limite, que vai de 1 a 999", "ficha com defeito não abre o jogo, e diz qual: " + why);
+    std::filesystem::remove_all(root + "/fichas"), std::filesystem::create_directory_symlink(root + "/..", root + "/fichas");
+    Game away(modules(quiet));
+    why.clear();
+    check(!away.open(root, why) && why.find("fica fora da pasta do projeto") != why.npos, "a pasta das fichas também não sai do projeto: " + why);
+    std::filesystem::remove(root + "/fichas");
+}
+
+// Quanto de um tom há de um lado do que se ouviu. Só vale com um número inteiro de ondas: trechos de um décimo de segundo.
+static double loud(const std::vector<float>& s, double pitch, size_t side = 0) {
+    double a = 0, b = 0;
+    for (size_t i = 0; i < s.size() / 2; i++) { const double at = 2 * std::numbers::pi * pitch * double(i) / Sound::Rate, v = double(s[i * 2 + side]); a += v * std::cos(at), b += v * std::sin(at); }
+    return std::hypot(a, b) * 4 / double(s.size());
+}
+static void plays_sounds() {
+    const auto tone = [](const std::string& name, double pitch) {
+        std::vector<float> s(Sound::Rate);
+        for (size_t i = 0; i < s.size(); i++) s[i] = .2f * float(std::sin(2 * std::numbers::pi * pitch * double(i) / Sound::Rate));
+        const auto bytes = wav(s, Sound::Rate, 1);
+        write(name, {bytes.begin(), bytes.end()});
+    };
+    tone("tema.wav", 300), tone("grilo.wav", 500), tone("sino.wav", 700), tone("longe.wav", 900);
+    write("projeto.toml", "[projeto]\nformato = 1\nnome = \"Som\"\ncena = \"a.cena.toml\"\npontos_por_metro = 16\nsom.volume = 0.5\n");
+    write("a.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"scripts/a.lua\"\n\n[camera]\ncamera.segue = \"eu\"\n\n[eu]\nlugar.em = [1600, 800]\n");
+    write("b.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"scripts/b.lua\"\n");
+    write("scripts/a.lua", "function comeco() musica('tema.wav', 0) tocar{arquivo = 'grilo.wav', repetir = true} end\n"
+                           "function passo() if apertou('agir') then tocar{arquivo = 'sino.wav', em = {1760, 800}, repetir = true} tocar{arquivo = 'longe.wav', em = {0, 800}, repetir = true} end if apertou('pular') then abrir('b.cena.toml') end end");
+    write("scripts/b.lua", "function comeco() musica('tema.wav') end\nfunction passo() tocar('../fora.wav') end");
+    Sound sound(Output::Memory);
+    {
+        Game g(modules(sound));
+        std::string why;
+        check(g.open(root, why) && g.troubles.empty(), "abre: " + why + all(g.troubles));
+        g.show(320, 180), g.step();
+        auto s = sound.mix(.1);
+        check(sound.size() == 2 && near(loud(s, 300), .1, .005) && near(loud(s, 500), .1, .005), "a música e o grilo tocam, na metade do volume, que é o do projeto: " + std::to_string(loud(s, 300)) + " " + std::to_string(loud(s, 500)));
+        g.hold("agir", 1), g.step(), g.step(), s = sound.mix(.1);
+        check(loud(s, 700, 1) > 2 * loud(s, 700, 0) && loud(s, 700, 1) > .02 && loud(s, 900) + loud(s, 900, 1) < .001, "o sino toca dez metros à direita da câmera, e o que está a cem metros não se ouve: " + std::to_string(loud(s, 700, 0)) + " " + std::to_string(loud(s, 700, 1)) + " " + std::to_string(loud(s, 900)));
+        g.hold("pular", 1), g.step(), sound.mix(.1), s = sound.mix(.1);
+        check(sound.size() == 1 && near(loud(s, 300), .1, .005) && loud(s, 500) < .001 && loud(s, 700, 1) < .001, "na cena seguinte a música continua, e o resto se cala: " + std::to_string(sound.size()));
+        g.step();
+        check(g.troubles.size() == 1 && g.troubles[0].starts_with("scripts/b.lua, linha 2: tocar: arquivo: ../fora.wav não serve"), "o script não sai da pasta do projeto: " + all(g.troubles));
+        for (int i = 0; i < 30; i++) g.step();
+    }
+    sound.mix(.1);
+    check(sound.size() == 0, "fechado o jogo, nada mais toca");
+}
+
 static void fresh_project() {
-    Game g(modules());
+    Sound quiet(Output::Memory);
+    Game g(modules(quiet));
     std::string why;
     if (!g.open(root, why) || !g.troubles.empty()) return check(false, "o projeto novo abre sem defeito: " + why + all(g.troubles));
     check(g.project.points_per_metre > 0 && g.grounds().size() == 1, "ele diz quantos pontos valem um metro, e tem chão de azulejos");
@@ -694,13 +816,33 @@ static void fresh_project() {
     check(g.troubles.empty(), all(g.troubles));
 }
 
+// O exemplo do guia: aberto duas vezes, a segunda continua a partida da primeira.
+static void guide() {
+    setenv("XDG_DATA_HOME", (root + "/dados").c_str(), 1);
+    Match same(7);
+    int64_t has = 0;
+    for (int i = 0; i < 2; i++) {
+        const int64_t found = same.dice().between(1, 6);    // a partida guardada leva o sorteio: o segundo jogo continua dele
+        has += found;
+        Sound sound(Output::Memory);
+        Game g(modules(sound));
+        std::string why, heard;
+        g.seed = 7, g.says = [&](const std::string& line) { heard += line; };
+        check(g.open(root, why) && sound.size() == 1, "abre com a música: " + why);
+        g.hold("agir", 1), g.step(), g.step();
+        check(heard == "Lia achou " + std::to_string(found) + ", e tem " + std::to_string(has) && sound.size() == 2, "acha moedas, com o som: " + heard);
+        check(g.troubles.empty(), all(g.troubles));
+    }
+}
+
 int main(int argc, char** argv) {
     const std::string how = argc == 3 ? argv[1] : "";
-    if (argc != 2 && how != "--novo" && how != "--medir") return 2;
+    if (argc != 2 && how != "--novo" && how != "--guia" && how != "--medir") return 2;
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
+    else if (how == "--guia") guide();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds(), deals_cards();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

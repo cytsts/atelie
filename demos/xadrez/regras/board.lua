@@ -4,7 +4,7 @@
 -- O tabuleiro é uma lista de 120 números: as 64 casas com uma beirada em volta, para a peça que sai dele bater em Off sem conta a mais.
 -- a1 é 22, h1 é 29 e a8 é 92: uma casa para a frente das brancas soma 10. Peça branca é positiva; preta, negativa; casa vazia, 0.
 -- Um lance é um número só: de onde sai, para onde vai e a peça em que o peão vira. Roque é o rei andando duas casas.
-Chess = {Pawn = 1, Knight = 2, Bishop = 3, Rook = 4, Queen = 5, King = 6}
+local Chess = {Pawn = 1, Knight = 2, Bishop = 3, Rook = 4, Queen = 5, King = 6}
 
 local Off = 7                                               -- a beirada
 local Straight, Diagonal = {1, -1, 10, -10}, {9, -9, 11, -11}
@@ -387,3 +387,5 @@ function Chess.count(s, depth, lists)
   end
   return total
 end
+
+return Chess

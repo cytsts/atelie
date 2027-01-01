@@ -56,9 +56,9 @@ Não apague `iron` sem querer: sem ele não há mão de ferro, e com as duas dup
 | `regras/machine.lua` | o adversário, em três níveis: `easy`, `normal` e `hard` |
 
 ```lua
-local rules = dofile("demos/truco/regras/rules.lua")
-local machine = dofile("demos/truco/regras/machine.lua")(rules)
-local variant = dofile("demos/truco/regras/paulista.lua")
+local rules = incluir("regras/rules.lua")
+local machine = incluir("regras/machine.lua")(rules)
+local variant = incluir("regras/paulista.lua")
 
 local state = rules.new_game(variant, seed, machine_seed)    -- dois inteiros sorteados fora das regras
 while state.stage ~= "over" do
@@ -101,7 +101,7 @@ Medido com as contas de [docs/demos.md](../../docs/demos.md), em mil partidas ca
 | blefe do normal | 14,1% | 13,9% |
 | blefe do difícil | 12,2% | 11,8% |
 
-- O piso é 60 pontos em cem, e o blefe fica entre 5% e 30%. A tabela olhou todos os pedidos das mil partidas, com `WHOLE = true`, em nove
+- O piso é 60 pontos em cem, e o blefe fica entre 5% e 30%. A tabela olhou todos os pedidos das mil partidas, com `EVERY = 1`, em nove
   minutos. De costume o teste olha um em cada oito, e a conta muda até um ponto.
 - "Ganhar a mão", nessa conta, é jogar as cartas sorteadas até o fim do jeito simples da própria máquina, sem ninguém correr.
 - Gravada no meio, aberta e jogada até o fim, a partida acabou igual à de quem não parou nas 264 vezes, nos três níveis.
@@ -112,41 +112,14 @@ Medido com as contas de [docs/demos.md](../../docs/demos.md), em mil partidas ca
 
 ## Testes
 
-Da pasta do projeto. O interpretador é o Lua do próprio projeto, feito uma vez em `out/`, que o git não guarda:
-
-```sh
-cat > out/lua-demo.c <<'FIM'
-#include "lauxlib.h"
-#include "lualib.h"
-static long thousands;
-static void tick(lua_State* L, lua_Debug* d) { (void)L; (void)d; ++thousands; }
-static int spent(lua_State* L) { lua_pushinteger(L, thousands * 1000); return 1; }
-int main(int count, char** words) {
-  lua_State* L = luaL_newstate();
-  luaL_requiref(L, "_G", luaopen_base, 1);
-  luaL_requiref(L, "table", luaopen_table, 1);
-  luaL_requiref(L, "string", luaopen_string, 1);
-  luaL_requiref(L, "math", luaopen_math, 1);
-  lua_register(L, "instructions", spent);
-  lua_sethook(L, tick, LUA_MASKCOUNT, 1000);
-  for (int i = 1; i < count; ++i)
-    if (luaL_dofile(L, words[i])) { lua_writestringerror("%s\n", lua_tostring(L, -1)); return 1; }
-  lua_close(L);
-  return 0;
-}
-FIM
-cc -O2 -w -Inucleo/externos/lua out/lua-demo.c nucleo/externos/lua/*.c -lm -o out/lua
-python3 ferramentas/pesado.py out/lua demos/truco/testes/rodar.lua
+```
+build/nucleo/testar demos/truco                   # as regras, a mão escondida, gravar e abrir, em meio minuto
+build/nucleo/testar demos/truco --longos          # os níveis e os blefes, em mil partidas cada: três testes de um a dois minutos
+build/nucleo/testar demos/truco --longos --so mineiro   # um só, pelo nome
 ```
 
-O `instructions` é só para o teste que confere se a vez inteira cabe no [teto do script](../../docs/scripts.md#o-que-o-script-não-faz). A validação
-do projeto ainda não roda estes testes: rode-os quando mexer aqui.
-
-Tudo leva uns quatro minutos. Só as regras, em poucos segundos:
-
-```sh
-echo 'ONLY = "regras"' > out/so.lua && out/lua out/so.lua demos/truco/testes/rodar.lua
-```
+Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
+primeiros; os demorados são à mão, depois de mexer aqui.
 
 ## O que a linguagem precisou
 
@@ -158,8 +131,6 @@ echo 'ONLY = "regras"' > out/so.lua && out/lua out/so.lua demos/truco/testes/rod
 **Faltou**
 
 - **Um sorteio com a semente à vista.** O `math.random` a esconde, e a partida gravada precisa dela.
-- **Módulos.** O script do Ateliê não tem `require` nem `dofile`. Por isso `machine.lua` recebe as regras como argumento, e quem for ligar a tela
-  precisa de um jeito de carregar os quatro arquivos.
 - **Jogada com dados, e a conta de todas as opções.** Uma jogada é `{kind = "play", card = "4P"}`. Errar o nome do campo não dá erro: dá `nil`, e
   a recusa não aponta o campo errado. O mesmo vale para `state.stage`.
 - **Tabela que não muda.** Nada impede a máquina de mexer na visão. O que protege a partida é a cópia.

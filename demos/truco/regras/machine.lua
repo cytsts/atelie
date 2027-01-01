@@ -3,7 +3,7 @@
 -- igual em qualquer aparelho. O sorteio sai da semente dela, que vem à parte e volta com a decisão; a das cartas ela nunca recebe.
 -- Cada decisão cabe no teto de um milhão de instruções dos scripts do Ateliê.
 --
--- Este arquivo devolve uma função, que recebe as regras e devolve a máquina: as regras não abrem arquivo.
+-- Este arquivo devolve uma função, que recebe as regras e devolve a máquina.
 return function(rules)
   local machine = {}
 

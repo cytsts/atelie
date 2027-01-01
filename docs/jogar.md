@@ -9,9 +9,12 @@ de antes, idêntica: o que roda é uma cópia, e parar a joga fora.
 | começar da câmera | **Shift+F5**, ou o botão **Jogar daqui** |
 | girar a câmera do jogo, andar com ela e aproximar | como ao [montar](montar.md): arrastar, **W A S D**, **Q**, **E** e a roda |
 
-Durante o jogo a vista ganha uma moldura, e **Peças** e **Propriedades** ficam apagadas. Nada se edita nem se grava: o aviso, na própria vista, manda parar antes.
+Durante o jogo a vista ganha uma moldura, e **Peças**, **Propriedades** e **Fichas** ficam apagadas. Nada se edita nem se grava: o aviso, na própria vista, manda parar antes.
 Ao parar, a peça escolhida, a câmera e a fila de desfazer estão onde estavam, e o arquivo gravado sai igual ao de antes, byte a byte. Um arrasto que estava no
-meio é largado ao começar.
+meio é largado ao começar; o que se escrevia numa ficha vale antes de o jogo começar, e se não serve ele não começa.
+
+**F5** e **Parar** funcionam com qualquer painel à frente: com outra aba no lugar da vista, o botão continua no mesmo canto. As teclas do jogo não chegam à
+tabela das fichas nem aos atalhos.
 
 ## O que roda
 
@@ -46,6 +49,14 @@ corpo.massa = 30
 | `corpo.massa` | na mesma | em quilos. Sem ela, pesa como água do mesmo tamanho |
 
 São campos como os outros, e a versão do [formato](formato-da-cena.md) não mudou por eles.
+
+A cópia sabe o que o editor sabe:
+
+- **As fichas.** O script as lê e as muda pelos comandos de sempre, e ao parar as do editor e os arquivos delas estão como antes.
+- **Os comandos e os campos que o jogo ensinou ao editor**, com os limites deles, e as cenas que o editor já tem abertas.
+- **As recusas.** O que não pode no editor não pode no jogo. E, jogando, comando nenhum põe arquivo na pasta do projeto, como faz o `trazer`.
+
+Só se joga pela janela, ou por código: o [servidor MCP](mcp.md) não tem ferramenta nem comando que comece um jogo.
 
 O `comeco` do script recebe o número da peça que o traz, ou `"cena"`:
 
@@ -101,7 +112,8 @@ O jogo parou. ana.lua, linha 9: mover: peca: não há peça porta
 ```
 
 O mesmo vale para o laço sem fim, pelos [tetos do script](scripts.md#o-que-o-script-não-faz), e para o `comeco` que sempre põe outro script para começar:
-depois de cem voltas seguidas, o jogo para e diz qual. Erro já no `comeco`, cena que não há, partida estragada ou lugar
+depois de 100 voltas seguidas, o jogo para e diz qual. O teto vale também para a corrente que acabaria sozinha: cem peças, cada
+uma criada pelo `comeco` da anterior, não cabem num passo só. Crie as outras no `passo`. Erro já no `comeco`, cena que não há, partida estragada ou lugar
 impossível: o jogo nem começa, e diz por quê. O que só não entrou na física, como uma peça solta sem medida, não para o jogo: aparece no alto da vista.
 
 ## No código
@@ -112,23 +124,23 @@ impossível: o jogo nem começa, e diz por quê. O que só não entrou na físic
 PlayFrom from;
 from.at = Vec3{4, -6, 0};
 std::string why = add_state(from.state, "heroi.vida=1");
-auto play = Play::start(arrange.scene(), "meu-jogo", "fases/rua.cena.toml", from, why, read);  // nulo se não deu, com o motivo
+auto play = Play::start(arrange.commands(), "meu-jogo", "fases/rua.cena.toml", from, why, read);  // nulo se não deu, com o motivo
 if (play && !play->update(seconds)) show(play->error());    // a cada quadro; falso: um script errou
 play->send("porta", {true});                                // um evento do jogo, a todos os scripts
 play->shown();                                              // a cópia, para desenhar com `targets_of`, de shapes.h
 play.reset();                                               // parar
 ```
 
-A cena entra por referência que não deixa mudar, e é copiada. A cópia não guarda passos de desfazer, que num jogo só encheriam a memória. Os passos são
+O `Editor` entra por referência que não deixa mudar, e a cena, as fichas e a biblioteca dele são copiadas. Há também `start` só com uma cena, sem fichas. A cópia não guarda passos de desfazer, que num jogo só encheriam a memória. Os passos são
 sempre iguais, e a peça que um script cria sem dizer o número ganha o próximo de uma conta, como `vela-00001`, e não um sorteado: o mesmo começo dá o mesmo
-jogo. Num quadro cabem até cinco; se a máquina não dá conta, o jogo anda mais devagar.
+jogo. A exceção é a conta ao lado, de `pensar`: o passo em que o resultado dela chega depende da máquina. Num quadro cabem até cinco; se a máquina não dá conta, o jogo anda mais devagar.
 
 ## Testes
 
 | Teste | O que confere | Precisa de |
 |---|---|---|
-| `play` | a cópia anda por script e por física e a cena fica igual byte a byte, com o desfazer e a escolha; outra cena, lugar, valores e partida guardada; erro no começo e no meio; cena 2D | nada |
-| `editor-play` | na janela: F5, os botões, o que se tenta editar durante o jogo, o arquivo gravado igual depois, o começo pedido, o script que erra, e a foto igual à da repetição sem janela | placa de vídeo e `Xvfb` |
+| `play` | a cópia anda por script e por física e a cena fica igual byte a byte, com o desfazer e a escolha; as fichas, os comandos do jogo e as recusas do editor; outra cena, lugar, valores e partida guardada; erro no começo e no meio; cena 2D | nada |
+| `editor-play` | na janela: F5, os botões, o que se tenta editar durante o jogo, com as fichas à frente e a vista atrás, o arquivo gravado igual depois, o começo pedido, o script que erra, e a foto igual à da repetição sem janela | placa de vídeo e `Xvfb` |
 
 ## Falta
 

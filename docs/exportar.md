@@ -4,12 +4,14 @@ Um comando faz o pacote que se entrega a outra pessoa. Por enquanto, só para Li
 
 ```
 python3 ferramentas/exportar.py build/imagens/imagens --nome "Vila"               # um programa que já traz o jogo dentro
-python3 ferramentas/exportar.py PROGRAMA PASTA --nome "Meu jogo" --icone icone.png  # um programa que abre a pasta de um jogo
+python3 ferramentas/exportar.py build/jogador/jogador ~/jogos/meu-jogo             # um projeto 2D do novo.py, com o jogador
+python3 ferramentas/exportar.py PROGRAMA PASTA --nome "Meu jogo" --icone icone.png  # outro programa que abre a pasta de um jogo
 ```
 
 O programa já tem de estar compilado, na pasta em que foi: copiado sem as sombras compiladas ou as letras, ele é recusado. Com `PASTA`, ela vai inteira no pacote, menos o que começa com ponto, e o programa a recebe como primeiro
 parâmetro. O pacote sai em `out/pacotes/`, ou onde `--para` disser, menos dentro
-da própria `PASTA`. Sem `--nome`, o jogo se chama como diz o `projeto.toml` da pasta; sem esse arquivo, como o programa.
+da própria `PASTA`. Sem `--nome`, o jogo se chama como diz o `projeto.toml` da pasta; sem esse arquivo, como o programa. O nome cabe numa linha, com até
+80 letras e sem caractere de controle.
 
 ## O que vai dentro
 
@@ -39,8 +41,8 @@ Saem de [licencas.toml](../licencas.toml), só com o que vai no pacote, e cada p
 | Linha | Para quê |
 |---|---|
 | `texto` | o arquivo com a licença. Sem ele, peça de dentro e letra são recusadas |
-| `simbolo` | o que procurar entre as funções do programa: achou, a peça está nele. Sem a linha, a peça vai sempre |
-| `arquivo` | a letra ou a biblioteca que é a peça: ela vai se o arquivo for |
+| `simbolo` | o que procurar entre as funções do programa: achou, a peça está nele. As bibliotecas de som, por exemplo, só vão com o programa que toca. Sem a linha, a peça vai sempre |
+| `arquivo` | a letra ou a biblioteca que é a peça: ela vai se o arquivo for. A que está na pasta do jogo se diz pelo caminho, como `fontes/titulo.ttf` |
 
 A arte e o som **do jogo** têm uma ficha cada, num `fichas.toml` na pasta do arquivo ou numa de cima, e as fichas viram créditos:
 

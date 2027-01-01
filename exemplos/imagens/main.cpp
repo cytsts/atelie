@@ -19,7 +19,7 @@
 
 using namespace atelie;
 static constexpr float Tall = 180, Ground = 56;             // quantos pontos da cena cabem na altura da tela, e onde fica o chão
-static constexpr Effect Pictures{"imagens", Level::Phone}, Words{"letras", Level::Phone};
+static constexpr Effect Pictures{"imagens", Level::Phone};
 static double now_ms() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 class Village : public Program {
@@ -82,16 +82,18 @@ public:
     }
     RenderTarget* draw(Cmd* cmd, int frame) override {
         const double start = now_ms();
-        stage(), sprites.arrange(camera, on_gpu.sheets, width(), height());
+        stage(), sprites.arrange(camera, on_gpu.sheets, scene_width(), scene_height());
         clock.begin(cmd, frame);
         transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
-        clock.measure(cmd, Pictures, [&] { on_gpu.draw(cmd, frame, sprites, width(), height()); });
+        clock.measure(cmd, Pictures, [&] { on_gpu.draw(cmd, frame, sprites, scene_width(), scene_height()); });
         arranging = now_ms() - start;
-        brush.begin(width(), height());
-        if (has_window() && rehearsal.empty()) paint_words();
-        clock.measure(cmd, Words, [&] { words.draw(cmd, frame, brush, width(), height()); });
         unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}}), clock.end(cmd);
         return image;
+    }
+    void draw_on_top(Cmd* cmd, int frame) override {        // as letras, no tamanho da tela: não borram com a cena menor
+        brush.begin(width(), height());
+        if (has_window() && rehearsal.empty()) paint_words();
+        words.draw(cmd, frame, brush, width(), height());
     }
     int check(const std::vector<std::string>& requests) override {
         if (requests.empty()) return 1;
@@ -107,8 +109,8 @@ private:
 
     // Monta a lista do quadro. Tudo aqui é medido em pontos da cena, com y para baixo; o chão fica em y = 56.
     void stage() {
-        camera.zoom = std::max(1.f, Camera2D::fit(height(), Tall) + float(nearer)), camera.at = {hero, 0}, camera.points_per_metre = 16;  // um azulejo vale um metro
-        const float half = float(width()) / camera.zoom / 2 + 16, reach = camera.whole() && camera.snap ? half : half * 1.5f + Tall;      // girada, a câmera vê mais para os lados
+        camera.zoom = std::max(1.f, Camera2D::fit(scene_height(), Tall) + float(nearer)), camera.at = {hero, 0}, camera.points_per_metre = 16;  // um azulejo vale um metro
+        const float half = float(scene_width()) / camera.zoom / 2 + 16, reach = camera.whole() && camera.snap ? half : half * 1.5f + Tall;      // girada, a câmera vê mais para os lados
         sprites.list.clear();
         const auto put = [&](int layer, Sprite s) { s.layer = layer, sprites.list.push_back(s); };
         // De `first` a `last`, os números dos que aparecem numa camada em que eles se repetem a cada `step` pontos.

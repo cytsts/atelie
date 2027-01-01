@@ -8,7 +8,6 @@
 
 namespace atelie {
 using namespace toml;
-constexpr int Format = 1;
 
 std::optional<Project> Project::read(std::string_view text, Flaws& out) {
     out.clear();
@@ -16,6 +15,7 @@ std::optional<Project> Project::read(std::string_view text, Flaws& out) {
     std::set<std::string, std::less<>> seen;
     bool open = false;
     double format = 0;
+    int told = 0;                                           // a linha em que ele veio
     Reader r{text};
     const auto wrong = [&](std::string field, std::string what, int line = 0) { out.push_back({open ? "projeto" : "", std::move(field), std::move(what), line}); };
     while (r.next()) {
@@ -41,7 +41,7 @@ std::optional<Project> Project::read(std::string_view text, Flaws& out) {
         const auto* word = value->as<std::string>();
         const auto* number = value->as<double>();
         const auto* list = value->as<Value::Numbers>();
-        if (field == "formato") format = number ? *number : 0;
+        if (field == "formato") format = number ? *number : 0, told = n;
         else if (field == "nome") { if (word && !word->empty()) p.name = *word; else wrong(field, "é um \"texto\", como \"Meu jogo\"", n); }
         else if (field == "cena") { if (word && word->ends_with(".cena.toml") && inside(*word)) p.scene = *word; else wrong(field, "é o caminho a partir da pasta do projeto, como \"cenas/inicio.cena.toml\"", n); }
         else if (field == "pontos_por_metro") { if (number && *number >= 1 && *number <= 10000) p.points_per_metre = float(*number); else wrong(field, "é um número de 1 a 10000", n); }
@@ -53,7 +53,7 @@ std::optional<Project> Project::read(std::string_view text, Flaws& out) {
         else if (good_field(field)) p.fields.insert_or_assign(field, *value);
         else wrong(field, "o projeto tem formato, nome, cena, pontos_por_metro e janela; o resto se escreve parte.campo", n);
     }
-    if (format > Format) out.clear(), wrong("formato", "foi gravado por um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Format));
+    if (format > Format) out.clear(), wrong("formato", "foi gravado por um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Format), told);
     else if (!open) wrong("", "falta a linha [projeto]");
     else {
         if (format != Format) wrong("formato", "falta formato = " + std::to_string(Format));

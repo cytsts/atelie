@@ -201,6 +201,43 @@ int main(int, char** argv) {
     Flaws none;
     check(!Play::start(*Scene::read(head + actor("ave", "fenix"), none), root.string(), "prova.cena.toml", {}, why) && why.find("scripts/fenix.lua: não para de começar") != std::string::npos, "o comeco que cria outro igual e se apaga para o jogo, com o motivo: " + why);
 
+    // ---- o jogo sabe o que o editor sabe: as fichas, os comandos e os campos do jogo, a biblioteca, e os tetos de quem confere ----
+    {
+        Flaws bad;
+        const auto cards = Cards::read({{"heroi.tipo.toml", "[tipo]\nformato = 1\nnome = \"Heróis\"\n\n[campos.vida]\nnome = \"Vida\"\ntipo = \"inteiro\"\nde = 0\nate = 10\npadrao = 5\n"},
+                                        {"heroi.fichas.toml", "[fichas]\nformato = 1\n\n[ana]\nvida = 7\n\n[bia]\nvida = 2\n"}}, bad);
+        check(cards.has_value(), "as fichas de prova se leem");
+        if (!cards) return 1;
+        Library shelf(root.string());
+        shelf.put("aberta.cena.toml", *Scene::read("[cena]\nformato = 1\ntipo = \"3d\"\n\n[mastro]\nnome = \"Mastro\"\n", bad));  // só na memória do editor
+        int files = 0;
+        Scene arena = *Scene::read(head + actor("juiz", "fichas"), bad);
+        Editor editor(arena, &shelf, "prova.cena.toml", *cards);
+        editor.teach(Rule{"vida.maxima", "quanto aguenta", Rule::Whole, 1, 100});
+        editor.teach(Command{"curar", "Enche a vida de um herói.", {{"quem", "a ficha", Rule::Text, 0, 80}}, [](Change& c, const Arguments& a) { return c.card("heroi", *a.at("quem").as<std::string>()).insert_or_assign("vida", 10), std::string(); }});
+        editor.teach(Command{"por_arquivo", "Põe um arquivo na pasta.", {}, [&](Change& c, const Arguments&) { return files++, c.made_outside([&] { files--; }), std::string(); }});
+        const auto with = [&](const std::string& lua) { return write(root / "scripts/fichas.lua", "function comeco()\n" + lua + "\nend\n"), Play::start(editor, root.string(), "prova.cena.toml", {}, why); };
+        const auto kept = [&] { return editor.cards() == *cards && editor.scene() == arena && editor.undoable() == 0 && files == 0; };
+
+        play = with("  dizer(ficha('heroi', 'ana', 'vida') .. ' ' .. #fichas('heroi'))\n  mudar_ficha('heroi', 'ana', 'vida', 1)\n  apagar_ficha('heroi', 'bia')\n  curar('ana')\n  usar('aberta.cena.toml')");
+        check(play && !play->said().empty() && play->said().back() == "7 2", "o script lê as fichas do editor: " + why);
+        check(play && play->cards().find("heroi", "ana")->at("vida") == Value(10) && !play->cards().find("heroi", "bia"), "e as muda, também pelo comando que o jogo ensinou");
+        check(play && play->shown().pieces.size() == 3, "a cena que só está na memória do editor também se usa no jogo");
+        check(kept(), "as fichas e a cena do editor são as de antes");
+        play.reset();
+        check(kept(), "e parado o jogo também");
+
+        check(!with("  mudar('juiz', 'vida.maxima', 500)") && why.find("vida.maxima: 500 passa do limite") != why.npos, "o limite de um campo do jogo vale: " + why);
+        check(!with("  por_arquivo()") && why.find("durante o jogo não se põe arquivo") != why.npos && kept(), "o comando que põe arquivo na pasta é recusado, e o arquivo sai: " + why);
+        int asked = 0;
+        editor.watch({[&](const Command& c) { return asked++, std::string(c.name == "girar" ? "girar não pode" : ""); }, [](const Change& c) { return std::string(c.lost_cards() ? "ficha não se apaga" : ""); }});
+        check(!with("  girar('juiz', {0, 0, 1})") && why.find("girar não pode") != why.npos && asked, "a guarda do editor recusa antes do comando: " + why);
+        check(!with("  apagar_ficha('heroi', 'bia')") && why.find("ficha não se apaga") != why.npos && kept(), "e depois dele: " + why);
+        check(!with("  por_arquivo()") && why.find("durante o jogo não se põe arquivo") != why.npos, "com guarda, arquivo na pasta também não: " + why);
+        shelf.forbids = [](const std::string& path) { return std::string(path.ends_with("fichas.lua") ? "fechado" : ""); };
+        check(!with("  dizer('oi')") && why.find("scripts/fichas.lua: fechado") != why.npos, "o arquivo que a biblioteca não pode ler, o jogo também não lê: " + why);
+    }
+
     // ---- o que não cabe na física não impede de jogar ----
     Scene odd;
     odd.pieces["solta"] = {"Solta", "", "", {{"corpo.solto", true}}};

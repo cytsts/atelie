@@ -1,11 +1,13 @@
 -- SPDX-License-Identifier: MIT
--- A máquina das damas dentro do teto de instruções por chamada: pensa aos poucos, um tanto em cada passo, e não mexe em nada de fora. Quem
--- impõe o teto é o rodar.sh: o do Ateliê é de um milhão, e aqui são 800 mil, para sobrar o que a tela gasta.
+-- A máquina das damas dentro do teto de instruções por chamada: pensa aos poucos, um tanto em cada passo, e não mexe em nada de fora.
 local before = {}
 for name in pairs(_G) do before[name] = true end
-local draughts = load(arquivo("regras/rules.lua"), "=rules.lua")()
-local machine = load(arquivo("regras/machine.lua"), "=machine.lua")()(draughts)
-for name in pairs(_G) do if not before[name] then error("as regras criaram o nome global " .. name) end end
+local help = incluir("testes/apoio/comum.lua")
+local draughts, machine = help.rules, help.machine
+
+teste("as regras não criam nome global", function()
+  for name in pairs(_G) do if not before[name] then error("as regras criaram o nome global " .. name) end end
+end)
 
 -- Posições para medir, e quantos lances jogar em cada uma. As de 12 damas de cada lado não acontecem num jogo: são as que mais gastam.
 local CASES = {
@@ -96,16 +98,29 @@ local function keep()
   long = nil
 end
 
-local compared = 0
-function passo()
-  if level <= #machine.LEVELS then return measure() end
-  if long then
-    if #long.log < draughts.LONGEST and not saved then return stretch() end
-    return keep()
-  end
+teste("a máquina pensa dentro do teto, nos três níveis", function()
+  help.steps(function()
+    measure()
+    return level > #machine.LEVELS
+  end)
   if most_steps < 3 then error("o nível mais forte acabou em " .. most_steps .. " passos: não pensou aos poucos") end
-  game = game or draughts.new()
-  if compared < 30 and not draughts.outcome(game) then      -- um lance por passo: de uma vez e aos poucos, tem de ser o mesmo
+  dizer("máquina: " .. total .. " passos de " .. machine.SLICE .. " contas dentro do teto")
+end)
+
+teste("a partida mais comprida se grava e se refaz dentro do teto, e uma maior é recusada", function()
+  help.steps(function()
+    stretch()
+    return #long.log >= draughts.LONGEST
+  end)
+  help.steps(function()
+    keep()
+    return not long
+  end)
+end)
+
+teste("de uma vez ou aos poucos, o lance é o mesmo", function()
+  local game, compared = draughts.new(), 0
+  help.steps(function()
     compared = compared + 1
     local whole, wanted = machine.choose(game, 100, compared)
     local again, move, after = machine.thinking(game, 100, compared), nil, nil
@@ -113,10 +128,12 @@ function passo()
     if after ~= wanted then error("aos poucos, a semente seguinte foi outra") end
     if draughts.text(move) ~= draughts.text(whole) then error("aos poucos deu " .. draughts.text(move) .. ", e de uma vez, " .. draughts.text(whole)) end
     assert(draughts.play(game, move))
-    return
-  end
+    return compared == 30 or draughts.outcome(game)
+  end)
+  if compared < 20 then error("a partida acabou cedo: " .. compared .. " posições") end
+end)
+
+teste("só quem tem lance joga", function()
   if machine.choose(draughts.new("W:Wg3,f2:Bh4"), 40, 1) == nil then error("sem lance, e havia") end
   if machine.choose(draughts.new("B:Wg3,f2:Bh4"), 40, 1) ~= nil then error("inventou lance para quem está trancado") end
-  dizer("máquina: " .. total .. " passos de " .. machine.SLICE .. " contas dentro do teto, nos três níveis, e o mesmo lance de uma vez ou aos poucos em " .. compared .. " posições")
-  fim()
-end
+end)

@@ -48,7 +48,7 @@ public:
     bool load(const std::string& path);                     // põe na memória antes da hora, para o primeiro play não esperar o disco
     Voice play(const std::string& path, const Play& how = {});
     void stop(Voice v, float seconds = .02f);               // some nesse tempo; o de sempre é curto, e só evita o estalo
-    void stop_all(float seconds = .02f);                    // cala tudo, e a música também: ao trocar de cena ou parar. Os lugares ficam livres na hora
+    void stop_all(float seconds = .02f, bool song = true);  // cala tudo, e com `song` também a música da vez: ao trocar de cena ou parar. Os lugares ficam livres na hora
     bool playing(Voice v) const;
     size_t size() const;                                    // quantos estão tocando
     void volume(Voice v, float volume);

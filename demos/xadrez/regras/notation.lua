@@ -7,6 +7,8 @@
 --
 --   local writing = Chess.write_game(game, tags)
 --   local text, why = Chess.continue(writing, 20)          -- a cada quadro: nil enquanto trabalha; no fim, o texto, ou false e o motivo
+-- As funções entram na mesma tabela das regras: quem inclui este arquivo tem tudo.
+local Chess = incluir("regras/board.lua")
 Chess.Start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
 local Letters = "PNBRQK"
@@ -318,3 +320,5 @@ function Chess.load(saved)
   end
   return s
 end
+
+return Chess

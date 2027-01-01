@@ -11,6 +11,7 @@
 
 namespace atelie {
 struct Project {
+    static constexpr int Format = 1;                        // a versão do arquivo, em `formato`; a mais nova do que esta é recusada: docs/formatos.md
     std::string name, scene;                                // `scene`: o caminho da primeira cena, a partir da pasta do projeto
     float points_per_metre = 0;                             // quantos pontos da cena 2D valem um metro
     int width = 1280, height = 720;                         // o tamanho com que a janela abre
