@@ -94,6 +94,9 @@ public:
 
     const Terrain* terrain_of(int tile) const;              // nulo se o azulejo não é de terreno nenhum
     bool solid(int x, int y) const;                         // há ali, em alguma camada, um azulejo de terreno sólido
+    // Os lugares sólidos juntados em retângulos, sem sobra nem repetição e sempre na mesma ordem: é o que a física recebe. Vizinhos da mesma
+    // fileira ficam sempre no mesmo retângulo: no chão e no teto não há emenda em que um corpo enganche. Na parede pode haver.
+    std::vector<Cells> solid_blocks() const;
     Cells bounds() const;                                   // o menor retângulo que guarda todos os azulejos, de todas as camadas
 
     // As operações. Cada uma devolve quantos lugares mudaram e, se `log` vier, junta nele o que mudou, para desfazer com `replay`.
