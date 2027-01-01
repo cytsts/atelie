@@ -64,6 +64,7 @@ comando = ["python3", "ferramentas/ctest.py", "{montagem}", "-LE", "gpu|software
 
 [[etapa]]
 nome = "motor: testes com placa de vídeo"
+limite = 2400
 depois = "motor: compila"
 precisa = "placa"
 pesada = true
@@ -71,6 +72,7 @@ comando = ["python3", "ferramentas/ctest.py", "{montagem}", "-L", "gpu"]
 
 [[etapa]]
 nome = "motor: testes sem placa de vídeo"
+limite = 2400
 depois = "motor: compila"
 precisa = "placa imitada"
 pesada = true

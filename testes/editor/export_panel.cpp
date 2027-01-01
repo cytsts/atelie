@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // O pacote pelo painel, sem tela: o mesmo `exportar.py` do terminal, igual byte a byte, com o que falta à vista.
-// Uso: atelie_export_panel_test <pasta> <jogador> <letra.ttf>
+// Uso: atelie_export_panel_test <pasta> <jogador> <letra.ttf> <exportar.py>
 #include <unistd.h>
 
 #include <chrono>
@@ -21,7 +21,7 @@ static std::string bytes(const fs::path& file) { std::ifstream in(file, std::ios
 static void nap() { std::this_thread::sleep_for(std::chrono::milliseconds(20)); }
 
 int main(int argc, char** argv) {
-    if (argc != 4) return 2;
+    if (argc != 5) return 2;
     const fs::path folder = fs::absolute(argv[1]), game = folder / "jogo", player = fs::absolute(argv[2]);
     fs::remove_all(folder);
     put(game / "projeto.toml", "[projeto]\nformato = 1\nnome = \"Prova do Pacote\"\ncena = \"cenas/inicio.cena.toml\"\npontos_por_metro = 16\njanela = [320, 240]\n");
@@ -36,11 +36,12 @@ int main(int argc, char** argv) {
     const auto tap = [&](const std::string& id) { const auto* s = spot(id); if (s) p.tap(s->box.x + 4, s->box.y + 4); else tell(false, "falta " + id); };
     const auto wait = [&] { bool moved = false; while (p.desk.busy()) moved |= p.desk.message.find("Montando") == 0, p.desk.update(), nap(); return moved; };
     std::string why, opened, asked, blocked = "há mudança sem gravar";
-    p.desk.program = player, p.desk.script = ExportDesk::find_script(player.parent_path()), p.desk.project = game;
+    p.desk.program = player, p.desk.script = argv[4], p.desk.project = game;
     p.desk.open_folder = [&](const fs::path& at) { opened = at.string(); };
     p.open_file = [&](const std::string& file, int) { asked = file; };
     p.ready = [&] { return blocked; };
-    tell(!p.desk.script.empty(), "acha o exportar.py do Ateliê");
+    put(folder / "copia/ferramentas/exportar.py", "");
+    tell(ExportDesk::find_script(folder / "copia/build/jogador") == folder / "copia/ferramentas/exportar.py", "acha o exportar.py do Ateliê");
     tap("exportar");
     tell(!p.desk.busy() && p.desk.refused && p.desk.message == blocked, "com mudança sem gravar, não exporta");
     blocked.clear();
@@ -52,7 +53,7 @@ int main(int argc, char** argv) {
         const bool moved = wait();
         if (kind == "rpm" && p.desk.refused && p.desk.message.find("rpm-build") != std::string::npos) { tell(true, "aqui falta o programa que faz o .rpm, e o painel diz qual"); continue; }
         tell(moved && !p.desk.refused && fs::is_regular_file(p.desk.made) && opened == (folder / "janela").string(), kind + ": feito, com o andamento, e a pasta se abre: " + p.desk.message);
-        const auto same = Process::start({"/usr/bin/env", "python3", "-B", p.desk.script.string(), game.string(), "--tipo", kind, "--para", (folder / "comando").string()}, why);
+        const auto same = Process::start({"/usr/bin/env", "python3", "-B", p.desk.script.string(), player.string(), game.string(), "--tipo", kind, "--para", (folder / "comando").string()}, why);
         while (same && same->running()) same->read(), nap();
         const std::string mine = bytes(p.desk.made);
         tell(mine.size() > 1000000 && mine == bytes(folder / "comando" / p.desk.made.filename()), kind + ": igual ao do comando, byte a byte");

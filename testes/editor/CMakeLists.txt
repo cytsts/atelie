@@ -62,7 +62,7 @@ add_test(NAME debug_panel COMMAND atelie_debug_panel_test "${CMAKE_CURRENT_BINAR
 add_executable(atelie_export_panel_test export_panel.cpp)
 atelie_defaults(atelie_export_panel_test)
 target_link_libraries(atelie_export_panel_test PRIVATE atelie::run_panels)
-add_test(NAME export_panel COMMAND atelie_export_panel_test "${CMAKE_CURRENT_BINARY_DIR}/export-panel" $<TARGET_FILE:jogador> "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
+add_test(NAME export_panel COMMAND atelie_export_panel_test "${CMAKE_CURRENT_BINARY_DIR}/export-panel" $<TARGET_FILE:jogador> "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf" "${PROJECT_SOURCE_DIR}/ferramentas/exportar.py")
 set_tests_properties(debug_panel export_panel PROPERTIES TIMEOUT 240 RESOURCE_LOCK jogador)
 
 # Jogar uma cópia da cena: scripts, física, começo pedido e erro, também só por contas.
