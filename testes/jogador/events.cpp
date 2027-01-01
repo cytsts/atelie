@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Os eventos sem código dentro do jogador, com os módulos de verdade, sem placa nem janela e com o som na memória: a conversa pelo teclado, pelo dedo, pelo mouse e pelo
 // controle, a loja, as rotas, os gatilhos, a partida, a batalha, e a vila do exemplo jogada do começo ao fim nos dois idiomas.
-//   atelie_game_events_test PASTA LETRA.ttf VILA PERCURSOS [--gravar]
+//   atelie_game_events_test PASTA LETRA.ttf VILA PERCURSOS RPG [--gravar]
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -41,7 +41,7 @@ struct Person {
     explicit Person(const fs::path& folder, bool letters = true) : typed(letters) {
         auto list = modules(sound);
         for (auto& m : list) { if (auto* s = dynamic_cast<GameScreens*>(m.get())) screens = s; if (auto* e = dynamic_cast<GameEvents*>(m.get())) events = e; }
-        g = std::make_unique<Game>(std::move(list)), g->says = [this](const std::string& s) { said.push_back(s); };
+        g = std::make_unique<Game>(std::move(list)), g->says = [this](const std::string& s) { said.push_back(s); }, g->seed = 7;  // a mesma sorte toda vez
         std::string why;
         check(g->open(folder.string(), why), "o jogo abre: " + why);
         g->bind(actions);
@@ -316,6 +316,73 @@ static void fights() {
     Person q(root / "jogo");
     q.frame(3), q.tap(K_UPARROW), q.tap(K_E), q.frame(5), check(q.state().on("a") && q.g->troubles.size() == 1 && has(q.g->troubles[0], "não há quem faça a batalha ratos"), "sem quem a faça, avisa e segue: " + all(q.g->troubles));
 }
+// A batalha de demos/rpg-pequeno, com as regras e as fichas dela: aqui um script joga pelos heróis, porque a tela dela ainda não existe.
+static void real_fight(const fs::path& demo) {
+    const fs::path game = root / "rpg";
+    fs::create_directories(game);
+    for (const char* part : {"batalha", "fichas"}) fs::copy(demo / part, game / part, fs::copy_options::recursive);
+    write(game / "projeto.toml", "[projeto]\nformato = 1\nnome = \"Luta\"\ncena = \"a.cena.toml\"\npontos_por_metro = 20\n");
+    write(game / "a.cena.toml", scene(piece("p", "luta", "[0, -25]")));
+    write(game / "regras.lua", "local cards, party = incluir('batalha/cards.lua'), incluir('batalha/party.lua')\nlocal all = assert(cards.load(ficha, fichas))\nreturn {novo = function(nome, nivel) return party.new(all, {nome}, nivel).heroes[1] end, cheio = function(heroi) return party.stats(all, heroi) end}\n");
+    write(game / "luta.lua", R"(local cards, rules = incluir('batalha/cards.lua'), incluir('batalha/rules.lua')
+local all, luta
+local fins = {won = 'vitoria', lost = 'derrota', fled = 'fuga'}
+function batalha(nome, semente)
+  all = assert(cards.load(ficha, fichas))
+  luta = assert(rules.start(all, grupo(), nome, semente))
+end
+local function pedido()
+  local caldo
+  for _, o in ipairs(rules.options(all, luta)) do if o.item == 'caldo' and not o.why then caldo = o end end
+  if caldo and caldo.many == 3 then return {kind = 'item', item = 'caldo', target = caldo.targets[1]} end
+  if variavel('fugir') == 1 then return {kind = 'flee'} end
+  return {kind = 'attack', target = rules.options(all, luta)[1].targets[1]}
+end
+function passo()
+  if not luta then return end
+  for _ = 1, 10 do
+    if fins[luta.stage] then
+      local p, s = luta.party, {}
+      for _, h in ipairs(p.heroes) do s[#s + 1] = h.card .. ' ' .. h.level .. ' ' .. h.xp .. ' ' .. h.hp .. ' ' .. h.energy .. ' ' .. h.gear.arma end
+      dizer(table.concat(s, ', ') .. ' | ' .. p.money .. ' ' .. (p.bag.caldo or 0))
+      fim_da_batalha(fins[luta.stage], p)
+      luta = nil
+      return
+    end
+    assert(luta.stage == 'auto' and rules.advance(all, luta) or rules.act(all, luta, pedido()))
+  end
+end
+)");
+    const auto now = [](Person& p) {                        // o grupo de agora, escrito como o script o escreve
+        const auto show = [](const Data& d) { if (const auto* n = std::get_if<long long>(&d.one)) return std::to_string(*n); const auto* t = std::get_if<std::string>(&d.one); return t ? *t : std::string("?"); };
+        std::string s;
+        for (Data& h : p.state().heroes) { s += s.empty() ? "" : ", "; for (const char* f : {"card", "level", "xp", "hp", "energy"}) s += show(*h.find(f)) + " "; s += show(*h.find("gear")->find("arma")); }
+        return s + " | " + std::to_string(p.state().money) + " " + std::to_string(p.events->story.count("caldo"));
+    };
+    struct Way { const char *foes, *key; int flee; };
+    for (const Way w : {Way{"ratos", "venceu", 0}, Way{"farol-de-dentro", "perdeu", 0}, Way{"ratos", "fugiu", 1}}) {
+        write(game / "eventos/estado.toml", "[estado]\nformato = 1\ngrupo = [\"dalva\", \"tiao\", \"nara\"]\nbolsa = [\"caldo\", \"caldo\", \"caldo\"]\ndinheiro = 5\nitens = [\"item\", \"equipamento\"]\nregras = \"regras.lua\"\nbatalha = \"luta.lua\"\n\n[chaves]\nvenceu = \"\"\nperdeu = \"\"\nfugiu = \"\"\n\n[variaveis]\nfugir = \"\"\nvezes = \"\"\n");
+        write(game / "eventos/luta.evento.toml", event("variavel \"fugir\" poe=" + std::to_string(w.flee) + "\nbatalha \"" + w.foes + "\"\nvitoria\nligar \"venceu\"\nderrota\nligar \"perdeu\"\nfuga\nligar \"fugiu\"\nfim\nvariavel \"vezes\" soma=1\nesperar 1\ncura"));
+        clean();
+        Person p(game);
+        const std::string first = now(p);
+        check(has(first, "dalva 1 0 26 12 vara-de-acender, tiao 1 0 40 6 ") && has(first, " | 5 3"), "o grupo começa com as regras dela: " + first);
+        p.frame(3), p.tap(K_UPARROW), p.tap(K_E);
+        for (int i = 0; i < 3000 && p.state().number("vezes") < 1; i++) p.frame();
+        const std::string after = now(p), what = std::string(w.key) + ": ";
+        check(p.said.size() == 1 && p.said[0] == after, what + "o grupo volta inteiro, como a luta o deixou: " + after + "\n" + all(p.said));
+        for (const char* key : {"venceu", "perdeu", "fugiu"}) check(p.state().on(key) == (std::string(key) == w.key), what + "só este caminho: " + key);
+        check(after != first && p.state().heroes.size() == 3, what + "a luta mudou o grupo: " + after);
+        const auto sum = [&](const char* f) { long long n = 0; for (Data& h : p.state().heroes) n += std::get<long long>(h.find(f)->one); return n; };
+        if (w.key == std::string("venceu")) check(sum("xp") > 0 && p.state().money > 5, "a vitória dá experiência e dinheiro: " + after);
+        if (w.key == std::string("perdeu")) check(sum("hp") == 0 && p.state().money == 5 && p.events->story.count("caldo") == 2, "na derrota, todos caíram, e o caldo foi bebido: " + after);
+        if (w.flee) check(p.state().money == 5 && sum("xp") == 0 && p.events->story.count("caldo") == 2, "quem foge não ganha nada, e o caldo foi bebido: " + after);
+        p.frame(80), check(!p.events->story.busy() && has(now(p), "dalva 1 ") && sum("hp") >= 98, what + "e `cura` levanta todos: " + now(p));
+        p.tap(K_E);
+        for (int i = 0; i < 3000 && p.state().number("vezes") < 2; i++) p.frame();
+        check(p.said.size() == 2 && p.state().number("vezes") == 2 && p.g->troubles.empty(), what + "o grupo que voltou serve para outra luta: " + all(p.g->troubles));
+    }
+}
 static void others() {                                      // chama os outros módulos, e diz o que está errado
     Person p(field({{"a.cena.toml", scene(piece("p", "tudo", "[0, -25]") + piece("q", "nao-ha", "[90, 90]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"s.lua", "function abre(a, b) dizer('abre ' .. a .. ' ' .. tostring(chave('a'))) mudar_chave('b', true) end\n"},
         {"telas/t.tela.toml", "[tela]\nformato = 1\nvolta = \"x\"\n\n[q]\ntipo = \"caixa\"\n\n[x]\ntipo = \"botao\"\nem = \"q\"\ntexto = \"Sair\"\n"},
@@ -395,13 +462,13 @@ static void hundred() {                                     // cem moradores que
 }
 
 int main(int argc, char** argv) {
-    if (argc < 5) return 2;
+    if (argc < 6) return 2;
     setvbuf(stdout, nullptr, _IONBF, 0);
     root = fs::absolute(argv[1]);
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[2]}), "a letra abre");
-    talks(), nothing_lost(), triggers(), routes(), fights(), others(), broken(), hundred(), village(argv[3], argv[4], argc > 5 && std::string(argv[5]) == "--gravar");
+    talks(), nothing_lost(), triggers(), routes(), fights(), real_fight(argv[5]), others(), broken(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

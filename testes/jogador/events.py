@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as folder:
     village = folder / "vila"
     subprocess.run([sys.executable, "-B", HERE.parents[1] / "exemplos/vila/criar.py", village], check=True, timeout=60, stdout=subprocess.DEVNULL)
     if sys.argv[1] != "--fotos":
-        sys.exit(subprocess.run([sys.argv[1], folder / "contas", sys.argv[2], village, TAPES, *sys.argv[3:]], timeout=200).returncode)
+        sys.exit(subprocess.run([sys.argv[1], folder / "contas", sys.argv[2], village, TAPES, HERE.parents[1] / "demos/rpg-pequeno", *sys.argv[3:]], timeout=200).returncode)
 
     sys.path.insert(0, str(HERE.parent / "motor"))
     from virtual_screen import Screen  # noqa: E402

@@ -614,9 +614,9 @@ Uma página só é conferida de novo quando uma chave, uma variável ou o grupo 
 
 | Teste | O que prova |
 |---|---|
-| [events.cpp](../testes/nucleo/events.cpp) | o arquivo volta igual, cada defeito diz a linha, desfazer devolve tudo, cada comando faz o que diz, o laço para no teto, a partida volta, e a conferência acha 19 enganos. Com `--tempo`, a primeira e a última medida da tabela |
+| [events.cpp](../testes/nucleo/events.cpp) | o arquivo volta igual, cada defeito diz a linha, desfazer devolve tudo, cada comando faz o que diz, o laço para no teto, a partida volta, três mil edições sorteadas se abrem iguais, cano e arquivo enorme não travam, a peça dá os valores dela, e a conferência acha 28 enganos. Com `--tempo`, a primeira e a última medida da tabela |
 | [eventos.py](../testes/nucleo/eventos.py) | os arquivos e as respostas do terminal deste guia são os do exemplo, e os comandos, os do programa |
-| [events.cpp](../testes/jogador/events.cpp), do jogador | a conversa pelo teclado, pelo controle e pelo dedo, a loja, rota, gatilho, batalha e partida; e a vila inteira, nos dois idiomas, cujo [percurso gravado](../testes/jogador/percursos) termina igual |
+| [events.cpp](../testes/jogador/events.cpp), do jogador | a conversa pelo teclado, pelo controle e pelo dedo, a loja, rota, gatilho e partida; a batalha do [RPG pequeno](demos.md), na vitória, na derrota e na fuga, com o grupo de volta; e a vila inteira, nos dois idiomas, cujo [percurso gravado](../testes/jogador/percursos) termina igual |
 | [events.py](../testes/jogador/events.py) | as fotos da conversa e da loja, com a placa imitada |
 
 ## O que ainda não faz
