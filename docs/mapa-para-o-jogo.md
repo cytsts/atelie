@@ -72,7 +72,7 @@ mapa; a que o jogo criou antes, com o mesmo nome, fica como ele quis.
 ## O mapa que dá a volta
 
 `volta = ["x"]` liga os lados, `["y"]` liga em cima e embaixo, e os dois juntos fazem um mundo sem beira. Ele precisa de `area`. `show` repete o mapa até
-encher a tela, ou, de muito longe, 1024 lugares em cada sentido, e todas as perguntas aceitam lugar fora de `area`: valem para o lugar depois da volta.
+encher a tela, ou, de muito longe, 2048 lugares em cada sentido, e todas as perguntas aceitam lugar fora de `area`: valem para o lugar depois da volta.
 Deixe a pessoa e a câmera seguirem andando, sem trazê-las de volta: é o que mantém o fundo sem salto. Pintar além da emenda, por comando ou na janela, é
 pintar do outro lado. Para guardar o lugar na partida, `wrap` o traz para dentro.
 

@@ -22,7 +22,7 @@ constexpr size_t MostAtOnce = 4000000;                      // quantos lugares u
 constexpr int MostHarm = 999999, MostZone = 999;            // o maior dano, e o maior número de região
 constexpr double MostParallax = 10;
 constexpr size_t MostPassages = 1000;                       // de um mapa: cada uma se confere com todas as outras, a cada comando
-constexpr int MostAround = 1024;                            // quantos lugares `show` enche, em cada sentido em que o mapa dá a volta
+constexpr int MostAround = 2048;                            // quantos lugares `show` enche, em cada sentido em que o mapa dá a volta: cabe uma tela 4K com azulejo de dois pontos
 
 // Os quatro lados de um lugar, na ordem dos bits de `TileRules::shut`: cima 1, direita 2, baixo 4, esquerda 8.
 inline constexpr std::string_view SideNames[] = {"cima", "direita", "baixo", "esquerda"};

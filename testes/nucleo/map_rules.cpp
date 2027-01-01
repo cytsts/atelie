@@ -132,6 +132,16 @@ static void around() {
         const size_t put = show(m, s, {.at = {8, 8}, .zoom = 1e-6f}, 1280, 720, 0);
         return std::pair{put, ok && std::any_of(s.list.begin(), s.list.end(), [](const Sprite& p) { return p.at.x == 0 && p.at.y == 0; })};
     };
+    size_t wide = 0;                                        // uma tela 4K, com cada azulejo em dois pontos: nenhum canto fica vazio
+    {
+        Sprites s;
+        show(m, s, {.at = {8, 8}, .zoom = .125f}, 3840, 16, 0);
+        std::vector<float> across;
+        for (const Sprite& p : s.list) across.push_back(p.at.x);
+        std::sort(across.begin(), across.end()), across.erase(std::unique(across.begin(), across.end()), across.end());
+        wide = across.size();
+    }
+    check(wide >= 3840 / 2, "de longe, a volta ainda enche uma tela 4K: " + std::to_string(wide) + " lugares");
     check(far("limites area=[1, 0, 1, 0]") == std::pair{size_t(MostAround) * size_t(MostAround), true}, "de muito longe, a volta enche só o meio da tela");
     check(far("limites volta=[\"x\"]").second && far("limites volta=[\"y\"]").first < 20 * size_t(MostAround), "e num sentido só, também");
 }
