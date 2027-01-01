@@ -55,6 +55,22 @@ static std::string difference(const std::string& expected, const std::string& go
     while (i < a.size() && i < b.size() && a[i] == b[i]) i++;
     return "Na linha " + std::to_string(i + 1) + " do .esperado está `" + (i < a.size() ? a[i] : "<fim>") + "`, e " + reader + " deu `" + (i < b.size() ? b[i] : "<fim>") + "`.";
 }
+// Campo novo com padrão não quebra, e o exemplo guardado antes dele não o conhece: a linha `  campo = valor, o de costume` sai, se a mesma coisa não tem esse
+// campo no .esperado. O padrão de um campo que ela tem continua cobrado. A coisa é a linha sem recuo que vem antes.
+static std::string without_new_defaults(const std::string& got, const std::string& expected) {
+    const auto each = [](const std::string& text, auto&& visit) {  // cada linha, com a coisa e o nome do campo
+        std::string thing;
+        for (const std::string& line : lines(text)) {
+            if (!line.starts_with("  ")) thing = line;
+            visit(line, thing + "\n" + line.substr(0, line.find(" = ")));
+        }
+    };
+    std::set<std::string> known;
+    each(expected, [&](const std::string&, const std::string& field) { known.insert(field); });
+    std::string kept;
+    each(got, [&](const std::string& line, const std::string& field) { if (!line.ends_with(", o de costume") || known.contains(field)) kept += line + "\n"; });
+    return kept;
+}
 // O que está fora da regra, cada coisa com o que fazer. Vazio quando o formato a cumpre.
 static std::vector<std::string> complaints(const Kind& k, const fs::path& root) {
     std::vector<std::string> out;
@@ -83,7 +99,8 @@ static std::vector<std::string> complaints(const Kind& k, const fs::path& root) 
         for (const fs::path& file : found[version]) {
             const std::string label = place + v + "/" + file.filename().string();
             std::string why;
-            const std::string got = k.understood(slurp(file), why);
+            std::string got = k.understood(slurp(file), why);
+            if (fs::exists(file.string() + ".esperado")) got = without_new_defaults(got, slurp(file.string() + ".esperado"));
             if (!fs::exists(file.string() + ".esperado")) out.push_back(label + ": falta o .esperado ao lado. " + (got.empty() ? "E " + k.reader + " recusa o exemplo: " + why + "." : "Confira se é isto que o exemplo quer dizer, e grave:\n" + got));
             else if (got.empty() && version < k.now) out.push_back(label + ": " + k.reader + " de hoje, na versão " + today + ", recusa este exemplo da versão " + v + ": " + why + ". Mudança que quebra exige conversor: " + k.reader + " continua entendendo a versão anterior (docs/formatos.md).");
             else if (got.empty()) out.push_back(label + ": " + k.reader + " recusa este exemplo da versão de hoje: " + why + ". O que funcionava deixa de funcionar. Desfaça a mudança, ou " + bump + ".");
@@ -409,6 +426,11 @@ static void rule(const fs::path& tmp) {
     fs::remove(two.string() + ".esperado");
     check(only(ticket(true), "bilhete/2/longo.txt: falta o .esperado ao lado. Confira se é isto que o exemplo quer dizer, e grave:\ncomprimento 7\nnota oi\n"), "exemplo sem o resultado ao lado cai, e mostra o que gravar:" + said_by(ticket(true)));
     spill(two.string() + ".esperado", "comprimento 7\nnota oi\n");
+    const std::string kept_fields = "coisa a\n  cor = 1, o de costume\ncoisa b\n  peso = 2\n";
+    const auto fresh = [&](const char* got) { return without_new_defaults(got, kept_fields) == kept_fields; };
+    check(fresh("coisa a\n  cor = 1, o de costume\n  peso = 0, o de costume\ncoisa b\n  peso = 2\n"), "campo novo com padrão passa sem mexer no .esperado, mesmo que outra coisa tenha um de mesmo nome");
+    check(!fresh("coisa a\n  cor = 5, o de costume\ncoisa b\n  peso = 2\n"), "o padrão que muda continua caindo");
+    check(!fresh("coisa a\n  cor = 1, o de costume\n  peso = 9\ncoisa b\n  peso = 2\n"), "e valor que o exemplo não escreveu nem é o de costume também");
     fs::remove_all(tmp / "bilhete/1");
     check(only(ticket(true), "bilhete: a versão 1 não tem exemplo em testes/formatos/bilhete/1/. Exemplo de versão anterior não se apaga"), "apagar o exemplo da versão anterior cai:" + said_by(ticket(true)));
     spill(tmp / "bilhete/antiga/x.txt", "bilhete 1\n");
