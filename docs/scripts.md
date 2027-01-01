@@ -55,6 +55,9 @@ O jogo manda um evento com um nome e, se quiser, alguns valores. O script o aten
 
 Um evento não pode ter o nome de uma função do motor ou do Lua, como `criar` ou `type`: esse não chega ao script.
 
+Uma função que o script chamou não consegue avisar nem recarregar esse mesmo script: `send` e `load` devolvem falso, e ele segue. No jogador, o aviso vai para
+uma fila e chega quando o script volta.
+
 ## O que o script chama
 
 Todo comando de [comandos.md](comandos.md) é uma função, com o mesmo nome, os mesmos parâmetros e os mesmos limites. Um comando que o jogo
