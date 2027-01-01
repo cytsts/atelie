@@ -7,6 +7,8 @@ bolsa = ["caldo"]
 dinheiro = 0
 itens = ["item", "equipamento"]
 passo = 5
+encontro = "encontro"
+encontro_a_cada = 50
 regras = "batalha/grupo.lua"
 batalha = "batalha/tela.lua"
 

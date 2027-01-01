@@ -90,8 +90,9 @@ Desenhadas em `telas/`, e movidas por dois scripts:
 `testes/percurso.txt` joga do menu ao fim, com as teclas de uma pessoa. Quem o escreve é um robô, que anda, conversa e luta sozinho:
 
 ```
-build/testes/jogador/atelie_rpg_test demos/rpg-pequeno motor/fonts/NotoSans-Regular.ttf --gravar demos/rpg-pequeno/testes/percurso.txt
+build/testes/jogador/atelie_rpg_test demos/rpg-pequeno motor/fonts/NotoSans-Regular.ttf \
+  demos/rpg-pequeno/testes/caminho.txt --gravar demos/rpg-pequeno/testes/percurso.txt
 python3 ferramentas/conferir.py demo demos/rpg-pequeno
 ```
 
-Mudou um mapa, um inimigo ou uma ficha? O percurso gravado deixa de servir, e o robô faz outro.
+Aonde ele vai está em `testes/caminho.txt`. Mudou um mapa, um inimigo ou uma ficha? O percurso gravado deixa de servir, e o robô faz outro.

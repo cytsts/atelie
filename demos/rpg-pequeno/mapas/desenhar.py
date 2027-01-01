@@ -112,7 +112,7 @@ TRAILS = [((92, 196), (112, 210), (134, 204)), ((150, 160), (166, 178), (162, 19
 GLADES = [(22, 234, 7), (60, 224, 8), (92, 196, 9), (110, 140, 11), (150, 160, 8), (188, 138, 8), (206, 78, 9), (226, 42, 12), (134, 204, 7), (162, 198, 7), (230, 138, 7), (134, 96, 7), (34, 170, 7), (176, 104, 15)]
 PONDS = [(168, 98, 5), (186, 108, 5), (100, 134, 3), (216, 82, 3), (40, 228, 3), (150, 148, 3), (78, 206, 3)]
 
-CLEAR = [(24, 245), (105, 136), (222, 47), (22, 228), (74, 165), (170, 149), (206, 75), (112, 136), (228, 41), (134, 202), (162, 197), (231, 136), (133, 94), (33, 168), (222, 39)]  # onde a cena põe alguma coisa: nem árvore nem pedra em volta
+CLEAR = [(24, 245), (105, 136), (222, 47), (22, 228), (74, 165), (170, 149), (206, 75), (112, 136), (228, 41), (134, 202), (162, 197), (231, 136), (133, 94), (33, 168), (222, 39), (97, 191), (192, 132)]  # onde a cena põe alguma coisa: nem árvore nem pedra em volta
 
 
 def along(points):
@@ -169,7 +169,7 @@ def mountain():
                 things[x, y] = (REED, DEAD, REED)[int(noise(x, y, 7) * 3)] if (x, y) in marsh else (BUSH, BOULDER, STUB, BUSH)[int(noise(x, y, 7) * 3.99)]
     zones = {(x, y): 2 if (x, y) in marsh else 3 if y < 64 and x > 200 else 1 for x, y in open_ if y < 240}
     for x, y in zones:
-        if math.hypot(x - 110, y - 140) < 9 or math.hypot(x - 226, y - 40) < 9:  # onde se descansa
+        if any(math.hypot(x - i, y - j) < 8 for i, j in ((96, 194), (110, 140), (191, 135), (226, 40))):  # onde se descansa
             zones[x, y] = 0
     write("serra", "A serra", "campo", 16, SIDE, SIDE, [("chao", ground), ("terra", blend(road, EARTH, SIDE, SIDE)), ("agua", blend(lake, WATER, SIDE, SIDE)), ("coisas", things)],
           [TREE, PINE, BUSH, BOULDER, DEAD, SALT, STUB, *range(WATER, WATER + 47)],
@@ -227,7 +227,7 @@ MINES = {
 ############....==....############
 ################==################
 """),
-    "fogao": ("O fogão velho", ("fogao-velho", "escoras", "chamine"), """
+    "fogao": ("O fogão velho", (), """
 ################..################
 ################..################
 ############....==....############

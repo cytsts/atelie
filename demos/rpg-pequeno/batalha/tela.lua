@@ -4,7 +4,7 @@
 -- A luta se desenha longe do mapa, na mesma cena, e a câmera vai até lá e volta.
 local cards, rules, words = incluir("batalha/cards.lua"), incluir("batalha/rules.lua"), incluir("batalha/words.lua")
 
-local FAR, VIEW = {-30000, -30000}, 85                      -- onde fica o palco, e quanto a câmera olha abaixo do meio dele
+local FAR, VIEW = {-30000, -30000}, 92                      -- onde fica o palco, e quanto a câmera olha abaixo do meio dele
 local HEROES = {{-95, 62}, {-180, 94}, {-262, 122}}         -- os pés de cada herói, e de cada inimigo conforme quantos são
 local FOES = {{{150, 96}}, {{110, 70}, {225, 112}}, {{85, 62}, {175, 92}, {262, 122}}, {{75, 58}, {145, 80}, {215, 102}, {275, 126}}}
 local STRIKE = {luz = "luz", brasa = "fogo", raiz = "raiz", agua = "agua", breu = "breu"}
@@ -83,7 +83,7 @@ end
 local function look()
   for _, field in ipairs{"camera.segue", "camera.limite", "camera.altura", "camera.largura", "camera.desvio"} do before[field] = ler("camera", field) end
   tirar("camera", "camera.limite")
-  set("camera", {["camera.segue"] = stage_piece, ["camera.altura"] = 480, ["camera.largura"] = 620, ["camera.desvio"] = {0, VIEW}})
+  set("camera", {["camera.segue"] = stage_piece, ["camera.altura"] = 580, ["camera.largura"] = 620, ["camera.desvio"] = {0, VIEW}})
 end
 local function look_back()
   for _, field in ipairs{"camera.segue", "camera.limite", "camera.altura", "camera.largura", "camera.desvio"} do

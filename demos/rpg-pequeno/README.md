@@ -240,11 +240,15 @@ Mexeu numa ficha? Rode de novo: é para isso que eles servem, e **estes reprovam
 chefe fora de 45% a 80% de vitórias da equipe, ou o nível que não pesa. A equipe e a bolsa são as que `testes/apoio/comum.lua` diz. O que saiu das fichas ou mudou de nome fica de
 fora da medida: troque lá também, ou ela mede uma equipe menor.
 
-## Testes
+## Testar
 
 ```
 build/nucleo/testar demos/rpg-pequeno                        # as regras, as fichas e as lutas inteiras, em cinco segundos
+python3 ferramentas/conferir.py demo demos/rpg-pequeno        # tudo: também o percurso do menu ao fim, nos dois idiomas, e o pacote exportado
 ```
+
+O percurso foi jogado por um robô, só com as teclas: [testes/jogador/rpg.cpp](../../testes/jogador/rpg.cpp). O `ctest` o faz jogar tudo de novo, e ele para no que impede a história de
+chegar ao fim.
 
 Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele e com as fichas de verdade, sem placa de vídeo nem janela. O `ctest` roda os
 primeiros; os demorados são à mão.
