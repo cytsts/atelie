@@ -502,6 +502,12 @@ void Physics::offer(Game& game, std::vector<ScriptFunction>& list) {
         o.hero->dash({v->x / metre, v->y / metre}, float(*with.find("segundos")->second.as<double>()));
         return ScriptReply{};
     });
+    add("voar", "Neste passo o personagem vai nessa velocidade, sem peso: escada, água, voo. Chame a cada passo.", {{"velocidade", "{x, y}, em pontos por segundo", Rule::Any}}, "", true, [=, this](One& o, const Arguments& with) {
+        const auto v = vector(with, "velocidade");
+        if (!v) return no("velocidade" + Two);
+        o.hero->dash({v->x / metre, v->y / metre}, Game::Step);  // um arranco que dura o passo
+        return ScriptReply{};
+    });
     add("no_chao", "Diz se o personagem está pisando em alguma coisa.", {}, "sim ou não", true, [=](One& o, const Arguments&) { return gives(o.hero->grounded()); });
     add("na_parede", "Diz se o personagem empurra uma parede.", {}, "-1 à esquerda, 1 à direita, 0 nenhuma", true, [=](One& o, const Arguments&) { return gives(o.hero->wall()); });
     add("pisa", "Diz em que peça o personagem pisa.", {}, "o número dela, ou nada", true, [=, this](One& o, const Arguments&) { const auto t = tags.find(o.hero->ground()); return t == tags.end() ? ScriptReply{} : gives(t->second.piece); });

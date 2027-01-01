@@ -531,6 +531,44 @@ static void lets_go() {
     p.g.editor().run("mover peca=\"so\" em=[0, 0]"), p.steps(30);
     check(p.at("so").y > 10, "e trazida de volta, cai outra vez");
 }
+// Sem peso enquanto o script quer: sobe, fica parado e desce a escada; larga, e cai; e dali pula com `lancar`.
+static void climbs() {
+    build();
+    for (const char* name : {"heroi.lua", "heroi2.lua"}) write(name, R"(
+local eu, escada
+function comeco(quem) eu = quem end
+function passo()
+  local lado = acao("direita") - acao("esquerda")
+  escada = false
+  for _, outra in ipairs(encostadas(eu)) do escada = escada or outra == "escada" end
+  if escada and apertou("pular") then solta = true; lancar(eu, {0, -100}) end
+  if escada and not solta then voar(eu, {lado * 40, (acao("baixo") - acao("cima")) * 50}) else andar(eu, lado) end
+  mudar(eu, "diz.chao", no_chao(eu))
+end
+)");
+    scene(Map + "[escada]\ncorpo.medida = [16, 120]\ncorpo.sensor = true\ncorpo.tipo = \"parado\"\nlugar.em = [60, 100]\n\n[heroi]\n" + Hero + "lugar.em = [60, 160]\npersonagem.velocidade = 80\nscript.arquivo = \"heroi.lua\"\n");
+    Played p;
+    if (!p.good) return;
+    p.steps(3), p.g.hold("cima", 1), p.steps(60), p.g.hold("cima", 0);
+    const double high = p.at("heroi").y;
+    check(near(high, 110, 2), "sobe a escada na velocidade pedida: " + num(high));
+    p.steps(60);
+    check(near(p.at("heroi").y, high, 1), "e fica parado nela, sem cair: " + num(p.at("heroi").y));
+    p.g.hold("baixo", 1), p.steps(30);
+    check(near(p.at("heroi").y, high + 25, 2), "desce: " + num(p.at("heroi").y));
+    p.steps(60), p.g.hold("baixo", 0);
+    check(near(p.at("heroi").y, 160, .2) && p.g.editor().piece("heroi")->yes("diz.chao"), "e embaixo pisa no chão: " + num(p.at("heroi").y));
+    p.g.hold("cima", 1), p.steps(60), p.g.hold("cima", 0), p.g.hold("pular", 1), p.g.hold("pular", 0), p.steps(10);
+    const double top = p.at("heroi").y;
+    check(top < high - 8, "pula dali: " + num(top));
+    p.steps(120);
+    check(near(p.at("heroi").y, 160, .2), "e, sem voar, volta a ter peso: " + num(p.at("heroi").y));
+    p.g.editor().run("mudar peca=\"heroi\" campo=\"script.arquivo\" valor=\"heroi2.lua\""), p.g.editor().run("mover peca=\"heroi\" em=[60, 120]"), p.g.hold("cima", 1), p.steps(10);
+    const double held = p.at("heroi").y;
+    p.g.editor().run("apagar peca=\"escada\""), p.steps(12);
+    check(held < 116 && p.at("heroi").y > held + 1.5, "o peso volta no passo em que o script não chama: " + num(held) + ", " + num(p.at("heroi").y));
+    p.clean("escada");
+}
 // Cada azulejo de rampa é um corpo: há um teto, com aviso.
 static void too_many_ramps() {
     build();
@@ -697,7 +735,7 @@ int main(int argc, char** argv) {
     else if (how == "--guia" && argc == 4) guide(argv[2]);
     else if (how == "--medir") measure();
     else if (argc != 2) return 2;
-    else falls(), walks(), rides_and_pushes(), tells(), asks(), carries(), hears(), keeps_going(), nests(), adjusts(), complains(), too_many_ramps(), refuses(), lets_go(), repeats();
+    else falls(), walks(), rides_and_pushes(), tells(), asks(), carries(), hears(), keeps_going(), nests(), climbs(), adjusts(), complains(), too_many_ramps(), refuses(), lets_go(), repeats();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }
