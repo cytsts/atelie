@@ -25,7 +25,16 @@ public:
     enum class Tab { Events, Pieces, Names, Flaws, Tests };
     enum class Key { Enter, Escape, Tab, Up, Down, Left, Right, Home, End, PageUp, PageDown, Delete };
     struct Held { bool ctrl = false, shift = false, alt = false; };
-    struct Spot { std::string id; Rect box; std::string text; bool lit = false; std::function<void()> act; bool keeps = false; };  // `id`: o nome dele para os testes; `keeps`: tocá-lo não fecha o campo aberto
+    struct Spot {
+        std::string id;                                     // o nome dele para os testes
+        Rect box;
+        std::string text;
+        bool lit = false;
+        std::function<void()> act;
+        bool keeps = false;                                 // tocá-lo não fecha o campo aberto
+        int line = -1;                                      // é esta linha do evento
+        std::string same = {};                              // de que uso se trata
+    };
 
     EventPanel(Editor&, std::string folder, std::string scene);  // o editor vive mais que o painel
     EventDesk desk;
@@ -60,8 +69,8 @@ public:
     // depois, e o nome que ela usa não troca: fica no campo, e `leftover` o conta.
     std::string keep(bool closing = false);
     std::string leftover();                                 // tudo o que a pessoa escreveu e não está no disco nem na cena, e a cena que ficou com nomes velhos, para quem fecha mesmo assim
+    const std::vector<std::string>& aside() const { return lost; }  // o que se escrevia em lugares que sumiram
     const GameScreen* talk_box() { return talk.find("conversa"); }  // a caixa da prévia, como a do jogo
-    const std::string& aside() const { return lost; }       // o que se escrevia num lugar que sumiu
     bool typing() const { return open.has_value(); }
 
     // ---- onde se está ----
@@ -75,8 +84,30 @@ public:
 private:
     struct Choice { std::string value, title, about; std::function<std::string()> make = {}; };  // `make`: cria antes de escolher; por que não deu, ou nada
     using Give = std::function<std::string(const std::string& text)>;  // usa o que se escreveu; por que não serve, ou nada
-    struct Place { Tab tab = Tab::Events; std::string of, in; int row = -1; bool draft = false; bool operator==(const Place&) const = default; };
-    struct Open { std::string id, text, all; size_t caret = 0; bool many = false, fresh = true, live = false, marked = false; Give give; std::vector<Choice> choices; std::function<Choice(const std::string&)> create; int pick = -1; Rect box; std::vector<std::pair<size_t, size_t>> lines; Place at; std::optional<EventLine> seen; bool changed = false; std::string why = {}; };  // `all`: o valor que há embaixo agora; `seen`: o comando dele; `changed`: outro programa mexeu ali; `why`: por que foi recusado
+    struct Place {                                          // `row`: o comando, do zero, ou um destes
+        static constexpr int Page = -1, Menu = -2, Event = -3;
+        Tab tab = Tab::Events;
+        std::string of, in;
+        int row = Page;
+        bool draft = false;
+        bool operator==(const Place&) const = default;
+    };
+    struct Open {
+        std::string id, text, all;                          // `all`: o valor que há embaixo agora
+        size_t caret = 0;
+        bool many = false, fresh = true, live = false, marked = false;
+        Give give;
+        std::vector<Choice> choices;
+        std::function<Choice(const std::string&)> create;
+        int pick = -1;
+        Rect box;
+        std::vector<std::pair<size_t, size_t>> lines;
+        Place at;
+        std::optional<EventLine> seen;                      // o comando dele
+        bool changed = false;                               // outro programa mexeu ali, e `theirs` é como ficou
+        std::string theirs, why, base;                      // `why`: por que foi recusado; `base`: o que havia antes do texto guardado que se pôs
+        std::vector<std::string> kept;                      // os guardados que se puseram aqui
+    };
     struct Draft { std::string event, page; int at = 0; bool fresh = true; EventLines lines; std::string why; };  // um comando que ainda não serve
     enum class Look { Plain, Row, Button, Quiet, Tab, Title, Bad };
     struct Wheel { std::string id; Rect box; };
@@ -95,7 +126,11 @@ private:
     void field(const std::string& id, const EventField&, const Value*, Give);
     void popup();
     void open_field(const std::string& id, const std::string& text, Give, std::vector<Choice>, bool many, std::function<Choice(const std::string&)>);
-    bool commit();
+    bool commit(), still_there() const;
+    void used_up(const Open&), put_back();
+    std::optional<int> line_now(const EventLines& was, const EventLines& is, int at) const;
+    std::string same_use(const EventUse&) const;
+    void go_to(const Flaw&), recheck();
     void meet(const std::string& text, const Give&), set_aside(), set_aside(const std::string& text);
     std::string search(const std::string& what, const std::string& title);
     void touch(Spot), follow(bool outside), again(bool outside), remember();
@@ -148,7 +183,9 @@ private:
     std::optional<Open> open;
     std::optional<Draft> draft;
     struct Last { size_t version = 0; std::string event, page, draft_at; EventLines lines, drafted; } last;  // a página como se viu por último, para achar cada linha depois de uma mudança de fora
-    std::string lost;
+    std::vector<std::string> lost;
+    size_t lost_at = 0;                                     // o que se vê no rodapé
+    int put_at = -1;                                        // onde o último comando novo entrou
     bool drawn = false, from_outside = false;               // o campo aberto apareceu neste quadro; o que se desenha agora veio de outro programa
     const EventCommand* first_found = nullptr;              // do menu dos comandos
     bool on_draft = false, menu = false, about_event = false, own_here = false;  // `own_here`: os campos que se montam são do evento, e neles cabe um valor da peça

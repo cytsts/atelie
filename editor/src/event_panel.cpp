@@ -15,6 +15,7 @@ using F = EventField;
 namespace {
 constexpr int FirstFigure = 700000;                         // no pincel, longe dos números das outras figuras
 constexpr size_t LongestTyped = 8000;                       // em bytes, como um texto de idioma
+constexpr const char* Aside = "O lugar sumiu: o texto está guardado ao lado";
 constexpr const char* Nothing = "Nenhum comando está escolhido: clique num, ou use as setas";
 const Color Wrong = hex(0xE8836B);
 std::string quote(const std::string& s) { return Value(s).write(); }
@@ -90,7 +91,7 @@ EventPanel::Place EventPanel::here() const {
     if (tab == Tab::Pieces) return {tab, chosen, "", -1, false};
     if (tab == Tab::Names) return {tab, kind, name, -1, false};
     if (tab != Tab::Events) return {tab, "", "", -1, false};
-    return {tab, now, about_event ? "" : leaf, about_event ? -3 : menu ? -2 : drafting() ? draft->at : row, drafting()};
+    return {tab, now, about_event ? "" : leaf, about_event ? Place::Event : menu ? Place::Menu : drafting() ? draft->at : row, drafting()};
 }
 void EventPanel::select(int r) { row = r, on_draft = menu = about_event = false, rolled["formulario"] = 0, talk_page_at = 0; }
 void EventPanel::show(const std::string& event, const std::string& page, int r) {
@@ -100,6 +101,7 @@ void EventPanel::show(const std::string& event, const std::string& page, int r) 
     select(r), to_reveal["comandos"] = size_t(std::max(0, r + 1));
 }
 void EventPanel::go(const std::string& file, int l, const std::string& piece) {
+    if (!commit()) return;                                  // antes de achar a linha: gravar pode mudá-la de número
     const auto& t = desk.tales();
     if (file.starts_with("eventos/") && file.ends_with(EventFile::Ending)) {
         const std::string event = file.substr(8, file.size() - 8 - EventFile::Ending.size());
@@ -125,6 +127,8 @@ std::string EventPanel::say(const Answer& a) {
     if (!desk.news.empty()) { const std::string news = std::exchange(desk.news, {}); if (a.ok) message = news, refused = !desk.unsaved().empty(); }
     return a.ok ? "" : a.said;
 }
+// De que uso se trata, mesmo depois de o evento aberto trocar de nome, que muda a ordem da lista.
+std::string EventPanel::same_use(const EventUse& u) const { return (u.file == Tales::file_of(now) ? "este" : u.file) + "|" + u.page + "|" + std::to_string(u.line) + "|" + u.command; }
 std::string EventPanel::head() const { return "evento nome=" + quote(now); }
 bool EventPanel::run(const std::vector<std::string>& lines) { std::vector<std::string> all{head()}; all.insert(all.end(), lines.begin(), lines.end()); return say(desk.run(all)).empty(); }
 Answer EventPanel::on_scene(const std::vector<std::string>& lines) { return run_scene ? run_scene(lines) : editor.run(lines); }
@@ -135,7 +139,7 @@ void EventPanel::put_line(EventLine l) {
     if (d.lines.empty()) d.lines.push_back(l); else d.lines[0] = std::move(l);
     const Answer a = desk.run({head(), d.fresh ? "por pagina=" + quote(leaf) + " linha=" + std::to_string(d.at + 1) + " texto=" + quote(written(d.lines)) : "trocar pagina=" + quote(leaf) + " linha=" + std::to_string(d.at + 1) + " texto=" + quote(d.lines[0].write())});
     say(a);
-    if (a.ok) { draft.reset(), on_draft = false, row = d.at; to_reveal["comandos"] = size_t(row + 1); return; }
+    if (a.ok) { put_at = d.fresh ? d.at : -1, draft.reset(), on_draft = false, row = d.at; to_reveal["comandos"] = size_t(row + 1); return; }
     d.why = a.said, draft = std::move(d), on_draft = true;
 }
 void EventPanel::start(const EventCommand& c) {
@@ -172,9 +176,10 @@ void EventPanel::copy() {
     board.assign(p->lines.begin() + row, p->lines.begin() + long(event_end(p->lines, size_t(row))));
     refused = false, message = std::to_string(board.size()) + (board.size() == 1 ? " linha copiada" : " linhas copiadas") + ": Ctrl+V põe embaixo do comando escolhido, também noutra página ou noutro evento";
 }
-void EventPanel::cut() { copy(); if (marked() && !drafting()) erase(); }
-void EventPanel::paste_lines() { if (board.empty()) refused = true, message = "Não há comando copiado: escolha um e aperte Ctrl+C"; else insert(board); }
+void EventPanel::cut() { look_outside(), copy(); if (marked() && !drafting()) erase(); }
+void EventPanel::paste_lines() { look_outside(); if (board.empty()) refused = true, message = "Não há comando copiado: escolha um e aperte Ctrl+C"; else insert(board); }
 void EventPanel::twice() {
+    look_outside();
     const EventPage* p = sheet();
     if (!p || drafting()) return;
     if (!marked()) { refused = true, message = Nothing; return; }
@@ -426,7 +431,8 @@ void EventPanel::meet(const std::string& text, const Give& give) {
     o.give = give;
     if (o.live) return;
     const EventLine* l = about_event || menu || tab != Tab::Events ? nullptr : picked();
-    if (from_outside && (text != o.all || (l && o.seen && !(*l == *o.seen)))) o.changed = true;
+    if (from_outside && text != o.all) o.changed = true, o.theirs = text.empty() ? "nada" : text;
+    else if (from_outside && l && o.seen && !(*l == *o.seen)) o.changed = true, o.theirs = say_line(*l, desk.tales());  // este campo não mudou, mas o comando dele, sim
     if (l) o.seen = *l; else o.seen.reset();
     if (text == o.all) return;
     if (o.text == o.all) o.text = text, o.caret = text.size();
@@ -486,33 +492,59 @@ void EventPanel::open_field(const std::string& id, const std::string& text, Give
     o.id = id, o.text = o.all = text, o.caret = text.size(), o.many = many, o.give = std::move(give), o.choices = std::move(list), o.create = std::move(create), o.at = here();
     open = std::move(o), rolled["escolhas"] = 0;
 }
+// O lugar do campo aberto é o que se vê, e ainda existe.
+bool EventPanel::still_there() const {
+    const Place& at = open->at;
+    if (!(at == here())) return false;
+    if (at.tab == Tab::Pieces) return editor.scene().pieces.contains(at.of);
+    if (at.tab == Tab::Names) return at.of == "chave" ? desk.as_is().state.switches.contains(at.in) : desk.as_is().state.variables.contains(at.in);
+    return file() && (at.row == Place::Event || (sheet() && (at.row < 0 || picked())));
+}
 bool EventPanel::commit() {                                 // recusado, o campo fica aberto, com o motivo embaixo
     if (!open) return true;
     if (open->live || open->text == open->all) return open.reset(), true;
-    const Place& at = open->at;
-    const auto& names = desk.tales().state;
-    const bool there = at == here() && (at.tab == Tab::Events ? file() && (at.row == -3 || (sheet() && (at.row < 0 || picked()))) : at.tab == Tab::Pieces ? editor.scene().pieces.contains(at.of) : (at.of == "chave" ? names.switches : names.variables).contains(at.in));
-    if (!there) return set_aside(), true;
+    const std::string said_before = message;
+    look_outside();                                         // o que outro programa acabou de gravar pode ter levado o lugar do campo
+    const std::string news = message == said_before ? "" : message;
+    if (!open) return true;
+    if (open->text == open->all) return open.reset(), true;
+    if (!still_there()) return set_aside(), true;
     if (std::exchange(open->changed, false)) {
-        refused = true, message = "Outro programa mudou este lugar enquanto você escrevia. Aqui está agora: " + (open->seen ? say_line(*open->seen, desk.tales()) : open->all.empty() ? "nada" : open->all) + ". Enter põe o que você escreveu, e Esc deixa como está";
+        refused = true, message = "Outro programa mudou isto: Enter põe o seu, Esc deixa o dele. Agora: " + open->theirs;
         open->why = message;
         return false;
     }
     const Open was = *open;
     open.reset(), refused = false;
     const std::string why = was.give(was.text);
-    if (why.empty()) return true;
+    if (why.empty()) { used_up(was); if (message.empty()) message = news; return true; }
     open = was, open->why = why, refused = true, message = why;
     return false;
 }
 // O lugar do campo aberto sumiu: o que se escrevia fica guardado no rodapé, até a pessoa o pôr noutro campo ou o esquecer.
 void EventPanel::set_aside() {
-    if (open && !open->live && open->text != open->all) set_aside(open->text);
+    if (open && !open->live && open->text != open->all) used_up(*open), set_aside(open->text);
     open.reset();
 }
 void EventPanel::set_aside(const std::string& text) {
-    lost += (lost.empty() ? "" : "\n") + text;
-    refused = true, message = "O lugar em que você escrevia não está mais lá. O texto ficou guardado, aqui ao lado";
+    lost.push_back(text), lost_at = lost.size() - 1;
+    refused = true, message = Aside;
+}
+// Os textos guardados que se puseram neste campo, e que ele ainda tem, saem da lista: agora estão com ele.
+void EventPanel::used_up(const Open& o) {
+    for (const std::string& text : o.kept) if (o.text.find(text) != o.text.npos) if (const auto i = std::find(lost.begin(), lost.end(), text); i != lost.end()) lost.erase(i);
+    lost_at = lost.empty() ? 0 : std::min(lost_at, lost.size() - 1);
+}
+// Põe no campo aberto o texto guardado que se vê no rodapé; de novo, o seguinte no lugar dele. O que já se escreveu no campo fica, separado por um espaço.
+void EventPanel::put_back() {
+    if (lost.empty()) return;
+    if (!open) { refused = false, message = "Abra um campo, e clique de novo para pôr o texto nele"; return; }
+    Open& o = *open;
+    if (!o.kept.empty() && o.text == o.base + o.kept.back()) lost_at = (lost_at + 1) % lost.size(), o.kept.pop_back();
+    else o.base = o.text == o.all || o.text.empty() ? "" : o.text + (o.text.ends_with(' ') ? "" : " ");
+    const std::string& text = lost[lost_at];
+    if (o.base.size() + text.size() > LongestTyped) { refused = true, message = "o campo está cheio: cabem " + std::to_string(LongestTyped) + " bytes"; return; }
+    o.text = o.base + text, o.caret = o.text.size(), o.kept.push_back(text), o.fresh = o.marked = false, o.pick = -1;
 }
 // Depois de uma mudança que não veio daqui, do disco ou do desfazer: o comando escolhido, o que está pela metade e o campo aberto vão para onde a linha deles foi.
 void EventPanel::follow(bool outside) {
@@ -548,7 +580,7 @@ void EventPanel::remember() {
     last = {version, now, leaf, draft ? draft->event + "|" + draft->page : "", lines(now, leaf), draft ? lines(draft->event, draft->page) : EventLines{}};
 }
 std::string EventPanel::keep(bool closing) {
-    desk.closing = closing;
+    desk.closing = closing, look_outside();
     std::string left = commit() ? "" : message;             // recusado, o que já esperava vai do mesmo jeito
     desk.closing = false;
     if (const Answer a = desk.save(); !a.ok) left += (left.empty() ? "" : ". ") + a.said;
@@ -558,7 +590,7 @@ std::string EventPanel::keep(bool closing) {
 std::string EventPanel::leftover() {
     std::string o;
     if (open && !open->live && open->text != open->all) o += "==== o campo aberto, " + open->id + (open->all.empty() ? "" : ", que era " + open->all) + (open->why.empty() ? "" : ". " + open->why) + "\n" + open->text + "\n";
-    if (!lost.empty()) o += "==== guardado\n" + lost + "\n";
+    for (const std::string& text : lost) o += "==== guardado\n" + text + "\n";
     if (draft) o += "==== um comando pela metade em " + Tales::file_of(draft->event) + ", página " + draft->page + "\n" + written(draft->lines) + "\n";
     if (const auto& late = desk.behind(); !late.empty()) {
         o += "==== " + desk.scene + " não foi gravada depois de uma troca de nome, e aponta para o que não há mais\n";
@@ -610,12 +642,13 @@ void EventPanel::paint(Brush& b, Rect body) {
     label(message, refused ? Wrong : with(s.text, .8f), {foot.x, foot.y, foot.w - aside - scene_part, foot.h});
     if (scene_part > 0) spot("grava-cena", {foot.x + foot.w - aside - scene_part, foot.y, scene_part - 4, foot.h}, "Falta gravar a cena: no disco, ela tem o nome velho", Look::Bad, false, [this] { if (save_scene) save_scene(); });
     if (aside > 0) {
-        spot("guardado", {foot.x + foot.w - aside, foot.y, aside - 100, foot.h}, "Guardado: " + lost, Look::Button, false, [this] {
-            if (!open) refused = false, message = "Abra um campo, e clique aqui de novo para pôr o texto nele";
-            else if (open->text.size() + lost.size() > LongestTyped) paste(lost);  // não cabe, e quem diz é ele
-            else paste(std::exchange(lost, {}));
+        const std::string which = lost.size() > 1 ? " " + std::to_string(lost_at + 1) + " de " + std::to_string(lost.size()) : "";
+        const Rect box{foot.x + foot.w - aside, foot.y, aside - 100, foot.h};
+        spot("guardado", box, "Guardado" + which + ": " + lost[lost_at], Look::Button, false, [this] { put_back(); }, 0, true);
+        spot("esquece", {foot.x + foot.w - 96, foot.y, 92, foot.h}, "Esquecer", Look::Button, false, [this] {
+            if (!lost.empty()) lost.erase(lost.begin() + long(lost_at));
+            lost_at = lost_at < lost.size() ? lost_at : 0, message.clear(), refused = false;
         }, 0, true);
-        spot("esquece", {foot.x + foot.w - 96, foot.y, 92, foot.h}, "Esquecer", Look::Button, false, [this] { lost.clear(), message.clear(), refused = false; }, 0, true);
     }
     remember();
     b.cut(quads, body.x, body.y, body.w, body.h);
@@ -671,7 +704,10 @@ void EventPanel::paint_commands(Rect r) {
         if (k >= lines) return spot("linha-fim", box, "+ Pôr um comando no fim", Look::Quiet, false, [this, lines] { select(int(lines) - 1), menu = true, wanted = "procura-comando"; });
         const EventLine& l = p->lines[k];
         const bool bad = wrong(l.line) != nullptr;
-        spot("linha-" + std::to_string(k + 1), box, say_line(l, t) + (bad ? "   !" : ""), bad ? Look::Bad : l.name == "fim" || l.name.empty() ? Look::Quiet : Look::Row, int(k) == row && !drafting() && !about_event, [this, k] { select(int(k)); }, deep[k]);
+        const Look look = bad ? Look::Bad : l.name == "fim" || l.name.empty() ? Look::Quiet : Look::Row;
+        const bool lit = int(k) == row && !drafting() && !about_event;
+        spot("linha-" + std::to_string(k + 1), box, say_line(l, t) + (bad ? "   !" : ""), look, lit, [this, k] { select(int(k)); }, deep[k]);
+        shown.back().line = int(k);
     });
 }
 void EventPanel::paint_tabs(Rect r) {                       // as páginas em abas
@@ -706,9 +742,17 @@ void EventPanel::paint_menu() {
     const std::string what = search("comando", "Procurar: Enter põe o primeiro");
     std::string group;
     first_found = nullptr;
+    std::vector<const EventCommand*> fits;
     for (const EventCommand& c : event_commands()) {
-        if (c.test || is_open_part(c) || c.order == EventCommand::Fim || !found(event_title(c) + " " + c.name + " " + event_group(c.group), what)) continue;
-        if (!first_found) first_found = &c;
+        if (c.test || is_open_part(c) || c.order == EventCommand::Fim) continue;
+        if (found(event_title(c) + " " + c.name + " " + event_group(c.group), what)) fits.push_back(&c);
+    }
+    std::stable_partition(fits.begin(), fits.end(), [&](const EventCommand* c) {  // primeiro o que começa pelo que se escreveu
+        return !what.empty() && (plain(event_title(*c)).starts_with(what) || c->name.starts_with(what));
+    });
+    for (const EventCommand* one : fits) {
+        const EventCommand& c = *one;
+        if (!first_found) first_found = one;
         if (c.group != group) group = c.group, label(event_group(group), with(brush->style.text, .55f), {column.x, column.y, column.w, 26}, 16), column.y += 26;
         spot("por-" + c.name, {column.x, column.y, column.w, line}, event_title(c), Look::Row, false, [this, &c] { open.reset(), searches["comando"].clear(), start(c); }), column.y += line;
     }
@@ -848,7 +892,11 @@ void EventPanel::paint_event() {
     const auto pieces = desk.uses("evento", now);
     heading(pieces.empty() ? "Ninguém usa este evento ainda" : "Onde ele é usado");
     size_t n = 0;
-    for (const EventUse& u : pieces) { if (n++ == 12) break; spot("uso-" + std::to_string(n), {column.x, column.y, column.w, line}, u.where(), Look::Row, false, [this, u] { go(u.file, u.line, u.page); }), column.y += line; }
+    for (const EventUse& u : pieces) {
+        if (n++ == 12) break;
+        spot("uso-" + std::to_string(n), {column.x, column.y, column.w, line}, u.where(), Look::Row, false, [this, u] { go(u.file, u.line, u.page); });
+        shown.back().same = same_use(u), column.y += line;
+    }
     if (!chosen.empty() && editor.scene().pieces.contains(chosen) && editor.scene().pieces.at(chosen).text("evento.nome") != now) { const std::string label_of = editor.scene().pieces.at(chosen).name; button("liga", "Ligar à peça " + (label_of.empty() ? chosen : label_of), [this] { link(chosen, now); }); }
     heading("O arquivo");
     field("evento-arquivo", "Nome do arquivo", "Quem usa o evento muda junto.", now, [this](const std::string& s) { const std::string to = slug(s); if (to.empty()) return std::string("o arquivo precisa de um nome"); return to == now ? std::string() : rename("evento", now, to); });
@@ -1078,7 +1126,8 @@ void EventPanel::paint_names(Rect r) {
             std::string told = u.what;
             std::string why;
             if (u.file.starts_with("eventos/")) if (const auto l = EventLine::read(u.what, why)) told = say_line(*l, desk.tales());
-            spot("uso-" + std::to_string(n), {column.x, column.y, column.w, line}, told, Look::Row, false, [this, u] { go(u.file, u.line, u.page); }), column.y += line - 6;
+            spot("uso-" + std::to_string(n), {column.x, column.y, column.w, line}, told, Look::Row, false, [this, u] { go(u.file, u.line, u.page); });
+            shown.back().same = same_use(u), column.y += line - 6;
             label(u.where(), with(brush->style.text, .5f), {column.x + 10, column.y, column.w - 10, 22}, 15), column.y += 26;
         }
         if (uses.empty()) button("tira-nome", "Tirar da lista", [this, of, id] { if (say(desk.run("tirar_" + of + " nome=" + quote(id))).empty()) name.clear(); });
@@ -1090,7 +1139,7 @@ void EventPanel::paint_flaws(Rect r) {
     if (flaws.empty()) return form("defeitos", r, [&] { words(checked ? "Nenhum defeito: tudo o que os eventos apontam existe." : "Conferindo…"); });
     list("defeitos", r, flaws.size(), [&](size_t i, Rect box) {
         const Flaw f = flaws[i];
-        spot("defeito-" + std::to_string(i + 1), box, f.say(), Look::Bad, false, [this, f] { go(f.file, f.line, f.piece); });
+        spot("defeito-" + std::to_string(i + 1), box, f.say(), Look::Bad, false, [this, f] { go_to(f); });
     });
 }
 void EventPanel::paint_tests(Rect r) {
@@ -1114,24 +1163,40 @@ void EventPanel::paint_tests(Rect r) {
 // procurado de novo, pois a linha e o texto dele podem ser outros.
 void EventPanel::touch(Spot s) {
     if (!s.act) return;
-    if (open && !s.keeps && s.id != open->id) {
-        const bool writes = !open->live && open->text != open->all;
-        if (!commit()) return;
-        if (writes) {
-            const std::string told = message;
-            const bool bad = refused;
-            again(false);
-            const Spot* best = nullptr;                     // com o mesmo nome, o mais perto de onde se tocou
-            const auto far = [&](const Spot& o) { return std::abs(o.box.x - s.box.x) + std::abs(o.box.y - s.box.y); };
-            for (const Spot& o : shown) if (o.id == s.id && (!best || far(o) < far(*best))) best = &o;
-            if (!best || !best->act) return;
-            const auto act = best->act;
-            act();
-            if (message.empty()) message = told, refused = bad;
-            return;
-        }
+    if (s.keeps || (open && s.id == open->id)) return s.act();
+    const auto lines = [&] { const EventPage* p = sheet(); return p ? p->lines : EventLines{}; };
+    const size_t version = desk.changes(), left = lost.size();
+    EventLines was = lines();
+    std::optional<int> to = s.line;
+    look_outside(), put_at = -1;
+    if (s.line >= 0) { EventLines is = lines(); to = line_now(was, is, s.line), was = std::move(is); }
+    if (!commit()) return;
+    if (version == desk.changes() && left == lost.size()) return s.act();
+    const std::string told = message;
+    const bool bad = refused;
+    if (s.line >= 0) {                                      // uma linha do evento: a mesma, no número que ela tem agora
+        if (to) to = line_now(was, lines(), *to);
+        if (!to) { refused = true, message = "A linha em que você clicou não está mais lá"; return; }
+        select(*to), message = told, refused = bad;
+        return;
     }
-    s.act();
+    again(false);
+    const Spot* best = nullptr;                             // com o mesmo nome, o mais perto de onde se tocou; e um uso, o do mesmo lugar
+    const auto far = [&](const Spot& o) { return std::abs(o.box.x - s.box.x) + std::abs(o.box.y - s.box.y); };
+    for (const Spot& o : shown) if ((s.same.empty() ? o.id == s.id : o.same == s.same) && (!best || far(o) < far(*best))) best = &o;
+    if (!best || !best->act) return;
+    const auto act = best->act;
+    act();
+    if (message.empty()) message = told, refused = bad;
+}
+// Onde está agora a linha `at` de antes. O que o painel pôs se sabe ao certo; o que veio de fora, `moved` acha.
+std::optional<int> EventPanel::line_now(const EventLines& was, const EventLines& is, int at) const {
+    EventLines before = is;
+    const int many = put_at < 0 ? 0 : int(is.size()) - int(was.size());
+    if (many > 0 && put_at <= int(was.size())) before.erase(before.begin() + put_at, before.begin() + put_at + many);
+    if (many > 0 && before == was) return at < put_at ? at : at + many;
+    if (const auto to = moved(was, is, at)) return to;
+    return was.size() == is.size() && was[size_t(at)].name == is[size_t(at)].name ? std::optional(at) : std::nullopt;  // ela mesma mudou, no lugar
 }
 bool EventPanel::tap(float x, float y) {
     if (!area.has(x, y)) return false;
@@ -1209,7 +1274,9 @@ void EventPanel::press(Key key, Held held) {
         if (menu) menu = false; else if (drafting()) erase(); else refused = false, message.clear();
         return;
     }
-    if (tab != Tab::Events || !sheet()) return;
+    if (tab != Tab::Events) return;
+    look_outside();                                         // a tecla fala da linha que se vê, e ela pode ter mudado de número agora mesmo
+    if (!sheet()) return;
     const int count = int(sheet()->lines.size());
     const auto to = [&](int r) { if (!draft || !drafting()) select(std::clamp(r, -1, count - 1)), to_reveal["comandos"] = size_t(row + 1); };
     switch (key) {
@@ -1228,23 +1295,35 @@ void EventPanel::leave() { commit(), menu = false; }        // recusado, o campo
 void EventPanel::followed(const std::string& what, bool back) {
     idle = 0;
     if (what.empty()) { refused = true, message = back ? "não há o que desfazer" : "não há o que refazer"; return; }
-    const std::string was = lost;
+    const size_t was = lost.size();
     menu = false, refused = false, message.clear();
     follow(false);
-    refused = !desk.unsaved().empty(), message = (back ? "desfeito: " : "refeito: ") + what + (lost == was ? "" : ". O que você escrevia ficou guardado, aqui ao lado");
+    refused = !desk.unsaved().empty(), message = (lost.size() == was ? "" : std::string(Aside) + ". ") + (back ? "desfeito: " : "refeito: ") + what;
     if (!desk.news.empty()) message = std::exchange(desk.news, {});
 }
 void EventPanel::look_outside() {
     since = 0, remember();
-    const std::string was = lost;
+    const size_t was = lost.size();
     if (desk.refresh()) follow(true), idle = 0;
-    if (!desk.news.empty()) refused = lost != was || !desk.unsaved().empty(), message = (lost == was ? "" : "O lugar em que você escrevia saiu, e o texto ficou guardado, aqui ao lado. ") + std::exchange(desk.news, {});
+    if (!desk.news.empty()) refused = lost.size() != was || !desk.unsaved().empty(), message = (lost.size() == was ? "" : std::string(Aside) + ". ") + std::exchange(desk.news, {});
 }
 void EventPanel::update(float seconds) {
     idle += seconds, since += seconds;
     if (since >= 1) look_outside();
     desk.tales();
-    if (checked == desk.changes() || idle < .3f) return;
+    if (idle >= .3f) recheck();
+}
+// O defeito que se clicou pode ser de antes da última mudança: confere de novo, e acha o mesmo, o mais perto da linha em que ele estava.
+void EventPanel::go_to(const Flaw& f) {
+    recheck();
+    const Flaw* best = nullptr;
+    for (const Flaw& o : flaws) if (o.file == f.file && o.piece == f.piece && o.what == f.what && (!best || std::abs(o.line - f.line) < std::abs(best->line - f.line))) best = &o;
+    if (!best) { refused = false, message = "Esse defeito já não há"; return; }
+    const Flaw now_at = *best;
+    go(now_at.file, now_at.line, now_at.piece);
+}
+void EventPanel::recheck() {
+    if (checked == desk.changes()) return;
     flaws = desk.check(), checked = desk.changes(), flaw_at.clear();
     for (const Flaw& f : flaws) flaw_at.emplace(std::pair{f.file, f.line}, f.what);
 }
