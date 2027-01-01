@@ -8,7 +8,7 @@ personagem que já sabe andar e pular. Quem faz a conta é a [física em 2D](fis
 ```
 python3 exemplos/fisica/criar.py ~/fisica            # cria as duas cenas da foto
 build/jogador/jogador ~/fisica/plataforma            # A e D andam, espaço pula, S desce da ponte
-build/jogador/jogador ~/fisica/minigolfe             # A e D viram a mira, espaço dá a tacada
+build/jogador/jogador ~/fisica/minigolfe             # puxe o mouse para trás e solte; ou A e D viram a mira, e espaço dá a tacada
 ```
 
 ## Um jogo inteiro
@@ -172,6 +172,15 @@ acompanha `lugar.escala` e os pais. A peça com pai pode ser solta ou personagem
 apagada, ou que perde o `corpo.tipo`, fica sem. `mover` leva o corpo junto: o solto segue com a velocidade dele, o personagem para, e o levado vai
 até lá empurrando quem encontra. Mais longe que dois metros num passo só, o levado aparece lá, sem empurrar.
 
+**O que não para o personagem.** Espelhar com `escalar`, para virar de lado, crescer, encolher, girar e estar num pai que anda: ele segue com a velocidade,
+o pulo e o chão que tinha, e o passo do pai soma-se ao dele. Ele está sempre em pé: `girar` só vira a imagem. Só `mover` para outro lugar o para.
+
+**O que não se guarda.** A velocidade, o pulo, o arranco e os encostos não são campos da peça. A cena gravada no meio do jogo abre com tudo parado: para
+continuar de onde estava, guarde `velocidade(eu)` num campo seu e use `lancar` no `comeco`.
+
+**O alcance** é de um milhão de pontos para cada lado. Além dele, a peça ou o mapa fica sem corpo, e quem cai sem fim perde o seu ao chegar lá, com
+aviso. Apague antes quem caiu da fase.
+
 **Campo errado** aparece na tela e no terminal, com a cena, a peça e o motivo, e o jogo segue: `cenas/fase.cena.toml: caixa, corpo.forma: é caixa, bola,
 capsula ou rampa, e não quadrada`. Um número fora do limite vale como se faltasse, e uma forma ou um tipo que não há deixa a peça como caixa ou sem corpo.
 
@@ -195,6 +204,8 @@ Todo terreno `solido` do [mapa](mapa-de-azulejos.md) segura por todos os lados. 
 `corpo.atrito`, `corpo.quique`, `corpo.grupo` e `corpo.encontra` também valem nessa peça, para o mapa inteiro. `solido(x, y)`, do script, só responde pelo
 terreno `solido`: para a ponte e a rampa, use `raio`.
 
+Cada azulejo de rampa é um corpo, e cabem cinco mil deles nos mapas de uma cena. Os que passam disso não seguram, com aviso.
+
 ## O que o script ganha
 
 A primeira coisa é sempre a peça. Velocidade e lugar são em pontos.
@@ -205,6 +216,7 @@ A primeira coisa é sempre a peça. Velocidade e lugar são em pontos.
 | `pular` | `peca`, (`segura`) | pula, se pode. Chame uma vez a cada pulo, com `apertou`. `pular(eu, false)` corta a subida |
 | `descer` | `peca` | desce da plataforma de um lado só |
 | `arrancar` | `peca`, `velocidade`, `segundos` | por esse tempo vai nessa velocidade, sem cair. Bater, pular ou descer o acaba |
+| `voar` | `peca`, `velocidade` | neste passo o personagem vai nessa velocidade, sem peso: escada, água, voo. Chame a cada passo; no que não chamar, ele volta a cair |
 | `no_chao` | `peca` | se o personagem pisa em algo |
 | `na_parede` | `peca` | -1 se empurra uma parede à esquerda, 1 à direita, 0 nenhuma |
 | `pisa` | `peca` | a peça em que o personagem pisa, ou `nil` |
@@ -227,13 +239,32 @@ O script da peça atende a mais quatro eventos:
 O mapa é uma peça como as outras: andar de um azulejo ao outro não avisa. O personagem avisa de tudo em que encosta, também do que é parado e de outro
 personagem. Entre dois parados ou levados não há aviso. Um sensor parado não vê o que é parado.
 
-Três habilidades comuns:
+**Quem nasce no meio do jogo** também ouve. O golpe de espada, um sensor que o script cria com o inimigo já dentro, recebe `entrou` no mesmo passo, depois do
+`comeco`. Um script posto no lugar de outro ouve de novo o que já encosta. Todo `largou` e todo `saiu` vem depois do `encostou` ou do `entrou` dele.
+
+**A outra pode já não existir.** O aviso traz só o número dela. `largou` e `saiu` chegam também quando ela foi apagada, e em `encostou` e `entrou` o script
+dela pode tê-la apagado antes. Ler, mudar ou mover uma peça que não há para o script. Confira antes, pelo que ela sempre tem:
+
+```lua
+-- scripts/espinho.lua
+function entrou(quem)
+  if not pcall(ler, quem, "lugar.em") then return end      -- já foi apagada
+  mudar(quem, "conta.vida", (ler(quem, "conta.vida") or 3) - 1)
+end
+```
+
+Quatro habilidades comuns:
 
 ```lua
 if apertou("pular") and na_parede(eu) ~= 0 and not no_chao(eu) then lancar(eu, {-na_parede(eu) * 90, -130}) end   -- pulo na parede
 if apertou("agir") then arrancar(eu, {olhando * 200, 0}, 0.2) end                                                -- arranco
 mudar(eu, "personagem.pulos", 2)                                                                                -- ganhou o pulo duplo
+for _, outra in ipairs(encostadas(eu)) do                                                                        -- escada: um sensor com esse número
+  if outra == "escada" then voar(eu, {0, (acao("baixo") - acao("cima")) * 50}) end
+end
 ```
+
+O lugar do dedo e do mouse, para mirar e arrastar, quem diz é `dedo` e `cursor`, [do projeto](projeto.md#o-que-o-script-ganha).
 
 ## A mesma entrada, o mesmo fim
 
@@ -248,7 +279,8 @@ Medido em 01/01/2027, num Ryzen 7 5700G, com outros programas abertos, com `atel
 | O quê | Por passo |
 |---|---|
 | mil peças paradas na cena, sem corpo, e um personagem | 0,02 ms |
-| mil peças soltas, caindo e se empilhando | 4 ms na média, de 6 a 10 ms no pior |
+| mil peças soltas, caindo e se empilhando | 2,3 ms na média, 4,3 ms no pior |
+| o mesmo, com um script que muda a cena a cada passo | 2,8 ms na média, 4,5 ms no pior |
 
 Quase todo esse tempo é escrever o lugar das que se mexem na cena. A que dorme, parada, não custa isso. O passo inteiro tem 16 ms: fique nas centenas.
 
@@ -259,4 +291,3 @@ Quase todo esse tempo é escrever o lugar das que se mexem na cena. A que dorme,
 - **Peso e empurrão por peça.** O peso sai do tamanho, e a força do personagem é sempre a mesma: ele empurra caixa de até um metro.
 - **Solto que não tomba.** Uma caixa empurrada de uma beira gira ao cair.
 - **Tamanho que muda com o quadro.** Numa folha de quadros, a forma é a do primeiro quadro da primeira animação.
-- **Quem cai sem fim** perde o corpo na beira da cena, a um milhão de pontos, sem aviso.

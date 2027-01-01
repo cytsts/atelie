@@ -114,7 +114,8 @@ diz se ainda dura. Pela rampa que se sobe, ele segue. Para cima, sobe só o que 
 
 Ele não é um corpo solto: pergunta ao mundo o que há em volta e decide onde parar. Por isso não treme, não escorrega parado na rampa, não engancha
 em emenda e sobe sozinho degrau de até 10 cm. O corpo dele, `hero.body()`, vai atrás: os soltos batem nele, e os sensores o veem. É um
-centímetro mais magro que ele em toda a volta.
+centímetro mais magro que ele em toda a volta. `hero.at(lugar)` o põe lá parado; `hero.reshape` muda o lugar, o tamanho e o grupo sem parar, e aí o corpo
+é outro.
 
 **O que ele não faz:** não pesa na caixa nem na gangorra em que sobe; não se abaixa; e, esmagado entre duas paredes, não avisa.
 

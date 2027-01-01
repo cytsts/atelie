@@ -41,4 +41,4 @@ Animação em quadros: a folha de quadros vira animações com nome, tempo por q
 Mapa de azulejos: pintar, preencher e apagar por comandos, com a borda que se acerta sozinha, num arquivo em que mudar um azulejo muda uma linha. Veja com `build/azulejos/azulejos`.
 Projeto novo em 2D: `python3 ferramentas/novo.py "Meu jogo" --2d` cria um jogo que já roda, e `build/jogador/jogador PASTA` o abre, com cena, mapa, quadros e scripts. Veja `docs/projeto.md`.
 Física em 2D, com o Box2D: caixas, rampas, plataformas de um lado só, sensores e raios; o mapa de azulejos vira chão, e há um personagem que anda, pula e empurra. Veja `docs/fisica-2d.md`.
-Física na cena: com `corpo.tipo`, a peça de um projeto 2D cai, bate, é levada ou vira um personagem que anda e pula, sem C++; o script manda nela e sabe quem encostou. O projeto novo já usa. Veja `docs/fisica-na-cena.md`.
+Física na cena: com `corpo.tipo`, a peça de um projeto 2D cai, bate, é levada ou vira um personagem que anda e pula, sem C++; o script manda nela, sabe quem encostou e lê cada dedo e o mouse em pontos da cena. O projeto novo já usa. Veja `docs/fisica-na-cena.md`.

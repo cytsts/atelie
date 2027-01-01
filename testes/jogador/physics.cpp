@@ -734,7 +734,20 @@ static void guide(const std::string& file) {
     check(wall.y < 155 && q.at("heroi").x < wall.x - 2 && q.at("heroi").y < wall.y - 8, "o pulo na parede do guia sobe para longe dela: " + num(wall.y) + " a " + num(q.at("heroi").y));
     q.g.hold("direita", 0), q.g.editor().run("mover peca=\"heroi\" em=[300, 160]"), q.steps(2), q.g.hold("agir", 1), q.g.hold("agir", 0), q.steps(12);
     check(near(q.at("heroi").x, 340, 4) && q.number("heroi", "personagem.pulos") == 2, "e o arranco anda o que ele diz: " + num(q.at("heroi").x));
+    q.g.editor().run("criar nome=\"escada\" numero=\"escada\" em=[300, 100]"), q.g.editor().run("mudar peca=\"escada\" campo=\"corpo.medida\" valor=[16, 120]"), q.g.editor().run("mudar peca=\"escada\" campo=\"corpo.sensor\" valor=true"), q.g.editor().run("mudar peca=\"escada\" campo=\"corpo.tipo\" valor=\"parado\"");
+    q.g.editor().run("mover peca=\"heroi\" em=[300, 160]"), q.g.hold("cima", 1), q.steps(60);
+    check(near(q.at("heroi").y, 110, 3), "a escada do guia se sobe: " + num(q.at("heroi").y));
     q.clean("habilidades do guia");
+
+    // O espinho do guia, com uma armadilha no mesmo lugar que apaga quem entra antes de ele ouvir.
+    const auto zone = [](const char* id, int x, int wide) { return "[" + std::string(id) + "]\ncorpo.medida = [" + std::to_string(wide) + ", 20]\ncorpo.sensor = true\ncorpo.tipo = \"parado\"\nlugar.em = [" + std::to_string(x) + ", 0]\nscript.arquivo = \"scripts/" + id + ".lua\"\n\n"; };
+    const auto box = [](const char* id, int x) { return "[" + std::string(id) + "]\ncorpo.medida = [8, 8]\ncorpo.tipo = \"solto\"\nlugar.em = [" + std::to_string(x) + ", 0]\n\n"; };
+    write("scripts/armadilha.lua", "function entrou(quem) apagar(quem) end\n");
+    write("cenas/fase.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nfisica.gravidade = 0\n\n" + zone("armadilha", 0, 20) + box("fica", 100) + box("some", 0) + zone("espinho", 50, 200));
+    Played r;
+    r.steps(3);
+    check(!r.g.scene().pieces.contains("some") && r.number("fica", "conta.vida") == 2, "o espinho do guia machuca quem ficou, e não para por quem saiu: " + num(r.number("fica", "conta.vida")));
+    r.clean("espinho do guia");
 }
 static void measure() {
     using Clock = std::chrono::steady_clock;
