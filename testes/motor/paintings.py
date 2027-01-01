@@ -335,6 +335,14 @@ with tempfile.TemporaryDirectory() as folder:
     for kind, filler in EMPTY.items():
         assert zlib.decompress(deflated(dot, filler, 100), -15) == dot, f"o recheio de blocos {kind} não é deflate de verdade"
         no_layers(with_packed("data/a.png", dot, deflated(dot, filler, 200000), cited), "é maior comprimida do que solta", f"recheio-{kind}.ora", 10)
+        # O recheio que cabe no teto de bytes não cabe no de blocos; nem o que vem por dentro do PNG, que o zip encolhe mil vezes.
+        few = deflated(dot, filler, 200)
+        stuffed = SIGN + dot[8:33] + chunk(b"IDAT", b"\x78\x9c" + deflated(b"\0" + POINTS[:4], filler, (1 << 20) + 1 if kind == "guardados" else 300000) + struct.pack(">I", zlib.adler32(b"\0" + POINTS[:4]))) + chunk(b"IEND", b"")
+        if kind == "fixos":
+            no_layers(with_packed("data/a.png", dot, few, cited), "não se desdobra no tamanho", "recheio-pequeno.ora", 10)
+        no_layers(layered('<image w="9" h="5"><stack>' + '<layer name="a" src="data/a.png"/>' * 40 + "</stack></image>", files=(("data/a.png", stuffed),)), "PNG está estragado", f"recheio-no-png-{kind}.ora", 10)
+        refused(stuffed, "PNG está estragado", f"recheio-{kind}.png")
+        refused(kra(stuffed), "PNG está estragado", f"recheio-{kind}.kra")
     # Nenhum jeito de comprimir de verdade passa do teto: código fixo com bytes que não comprimem, memória mínima, e nem um arquivo de poucos bytes.
     noise = random.Random(1).randbytes(300 * 200 * 4)
     for how in ({"strategy": zlib.Z_FIXED}, {"memLevel": 1}, {"strategy": zlib.Z_FIXED, "memLevel": 1}, {"strategy": zlib.Z_HUFFMAN_ONLY}):
@@ -342,6 +350,13 @@ with tempfile.TemporaryDirectory() as folder:
             whole = png(points, wide, tall)
             code, said, saved = layers_of(with_packed("data/a.png", whole, deflated(whole, **how), '<image w="9" h="5"><stack><layer name="a" src="data/a.png"/></stack></image>'), "de-verdade.ora")
             assert code == 0 and saved == [(wide, tall, points)], (how, said)
+    # Quem fecha um bloco a cada linha, e quem comprime com a menor memória, tem muitos blocos e abre.
+    tall_one, squeeze = bytes(v for i in range(4 * 2000) for v in (i % 256, i % 7, 9, 255)), zlib.compressobj()
+    lines = b"".join(squeeze.compress(b"\0" + tall_one[y * 400:(y + 1) * 400]) + squeeze.flush(zlib.Z_SYNC_FLUSH) for y in range(80)) + squeeze.flush()
+    opens(SIGN + chunk(b"IHDR", struct.pack(">IIBBBBB", 100, 80, 8, 6, 0, 0, 0)) + chunk(b"IDAT", lines) + chunk(b"IEND", b""), "bloco-por-linha.png", tall_one, 100, 80)
+    squeeze = zlib.compressobj(9, zlib.DEFLATED, 15, 1)
+    lines = squeeze.compress(b"".join(b"\0" + noise[y * 1200:(y + 1) * 1200] for y in range(200))) + squeeze.flush()
+    opens(SIGN + chunk(b"IHDR", struct.pack(">IIBBBBB", 300, 200, 8, 6, 0, 0, 0)) + chunk(b"IDAT", lines) + chunk(b"IEND", b""), "memoria-minima.png", noise, 300, 200)
     for number, (data, why) in enumerate(spoiled):
         no_layers(data, why, f"camadas-estragadas-{number}.ora")
     luck, mixed_layers = random.Random(617), 0

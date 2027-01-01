@@ -21,7 +21,7 @@ static bool allowed(uint64_t width, uint64_t height, std::string& why) {
     return true;
 }
 
-static Pixels png(const uint8_t* f, size_t n, std::string& why) {
+static Pixels png(const uint8_t* f, size_t n, size_t& blocks, std::string& why) {
     if (n > painting_bytes) return refuse(why, "o PNG passa do teto de 256 MB");
     if (n < 33 || memcmp(f, "\x89PNG\r\n\x1a\n", 8) || big(f + 8, 4) != 13 || memcmp(f + 12, "IHDR", 4)) return refuse(why, "o PNG está cortado ou não começa pelo tamanho da imagem");
     const uint64_t width = big(f + 16, 4), height = big(f + 20, 4), depth = f[24], kind = f[25];
@@ -36,7 +36,7 @@ static Pixels png(const uint8_t* f, size_t n, std::string& why) {
     // e a imagem em RGBA, que com 16 bits ela monta antes de baixar para 8. Com isso, um PNG pequeno que se desdobra em gigabytes para cedo.
     // Abaixo de 1 GB sempre: o stb_image faz essa conta em int.
     const uint64_t ceiling = std::min<uint64_t>(std::max<uint64_t>({2 * n, 2 * plain, width * height * (depth == 16 ? 8 : 4)}) + 65536, (uint64_t(1) << 30) - 1);
-    Pixels p = decode_image(f, n, 4, size_t(ceiling));
+    Pixels p = decode_image(f, n, 4, size_t(ceiling), &blocks);
     if (!p.width) return refuse(why, "o PNG está estragado: os pontos não saem do tamanho que ele diz");
     return p;
 }
@@ -108,7 +108,7 @@ static uint32_t checksum(const uint8_t* p, size_t n) {      // o CRC-32 do zip
 // O .kra e o .ora são zip. Um arquivo de dentro só é procurado pelo nome exato, e nada é gravado: um nome como "../mergedimage.png" ou "/etc/…"
 // não é o que se procura, e não vai para lugar nenhum.
 namespace {
-struct Zip { const uint8_t* f = nullptr; size_t list = 0, list_end = 0, count = 0; };
+struct Zip { const uint8_t* f = nullptr; size_t list = 0, list_end = 0, count = 0, blocks = painting_blocks; };
 enum class Found { Yes, No, Broken };
 }
 static bool open_zip(const uint8_t* f, size_t n, Zip& z, std::string& why) {
@@ -119,13 +119,13 @@ static bool open_zip(const uint8_t* f, size_t n, Zip& z, std::string& why) {
     const size_t count = little(f + end + 10, 2), list_size = little(f + end + 12, 4), list = little(f + end + 16, 4);
     if (count == 0xFFFF || list_size == 0xFFFFFFFF || list == 0xFFFFFFFF) return why = "zip de mais de 4 GB (zip64) não é lido", false;
     if (list > end || list_size > end - list) return why = "a lista de arquivos do zip aponta para fora dele", false;
-    z = {f, list, list + list_size, count};
+    z = {f, list, list + list_size, count, painting_blocks};
     return true;
 }
 
 // Um arquivo de dentro do zip, já desdobrado e com a soma conferida. `what` é como ele se chama nos motivos, no feminino: "a imagem juntada".
 // Sem compressão, `out` aponta para dentro do zip; com ela, para `kept`. Achado o arquivo, `size` é o tamanho que a lista diz, mesmo se ele é recusado.
-static Found entry(const Zip& z, std::string_view wanted, const std::string& what, size_t ceiling, std::vector<uint8_t>& kept, const uint8_t*& out, size_t& size, std::string& why) {
+static Found entry(Zip& z, std::string_view wanted, const std::string& what, size_t ceiling, std::vector<uint8_t>& kept, const uint8_t*& out, size_t& size, std::string& why) {
     const uint8_t* f = z.f;
     const auto broken = [&](std::string reason) { why = std::move(reason); return Found::Broken; };
     for (size_t at = z.list, k = 0; k < z.count; k++) {
@@ -155,7 +155,7 @@ static Found entry(const Zip& z, std::string_view wanted, const std::string& wha
             // E nenhum programa que comprime gasta mais que 9 bits por byte, que é o pior do código fixo, e uns poucos no fim: o que passa disso é recheio,
             // blocos que não dão byte nenhum, e citado por mil camadas prenderia o programa.
             if (packed > full + full / 8 + 1024) return broken(what + " não se desdobra direito: é maior comprimida do que solta");
-            kept = inflate_raw(f + data, packed, full);
+            kept = inflate_raw(f + data, packed, full, &z.blocks);
             if (kept.size() != full) return broken(what + " não se desdobra no tamanho que o zip diz");
             out = kept.data();
         }
@@ -173,13 +173,14 @@ static Pixels zip(const uint8_t* f, size_t n, std::string& why) {
     size_t size = 0;
     if (!open_zip(f, n, z, why)) return {};
     const Found found = entry(z, "mergedimage.png", "a imagem juntada", painting_bytes, kept, data, size, why);
-    if (found == Found::Yes) return png(data, size, why);
+    if (found == Found::Yes) return png(data, size, z.blocks, why);
     return found == Found::No ? refuse(why, "o zip não traz a imagem juntada (mergedimage.png): não é .kra nem .ora") : Pixels{};
 }
 
 Pixels decode_painting(const uint8_t* f, size_t n, std::string& why) {
     why.clear();
-    if (n >= 4 && !memcmp(f, "\x89PNG", 4)) return png(f, n, why);
+    size_t blocks = painting_blocks;
+    if (n >= 4 && !memcmp(f, "\x89PNG", 4)) return png(f, n, blocks, why);
     if (n >= 4 && !memcmp(f, "8BPS", 4)) return psd(f, n, why);
     if (n >= 4 && !memcmp(f, "PK\x03\x04", 4)) return zip(f, n, why);
     return refuse(why, n ? "não é PNG, PSD, KRA nem ORA" : "o arquivo está vazio");
@@ -377,7 +378,7 @@ Layered decode_layers(const uint8_t* f, size_t n, std::string& why) {
     for (size_t i = 0; i < sources.size(); i++) {
         const std::string what = "a camada " + sources[i];
         if (entry(z, sources[i], what, painting_bytes, unpacked, file, bytes, why) != Found::Yes) return {};
-        if (!(all.layers[i].image = png(file, bytes, why)).width) return no(what + ": " + why);
+        if (!(all.layers[i].image = png(file, bytes, z.blocks, why)).width) return no(what + ": " + why);
     }
     std::reverse(all.layers.begin(), all.layers.end());     // no arquivo a de cima vem primeiro
     return all;

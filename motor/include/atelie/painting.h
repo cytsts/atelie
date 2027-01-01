@@ -12,6 +12,7 @@ constexpr int painting_side = 16384;                        // o maior lado que 
 constexpr size_t painting_points = size_t(1) << 26;         // e o maior número de pontos: 8192 × 8192, que em RGBA são 256 MB
 constexpr size_t painting_bytes = size_t(256) << 20;        // o maior PNG, solto ou tirado de um .kra ou .ora; e o máximo de todas as camadas, somadas
 constexpr size_t painting_file = size_t(1) << 30;           // o maior arquivo que load_painting traz para a memória
+constexpr size_t painting_blocks = size_t(1) << 20;         // quantos blocos do deflate um arquivo abre ao todo, no zip e nos PNG; a zlib fecha um a cada 16 mil letras
 constexpr size_t painting_layers = 4096;                    // quantas camadas decode_layers aceita; os pontos de todas somam no máximo `painting_points`
 constexpr size_t painting_stack = size_t(4) << 20;          // a maior lista de camadas de um .ora, o stack.xml
 
