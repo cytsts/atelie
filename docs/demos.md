@@ -102,6 +102,107 @@ No molde de mesa, a tela do fim tem duas caixas, o resultado em cima e os botõe
 
 **Esc** e **Start** pausam em toda demo, e **espaço**, **Enter**, **A** ou um toque escolhem. Não ligue tecla nenhuma.
 
+### Nomes de botão que o molde atende
+
+Cada botão vai a todos os scripts da cena. Estes `comum/` já atende, com o som de clique: não os trate outra vez em `acionou`, e não dê o nome a um botão que faz outra coisa.
+
+| Onde | Nome | O que faz |
+|---|---|---|
+| em qualquer tela da cena do jogo | `pausar` | abre a pausa |
+| `pausa` e `fim` | `seguir` | fecha a pausa |
+| | `opcoes` | abre as opções |
+| | `de-novo` | começa outra partida, com as mesmas `escolhas`, `placar` e `sempre`: abre a cena de novo, com `jogo` vazio |
+| | `menu` | vai para o menu |
+| `menu` e `nova` | `continuar`, `jogar`, `comecar`, `voltar`, `opcoes`, `sair` | os botões do menu |
+
+Destes, o seu script só precisa ouvir `pausar`, e só se tem pedidos na fila para esquecer. **Esc** e **Start** não passam por `acionou`: chamam a função `pausa()`, também em todos os scripts.
+
+### Testar a tela sem janela
+
+`testar` não tem janela, e a cena dele é vazia e em 3D. Mesmo assim `scripts/jogo.lua` roda ali, se o teste der as funções do motor que mexem em peça, tela, som e dedo. É uma tabela, o **ambiente**, e
+`incluir("scripts/jogo.lua", ambiente)` abre a tela com ela. O exemplo serve no jogo que `novo.py --demo mesa` cria: ponha-o em `testes/tela.lua`.
+
+```lua
+-- SPDX-License-Identifier: MIT
+-- A tela dos palitos, sem janela. `mundo` é o que o teste manda e vê; `ambiente`, o que os scripts enxergam.
+local function abre(guardada)
+  local mundo = {pecas = {}, conta = 0, telas = {}, teclas = {}, avisos = {}}
+  local ambiente = setmetatable({}, {__index = _G})          -- o resto, como math, sortear, guardar e recuperar, é o do teste
+  for _, nome in ipairs({"girar", "cancelar", "tocar", "mudar_na_tela", "apressar_movimento", "dedo", "soltou", "cursor"}) do
+    ambiente[nome] = function() end
+  end
+  ambiente.incluir = function(arquivo) return incluir(arquivo, ambiente) end
+
+  ambiente.criar = function(como)                            -- criar("Foco"), ou criar{nome = "Palito", numero = "palito-1", em = {0, 0}}
+    if type(como) == "string" then como = {nome = como} end
+    mundo.conta = mundo.conta + 1
+    local peca = como.numero or mundo.conta
+    mundo.pecas[peca] = {["lugar.em"] = como.em or {0, 0}}
+    return peca
+  end
+  local function campos(peca) return assert(mundo.pecas[peca], "essa peça não está na cena") end
+  ambiente.mudar = function(peca, campo, valor) campos(peca)[campo] = valor end
+  ambiente.ler = function(peca, campo) return campos(peca)[campo] end
+  ambiente.mover = function(peca, em) campos(peca)["lugar.em"] = em end
+  ambiente.apagar = function(peca) campos(peca) mundo.pecas[peca] = nil end
+  ambiente.deslizar = function(como)                         -- a peça já chega; o aviso vem no passo seguinte
+    ambiente.mover(como.peca, como.em)
+    mundo.avisos[#mundo.avisos + 1] = como.aviso
+  end
+  ambiente.abrir_tela = function(nome) mundo.telas[nome] = true end
+  ambiente.fechar_tela = function(nome) mundo.telas[nome] = nil end
+  ambiente.apertou = function(acao) return mundo.teclas[acao] or false end
+  ambiente.acao = function(acao) return mundo.teclas[acao] and 1 or 0 end
+
+  function mundo.passos(quantos)
+    for _ = 1, quantos do
+      for nome in pairs(mundo.telas) do                      -- com uma tela que prende aberta, o jogo está parado
+        if not ler_texto("telas/" .. nome .. ".tela.toml"):find("\nprende = false\n", 1, true) then return end
+      end
+      local avisos = mundo.avisos
+      mundo.avisos = {}
+      for _, aviso in ipairs(avisos) do ambiente[aviso]() end
+      ambiente.passo(1 / 60)
+      mundo.teclas = {}                                      -- a tecla vale um passo só
+    end
+  end
+  function mundo.botao(nome, tela) ambiente.acionou(nome, true, tela) mundo.passos(3) end
+
+  assert(not guardar(guardada))
+  incluir("scripts/jogo.lua", ambiente)
+  ambiente.comeco()
+  return mundo
+end
+
+teste("quem tira o último palito vê a tela do fim, e a partida fica guardada como acabada", function()
+  local mundo = abre({escolhas = {adversario = 2, comeca = 1}, jogo = {palitos = 1, vez = 1, jogadas = {}}})
+  mundo.teclas.pular = true
+  mundo.passos(4)
+  assert(mundo.telas.fim and not mundo.telas.placar, "não abriu a tela do fim")
+  assert(recuperar().acabou, "não guardou o fim")
+end)
+
+teste("desfazer, no botão, põe os palitos de volta na fila", function()
+  local mundo = abre({escolhas = {adversario = 2, comeca = 1}, jogo = {palitos = 11, vez = 2, jogadas = {2}}})
+  mundo.botao("desfazer", "placar")
+  assert(mundo.pecas["palito-13"]["lugar.em"][2] == 0 and recuperar().jogo.palitos == 13, "não desfez")
+end)
+```
+
+- **`criar` é chamado de dois jeitos:** com o nome, `criar("Foco")`, como em `comum/mesa.lua`, ou com uma tabela. Devolve o que identifica a peça dali em diante: o `numero` pedido, ou um novo.
+- **Um passo** é: os avisos do que chegou, e depois `passo(1 / 60)`. Cada movimento traz em `aviso` o nome de uma função global do script, e é por ela que `comum/mesa.lua` sabe que a peça
+  chegou. Sem isso, `mesa.depois` nunca chama ninguém.
+- **O que ele recusa:** passo com uma tela que prende aberta, como no jogo de verdade, em que tudo para; e mexer em peça que não está na cena, ou apagá-la duas vezes.
+- **O que falta dar:** o que mais o seu script chamar. Se falta uma, o teste cai, com a linha; em geral, também com o nome dela. `crescer` e os outros movimentos são como `deslizar`; `dedo` devolve `{x, y}` ou `nil`, e `soltou`,
+  `true` no passo em que o dedo sai. Para os botões da pausa e do fim, inclua também `comum/pausa.lua`, noutra tabela, e mande cada `acionou` aos dois.
+- **Para achar mais defeitos**, faça o que anda demorar alguns passos, e sorteie teclas, toques e botões em qualquer passo: cada um tem de fazer só o que pede, e o que se vê tem de ser o que se
+  guardou. O [Empurra-caixas](../demos/empurra-caixas/testes/screen.lua) e o [2048](../demos/2048/testes/tela.lua) fazem assim.
+
+### O percurso noutro tamanho de tela
+
+Com `--tela`, `toca`, `clica`, `arrasta` e `puxa` contam o lugar a partir do meio, e acompanham a mesa. Os botões ficam presos aos cantos, e não acompanham: o mesmo toque cairia fora deles. Por isso, no
+percurso, o dedo e o mouse são só para a mesa. Botão de tela que prende se aciona com as setas e `pular`, ou com o controle; o do placar, pela tecla que faz o mesmo, como `voltar` e `pausa`.
+
 ## Documentação
 
 Toda em português do Brasil, como a do projeto. O `README.md` tem a parte **"O que a linguagem precisou"**: o que foi fácil, o que
