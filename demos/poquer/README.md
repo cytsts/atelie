@@ -26,6 +26,7 @@ build/jogador/jogador demos/poquer
 - O foco começa em **Passar** ou **Pagar**: uma tecla a mais não tira ninguém da mão. **Sair** só aparece quando há o que pagar.
 - No fim da mão, quem ganhou, quanto e com quê. As cinco cartas que ganharam ficam acesas.
 - **Mais de uma pessoa** joga em seguida no mesmo aparelho. Entre a vez de uma e a de outra, as cartas se viram para baixo, e uma tela pede para passá-lo.
+  Quem o recebe vê o que os outros disseram desde a sua última vez. Se pedirem mais pessoas do que a mesa tem de lugares, jogam as que cabem, e um aviso o diz.
 - A partida acaba quando alguém fica com tudo, ou quando nenhuma pessoa tem mais fichas. É guardada a cada jogada: volte em **Continuar**.
 
 Em **Tamanho da partida** se escolhe com quantas fichas cada um começa: 400, 1000 ou 2000. As cegas são sempre 10 e 20.
@@ -134,8 +135,8 @@ Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele,
 primeiros; os demorados são à mão, depois de mexer aqui.
 
 `testes/tela.lua` joga com `scripts/jogo.lua`, num motor de mentira, de dois a seis à mesa, com uma, duas e todas as pessoas. A cada passo olha as cartas: nenhuma está
-aberta para quem não pode vê-la, nenhuma fica aberta enquanto o aparelho passa de mão, a máquina recebeu a visão dela e nada mais, e as fichas somam o mesmo. Também
-fecha e abre a partida a cada escolha.
+aberta para quem não pode vê-la, a máquina recebeu a visão dela e nada mais, e as fichas somam o mesmo. Enquanto o aparelho passa de mão, a tela é a mesma que seria com
+outras cartas em todas as mãos. Também fecha e abre a partida em passos sorteados, e ela chega ao fim, mesmo quando são as cegas que a acabam.
 
 Medido em 1/1/2027, num PC de 16 threads, usando uma:
 
