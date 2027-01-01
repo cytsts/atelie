@@ -12,6 +12,7 @@ public:
 
     void offer(Rule rule, Value otherwise, std::string words = {});  // `rule.name` é o campo, como "som.geral". Oferecer de novo troca
     void offer(const Switch&);
+    std::vector<std::string> refused;                       // os que não entraram, porque o nome não se escreve parte.campo e estragaria o arquivo: o jogo avisa
     const std::vector<Switch>& switches() const { return list; }
 
     const Option* find(std::string_view field) const;

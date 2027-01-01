@@ -128,6 +128,7 @@ void GameOptions::offer(Game& game, std::vector<ScriptFunction>& list) {
 }
 // Só agora todos os módulos já ofereceram as deles.
 void GameOptions::open(Game& game) {
+    for (const std::string& wrong : std::exchange(game.settings.refused, {})) game.trouble(wrong);
     for (const std::string& wrong : game.settings.mend("idioma.atual")) game.trouble("opcoes.toml: " + wrong + "; ficou o padrão"), fresh = true;
     apply(game);                                            // o idioma cujo arquivo veio com defeito continua escolhido: volta quando o arquivo voltar
     if (std::exchange(fresh, false)) save(game);

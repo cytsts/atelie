@@ -460,6 +460,17 @@ static void spares_damaged() {                              // o estragado não 
     }
     check(slurp(file) == "lixo", "e o arquivo fica como estava: " + slurp(file));
 }
+static void refuses_names() {
+    struct Bad : Module { void offer(Game& g, std::vector<ScriptFunction>&) override { g.settings.offer({"efeitos.Câmera lenta", "Lenta", "", true}), g.settings.offer({"zoom", "", Rule::Number, 0, 9}, 1); } };
+    std::vector<std::unique_ptr<Module>> list;
+    auto screens = std::make_unique<GameScreens>();
+    auto options = std::make_unique<GameOptions>(*screens);
+    list.push_back(std::make_unique<Bad>()), list.push_back(std::move(screens)), list.push_back(std::move(options));
+    Game g(std::move(list));
+    std::string why;
+    check(g.open(field("nomes").string(), why) && g.settings.switches().empty() && !g.settings.find("zoom") && !g.settings.set("zoom", 2).empty(), "a opção com nome que o arquivo não aceita não entra");
+    check(g.troubles.size() == 2 && has(g.troubles[0], "\"efeitos.Câmera lenta\": o nome de uma opção se escreve parte.campo"), "e o jogo avisa: " + all(g.troubles));
+}
 // ---- o guia ----
 static void guide(const std::string& path) {
     const std::string text = slurp(path);
@@ -501,7 +512,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1);
     check(brush.open({argv[2]}), "a letra abre");
-    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), tries_again(), spares_damaged(), guide(argv[3]), letters();
+    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), tries_again(), spares_damaged(), refuses_names(), guide(argv[3]), letters();
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

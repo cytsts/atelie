@@ -6,9 +6,14 @@
 #include "reader.h"
 
 namespace atelie {
-void Settings::offer(Rule rule, Value otherwise, std::string words) { std::string field = rule.name; known.insert_or_assign(std::move(field), Option{std::move(rule), std::move(otherwise), std::move(words)}); }
+void Settings::offer(Rule rule, Value otherwise, std::string words) {
+    if (!good_field(rule.name)) return refused.push_back(Value(rule.name).write() + ": o nome de uma opção se escreve parte.campo, com minúsculas sem acento, números e _");
+    std::string field = rule.name;
+    known.insert_or_assign(std::move(field), Option{std::move(rule), std::move(otherwise), std::move(words)});
+}
 void Settings::offer(const Switch& s) {
     offer({s.field, s.about, Rule::Yes}, s.otherwise);
+    if (!find(s.field)) return;
     const auto was = std::find_if(list.begin(), list.end(), [&](const Switch& o) { return o.field == s.field; });
     if (was == list.end()) list.push_back(s); else *was = s;
 }
