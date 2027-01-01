@@ -344,7 +344,7 @@ static void hosts() {
         check(!p.shaker->on, "e o módulo a recebe na hora");
         const auto& tabs = p.spot("partes").tabs;
         check(std::none_of(tabs.begin(), tabs.end(), [](const auto& t) { return t.first == "idioma"; }), "sem dois idiomas, não há aba para eles");
-        check(std::none_of(p.said.begin(), p.said.end(), [](const std::string& s) { return s.starts_with("opcoes.") && s != "opcoes.partes"; }), "o que é das Opções não vai para o script: " + all(p.said));
+        check(std::none_of(p.said.begin(), p.said.end(), [](const std::string& s) { return s.starts_with("opcoes."); }), "o que é das Opções, também a troca de aba, não vai para o script: " + all(p.said));
     }
     {
         Person p(game, false);

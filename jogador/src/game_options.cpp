@@ -131,7 +131,7 @@ void GameOptions::open(Game& game) {
     for (const std::string& wrong : game.settings.mend("idioma.atual")) game.trouble("opcoes.toml: " + wrong + "; ficou o padrão"), fresh = true;
     apply(game);                                            // o idioma cujo arquivo veio com defeito continua escolhido: volta quando o arquivo voltar
     if (std::exchange(fresh, false)) save(game);
-    if (!screens.screens.find(Screen)) screens.screens.put(Screen, ready(game));
+    if ((ours = !screens.screens.find(Screen))) screens.screens.put(Screen, ready(game));
     show(game);
 }
 void GameOptions::close(Game& game) {
@@ -214,7 +214,7 @@ bool GameOptions::act(Game& game, const ScreenEvent& e) {
     else if (field == "teclas.padrao") s.reset("teclas."), s.reset("botoes.");
     else if (field == "video.nivel" && row) s.set(field, Levels[std::clamp(int(*row), 1, 3) - 1]);
     else if (field == "idioma.atual" && row && *row >= 1 && size_t(*row) <= game.languages.all.size()) s.set(field, game.languages.all[size_t(*row) - 1].code);
-    else if (!s.find(field)) return false;
+    else if (!s.find(field)) return ours;                     // na pronta, trocar de aba não é assunto do script
     else if (field.starts_with("teclas.") || field.starts_with("botoes.")) waiting = field, listening = false;
     else s.set(field, e.value);
     return true;
