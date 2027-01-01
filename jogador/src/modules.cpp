@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+// Os módulos com que o jogador abre um projeto, e em que ordem: a partida, o som, a física, os efeitos, as telas e as opções.
 #include "atelie/game_options.h"
 
 #include <utility>
