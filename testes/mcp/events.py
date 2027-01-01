@@ -74,6 +74,11 @@ with tempfile.TemporaryDirectory() as folder:
     (folder / "eventos/de-fora.evento.toml").write_text("[evento]\nformato = 1\n\n[pagina.a]\n", encoding="utf-8")
     said = good("eventos_ver")
     check(said.startswith("aviso: outro programa mudou eventos/de-fora.evento.toml") and "aviso" not in good("eventos_ver"), f"e a resposta avisa, uma vez só: {said[:200]}")
+    good("eventos_mudar", comandos=['evento nome="de-fora" titulo="Daqui"'])
+    (folder / "eventos/de-fora.evento.toml").write_text("[evento]\nformato = 1\nnome = \"De lá\"\n\n[pagina.a]\n", encoding="utf-8")
+    said = good("eventos_ver")
+    check(said.startswith("aviso: eventos/de-fora.evento.toml mudou aqui e por fora") and "aviso" not in good("eventos_ver") + good("eventos_conferir"), f"mudado dos dois lados, também uma vez só: {said[:200]}")
+    good("desfazer"), good("eventos_ver")
     good("eventos_mudar", comandos=[f'evento nome="e{i}"' for i in range(30)])
     for space in ("", " ", "\t "):
         said, right = agent.call("eventos_mudar", comandos=[f'{space}apagar_evento nome="e{i}"' for i in range(30)])

@@ -3,6 +3,8 @@
 //   atelie_event_desk_test PASTA              numa pasta que ele cria
 //   atelie_event_desk_test --sorteio PASTA    seiscentos projetos ao acaso, para quem mexe na gravação ou no desfazer; sem isto, nove
 //   atelie_event_desk_test --tempo PASTA      seis mil chaves, seis mil variáveis e um evento de 25 páginas
+#include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
@@ -216,6 +218,39 @@ static void writing_fails() {                               // a gravação que 
     Hand s;
     s.run({"chave nome=\"x\" sobre=\"\""}), check(disk("scripts/a.lua") == script && has(disk("eventos/estado.toml"), "x = \"\""), "um atalho no lugar do provisório não leva a gravação a outro arquivo");
 }
+// A cena aberta só vai para o disco quando alguém a grava: até lá, um nome trocado a deixa para trás, e a mesa o diz. Ao fechar, ele não troca.
+static void scene_behind() {
+    const auto all = [](Hand& h) { std::string o; for (const std::string& l : h.desk.behind()) o += l + "\n"; return o; };
+    const auto save = [](Hand& h) { write("cenas/a.cena.toml", h.editor.scene().write()); };
+    const auto start = [] { signs(), write("cenas/a.cena.toml", Sign), write("eventos/placa.evento.toml", "[evento]\nformato = 1\n\n[pagina.sempre]\nfaz = '''\nfala \"eu.texto\"\nligar \"porta\"\n'''\n"), write("eventos/livre.evento.toml", "[evento]\nformato = 1\n\n[pagina.sempre]\n"); };
+    for (const auto& [kind, from, field] : {std::array<std::string, 3>{"evento", "placa", "evento.nome"}, {"variavel", "sorte", "valor.texto"}}) {
+        start();
+        Hand h;
+        const std::string scene = h.editor.scene().write(), state = disk("eventos/estado.toml"), other_scene = disk("cenas/b.cena.toml");
+        check(all(h).empty(), "nada trocado, nada falta"), h.desk.closing = true;
+        const Answer no = h.desk.rename(kind, from, "novo");
+        check(!no.ok && has(no.said, "ao fechar") && h.editor.scene().write() == scene && disk("eventos/estado.toml") == state && disk("cenas/b.cena.toml") == other_scene && disk("eventos/novo.evento.toml") == "(não há)" && !h.editor.undoable(), "ao fechar, o nome que a cena usa não troca em lugar nenhum, " + kind + ": " + no.said);
+        check(h.desk.rename("evento", "livre", "solto").ok && disk("eventos/livre.evento.toml") == "(não há)" && all(h).empty(), "e o que ela não usa troca"), check(h.desk.rename("chave", "porta", "portao").ok && all(h).empty(), "nem a chave: nenhum valor de peça guarda uma"), h.desk.closing = false;
+        check(h.desk.rename(kind, from, "novo").ok && has(all(h), "placa, " + field + ": no disco, ") && has(all(h), from), "trocado, a cena do disco ficou para trás: " + all(h));
+        h.editor.undo(), check(all(h).empty(), "desfeito, não: " + all(h)), h.editor.redo(), check(!all(h).empty(), "refeito, sim");
+        check(h.desk.rename(kind, "novo", "outro-nome").ok && h.desk.behind().size() == 1 && has(all(h), from) && has(all(h), "outro-nome"), "trocado duas vezes, do primeiro ao último: " + all(h));
+        save(h), check(all(h).empty(), "gravada a cena, nada falta: " + all(h)), h.editor.undo(), check(has(all(h), "no disco, ") && has(all(h), "outro-nome"), "e desfazer depois de gravar a deixa para trás de novo: " + all(h)), h.editor.redo();
+        check(all(h).empty(), "refeito, está igual"), h.editor.run("mudar peca=\"placa\" campo=\"" + field + "\" valor=\"solto\""), check(all(h).empty(), "mudar a peça por querer não é troca de nome: " + all(h));
+    }
+    start();                                                // a cena daqui já não usa o nome, e a do disco ainda usa
+    Hand h;
+    h.editor.run("tirar peca=\"placa\" campo=\"evento.nome\""), h.desk.closing = true, check(!h.desk.rename("evento", "placa", "novo").ok, "ao fechar, vale o que a cena diz no disco"), h.desk.closing = false;
+    check(h.desk.rename("evento", "placa", "novo").ok && has(all(h), "o de agora, nada"), "e no uso ela também fica para trás: " + all(h));
+
+    project();                                              // os dois lados mudaram: o aviso vem uma vez de cada texto de fora
+    Hand k(false);
+    k.run({"chave nome=\"minha\" sobre=\"\""});
+    const std::string state = disk("eventos/estado.toml");
+    const auto news = [&] { k.desk.refresh(); return std::exchange(k.desk.news, {}); };
+    other("eventos/estado.toml", state + "um = \"\"\n"), check(has(news(), "mudou aqui e por fora") && news().empty() && news().empty(), "avisa uma vez só"), check(!k.desk.save().ok, "e gravar continua a recusar");
+    other("eventos/estado.toml", state + "outro = \"\"\n"), check(has(news(), "mudou aqui e por fora") && news().empty(), "outra mudança de lá, outro aviso");
+    k.editor.undo(), check(has(news(), "outro programa mudou") && k.desk.tales().state.variables.contains("outro") && k.desk.save().ok, "desfeito o daqui, entra o de lá");
+}
 static void cases_kept() {                                  // tirar um caso não leva o que é do vizinho, nem o que a pessoa escreveu
     project();
     const std::string two = "# meus casos\n[teste]\nformato = 1\n\n# o primeiro\n[caso.um]\nfaz = '''\nligar \"porta\"\n'''\n\n# este é o segundo\n# e custou a achar\n[caso.dois]\nfaz = '''\nligar \"porta\"\n'''\n";
@@ -239,7 +274,7 @@ static std::set<std::string> marks(const std::string& text) {
     return all;
 }
 static void lottery(unsigned seed, bool failing, bool outsiders) {
-    project(), write("cenas/b.cena.toml", Sign), write("eventos/placa.evento.toml", "[evento]\nformato = 1\n\n[pagina.sempre]\nfaz = '''\nfala \"eu.texto\"\n'''\n");
+    project(), write("cenas/a.cena.toml", std::string(Scene1) + "\n[placa]\nnome = \"Placa\"\nevento.nome = \"placa\"\nvalor.texto = \"Você tem {v.sorte} de sorte.\"\n"), write("cenas/b.cena.toml", Sign), write("eventos/placa.evento.toml", "[evento]\nformato = 1\n\n[pagina.sempre]\nfaz = '''\nfala \"eu.texto\"\n'''\n");
     std::mt19937 dice(seed);
     const auto roll = [&](int n) { return int(dice() % unsigned(n)); };
     Hand h;
@@ -295,13 +330,17 @@ static void lottery(unsigned seed, bool failing, bool outsiders) {
         auto after = marks(everything());
         for (const auto& [f, t] : whole_disk()) for (const std::string& m : marks(t)) if (unseen.contains(m)) after.insert(m);  // o que esta mesa não leu não sai do disco, nem quando daqui o arquivo já saiu
         for (const std::string& m : before) if (!after.contains(m) && !may_go.contains(m) && !(turned && !unseen.contains(m))) check(false, m + " sumiu. " + story);
+        const auto& pieces = h.editor.scene().pieces;       // a cena do disco é a do começo: ela está para trás quando um nome de lá já não há, e aqui se trocou
+        const bool late = (!t.events.contains("bau") && pieces.at("bau-1").text("evento.nome") != "bau") || (!t.events.contains("placa") && pieces.at("placa").text("evento.nome") != "placa") || (!t.state.variables.contains("sorte") && (!has(pieces.at("placa").text("valor.texto"), "{v.sorte}") || pieces.at("bau-1").text("valor.soma") != "sorte"));
+        check(h.desk.behind().empty() != late, std::string("a cena do disco ") + (late ? "ficou" : "não ficou") + " para trás, e a mesa diz o contrário. " + story);
         if (a.ok && (what < 4 || what == 7) && !(what == 3 && t.events.empty())) check(after.contains(mark), mark + " não ficou em lugar nenhum. " + story);
     }
     for (const std::string& f : stopped) stop(f, false);
-    if (failing && outsiders) return;                       // os dois mudaram o mesmo arquivo: nada sumiu, e quem decide é a pessoa
     h.desk.refresh();
-    while (h.editor.undoable() && !errors) h.editor.undo(), h.desk.refresh();
+    for (int i = 0; h.editor.undoable() && !errors; i++) h.editor.undo(), h.desk.refresh(), check(i < 1000, "desfazer não acaba. " + story);
     const Answer a = h.desk.save();
+    check(a.ok == h.desk.unsaved().empty() && (a.ok || (failing && outsiders && has(a.said, "mudou por fora"))), "desfeito tudo, ficou o que gravar: " + a.said + ". " + story);
+    if (failing && outsiders) return;                       // os dois mudaram o mesmo arquivo: nada sumiu, e quem decide é a pessoa
     const auto last = whole_disk();
     for (const auto& [f, t] : first) check(last.contains(f) && last.at(f) == t, f + " não voltou ao começo. " + a.said + story);
     check(last.size() == first.size() && h.editor.scene().write() == scene, "desfeito tudo, sobrou arquivo, ou a cena mudou. " + story);
@@ -365,6 +404,11 @@ static int times() {
     time("mudar um comando de um evento de 25 páginas", 250, [&] { h.run({"evento nome=\"grande\"", "trocar pagina=\"n12\" linha=7 texto=\"ligar \\\"k9\\\"\""}); });
     time("criar uma chave entre seis mil", 250, [&] { h.run({"chave nome=\"nova\" sobre=\"\""}); });
     time("olhar se algo mudou no disco", 30, [&] { h.desk.refresh(); });
+    for (int i = 0; i < 9000; i++) { const std::string n = std::to_string(i), in = root + "/arte/p" + std::to_string(i % 90); if (i < 90) fs::create_directories(in); std::ofstream(in + "/f" + n + ".png") << "x"; }
+    for (int i = 0; i < 1000; i++) std::ofstream(root + "/cenas/c" + std::to_string(i) + ".cena.toml") << "[cena]\nformato = 1\n";
+    time("olhar o disco de um projeto de dez mil arquivos", 30, [&] { h.desk.refresh(); });
+    fs::remove_all(root + "/arte");
+    for (int i = 0; i < 1000; i++) fs::remove(root + "/cenas/c" + std::to_string(i) + ".cena.toml");
     time("conferir tudo", 1500, [&] { check(h.desk.check().empty(), told(h.desk.check())); });
     return errors;
 }
@@ -374,7 +418,7 @@ int main(int argc, char** argv) {
     if (root.empty() || (argc > 2 && what != "--tempo" && what != "--sorteio")) return fprintf(stderr, "uso: atelie_event_desk_test [--tempo | --sorteio] PASTA\n"), 2;
     if (what == "--sorteio") return lotteries(1000, 600), printf("%d conferências, %d erros\n", done, errors), errors > 0;
     if (argc > 2) return times() ? 1 : 0;
-    commands(), renames(), outside(), words_kept(), writing_fails(), cases_kept();
+    commands(), renames(), outside(), words_kept(), writing_fails(), scene_behind(), cases_kept();
     lotteries(1, 9);
     starts(), phrases(), talks();
     printf("%d conferências, %d erros\n", done, errors);

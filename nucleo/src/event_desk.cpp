@@ -41,16 +41,24 @@ EventDesk::EventDesk(Editor& e, std::string f, std::string s, bool now, Forbids 
     for (const std::string& file : owned()) take(file), parse(file);
     book.compile(), book.languages.use(""), around = look_around();
 }
+// Cada arquivo e pasta do projeto, sem entrar no que começa por ponto. `one` recebe também o nome, sem a pasta.
+template <class One> void EventDesk::walk(const std::string& under, const One& one) const {
+    constexpr size_t Most = 20000;                          // de arquivos olhados: uma pasta enorme não trava a janela
+    std::error_code none;
+    size_t seen = 0;
+    const fs::recursive_directory_iterator end;
+    for (fs::recursive_directory_iterator i(fs::path(folder) / under, fs::directory_options::skip_permission_denied, none); !none && i != end && seen++ < Most; i.increment(none)) {
+        const std::string& path = i->path().native();
+        const std::string name = path.substr(path.rfind('/') + 1);
+        if (!name.starts_with('.')) one(*i, name); else if (i->is_directory(none)) i.disable_recursion_pending();
+    }
+}
 std::vector<std::string> EventDesk::on_disk(const std::vector<std::string>& endings, const std::string& under) const {
     std::vector<std::string> out;
-    std::error_code none;
-    constexpr size_t Most = 20000;                          // de arquivos olhados: uma pasta enorme não trava a janela
-    size_t seen = 0;
-    for (auto i = fs::recursive_directory_iterator(fs::path(folder) / under, fs::directory_options::skip_permission_denied, none); !none && i != fs::recursive_directory_iterator() && seen++ < Most; i.increment(none)) {
-        const std::string name = i->path().filename().string();
-        if (name.starts_with('.')) { if (i->is_directory(none)) i.disable_recursion_pending(); continue; }
-        if (std::any_of(endings.begin(), endings.end(), [&](const std::string& e) { return name.ends_with(e); }) && i->is_regular_file(none)) out.push_back(i->path().lexically_relative(folder).generic_string());
-    }
+    walk(under, [&](const fs::directory_entry& e, const std::string& name) {
+        std::error_code none;
+        if (std::any_of(endings.begin(), endings.end(), [&](const std::string& end) { return name.ends_with(end); }) && e.is_regular_file(none)) out.push_back(e.path().lexically_relative(folder).generic_string());
+    });
     std::sort(out.begin(), out.end());
     return out;
 }
@@ -98,10 +106,18 @@ std::string EventDesk::take(const std::string& file) {
 EventDesk::Text EventDesk::text(const std::string& file) const { const auto i = held.find(file); return i != held.end() ? i->second.now : read(file).text; }
 // O que os eventos só apontam, e não se guarda aqui: cenas, scripts, testes e telas, com a data e o tamanho; sons e imagens, só o nome.
 size_t EventDesk::look_around() const {
+    static const std::vector<std::string> Read{".cena.toml", ".lua", std::string(EventTests::Ending), ".tela.toml"}, Named{".ogg", ".wav", ".mp3", ".flac", ".png", ".jpg", ".webp"};
     size_t sum = 0;
-    const auto mix = [&](size_t n) { sum ^= n + 0x9e3779b97f4a7c15u + (sum << 6) + (sum >> 2); };
-    for (const std::string& f : on_disk({".cena.toml", ".lua", std::string(EventTests::Ending), ".tela.toml"}, "")) { const auto [when, size] = stamp_of(path(f)); mix(std::hash<std::string>{}(f)), mix(size_t(when.time_since_epoch().count())), mix(size_t(size)); }
-    for (const std::string& f : on_disk({".ogg", ".wav", ".mp3", ".flac", ".png", ".jpg", ".webp"}, "")) mix(std::hash<std::string>{}(f));
+    const auto mix = [](size_t a, size_t b) { return a ^ (b + 0x9e3779b97f4a7c15u + (a << 6) + (a >> 2)); };
+    walk("", [&](const fs::directory_entry& e, const std::string& name) {  // uma volta só, sem ordem: a janela a dá a cada segundo
+        const auto ends = [&](const std::string& end) { return name.ends_with(end); };
+        const bool read = std::any_of(Read.begin(), Read.end(), ends);
+        std::error_code none;
+        if ((!read && std::none_of(Named.begin(), Named.end(), ends)) || !e.is_regular_file(none)) return;
+        size_t one = std::hash<std::string>{}(e.path().native());
+        if (read) { const auto [when, size] = stamp_of(e.path().native()); one = mix(mix(one, size_t(when.time_since_epoch().count())), size_t(size)); }
+        sum += one;
+    });
     return sum;
 }
 void EventDesk::parse(const std::string& file) {
@@ -335,12 +351,17 @@ Answer EventDesk::settle(Changed changed, const std::string& what, bool only_try
         if (!only_try) { for (const auto& [file, t] : changed) if (const auto h = held.find(file); h != held.end()) h->second.stamp = {}; refresh(); }
         return {false, why};
     }
+    if (!only_try) return {true, enter(changed, what, with_last)};
     std::string said;
     for (const auto& [file, t] : changed) said += difference(file, t.first, t.second);
-    if (only_try) return {true, said};
-    const std::string why = turn(changed, false);
+    return {true, said};
+}
+std::string EventDesk::enter(const Changed& changed, const std::string& what, bool with_last) {
+    std::string said;
+    for (const auto& [file, t] : changed) said += difference(file, t.first, t.second);
+    if (const std::string why = turn(changed, false); !why.empty()) said += Waiting + why + "\n";
     editor.add_step(what, [this, changed](bool back) { turn(changed, back); }, with_last);
-    return {true, said + (why.empty() ? "" : Waiting + why + "\n")};
+    return said;
 }
 std::string EventDesk::write(const std::string& file, Held& h) {
     const OnFile disk = read(file);
@@ -349,7 +370,7 @@ std::string EventDesk::write(const std::string& file, Held& h) {
     std::error_code bad;
     if (disk.text == h.now) {}                              // outro já o deixou assim
     else if (h.now ? !write_safely(path(file), *h.now) : (fs::remove(path(file), bad), bool(bad))) return file + (h.now ? ": não consegui gravar" : ": não consegui apagar");
-    h.disk = h.now, std::tie(h.stamp, h.size) = stamp_of(path(file));
+    h.disk = h.now, h.fought = false, std::tie(h.stamp, h.size) = stamp_of(path(file));
     return "";
 }
 // Tudo o que ainda não foi para o disco. Os que saem, só depois que os outros foram: parando no meio, sobra arquivo, e nunca falta o que se escreveu.
@@ -389,9 +410,14 @@ bool EventDesk::refresh() {
         OnFile disk = read(file);
         if (!disk.why.empty()) { if (fresh) held.erase(i); continue; }  // o que não dá para ler não é arquivo apagado
         h.stamp = when, h.size = size;
+        if (h.now != h.disk && disk.text != h.disk && disk.text != h.now) {  // dos dois lados. Olha-se de novo a cada vez, porque um pode voltar atrás; e se avisa uma vez só de cada texto de lá
+            if (!std::exchange(h.fought, true) || h.theirs != disk.text) news = file + " mudou aqui e por fora: o daqui fica, e gravar vai recusar até um dos dois voltar atrás";
+            h.theirs = disk.text, h.stamp = {};
+            continue;
+        }
+        h.fought = false, h.theirs.reset();
         if (disk.text == h.disk) continue;
         if (disk.text == h.now) { h.disk = disk.text; continue; }
-        if (h.now != h.disk) { news = file + " mudou aqui e por fora: o daqui fica, e gravar vai recusar até um dos dois voltar atrás"; h.stamp = {}; continue; }
         changed[file] = {h.now, disk.text}, h.disk = disk.text;
     }
     if (changed.empty()) return false;
@@ -539,6 +565,39 @@ static void rename_in(Arguments& with, const std::vector<F>& rules, F::Points po
 static void rename_in(EventLine& l, F::Points points, const std::string& from, const std::string& to) {
     if (const EventCommand* c = event_command(l.name)) { rename_in(l.with, c->rules, points, from, to); if (c->conditions || c->test) rename_in(l.with, event_conditions(), points, from, to); }
 }
+static const Value* value_at(const Scene& scene, const std::string& piece, const std::string& field) {
+    const auto p = scene.pieces.find(piece);
+    return p != scene.pieces.end() ? p->second.find(field) : piece == "cena" ? scene.self.find(field) : nullptr;
+}
+bool EventDesk::known(const std::string& kind, const std::string& name) const { return kind == "chave" ? book.state.switches.contains(name) : kind == "variavel" ? book.state.variables.contains(name) : book.events.contains(name); }
+std::optional<Scene> EventDesk::scene_on_disk() const {
+    Flaws none;
+    const OnFile disk = scene.empty() ? OnFile{} : read(scene);
+    return disk.text ? Scene::read(*disk.text, none) : std::nullopt;
+}
+std::vector<EventUse> EventDesk::uses_on_disk(const std::string& kind, const std::string& name) {
+    tales();
+    OnFile disk = scene.empty() ? OnFile{} : read(scene);
+    if (!disk.text) return {};
+    std::swap(book.at_hand[scene], *disk.text);             // por um instante, a do disco no lugar da que está na mão
+    std::vector<EventUse> all = book.uses();
+    std::swap(book.at_hand[scene], *disk.text);
+    std::erase_if(all, [&](const EventUse& u) { return u.file != scene || u.kind != kind || u.name != name; });
+    return all;
+}
+const std::vector<std::string>& EventDesk::behind() {
+    if (moved.empty()) return late;
+    tales();
+    if (const auto stamp = stamp_of(path(scene)); late_at == version && late_stamp == stamp) return late; else late_at = version, late_stamp = stamp;
+    late.clear();
+    if (const auto kept = scene_on_disk()) for (const auto& [where, values] : moved) {
+        const Value *there = value_at(*kept, where.first, where.second), *here = value_at(editor.scene(), where.first, where.second);
+        const auto old = there ? values.find(there->write()) : values.end();
+        if (old == values.end() || (here && here->write() == old->first)) continue;
+        if (std::any_of(old->second.begin(), old->second.end(), [&](const Name& n) { return !known(n.first, n.second); })) late.push_back(where.first + ", " + where.second + ": no disco, " + old->first + "; o de agora, " + (here ? here->write() : "nada"));
+    }
+    return late;
+}
 Answer EventDesk::rename(const std::string& kind, const std::string& from, const std::string& to, bool only_try) {
     if (!only_try) refresh();                               // o de fora entra antes, num passo dele: quem troca é o nome, e não a linha que se via
     tales();
@@ -549,10 +608,9 @@ Answer EventDesk::rename(const std::string& kind, const std::string& from, const
     if (from == to) return {true, "nada mudou"};
     if (points == F::Event ? !good_event(to) : !toml::good_id(to)) return {false, to + ": o nome é de minúsculas sem acento, números, - e _, começado por letra"};
     for (const auto& [file, h] : held) if (!h.broken.empty()) return {false, file + " não abre, e pode usar este nome: conserte-o antes. " + h.broken};
-    const auto there = [&](const std::string& n) { return points == F::Switch ? book.state.switches.contains(n) : points == F::Variable ? book.state.variables.contains(n) : book.events.contains(n); };
     const char* const the = points == F::Event ? "o evento " : points == F::Switch ? "a chave " : "a variável ";
-    if (!there(from)) return {false, std::string("não há ") + the + from};
-    if (there(to)) return {false, std::string("já há ") + the + to};
+    if (!known(kind, from)) return {false, std::string("não há ") + the + from};
+    if (known(kind, to)) return {false, std::string("já há ") + the + to};
     used = book.uses(), used_at = version;                  // o disco pode ter mudado agora: a linha de cada um é a de agora
     const auto all = uses(kind, from);
     std::map<std::string, Text> texts;
@@ -570,13 +628,18 @@ Answer EventDesk::rename(const std::string& kind, const std::string& from, const
     if (!(state == book.state)) texts[State] = state.write();
     if (points == F::Variable) for (const Language& l : book.languages.all) { const std::string file = "idiomas/" + l.code + std::string(Language::Ending); std::string t = text(file).value_or(""); if (replace(t, "{v." + from + "}", "{v." + to + "}")) texts[file] = t; }
     std::vector<std::string> scene_lines;
+    struct Mark { std::pair<std::string, std::string> where; std::string value; Name name; };
+    std::vector<Mark> marks;                                // para `behind`: o que a cena diz, aqui e no disco, e o que vai dizer
+    if (!only_try) if (const auto kept = scene_on_disk()) for (const EventUse& u : uses_on_disk(kind, from)) if (const Value* v = value_at(*kept, u.page, u.command)) marks.push_back({{u.page, u.command}, v->write(), {kind, from}});
     std::map<std::string, std::vector<std::string>> split_files;
     for (const EventUse& u : all) {                         // os outros, na linha em que cada um está
         if (u.file.starts_with("eventos/") || u.file.starts_with("idiomas/")) continue;
         if (!scene.empty() && u.file == scene) {
-            const auto p = editor.scene().pieces.find(u.page);
-            const Value* v = p != editor.scene().pieces.end() ? p->second.find(u.command) : u.page == "cena" ? editor.scene().self.find(u.command) : nullptr;  // o que vem de uma peça pronta não está nesta cena
-            if (v) scene_lines.push_back("mudar peca=" + Value(u.page).write() + " campo=" + Value(u.command).write() + " valor=" + renamed(*v, points, from, to).write());
+            if (const Value* v = value_at(editor.scene(), u.page, u.command)) {  // o que vem de uma peça pronta não está nesta cena
+                const std::string next = renamed(*v, points, from, to).write();
+                scene_lines.push_back("mudar peca=" + Value(u.page).write() + " campo=" + Value(u.command).write() + " valor=" + next);
+                marks.push_back({{u.page, u.command}, v->write(), {kind, from}}), marks.push_back({{u.page, u.command}, next, {kind, to}});
+            }
             continue;
         }
         if (!u.line) continue;
@@ -589,6 +652,7 @@ Answer EventDesk::rename(const std::string& kind, const std::string& from, const
         } else if (u.file.ends_with(".lua")) rename_call(l, u.command, from, to);
         else rename_field(l, u.command, points, from, to);
     }
+    if (closing && !marks.empty()) return {false, scene + " usa " + from + ", e ao fechar ela não se grava: o nome continua " + from + ", e a troca para " + to + " não entrou"};
     for (auto& [file, lines] : split_files) texts[file] = join(lines);
     Changed changed;
     for (auto& [file, t] : texts) if (Text before = text(file); before != t) changed.emplace(file, std::pair{std::move(before), std::move(t)});
@@ -603,9 +667,8 @@ Answer EventDesk::rename(const std::string& kind, const std::string& from, const
     const std::string what = "trocar o nome de " + from + " para " + to;
     if (only_try) { const Answer a = settle(std::move(changed), what, true, false); if (!a.ok) return a; said += a.said; }
     else {                                                  // daqui em diante nada se recusa: o que não couber no disco espera aqui
-        for (const auto& [file, t] : changed) said += difference(file, t.first, t.second);
-        if (const std::string why = turn(changed, false); !why.empty()) said += Waiting + why + "\n";
-        editor.add_step(what, [this, changed](bool back) { turn(changed, back); }, !scene_lines.empty());
+        said += enter(changed, what, !scene_lines.empty());
+        for (Mark& m : marks) moved[m.where][m.value].insert(std::move(m.name));
         if (const auto left = uses(kind, from); !left.empty()) said += "ainda usam " + from + ", e não deu para mudar por aqui: " + left[0].where() + (left.size() > 1 ? " e mais " + std::to_string(left.size() - 1) : "") + "\n";
     }
     for (const std::string& f : files({std::string(EventTests::Ending), ".cena.toml"})) if (Flaws wrong; f != scene && !(f.ends_with(".cena.toml") ? Scene::read(text(f).value_or(""), wrong).has_value() : EventTests::read(text(f).value_or(""), wrong).has_value())) said += f + " não abre, e pode ainda usar " + from + ": " + wrong.at(0).say() + "\n";

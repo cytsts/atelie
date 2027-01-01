@@ -4,6 +4,7 @@
 #pragma once
 #include <concepts>
 #include <filesystem>
+#include <set>
 
 #include "atelie/commands.h"
 #include "atelie/event_forms.h"
@@ -50,13 +51,19 @@ public:
     std::string leftover() const;                           // eles inteiros, um depois do outro, para quem fecha sem conseguir gravar
     Answer save();                                          // também o que uma gravação na hora não conseguiu
 
+    // Trocar um nome grava os eventos na hora, e a cena aberta só quando alguém a grava. Até lá, no disco ela aponta para o que não há mais.
+    const std::vector<std::string>& behind();               // onde, na cena do disco, e o que há aqui no lugar; nada depois de gravá-la, ou de desfazer a troca
+    bool closing = false;                                   // a cena não vai mais ser gravada: `rename` recusa o nome que ela usa
+
 private:
     using Text = std::optional<std::string>;                // nada: não há o arquivo
-    struct Held { Text now, disk; std::filesystem::file_time_type stamp{}; uintmax_t size = 0; std::string broken; };  // `broken`: por que não abre; e então ninguém o muda por aqui
+    // `broken`: por que não abre; e então ninguém o muda por aqui. `fought`: já se avisou que `theirs`, de outro programa, briga com o que há aqui
+    struct Held { Text now, disk; std::filesystem::file_time_type stamp{}; uintmax_t size = 0; std::string broken; bool fought = false; Text theirs; };
     using Changed = std::map<std::string, std::pair<Text, Text>>;  // o antes e o depois de cada um
     struct OnFile { Text text; std::string why; };
     struct Work;
     std::string path(const std::string& file) const { return folder + "/" + file; }
+    template <class One> void walk(const std::string& under, const One& one) const;
     std::vector<std::string> on_disk(const std::vector<std::string>& endings, const std::string& under) const;
     std::vector<std::string> owned() const;                 // os que são desta mesa
     OnFile read(const std::string& file) const;             // só do disco
@@ -69,6 +76,10 @@ private:
     std::string flush();
     std::string turn(const Changed&, bool back);
     Answer settle(Changed, const std::string& what, bool only_try, bool with_last);
+    std::string enter(const Changed&, const std::string& what, bool with_last);  // muda, num passo; o que mudou, linha a linha, e o que não foi para o disco
+    bool known(const std::string& kind, const std::string& name) const;
+    std::vector<EventUse> uses_on_disk(const std::string& kind, const std::string& name);  // na cena aberta, como está no disco
+    std::optional<Scene> scene_on_disk() const;
     std::string command(Work&, const std::string& line);
 
     Editor& editor;
@@ -80,6 +91,11 @@ private:
     size_t version = 1, cards_at = size_t(-1), checked_at = 0, used_at = 0, around = 0;  // `around`: a soma do que há em volta, no disco
     Flaws found;
     std::vector<EventUse> used;
+    using Name = std::pair<std::string, std::string>;       // chave, variavel ou evento, e o nome
+    std::map<std::pair<std::string, std::string>, std::map<std::string, std::set<Name>>> moved;  // da peça e do campo: cada valor que uma troca achou ou deixou ali, e os nomes trocados nele
+    std::vector<std::string> late;                          // a última resposta de `behind`, de quando a mesa e o arquivo da cena eram estes
+    size_t late_at = 0;
+    std::pair<std::filesystem::file_time_type, uintmax_t> late_stamp{};
 };
 bool good_event(std::string_view name);                     // "bau", "vila/bau"
 // O texto de um arquivo de idioma com uma chave posta, mudada ou, sem valor, tirada. O resto fica como estava, com os comentários.
