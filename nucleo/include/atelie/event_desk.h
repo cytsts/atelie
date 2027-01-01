@@ -49,6 +49,7 @@ public:
     bool refresh();
     std::string news;                                       // o que `refresh` achou, ou o que não deu para gravar e espera aqui; quem mostra apaga
     std::vector<std::string> unsaved() const;               // os arquivos que só estão aqui
+    std::map<std::string, std::optional<std::string>> pending() const;  // os mesmos, com o texto de cada um; nada no que foi apagado
     std::string leftover() const;                           // eles inteiros, um depois do outro, para quem fecha sem conseguir gravar
     Answer save();                                          // também o que uma gravação na hora não conseguiu
 

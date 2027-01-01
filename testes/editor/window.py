@@ -56,7 +56,7 @@ with Screen() as t:
     p = Program(program, t, *size, "--arrumacao", kept, "--foto", folder / "mexida.png")
     p.expect(lambda: "PRONTO" in p.said(), "o editor abriu", 20)
     hand, usual = Hand(t, p), places(p)
-    assert set(usual) == {"pecas", "vista", "mapa", "propriedades", "arquivos", "conversa", "fichas", "eventos"} and usual["arquivos"][:4] == usual["conversa"][:4] and usual["vista"][:4] == usual["mapa"][:4] == usual["fichas"][:4] == usual["eventos"][:4], usual
+    assert set(usual) == {"pecas", "vista", "mapa", "propriedades", "arquivos", "conversa", "fichas", "eventos", "registro", "testes"} and usual["arquivos"][:4] == usual["conversa"][:4] and usual["vista"][:4] == usual["mapa"][:4] == usual["fichas"][:4] == usual["eventos"][:4], usual
     assert usual["arquivos"][6] and not usual["conversa"][6] and usual["vista"][6] and not usual["mapa"][6] and not usual["fichas"][6] and not usual["eventos"][6], "das abas de um lugar, a primeira começa à frente"
 
     hand.to(*usual["conversa"][4:6]), t.button(1)

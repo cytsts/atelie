@@ -21,7 +21,9 @@
 #include "atelie/focus.h"
 #include "atelie/map_panel.h"
 #include "atelie/play.h"
+#include "atelie/game_run.h"
 #include "atelie/program.h"
+#include "atelie/run_panels.h"
 #include "atelie/scene_view.h"
 #include "atelie/text_input.h"
 
@@ -47,6 +49,14 @@ public:
     std::string broken;                                     // por que o último jogo não começou, ou parou sozinho; fica na vista até o próximo clique com ela à frente
     bool start_play(bool from_camera = false);              // falso se não deu para começar: o motivo fica em `broken`
     void stop_play();                                       // joga a cópia fora
+
+    // A cena 2D se joga noutra janela, pelo programa `jogador`, e aqui tudo segue livre. `mute`: sem som.
+    std::unique_ptr<GameRun> outside;
+    bool mute = false;
+    LogPanel log;                                           // o que esse jogo diz
+    TestsPanel tests;
+    bool start_outside(bool first);                         // na cena aberta ou, com `first`, na primeira do projeto
+    Unsaved unsaved() const;                                // o que só está aqui: a cena, os mapas, as fichas e os eventos
 
     bool open() override;
     void close() override;
@@ -111,6 +121,7 @@ private:
     void let_go();                                          // na cena: larga o arrasto, o campo de número e o que se ia criar
     void step(bool back), save_cards();
     void look_around(Viewpoint&, float seconds);            // a roda e as teclas que andam com a câmera
+    void run_keys(const std::vector<char32_t>& letters, bool log_desk), follow_outside();
     void play_frame(float seconds), show_play(), paint_play(Rect body), paint_buttons(Rect body);
     std::vector<std::string> lines_of(const std::string& text, float height, float width);
     bool tap_pieces(float x, float y);
@@ -118,6 +129,7 @@ private:
     void copy_chosen(), erase_chosen();
     bool save();
     void keep_events();
+    bool tests_listed = false;                              // os testes se procuram na primeira vez que o painel deles aparece
     BrushRenderer on_gpu;
     SceneView view;
     TextInput typed;

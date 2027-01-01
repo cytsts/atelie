@@ -1,6 +1,23 @@
-# Jogar no lugar
+# Jogar
 
-Na janela do editor, **F5** joga a cena que está aberta, na própria vista, sem exportar nem gravar antes. **F5** de novo para, e a cena volta a ser a
+## Um jogo 2D, noutra janela
+
+**F5**, ou **Jogar**, abre o [jogador](projeto.md) noutra janela, com teclado, mouse, controle e som, na cena aberta; **Shift+F5**, ou **Do começo**, na primeira
+do projeto. Ele joga o que está no editor, também o que ainda não foi gravado, e nada se grava por isso. O editor segue livre: se o jogo fecha, trava ou cai,
+a cena está como antes. **F5** de novo, ou **Parar**, o encerra. As partidas e as opções desse jogo ficam à parte, em `~/.local/share/atelie-editor`: as de quem joga não mudam.
+
+**Registro** mostra na hora o que os scripts disseram com `dizer`, os avisos e os erros. Escreva para procurar, e **Esc** limpa; **Ditos**, **Avisos** e
+**Erros** escondem e mostram cada tipo. Um clique na linha abre o arquivo no lugar. Ficam as últimas 200 mil linhas.
+
+**Testes** roda os [testes do projeto](testar-o-jogo.md), todos ou só o escolhido, como estão gravados no disco, e mostra qual está certo, caído ou rodando. **Parar** os
+encerra no meio. Os de `testes/longos/` só rodam no terminal.
+
+Outro programa pode fazer o mesmo: `jogador PASTA --registro` escreve cada aviso numa linha, com `registro`, o tipo (`disse`, `aviso` ou `erro`), o arquivo,
+a linha e o texto, separados por tabulação. Há também `--cena CENA`, `--mudo` e `--guardar-em PASTA`.
+
+## Uma cena 3D, no lugar
+
+**F5** joga a cena que está aberta, na própria vista, sem exportar nem gravar antes. **F5** de novo para, e a cena volta a ser a
 de antes, idêntica: o que roda é uma cópia, e parar a joga fora.
 
 | Para | Faça |
@@ -14,8 +31,7 @@ Ao parar, a peça escolhida, a câmera e a fila de desfazer estão onde estavam,
 meio é largado ao começar; o que se escrevia numa ficha vale antes de o jogo começar, e se não serve ele não começa.
 
 **F5** e **Parar** funcionam com qualquer painel à frente: com outra aba no lugar da vista, o botão continua no mesmo canto. As teclas do jogo não chegam à
-tabela das fichas, ao mapa nem aos atalhos. O jogo daqui não mostra o mapa de azulejos
-que a cena diz em `mapa.arquivo`: quem o mostra é o [jogador](projeto.md).
+tabela das fichas, ao mapa nem aos atalhos. 
 
 ## O que roda
 

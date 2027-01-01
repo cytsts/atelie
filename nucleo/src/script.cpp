@@ -8,6 +8,7 @@
 
 #include "atelie/language.h"
 #include "atelie/save.h"
+#include "atelie/map_tree.h"
 
 #include "map_words.h"
 
@@ -169,7 +170,7 @@ ScriptFiles project_files(const std::string& folder) {
         std::error_code none, lost;
         const fs::path root = fs::canonical(folder, none), path = fs::canonical(root / file, lost);  // sem atalho nenhum no caminho: é onde o arquivo está de verdade
         if (none || lost) { why = "não há esse arquivo na pasta do projeto"; return std::nullopt; }
-        if (std::mismatch(root.begin(), root.end(), path.begin(), path.end()).first != root.end()) { why = "sai da pasta do projeto"; return std::nullopt; }
+        if (!stays_in(path, root)) { why = "sai da pasta do projeto"; return std::nullopt; }
         return read_safely(path.string(), why, MostScript);
     };
 }

@@ -7,6 +7,7 @@ Um comando roda os testes das regras de um jogo e repete as partidas gravadas. N
 build/nucleo/testar ~/jogos/meu-jogo                 # tudo; sai com erro se algo caiu
 build/nucleo/testar ~/jogos/meu-jogo --so "a vez"    # só os que têm isto no nome
 build/nucleo/testar ~/jogos/meu-jogo --longos        # só os demorados, de testes/longos/
+build/nucleo/testar ~/jogos/meu-jogo --lista         # diz quais há, sem rodar
 build/nucleo/testar ~/jogos/meu-jogo --gravar        # grava de novo o fim das partidas
 ```
 

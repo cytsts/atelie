@@ -26,6 +26,12 @@ add_library(atelie::event_panel ALIAS atelie_event_panel)
 atelie_defaults(atelie_event_panel)
 target_link_libraries(atelie_event_panel PUBLIC atelie_dock atelie::script)
 
+# atelie::run_panels   o jogo noutra janela, o registro dele e os testes do projeto: processos à parte, as mesas e os painéis; também sem placa de vídeo nem janela
+add_library(atelie_run_panels STATIC src/game_run.cpp src/log_desk.cpp src/run_panels.cpp src/tests_desk.cpp)
+add_library(atelie::run_panels ALIAS atelie_run_panels)
+atelie_defaults(atelie_run_panels)
+target_link_libraries(atelie_run_panels PUBLIC atelie_dock atelie::core)
+
 add_library(atelie_play STATIC src/play.cpp)
 add_library(atelie::play ALIAS atelie_play)
 atelie_defaults(atelie_play)
@@ -42,7 +48,7 @@ add_library(atelie_editor STATIC src/editor_window.cpp src/flat_view.cpp src/map
 add_library(atelie::editor ALIAS atelie_editor)
 atelie_defaults(atelie_editor)
 target_include_directories(atelie_editor PRIVATE .)
-target_link_libraries(atelie_editor PUBLIC atelie_arrange atelie_flat atelie_card_table atelie_event_panel atelie_play atelie::engine atelie::live PRIVATE atelie::summary)
+target_link_libraries(atelie_editor PUBLIC atelie_arrange atelie_flat atelie_card_table atelie_event_panel atelie_play atelie_run_panels atelie::engine atelie::live PRIVATE atelie::summary)
 
 # Todo programa que abre a janela do editor leva as sombras dela: atelie_program(... SHADERS "${ATELIE_EDITOR_SHADERS}").
 set(ATELIE_EDITOR_SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/editor.list" CACHE INTERNAL "")
