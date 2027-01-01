@@ -140,4 +140,7 @@ jogo. Num quadro cabem até cinco; se a máquina não dá conta, o jogo anda mai
 - Corpo solto é sempre uma caixa. O elevador levado por script muda de lugar de uma vez: não empurra nem carrega quem está nele.
 - Cena 2D joga só com os scripts, e a vista ainda não a mostra.
 - O script não pergunta nada à física, como "o que há na frente?", nem fica sabendo de uma batida.
-- Quem muda a forma de uma peça parada no meio do jogo faz refazer a colisão da cena toda. Ninguém mediu isso numa cena grande.
+- Criar ou apagar uma peça parada com colisão no meio do jogo, ou mudar a forma ou o tamanho de uma, refaz os corpos de todas as paradas. Só mover ou
+  girar não refaz, nem criar uma solta. Ninguém mediu isso numa cena grande: para muitos tiros ou moedas, prefira esconder longe e
+  trazer de volta a criar e apagar.
+- Apagar uma peça e criar outra com o mesmo `numero` e o mesmo script, no mesmo passo, não recomeça o script: ele segue com o que já guardava.
