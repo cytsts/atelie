@@ -231,8 +231,11 @@ local function da_as_cartas()
   mesa.depois(continua)
 end
 
-local function passa_a_vez()                                 -- a mão já está coberta quando o aparelho muda de mão
-  coberta = true
+local function passa_a_vez()                                 -- a mesa já gira para quem recebe, com a mão coberta, e nada diz o que há nela
+  olho, coberta = jogo.turn, true
+  sem_estrelas()
+  poe_fala()                                                 -- quem falou mudou de lado na mesa
+  textos()
   arruma(0)
   mesa.depois(function()
     abrir_tela("passar")
@@ -258,18 +261,16 @@ function continua()                                          -- depois que tudo 
   if jogo.stage == "last" then aviso("@jogo.ultima_" .. variante.last.score, "@jogo.ultima_conta|" .. variante.last.worth .. "|" .. variante.last.run)
   elseif jogo.blind and #jogo.tricks == 1 and #jogadas == 0 then aviso("@jogo.ferro", "@jogo.ferro_conta")
   else aviso() end
+  cartas.escreve("manilhas", "@jogo.manilhas|" .. manilhas(), {x = 226, y = -226, altura = 16, largura = 250, cor = CREME})
   if e_pessoa(jogo.turn) and (coberta or jogo.turn ~= olho) then passa_a_vez() return end
   poe_estrelas()
   escolhas()
-  cartas.escreve("manilhas", "@jogo.manilhas|" .. manilhas(), {x = 226, y = -226, altura = 16, largura = 250, cor = CREME})
   if not e_pessoa(jogo.turn) then pensa() end
 end
 
 local function fecha_vaza(vaza)                              -- a carta que ganhou cresce, e as quatro vão para quem a jogou
-  local forca, melhor = rules.strengths(variante, jogo.vira), nil
-  for _, carta in ipairs(jogadas) do
-    if not melhor or forca[carta.face] > forca[melhor.face] then melhor = carta end
-  end
+  local melhor
+  for _, carta in ipairs(jogadas) do if carta.jogador == vaza.best then melhor = carta end end
   if vaza.winner > 0 then
     mesa.anda(crescer, {peca = melhor.peca, escala = JOGADA * 1.25, segundos = 0.25, curva = "mola"})
     mudar(melhor.peca, "imagem.ordem", 30)
@@ -364,6 +365,10 @@ function comeco()
   else
     monta()
     arruma(0)
+    if jogo.stage == "reply" then                           -- fechou com um pedido à espera: quem pediu torna a falar
+      dita = {jogo.caller, "fala.pede_" .. variante.stakes[jogo.asked]}
+      poe_fala()
+    end
     mesa.depois(continua)
   end
 end
@@ -392,9 +397,7 @@ function acionou(nome_do_botao)
   if nome_do_botao ~= "pronto" then return end
   tocar("som/clique.wav")
   fechar_tela("passar")
-  olho, coberta = jogo.turn, false
-  poe_fala()                                                 -- quem falou mudou de lado na mesa
-  textos()
+  coberta = false
   arruma(0.25)
   mesa.depois(continua)
 end

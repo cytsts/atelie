@@ -15,7 +15,6 @@ local LARGA, ALTA = 132, 184                                 -- uma carta na fol
 local VALOR = {["2"] = 0, ["3"] = 1, ["4"] = 2, ["5"] = 3, ["6"] = 4, ["7"] = 5, ["8"] = 6, ["9"] = 7, ["10"] = 8, J = 9, Q = 10, K = 11, A = 12}
 local NAIPE = {p = 0, o = 1, c = 2, e = 3}
 local VERSO = {0, 4 * ALTA, LARGA, ALTA}
-cartas.larga, cartas.alta = LARGA, ALTA
 
 -- ---- as peças ----
 function cartas.imagem(nome, arquivo, x, y, ordem, cor)
@@ -144,11 +143,9 @@ function cartas.tira(nome)
   cartas.apaga(nome)
 end
 
-local LARGURAS = {["arte/botao.png"] = 176, ["arte/botao-curto.png"] = 80, ["arte/botao-largo.png"] = 344}
 local botoes = {}
-function cartas.botao(nome, frase, x, y, cor, arquivo)
-  arquivo = arquivo or "arte/botao.png"
-  local largura = LARGURAS[arquivo]
+function cartas.botao(nome, frase, x, y, cor, arquivo, largura)  -- sem arquivo nem largura, o comum, de 176 pontos
+  arquivo, largura = arquivo or "arte/botao.png", largura or 176
   cartas.fundo(nome, arquivo, x, y, 60, cor)
   cartas.escreve(nome, frase, {x = x, y = y - 3, altura = 20, largura = largura - 24, ordem = 61})
   botoes[#botoes + 1] = nome

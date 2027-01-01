@@ -12,15 +12,43 @@ local function nome_da_carta(folha)                          -- nada, se é o ve
   return VALORES[folha[1] // 132 + 1] .. NAIPES[folha[2] // 184 + 1]
 end
 
+local function nada() return 0 end                          -- quem abre uma partida guardada não sorteia nada que se confira
+local BALAO = 80                                             -- dos balões para cima, o retrato não olha: o que se disse, todos ouviram
+
+-- A mesma partida com outras cartas em todas as mãos: quem só vê o que pode não sabe qual das duas é.
+local function outras_maos(motor, variante, random)
+  local nova = motor.copia(motor.guardada)
+  local vistas, resto = {[nova.jogo.vira or ""] = true}, {}
+  for _, vaza in ipairs(nova.jogo.tricks) do for _, uma in ipairs(vaza.plays) do vistas[uma.card] = true end end
+  for _, carta in ipairs(rules.deck(variante)) do if not vistas[carta] then table.insert(resto, random(#resto + 1), carta) end end
+  for _, mao in ipairs(nova.jogo.hands) do for i in ipairs(mao) do mao[i] = table.remove(resto) end end
+  return nova
+end
+
+-- Ao passar o aparelho, a tela é a mesma que com outras cartas nas mãos: nem face, nem estrela, nem foco, nem ordem ou tamanho dizem algo delas.
+local function nada_diz_a_mao(motor, variante, random)
+  local outro = novo_motor(outras_maos(motor, variante, random), nada)
+  for _ = 1, 10 do outro.passo() coroutine.yield() end
+  common.equal(outro.telas[#outro.telas], "passar", "a tela de quem abre de novo")
+  local difere = motor.difere(outro, BALAO)
+  assert(not difere, "a tela de passar o aparelho diz algo da mão: " .. tostring(difere))
+  for _, como in pairs(motor.pecas) do
+    assert(como["imagem.arquivo"] ~= "arte/estrela.png", "uma estrela acesa ao passar o aparelho")
+    assert(como["imagem.arquivo"] ~= "arte/foco.png" or como["imagem.visivel"] == false, "o foco aceso ao passar o aparelho")
+  end
+  outro.fecha()
+end
+
 -- Joga uma partida até o fim. Devolve quantas mãos teve, quantas cartas abertas se olharam e quantas vezes o aparelho passou de mão.
-local function joga_inteira(regra, pessoas, semente, acerta)
+-- `acerta(motor, jogo)` olha antes de cada escolha. Com `reabre`, a cada passo o jogo se fecha e se abre de novo, uma vez em tantas.
+local function joga_inteira(regra, pessoas, semente, acerta, reabre)
   local variante, random = incluir(ARQUIVOS[regra]), common.random(semente)
   local function sorteia(de, ate) return de + random(ate - de + 1) - 1 end
   local lugares = ({{1}, {1, 3}, {1, 2}})[pessoas]
   local motor = novo_motor({escolhas = {variante = regra, pessoas = pessoas, nivel = 1}}, sorteia)
   local com = #lugares == 1 and 1 or nil                     -- quem está com o aparelho; nada, se ele está passando de mão
-  local conta = {maos = 0, abertas = 0, passou = 0, pensou = 0}
-  motor.ao_pensar = function(entrada)
+  local conta = {maos = 0, abertas = 0, passou = 0, pensou = 0, reabriu = 0}
+  local function ao_pensar(entrada)
     local jogo = motor.guardada.jogo
     local campos = {visao = true, variante = true, nivel = true, semente = true}
     for campo in pairs(entrada) do assert(campos[campo], "a máquina recebeu " .. campo) end
@@ -28,7 +56,15 @@ local function joga_inteira(regra, pessoas, semente, acerta)
     common.equal(common.text(entrada.visao), common.text(rules.view(variante, jogo, jogo.turn)), "o que a máquina recebeu")
     conta.pensou = conta.pensou + 1
   end
+  motor.ao_pensar = ao_pensar
   for vez = 1, 20000 do
+    if reabre and random(reabre) == 1 and not motor.guardada.acabou then
+      coroutine.yield()
+      motor.fecha()
+      motor = novo_motor(motor.guardada, sorteia)
+      motor.ao_pensar, conta.reabriu = ao_pensar, conta.reabriu + 1
+      if #lugares > 1 then com = nil end
+    end
     motor.passo()
     if vez % 5 == 0 then coroutine.yield() end
     local jogo = motor.guardada.jogo
@@ -49,10 +85,8 @@ local function joga_inteira(regra, pessoas, semente, acerta)
       end
     end
     if motor.telas[#motor.telas] == "passar" then
-      for _, uma in ipairs(motor.cartas()) do
-        local carta = nome_da_carta(uma.folha)
-        for _, mao in ipairs(jogo.hands) do for _, outra in ipairs(mao) do assert(carta ~= outra, "a mão ficou aberta ao passar o aparelho") end end
-      end
+      coroutine.yield()
+      nada_diz_a_mao(motor, variante, random)
       com, conta.passou = jogo.turn, conta.passou + 1
       motor.acionou("pronto", "passar")
     elseif not motor.ocupada() and #motor.lugares > 0 then
@@ -84,7 +118,7 @@ teste("a tela joga até o fim, e cada um só vê o que pode", function()
 end)
 
 teste("fechar e abrir no meio de qualquer mão continua de onde parou", function()
-  local olhadas = 0
+  local olhadas, pedidos = 0, 0
   local function olha(motor, jogo)
     if olhadas >= 40 then return end
     olhadas = olhadas + 1
@@ -93,8 +127,27 @@ teste("fechar e abrir no meio de qualquer mão continua de onde parou", function
     for _ = 1, 4 do outro.passo() end
     common.equal(common.text(outro.guardada.jogo), common.text(jogo), "a partida aberta de novo")
     common.equal(#outro.lugares, #motor.lugares, "o que se pode escolher")
+    local baloes = 0
+    for _, como in pairs(outro.pecas) do if como["imagem.arquivo"] == "arte/balao.png" then baloes = baloes + 1 end end
+    common.equal(baloes, jogo.stage == "reply" and 1 or 0, "o balão de quem pediu")
+    pedidos = pedidos + baloes
     coroutine.yield()
   end
   for semente = 77, 80 do joga_inteira(1, 1, semente, olha) end
-  assert(olhadas > 10, "olhou pouco")
+  assert(olhadas > 10 and pedidos > 0, "olhou pouco")
+end)
+
+teste("partidas ao acaso, saindo e reabrindo em qualquer passo, chegam ao fim sem mostrar a mão de ninguém", function()
+  local reabriu, passou = 0, 0
+  for regra = 1, 2 do
+    for partida = 0, 8 do
+      local conta, motor = joga_inteira(regra, partida % 3 + 1, 500 + regra * 10 + partida, nil, 8)
+      reabriu, passou = reabriu + conta.reabriu, passou + conta.passou
+      local placar = motor.guardada.placar
+      common.equal(placar[1] + placar[2], 1, "partidas no placar")
+      common.equal(placar[motor.guardada.jogo.result.team], 1, "a dupla que ganhou")
+    end
+  end
+  dizer(reabriu .. " vezes reaberta, e o aparelho passou " .. passou .. " vezes")
+  assert(reabriu > 100 and passou > 50, "foi pouco para provar algo")
 end)
