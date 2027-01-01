@@ -19,6 +19,7 @@ O commit que trouxe o motor tem os arquivos como vieram. Tudo o que mudou está 
 | `glslangValidator` com permissão de execução | para compilar sombras direto daqui |
 | `getWindowDecorations`, em `LinuxWindow.cpp`, espera até meio segundo | sem gerente de janelas que diga o tamanho das bordas, o programa congelava ao abrir |
 | `fsl.py` divide o trabalho com `fork` | o jeito novo do Python abre um socket local, que as caixas de isolamento bloqueiam; assim um agente isolado também compila as sombras |
+| `LinuxMain`, em `LinuxBase.cpp`, pergunta ao programa, por `gMayCloseWindow`, antes de fechar a janela; e `handleMessages`, em `LinuxWindow.cpp`, não solta mais o mapa de cores nessa hora | o editor fechava sem perguntar pelo que faltava gravar; quem recusa fechar continua usando a janela |
 | `toggleFullscreen`, em `LinuxWindow.cpp`, pede a tela cheia à janela raiz, e diz se é para entrar ou sair | é ali que o gerente de janelas escuta; o pedido ia para a própria janela, e quem segue a regra não o via |
 | `Vulkan.c` aceita placa imitada pelo processador, quando não há outra; e avisa, em vez de quebrar, quando não há nenhuma | sai foto, e os testes rodam, em máquina sem placa de vídeo e no Docker |
 | `Vulkan.c` aplica as regras do `gpu.cfg` à placa certa, quando há uma recusada antes dela na lista | iam para a posição errada |

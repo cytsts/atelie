@@ -36,6 +36,7 @@ static bool handleMessages(WindowDesc*) { return false; }
 #else
 void platformUpdateLastInputState();
 bool handleMessages(WindowDesc*);
+extern bool (*gMayCloseWindow)();
 #endif
 
 namespace atelie {
@@ -199,7 +200,7 @@ public:
     bool breathe() {
         const int w = mSettings.mWidth, h = mSettings.mHeight;
         platformUpdateLastInputState();
-        if (handleMessages(p.window)) return requestShutdown(), false;
+        if (handleMessages(p.window) && p.may_close()) return requestShutdown(), false;
         before = Clock::now();
         if (w != mSettings.mWidth || h != mSettings.mHeight) {  // o motor só refaria as telas no fim do quadro, e até lá não haveria onde desenhar
             ReloadDesc d = {};
@@ -382,6 +383,8 @@ int run(int argc, char** argv, Program& p, const Options& o, const std::vector<s
     gCaptureCursorOnMouseDown = false;                      // aqui o clique prende o cursor até o programa soltar, e não só enquanto o botão está apertado
     static Shell shell(p, o);
     if (o.headless) return shell.headless(requests);
+    static Program* asked = nullptr;
+    asked = &p, gMayCloseWindow = [] { return asked->may_close(); };
     const int code = LinuxMain(argc, argv, &shell);
     return shell.reason.empty() ? code : 1;                 // com a caixa na tela, o motor volta zero
 }

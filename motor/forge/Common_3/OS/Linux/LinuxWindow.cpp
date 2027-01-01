@@ -1100,7 +1100,7 @@ bool handleMessages(WindowDesc* winDesc)
         case ClientMessage:
             if ((Atom)event.xclient.data.l[0] == winDesc->handle.xlib_wm_delete_window)
             {
-                XFreeColormap(winDesc->handle.display, winDesc->handle.colormap);
+                // The colormap stays: the program may keep the window open. It goes away with the connection.
                 quit = true;
             }
             break;
