@@ -43,11 +43,17 @@ Em `arte/pintar.py`. Uma folha tem as 28 pedras, com o número maior na linha e 
 | `lugar-LETRA-LADO.png` | um disco com a inicial, de aro amarelo para o seu lado e coral para o outro |
 | `vez.png`, `passou.png` | o anel da vez, e o balão de quem passa |
 | `ponta.png` | o sinal de mais, onde a pedra pode ir |
+| `bordado.png` | uma faixa bordada, acima e abaixo da mesa: aparece só na janela em pé |
 | `fundo.png`, `foco.png` | o pano verde, mais claro no meio, e um canto do foco |
 
 Rode `python3 arte/pintar.py`.
 
-## 7. A tela do jogo
+## 7. As cenas
+
+Nas duas, o bordado vai em `y = -392` e `392`, fora do que se vê com a janela deitada. Na do menu há uma roda de 14 pedras que encaixam, em volta do quadro, e uma peça com `scripts/titulo.lua`, que lê o nome em
+`projeto.toml` e o escreve no título. Em `telas/menu.tela.toml` o título fica vazio.
+
+## 8. A tela do jogo
 
 Em `scripts/jogo.lua`. A câmera do molde mostra sempre um quadrado de 720 pontos, e tudo cabe nele: os outros três em `y = -312`, a mesa em volta de `-48`, e a mão em `262`, com pedras de 84 por
 168 a cada 96.
@@ -60,16 +66,16 @@ Em `scripts/jogo.lua`. A câmera do molde mostra sempre um quadrado de 720 ponto
 6. A máquina pensa por `mesa.pensa("maquina", ...)`, com `rules.view`, o nível e a semente dela.
 7. `conta_da_rodada` escreve como acabou, o que sobrou e o placar, na tela `rodada` e na `fim`.
 
-## 8. As telas e os textos
+## 9. As telas e os textos
 
 `nova` tem as listas `modo` e `nivel`, e os dois nomes vão em `menu.escolhas`, na cena do menu. `placar` tem três caixas, nos cantos: a vez e quem passou, os pontos, e a pausa. `passe`, `rodada` e
-`fim` abrem embaixo à direita, para não tapar a mesa. Os textos estão em `idiomas/`, em português e em inglês.
+`fim` abrem embaixo à direita, para não tapar a mesa. Em `passe` e `rodada`, `volta = "pausar"`: **Esc** pausa, e não avança. Ao seguir, o script escreve de novo os textos delas, porque na pausa se pode trocar o idioma. Os textos estão em `idiomas/`, em português e em inglês.
 
-## 9. O som
+## 10. O som
 
 De `arte/sons`: `pedra` na jogada, `passo-2` em quem passa, `embaralhar` no começo da rodada, `acerto`, `erro` e `aviso` no fim dela, e os do molde. A ficha de cada um vai em `fichas.toml`.
 
-## 10. O percurso
+## 11. O percurso
 
 Em `testes/percurso.txt`. A tecla de agir basta para jogar: o foco já cai no que serve. Com a semente da conferência a partida é sempre a mesma, e basta contar quantas vezes ela é apertada até o fim.
 Rode `python3 ferramentas/conferir.py demo demos/domino --fotos FOTOS`, e de novo com `--tela 480x800`, e olhe todas.

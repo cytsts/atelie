@@ -21,6 +21,8 @@ Antes de começar se escolhe em dupla, com Beto, ou cada um por si, e o nível d
 - À esquerda fica escrito quem passou desde a sua última jogada, e em que números.
 - No fim da rodada as mãos se abrem, e a conta diz como acabou, o que sobrou em cada mão e quanto vale.
 
+**Esc**, **Start** ou o botão pausam em qualquer momento, também no passe e no fim da rodada.
+
 A partida é guardada a cada jogada. Não há desfazer: voltar atrás mostraria o que os outros têm.
 
 ## As regras
@@ -111,6 +113,7 @@ depois segue igual até o fim, desde que se guarde a semente que `decide` devolv
 | [scripts/jogo.lua](scripts/jogo.lua) | a tela: mostra a mesa e a mão, escuta a pessoa, chama a máquina, conta a rodada e guarda |
 | [scripts/caminho.lua](scripts/caminho.lua) | onde fica cada pedra da mesa, para a fila fazer curva e caber |
 | [arte/pintar.py](arte/pintar.py) | as 28 pedras e o resto da arte, pintados por programa |
+| [scripts/titulo.lua](scripts/titulo.lua) | põe no menu o nome que está em `projeto.toml`, igual nos dois idiomas |
 | `telas/`, `idiomas/` | os botões e os textos |
 | `comum/` | o menu, a pausa, a mesa e o pincel, iguais nas demos de mesa |
 
@@ -137,7 +140,7 @@ build/nucleo/testar demos/domino --longos         # mil partidas, e cada nível 
 Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
 primeiros; os demorados são à mão, depois de mexer aqui.
 
-O percurso joga uma partida inteira em dupla, com dedo, mouse e teclas, fecha no meio da segunda rodada e volta.
+O percurso joga uma partida inteira em dupla, com dedo, mouse e teclas. No fim da primeira rodada e num passe ele pausa, segue, fecha o jogo e volta.
 
 ## Exportar
 

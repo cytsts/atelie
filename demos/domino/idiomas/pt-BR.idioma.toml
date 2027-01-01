@@ -2,7 +2,6 @@
 [idioma]
 formato = 1
 nome = "Português do Brasil"
-menu.nome = "Dominó"
 menu.continuar = "Continuar"
 menu.jogar = "Jogar"
 menu.sair = "Sair"

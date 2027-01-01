@@ -2,7 +2,6 @@
 [idioma]
 formato = 1
 nome = "English"
-menu.nome = "Dominoes"
 menu.continuar = "Continue"
 menu.jogar = "Play"
 menu.sair = "Quit"

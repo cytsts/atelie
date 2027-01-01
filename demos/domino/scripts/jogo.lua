@@ -22,7 +22,6 @@ local escolhida                                              -- a pedra da mão 
 local passes = {}                                            -- quem passou desde a sua última jogada, para o placar dizer: {quem, pontas}
 
 local function em_dupla() return jogo.mode == "pairs" end
-local function carroca(pedra) return regras.is_double(pedra) end
 local function da_mao(numero) return numero // 10 >= numero % 10 and numero or numero % 10 * 10 + numero // 10 end  -- a mesma pedra, com o maior na frente
 local function meu_lado(quem) return regras.side_of(jogo.mode, quem) == regras.side_of(jogo.mode, EU) end
 
@@ -81,6 +80,7 @@ local function x_da_mao(i, quantas)
   if da_rodada() then return -352 + (i - 0.5) * math.min(92, 280 / quantas) end
   return (i - (quantas + 1) / 2) * 96
 end
+local function y_da_mao(serve) return MAO_Y - (serve and 12 or 0) end  -- a que serve fica um pouco mais alta
 
 -- Do estado, onde está cada pedra. Com `segundos`, anda até lá.
 local function arruma(segundos)
@@ -96,7 +96,7 @@ local function arruma(segundos)
   local mao, serve = jogo.hands[EU], jogaveis()
   local minha_vez = jogo.phase == "playing" and jogo.turn == EU
   for i, pedra in ipairs(mao) do
-    local x, y = x_da_mao(i, #mao), MAO_Y - (serve[pedra] and 12 or 0) - (pedra == escolhida and 14 or 0)
+    local x, y = x_da_mao(i, #mao), y_da_mao(serve[pedra]) - (pedra == escolhida and 14 or 0)
     local peca = pedra_em(pedra, x, y, 90)
     veste(peca, pedra, da_rodada() and math.min(CURTO, 280 / #mao - 6) or CURTO, true)
     mudar(peca, "imagem.cor", minha_vez and not serve[pedra] and {0.5, 0.56, 0.54} or {1, 1, 1})
@@ -156,7 +156,7 @@ end
 local function lugares()
   local lista, mao, serve = {}, jogo.hands[EU], jogaveis()
   for i, pedra in ipairs(mao) do
-    if next(serve) then lista[#lista + 1] = {nome = "mao-" .. pedra, x = x_da_mao(i, #mao), y = MAO_Y - (serve[pedra] and 12 or 0), largura = CURTO + 8, altura = LONGO + 8} end
+    if next(serve) then lista[#lista + 1] = {nome = "mao-" .. pedra, x = x_da_mao(i, #mao), y = y_da_mao(serve[pedra]), largura = CURTO + 8, altura = LONGO + 8} end
   end
   if escolhida then
     for _, lado in ipairs({"left", "right"}) do              -- onde a pedra ficaria, se entrasse por ali
@@ -164,7 +164,7 @@ local function lugares()
       depois[lado == "left" and 1 or #depois + 1] = escolhida
       local onde = caminho.lugares(depois, esquerda + (lado == "left" and 1 or 0))
       local um = onde[lado == "left" and 1 or #onde]
-      lista[#lista + 1] = {nome = "ponta-" .. lado, x = um.x, y = um.y + MESA_Y, largura = 100, altura = 100}
+      lista[#lista + 1] = {nome = "ponta-" .. lado, x = um.x, y = um.y + MESA_Y, largura = 84, altura = 84}
     end
   end
   mesa.lugares(lista)
@@ -200,6 +200,8 @@ local function conta_da_rodada(tela)
   mudar_na_tela("placar-da-rodada", "texto", texto("rodada.placar", (pontos():gsub("\n", ", "))), tela)
 end
 
+local function motivo_do_passe() mudar_na_tela("motivo", "texto", texto("passe.motivo", numeros(pontas())), "passe") end
+
 local function acaba()
   fechar_tela("placar")
   if jogo.phase == "round_over" then
@@ -224,7 +226,7 @@ local function continua()                                    -- depois que tudo 
     mesa.pensa("maquina", {visao = regras.view(jogo, jogo.turn), nivel = partida.escolhas.nivel, semente = jogo.machine_seed}, joga_maquina)
   elseif regras.moves(jogo.hands[EU], jogo.line, jogo.round)[1].pass then
     abrir_tela("passe")
-    mudar_na_tela("motivo", "texto", texto("passe.motivo", numeros(pontas())), "passe")
+    motivo_do_passe()
   end
 end
 
@@ -338,7 +340,8 @@ function acionou(nome_do_botao, _, tela)
     esquerda, passes = 0, {}
     guarda()
     abrir("cenas/jogo.cena.toml")
-  elseif nome_do_botao == "seguir" and jogo.phase == "playing" then
-    textos()                                                 -- na pausa, a pessoa pode ter trocado o idioma
+  elseif nome_do_botao == "seguir" then                      -- na pausa, a pessoa pode ter trocado o idioma: o que este arquivo escreveu, escreve de novo
+    if jogo.phase == "playing" then textos() else conta_da_rodada("rodada") end
+    if #jogo.line > 0 then motivo_do_passe() end
   end
 end

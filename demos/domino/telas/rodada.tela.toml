@@ -3,7 +3,7 @@
 formato = 1
 fundo = 0
 comeca = "proxima"
-volta = "proxima"
+volta = "pausar"
 
 [quadro]
 tipo = "caixa"
@@ -39,3 +39,8 @@ lado = "centro"
 tipo = "botao"
 em = "quadro"
 texto = "@rodada.proxima"
+
+[pausar]
+tipo = "botao"
+em = "quadro"
+texto = "@jogo.pausar"

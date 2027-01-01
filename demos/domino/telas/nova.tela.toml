@@ -7,7 +7,7 @@ volta = "voltar"
 
 [quadro]
 tipo = "caixa"
-largura = 680
+largura = 600
 
 [modo]
 tipo = "lista"

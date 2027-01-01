@@ -99,14 +99,22 @@ def knock():
 
 def end():
     """Aonde a pedra pode ir, quando serve nas duas pontas."""
-    picture = Picture(112, 112)
-    picture.fill(circle(56, 56, 53), GOLD, .28).fill(circle(56, 56, 53) + backwards(circle(56, 56, 46)), GOLD)
-    return picture.fill(line([(56, 36), (56, 76)], 9) + line([(36, 56), (76, 56)], 9), 0xFFFFFF)
+    picture = Picture(84, 84)
+    picture.fill(circle(42, 42, 40), 0x12241C, .6).fill(circle(42, 42, 40) + backwards(circle(42, 42, 34)), GOLD)
+    return picture.fill(line([(42, 26), (42, 58)], 8) + line([(26, 42), (58, 42)], 8), 0xFFFFFF)
+
+
+def hem():
+    """O bordado do pano, acima e abaixo da mesa: só aparece na janela em pé, que tem altura sobrando."""
+    picture = Picture(720, 48).fill(line([(0, 6), (720, 6)], 3) + line([(0, 42), (720, 42)], 3), GOLD, .45)
+    for x in range(30, 720, 60):
+        picture.fill(polygon((x - 18, 24), (x, 13), (x + 18, 24), (x, 35)), GOLD, .55).fill(circle(x + 30, 24, 3.5), IVORY, .5)
+    return picture
 
 
 PICTURES = {
     "fundo.png": table, "foco.png": focus, "pedras.png": lambda: sheet(1), "pedras-da-mesa.png": lambda: sheet(.6), "verso.png": back, "vez.png": turn, "passou.png": knock,
-    "ponta.png": end, **{f"lugar-{letter}-{side}.png".lower(): (lambda letter=letter, color=color: seat(letter, color)) for letter in "ABC" for side, color in (("nos", GOLD), ("eles", CORAL))},
+    "ponta.png": end, "bordado.png": hem, **{f"lugar-{letter}-{side}.png".lower(): (lambda letter=letter, color=color: seat(letter, color)) for letter in "ABC" for side, color in (("nos", GOLD), ("eles", CORAL))},
 }
 
 if __name__ == "__main__":

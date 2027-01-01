@@ -3,7 +3,7 @@
 formato = 1
 fundo = 0
 comeca = "passar"
-volta = "passar"
+volta = "pausar"
 
 [quadro]
 tipo = "caixa"
@@ -20,3 +20,8 @@ lado = "centro"
 tipo = "botao"
 em = "quadro"
 texto = "@passe.passar"
+
+[pausar]
+tipo = "botao"
+em = "quadro"
+texto = "@jogo.pausar"

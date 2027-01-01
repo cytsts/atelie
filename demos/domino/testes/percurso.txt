@@ -29,17 +29,24 @@ espera 330
 aperta pular
 espera 330
 foto rodada
+aperta pausa                # Esc pausa, e não avança
+espera 5
+foto rodada-pausa
 aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
+espera 10
+foto rodada-seguiu
 reabrir
 espera 40
 foto continuar
-aperta pular
+aperta pular                # Continuar
 espera 60
+foto rodada-voltou
+aperta pular
+espera 330
+aperta pular
+espera 330
+aperta pular
+espera 330
 aperta pular
 espera 330
 aperta pular
@@ -52,6 +59,17 @@ foto ponta
 toca 688 214                # o dedo na ponta de cima
 espera 330
 foto passe
+botao GPAD_START            # Start também
+espera 5
+foto passe-pausa
+aperta pular
+espera 10
+foto passe-seguiu
+reabrir
+espera 40
+aperta pular                # Continuar
+espera 60
+foto passe-voltou
 aperta pular
 espera 330
 foto fechado

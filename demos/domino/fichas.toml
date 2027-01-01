@@ -1,5 +1,12 @@
 # De quem é cada imagem e cada som: vai nos créditos do pacote exportado.
 [[arquivo]]
+nome = "arte/bordado.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
 nome = "arte/foco.png"
 autor = "Colaboradores do Ateliê"
 origem = "demos/domino/arte/pintar.py"

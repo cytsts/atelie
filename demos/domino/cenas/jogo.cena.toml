@@ -23,3 +23,15 @@ imagem.tamanho = [3000, 3000]
 [pausa]
 nome = "A pausa e o fim"
 script.arquivo = "comum/pausa.lua"
+
+[bordado-cima]
+nome = "Bordado do pano, na janela em pé"
+lugar.em = [0, -392]
+imagem.arquivo = "arte/bordado.png"
+imagem.lisa = true
+
+[bordado-baixo]
+nome = "Bordado do pano, na janela em pé"
+lugar.em = [0, 392]
+imagem.arquivo = "arte/bordado.png"
+imagem.lisa = true
