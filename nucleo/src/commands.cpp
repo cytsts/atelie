@@ -258,6 +258,11 @@ Editor::Editor(Scene scene, Library* l, std::string f, Cards cards) : live(std::
                   {any_type, any_card, {"desde", "a ficha em que o texto começa ou, sem tipo, o tipo: para ver o que ficou de fora", Rule::Text, 0, 80, false}}, show_cards});
 }
 
+Editor Editor::twin(Scene scene, Library* l, std::string f) const {
+    Editor other(std::move(scene), l, std::move(f), held);
+    other.known = known, other.fields = fields, other.guard = guard;
+    return other;
+}
 void Editor::teach(Command c) {
     const auto same = std::find_if(known.begin(), known.end(), [&](const Command& k) { return k.name == c.name; });
     if (same == known.end()) known.push_back(std::move(c)); else *same = std::move(c);

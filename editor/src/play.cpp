@@ -94,7 +94,7 @@ struct Play::Inner {
     std::map<std::string, Affine> moved_to;                 // onde está agora o parado que um script levou de onde nasceu
     Flaws missing, rough, solid_flaws;
 
-    explicit Inner(const std::string& folder) : library(folder) {}
+    explicit Inner(Library shelf) : library(std::move(shelf)) {}
 
     bool stop(std::string why) { if (wrong.empty()) wrong = std::move(why); return false; }
     std::string run(const char* command, const Arguments& with) { const Answer a = editor->run(command, with); return a.ok ? "" : a.said; }
@@ -165,6 +165,7 @@ struct Play::Inner {
             if (path.starts_with('/') || path.find("..") != path.npos) return stop(id + ", script.arquivo: é o caminho a partir da pasta do projeto, sem .. nem barra no começo");
             auto& s = (scripts[id] = {path, lua_script(offered)}).script;
             newest = path;
+            if (const std::string wrong = library.forbids ? library.forbids(library.path(path)) : ""; !wrong.empty()) return stop(id + ", script.arquivo: " + path + ": " + wrong);
             if (!s->open(library.path(path))) return stop(s->error()->say());
         }
         for (const auto& [id, path] : fresh) {
@@ -271,15 +272,25 @@ Play::Play() = default;
 Play::~Play() = default;
 
 std::unique_ptr<Play> Play::start(const Scene& scene, const std::string& folder, const std::string& file, const PlayFrom& from, std::string& why, Read read) {
+    return start(Editor(scene), folder, file, from, why, std::move(read));
+}
+std::unique_ptr<Play> Play::start(const Editor& editor, const std::string& folder, const std::string& file, const PlayFrom& from, std::string& why, Read read) {
     why.clear();
+    const Scene& scene = editor.scene();
     std::unique_ptr<Play> play(new Play);
-    play->inner = std::make_unique<Inner>(folder);
+    play->inner = std::make_unique<Inner>(editor.shelf() ? *editor.shelf() : Library(folder));
     Inner& in = *play->inner;
     in.read = std::move(read), in.file = from.scene.empty() ? file : from.scene;
     if (!file.empty()) in.library.put(file, scene);         // vale a que está aberta, com o que ainda não se gravou
     const Scene* first = from.scene.empty() ? &scene : in.library.find(from.scene, why);
     if (!first) return nullptr;
-    in.editor.emplace(*first, &in.library, in.file), in.editor->keep = 0, in.editor->counted = 0;
+    in.editor.emplace(editor.twin(*first, &in.library, in.file)), in.editor->keep = 0, in.editor->counted = 0;
+    Guard guard = in.editor->watch({});
+    guard.after = [theirs = std::move(guard.after)](const Change& c) {  // parar joga a cópia fora, e um arquivo posto na pasta ficaria
+        std::string wrong = theirs ? theirs(c) : "";
+        return wrong.empty() && c.went_outside() ? std::string("durante o jogo não se põe arquivo na pasta do projeto") : wrong;
+    };
+    in.editor->watch(std::move(guard));
     try { why = in.begin(from); } catch (const std::exception& e) { why = e.what(); }
     return why.empty() ? std::move(play) : nullptr;
 }
@@ -295,6 +306,7 @@ bool Play::send(const std::string& event, const std::vector<Value>& with) {
 }
 const std::string& Play::error() const { return inner->wrong; }
 const Scene& Play::scene() const { return inner->editor->scene(); }
+const Cards& Play::cards() const { return inner->editor->cards(); }
 const Scene& Play::shown() const { return inner->whole; }
 Flaws Play::flaws() const { Flaws all = inner->missing; all.insert(all.end(), inner->rough.begin(), inner->rough.end()); return all; }
 std::string Play::hero() const { const std::string id = scene().self.text("jogo.heroi"); return scene().pieces.contains(id) ? id : ""; }

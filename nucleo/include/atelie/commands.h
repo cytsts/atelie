@@ -48,6 +48,7 @@ public:
     std::string made;                                       // o que o comando responde a quem o chamou: o número da peça que criou, ou o texto pedido
     // O que o comando fez fora da cena, como pôr um arquivo na pasta: se o pedido não valer, `take_back` o tira. Desfazer não o chama.
     void made_outside(std::function<void()> take_back) { outside.push_back(std::move(take_back)); }
+    bool went_outside() const { return !outside.empty(); }  // se algum comando do pedido fez isso
     size_t lost() const { return gone.size(); }             // quantas peças que já havia foram tiradas, com as que estavam nelas; a pronta conta como uma
     size_t lost_cards() const { return gone_cards.size(); } // e quantas fichas
     Forbids forbids = [](const std::string&) { return std::string(); };  // o comando que lê ou grava arquivo pergunta antes, por cada um
@@ -99,6 +100,9 @@ public:
     explicit Editor(Scene scene = {}, Library* library = nullptr, std::string file = {}, Cards cards = {});
     const Scene& scene() const { return live; }
     const Cards& cards() const { return held; }
+    const Library* shelf() const { return library; }        // a biblioteca dele, ou nulo
+    // Outro editor, que sabe os mesmos comandos e campos, tem uma cópia das fichas e é conferido pela mesma guarda, com esta cena e sem passo nenhum.
+    Editor twin(Scene scene, Library* library, std::string file) const;
     const std::vector<Command>& commands() const { return known; }
     void teach(Command c);                                  // um comando do jogo; com o nome de outro, fica no lugar dele
     void teach(Rule field) { fields.insert_or_assign(field.name, std::move(field)); }  // um campo de peça do jogo, com limites
