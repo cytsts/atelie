@@ -282,10 +282,11 @@ bool Story::start(const std::string& piece) {
     for (const Seat& s : seats) if (s.piece == piece && s.page >= 0 && !tales.code(s.event, size_t(s.page)).lines->empty()) return main = fresh(s), true;
     return false;
 }
-bool Story::call(const std::string& event, const std::string& piece) {
+bool Story::call(const std::string& event, const std::string& piece, std::optional<Arguments> own) {
     if (main) return false;
     const Seat s{piece, event, home(piece), choose(event, home(piece))};
     if (s.page >= 0) main = fresh(s);
+    if (main && own) main->own = std::move(*own);
     return s.page >= 0;
 }
 bool Story::call(const Tales::Code& code, const std::string& piece) {

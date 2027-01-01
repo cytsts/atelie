@@ -27,6 +27,8 @@ public:
     const TileMap* here() { const Game::Ground* g = ground(); return g ? g->map : nullptr; }                                  // o mapa que responde: o de `camera.limite` ou, sem ele, o primeiro da cena. Nulo se não há
     std::string file();                                     // o arquivo dele; vazio se não há
     std::array<int, 2> cell_of(const std::string& piece);   // o lugar da grade em que a peça pisa
+    bool lets(const Area& from, const Area& to);            // se quem pisa na área pode ir para a outra, mudando só um lado: nenhuma beira fechada no caminho. Sem mapa, sim
+    bool over_counter(const std::string& who, const std::string& other, int side);  // se, olhando para este lado, a outra peça está logo depois de um balcão
     std::function<void(const std::string& who, const std::string& side)> landed;  // quem chegou, e olhando para onde: já no lugar, no mesmo passo. Os eventos o usam
 
 private:

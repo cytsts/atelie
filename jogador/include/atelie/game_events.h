@@ -51,9 +51,11 @@ private:
     void move_player(float seconds);
     void move_routes(float seconds);
     void meet(bool start);                                  // quem encosta em quem; sem `start`, só anota
+    void wander();                                          // quem joga mudou de lugar na grade: se é numa região com encontros, conta, e um dia começa um
     void act();                                             // o botão de agir, e o toque numa peça
     void settle_fight();                                    // se ela acabou, ou se não há mais quem a acabe
 
+    Match& match;
     GameScreens& screens;
     GameMaps& maps;
     Game* game = nullptr;
@@ -68,6 +70,8 @@ private:
     Vec2 was;                                               // onde quem joga estava no passo anterior
     bool walks = false, wiped = false;                      // `wiped`: o dedo que fechou a conversa ainda pode valer como toque
     std::optional<Kept> resume;
+    std::optional<std::array<int, 2>> stood;                // o lugar da grade em que quem joga estava
+    int64_t pace = 0;                                       // quantos lugares faltam para o encontro; zero, por sortear
     bool continuing = false;                                // quem recupera é `load`, que só acaba com o que corre quando sabe para que cena vai
     std::string fighter, fought;                            // a peça da batalha, e como ela acabou
 };

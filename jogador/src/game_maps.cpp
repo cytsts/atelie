@@ -69,6 +69,35 @@ Value GameMaps::spot(std::array<int, 2> c, const std::string& piece) {
     return pair(x - b[0], top + h - b[1]);
 }
 
+// ---- para quem move peças sem física ----
+bool GameMaps::lets(const Area& from, const Area& to) {
+    const Game::Ground* g = ground();
+    if (!g || from.width <= 0) return true;
+    const TileMap& m = *g->map;
+    constexpr float In = .01f;                              // a beira de quem encosta ainda é do lugar dele
+    const bool across = to.x != from.x, more = across ? to.x > from.x : to.y > from.y;
+    const auto front = [&](const Area& a) { const auto c = cell_at(double(a.x + (more ? a.width - In : 0)), double(a.y + (more ? a.height - In : 0))); return c[across ? 0 : 1]; };
+    const auto first = cell_at(double(from.x), double(from.y)), last = cell_at(double(from.x + from.width - In), double(from.y + from.height - In));
+    const auto out = [&](int x, int y) { return m.wrap(x, y), !m.area.empty() && !m.area.has(x, y); };  // quem já está fora do mapa volta para ele
+    const auto go = [&](int x, int y, int to_x, int to_y) { return out(x, y) || m.can_go(x, y, to_x, to_y); };
+    const int step = more ? 1 : -1, side = across ? 1 : 0;
+    for (int at = front(from), end = front(to); at != end; at += step) for (int i = first[size_t(side)]; i <= last[size_t(side)]; i++) {
+        if (across ? !go(at, i, at + step, i) : !go(i, at, i, at + step)) return false;
+        const int x = across ? at + step : i, y = across ? i : at + step, x2 = across ? x : x + 1, y2 = across ? y + 1 : y;
+        if (i < last[size_t(side)] && !out(x2, y2) && !go(x, y, x2, y2)) return false;  // nem entra com um pé de cada lado de uma beira fechada
+    }
+    return true;
+}
+bool GameMaps::over_counter(const std::string& who, const std::string& other, int side) {
+    const TileMap* m = here();
+    if (!m || side < 0 || !game->scene().pieces.contains(who) || !game->scene().pieces.contains(other)) return false;
+    constexpr int Step[4][2] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+    const auto from = cell_of(who);
+    auto there = cell_of(other);
+    m->wrap(there[0], there[1]);
+    return m->here(from[0] + Step[side][0], from[1] + Step[side][1]).counter && m->ahead(from[0], from[1], side) == there;
+}
+
 // ---- a viagem ----
 std::string GameMaps::go(Trip t) {
     if (leaving) return "";                                 // a cena já vai trocar: o pedido de quem está saindo não vale

@@ -499,6 +499,18 @@ static void folder(const fs::path& root) {
                             "linha 23, uma, variavel: a variável m não está", "linha 25, uma, ir: não há a peça ninguem em cenas/b.cena.toml\n", "linha 26, uma, ir: não há o mapa mapas/c.mapa.toml; há mapas/b.mapa.toml\n", "eventos/preso.evento.toml: linha 4, uma, gatilho: nada aqui muda o jogo", "idiomas/pt-BR.idioma.toml: a.ola, fala: a variável sumiu não está", "idiomas/pt-BR.idioma.toml: a.ola, fala: no texto, não há {coisa}", "scripts/s.lua: linha 2, mudar_variavel: a variável outra não está"};
     for (const char* w : wanted) check(has(got, w), std::string("a conferência diz \"") + w + "\":" + got);
     check(found.size() == std::size(wanted), "e só isso: " + std::to_string(found.size()) + " de " + std::to_string(std::size(wanted)) + got);
+    {                                                       // o encontro: o que a região do mapa diz é o valor do evento dele
+        const auto was = load_file((root / "eventos/estado.toml").string());
+        const std::string kept(was.begin(), was.end()), map = "[mapa]\nformato = 1\nfolha.arquivo = \"f.png\"\nfolha.azulejo = [16, 16]\nfolha.colunas = 8\n\n[camada.chao]\nordem = 0\n\n[regiao.3]\nnome = \"Mata\"\nencontros = [\"ratos\", \"sumidos\"]\n";
+        put("eventos/estado.toml", "[estado]\nformato = 1\nbatalha = \"scripts/s.lua\"\nencontro = \"acha\"\n\n[chaves]\nk = \"\"\n\n[variaveis]\nn = \"\"\n"), put("mapas/b.mapa.toml", map), put("eventos/acha.evento.toml", body("batalha \"eu.encontro\"\nfim"));
+        put("fichas/grupo.tipo.toml", "[tipo]\nformato = 1\nnome = \"G\"\n\n[campos.nome]\nnome = \"N\"\ntipo = \"texto\"\nate = 9\npadrao = \"\"\n"), put("fichas/grupo.fichas.toml", "[fichas]\nformato = 1\n\n[ratos]\n");
+        Flaws first;
+        std::string said = all(Tales::load(root.string(), first).check());
+        check(has(said, "mapas/b.mapa.toml: regiao 3, encontros: não há a ficha sumidos do tipo grupo; há ratos") && !has(said, "acha usa eu."), "o nome da região que não há é dito, no mapa dele:" + said);
+        put("eventos/acha.evento.toml", body("batalha \"eu.encontro\"\nfim\ndar \"eu.premio\""));
+        said = all(Tales::load(root.string(), first).check()), check(has(said, "o evento acha usa eu.premio, que é de uma peça"), "e o valor que o encontro não dá também:" + said);
+        write(root / "eventos/estado.toml", kept), fs::remove(root / "eventos/acha.evento.toml"), fs::remove(root / "fichas/grupo.tipo.toml"), fs::remove(root / "fichas/grupo.fichas.toml"), put("mapas/b.mapa.toml", "");
+    }
     // Cano e arquivo enorme no lugar de um texto: diz, e não para à espera.
     for (const char* name : {"eventos/estado.toml", "eventos/bau.evento.toml", "scripts/s.lua", "cenas/b.cena.toml", "testes/t.eventos.toml", "idiomas/pt-BR.idioma.toml"}) {
         const fs::path at = root / name, kept = root / "guardado";
