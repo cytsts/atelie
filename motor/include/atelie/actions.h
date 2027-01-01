@@ -28,6 +28,7 @@ struct Moment {
     std::vector<InputEnum> held;                            // teclas e botões, do teclado, do mouse e do controle
     std::vector<Stick> sticks;                              // de −1 a 1, só os que saíram do meio
     std::vector<Finger> fingers;
+    std::optional<Vec2> cursor;                             // onde está o mouse, apertado ou não; vazio se não há, se está preso ou se é uma tela de dedo
     Vec2 look;                                              // quanto o mouse preso andou
     bool lost = false;                                      // a janela perdeu a vez: solta tudo, e o que foi solto não conta como toque
 };
@@ -67,6 +68,7 @@ public:
     bool pressed(int action) const;                         // começou neste quadro
     bool released(int action) const;
     std::optional<Vec2> place(int action) const;            // onde está o dedo que a fez; vazio se veio de tecla ou controle
+    std::optional<Vec2> cursor;                             // o do momento lido
     std::vector<Finger> fingers() const;                    // os que estão na tela agora, na ordem em que encostaram, menos os que começaram num botão dela
 
     // O gesto de arrastar, para mapa, câmera e peça. Os dedos que estão num botão da tela ficam de fora.

@@ -182,7 +182,7 @@ std::vector<ScriptFunction> Game::functions() {
     ours.push_back({"dedo", "Diz onde um dedo, ou o mouse apertado, está na cena. O número dele não muda até ele soltar.", {{"numero", "1 é o primeiro que encostou; 2, o segundo", Rule::Whole, 1, double(MostFingers), false}}, "{x, y}, ou nada se ele não encosta",
                     [this, number](const Arguments& with) { const auto at = finger(with.contains("numero") ? size_t(number(with, "numero")) - 1 : 0); return at ? ScriptReply{Value(Value::Numbers{double(at->x), double(at->y)}), ""} : ScriptReply{}; }});
     ours.push_back({"cursor", "Diz onde o mouse está na cena, também sem apertar; num jogo de dedo, onde está o primeiro dedo.", {}, "{x, y}, ou nada",
-                    [this](const Arguments&) { auto at = finger(0); if (!at && mouse) at = in_scene(*mouse); return at ? ScriptReply{Value(Value::Numbers{double(at->x), double(at->y)}), ""} : ScriptReply{}; }});
+                    [this](const Arguments&) { const auto at = mouse ? std::optional(in_scene(*mouse)) : finger(0); return at ? ScriptReply{Value(Value::Numbers{double(at->x), double(at->y)}), ""} : ScriptReply{}; }});
     ours.push_back({"pontos", "Converte metros em pontos da cena, pela medida do projeto.", {{"metros", "quantos metros", Rule::Number}}, "os pontos",
                     [this, number](const Arguments& with) { return ScriptReply{Value(number(with, "metros") * double(project.points_per_metre)), ""}; }});
     ours.push_back({"solido", "Diz se há um azulejo sólido num ponto da cena.", {{"x", "em pontos", Rule::Number}, {"y", "em pontos", Rule::Number}}, "sim ou não",

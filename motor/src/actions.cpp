@@ -24,7 +24,7 @@ std::vector<Finger> Actions::fingers() const {
 }
 
 void Actions::read(const Moment& m) {
-    follow(m);
+    follow(m), cursor = m.lost ? std::nullopt : m.cursor;
     for (auto& [action, s] : states) {
         s.before = s.now, s.now = 0, s.happened = false, s.place.reset();
         for (const Source& from : s.sources) {
@@ -119,6 +119,7 @@ std::string write_moment(const Moment& m, const Moment& before) {
     for (const InputEnum k : m.held) s += std::string(" tecla ") + Keyboard::name(k);
     for (const auto& a : m.sticks) s += std::string(" eixo ") + Keyboard::name(a.axis) + " " + text(a.value);
     for (const Finger& f : m.fingers) s += " dedo " + std::to_string(f.id) + " " + text(f.x) + " " + text(f.y);
+    if (m.cursor) s += " cursor " + text(m.cursor->x) + " " + text(m.cursor->y);
     if (m.look.x != 0 || m.look.y != 0) s += " olhar " + text(m.look.x) + " " + text(m.look.y);
     return s + (m.lost ? " solta\n" : "\n");
 }
@@ -156,6 +157,7 @@ bool read_moments(const std::string& file, std::vector<Moment>& list, std::strin
             else if (what == "tecla" && name(k)) m.held.push_back(k);
             else if (what == "eixo" && name(k) && number(v) && k >= GPAD_LX && k <= GPAD_RY && std::fabs(v) <= 1) m.sticks.push_back({k, v});
             else if (what == "dedo" && number(f.id) && number(f.x) && number(f.y) && ids.insert(f.id).second) m.fingers.push_back(f);
+            else if (what == "cursor") m.cursor = Vec2{}, ok = number(m.cursor->x) && number(m.cursor->y);
             else if (what == "olhar") ok = number(m.look.x) && number(m.look.y);
             else if (what == "solta") m.lost = true;
             else ok = false;

@@ -48,7 +48,7 @@ public:
             return prepare();
         }
         if (actions.pressed(Fullscreen)) toggle_fullscreen();
-        GameFrame now{actions, view(), dt, Vec2{Mouse::x(), Mouse::y()}};
+        GameFrame now{actions, view(), dt, actions.cursor};
         game.update(now), prepare();
         if (game.over || (actions.pressed(Quit) && !now.taken)) quit();
     }

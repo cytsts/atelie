@@ -504,10 +504,14 @@ static void points() {
     Actions actions;
     g.bind(actions);
     std::optional<Vec2> mouse;
+    bool lost = false;
     const auto frame = [&](std::vector<Finger> fingers, float seconds = Game::Step) {
         Moment m;
-        m.seconds = seconds, m.width = 400, m.height = 200, m.fingers = std::move(fingers), actions.read(m);
-        GameFrame f{actions, {400, 200, {}}, seconds, mouse};
+        m.seconds = seconds, m.width = 400, m.height = 200, m.fingers = std::move(fingers), m.cursor = mouse, m.lost = lost;
+        std::vector<Moment> again;                          // pelo texto da gravação, como quem a repete
+        std::string why;
+        check(read_moments(MomentsHeader + write_moment(m, {}), again, why) && again.size() == 1, "a gravação volta: " + why), actions.read(again[0]);
+        GameFrame f{actions, {400, 200, {}}, seconds, actions.cursor};
         said.clear(), g.update(f);
         return said;
     };
@@ -528,6 +532,11 @@ static void points() {
     is(frame({}), "- - - -; ", "e um só");
     mouse = Vec2{240, 100};
     is(frame({}), "- - - 1120,500; ", "o mouse solto tem lugar, e não é dedo");
+    frame({{-1, 260, 100}}), mouse = Vec2{280, 100};
+    is(frame({}), "- - - 1140,500; ", "solto o botão, o cursor é o de agora, e não o de onde soltou");
+    lost = true;
+    is(frame({}), "- - - -; ", "com outra janela na frente, não há mouse");
+    lost = false, mouse = Vec2{240, 100};
     corner.on = true;
     is(frame({{-1, 240, 100}}), "- - - -; ", "a tela por cima fica com o dedo e com o mouse");
     corner.on = false;
