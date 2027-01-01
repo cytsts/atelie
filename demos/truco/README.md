@@ -1,0 +1,153 @@
+# Truco
+
+Truco em dupla, com pedido, aumento, mão de onze e blefe, contra a máquina. O paulista e o mineiro saem do mesmo código: muda só um arquivo de
+dados. **Por enquanto são só as regras, a máquina e os testes.** Ainda não há tela, som, menu nem partida salva em disco.
+
+Sem dinheiro, sem compra e sem prêmio.
+
+## Como se joga
+
+- Quatro jogadores, em duas duplas: 1 e 3 contra 2 e 4. Baralho de 40 cartas, sem 8, 9 e 10. Três cartas para cada um.
+- A mão tem até três vazas. Em cada uma, cada jogador joga uma carta, e a maior ganha. A dupla que faz duas vazas ganha a mão.
+- Da mais forte à mais fraca: as quatro manilhas, 3, 2, ás, rei, valete, dama, 7, 6, 5 e 4. Entre as manilhas, paus ganha de copas, copas de
+  espadas, e espadas de ouros. Nas outras cartas o naipe não conta.
+- **Empate de vaza.** Empatou a primeira, decide a segunda; empatou também, a terceira. Empatou a segunda ou a terceira, vale quem fez a
+  primeira. Cartas iguais de dois parceiros não empatam: a vaza é da dupla.
+- **Pedido.** Na sua vez, antes de jogar, dá para pedir truco. O adversário seguinte aceita, corre ou aumenta. Aumentar é aceitar e pedir mais, e
+  quem responde é quem pediu antes. Quem pediu por último não pede de novo: a vez de pedir é da outra dupla.
+- **Correr** dá a quem pediu o que a mão já valia antes do pedido.
+- Ganha quem chega a 12.
+
+| | Paulista | Mineiro |
+|---|---|---|
+| Manilhas | as quatro cartas do valor seguinte ao da virada; depois do 3 vem o 4 | sempre 4 de paus, 7 de copas, ás de espadas e 7 de ouros |
+| A mão vale | 1, e com os pedidos 3, 6, 9 e 12 | 2, e com os pedidos 4, 8, 10 e 12 |
+| Três vazas empatadas | ganha a dupla de quem abriu a mão | ninguém marca |
+| Depois de uma vaza empatada | abre quem abriu a vaza | abre quem jogou primeiro a carta do empate |
+| Uma dupla quase lá | mão de onze: vê as cartas do parceiro; jogar vale 3, correr dá 1 | mão de dez: jogar vale 4, correr dá 2 |
+| As duas quase lá | mão de ferro: ninguém vê as cartas, nem as suas | a mesma coisa |
+
+Na mão de onze, de dez e de ferro ninguém pede truco: o pedido é recusado, em vez de dar a mão ao adversário. Jogar carta encoberta, sinais entre
+parceiros e a queda de 24 pontos ficaram de fora.
+
+### De onde vêm as regras
+
+Da [Wikipédia](https://pt.wikipedia.org/wiki/Truco) e do [Pagat](https://www.pagat.com/put/truco_br.html), lidos em 01/01/2027. Os dois não
+concordam em tudo, e cada mesa tem a sua regra. Onde divergem, o projeto escolheu assim:
+
+- os valores do mineiro, a mão de dez e as três vazas empatadas são os da Wikipédia; o Pagat dá ao mineiro os mesmos valores do paulista e a mão
+  de onze;
+- quem abre depois do empate, a ordem das manilhas e as quatro do mineiro são do Pagat;
+- quem da dupla responde ao pedido é escolha nossa: as fontes falam só na dupla.
+
+Mudou a sua regra? Copie `regras/mineiro.lua`, troque os valores e passe a tabela nova às funções. O código não conhece nenhuma variante pelo nome.
+
+## As regras em Lua
+
+| Arquivo | O que tem |
+|---|---|
+| `regras/truco.lua` | a partida: dar as cartas, o que se pode fazer, fazer, e o que cada um vê |
+| `regras/paulista.lua`, `regras/mineiro.lua` | os dados de cada variante |
+| `regras/maquina.lua` | o adversário, em três níveis: `easy`, `normal` e `hard` |
+
+```lua
+local rules = dofile("demos/truco/regras/truco.lua")
+local machine = dofile("demos/truco/regras/maquina.lua")(rules)
+local variant = dofile("demos/truco/regras/paulista.lua")
+
+local state = rules.new_game(variant, math.random)          -- o sorteio vem de fora
+while state.stage ~= "over" do
+  if state.stage == "scored" then
+    rules.next_hand(variant, state, math.random)
+  else
+    local view = rules.view(variant, state, state.turn)      -- só o que esse jogador vê
+    rules.apply(variant, state, machine.choose(view, variant, "normal", math.random))
+  end
+end
+```
+
+`state` é uma tabela só de dados: gravada em texto e lida de volta, a partida continua igual. `rules.actions` diz o que quem está na vez pode
+fazer, e `rules.apply` recusa o resto, com o motivo.
+
+## A máquina
+
+Ela recebe só a visão do jogador dela. Sorteia muitas vezes as cartas que não vê, joga cada mão até o fim e conta quantas ganha. Com essa
+chance decide pedir, aceitar ou correr. O nível difícil também escolhe a carta assim; o normal joga uma carta qualquer
+metade das vezes, e o fácil, sempre.
+Com mão fraca, às vezes pede truco mesmo assim: é o blefe.
+
+Medido com as contas de [docs/demos.md](../../docs/demos.md), em mil partidas cada, trocando de lado:
+
+| | Paulista | Mineiro |
+|---|---|---|
+| normal contra fácil | 66,0 pontos em cem | 62,4 |
+| difícil contra normal | 67,9 | 62,5 |
+| blefe do fácil | 9,6% dos pedidos | 9,6% |
+| blefe do normal | 15,3% | 15,0% |
+| blefe do difícil | 10,4% | 11,9% |
+
+- O piso é 60 pontos em cem, e o blefe fica entre 5% e 30%. O teste mede o blefe em um de cada oito pedidos das mil partidas: o número pode variar
+  cerca de dois pontos. Com `WHOLE = true` ele olha todos, e demora bem mais; isso ainda não foi rodado.
+- "Ganhar a mão", nessa conta, é jogar as cartas sorteadas até o fim do jeito simples da própria máquina, sem ninguém correr.
+- Trocando só as cartas que ela não vê, a decisão foi a mesma nas 4.964 vezes comparadas, incluindo resposta a pedido, mão de onze e mão de ferro.
+- A decisão mais cara medida gastou 156 mil instruções, e o teto do script é um milhão.
+- Ela não lembra como cada adversário joga, não combina nada com o parceiro e não desconfia mais de quem pediu.
+
+## Testes
+
+Da pasta do projeto. O interpretador é o Lua do próprio projeto, feito uma vez em `out/`, que o git não guarda:
+
+```sh
+cat > out/lua-demo.c <<'FIM'
+#include "lauxlib.h"
+#include "lualib.h"
+static long thousands;
+static void tick(lua_State* L, lua_Debug* d) { (void)L; (void)d; ++thousands; }
+static int spent(lua_State* L) { lua_pushinteger(L, thousands * 1000); return 1; }
+int main(int count, char** words) {
+  lua_State* L = luaL_newstate();
+  luaL_requiref(L, "_G", luaopen_base, 1);
+  luaL_requiref(L, "table", luaopen_table, 1);
+  luaL_requiref(L, "string", luaopen_string, 1);
+  luaL_requiref(L, "math", luaopen_math, 1);
+  lua_register(L, "instructions", spent);
+  lua_sethook(L, tick, LUA_MASKCOUNT, 1000);
+  for (int i = 1; i < count; ++i)
+    if (luaL_dofile(L, words[i])) { lua_writestringerror("%s\n", lua_tostring(L, -1)); return 1; }
+  lua_close(L);
+  return 0;
+}
+FIM
+cc -O2 -w -Inucleo/externos/lua out/lua-demo.c nucleo/externos/lua/*.c -lm -o out/lua
+python3 ferramentas/pesado.py out/lua demos/truco/testes/rodar.lua
+```
+
+O `instructions` é só para o teste que confere se cada decisão cabe no [teto do script](../../docs/scripts.md#o-que-o-script-não-faz). A validação
+do projeto ainda não roda estes testes: rode-os quando mexer aqui.
+
+Só as regras, em dois segundos:
+
+```sh
+echo 'ONLY = "regras"' > out/so.lua && out/lua out/so.lua demos/truco/testes/rodar.lua
+```
+
+## O que a linguagem precisou
+
+**Foi fácil**
+
+- A variante é um arquivo que devolve uma tabela, e a partida é outra tabela: copiar, comparar e guardar saem em poucas linhas.
+- Função como valor: o sorteio vem de fora, e o teste troca pelo dele.
+
+**Faltou**
+
+- **Módulos.** O script do Ateliê não tem `require` nem `dofile`. Por isso `maquina.lua` recebe as regras como argumento, e quem for ligar a tela
+  precisa de um jeito de carregar os quatro arquivos.
+- **Jogada com dados, e a conta de todas as opções.** Uma jogada é `{kind = "play", card = "4P"}`. Errar o nome do campo não dá erro: dá `nil`, e
+  a recusa não aponta o campo errado. O mesmo vale para `state.stage`.
+- **Tabela que não muda.** Nada impede a máquina de mexer na visão. O que protege a partida é a cópia.
+- **Comparar e copiar tabela.** `==` compara só o endereço. Os dois foram escritos à mão.
+
+**Ficou feio**
+
+- Lista que começa em 1 com jogador que dá a volta: `player % 4 + 1`, `(player - 1) % 2 + 1`.
+- Campo que não existe e campo vazio são a mesma coisa, e `nil` no meio de uma lista a corta.
