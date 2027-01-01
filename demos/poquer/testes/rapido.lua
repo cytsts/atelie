@@ -275,6 +275,8 @@ test("a chance estimada chega perto da conhecida", function()
   t = deal({1000, 1000}, 1, {"Ae Ke", "2c 7p"}, "Qe Je 10e 2o 3c")
   go(t, "call check")
   same(bot.chance(game.view(t, 1), 50, help.dice(5)), 1.0, "sequência real na mesa não perde")
+  go(t, "raise:50 fold")
+  same({bot.chance(game.view(t, 2), 50, help.dice(5))}, {1, 0}, "sem rival na mão, o pote já é dele")
 end)
 
 test("a decisão mais cara cabe no teto de instruções de um script", function()

@@ -38,6 +38,7 @@ function bot.chance(view, work, random, wary)
   for at, seat in ipairs(view.seats) do
     if at ~= view.me and not seat.folded then rivals[#rivals + 1] = wary and suspicion(view, seat) or 1 end
   end
+  if #rivals == 0 then return 1, 0 end                      -- sobrou só ele: o pote já é dele
 
   local samples = math.max(1, work // #rivals)
   local seven, other, known, won = {mine[1], mine[2]}, {}, #board, 0
