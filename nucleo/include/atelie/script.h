@@ -25,7 +25,7 @@ struct ScriptFunction {
 // Duas com o mesmo nome, ou com o nome de uma que a linguagem já tem, são recusadas ao carregar. Comando do jogo se ensina ao editor antes. `said` recebe o que o script diz; sem ele, vai para a saída do programa.
 std::vector<ScriptFunction> script_functions(Editor& editor, std::function<void(const std::string&)> said = {});
 
-// Quem lê os arquivos que o script inclui, com `incluir`: recebe o caminho a partir da pasta do projeto, e dá o texto ou o motivo.
+// Quem lê os arquivos que o script pede, com `incluir` e `ler_texto`: recebe o caminho a partir da pasta do projeto, e dá o texto ou o motivo.
 // Com a conta ao lado, é chamada também da thread dela, uma vez por arquivo.
 using ScriptFiles = std::function<std::optional<std::string>(const std::string& file, std::string& why)>;
 ScriptFiles project_files(const std::string& folder);       // os da pasta do projeto; o que sai dela, também por atalho, é recusado

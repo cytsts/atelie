@@ -23,9 +23,9 @@ end)
 
 -- Olhar um pedido custa mil sorteios. Olha um em cada EVERY: com 1, olha todos.
 local EVERY = 8
-teste("em mil partidas, de 5% a 30% dos pedidos são blefe", function()
-  local wrong = {}
-  for _, variant in ipairs(common.variants) do
+for _, variant in ipairs(common.variants) do
+  teste("em mil partidas do " .. variant.name .. ", de 5% a 30% dos pedidos são blefe", function()
+    local wrong = {}
     for _, level in ipairs(machine.order) do
       local asks, looked, bluffs, mind = 0, 0, 0, 7
       for seed = 1, 1000 do
@@ -43,6 +43,6 @@ teste("em mil partidas, de 5% a 30% dos pedidos são blefe", function()
       dizer(string.format("%s, %s: %d pedidos, %d olhados, %.1f%% de blefe", variant.name, level, asks, looked, share))
       if share < 5 or share > 30 then wrong[#wrong + 1] = variant.name .. " " .. level end
     end
-  end
-  equal(table.concat(wrong, ", "), "", "fora da medida")
-end)
+    equal(table.concat(wrong, ", "), "", "fora da medida")
+  end)
+end
