@@ -35,3 +35,5 @@ Salvar a partida: vários espaços e um automático; a gravação anterior fica 
 O que está tapado não é desenhado: a placa de vídeo escolhe as cópias a cada quadro, sem piscar. **T** em `build/modelos/modelos` compara.
 Um agente de IA usa os comandos do editor por MCP: `build/mcp/mcp` abre uma cena e entrega criar, mover, desfazer e os outros. Veja `docs/mcp.md`.
 Blender ao lado, sem janela: roda o script de uma ferramenta, devolve o que ele imprimiu ou o erro com a linha, volta se cair e fecha junto. Veja `docs/programa-ao-lado.md`.
+Montar a cena no editor: a vista mostra a cena em 3D, e a peça escolhida se move e gira por alças ou por número, para na grade e gruda nos pontos de encaixe.
+Dois módulos grudados não deixam fresta: giro de 90 em 90 graus sai exato, e as faces ficam no mesmo plano, bit a bit.

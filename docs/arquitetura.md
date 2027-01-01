@@ -75,7 +75,7 @@ traz a dele no fim. Quem lê os três, e o `.png`, é o motor: [como usar](../mo
 | Pasta | O que tem | Licença |
 |---|---|---|
 | `motor/` | desenho, janela, som e arquivos | MIT |
-| `editor/` | a janela e os painéis que se encaixam: [paineis.md](paineis.md) | MIT |
+| `editor/` | a janela e os painéis que se encaixam: [paineis.md](paineis.md); a vista 3D em que se escolhe, move e alinha: [montar.md](montar.md) | MIT |
 | `nucleo/` | cena, peça pronta, comandos, desfazer, resumos para IA, [partida guardada](salvar.md), [scripts](scripts.md), com o Lua escondido num arquivo só, e o [programa ao lado](programa-ao-lado.md); roda sem placa de vídeo | MIT |
 | `fisica/` | colisão, raios e consultas, com o Jolt escondido dentro: [fisica.md](fisica.md); e achar caminho: [caminhos.md](caminhos.md) | MIT |
 | `animacao/` | ossos, movimentos, mistura e pé no chão; só conta, sem placa de vídeo: [animacao.md](animacao.md) | MIT |

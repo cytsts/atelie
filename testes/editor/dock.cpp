@@ -268,6 +268,13 @@ static void view(const std::string& font) {
     check(!covers(target) && paint() > still && covers(target) && covers(d.pane("conversa")->tab(1)) && bodies.size() == 4 && bodies[3].first == "conversa", "arrastando, aparece o lugar onde o painel vai cair, e a aba dele vem para a frente");
     d.cancel();
     check(paint() == still && !covers(target), "largado, o desenho volta ao de antes");
+    // O miolo sem fundo: para o que a placa de vídeo desenhou por baixo aparecer, como a cena 3D da vista.
+    brush.begin(1920, 1080), bodies.clear();
+    draw_dock(brush, d, [&](const std::string& panel, Rect body) { bodies.push_back({panel, body}); }, "vista");
+    check(brush.quads.size() == still - 1 && !covers(d.pane("vista")->body) && covers(d.pane("vista")->bar) && covers(d.pane("pecas")->body) && bodies.size() == 4 && bodies[1].first == "vista", "o painel dito fica sem o fundo do miolo, e o resto igual");
+    const Dock::Pane& shared = *d.pane("arquivos");         // o lugar com duas abas
+    brush.begin(1920, 1080), draw_dock(brush, d, {}, shared.tabs[size_t(1 - shared.active)]);
+    check(shared.tabs.size() == 2 && brush.quads.size() == still && covers(shared.body), "atrás de outra aba, ele não tira o fundo de quem está à frente");
     d.place({0, 0, 0, 0});
     check(paint() < still && bodies.empty(), "sem tamanho nenhum, nada de miolo");
 }

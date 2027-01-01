@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MIT
+#include "Sight.srt.h"
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float2, at, TEXCOORD0);
+};
+ROOT_SIGNATURE(DefaultRootSignature)
+VSOutput VS_MAIN(SV_VertexID(uint) id)
+{
+    INIT_MAIN;
+    VSOutput Out;
+    Out.at = float2(id == 1 ? 3.0 : -1.0, id == 2 ? 3.0 : -1.0);  // um triângulo que cobre a vista; z = 0 é o mais longe
+    Out.clip = float4(Out.at, 0.0, 1.0);
+    RETURN(Out);
+}

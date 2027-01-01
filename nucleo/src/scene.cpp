@@ -119,11 +119,30 @@ static std::array<float, 3> three(const Piece& p, std::string_view field, float 
     if (const auto* list = v ? v->as<Value::Numbers>() : nullptr) for (size_t i = 0; i < std::min<size_t>(3, list->size()); i++) r[i] = float((*list)[i]);
     return r;
 }
-static Affine own_place(const Piece& p, bool flat) {
+// Um giro de 90 em 90 graus: o seno e o cosseno são -1, 0 ou 1, sem conta que arredonde.
+static bool quarter(float degrees, float& c, float& s) {
+    const float turns = degrees / 90;
+    if (turns != std::floor(turns) || std::fabs(turns) > 1e6f) return false;
+    static constexpr float C[] = {1, 0, -1, 0}, S[] = {0, 1, 0, -1};
+    const int k = (int(std::fmod(turns, 4.f)) + 4) % 4;
+    c = C[k], s = S[k];
+    return true;
+}
+Affine own_place(const Piece& p, bool flat) {
     constexpr float Degree = 3.14159265358979f / 180;
     const auto at = three(p, "lugar.em", 0), turn = three(p, "lugar.giro", 0), scale = three(p, "lugar.escala", 1);
-    const Quat z = axis_angle({0, 0, 1}, turn[flat ? 0 : 2] * Degree);
-    const Quat q = flat ? z : z * axis_angle({0, 1, 0}, turn[1] * Degree) * axis_angle({1, 0, 0}, turn[0] * Degree);  // x, depois y, depois z: o "XYZ" do Blender
+    const float rx = flat ? 0 : turn[0], ry = flat ? 0 : turn[1], rz = turn[flat ? 0 : 2];
+    float cx, sx, cy, sy, cz, sz;
+    if (quarter(rx, cx, sx) && quarter(ry, cy, sy) && quarter(rz, cz, sz)) {  // os eixos só trocam de lugar e de sinal: é o que deixa duas paredes encostadas sem fresta
+        const auto spin = [&](Vec3 v) {                     // x, depois y, depois z; somar zero tira o zero negativo
+            v = {v.x, v.y * cx - v.z * sx, v.y * sx + v.z * cx};
+            v = {v.x * cy + v.z * sy, v.y, v.z * cy - v.x * sy};
+            return Vec3{v.x * cz - v.y * sz, v.x * sz + v.y * cz, v.z} + Vec3{};
+        };
+        return {spin({scale[0], 0, 0}), spin({0, scale[1], 0}), spin({0, 0, scale[2]}), {at[0], at[1], at[2]}};
+    }
+    const Quat z = axis_angle({0, 0, 1}, rz * Degree);
+    const Quat q = flat ? z : z * axis_angle({0, 1, 0}, ry * Degree) * axis_angle({1, 0, 0}, rx * Degree);  // x, depois y, depois z: o "XYZ" do Blender
     return {q.rotate({scale[0], 0, 0}), q.rotate({0, scale[1], 0}), q.rotate({0, 0, scale[2]}), {at[0], at[1], at[2]}};
 }
 Affine Scene::place(std::string_view id) const {
