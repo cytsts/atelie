@@ -11,8 +11,8 @@ python3 ferramentas/exportar.py build/jogador/jogador ~/moedas    # o pacote par
 
 | Arquivo, em [jogo/](jogo) | O que é | Copie quando |
 |---|---|---|
-| [scripts/menu.lua](jogo/scripts/menu.lua), [telas/menu.tela.toml](jogo/telas/menu.tela.toml) | começar, continuar se há partida guardada, opções e sair | sempre: só a cena da fase muda de nome |
-| [telas/pausa.tela.toml](jogo/telas/pausa.tela.toml) | voltar ao jogo, opções e ir para o menu | sempre |
+| [scripts/menu.lua](jogo/scripts/menu.lua), [telas/menu.tela.toml](jogo/telas/menu.tela.toml) | começar, continuar se há partida guardada, opções e sair | quase sempre: troque o nome da cena da fase e o que vem de `regras/partida.lua`: a partida nova, `ganhou` e, no texto `menu.guardada`, as moedas e o total |
+| [telas/pausa.tela.toml](jogo/telas/pausa.tela.toml) | voltar ao jogo, opções e ir para o menu | sempre, com a parte do `acionou` de `fase.lua` que atende os três botões: `seguir`, `opcoes` e `menu` |
 | [scripts/fase.lua](jogo/scripts/fase.lua), [telas/placar.tela.toml](jogo/telas/placar.tela.toml), [telas/vitoria.tela.toml](jogo/telas/vitoria.tela.toml) | abre a partida, conta as moedas, guarda a cada uma e cuida das telas | como exemplo: é a parte do seu jogo |
 | [regras/partida.lua](jogo/regras/partida.lua), [testes/partida.lua](jogo/testes/partida.lua) | o que se guarda e quando se ganha, sem tela nem tecla, e os testes disso | como exemplo |
 | [scripts/heroi.lua](jogo/scripts/heroi.lua) | o personagem da física | se o jogo tem um |
