@@ -5,7 +5,13 @@
 // se chocariam na hora de ligar o programa. Compilado como C++, o erro do Lua é uma exceção, e os nossos destrutores rodam.
 #include "atelie/script.h"
 
+#include <condition_variable>
 #include <cstdlib>
+#include <deque>
+#include <mutex>
+#include <thread>
+
+#include "atelie/match.h"
 
 #define LUA_CORE
 #define LUA_LIB
@@ -26,6 +32,7 @@
 #define LUAI_DDEF static
 #define lua_ident atelie_lua_ident                          // o único nome que o Lua não deixa esconder
 #define luai_makeseed(L) 20261231u                          // sem sorteio ao nascer: o mesmo script percorre uma tabela na mesma ordem toda vez
+#define l_randomizePivot() (~0u)                            // o table.sort do Lua desempata pela hora da máquina: aqui, sempre igual
 #include <lauxlib.h>
 #include <lua.h>
 #include <lualib.h>
@@ -35,14 +42,18 @@ static int luaB_setmetatable(lua_State* L);                 // o setmetatable do
 namespace atelie {
 namespace {
 constexpr int Every = 1000;                                 // de quantas em quantas instruções o teto é conferido
+constexpr size_t Waiting = 16;                              // quantas contas ao lado um script pode ter pedido ao mesmo tempo
+constexpr lua_Integer Longest = 1'000'000'000'000;          // o maior teto que uma conta ao lado pode pedir
+struct Aside;
 
 struct Machine final : Script {
-    Machine(std::vector<ScriptFunction> f, ScriptLimits l) : functions(std::move(f)), limits(l) {}
-    ~Machine() override { close(); }
+    Machine(std::vector<ScriptFunction> f, ScriptLimits l);
+    ~Machine() override;
     bool load(std::string_view text, const std::string& file) override;
     bool send(std::string_view event, const std::vector<Value>& with) override;
     bool guarded(lua_CFunction work, void* job);
-    void close() { if (state) lua_close(state); state = nullptr; }
+    bool receive();                                         // entrega ao script as contas ao lado que ficaram prontas
+    void close();
 
     std::vector<ScriptFunction> functions;
     ScriptLimits limits;
@@ -52,6 +63,10 @@ struct Machine final : Script {
     std::string loaded;                                     // o nome que `load` recebeu: vale para o erro que chega sem arquivo, como o do teto de memória
     std::string file;                                       // onde o erro aconteceu, quando a mensagem não diz
     int line = 0;
+    std::string source;                                     // o texto do script: a conta ao lado o carrega de novo, no Lua dela
+    std::unique_ptr<Aside> aside;                           // as contas ao lado; só existe depois da primeira
+    int asked = 0;                                          // o número da última conta pedida
+    const std::atomic<bool>* stop = nullptr;                // só na máquina que faz a conta ao lado: alguém cancelou
 };
 struct Source { std::string_view text; std::string name; };
 struct Event { std::string_view name; const std::vector<Value>& with; };
@@ -72,13 +87,14 @@ void* allot(void* m, void* block, size_t old, size_t now) {
 // O Lua chama a cada `Every` instruções. Estourou o teto: vira erro do script, na linha em que ele estava.
 void count(lua_State* L, lua_Debug* at) {
     Machine& self = machine(L);
+    if (self.stop && *self.stop) self.left = 0;
     if (self.left > 0) {
         if (lua_gethookcount(L) != Every) lua_sethook(L, count, LUA_MASKCOUNT, Every);  // uma corrotina que sobrou de uma chamada estourada
         if ((self.left -= Every) > 0) return;
     }
     lua_sethook(L, count, LUA_MASKCOUNT, 1);                // daqui em diante cada instrução para de novo: um pcall do script não segura o laço
     lua_getinfo(L, "Sl", at);
-    lua_pushfstring(L, "%s:%d: passou de %d instruções numa chamada só: há um laço sem fim?", at->short_src, at->currentline, int(self.limits.steps));
+    lua_pushfstring(L, "%s:%d: passou de %I instruções numa chamada só: há um laço sem fim?", at->short_src, at->currentline, static_cast<long long>(self.limits.steps));
     lua_error(L);
 }
 
@@ -174,6 +190,162 @@ int call(lua_State* L) {
     return reply.gives ? 1 : 0;
 }
 
+// Um valor qualquer fora do Lua: é assim que ele passa de um Lua para outro, sem nada em comum entre as duas threads.
+struct Data {
+    std::variant<std::monostate, bool, lua_Integer, double, std::string> one;
+    bool table = false;
+    std::vector<Data> pairs;                                // da tabela: chave, valor, chave, valor
+};
+// Copia o que está em `at`. `room` é quanto ainda cabe, em bytes; `path` diz onde está o que não pode passar.
+void gather(lua_State* L, int at, Data& out, size_t& room, const std::string& path, int depth = 0) {
+    at = lua_absindex(L, at);
+    const auto refuse = [&](const char* why) { luaL_error(L, "%s: %s", path.c_str(), why); };
+    const auto spend = [&](size_t bytes) { if (bytes > room) refuse("é grande demais para passar entre o jogo e a conta ao lado"); room -= bytes; };
+    spend(sizeof(Data));
+    switch (lua_type(L, at)) {
+    case LUA_TNIL: return;
+    case LUA_TBOOLEAN: out.one = bool(lua_toboolean(L, at)); return;
+    case LUA_TNUMBER: if (lua_isinteger(L, at)) out.one = lua_tointeger(L, at); else out.one = double(lua_tonumber(L, at)); return;
+    case LUA_TSTRING: { size_t size = 0; const char* t = lua_tolstring(L, at, &size); spend(size), out.one = std::string(t, size); return; }
+    case LUA_TTABLE: break;
+    default: refuse("só passam valores: sim ou não, número, texto e tabela deles");
+    }
+    if (depth == 50) refuse("tabela dentro de tabela demais, ou uma que contém ela mesma");
+    luaL_checkstack(L, 4, "tabela dentro de tabela demais");
+    out.table = true;
+    for (lua_pushnil(L); lua_next(L, at); lua_pop(L, 1)) {
+        const int kind = lua_type(L, -2);
+        if (kind == LUA_TTABLE) refuse("a chave de uma tabela é número, texto, ou sim ou não");
+        gather(L, -2, out.pairs.emplace_back(), room, path, depth + 1);
+        const auto* text = std::get_if<std::string>(&out.pairs.back().one);
+        const auto* whole = std::get_if<lua_Integer>(&out.pairs.back().one);
+        gather(L, -1, out.pairs.emplace_back(), room, text ? path + "." + *text : path + (whole ? "[" + std::to_string(*whole) + "]" : "[?]"), depth + 1);
+    }
+}
+void push(lua_State* L, const Data& d) {
+    luaL_checkstack(L, 4, "tabela dentro de tabela demais");
+    if (d.table) {
+        lua_newtable(L);
+        for (size_t i = 0; i < d.pairs.size(); i += 2) push(L, d.pairs[i]), push(L, d.pairs[i + 1]), lua_rawset(L, -3);
+    } else if (const auto* yes = std::get_if<bool>(&d.one)) lua_pushboolean(L, *yes);
+    else if (const auto* whole = std::get_if<lua_Integer>(&d.one)) lua_pushinteger(L, *whole);
+    else if (const auto* n = std::get_if<double>(&d.one)) lua_pushnumber(L, *n);
+    else if (const auto* t = std::get_if<std::string>(&d.one)) lua_pushlstring(L, t->data(), t->size());
+    else lua_pushnil(L);
+}
+
+struct Work {                                               // uma conta ao lado
+    int number = 0;
+    std::string name;                                       // a função que a faz
+    Data with, gives;
+    long steps = 0;
+    int then = 0;                                           // a função que espera o resultado, guardada no Lua do jogo
+    std::string wrong;
+    bool done = false;
+    std::atomic<bool> stop = false;
+};
+void think(const Machine& game, Work& w);
+
+// Uma thread por script, que faz uma conta por vez, na ordem em que foram pedidas. Ela só lê do jogo o texto do script e a lista de funções.
+struct Aside {
+    explicit Aside(const Machine& m) : game(m), runner([this] { work(); }) {}
+    ~Aside() {
+        { const std::lock_guard lock(door); over = true; for (const auto& w : line) w->stop = true; if (now) now->stop = true; }
+        wake.notify_all(), runner.join();
+    }
+    void work() {
+        std::unique_lock lock(door);
+        for (;;) {
+            wake.wait(lock, [&] { const auto next = std::find_if(line.begin(), line.end(), [](const auto& w) { return !w->done; }); now = next == line.end() ? nullptr : *next; return over || now; });
+            if (over) return;
+            lock.unlock(), think(game, *now), lock.lock();
+            now->done = true, ready.notify_all();
+        }
+    }
+    bool full() { const std::lock_guard lock(door); return line.size() >= Waiting; }
+    void ask(std::shared_ptr<Work> w) { { const std::lock_guard lock(door); line.push_back(std::move(w)); } wake.notify_all(); }
+    std::shared_ptr<Work> cancel(lua_Integer number) {
+        const std::lock_guard lock(door);
+        const auto i = std::find_if(line.begin(), line.end(), [&](const auto& w) { return w->number == number; });
+        if (i == line.end()) return nullptr;
+        const auto w = *i;
+        w->stop = true, line.erase(i);
+        return w;
+    }
+    std::shared_ptr<Work> take(int last, bool wait) {       // a próxima pronta, das pedidas até `last`
+        std::unique_lock lock(door);
+        if (line.empty() || line.front()->number > last) return nullptr;
+        if (wait) ready.wait(lock, [&] { return line.front()->done; });
+        if (!line.front()->done) return nullptr;
+        const auto w = line.front();
+        line.pop_front();
+        return w;
+    }
+
+    const Machine& game;
+    std::mutex door;                                        // guarda tudo o que vem abaixo, menos a conta que está sendo feita
+    std::condition_variable wake, ready;
+    std::deque<std::shared_ptr<Work>> line;
+    std::shared_ptr<Work> now;
+    bool over = false;
+    std::thread runner;                                     // por último: nasce com o resto pronto
+};
+Machine::Machine(std::vector<ScriptFunction> f, ScriptLimits l) : functions(std::move(f)), limits(l) {}
+Machine::~Machine() { close(); }
+void Machine::close() { aside.reset(); if (state) lua_close(state); state = nullptr; }
+
+// Põe na pilha a função do script com este nome. As do motor e as do Lua não contam.
+bool find_function(lua_State* L, std::string_view name) {
+    lua_pushglobaltable(L), lua_pushlstring(L, name.data(), name.size());
+    return lua_rawget(L, -2) == LUA_TFUNCTION && !lua_iscfunction(L, -1);
+}
+
+// pensar(funcao, entrada, depois, contas): a função roda ao lado, e `depois` recebe o resultado num passo seguinte.
+int ask_aside(lua_State* L) {
+    Machine& self = machine(L);
+    if (self.stop) return luaL_error(L, "pensar: uma conta ao lado não pede outra");
+    size_t size = 0;
+    const char* name = luaL_checklstring(L, 1, &size);
+    if (!lua_isfunction(L, 3)) return luaL_error(L, "pensar: depois: falta a função que recebe o resultado, como function(resultado, erro) ... end");
+    const lua_Integer steps = luaL_optinteger(L, 4, self.limits.thought);
+    if (steps < Every || steps > Longest) return luaL_error(L, "pensar: contas: vai de %d a %I", Every, static_cast<long long>(Longest));
+    if (!find_function(L, {name, size})) return luaL_error(L, "pensar: o script não tem a função %s, ou ela é local", name);
+    if (!self.aside) self.aside = std::make_unique<Aside>(self);
+    if (self.aside->full()) return luaL_error(L, "pensar: já há %d contas esperando: cancele uma, ou espere", int(Waiting));
+    const auto w = std::make_shared<Work>();
+    size_t room = self.limits.memory;
+    struct Charge {                                         // a cópia é feita fora das instruções: desconta aqui, mesmo que ela seja recusada no meio
+        Machine& self;
+        const size_t& room;
+        ~Charge() { self.left = std::max(self.left - long((self.limits.memory - room) / sizeof(Data)), 0L); }
+    };
+    { const Charge charge{self, room}; gather(L, 2, w->with, room, "pensar: entrada"); }
+    w->name.assign(name, size), w->steps = long(steps), w->number = ++self.asked;
+    lua_pushvalue(L, 3), w->then = luaL_ref(L, LUA_REGISTRYINDEX);
+    self.aside->ask(w);
+    lua_pushinteger(L, w->number);
+    return 1;
+}
+// cancelar(conta): para a conta, e o resultado dela não chega. Diz se ainda dava tempo.
+int cancel_aside(lua_State* L) {
+    Machine& self = machine(L);
+    const lua_Integer number = luaL_checkinteger(L, 1);
+    const auto w = self.aside ? self.aside->cancel(number) : nullptr;
+    if (w) luaL_unref(L, LUA_REGISTRYINDEX, w->then);
+    lua_pushboolean(L, w != nullptr);
+    return 1;
+}
+// restam(): quantas instruções ainda cabem nesta chamada, de mil em mil. Não depende da máquina.
+int remaining(lua_State* L) { lua_pushinteger(L, std::max(machine(L).left, 0L)); return 1; }
+
+// math.randomseed sem número usaria a hora da máquina: aqui, recomeça do mesmo lugar.
+int reseed(lua_State* L) {
+    if (lua_isnone(L, 1)) lua_pushinteger(L, 1);
+    lua_pushvalue(L, lua_upvalueindex(1)), lua_insert(L, 1);
+    lua_call(L, lua_gettop(L) - 1, LUA_MULTRET);
+    return lua_gettop(L);
+}
+
 // load(texto, nome) só lê texto. Código já compilado faria o que a linguagem não deixa.
 int load_text(lua_State* L) {
     size_t size = 0;
@@ -205,21 +377,39 @@ int begin(lua_State* L) {
     lua_pushcfunction(L, load_text), lua_setglobal(L, "load");
     lua_pushcfunction(L, set_metatable), lua_setglobal(L, "setmetatable");
     lua_getglobal(L, LUA_STRLIBNAME), lua_pushnil(L), lua_setfield(L, -2, "dump"), lua_pop(L, 1);  // faria código compilado
-    lua_getglobal(L, LUA_MATHLIBNAME), lua_getfield(L, -1, "randomseed"), lua_pushinteger(L, 1), lua_call(L, 1, 0), lua_pop(L, 1);  // o mesmo sorteio toda vez
+    lua_getglobal(L, LUA_MATHLIBNAME), lua_getfield(L, -1, "randomseed"), lua_pushcclosure(L, reseed, 1), lua_pushvalue(L, -1), lua_call(L, 0, 0), lua_setfield(L, -2, "randomseed"), lua_pop(L, 1);  // o mesmo sorteio toda vez
+    lua_register(L, "pensar", ask_aside), lua_register(L, "cancelar", cancel_aside), lua_register(L, "restam", remaining);
     for (size_t i = 0; i < self.functions.size(); i++) lua_pushinteger(L, lua_Integer(i)), lua_pushcclosure(L, call, 1), lua_setglobal(L, self.functions[i].name.c_str());
     if (luaL_loadbufferx(L, source.text.data(), source.text.size(), source.name.c_str(), "t") != LUA_OK) return lua_error(L);
     lua_call(L, 0, 0);
     return 0;
 }
 
-// O evento chama a função do script que tem o nome dele. As do motor e as do Lua não contam.
+// O evento chama a função do script que tem o nome dele.
 int deliver(lua_State* L) {
     const Event& event = *static_cast<const Event*>(lua_touserdata(L, 1));
-    lua_pushglobaltable(L), lua_pushlstring(L, event.name.data(), event.name.size());
-    if (lua_rawget(L, -2) != LUA_TFUNCTION || lua_iscfunction(L, -1)) return 0;
+    if (!find_function(L, event.name)) return 0;
     luaL_checkstack(L, int(event.with.size()) + 1, "valores demais num evento só");
     for (const Value& v : event.with) push(L, v);
     lua_call(L, int(event.with.size()), 0);
+    return 0;
+}
+
+// A conta, no Lua dela, e o resultado, no do jogo.
+int compute(lua_State* L) {
+    Work& w = *static_cast<Work*>(lua_touserdata(L, 1));
+    if (!find_function(L, w.name)) return luaL_error(L, "pensar: a função %s não existe quando o script acaba de carregar", w.name.c_str());
+    push(L, w.with);
+    lua_call(L, 1, 1);
+    size_t room = machine(L).limits.memory;
+    gather(L, -1, w.gives, room, w.name + ": resultado");
+    return 0;
+}
+int arrive(lua_State* L) {
+    const Work& w = *static_cast<const Work*>(lua_touserdata(L, 1));
+    lua_rawgeti(L, LUA_REGISTRYINDEX, w.then), luaL_unref(L, LUA_REGISTRYINDEX, w.then);
+    if (w.wrong.empty()) push(L, w.gives), lua_pushnil(L); else lua_pushnil(L), lua_pushlstring(L, w.wrong.data(), w.wrong.size());
+    lua_call(L, 2, 0);
     return 0;
 }
 
@@ -251,7 +441,7 @@ bool Machine::guarded(lua_CFunction work, void* job) {
     return false;
 }
 bool Machine::load(std::string_view text, const std::string& name) {
-    close(), stopped.reset(), used = 0, loaded = name;
+    close(), stopped.reset(), used = 0, loaded = name, source = text;
     state = lua_newstate(allot, this);
     if (!state) { stopped = ScriptError{name, "não há memória para o script começar"}; return false; }
     Source source{text, "@" + name};
@@ -259,7 +449,31 @@ bool Machine::load(std::string_view text, const std::string& name) {
 }
 bool Machine::send(std::string_view event, const std::vector<Value>& with) {
     Event job{event, with};
-    return state && !stopped && guarded(deliver, &job);
+    if (!state || stopped || (event == Step && !receive())) return false;
+    return guarded(deliver, &job);
+}
+bool Machine::receive() {
+    const int last = asked;                                 // a que for pedida agora, por quem recebe um resultado, fica para o próximo passo
+    while (const auto w = aside ? aside->take(last, limits.wait) : nullptr) if (!guarded(arrive, w.get())) return false;
+    return true;
+}
+
+// Faz uma conta, na thread dela, num Lua que nasce só para isto: por isso a mesma entrada dá sempre o mesmo resultado, e o que
+// ela muda some com ele. Do jogo ela só tem o sorteio, que aqui começa sempre da semente zero.
+void think(const Machine& game, Work& w) {
+    try {
+        Match match;
+        std::vector<ScriptFunction> list = match_functions(match);
+        std::erase_if(list, [](const ScriptFunction& f) { return f.name == "relogio"; });
+        for (const ScriptFunction& f : game.functions)
+            if (std::none_of(list.begin(), list.end(), [&](const ScriptFunction& has) { return has.name == f.name; }))
+                list.push_back({f.name, f.about, f.rules, f.gives, [name = f.name](const Arguments&) { return ScriptReply{std::nullopt, name + ": a conta ao lado não alcança a cena nem o jogo: mande na entrada o que ela precisa"}; }});
+        Machine side(std::move(list), game.limits);
+        side.stop = &w.stop;
+        const bool loads = side.load(game.source, game.loaded);
+        side.limits.steps = w.steps;
+        if (!loads || !side.guarded(compute, &w)) w.wrong = side.error()->say();
+    } catch (const std::exception& e) { w.wrong = w.name + ": " + e.what(); }
 }
 }  // namespace
 

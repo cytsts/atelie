@@ -6,8 +6,8 @@ atelie_defaults(atelie_core)
 target_include_directories(atelie_core PUBLIC include)
 target_link_libraries(atelie_core PUBLIC atelie_common)
 
-# atelie::script   o que o motor oferece aos scripts, e o Lua. Só src/lua.cpp o conhece: é o único arquivo que acha os dele
-add_library(atelie_script STATIC src/lua.cpp src/script.cpp)
+# atelie::script   o que o motor oferece aos scripts, com os sorteios e o relógio da partida, e o Lua. Só src/lua.cpp o conhece: é o único arquivo que acha os dele
+add_library(atelie_script STATIC src/lua.cpp src/match.cpp src/script.cpp)
 add_library(atelie::script ALIAS atelie_script)
 atelie_defaults(atelie_script)
 set_source_files_properties(src/lua.cpp PROPERTIES COMPILE_OPTIONS "-isystem;${CMAKE_CURRENT_SOURCE_DIR}/externos/lua")

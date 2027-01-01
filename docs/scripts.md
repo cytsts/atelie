@@ -77,6 +77,8 @@ local vaso = criar{nome = "Vaso", pai = mesa}                -- pelo nome dá pa
 num campo da [cena](formato-da-cena.md). Tabela com nome dentro, como `{x = 1}` ou `{1, 2, x = 3}`, não é lista, e é recusada com erro. Como tudo
 passa pelos comandos, o que o script fez se desfaz como o que uma pessoa fez.
 
+Sorteio com semente, relógio do jogo e conta que roda ao lado, com `pensar`, têm um guia só deles: [sorteio e conta longa](sorteio-e-conta-longa.md).
+
 ## Quando dá erro
 
 Erro no script não derruba a cena. O script para, e `script->error()` diz o arquivo, a linha e o que houve:
@@ -102,7 +104,7 @@ caixa.lua, linha 3: unexpected symbol near '='
 
 Os dois tetos mudam em `lua_script(lista, {.steps = 200000, .memory = 8 << 20})`. Também saíram `print`, que dá lugar a `dizer`, e `collectgarbage`.
 
-O mesmo script dá o mesmo resultado toda vez: `math.random` começa sempre igual, e `pairs` percorre uma tabela de nomes na mesma ordem.
+O mesmo script dá o mesmo resultado toda vez: `math.random` começa sempre igual, `table.sort` não desempata pela hora, e `pairs` percorre uma tabela de nomes na mesma ordem.
 
 O que o teto de instruções não vê: as funções do próprio Lua são escritas em C, e o que roda dentro delas não conta instruções. É o caso de uma
 busca de padrão muito custosa, como `string.find` com vários `.*` seguidos, e de `table.move`, `string.rep` e parecidas com um intervalo enorme.
@@ -135,8 +137,8 @@ Se a função muda a cena, faça um [comando](comandos.md#um-comando-do-jogo) em
 ### Outra linguagem
 
 O Lua fica todo em `nucleo/src/lua.cpp`, atrás de `Script`, e nenhum outro arquivo o inclui. Outra linguagem entra com outro arquivo como esse e
-uma função como `lua_script`, que recebe a mesma lista. O jogo, a cena e os comandos não mudam. Os testes de `testes/nucleo/script.cpp` dizem o que
-ela precisa cumprir.
+uma função como `lua_script`, que recebe a mesma lista. O jogo, a cena e os comandos não mudam. Os testes de `testes/nucleo/script.cpp` e
+`testes/nucleo/match.cpp` dizem o que ela precisa cumprir.
 
 ## O que falta
 
