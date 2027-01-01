@@ -161,7 +161,7 @@ o fim é o mesmo sem ele. Em **Opções**, na aba **Efeitos**, cada um se deslig
 
 - **De que lado é cada dedo:** do lado da quadra em que ele encostou, até soltar, mesmo que atravesse o meio. Contra a máquina, todo dedo é seu.
 - **Dois dedos do mesmo lado:** vale o que encostou primeiro. O outro só passa a valer quando esse solta.
-- **Fita cheia:** `recording.add` devolve `nil` e o motivo, e daí em diante recusa tudo. O jogo segue, e o alto da tela diz que a gravação parou. O que
+- **Fita cheia:** `recording.add` devolve `nil` e o motivo, e daí em diante recusa tudo. O jogo segue, e o alto da tela diz que a gravação encheu. O que
   já está nela se guarda e se repete, até aquele passo.
 - **Repetir em blocos:** para mostrar, um passo de `advance` por passo do jogo. Para pular adiante, no máximo 2.000 por chamada, que gastam uns 600 mil
   do milhão de instruções; menos, se a função que você passa fizer muita conta. O resto fica para o passo seguinte do jogo.
@@ -223,6 +223,9 @@ guarda está em `testes/partidas/percurso.partida.toml`, e um teste repete só a
 
 `testes/tela.lua` joga com `scripts/jogo.lua`, num motor de mentira: quem manda em cada raquete, e dez partidas ao acaso em que se pausa, sai e reabre em qualquer passo. No fim de cada uma, a gravação
 repetida dá a mesma partida. Mais uma, de trocas longas, confere que a gravação tem cada passo que a tela deu.
+
+`testes/textos.lua` confere, nos dois idiomas, o que cada tela pode escrever de mais comprido, com a largura de cada letra que está em `testes/apoio/letra.lua`: nenhuma palavra se parte, nenhum texto de botão se corta, e nada curto sobra
+sozinho na última linha. O que vai em cima da quadra não fica mais alto que o botão da pausa.
 
 ## Exportar
 

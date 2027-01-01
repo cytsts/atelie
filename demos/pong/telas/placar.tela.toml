@@ -16,17 +16,20 @@ moldura = false
 tipo = "texto"
 em = "faixa"
 texto = ""
+tamanho = "pequeno"
 
 [meio]
 tipo = "texto"
 em = "faixa"
 texto = ""
+tamanho = "pequeno"
 lado = "centro"
 
 [direita]
 tipo = "texto"
 em = "faixa"
 texto = ""
+tamanho = "pequeno"
 lado = "direita"
 
 [pausar]
