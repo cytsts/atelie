@@ -27,7 +27,7 @@ escora as galerias, e Nara, que conhece as raízes. No fundo, alguma coisa está
 - **Fugir** dá certo metade das vezes, e a chance sobe 20 a cada tentativa. Do chefe não se foge.
 - **Acabou, acabou.** A luta termina no golpe que derruba o último: o veneno de quem o deu já não conta.
 - **Vencer** dá a experiência dos inimigos inteira a cada herói de pé, dinheiro, e às vezes um item. Herói caído não aprende.
-- **Perder** é ficar sem ninguém de pé. O que acontece então é com o resto do jogo.
+- **Perder** é ficar sem ninguém de pé, ou passar de 100 rodadas: sem esse limite, uma luta em que ninguém cai não teria fim. O que acontece então é com o resto do jogo.
 
 Os números desta lista são os das fichas de hoje, quase todos em `fichas/ajuste.tipo.toml`.
 
@@ -176,7 +176,7 @@ group = fight.party                                          -- "won", "lost" ou
 | `heal`, `energy`, `raised` | ganhou vida, ou fôlego; levantou |
 | `state`, `resist`, `hurt`, `over`, `lost_turn` | pegou o estado, resistiu, perdeu vida por ele, ele passou; perdeu a vez |
 | `fallen`, `phase` | caiu; o inimigo mudou de fase |
-| `won`, `lost` | acabou |
+| `won`, `lost`, `exhausted` | venceu; perdeu; passou da última rodada, e logo depois vem `lost` |
 | `xp`, `level`, `learned`, `money`, `found` | o que se ganhou |
 
 **Guardar no meio.** A luta é uma tabela só de dados, e a semente está nela: `guardar(fight)` e `recuperar()` bastam, e ela segue como seguiria. Antes de
@@ -203,27 +203,33 @@ melhor roupa que o nível deixa, três caldos, um café, duas folhas amargas e u
 A vida que sobra e os caídos são os das lutas vencidas.
 
 - **O nível pesa.** Contra o chefe, a mesma equipe no nível 5 vence 29,4% das vezes, e no nível 7, 95,1%.
-- **Sem descansar.** No nível 5, com a mesma bolsa, ela aguenta duas lutas seguidas em 100% das vezes, três em 85,0% e quatro em 13,2%. A masmorra vai precisar
-  de um lugar de descanso a cada duas ou três.
+- **Sem descansar.** No nível 5, com a mesma bolsa, a chaminé, as escoras, o fogão velho e o turno da noite, um atrás do outro: ela passa da segunda luta
+  em 99,7% das vezes, da terceira em 99,4% e da quarta em 32,7%. Em outra ordem, com as escoras em terceiro, a terceira caía para 85%. A masmorra vai
+  precisar de um lugar de descanso a cada duas ou três lutas.
 - Uma pessoa que pensa joga melhor do que ele, e a que não cura, pior. Isto ainda não foi jogado por ninguém.
 
 ```
 build/nucleo/testar demos/rpg-pequeno --longos               # repete estas medidas, em menos de um minuto
 ```
 
-Mexeu numa ficha? Rode de novo: ele reprova se um grupo comum passa a vencer mais de 5% das vezes, ou se o chefe sai de 45% a 80% de vitórias do jogador.
+Mexeu numa ficha? Rode de novo: é para isso que eles servem, e **estes reprovam quando o equilíbrio sai da medida**: um grupo comum que vence mais de 5% das vezes, o
+chefe fora de 45% a 80% de vitórias da equipe, ou o nível que não pesa. A equipe e a bolsa são as que `testes/apoio/comum.lua` diz. O que saiu das fichas ou mudou de nome fica de
+fora da medida: troque lá também, ou ela mede uma equipe menor.
 
 ## Testes
 
 ```
-build/nucleo/testar demos/rpg-pequeno                        # as regras, as fichas e as lutas inteiras, em dois segundos
+build/nucleo/testar demos/rpg-pequeno                        # as regras, as fichas e as lutas inteiras, em cinco segundos
 ```
 
 Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele e com as fichas de verdade, sem placa de vídeo nem janela. O `ctest` roda os
 primeiros; os demorados são à mão.
 
-- **Criar ou mudar ficha não quebra teste nenhum**, a não ser que ela tenha defeito. As contas se conferem com fichas só dos testes, em
-  `testes/apoio/fichas.lua`. As do jogo passam por `testes/jogo.lua`, que luta contra cada grupo até o fim, e pela medida do equilíbrio.
+- **Criar, mudar ou tirar ficha não quebra nenhum destes**, a não ser que ela tenha defeito; os de `--longos` reprovam pelo equilíbrio. As contas se conferem com
+  fichas só dos testes, em `testes/apoio/fichas.lua`. As do jogo passam por `testes/jogo.lua`, que luta contra cada grupo até o fim e usa cada golpe e cada item em cada
+  alvo.
+- `testes/acaso.lua` sorteia 250 jogos inteiros de fichas que `cards.load` aceita, com os extremos dos campos, e joga cada um duas vezes, uma delas apertando qualquer
+  coisa. Nenhuma luta dá erro, se estraga ou fica sem fim.
 - Uma luta contra o chefe está gravada pedido a pedido em `testes/partidas/`, e acaba sempre igual. Mudou uma regra de propósito? `--gravar` grava o fim novo.
 - Cada valor de uma luta no meio é trocado por onze outros, um por vez: ou ela é recusada, ou segue sem erro.
 - Ler as fichas gasta menos de 70 mil instruções. O pedido mais caro, com a escolha do jogador simulado, gasta 22 mil, na maior luta que as fichas deixam. O teto do script é um milhão, e o teste
