@@ -83,12 +83,17 @@ Além dos [comandos e perguntas](scripts.md#o-que-o-script-chama) de sempre:
 | `solido(x, y)` | se há ali um azulejo de terreno `solido` |
 | `abrir(cena)` | nada; troca de cena no fim do passo |
 
-As ações são `esquerda`, `direita`, `cima`, `baixo`, `pular` (espaço), `agir` (E ou Enter) e `voltar` (Backspace), e respondem também ao controle e ao dedo.
+As ações são `esquerda`, `direita`, `cima`, `baixo`, `pular` (espaço), `agir` (E ou Enter) e `voltar` (Backspace), e respondem também ao controle. Com o
+dedo ou o mouse, arrastar e segurar anda para aquele lado, e um toque pula. `agir` e `voltar` não têm gesto: num jogo de dedo, são botões na tela.
 
-A peça criada no meio do jogo, com `criar` ou `usar`, ganha o script dela no passo seguinte. Jogando, nada se guarda para desfazer.
+A peça criada no meio do jogo, com `criar` ou `usar`, ganha o script dela no passo seguinte. Se não se escolhe o número, ele vem em sequência, como
+`bala-00001`, e o mesmo jogo dá sempre os mesmos. A peça apagada no meio do passo não recebe mais nada. Jogando, nada se guarda para desfazer.
+
+**Os limites.** Cabem mil peças com script: as outras ficam sem, com aviso. E tudo o que o jogo abre fica na pasta do projeto: caminho com `..`, ou por
+um atalho que leva para fora, é recusado.
 
 **O tempo.** Todo passo dura 1/60 de segundo, em qualquer tela: o mesmo jogo anda igual em toda máquina, e um teste repete a partida. Quem muda é quantos
-passos cabem em cada quadro desenhado.
+passos cabem em cada quadro desenhado. Cabem até cinco: se a máquina não dá conta, o jogo anda mais devagar, e não trava.
 
 ## Sem janela
 
@@ -104,24 +109,49 @@ Sai com erro se o jogo teve algum defeito. Sem placa nem foto, um teste em C++ u
 
 ## Ligar um módulo
 
-Som, telas, física 2D e sorteio entram sem mudar o jogador. Cada um é uma classe com até quatro funções, e uma linha em
+Som, telas, física 2D e sorteio entram sem mudar o jogador. Cada um é uma classe com as funções de que precisa, e uma linha em
 [modules.cpp](../jogador/src/modules.cpp):
 
 ```cpp
-struct Dice : Module {
-    void offer(Game&, std::vector<ScriptFunction>& list) override {   // as funções que os scripts ganham, com os limites conferidos
-        list.push_back({"dado", "Joga um dado.", {{"lados", "quantos lados", Rule::Whole, 2, 100}}, "o número que saiu",
-            [this](const Arguments& with) { return ScriptReply{Value(roll(*with.at("lados").as<double>())), ""}; }});
+struct Pause : Module {
+    enum { Open = Game::FirstFree, Shut };         // cada módulo usa números só dele
+    bool on = false;
+    void input(Game&, GameFrame& frame) override {
+        frame.actions.bind(Open, {K_ESCAPE, GPAD_START}), frame.actions.bind(Shut, {K_SPACE, GPAD_A});
+        const bool was = on;
+        if (frame.actions.pressed(Open)) on = true;
+        else if (frame.actions.pressed(Shut)) on = false;
+        frame.taken = was || on, frame.held = on;  // a tecla é da pausa, e o jogo espera
     }
-    void open(Game& game) override;                // a cena abriu, e nenhum script rodou: a física monta os corpos com game.scene() e game.grounds()
-    void step(Game& game, float seconds) override; // depois dos scripts e antes da câmera: a física anda, e move as peças com game.editor()
-    void paint(Game& game, Brush& brush) override; // por cima da cena: as telas
+    void paint(Game&, Brush& brush, const GameView&) override { if (on) brush.text("Pausa", hex(0xFFFFFF), 960, 500, 60, Face::Body, Align::Center); }
 };
 
-list.push_back(std::make_unique<Dice>());          // em modules()
+list.push_back(std::make_unique<Pause>());         // em modules()
 ```
 
-Um módulo fala com a peça por `game.send("heroi", "bateu", {"parede"})`, lê o que é dele em `game.project.fields` e avisa um defeito com `game.trouble`.
+| Função | Quando | Para quê |
+|---|---|---|
+| `offer(game, lista)` | a cada cena, antes de `open` | as funções que os scripts ganham, com os limites conferidos |
+| `open(game)` | a cena abriu, e nenhum script rodou | a física monta os corpos com `game.scene()` e `game.grounds()` |
+| `input(game, quadro)` | a cada quadro, antes dos scripts, também com o jogo à espera | as telas leem o dedo, as teclas e o controle |
+| `step(game, segundos)` | a cada passo, depois dos scripts e antes da câmera | a física anda, e move as peças com `game.editor()`; o relógio do sorteio conta |
+| `paint(game, pincel, tela)` | a cada quadro, por cima da cena | as telas se desenham |
+| `close(game)` | a cena vai sair, ou o jogo vai fechar | largar o que é da cena. Os scripts já saíram, e a cena ainda está lá |
+
+**A ordem** é a da lista. Em `input` e `close`, a contrária: quem pinta por cima recebe a entrada antes, e o último a abrir fecha primeiro. O módulo vive de
+uma cena para outra, e por isso a música não para. Ele acaba depois do último `close`, com o motor ainda aberto: o que não pode passar disso vai no
+destrutor.
+
+**A entrada.** `input` recebe as [ações](../motor/LEIA-ME.md) já lidas, o tamanho da tela, o cursor e os segundos, e devolve duas respostas:
+
+- `taken`: a entrada deste quadro é do módulo. O jogo não a vê, e Esc não fecha. A tecla que ficou apertada só vale para o jogo depois de solta.
+- `held`: o jogo espera. Não há entrada nem passo, e o resto continua: `input`, `paint` e o som.
+
+Um botão só numa parte da tela não precisa de `taken`: a ação ligada a `Source::touch(area)` fica com o dedo que encostar ali, e os outros dedos são do jogo.
+
+**Falar com o jogo.** `game.send("heroi", "bateu", {"parede"})` avisa o script de uma peça. `game.go("cenas/fim.cena.toml")` troca de cena no fim do passo,
+e se pode chamar de qualquer lugar. `game.over = true` fecha o jogo. `game.trouble` avisa um defeito. `game.project.fields` tem o que é do módulo no
+`projeto.toml`, e `game.inside(arquivo)` diz se um caminho fica na pasta do projeto: pergunte antes de abrir `game.path(arquivo)`.
 
 ## O que ainda não faz
 
