@@ -58,7 +58,7 @@ Em `partidas/abrir.txt` vai uma partida pequena de exemplo, em que se pode tomar
 - `telas/promocao.tela.toml`: uma fileira com quatro peças; o script troca a cor delas.
 - `telas/partida.tela.toml`: a posição, todos os lances, e os botões de guardar e abrir.
 - `telas/pausa.tela.toml` ganha `virar` e `texto`, e `telas/fim.tela.toml`, `motivo`, com os botões numa caixa própria, embaixo.
-- Em `promocao`, `partida` e `fim`, `volta = "pausar"` e um botão `pausar`: **Esc** e **Start** pausam ali também, e não decidem nada.
+- Em `promocao` e `partida`, `volta = "pausar"` e um botão `pausar`: **Esc** e **Start** pausam ali também, e não decidem nada. Em `fim` vai só o botão.
 - Em `cenas/menu.cena.toml`, o tabuleiro e as peças no lugar do começo, atrás do menu.
 
 ## 7. O som

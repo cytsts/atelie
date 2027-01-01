@@ -128,7 +128,7 @@ toca 760 80                  # f8
 toca 920 240                 # h6: a última: as pretas ficam sem peças
 espera 120
 foto fim
-aperta pausa
+aperta baixo pular           # o botão Pausa
 espera 5
 foto fim-pausa
 aperta baixo pular           # virar o tabuleiro, no fim

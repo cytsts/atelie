@@ -129,7 +129,7 @@ toca 680 560                 # e2
 toca 440 320                 # b5: mate, com dois xeques ao mesmo tempo
 espera 120
 foto fim
-aperta pausa
+aperta baixo pular           # o botão Pausa
 espera 5
 foto fim-pausa
 aperta baixo pular           # virar o tabuleiro, no fim

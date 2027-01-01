@@ -66,7 +66,7 @@ Em `scripts/jogo.lua`, com as funções do molde:
 
 - `telas/placar.tela.toml`: no alto à esquerda, a vez, as peças e as vitórias; no alto à direita, o recado, que some quando não há o que dizer; embaixo, desfazer e pausa.
 - `telas/pausa.tela.toml` ganha o botão `virar`, e `telas/fim.tela.toml`, a linha `motivo`. Os botões do fim vão numa caixa própria, embaixo: em pé, o tabuleiro inteiro fica à vista.
-  Em `fim`, `volta = "pausar"` e um botão `pausar`: **Esc** e **Start** pausam ali também, e não decidem nada.
+  Um botão `pausar` leva à pausa, de onde se vira o tabuleiro também depois do fim.
 - Em `cenas/menu.cena.toml`, o tabuleiro e as peças no lugar do começo, atrás do menu.
 - Em `idiomas/`, um texto para cada motivo: `jogo.porque_most`, `fim.motivo_repetition`. O nome acaba como a regra o chama, e o script só junta os dois pedaços.
 

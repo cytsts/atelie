@@ -3,7 +3,7 @@
 formato = 1
 fundo = 0
 comeca = "de-novo"
-volta = "pausar"
+volta = "menu"
 
 [quadro]
 tipo = "caixa"
