@@ -11,6 +11,7 @@
 {"arquivo": "arte/gerador/sounds.py", "para": "Os sons curtos e as duas músicas, feitos por conta: ondas, chiado e envelopes.", "oferece": ["wave", "note", "Track: add, tone, hiss, wav", "envelope", "steps", "sounds", "drum", "song", "songs"]},
 {"arquivo": "arte/gerador/tiles.py", "para": "Os azulejos: grama, terra, pedra e água, nos dois formatos de borda do mapa, e as peças do empurra-caixas.", "oferece": ["around_masks", "sides_mask", "distance", "ground", "mix", "cut", "terrains", "puzzle"], "usa": ["arte/gerador/draw.py"]},
 {"arquivo": "demos/2048/testes/rodar.sh", "para": "Roda os testes das regras do 2048 num interpretador do Lua do projeto, que ele mesmo compila em out/ na primeira vez."},
+{"arquivo": "demos/damas/testes/rodar.cpp", "com": ["demos/damas/testes/rodar.sh"], "para": "Roda um teste escrito em Lua dentro do mesmo Lua que o jogo usa, com a mesma proteção: rodar PASTA_DA_DEMO TESTE.lua [INSTRUÇÕES_POR_CHAMADA] O teste ganha duas funções: `arquivo(nome)`, que devolve o texto de um arquivo da demo, e `dizer(recado)`.", "usa": ["nucleo/include/atelie/script.h"]},
 {"arquivo": "demos/domino/testes/rodar.sh", "para": "Roda os testes das regras do dominó num interpretador do Lua do projeto, que ele mesmo compila em out/ na primeira vez."},
 {"arquivo": "demos/poquer/testes/rodar.sh", "para": "Roda os testes das regras do pôquer, sem tela, com o Lua do projeto."},
 {"arquivo": "demos/xadrez/testes/rodar.sh", "para": "Roda os testes das regras do xadrez, sem tela, com o Lua do projeto."},
