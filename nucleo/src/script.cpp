@@ -68,7 +68,7 @@ ScriptFiles project_files(const std::string& folder) {
         if (!fs::is_regular_file(path, none) || fs::file_size(path, none) > MostScript || none) { why = "não é um arquivo, ou é grande demais"; return std::nullopt; }
         std::ifstream in(path, std::ios::binary);
         std::ostringstream all;
-        if (in.peek() != in.eof()) all << in.rdbuf(); else in.clear();
+        if (in.peek() != std::char_traits<char>::eof()) all << in.rdbuf(); else in.clear();
         if (!in) { why = "não consegui ler o arquivo"; return std::nullopt; }
         return all.str();
     };

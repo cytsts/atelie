@@ -89,11 +89,12 @@ static void names() {
 static void from_disk() {
     fs::remove_all(root), fs::create_directories(root + "/jogo/regras"), fs::create_directories(root + "/jogo-vizinho");
     const auto put = [](const std::string& name, const std::string& text) { std::ofstream(root + "/" + name) << text; };
-    put("jogo/regras/a.lua", "return 1"), put("fora.lua", "return 2"), put("jogo-vizinho/v.lua", "return 3"), put("jogo/vazio.lua", "");
+    put("jogo/regras/a.lua", "return 1"), put("fora.lua", "return 2"), put("jogo-vizinho/v.lua", "return 3"), put("jogo/vazio.lua", ""), put("jogo/zero.lua", std::string("\0x", 2));
     fs::create_symlink("../../fora.lua", root + "/jogo/regras/atalho.lua"), fs::create_directory_symlink("../jogo-vizinho", root + "/jogo/pasta"), fs::create_symlink("a.lua", root + "/jogo/regras/dentro.lua");
     fs::create_directories(root + "/jogo/pasta.lua"), fs::create_directory_symlink("jogo", root + "/apelido");
     const auto reads = [](const std::string& folder, const std::string& file) { std::string why; const auto t = project_files(root + "/" + folder)(file, why); return t ? "=" + *t : why; };
     check(reads("jogo", "regras/a.lua") == "=return 1" && reads("jogo", "vazio.lua") == "=" && reads("jogo", "regras/dentro.lua") == "=return 1" && reads("apelido", "regras/a.lua") == "=return 1", "lê os da pasta do projeto, mesmo que ela seja um atalho");
+    check(reads("jogo", "zero.lua") == std::string("=\0x", 3), "o que começa com o byte zero não é vazio");
     for (const char* file : {"regras/atalho.lua", "pasta/v.lua", "../fora.lua"}) check(reads("jogo", file) == "sai da pasta do projeto", std::string("o que sai da pasta é recusado: ") + file + ": " + reads("jogo", file));
     check(has(reads("jogo", "nada.lua"), "não há") && has(reads("jogo", "pasta.lua"), "não é um arquivo"), "o que não há, e o que é pasta, também");
 }
