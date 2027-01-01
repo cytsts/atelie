@@ -57,7 +57,7 @@ with Screen() as screen, tempfile.TemporaryDirectory() as folder:
 
     # O teclado de verdade, na janela: o script conta quando o personagem sai do lugar.
     hero = game / "scripts" / "heroi.lua"
-    hero.write_text(hero.read_text().replace('    mover(eu, {x, em[2]})\n', '    mover(eu, {x, em[2]})\n    dizer(lado > 0 and "para a direita" or "para a esquerda")\n'))
+    hero.write_text(hero.read_text() + '\nlocal antes = passo\nlocal x\nfunction passo()\n  antes()\n  local agora = ler(eu, "lugar.em")[1]\n  if x and agora ~= x then dizer(agora > x and "para a direita" or "para a esquerda") end\n  x = agora\nend\n')
     open_game = Program(player, screen, game)
     screen.program = None                                  # o jogador não responde a quem bate: espera-se o que o script diz
     screen.connect()

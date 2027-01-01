@@ -675,7 +675,7 @@ static void fresh_project() {
     const auto run = [&](const char* way, int steps) { g.hold("direita", 0), g.hold("esquerda", 0), g.hold(way, 1); for (int i = 0; i < steps; i++) g.step(); g.show(1280, 720); };
     run("direita", 180);
     const double middle = x_of(g);
-    check(near(middle, 120 + 4 * 3 * 16, .1) && g.camera.at.x == float(middle), "três segundos a quatro metros por segundo, com a câmera atrás: " + std::to_string(middle));
+    check(near(middle, 120 + 4 * 3 * 16, 3) && g.camera.at.x == float(middle), "três segundos a quatro metros por segundo, menos o arranque, com a câmera atrás: " + std::to_string(middle));
     check(shown(g, "arte/heroi.png").size() == 1 && shown(g, "arte/ceu.png").size() > 1 && shown(g, "arte/serras.png").size() > 1 && shown(g, "arte/azulejos.png").size() > 60, "aparecem o personagem, o fundo e o chão");
     check(!shown(g, "arte/heroi.png")[0].flip_x && g.solid({float(middle), 209}) && !g.solid({float(middle), 207}), "ele anda virado para a frente, com os pés no chão");
     run("direita", 1200);
@@ -683,6 +683,12 @@ static void fresh_project() {
     check(end < 58 * 16 && end > 57 * 16 && near(g.camera.at.x, 60 * 16 - 160) && g.editor().piece("heroi")->text("quadros.toca") == "para", "na parede ele para, e a câmera não passa da beira do mapa: " + std::to_string(end));
     run("esquerda", 30);
     check(x_of(g) < end - 20 && shown(g, "arte/heroi.png")[0].flip_x, "volta virado para trás");
+    const auto y = [&] { return double(g.scene().place("heroi").at.y); };
+    const double floor = y();
+    double top = floor;
+    g.hold("pular", 1), g.hold("pular", 0);
+    for (int i = 0; i < 90; i++) g.step(), top = std::min(top, y());
+    check(near(floor - top, 36, 1.5) && near(y(), floor, .1), "pula a altura que a cena diz, e volta ao chão: " + std::to_string(floor - top));
     check(g.troubles.empty(), all(g.troubles));
 }
 

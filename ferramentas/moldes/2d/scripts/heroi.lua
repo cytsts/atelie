@@ -1,28 +1,17 @@
 -- SPDX-License-Identifier: MIT
--- O personagem: anda para os lados e para na parede. Mude os números e rode de novo.
-local VELOCIDADE = 4      -- metros por segundo
-local METADE = 5          -- pontos do meio do corpo até a beira dele
-
+-- O personagem: anda para os lados e pula. Quem para na parede e no chão é a física; a velocidade e a altura do pulo estão na cena.
 local eu                  -- o número desta peça na cena
 
 function comeco(quem)
   eu = quem
 end
 
-function passo(segundos)
+function passo()
   local lado = acao("direita") - acao("esquerda")
-  if lado == 0 then
-    mudar(eu, "quadros.toca", "para")
-    return
-  end
-  mudar(eu, "imagem.espelhada", lado < 0)
-  local em = ler(eu, "lugar.em")
-  local x = em[1] + lado * pontos(VELOCIDADE) * segundos
-  local beira = x + (lado > 0 and METADE or -METADE)
-  if solido(beira, em[2] - 1) then
-    mudar(eu, "quadros.toca", "para")
-  else
-    mover(eu, {x, em[2]})
-    mudar(eu, "quadros.toca", "anda")
-  end
+  andar(eu, lado)
+  if apertou("pular") then pular(eu) end
+
+  if lado ~= 0 then mudar(eu, "imagem.espelhada", lado < 0) end
+  local anda = lado ~= 0 and no_chao(eu) and na_parede(eu) == 0
+  mudar(eu, "quadros.toca", anda and "anda" or "para")
 end
