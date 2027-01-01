@@ -29,8 +29,8 @@ da [comparação com o RPG Maker](comparacao-rpg-maker.md).
 
 ```
 python3 ferramentas/novo.py "Damas" --demo mesa --em demos     # cartas, tabuleiro, o que se joga por vez
-python3 ferramentas/novo.py "Pong" --demo acao --em demos      # o que não para
-build/jogador/jogador demos/pong                               # numa pasta nova, já se joga
+python3 ferramentas/novo.py "Corrida" --demo acao --em demos   # o que não para
+build/jogador/jogador demos/corrida                            # numa pasta nova, já se joga
 python3 ferramentas/conferir.py demo demos/damas               # tudo o que se cobra dela, com o motivo se recusa
 ```
 

@@ -53,7 +53,7 @@ São vinte fases, de `fases/01.txt` a `fases/20.txt`. Para este mesmo jogo, copi
 
 1. Desenhe a sala fechada, com os lugares, e ponha as caixas **nos lugares**, como no fim.
 2. Ande de trás para a frente: a pessoa, encostada numa caixa, dá um passo para longe dela e a puxa junto. A casa para onde ela recua tem de estar livre. Entre um puxão
-   e outro, ela anda até a outra caixa, sem atravessar parede nem caixa. Trocar de caixa e de lado deixa a
+   e outro, ela anda até onde vai puxar de novo, sem atravessar parede nem caixa. Trocar de caixa e de lado deixa a
    fase mais difícil.
 3. Onde parar é o começo. Passe o buscador: a solução mais curta pode ser menor que o caminho que você fez.
 4. Curta demais? Puxe mais, ou mude uma parede. O alvo são os passos da [tabela do README](README.md#as-vinte-fases), de 3 na primeira a 173 na última, sem diminuir de uma para a outra.

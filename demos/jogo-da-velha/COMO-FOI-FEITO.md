@@ -80,8 +80,9 @@ Em `scripts/jogo.lua`, com as funções do molde:
 4. `continua`, quando ela chega: se acabou, `acaba`; se é a vez da máquina, `mesa.pensa` chama `maquina` ao lado do jogo; senão, espera a pessoa.
 5. `acaba` acende as três casas, e as marcas delas crescem de 0,8 a 1 em meio segundo, com a curva `mola`; as outras ficam com 0,3 de opacidade, em 0,3 segundo. Quando isso acaba,
    abre a tela `fim`, que fica nos cantos e deixa ver a linha. A tela para o jogo: aberta antes, o
-   movimento ficaria no meio.
-6. `desfaz` leva a marca para fora, em 0,35 segundo, e a apaga; contra a máquina, as duas. Não se desfaz com a partida acabada, nem sem lance seu na mesa.
+   movimento ficaria no meio. Ao acabar, toca `vitoria.wav`; `derrota.wav`, se quem ganhou foi a máquina; e `voltar.wav`, se deu velha. Na tela `fim`, `resultado` diz quem ganhou, `detalhe`, as
+   vitórias de cada lado, com o texto de `pontos` do placar, e `velhas`, as velhas, ou, no lugar delas, `sem-guardar`, se a partida não pôde ser guardada.
+6. `desfaz` leva a marca para fora, em 0,35 segundo, e a apaga; contra a máquina, as duas, e toca `voltar.wav`. Não se desfaz com a partida acabada, nem sem lance seu na mesa.
 
 ## 7. As telas e os textos
 
@@ -104,7 +105,8 @@ Os do molde, e mais `erro.wav`, copiado de `arte/sons`, com a ficha.
 
 ## 9. O percurso
 
-Em `testes/percurso.txt`: escolher o nível fácil, jogar com o dedo, desfazer, jogar com o mouse, pausar pelo controle, **sair**, continuar e ganhar. A tela `nova` abre com o foco em **Jogar**, abaixo das
+Em `testes/percurso.txt`: escolher o nível fácil, jogar com o dedo, desfazer, jogar com o mouse, pausar pelo controle, **sair**, continuar e ganhar. Os lugares são os de uma janela de 1280 por
+720, com o meio da mesa em `640 360`: a casa 5 é `toca 640 360`, e a 1, 194 pontos acima e à esquerda, `446 166`. A tela `nova` abre com o foco em **Jogar**, abaixo das
 listas: `aperta cima cima` sobe até a lista dos níveis, que vem no médio; `botao GPAD_UP GPAD_A` sobe uma linha e a marca; e `aperta baixo`, repetido, volta a **Jogar**.
 
 Rode `python3 ferramentas/conferir.py demo demos/jogo-da-velha --fotos FOTOS`, olhe as fotos, e de novo com `--tela 480x800` e `--tela 640x360`.

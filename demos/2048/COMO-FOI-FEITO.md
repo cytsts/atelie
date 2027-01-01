@@ -98,8 +98,8 @@ Em `scripts/jogo.lua`. De `comum/mesa.lua` só se usa o que anda (`mesa.anda`) e
    primeira, que cresce um instante, e faz nascer a peça sorteada.
 6. Com tudo parado e a fila vazia, e só então, `passo` abre a tela `venceu` ou a `fim`: tela que prende para o jogo, e uma peça ficaria no meio do caminho.
    Quem ganhou e fechou o jogo ali, sem seguir, encontra a mesma tela ao voltar: é o campo `venceu` da partida guardada.
-   O mesmo lance pode ganhar e encher a mesa. Vem primeiro `venceu`, e, depois de **Seguir jogando**, `fim`. Quem sai antes disso não acha **Continuar** no menu: a partida já
-   está guardada como acabada. Entre o lance que ganha e a tela, outro lance não vale, e desfazer vale.
+   O mesmo lance pode ganhar e encher a mesa. Vem primeiro `venceu`, e, depois de **Seguir jogando**, `fim`. Quem sai antes disso não acha **Continuar** no menu, nem volta a
+   `venceu`: a partida já está guardada como acabada. Entre o lance que ganha e a tela, outro lance não vale, e desfazer vale.
 7. `desfaz` volta a partida e refaz a mesa do estado. Vale também na tela do fim, no botão dela, que antes fecha a tela: com ela aberta não há passo.
 
 | O que anda | Segundos | Escala, de onde até 1 |
