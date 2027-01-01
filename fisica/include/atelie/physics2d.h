@@ -130,15 +130,17 @@ public:
 private:
     struct Stride;
     World2D& world;
-    Body self, floor, through;                              // ele, em quem pisa e a plataforma de que está descendo
-    Vec2 where, slope{0, -1}, dropped;                      // o lugar, para onde o chão olha, e de onde desceu
+    Body self, floor;                                       // ele, e em quem pisa
+    std::vector<uint64_t> through;                          // as plataformas de que está descendo, até não encostar mais nelas
+    Vec2 where, slope{0, -1};                               // o lugar, e para onde o chão olha
     std::array<float, 4> spot{};                            // o lugar e o giro do chão, no passo passado
     Vec2 carried;                                           // a velocidade de quem o leva
     float along = 0, rise = 0, radius, height;              // a velocidade para o lado e para cima
     float late = 0, early = 0;
+    float dropped = 0;                                      // quanto já desceu na vertical desde que pediu para descer
     int group, side = 0;
     Groups meets;
-    bool on_ground = false, held = false, jumping = false;
+    bool on_ground = false, held = false, jumping = false, dropping = false;
 };
 
 }  // namespace atelie

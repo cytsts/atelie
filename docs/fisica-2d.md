@@ -86,7 +86,7 @@ que o jogador quer:
 |---|---|
 | `way` | de -1, para a esquerda, a 1 |
 | `jump` | o botão está apertado. Pula uma vez só, até soltar; soltar no meio faz subir menos |
-| `drop` | desce da plataforma de um lado só em que está |
+| `drop` | desce da plataforma de um lado só em que está, e das vizinhas em que encosta |
 
 Os ajustes ficam em `hero.skills`, e podem mudar no meio do jogo, como quando se ganha uma habilidade:
 

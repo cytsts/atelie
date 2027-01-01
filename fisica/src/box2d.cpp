@@ -291,19 +291,22 @@ std::vector<Body> World2D::touching(const Shape2D& shape, const Place2D& at, Gro
 struct Character2D::Stride {
     struct Wall { uint64_t who; b2Vec2 normal; float deep; };  // em que a cápsula encosta, para onde isso olha e quanto ela entrou
     World2D::Inner& w;
-    uint64_t self, through;
+    uint64_t self;
+    const std::vector<uint64_t>& through;                   // as plataformas de que ele está descendo
     b2QueryFilter filter;
     b2Capsule body;
     b2Vec2 up, right;
     float walkable, tick;                                   // o cosseno da rampa mais íngreme que se sobe, e o tempo do passo
     bool walking;                                           // com o pé no chão, a rampa íngreme é parede
+    bool dropping = false;                                  // começou a descer agora: nenhuma plataforma de um lado só conta
     std::vector<Wall> near{}, hits{};                       // em que se encosta agora, e em que se bateu no caminho
 
     // A plataforma de um lado só conta para quem está com o pé no topo dela, ou chegando lá por cima.
     bool counts(uint64_t who, b2Vec2 normal, float deep) const {
         const One& o = w.all.at(who);
-        if (who == self || who == through || o.sensor) return false;
+        if (who == self || o.sensor) return false;
         if (!o.one_way) return true;
+        if (dropping || std::find(through.begin(), through.end(), who) != through.end()) return false;
         const b2Vec2 top = w.over(o);
         return b2Dot(normal, top) >= Flat && deep <= 4 * Slop + std::max(0.f, b2Dot(b2Body_GetLinearVelocity(o.body), top)) * tick;
     }
@@ -314,6 +317,15 @@ struct Character2D::Stride {
             if (const uint64_t who = me.w.name(s); me.counts(who, p->plane.normal, p->plane.offset)) me.near.push_back({who, p->plane.normal, p->plane.offset});
             return true;
         }, this);
+    }
+    std::vector<uint64_t> platforms(b2Vec2 at) const {      // as de um lado só em que ele encosta, contem ou não
+        struct All { const World2D::Inner& w; std::vector<uint64_t> who; } all{w, {}};
+        b2World_CollideMover(w.id, at, &body, filter, [](b2ShapeId s, const b2PlaneResult*, void* context) {
+            auto& a = *static_cast<All*>(context);
+            if (const uint64_t who = a.w.name(s); a.w.all.at(who).one_way) a.who.push_back(who);
+            return true;
+        }, &all);
+        return all.who;
     }
     // Quanto de `way` dá para andar até bater, de 0 a 1. Quem já está encostado fica com `look`.
     float cast(b2Vec2 at, b2Vec2 way, Wall* hit = nullptr) const {
@@ -387,7 +399,7 @@ void Character2D::speed(Vec2 v) {
     along = b2Dot(out(v), {-up.y, up.x}), rise = b2Dot(out(v), up), jumping = false;
     if (rise > 0) on_ground = false, late = 0;
 }
-void Character2D::at(Vec2 place) { if (finite(place)) where = place, along = rise = late = early = 0, on_ground = jumping = false, side = 0, through = {}, world.place(self, {place}); }
+void Character2D::at(Vec2 place) { if (finite(place)) where = place, along = rise = late = early = 0, on_ground = jumping = dropping = false, side = 0, through.clear(), world.place(self, {place}); }
 
 void Character2D::step(const Intent& wants, float seconds) {
     if (!(seconds > 0) || !world.has(self)) return;
@@ -397,7 +409,7 @@ void Character2D::step(const Intent& wants, float seconds) {
     const b2Vec2 up = up_in(w.id), right{-up.y, up.x}, before = out(where);
     const float gravity = b2Length(b2World_GetGravity(w.id)), way = std::isfinite(wants.way) ? std::clamp(wants.way, -1.f, 1.f) : 0;
     const float half = height / 2 - radius;
-    Stride stride{w, self.id, through.id, {uint64_t(1) << group, meets}, {half * up, -half * up, radius}, up, right, float(turned(skills.steep).c), seconds, on_ground};
+    Stride stride{w, self.id, through, {uint64_t(1) << group, meets}, {half * up, -half * up, radius}, up, right, float(turned(skills.steep).c), seconds, on_ground, dropping};
     b2Vec2 at = before;
 
     // Quem está em cima de algo que se mexeu vai junto.
@@ -416,7 +428,11 @@ void Character2D::step(const Intent& wants, float seconds) {
     early = wants.jump && !held ? skills.early : early - seconds, held = wants.jump;
     late = on_ground ? skills.late : late - seconds;
     const One* under = on_ground ? one(floor.id) : nullptr;
-    if (wants.drop && under && under->one_way) through = floor, stride.through = floor.id, dropped = where, on_ground = stride.walking = false, late = early = 0;
+    if (wants.drop && under && under->one_way) {      // sai com a velocidade que tinha: a da rampa em que andava e a de quem o levava
+        const b2Vec2 v = along * b2Vec2{-slope.y, slope.x} + out(carried);
+        along = b2Dot(v, right), rise = std::min(0.f, b2Dot(v, up)), dropped = late = early = 0;
+        dropping = stride.dropping = true, on_ground = stride.walking = false;
+    }
     const bool jumps = early > 0 && late > 0;
     if (jumps) {
         along += b2Dot(out(carried), right), rise = std::sqrt(2 * gravity * std::max(0.f, skills.jump)) + std::max(0.f, b2Dot(out(carried), up));
@@ -459,8 +475,15 @@ void Character2D::step(const Intent& wants, float seconds) {
     std::optional<Stride::Wall> found;
     if (rise <= 0) found = stride.floor(at, walked ? .1f + std::fabs(along) * seconds * 1.5f : .02f);
     on_ground = found.has_value();
-    if (found) floor = {found->who}, slope = in(found->normal), spot = spot_of(w.all.at(found->who).body), rise = 0, jumping = false, through = {};
-    if (through && b2Distance(at, out(dropped)) > 12 * Slop) through = {};
+    if (found) floor = {found->who}, slope = in(found->normal), spot = spot_of(w.all.at(found->who).body), rise = 0, jumping = dropping = false, through.clear();
+    // Descendo: as vizinhas em que encosta também se atravessam, até ele estar fundo demais para a quina delas o segurar. Cada uma volta a
+    // valer quando ele a larga.
+    if (dropping || !through.empty()) {
+        std::vector<uint64_t> touched = stride.platforms(at);
+        if (!dropping) std::erase_if(touched, [&](uint64_t who) { return std::find(through.begin(), through.end(), who) == through.end(); });
+        through = std::move(touched), dropped += b2Dot(before - at, up);
+        dropping = dropping && !through.empty() && dropped < radius - Flat * (radius - 4 * Slop);
+    }
     if (b2DistanceSquared(at, before) < 1e-10f) return;     // parado de verdade, sem o resto da conta
     where = in(at);
     const b2BodyId mine = w.all.at(self.id).body;

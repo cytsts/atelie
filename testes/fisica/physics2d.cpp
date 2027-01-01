@@ -148,6 +148,15 @@ static void one_way() {
     check(all, "a qualquer velocidade de queda, ela segura");
 }
 
+static TileMap level() {
+    TileMap m;
+    m.tiles.columns = 64, m.terrains["terra"] = {.name = "Terra", .rule = Terrain::Sides, .first = 0, .solid = true}, m.terrains["mato"] = {.name = "Mato", .rule = Terrain::One, .first = 20};
+    m.layers["chao"];
+    const auto fill = [&](Cells c, const char* what = "terra") { m.paint_terrain("chao", c, what); };
+    fill({-20, 0, 60, 2}), fill({-20, -12, -20, 0}), fill({60, -12, 60, 0}), fill({12, -2, 20, -1}), fill({24, -4, 30, -4}), fill({-10, -3, -5, -1}), fill({5, -1, 9, -1}, "mato");
+    return m;
+}
+
 static void notices() {
     World2D w;
     const Body floor = w.add(Shape2D::box({20, 1}), {.at = {{0, .5f}}}), ball = w.add(Ball, {.at = {{0, -3}}, .motion = Motion::Free});
@@ -172,8 +181,7 @@ static void notices() {
 
     const Body lift = w.add(Crate, {.at = {{0, -5}}, .motion = Motion::Driven});
     w.step(), w.place(lift, {{0, -2}}), w.step(.1f);
-    check(told(w, door, lift, true, true), "o que foi posto lá de uma vez também é visto");
-}
+    check(told(w, door, lift, true, true), "o que foi posto lá de uma vez também é visto");}
 
 static void asks() {
     World2D w;
@@ -385,6 +393,52 @@ static void platforms() {
     check(gate.hero.grounded() && gate.w.size() == 2, "e tirar um corpo que ele tocava não atrapalha");
 }
 
+static void drops() {
+    std::string caught;
+    for (const float way : {-1.f, 0.f, 1.f}) for (int i = 0; i < 40; i++) {  // de cada lugar em volta da emenda de duas plataformas
+        Stage s({-way * 2.5f + float(i) * .04f - .8f, -4.2f});
+        s.block(-20, 0, 20, 1);
+        s.block(-8, -3, 0, -2.8f, {.one_way = true}), s.block(0, -3, 8, -2.8f, {.one_way = true});
+        s.go({}, .3f), s.go({.way = way}, .4f);
+        const bool on = near(s.feet(), -3) && near(std::fabs(s.hero.speed().x), way ? 6.f : 0, .01f);
+        float highest = 9, last = s.feet();
+        s.go({.way = way, .drop = true}, 1 / 60.f), s.go({.way = way}, .9f, [&] { highest = std::min(highest, s.feet() - last), last = s.feet(); });
+        if (!on || highest < -.001f || !near(s.feet(), 0)) caught += " " + std::to_string(int(way)) + "/" + std::to_string(i);
+    }
+    check(caught.empty(), "desce andando e parado, também na emenda; ficou preso em (lado/lugar)" + caught), caught.clear();
+    for (int i = 0; i < 30; i++) {                          // desce já na beira, e a quina não o segura
+        Stage s({float(i) * .05f, -3.8f});
+        s.block(-20, 0, 20, 1), s.block(-3, -3, 4, -2.8f, {.one_way = true});
+        s.go({}, .1f), s.go({.way = 1}, .4f);
+        const float from = s.hero.at().x;
+        s.go({.way = 1, .drop = true}, 1 / 60.f);
+        bool back = false;
+        s.go({.way = 1}, .5f, [&] { back |= s.hero.grounded() && s.feet() < -.1f; });
+        if (back) caught += " " + std::to_string(from);
+    }
+    check(caught.empty(), "perto da beira, nem a quina o devolve; devolveu em" + caught);
+    for (const float turn : {-30.f, 30.f}) for (const float way : {-1.f, 0.f, 1.f}) {
+        Stage s({0, -6.2f});
+        s.block(-20, 0, 20, 1), s.w.add(Shape2D::box({10, .2f}), {.at = {{0, -5}, turn}, .one_way = true});
+        s.go({}, .3f), s.go({.way = way}, .2f);
+        const bool on = s.hero.grounded();
+        s.go({.way = way, .drop = true}, 1 / 60.f);
+        bool back = false;
+        s.go({.way = way}, .4f, [&] { back |= s.hero.grounded() && s.feet() < -.1f; });
+        check(on && !back, "da inclinada também, subindo ou descendo nela: " + std::to_string(turn) + " " + std::to_string(way));
+    }
+    Stage s({0, -10.8f});                                    // e da que desce com ele
+    const Body lift = s.block(-2, -10, 2, -9.8f, {.motion = Motion::Driven, .one_way = true});
+    s.go({}, .2f);
+    const auto sink = [&](const Intent& wants) { s.w.drive(lift, {{0, s.w.place(lift).at.y + .05f}}), s.w.step(), s.hero.step(wants); };
+    for (int i = 0; i < 20; i++) sink({});
+    const bool on = s.hero.ground() == lift;
+    sink({.drop = true});
+    bool back = false;
+    for (int i = 0; i < 40; i++) sink({}), back |= s.hero.grounded();
+    check(on && !back, "da que desce também");
+}
+
 static void shoves() {
     Stage s({0, -.8f});
     s.block(-9, 0, 30, 1);
@@ -417,14 +471,6 @@ static void shoves() {
     check(std::isfinite(ghost.at().x) && near(ghost.at().y, -.8f), "o que não é número não o leva");
 }
 
-static TileMap level() {
-    TileMap m;
-    m.tiles.columns = 64, m.terrains["terra"] = {.name = "Terra", .rule = Terrain::Sides, .first = 0, .solid = true}, m.terrains["mato"] = {.name = "Mato", .rule = Terrain::One, .first = 20};
-    m.layers["chao"];
-    const auto fill = [&](Cells c, const char* what = "terra") { m.paint_terrain("chao", c, what); };
-    fill({-20, 0, 60, 2}), fill({-20, -12, -20, 0}), fill({60, -12, 60, 0}), fill({12, -2, 20, -1}), fill({24, -4, 30, -4}), fill({-10, -3, -5, -1}), fill({5, -1, 9, -1}, "mato");
-    return m;
-}
 static void tiles() {
     World2D w;
     const TileMap m = level();
@@ -471,7 +517,7 @@ static uint64_t journey() {
 
 int main() {
     falls(), slopes(), groups(), moves(), one_way(), notices(), asks(), numbers();
-    walks(), climbs(), jumps(), platforms(), shoves(), tiles(), scripts();
+    walks(), climbs(), jumps(), platforms(), drops(), shoves(), tiles(), scripts();
     const uint64_t one = journey();
     check(one == journey(), "o mesmo percurso termina igual, até a última casa");
     check(one == 0x5154ec9297a1b938u, "e em qualquer compilação: o número muda ao trocar a versão do Box2D ou o jeito do personagem, e aí se escreve o novo");
