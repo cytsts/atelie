@@ -24,6 +24,7 @@ public:
 
 private:
     void follow(const Settings&);                           // o que a pessoa escolheu passa a valer
+    size_t project = 0;                                     // de que jogo é o que está na tela
     size_t followed = 0;                                    // em que mudança das opções eles ficaram em dia
     int art = -1;                                           // o lugar de `Effects::picture` em `Game::pictures`
 };

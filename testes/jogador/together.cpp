@@ -283,6 +283,20 @@ static void moves_bodies() {
 }
 
 // Abrir outro projeto com os mesmos módulos é começar do zero; e um caminho relativo vale como o inteiro.
+// Quanto do escuro cobre a tela, e se a cena está com outro tom.
+static float darkness(Person& p) {
+    p.g->show(1280, 720);
+    const int layer = p.g->sprites.find_layer("#escuro");
+    for (const Sprite& s : p.g->sprites.list) if (s.layer == layer) return s.color.a;
+    return 0;
+}
+static bool tinted(Person& p) {
+    p.g->show(1280, 720);
+    const int layer = p.g->sprites.find_layer("#escuro");
+    for (const Sprite& s : p.g->sprites.list) if (s.layer != layer && s.color.r < .9f) return true;
+    return false;
+}
+
 static void opens_another() {
     const fs::path first = field("primeiro"), second = root / "outro";
     fs::remove_all(second), fs::create_directories(second);
@@ -326,6 +340,20 @@ static void opens_another() {
     fs::remove(second / "fichas/heroi.fichas.toml"), fs::create_symlink(root / "fora.fichas.toml", second / "fichas/heroi.fichas.toml"), why.clear();
     const bool link = p.g->open("outro", why);
     check(!link && why.find("fica fora da pasta do projeto") != why.npos, "e o atalho que leva para fora é recusado também assim: " + why);
+
+    // o escuro e o tom de um não ficam por cima do menu do outro, que segura o jogo e não deixa vir o primeiro passo
+    fs::remove_all(second / "fichas"), fs::create_directories(second / "telas");
+    const std::string seen = "mudar(criar{nome = 'Figura', em = {0, 0}}, 'imagem.arquivo', 'figura.png')";  // em que o tom aparece
+    write(second / "telas/menu.tela.toml", "[tela]\nformato = 1\n\n[ir]\ntipo = \"botao\"\ntexto = \"Ir\"\n");
+    write(second / "cena.lua", "function comeco() " + seen + " abrir_tela('menu') end");
+    write(first / "cena.lua", "function comeco() " + seen + " escurecer(1, 0) tom({.2, .2, .2}, 0) end"), why.clear();
+    Person night(first);
+    for (int i = 0; i < 5; i++) night.frame();
+    check(darkness(night) == 1 && tinted(night), "o primeiro está escuro");
+    const bool menu = night.g->open("outro", why);
+    check(menu && darkness(night) == 0 && !tinted(night), "e o segundo abre claro, já no primeiro quadro: " + why + std::to_string(darkness(night)));
+    night.frame();
+    check(darkness(night) == 0 && !tinted(night), "e continua claro, com o menu aberto");
 }
 
 // O que o script pede já, no começo, está na tela antes do primeiro passo.
@@ -333,13 +361,27 @@ static void opens_dark() {
     const fs::path game = field("escuro");
     write(game / "cena.lua", "function comeco() local f = escurecer(1, 0) escurecer{quanto = 0, segundos = .5, depois = f} abrir_tela('menu') end");
     Person p(game);
-    const auto dark = [&] { p.g->show(1280, 720); const int layer = p.g->sprites.find_layer("#escuro"); for (const Sprite& s : p.g->sprites.list) if (s.layer == layer) return s.color.a; return 0.f; };
+    const auto dark = [&] { return darkness(p); };
     check(dark() == 1, "a cena que abre escurecida não aparece clara antes do primeiro passo: " + std::to_string(dark()));
     p.frame(), p.frame();
     check(dark() == 1, "nem enquanto um menu segura o jogo: " + std::to_string(dark()));
     p.screens->screens.close("menu");
     for (int i = 0; i < 40; i++) p.frame();
     check(dark() == 0, "e depois clareia: " + std::to_string(dark()));
+
+    // a cena que saiu no escuro leva a um menu que não pede escuro: ele clareia com o relógio do quadro, sem dar passo
+    const auto bytes = load_file((game / "a.cena.toml").string());
+    std::string other(bytes.begin(), bytes.end());
+    other.replace(other.find("cena.lua"), 8, "menu.lua"), write(game / "b.cena.toml", other);
+    write(game / "menu.lua", "function comeco() abrir_tela('menu') end");
+    write(game / "cena.lua", "local n = 0 function comeco() escurecer(1, 0) end function passo() n = n + 1 if n == 5 then abrir('b.cena.toml') end end");
+    Person out(game);
+    for (int i = 0; i < 6; i++) out.frame();
+    check(out.g->playing() == "b.cena.toml" && darkness(out) > .5f, "a troca para o menu não dá clarão: " + out.g->playing() + std::to_string(darkness(out)));
+    const std::string still = out.g->scene().write();
+    for (int i = 0; i < 20; i++) out.frame();
+    check(darkness(out) == 0, "e o menu não fica preto: " + std::to_string(darkness(out)));
+    check(out.g->scene().write() == still, "sem que a cena ande");
 }
 
 // O jogo de exemplos/moedas, do menu ao fim.

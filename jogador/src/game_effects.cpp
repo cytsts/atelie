@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "atelie/game_effects.h"
 
+#include <utility>
+
 namespace atelie {
 static const std::string Part = "efeitos.";
 
@@ -24,9 +26,13 @@ void GameEffects::offer(Game& game, std::vector<ScriptFunction>& list) {
 }
 void GameEffects::open(Game& game) {
     if (art < 0) art = game.picture("#efeitos", Effects::picture(), Filter::Linear);  // uma vez por jogo: as imagens passam de uma cena para outra
+    if (std::exchange(project, game.opened()) != game.opened()) effects.forget();
     effects.start(game.editor()), follow(game.settings);
 }
-void GameEffects::input(Game& game, GameFrame&) { if (followed != game.settings.changes()) follow(game.settings); }
+void GameEffects::input(Game& game, GameFrame& f) {
+    if (followed != game.settings.changes()) follow(game.settings);
+    if (f.held) effects.idle(f.seconds);                    // as telas recebem antes, e já disseram se o seguram
+}
 void GameEffects::follow(const Settings& s) {
     followed = s.changes();
     for (const auto& o : options()) set(o.field, s.yes(o.field));
