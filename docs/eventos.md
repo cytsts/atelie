@@ -653,7 +653,7 @@ Uma página só é conferida de novo quando uma chave, uma variável ou o grupo 
 | [eventos.py](../testes/nucleo/eventos.py) | os arquivos e as respostas do terminal deste guia são os do exemplo, e os comandos, os do programa |
 | [events.cpp](../testes/jogador/events.cpp), do jogador | a conversa pelo teclado, pelo controle e pelo dedo, a loja, rota, gatilho e partida; a batalha do [RPG pequeno](demos.md), na vitória, na derrota e na fuga, com o grupo de volta; e a vila inteira, nos dois idiomas, cujo [percurso gravado](../testes/jogador/percursos) termina igual |
 | [events.py](../testes/jogador/events.py) | as fotos da conversa e da loja, com a placa imitada |
-| [trial.py](../testes/jogador/trial.py) | a tela de provas na janela, pelo teclado, e que no pacote exportado F9 não faz nada |
+| [trial.py](../testes/jogador/trial.py) | a tela de provas na janela, pelo teclado; que o percurso gravado com ela aberta no meio se repete igual; e que no pacote exportado F9 não faz nada |
 
 ## O que ainda não faz
 

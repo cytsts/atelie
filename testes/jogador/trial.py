@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: MIT
 """A tela de provas na janela, pelo teclado: na pasta do projeto, F9 a abre, para o jogo e liga uma chave; no pacote exportado, F9 não faz nada.
+E o percurso gravado na janela, com a tela aberta no meio, acaba igual quando se repete.
 Uso: trial.py <jogador>"""
 import contextlib
 import io
+import subprocess
 import sys
 import tempfile
 import time
@@ -15,14 +17,14 @@ from virtual_screen import Program, Screen  # noqa: E402
 import exportar  # noqa: E402
 
 FILES = {
-    "projeto.toml": '[projeto]\nformato = 1\nnome = "Provas"\ncena = "a.cena.toml"\n',
+    "projeto.toml": '[projeto]\nformato = 1\nnome = "Provas"\ncena = "a.cena.toml"\npontos_por_metro = 20\n',
     "a.cena.toml": '[cena]\nformato = 1\ntipo = "2d"\nscript.arquivo = "a.lua"\n\n[camera]\ncamera.altura = 360\n',
     "a.lua": "local n = 0\nfunction passo() n = n + 1 if n % 10 == 0 then dizer('passo ' .. n .. ' ' .. tostring(chave('ponte'))) end end\n",
     "eventos/estado.toml": '[estado]\nformato = 1\n\n[chaves]\nponte = "A ponte caiu"\nporta = "A porta abriu"\n',
 }
 
 
-def play(screen, program, *options, finds):
+def play(screen, program, *options, finds, changes=True):
     p = Program(program, screen, *options)
     screen.program = None                                  # o jogador não responde a quem bate: cada tecla fica apertada um pouco
     screen.connect()
@@ -40,14 +42,18 @@ def play(screen, program, *options, finds):
     press("F9")
     if finds:
         assert not moves(), "com a tela de provas, o jogo não parou"
-        press("p", "o", "n", "Return", "Escape")
-        p.expect(lambda: p.last("passo").endswith("true"), "a chave ligada vale ao voltar")
+        press("p", "o", "n"), time.sleep(1), press("Escape")
+        assert moves(20), "ao fechar, o jogo não voltou"
+        if changes:
+            press("F9", "p", "o", "n", "Return", "Escape")
+            p.expect(lambda: p.last("passo").endswith("true"), "a chave ligada vale ao voltar")
     else:
         assert moves(20), "no pacote, F9 parou o jogo"
         press("p", "o", "n", "Return"), time.sleep(.5)
         assert p.last("passo").endswith("false"), "no pacote, deu para ligar a chave"
         print("certo: no pacote a tela de provas não existe")
     p.p.terminate(), p.p.wait()
+    return p.last("passo")
 
 
 player = Path(sys.argv[1])
@@ -58,6 +64,13 @@ with Screen() as screen, tempfile.TemporaryDirectory() as place:
         (game / name).parent.mkdir(parents=True, exist_ok=True), (game / name).write_text(text, encoding="utf-8")
     screen.environment |= {"XDG_DATA_HOME": str(place / "pessoa"), "LC_ALL": "pt_BR.UTF-8"}
     play(screen, player, game, "--tela", "640x360", finds=True)
+    tape = place / "percurso.txt"
+    seen = play(screen, player, game, "--tela", "640x360", "--gravar", tape, finds=True, changes=False)
+    again = subprocess.run([player, game, "--sem-janela", "--tela", "640x360", "--repetir", tape], env=screen.environment, capture_output=True, text=True, timeout=120)
+    steps = [line for line in again.stdout.splitlines() if "passo" in line]
+    assert again.returncode == 0 and steps, again.stdout + again.stderr
+    many = [int(line.split("passo")[1].split()[0]) for line in (seen, steps[-1])]
+    assert seen in steps and 0 <= many[1] - many[0] <= 10, f"o percurso com a tela aberta no meio não acaba igual: {seen}, e repetido, {steps[-1]}"  # a janela se fecha de fora: um passo a mais pode ter sido gravado
     with contextlib.redirect_stdout(io.StringIO()):
         folder = unpack(exportar.export(player, game, out=place / "pacotes"), place / "aberto")
     assert not list(folder.rglob("provas.txt")), "o pacote levou o arquivo que abre a tela de provas"

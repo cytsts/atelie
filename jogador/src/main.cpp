@@ -14,8 +14,8 @@
 #include <string>
 #include <utility>
 
+#include "atelie/game_trial.h"                               // antes dos da placa: o X11 deles faz de None um número
 #include "atelie/brush_renderer.h"
-#include "atelie/game_trial.h"
 #include "atelie/program.h"
 #include "atelie/sound.h"
 #include "atelie/sprite_renderer.h"

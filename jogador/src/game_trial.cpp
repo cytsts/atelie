@@ -64,9 +64,9 @@ void GameTrial::build() {
     GameScreen s;
     s.add("quadro", "caixa", "", {{"largura", 1400}}), s.add("procura", "texto", "quadro"), s.add("partes", "abas", "quadro");
     for (int i = 0; i < 3; i++) s.add(Tabs[i], "aba", "partes", {{"texto", std::string("@provas.") + Tabs[i]}}), s.add(Lists[i], "lista", Tabs[i], {{"linhas", 7}});
-    s.add("numero", "texto", "quadro", {{"visivel", false}}), s.add("fundo", "caixa", "quadro", {{"linha", true}, {"moldura", false}});
-    for (const auto& [id, by] : Steps) s.add(id, "botao", "fundo", {{"texto", (by > 0 ? "+" : "−") + std::to_string(std::abs(by))}, {"visivel", false}});
-    s.add("sair", "botao", "fundo", {{"texto", "@provas.sair"}}), s.add("aviso", "texto", "quadro", {{"tamanho", "pequeno"}});
+    s.add("numero", "texto", "quadro", {{"visivel", false}}), s.add("fundo", "caixa", "quadro", {{"linha", true}, {"moldura", false}, {"visivel", false}});
+    for (const auto& [id, by] : Steps) s.add(id, "botao", "fundo", {{"texto", (by > 0 ? "+" : "-") + std::to_string(std::abs(by))}});
+    s.add("sair", "botao", "quadro", {{"texto", "@provas.sair"}}), s.add("aviso", "texto", "quadro", {{"tamanho", "pequeno"}});
     s.change(GameScreen::Itself, "volta", "sair");
     screens.words = [this](const std::string& written) { return game.languages.say(written); };
     screens.put(Name, std::move(s));
@@ -101,7 +101,7 @@ void GameTrial::fill() {
     put(Lists[part], "itens", rows);
     const bool edits = part == Variables && !editing.empty();
     put("numero", "visivel", edits);
-    for (const auto& [id, by] : Steps) put(id, "visivel", edits);
+    put("fundo", "visivel", edits);
     if (edits) put("numero", "texto", tell("numero", {shorten(editing, 120), game.languages.number(state.number(editing)), number + "_"}));
 }
 void GameTrial::turn_to(Part p) {
