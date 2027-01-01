@@ -102,7 +102,7 @@ bool Game::enter(const std::string& scene) {
     file = scene, library = std::make_unique<Library>(folder), library->allows = [this](const std::string& f) { return within(f); };
     live = std::make_unique<Editor>(std::move(*read), library.get(), file), live->counted = 0, live->keep = 0;  // jogando, nada se guarda para desfazer
     for (const Field& f : fields()) live->teach(f.rule);
-    seen.reset(), settled.reset(), started.reset(), sprites = Sprites(), touchable.clear(), offered = functions();
+    seen.reset(), settled.reset(), started.reset(), sprites = Sprites(), touchable.clear(), offered = functions(), asked = 0;
     for (auto& [name, i] : inputs) i.pressed = false;       // a batida foi da cena que saiu
     check(look());
     settle();
@@ -281,6 +281,7 @@ void Game::deliver() {
         const bool fine = i->second.script->send(n.event, n.with);
         running = false;
         if (!fine && i->second.script->error()) trouble(i->second.script->error()->say());
+    if (running && asked > MostNotices) return;             // já se avisou que passou: com mil scripts, nem a lista deles se monta
     }
 }
 void Game::tell(std::string_view event, const std::vector<Value>& with) {

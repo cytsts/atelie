@@ -539,6 +539,15 @@ static void waits_turn() {
         post->pings = 0, g.step();
         check(said == "anda; anda; " && post->pings == int(Game::MostNotices) + 1 && g.troubles.size() == 1, "o teto é de cada passo: " + std::to_string(post->pings) + " " + said);
     }
+    write("pequeno/volta.lua", "function vem() avisar(\"ida\", \"vai\") end\nfunction passo() abrir(\"outra.cena.toml\") end\n");
+    write("pequeno/nova.lua", "function comeco() avisar(\"nova\", \"ouve\") end\nfunction ouve() dizer(\"ouviu\") end\n");
+    write("pequeno/outra.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n" + piece("nova"));
+    {
+        Game g(one(post));
+        if (!world(g, said, piece("ida") + piece("volta"))) return;
+        said.clear(), g.step();
+        check(said == "ouviu; " && g.troubles.size() == 1, "a cena que abre não herda o teto gasto pela que saiu: " + said + all(g.troubles));
+    }
     write("pequeno/teima.lua", "function passo() dizer(teimar() and \"abriu\" or \"não abriu\") end\n");
     {
         Game g(one(post));
