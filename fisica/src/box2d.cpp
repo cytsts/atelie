@@ -412,12 +412,13 @@ void Character2D::step(const Intent& wants, float seconds) {
     Stride stride{w, self.id, through, {uint64_t(1) << group, meets}, {half * up, -half * up, radius}, up, right, float(turned(skills.steep).c), seconds, on_ground, dropping};
     b2Vec2 at = before;
 
-    // Quem está em cima de algo que se mexeu vai junto.
+    // Quem está em cima de algo que se mexeu vai junto com o ponto em que pisa: no que gira, o meio do corpo iria muito mais longe.
     b2Vec2 lead{0, 0};
     if (const One* under = on_ground ? one(floor.id) : nullptr; !under) on_ground = stride.walking = false;
     else if (const auto now = spot_of(under->body); now != spot) {
         const b2WorldTransform was{{spot[0], spot[1]}, {spot[2], spot[3]}};
-        lead = b2TransformPoint(b2Body_GetTransform(under->body), b2InvTransformPoint(was, at)) - at;
+        const b2Vec2 foot = at - half * up - radius * out(slope);
+        lead = b2TransformPoint(b2Body_GetTransform(under->body), b2InvTransformPoint(was, foot)) - foot;
         at = stride.slide(at, lead), stride.hits.clear();
         carried = in((1 / seconds) * lead);
     } else carried = {};

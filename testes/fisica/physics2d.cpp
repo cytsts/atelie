@@ -439,6 +439,30 @@ static void drops() {
     check(on && !back, "da que desce também");
 }
 
+static void carries() {
+    Stage s({0, -.9f});
+    const Body bar = s.w.add(Shape2D::box({6, .2f}), {.motion = Motion::Driven});
+    s.go({}, .2f);
+    bool always = s.hero.ground() == bar;
+    float off = 0;
+    for (int i = 1; i <= 240; i++) s.w.drive(bar, {{0, 0}, 40 * std::sin(float(i) / 20)}), s.w.step(), s.hero.step({}), always &= s.hero.ground() == bar, off = std::max(off, std::fabs(s.hero.at().x));
+    check(always && off < .25f, "a gangorra que gira sob os pés não o arremessa: " + std::to_string(off));
+    s.w.place(bar, {}), s.hero.at({0, -.9f}), s.go({}, .2f);
+    for (int i = 1; i <= 5; i++) s.w.drive(bar, {{0, 0}, float(i) * 4}), s.w.step(), s.hero.step({.jump = i == 5});
+    check(!s.hero.grounded() && std::fabs(s.hero.speed().x) < 1, "nem no pulo: " + std::to_string(s.hero.speed().x));
+
+    // A bola que rola a 1 m/s tem o topo a 2 m/s, e é o topo que o leva.
+    Stage r({0, -2.8f});
+    r.block(-20, 0, 20, 1, {.friction = 1});
+    const Body ball = r.w.add(Shape2D::ball(1), {.at = {{0, -1}}, .motion = Motion::Driven});
+    r.go({}, .2f);
+    const auto roll = [&](int i, bool jump) { r.w.drive(ball, {{float(i) / 60, -1}, float(i) / 60 * 57.29578f}), r.w.step(), r.hero.step({.jump = jump}); };
+    for (int i = 1; i <= 6; i++) roll(i, false);
+    check(r.hero.ground() == ball && near(r.hero.at().x, .2f, .03f), "a bola que rola leva pelo topo: " + std::to_string(r.hero.at().x));
+    roll(7, true);
+    check(!r.hero.grounded() && near(r.hero.speed().x, 2, .3f), "e o pulo sai com a velocidade do topo: " + std::to_string(r.hero.speed().x));
+}
+
 static void shoves() {
     Stage s({0, -.8f});
     s.block(-9, 0, 30, 1);
@@ -517,10 +541,10 @@ static uint64_t journey() {
 
 int main() {
     falls(), slopes(), groups(), moves(), one_way(), notices(), asks(), numbers();
-    walks(), climbs(), jumps(), platforms(), drops(), shoves(), tiles(), scripts();
+    walks(), climbs(), jumps(), platforms(), drops(), carries(), shoves(), tiles(), scripts();
     const uint64_t one = journey();
     check(one == journey(), "o mesmo percurso termina igual, até a última casa");
-    check(one == 0x5154ec9297a1b938u, "e em qualquer compilação: o número muda ao trocar a versão do Box2D ou o jeito do personagem, e aí se escreve o novo");
+    check(one == 0xb32c236d95d278b9u, "e em qualquer compilação: o número muda ao trocar a versão do Box2D ou o jeito do personagem, e aí se escreve o novo");
     printf("%d conferências, %d com erro; o percurso deu %016llx\n", done, errors, static_cast<unsigned long long>(one));
     return errors != 0;
 }
