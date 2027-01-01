@@ -5,7 +5,10 @@
 #include <algorithm>
 #include <cmath>
 
+#include "event_words.h"
+
 namespace atelie {
+using enum EventCommand::Order;
 // ---- a tabela ----
 static const long long* whole(const Data* d) { return d && !d->table ? std::get_if<long long>(&d->one) : nullptr; }
 static const std::string* words_of(const Data* d) { return d && !d->table ? std::get_if<std::string>(&d->one) : nullptr; }
@@ -19,8 +22,6 @@ static std::vector<const Data*> listed(const Data& d) {     // os valores de uma
     for (const auto& [n, v] : all) out.push_back(v);
     return out;
 }
-static std::string only(const Arguments& with, const char* f) { const auto i = with.find(f); const auto* t = i == with.end() ? nullptr : i->second.as<std::string>(); return t ? *t : ""; }
-static std::vector<std::string> names(const Value& v) { if (const auto* t = v.as<std::string>()) return {*t}; const auto* l = v.as<Value::Texts>(); return l ? *l : std::vector<std::string>{}; }
 
 // ---- as regras de herói ----
 HeroRules::HeroRules(const std::string& file, std::vector<ScriptFunction> functions, ScriptFiles files, std::string& why) {
@@ -118,17 +119,9 @@ std::string GameState::read(const std::string& text) {
 }
 
 // ---- os eventos do projeto ----
-enum Order { None, Fala, Escolha, Part, Numero, Se, Repetir, Sair, Parar, Esperar, Chamar, Fim, Ligar, Desligar, Variavel, Recomecar, Dar, Tirar, Comprar, Vender, Dinheiro, Loja, Entra, Sai, Cura, Mover, Ir, Tela, Efeito, Batalha, Guardar, Continuar, Avisar, Som, Musica, Test };
-static int order_of(const std::string& name) {
-    static const std::map<std::string, int, std::less<>> all{{"", None}, {"fala", Fala}, {"escolha", Escolha}, {"opcao", Part}, {"senao", Part}, {"vitoria", Part}, {"derrota", Part}, {"fuga", Part}, {"numero", Numero}, {"se", Se}, {"repetir", Repetir}, {"sair", Sair}, {"parar", Parar}, {"esperar", Esperar},
-        {"chamar", Chamar}, {"fim", Fim}, {"ligar", Ligar}, {"desligar", Desligar}, {"variavel", Variavel}, {"recomecar", Recomecar}, {"dar", Dar}, {"tirar", Tirar}, {"comprar", Comprar}, {"vender", Vender}, {"dinheiro", Dinheiro}, {"loja", Loja}, {"entra", Entra}, {"sai", Sai}, {"cura", Cura}, {"mover", Mover}, {"ir", Ir},
-        {"tela", Tela}, {"efeito", Efeito}, {"batalha", Batalha}, {"guardar", Guardar}, {"continuar", Continuar}, {"script", Avisar}, {"som", Som}, {"musica", Musica}};
-    const auto i = all.find(name);
-    return i == all.end() ? Test : i->second;
-}
 Tales::Code Tales::code(const std::string& event, const std::string& page, const EventLines& lines) {
     Code c{event, page, &lines, event_jumps(lines), {}};
-    for (const EventLine& l : lines) c.orders.push_back(order_of(l.name));
+    for (const EventLine& l : lines) { const EventCommand* e = event_command(l.name); c.orders.push_back(e ? e->order : EventCommand::None); }
     return c;
 }
 void Tales::compile() {
@@ -392,7 +385,7 @@ bool Story::one(Run& r) {
         const auto e = tales.events.find(f.code->event);
         const auto usual = [&](const char* name) { return find(l, name) || e == tales.events.end() ? only(l.with, name) : only(e->second.fields, name); };
         a.who = words(usual("quem")), a.face = usual("rosto");
-        for (size_t i = f.at + 1; i < f.code->orders.size(); i++) if (const int o = f.code->orders[i]; o != None) { a.followed = o == Escolha || o == Numero; break; }
+        for (size_t i = f.at + 1; i < f.code->orders.size(); i++) if (const auto o = f.code->orders[i]; o != None) { a.followed = o == Escolha || o == Numero; break; }
         return ask(r, std::move(a));
     }
     case Escolha: {
@@ -521,13 +514,14 @@ bool Story::one(Run& r) {
         if (const std::string why = world.call(f.code->orders[f.at] == Som ? "tocar" : "musica", with); !why.empty()) hurt(why);
         return next();
     }
-    default: return hurt(l.name + ": só serve nos casos de teste"), next();
+    case None: case Test: break;                            // sem `default`: o comando que ninguém roda não compila
     }
+    return hurt(l.name + ": só serve nos casos de teste"), next();
 }
 
 // ---- o script ----
-std::vector<ScriptFunction> story_functions(Story& story, const Tales& tales, std::function<std::string(const std::string&)> fight) {
-    std::vector<ScriptFunction> list;
+std::vector<StoryFunction> story_functions(Story& story, const Tales& tales, std::function<std::string(const std::string&)> fight) {
+    std::vector<StoryFunction> list;
     GameState& s = story.state;
     const auto number = [](const Arguments& with, const char* f) { return *with.find(f)->second.as<double>(); };
     const auto no = [](std::string why) { return ScriptReply{std::nullopt, std::move(why)}; };
@@ -543,27 +537,27 @@ std::vector<ScriptFunction> story_functions(Story& story, const Tales& tales, st
         for (const auto& [thing, n] : next.bag) if (tales.item_type(thing) != tales.item_types()[0]) return "bag: não há o item " + thing;
         return s = std::move(next), std::string();
     };
-    list.push_back({"chave", "Diz se uma chave dos eventos está ligada.", {key}, "sim ou não", [=, &s, &tales](const Arguments& w) { const std::string n = only(w, "nome"), bad = known(tales.state.switches, n, "a chave"); return bad.empty() ? ScriptReply{Value(s.on(n)), ""} : no(bad); }});
-    list.push_back({"mudar_chave", "Liga ou desliga uma chave dos eventos.", {key, {"valor", "true liga", Rule::Yes}}, "", [=, &s, &tales](const Arguments& w) { const std::string n = only(w, "nome"), bad = known(tales.state.switches, n, "a chave"); if (bad.empty()) s.turn(n, *w.find("valor")->second.as<bool>()); return no(bad); }});
-    list.push_back({"variavel", "Diz o valor de uma variável dos eventos.", {key}, "o número", [=, &s, &tales](const Arguments& w) { const std::string n = only(w, "nome"), bad = known(tales.state.variables, n, "a variável"); return bad.empty() ? ScriptReply{Value(s.number(n)), ""} : no(bad); }});
-    list.push_back({"mudar_variavel", "Muda uma variável dos eventos.", {key, {"valor", "o número", Rule::Number, -1e15, 1e15}}, "", [=, &s, &tales](const Arguments& w) { const std::string n = only(w, "nome"), bad = known(tales.state.variables, n, "a variável"); if (bad.empty()) s.set(n, number(w, "valor")); return no(bad); }});
-    list.push_back({"grupo", "Dá o grupo inteiro: heróis, bolsa e dinheiro.", {}, "{heroes, bag, money}", [&s](const Arguments&) { std::string why; const std::string text = write_data(s.group(), "grupo", why); return ScriptReply{Value(text), why}; }, "", true});
-    list.push_back({"mudar_grupo", "Troca o grupo inteiro.", {table}, "", [=](const Arguments& w) { return no(receive(only(w, "grupo"))); }, "grupo"});
-    list.push_back({"quantos", "Diz quantos de um item o grupo tem.", {item}, "quantos", [=, &story, &tales](const Arguments& w) { const std::string n = only(w, "item"); return tales.item_type(n).empty() ? no("não há o item " + n) : ScriptReply{Value(double(story.count(n))), ""}; }});
-    list.push_back({"dar_item", "Põe um item na bolsa; com número negativo, tira.", {item, {"quantos", "sem isto, um", Rule::Whole, -1e6, 1e6, false}}, "quantos entraram", [=, &story, &tales](const Arguments& w) {
+    list.push_back({{"chave", "Diz se uma chave dos eventos está ligada.", {key}, "sim ou não", [=, &s, &tales](const Arguments& w) { const std::string n = only(w, "nome"), bad = known(tales.state.switches, n, "a chave"); return bad.empty() ? ScriptReply{Value(s.on(n)), ""} : no(bad); }}, "chave"});
+    list.push_back({{"mudar_chave", "Liga ou desliga uma chave dos eventos.", {key, {"valor", "true liga", Rule::Yes}}, "", [=, &s, &tales](const Arguments& w) { const std::string n = only(w, "nome"), bad = known(tales.state.switches, n, "a chave"); if (bad.empty()) s.turn(n, *w.find("valor")->second.as<bool>()); return no(bad); }}, "chave"});
+    list.push_back({{"variavel", "Diz o valor de uma variável dos eventos.", {key}, "o número", [=, &s, &tales](const Arguments& w) { const std::string n = only(w, "nome"), bad = known(tales.state.variables, n, "a variável"); return bad.empty() ? ScriptReply{Value(s.number(n)), ""} : no(bad); }}, "variavel"});
+    list.push_back({{"mudar_variavel", "Muda uma variável dos eventos.", {key, {"valor", "o número", Rule::Number, -1e15, 1e15}}, "", [=, &s, &tales](const Arguments& w) { const std::string n = only(w, "nome"), bad = known(tales.state.variables, n, "a variável"); if (bad.empty()) s.set(n, number(w, "valor")); return no(bad); }}, "variavel"});
+    list.push_back({{"grupo", "Dá o grupo inteiro: heróis, bolsa e dinheiro.", {}, "{heroes, bag, money}", [&s](const Arguments&) { std::string why; const std::string text = write_data(s.group(), "grupo", why); return ScriptReply{Value(text), why}; }, "", true}});
+    list.push_back({{"mudar_grupo", "Troca o grupo inteiro.", {table}, "", [=](const Arguments& w) { return no(receive(only(w, "grupo"))); }, "grupo"}});
+    list.push_back({{"quantos", "Diz quantos de um item o grupo tem.", {item}, "quantos", [=, &story, &tales](const Arguments& w) { const std::string n = only(w, "item"); return tales.item_type(n).empty() ? no("não há o item " + n) : ScriptReply{Value(double(story.count(n))), ""}; }}, "item"});
+    list.push_back({{"dar_item", "Põe um item na bolsa; com número negativo, tira.", {item, {"quantos", "sem isto, um", Rule::Whole, -1e6, 1e6, false}}, "quantos entraram", [=, &story, &tales](const Arguments& w) {
                         const std::string n = only(w, "item");
                         return tales.item_type(n).empty() ? no("não há o item " + n) : ScriptReply{Value(double(story.give(n, w.contains("quantos") ? static_cast<long long>(number(w, "quantos")) : 1))), ""};
-                    }});
-    list.push_back({"comecar_evento", "Começa um evento comum, que prende o jogo até acabar.", {{"nome", "o do arquivo, sem o fim", Rule::Text, 1, 200}}, "se começou", [=, &story, &tales](const Arguments& w) { const std::string n = only(w, "nome"); return tales.events.contains(n) ? ScriptReply{Value(story.call(n)), ""} : no("não há o evento " + n); }});
-    list.push_back({"em_evento", "Diz se há um evento prendendo o jogo.", {}, "sim ou não", [&story](const Arguments&) { return ScriptReply{Value(story.busy()), ""}; }});
+                    }}, "item"});
+    list.push_back({{"comecar_evento", "Começa um evento comum, que prende o jogo até acabar.", {{"nome", "o do arquivo, sem o fim", Rule::Text, 1, 200}}, "se começou", [=, &story, &tales](const Arguments& w) { const std::string n = only(w, "nome"); return tales.events.contains(n) ? ScriptReply{Value(story.call(n)), ""} : no("não há o evento " + n); }}, "evento"});
+    list.push_back({{"em_evento", "Diz se há um evento prendendo o jogo.", {}, "sim ou não", [&story](const Arguments&) { return ScriptReply{Value(story.busy()), ""}; }}});
     Rule given = table;
     given.needed = false, given.about = "como ele ficou; sem isto, não muda";
-    list.push_back({"fim_da_batalha", "Acaba a batalha que um evento começou.", {{"como", "vitoria, derrota ou fuga", Rule::Text, 1, 20}, given}, "", [=](const Arguments& w) {
+    list.push_back({{"fim_da_batalha", "Acaba a batalha que um evento começou.", {{"como", "vitoria, derrota ou fuga", Rule::Text, 1, 20}, given}, "", [=](const Arguments& w) {
                         const std::string how = only(w, "como");
                         if (how != "vitoria" && how != "derrota" && how != "fuga") return no("como: é vitoria, derrota ou fuga");
                         if (w.contains("grupo")) if (const std::string why = receive(only(w, "grupo")); !why.empty()) return no(why);
                         return no(fight(how));
-                    }, "grupo"});
+                    }, "grupo"}});
     return list;
 }
 }  // namespace atelie

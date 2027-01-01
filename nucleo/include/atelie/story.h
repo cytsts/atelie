@@ -66,7 +66,7 @@ public:
     StateFile state;
     Cards cards;
     Languages languages;
-    struct Code { std::string event, page; const EventLines* lines; std::vector<int> jumps, orders; };  // `orders`: que comando é cada linha
+    struct Code { std::string event, page; const EventLines* lines; std::vector<int> jumps; std::vector<EventCommand::Order> orders; };
     static Code code(const std::string& event, const std::string& page, const EventLines&);
     std::map<std::string, EventFile, std::less<>> events;   // "bau", "vila/bau"
     bool any = false;                                       // o projeto tem a pasta eventos/
@@ -82,6 +82,7 @@ public:
     std::string card_name(std::string_view id) const;       // o campo nome do item, ou do herói; sem ele, o próprio
     void compile();                                         // depois de mudar `events`
 
+    std::vector<EventUse> uses(const std::map<std::string, Scene>& scenes) const;  // o mesmo, com as cenas já lidas
     std::vector<EventUse> uses() const;                     // de todos os eventos, das cenas, dos scripts e dos textos em cada idioma
     Flaws check() const;                                    // o que não existe, com o arquivo e a linha: lê as cenas, as telas e a pasta. Só para quem faz o jogo
 
@@ -201,6 +202,7 @@ struct EventReport { int ran = 0, fell = 0; };
 EventReport run_event_tests(const Tales&, const std::string& file, const std::string& text, const std::string& only, const std::function<void(const std::string&)>& said);
 
 // O que o script ganha: chave, variavel, grupo e os outros. `fight`: a batalha acabou.
-std::vector<ScriptFunction> story_functions(Story&, const Tales&, std::function<std::string(const std::string& how)> fight);
+struct StoryFunction { ScriptFunction call; std::string points = {}; };  // `points`: o que o primeiro argumento nomeia, como em `EventUse::kind`
+std::vector<StoryFunction> story_functions(Story&, const Tales&, std::function<std::string(const std::string& how)> fight);
 
 }  // namespace atelie

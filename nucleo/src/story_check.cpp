@@ -10,6 +10,7 @@
 #include "atelie/project.h"
 #include "atelie/save.h"
 #include "atelie/story.h"
+#include "event_words.h"
 #include "reader.h"
 
 namespace atelie {
@@ -24,8 +25,6 @@ static std::vector<std::string> files(const std::string& folder, const std::stri
     std::sort(out.begin(), out.end());
     return out;
 }
-static std::string only(const Arguments& with, std::string_view f) { const auto i = with.find(f); const auto* t = i == with.end() ? nullptr : i->second.as<std::string>(); return t ? *t : ""; }
-static std::vector<std::string> names(const Value& v) { if (const auto* t = v.as<std::string>()) return {*t}; const auto* l = v.as<Value::Texts>(); return l ? *l : std::vector<std::string>{}; }
 std::string EventUse::where() const { return file + (line ? ": linha " + std::to_string(line) : "") + (page.empty() ? "" : ", " + page); }
 
 Tales Tales::load(const std::string& folder, Flaws& flaws, const std::function<bool(const std::string&)>& may) {
@@ -47,13 +46,82 @@ Tales Tales::load(const std::string& folder, Flaws& flaws, const std::function<b
     return t;
 }
 
+// ---- o que há em volta, nos testes ----
+namespace {
+struct Notes : StoryWorld {                                 // o que há em volta: só anota, e responde com a fila
+    Story* story = nullptr;
+    std::deque<Value> queue;
+    std::vector<std::string> said, played, opened, troubles;
+    std::string scene, wrong;
+    std::map<int, std::string> saved;
+    std::optional<StoryAsk> open;
+    void ask(const StoryAsk& a) override { if (a.kind == StoryAsk::Say || a.kind == StoryAsk::Number) said.push_back(a.text); open = a; }
+    void walk(const StoryRoute&) override {}
+    bool walking(const std::string&) override { return false; }
+    std::string go(const std::string& s, const Value*, const std::string&) override { if (!s.empty()) scene = s; return ""; }
+    std::string call(const std::string& f, const Arguments& with) override { if (f == "tocar" || f == "musica") played.push_back(only(with, "arquivo")); if (f == "abrir_tela") opened.push_back(only(with, "tela")); return ""; }
+    void tell(const std::string&, const std::vector<Value>&) override {}
+    std::string save(int slot) override { std::string why; saved[slot] = story->state.write(why); return why; }
+    std::string load(int slot, bool& found) override { const auto i = saved.find(slot); found = i != saved.end(); return found ? story->state.read(i->second) : ""; }
+    void trouble(const std::string& t) override { troubles.push_back(t); }
+
+    std::string reply() {                                   // responde ao que está aberto; por que não deu, ou nada
+        const StoryAsk a = *open;
+        const auto fail = [&](const std::string& why) { return story->at() == "eventos" ? why : story->at() + ": " + why; };
+        if (a.kind == StoryAsk::Say) return open.reset(), story->answer(true), "";
+        const char* what = a.kind == StoryAsk::Choose ? "a escolha" : a.kind == StoryAsk::Number ? "o número" : a.kind == StoryAsk::Shop ? "a loja" : "a batalha";
+        if (queue.empty()) return fail("falta a resposta para " + std::string(what) + ": ponha em responde");
+        const Value v = queue.front();
+        const auto* t = v.as<std::string>();
+        const auto* n = v.as<double>();
+        queue.pop_front();
+        const auto bad = [&](const std::string& why) { return fail("a resposta " + v.write() + " não serve para " + what + ": " + why); };
+        if (a.kind == StoryAsk::Choose) {
+            double at = n ? *n : 0;
+            if (t) for (size_t i = 0; i < a.options.size(); i++) if (a.options[i] == story->words(*t)) at = double(i + 1);
+            if (at < 1 || at > double(a.options.size()) || at != std::floor(at)) return bad("é de 1 a " + std::to_string(a.options.size()));
+            return open.reset(), story->answer(at), "";
+        }
+        if (a.kind == StoryAsk::Number) return !n || *n < a.least || *n > a.most ? bad("é de " + Value(a.least).write() + " a " + Value(a.most).write()) : (open.reset(), story->answer(*n), "");
+        if (a.kind == StoryAsk::Battle) return !t || (*t != "vitoria" && *t != "derrota" && *t != "fuga") ? bad("é vitoria, derrota ou fuga") : (open.reset(), story->answer(*t), "");
+        if (!t) return bad("é o nome de um item, \"vende ITEM\" ou \"sair\"");
+        if (*t == "sair") return open.reset(), story->answer(true), "";
+        if (t->starts_with("vende ")) return !a.sells ? bad("esta loja não compra nada") : !story->sell(t->substr(6)) ? bad("o grupo não tem esse item") : "";
+        if (std::find(a.options.begin(), a.options.end(), *t) == a.options.end()) return bad("ela não vende isto");
+        return story->buy(*t) ? "" : bad("o dinheiro não dá, ou não cabe mais um");
+    }
+    std::string finish() {                                  // até o que prende o jogo acabar
+        for (int i = 0; story->busy(); i++) {
+            if (i > 100'000) return story->at() + ": não acaba";
+            story->step(3600);
+            if (!troubles.empty()) return std::exchange(troubles, {})[0];
+            if (open) if (const std::string why = reply(); !why.empty()) return why;
+        }
+        return "";
+    }
+};
+}  // namespace
+
 // ---- o que cada um usa ----
 static std::vector<std::string> places(const std::string& text) {  // o que há entre chaves
     std::vector<std::string> out;
     for (size_t i = text.find('{'); i != text.npos; i = text.find('{', i + 1)) if (const size_t end = text.find('}', i); end != text.npos) out.push_back(text.substr(i + 1, end - i - 1));
     return out;
 }
-std::vector<EventUse> Tales::uses() const {
+static std::map<std::string, Scene> whole_scenes(const std::string& folder, Flaws& out) {  // as cenas do projeto com as peças prontas dentro, e por que as outras não abrem
+    std::map<std::string, Scene> scenes;
+    Library library(folder);
+    for (const std::string& file : files(folder, "cenas", ".cena.toml")) {
+        Flaws bad;
+        std::string why;
+        const auto text = read_safely(folder + "/" + file, why, uintmax_t(64) << 20);
+        if (!text) { out.push_back({"", "", why, 0, file}); continue; }
+        if (auto s = Scene::read(*text, bad)) scenes.emplace(file, library.whole(*s, file, bad)); else for (Flaw& f : bad) f.file = file, out.push_back(std::move(f));
+    }
+    return scenes;
+}
+std::vector<EventUse> Tales::uses() const { Flaws none; return uses(whole_scenes(folder, none)); }
+std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes) const {
     std::vector<EventUse> out;
     const auto add = [&](const EventUse& at, const char* kind, const std::string& name) { EventUse u = at; u.kind = kind, u.name = name; out.push_back(std::move(u)); };
     // Os lugares de um texto, como {v.limoes}. Os de número, como {1}, são do idioma.
@@ -113,26 +181,31 @@ std::vector<EventUse> Tales::uses() const {
         at.page.clear(), at.line = 0;
     }
     for (const std::string& file : files(folder, "cenas", ".cena.toml")) {
+        const auto s = scenes.find(file);
+        if (s == scenes.end()) continue;                    // a que não abre, `check` diz
+        std::map<std::string, std::pair<int, std::string>> at;  // onde cada peça diz o dela. A que vem de uma peça pronta não tem linha aqui
         std::istringstream text(slurp(fs::path(folder) / file));
         std::string line, piece;
         for (int n = 1; std::getline(text, line); n++) {
-            if (line.starts_with("[")) piece = line.substr(1, line.find(']') - 1);
-            if (const size_t eq = line.find('='); line.starts_with("evento.nome") && eq != line.npos) {
-                toml::Reader r{.rest = {}, .s = std::string_view(line).substr(eq + 1)};
-                r.space();
-                if (std::string name; r.text(name)) out.push_back({"evento", name, file, piece, line, n, "evento.nome", file});
-            }
+            line.erase(0, std::min(line.find_first_not_of(" \t"), line.size()));
+            if (line.starts_with("[")) piece = line.substr(1, line.find(']') - 1); else if (line.starts_with("evento.nome")) at.try_emplace(piece, n, line);
         }
+        const auto one = [&](const std::string& id, const Piece& p) { if (const std::string name = p.text("evento.nome"); !name.empty()) { const auto& [n, what] = at[id]; out.push_back({"evento", name, file, id, what, n, "evento.nome", file}); } };
+        one("cena", s->second.self);
+        for (const auto& [id, p] : s->second.pieces) one(id, p);
     }
+    Notes nobody;                                           // só para perguntar que funções há
+    Match match(1);
+    Story story(*this, match, nobody);
+    const auto functions = story_functions(story, *this, {});
     for (const std::string& file : files(folder, "", ".lua")) {
-        static const std::pair<const char*, const char*> Calls[] = {{"chave", "chave"}, {"mudar_chave", "chave"}, {"variavel", "variavel"}, {"mudar_variavel", "variavel"}, {"quantos", "item"}, {"dar_item", "item"}, {"comecar_evento", "evento"}};
         std::istringstream text(slurp(fs::path(folder) / file));
         std::string line;
-        for (int n = 1; std::getline(text, line); n++) for (const auto& [call, kind] : Calls) for (size_t i = line.find(call); i != line.npos; i = line.find(call, i + 1)) {
-            size_t k = i + std::string_view(call).size();
+        for (int n = 1; std::getline(text, line); n++) for (const auto& [function, kind] : functions) if (const std::string& call = function.name; !kind.empty()) for (size_t i = line.find(call); i != line.npos; i = line.find(call, i + 1)) {
+            size_t k = i + call.size();
             if ((i && (std::isalnum(uint8_t(line[i - 1])) || line[i - 1] == '_' || line[i - 1] == '.')) || line.find("--") < i) continue;
             while (k < line.size() && (line[k] == ' ' || line[k] == '(' || line[k] == '{')) k++;
-            if (k >= line.size() || k == i + std::string_view(call).size() || (line[k] != '"' && line[k] != '\'')) continue;
+            if (k >= line.size() || k == i + call.size() || (line[k] != '"' && line[k] != '\'')) continue;
             if (const size_t end = line.find(line[k], k + 1); end != line.npos && line.find("..", end) != end + 1 && line.find("..", end) != end + 2) out.push_back({kind, line.substr(k + 1, end - k - 1), file, "", line.substr(line.find_first_not_of(" \t")), n, call});
         }
     }
@@ -147,23 +220,15 @@ std::vector<EventUse> Tales::uses() const {
 // ---- a conferência ----
 Flaws Tales::check() const {
     Flaws out;
-    std::map<std::string, Scene> scenes;
+    const auto scenes = whole_scenes(folder, out);
     std::map<std::string, std::set<std::string>> with;      // em que cenas está cada evento
-    Library library(folder);
-    for (const std::string& file : files(folder, "cenas", ".cena.toml")) {
-        Flaws bad;
-        std::string why;
-        const auto text = read_safely(folder + "/" + file, why, uintmax_t(64) << 20);
-        if (!text) { out.push_back({"", "", why, 0, file}); continue; }
-        if (auto s = Scene::read(*text, bad)) scenes.emplace(file, library.whole(*s, file, bad)); else for (Flaw& f : bad) f.file = file, out.push_back(std::move(f));
-    }
     std::set<std::string> called;
     std::string scripts;
     for (const std::string& file : files(folder, "", ".lua")) {
         std::string why;
         if (const auto text = read_safely(folder + "/" + file, why, uintmax_t(16) << 20)) scripts += *text; else out.push_back({"", "", why, 0, file});
     }
-    const auto all = uses();
+    const auto all = uses(scenes);
     for (const EventUse& u : all) if (u.kind == "evento") { if (u.scene.empty()) called.insert(u.name); else with[u.name].insert(u.scene); }
     const auto wrong = [&](const EventUse& u, const std::string& what) { out.push_back({u.page, u.command, what, u.line, u.file}); };
     const auto some = [](auto list) { std::string o; size_t n = 0; for (const auto& s : list) { if (n++ == 8) { o += " e mais"; break; } o += (o.empty() ? "" : ", ") + s; } return o.empty() ? std::string() : "; há " + o; };
@@ -201,10 +266,9 @@ Flaws Tales::check() const {
             if (!lacks.empty() && !(found && u.scene.empty())) wrong(u, "não há a peça " + n + " em " + lacks);
         }
     }
-    static const std::set<std::string, std::less<>> Change{"ligar", "desligar", "variavel", "recomecar", "dar", "tirar", "comprar", "vender", "dinheiro", "loja", "entra", "sai", "cura", "ir", "continuar", "chamar", "script", "numero", "batalha"};
     for (const auto& [name, e] : events) for (size_t i = 0; i < e.pages.size(); i++) {
         const EventPage& p = e.pages[i];
-        if (p.trigger() == "sozinho" && !p.lines.empty() && std::none_of(p.lines.begin(), p.lines.end(), [](const EventLine& l) { return Change.contains(l.name); })) out.push_back({p.name, "gatilho", "nada aqui muda o jogo, e a página recomeça sem parar: no fim, ligue uma chave que a tire", p.line, file_of(name)});
+        if (p.trigger() == "sozinho" && !p.lines.empty() && std::none_of(p.lines.begin(), p.lines.end(), [](const EventLine& l) { const EventCommand* c = event_command(l.name); return c && c->changes; })) out.push_back({p.name, "gatilho", "nada aqui muda o jogo, e a página recomeça sem parar: no fim, ligue uma chave que a tire", p.line, file_of(name)});
         if (i && std::none_of(event_conditions().begin(), event_conditions().end(), [&](const F& f) { return p.fields.contains(f.name); })) out.push_back({p.name, "", "serve sempre, e por isso as páginas de cima nunca valem: ponha uma condição, ou passe-a para o começo", p.line, file_of(name)});
     }
     std::stable_sort(out.begin(), out.end(), [](const Flaw& a, const Flaw& b) { return std::tie(a.file, a.line) < std::tie(b.file, b.line); });
@@ -214,58 +278,6 @@ Flaws Tales::check() const {
 
 // ---- os testes em texto ----
 namespace {
-struct Notes : StoryWorld {                                 // o que há em volta: só anota, e responde com a fila
-    Story* story = nullptr;
-    std::deque<Value> queue;
-    std::vector<std::string> said, played, opened, troubles;
-    std::string scene, wrong;
-    std::map<int, std::string> saved;
-    std::optional<StoryAsk> open;
-    void ask(const StoryAsk& a) override { if (a.kind == StoryAsk::Say || a.kind == StoryAsk::Number) said.push_back(a.text); open = a; }
-    void walk(const StoryRoute&) override {}
-    bool walking(const std::string&) override { return false; }
-    std::string go(const std::string& s, const Value*, const std::string&) override { if (!s.empty()) scene = s; return ""; }
-    std::string call(const std::string& f, const Arguments& with) override { if (f == "tocar" || f == "musica") played.push_back(only(with, "arquivo")); if (f == "abrir_tela") opened.push_back(only(with, "tela")); return ""; }
-    void tell(const std::string&, const std::vector<Value>&) override {}
-    std::string save(int slot) override { std::string why; saved[slot] = story->state.write(why); return why; }
-    std::string load(int slot, bool& found) override { const auto i = saved.find(slot); found = i != saved.end(); return found ? story->state.read(i->second) : ""; }
-    void trouble(const std::string& t) override { troubles.push_back(t); }
-
-    std::string reply() {                                   // responde ao que está aberto; por que não deu, ou nada
-        const StoryAsk a = *open;
-        const auto fail = [&](const std::string& why) { return story->at() == "eventos" ? why : story->at() + ": " + why; };
-        if (a.kind == StoryAsk::Say) return open.reset(), story->answer(true), "";
-        const char* what = a.kind == StoryAsk::Choose ? "a escolha" : a.kind == StoryAsk::Number ? "o número" : a.kind == StoryAsk::Shop ? "a loja" : "a batalha";
-        if (queue.empty()) return fail("falta a resposta para " + std::string(what) + ": ponha em responde");
-        const Value v = queue.front();
-        const auto* t = v.as<std::string>();
-        const auto* n = v.as<double>();
-        queue.pop_front();
-        const auto bad = [&](const std::string& why) { return fail("a resposta " + v.write() + " não serve para " + what + ": " + why); };
-        if (a.kind == StoryAsk::Choose) {
-            double at = n ? *n : 0;
-            if (t) for (size_t i = 0; i < a.options.size(); i++) if (a.options[i] == story->words(*t)) at = double(i + 1);
-            if (at < 1 || at > double(a.options.size()) || at != std::floor(at)) return bad("é de 1 a " + std::to_string(a.options.size()));
-            return open.reset(), story->answer(at), "";
-        }
-        if (a.kind == StoryAsk::Number) return !n || *n < a.least || *n > a.most ? bad("é de " + Value(a.least).write() + " a " + Value(a.most).write()) : (open.reset(), story->answer(*n), "");
-        if (a.kind == StoryAsk::Battle) return !t || (*t != "vitoria" && *t != "derrota" && *t != "fuga") ? bad("é vitoria, derrota ou fuga") : (open.reset(), story->answer(*t), "");
-        if (!t) return bad("é o nome de um item, \"vende ITEM\" ou \"sair\"");
-        if (*t == "sair") return open.reset(), story->answer(true), "";
-        if (t->starts_with("vende ")) return !a.sells ? bad("esta loja não compra nada") : !story->sell(t->substr(6)) ? bad("o grupo não tem esse item") : "";
-        if (std::find(a.options.begin(), a.options.end(), *t) == a.options.end()) return bad("ela não vende isto");
-        return story->buy(*t) ? "" : bad("o dinheiro não dá, ou não cabe mais um");
-    }
-    std::string finish() {                                  // até o que prende o jogo acabar
-        for (int i = 0; story->busy(); i++) {
-            if (i > 100'000) return story->at() + ": não acaba";
-            story->step(3600);
-            if (!troubles.empty()) return std::exchange(troubles, {})[0];
-            if (open) if (const std::string why = reply(); !why.empty()) return why;
-        }
-        return "";
-    }
-};
 std::string told(const std::vector<std::string>& all) { std::string o; for (const std::string& s : all) o += (o.empty() ? "" : ", ") + Value(s).write(); return o.empty() ? "nada" : o; }
 }  // namespace
 

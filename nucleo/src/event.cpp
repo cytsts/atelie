@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include "atelie/save.h"
+#include "event_words.h"
 #include "reader.h"
 
 namespace atelie {
@@ -38,52 +39,53 @@ const std::vector<EventCommand>& event_commands() {
         const F item = name_of("item", "o nome fixo da ficha dele", F::Item), many = amount("quantos", "sem isto, um", 1, 1e6), price = amount("preco", "de cada um; sem isto, o da ficha", 0, Big);
         const F waits = one("espera", "true: o evento só segue depois que acaba", Rule::Yes, 0, 0), slot = one("espaco", "de 1 a 99; sem isto, o automático", Rule::Whole, 0, 99);
         const F look = one("olha", "para que lado quem joga fica virado", Rule::Text, 0, 20, F::Nothing, false, false, {"cima", "baixo", "esquerda", "direita"});
+        using O = EventCommand;
         return std::vector<EventCommand>{
-            {"fala", "Mostra uma fala, e espera a pessoa seguir. Se a linha de baixo é `escolha` ou `numero`, os dois aparecem juntos.", "conversa",
+            {O::Fala, false, "fala", "Mostra uma fala, e espera a pessoa seguir. Se a linha de baixo é `escolha` ou `numero`, os dois aparecem juntos.", "conversa",
              {one("texto", "o que se diz", Rule::Text, 1, 4000, F::Words, true, true), one("quem", "o nome de quem fala", Rule::Text, 0, 200, F::Words), one("rosto", "a imagem de quem fala", Rule::Text, 0, 1000, F::Picture)}},
-            {"escolha", "Dá uma lista para escolher. Dentro, uma `opcao` para cada resposta, com o que ela faz embaixo.", "conversa", {}, {"opcao"}, true},
-            {"opcao", "Uma resposta da `escolha`.", "conversa", {one("texto", "o que aparece", Rule::Text, 1, 400, F::Words, true, true)}},
-            {"numero", "Pede um número, e o guarda numa variável.", "conversa",
+            {O::Escolha, false, "escolha", "Dá uma lista para escolher. Dentro, uma `opcao` para cada resposta, com o que ela faz embaixo.", "conversa", {}, {"opcao"}, true},
+            {O::Part, false, "opcao", "Uma resposta da `escolha`.", "conversa", {one("texto", "o que aparece", Rule::Text, 1, 400, F::Words, true, true)}},
+            {O::Numero, true, "numero", "Pede um número, e o guarda numa variável.", "conversa",
              {one("pergunta", "o que se pergunta", Rule::Text, 0, 4000, F::Words, true, true), one("em", "a variável que o recebe", Rule::Text, 1, 200, F::Variable, true), amount("de", "o menor; sem isto, 0", -Big, Big), amount("ate", "o maior; sem isto, 99", -Big, Big)}},
-            {"se", "Faz o que vem embaixo só quando as condições servem. Com `senao`, faz o outro pedaço quando não servem.", "caminho", {}, {"senao"}, true, true},
-            {"senao", "O que fazer quando não deu. Vai em `se`, `comprar` e `vender`.", "caminho", {}},
-            {"repetir", "Faz de novo o que vem embaixo. Sem número, só para com `sair` ou `parar`.", "caminho", {one("vezes", "quantas", Rule::Any, 0, 1e6, F::Amount, false, true)}, {}, true},
-            {"sair", "Sai do `repetir`.", "caminho", {}},
-            {"parar", "Acaba o evento. Num que foi chamado, volta a quem o chamou.", "caminho", {}},
-            {"esperar", "Espera um tempo.", "caminho", {amount("segundos", "quanto", 0, 3600, true)}},
-            {"chamar", "Faz outro evento inteiro, e volta.", "caminho", {name_of("evento", "o nome do arquivo, sem o fim", F::Event)}},
-            {"fim", "Fecha `se`, `escolha`, `repetir`, `comprar`, `vender` e `batalha`.", "caminho", {}},
-            {"ligar", "Liga uma chave, ou todas as da lista.", "estado", {one("chave", "ela; `eu.NOME` é só desta peça", Rule::Any, 0, 200, F::Switch, true, true)}},
-            {"desligar", "Desliga uma chave, ou todas as da lista.", "estado", {one("chave", "ela", Rule::Any, 0, 200, F::Switch, true, true)}},
-            {"variavel", "Muda uma variável. Com mais de um campo, na ordem desta lista.", "estado",
+            {O::Se, false, "se", "Faz o que vem embaixo só quando as condições servem. Com `senao`, faz o outro pedaço quando não servem.", "caminho", {}, {"senao"}, true, true},
+            {O::Part, false, "senao", "O que fazer quando não deu. Vai em `se`, `comprar` e `vender`.", "caminho", {}},
+            {O::Repetir, false, "repetir", "Faz de novo o que vem embaixo. Sem número, só para com `sair` ou `parar`.", "caminho", {one("vezes", "quantas", Rule::Any, 0, 1e6, F::Amount, false, true)}, {}, true},
+            {O::Sair, false, "sair", "Sai do `repetir`.", "caminho", {}},
+            {O::Parar, false, "parar", "Acaba o evento. Num que foi chamado, volta a quem o chamou.", "caminho", {}},
+            {O::Esperar, false, "esperar", "Espera um tempo.", "caminho", {amount("segundos", "quanto", 0, 3600, true)}},
+            {O::Chamar, true, "chamar", "Faz outro evento inteiro, e volta.", "caminho", {name_of("evento", "o nome do arquivo, sem o fim", F::Event)}},
+            {O::Fim, false, "fim", "Fecha `se`, `escolha`, `repetir`, `comprar`, `vender` e `batalha`.", "caminho", {}},
+            {O::Ligar, true, "ligar", "Liga uma chave, ou todas as da lista.", "estado", {one("chave", "ela; `eu.NOME` é só desta peça", Rule::Any, 0, 200, F::Switch, true, true)}},
+            {O::Desligar, true, "desligar", "Desliga uma chave, ou todas as da lista.", "estado", {one("chave", "ela", Rule::Any, 0, 200, F::Switch, true, true)}},
+            {O::Variavel, true, "variavel", "Muda uma variável. Com mais de um campo, na ordem desta lista.", "estado",
              {name_of("nome", "ela", F::Variable), amount("poe", "fica com este valor", -Big, Big), one("sorteia", "[de, até]: um número inteiro, com a mesma chance para todos", Rule::Any, -Big, Big), amount("soma", "mais isto; negativo tira", -Big, Big), amount("vezes", "multiplica por isto", -Big, Big)}},
-            {"recomecar", "Volta ao começo as chaves, as variáveis, o grupo e a bolsa: é o jogo novo.", "estado", {}},
-            {"dar", "Põe um item na bolsa. O que não cabe se perde.", "bolsa", {item, many}},
-            {"tirar", "Tira um item da bolsa. Se há menos, tira o que há.", "bolsa", {item, many}},
-            {"comprar", "Troca dinheiro por um item, e faz o que vem embaixo. Com `senao`, faz o outro pedaço se o dinheiro não dá ou se não cabe.", "bolsa", {item, many, price}, {"senao"}, true},
-            {"vender", "Troca um item por dinheiro, e faz o que vem embaixo. Com `senao`, faz o outro pedaço se o grupo não tem o item.", "bolsa", {item, many, one("preco", "de cada um; sem isto, metade do da ficha", Rule::Any, 0, Big, F::Amount)}, {"senao"}, true},
-            {"dinheiro", "Dá dinheiro ao grupo; com número negativo, tira o que houver.", "bolsa", {amount("quanto", "quanto", -Big, Big, true)}},
-            {"loja", "Abre a loja, e espera a pessoa sair.", "bolsa", {one("itens", "o que ela vende: o nome das fichas", Rule::Any, 0, 200, F::Item, true, true), one("vende", "true deixa o grupo vender as coisas dele", Rule::Yes, 0, 0)}},
-            {"entra", "Põe um herói no fim do grupo.", "grupo", {name_of("heroi", "o nome fixo da ficha dele", F::Hero), amount("nivel", "sem isto, 1", 1, 999)}},
-            {"sai", "Tira um herói do grupo.", "grupo", {name_of("heroi", "o nome fixo da ficha dele", F::Hero)}},
-            {"cura", "Enche a vida e o fôlego do grupo inteiro, ou de um herói.", "grupo", {one("heroi", "só este", Rule::Text, 1, 200, F::Hero, false, true), amount("vida", "só soma isto à vida; negativo machuca", -Big, Big), amount("folego", "só soma isto ao fôlego", -Big, Big)}},
-            {"mover", "Faz uma peça andar por um caminho.", "cena",
+            {O::Recomecar, true, "recomecar", "Volta ao começo as chaves, as variáveis, o grupo e a bolsa: é o jogo novo.", "estado", {}},
+            {O::Dar, true, "dar", "Põe um item na bolsa. O que não cabe se perde.", "bolsa", {item, many}},
+            {O::Tirar, true, "tirar", "Tira um item da bolsa. Se há menos, tira o que há.", "bolsa", {item, many}},
+            {O::Comprar, true, "comprar", "Troca dinheiro por um item, e faz o que vem embaixo. Com `senao`, faz o outro pedaço se o dinheiro não dá ou se não cabe.", "bolsa", {item, many, price}, {"senao"}, true},
+            {O::Vender, true, "vender", "Troca um item por dinheiro, e faz o que vem embaixo. Com `senao`, faz o outro pedaço se o grupo não tem o item.", "bolsa", {item, many, one("preco", "de cada um; sem isto, metade do da ficha", Rule::Any, 0, Big, F::Amount)}, {"senao"}, true},
+            {O::Dinheiro, true, "dinheiro", "Dá dinheiro ao grupo; com número negativo, tira o que houver.", "bolsa", {amount("quanto", "quanto", -Big, Big, true)}},
+            {O::Loja, true, "loja", "Abre a loja, e espera a pessoa sair.", "bolsa", {one("itens", "o que ela vende: o nome das fichas", Rule::Any, 0, 200, F::Item, true, true), one("vende", "true deixa o grupo vender as coisas dele", Rule::Yes, 0, 0)}},
+            {O::Entra, true, "entra", "Põe um herói no fim do grupo.", "grupo", {name_of("heroi", "o nome fixo da ficha dele", F::Hero), amount("nivel", "sem isto, 1", 1, 999)}},
+            {O::Sai, true, "sai", "Tira um herói do grupo.", "grupo", {name_of("heroi", "o nome fixo da ficha dele", F::Hero)}},
+            {O::Cura, true, "cura", "Enche a vida e o fôlego do grupo inteiro, ou de um herói.", "grupo", {one("heroi", "só este", Rule::Text, 1, 200, F::Hero, false, true), amount("vida", "só soma isto à vida; negativo machuca", -Big, Big), amount("folego", "só soma isto ao fôlego", -Big, Big)}},
+            {O::Mover, false, "mover", "Faz uma peça andar por um caminho.", "cena",
              {name_of("peca", "a peça; \"eu\" é a do evento, e \"quem_joga\", a de quem joga", F::OfPiece), one("caminho", "a lista dos passos", Rule::Any, 0, 200, F::Nothing, true, true), waits, one("velocidade", "metros por segundo; sem isto, 2", Rule::Number, .01, 100), one("repete", "true volta ao começo do caminho", Rule::Yes, 0, 0), one("atravessa", "true passa por parede e por gente", Rule::Yes, 0, 0)}},
-            {"ir", "Muda de cena, de lugar, ou os dois.", "cena", {one("cena", "o arquivo; sem isto, na mesma", Rule::Text, 1, 1000, F::SceneFile, false, true), one("em", "onde fica quem joga: uma peça, ou [x, y] em pontos", Rule::Any, -1e6, 1e6, F::Spot), look}},
-            {"tela", "Abre uma tela do jogo, e espera ela fechar.", "cena", {name_of("nome", "o nome do arquivo, sem o fim", F::ScreenName)}},
-            {"efeito", "Um efeito na tela inteira, ou num lugar dela.", "cena",
+            {O::Ir, true, "ir", "Muda de cena, de lugar, ou os dois.", "cena", {one("cena", "o arquivo; sem isto, na mesma", Rule::Text, 1, 1000, F::SceneFile, false, true), one("em", "onde fica quem joga: uma peça, ou [x, y] em pontos", Rule::Any, -1e6, 1e6, F::Spot), look}},
+            {O::Tela, false, "tela", "Abre uma tela do jogo, e espera ela fechar.", "cena", {name_of("nome", "o nome do arquivo, sem o fim", F::ScreenName)}},
+            {O::Efeito, false, "efeito", "Um efeito na tela inteira, ou num lugar dela.", "cena",
              {one("nome", "qual", Rule::Text, 1, 40, F::Nothing, true, true, {"escurecer", "tom", "tremer", "chuva", "poeira", "golpe"}), one("quanto", "de 0 a 1, em escurecer e em chuva; 0 acaba com eles", Rule::Number, 0, 1), one("cor", "[vermelho, verde, azul], de 0 a 1, em escurecer, tom e poeira", Rule::Any, 0, 1),
               one("forca", "em tremer, quantos pontos", Rule::Number, 0, 100), one("onde", "em poeira e em golpe: uma peça, ou [x, y]", Rule::Any, -1e6, 1e6, F::Spot), one("folha", "em golpe, a folha de quadros", Rule::Text, 1, 1000, F::Picture), one("segundos", "quanto dura", Rule::Number, 0, 3600), waits}},
-            {"batalha", "Começa uma batalha. Dentro, `vitoria`, `derrota` e `fuga`, cada uma com o que fazer.", "cena", {name_of("grupo", "o nome da ficha dos inimigos", F::Battle)}, {"vitoria", "derrota", "fuga"}, true},
-            {"vitoria", "O que fazer se o grupo vence.", "cena", {}}, {"derrota", "O que fazer se ele perde.", "cena", {}}, {"fuga", "O que fazer se ele foge.", "cena", {}},
-            {"guardar", "Guarda a partida. Ponha por último: ao abrir, o evento não continua.", "cena", {slot}},
-            {"continuar", "Abre a partida guardada, na cena em que ela estava. Se o espaço está vazio, o evento segue.", "cena", {slot}},
-            {"script", "Avisa os scripts da cena, pelo nome de uma função deles.", "cena", {one("funcao", "o nome da função", Rule::Text, 1, 80, F::Nothing, true, true), one("com", "uma lista de números ou de textos", Rule::Any, -1e300, 1e300)}},
-            {"som", "Toca um som.", "som", {name_of("arquivo", "a partir da pasta do projeto", F::Sound), one("volume", "1 é como está no arquivo", Rule::Number, 0, 4)}},
-            {"musica", "Troca a música; com \"\", ela para.", "som", {one("arquivo", "a partir da pasta do projeto", Rule::Text, 0, 1000, F::Sound, true, true), one("segundos", "em quanto tempo; sem isto, 2", Rule::Number, 0, 60)}},
-            {"responde", "As respostas que as falas de baixo vão pedir, na ordem.", "teste", {one("respostas", "números ou textos", Rule::Any, -Big, Big, F::Nothing, true, true)}, {}, false, false, true},
-            {"agir", "Faz a página que vale agora, até o fim.", "teste", {name_of("evento", "o nome do evento", F::Event), one("peca", "de que peça ele é; sem isto, uma só para cada evento", Rule::Text, 1, 200)}, {}, false, false, true},
-            {"espera", "Reprova se alguma coisa não está assim.", "teste", {one("fala", "esta fala apareceu desde o `espera` de antes", Rule::Text, 1, 4000, F::Words), one("tocou", "este som tocou", Rule::Text, 1, 1000, F::Sound), one("cena", "foi-se para esta cena", Rule::Text, 1, 1000, F::SceneFile), one("tela", "esta tela abriu", Rule::Text, 1, 200, F::ScreenName)}, {}, false, true, true},
+            {O::Batalha, true, "batalha", "Começa uma batalha. Dentro, `vitoria`, `derrota` e `fuga`, cada uma com o que fazer.", "cena", {name_of("grupo", "o nome da ficha dos inimigos", F::Battle)}, {"vitoria", "derrota", "fuga"}, true},
+            {O::Part, false, "vitoria", "O que fazer se o grupo vence.", "cena", {}}, {O::Part, false, "derrota", "O que fazer se ele perde.", "cena", {}}, {O::Part, false, "fuga", "O que fazer se ele foge.", "cena", {}},
+            {O::Guardar, false, "guardar", "Guarda a partida. Ponha por último: ao abrir, o evento não continua.", "cena", {slot}},
+            {O::Continuar, true, "continuar", "Abre a partida guardada, na cena em que ela estava. Se o espaço está vazio, o evento segue.", "cena", {slot}},
+            {O::Avisar, true, "script", "Avisa os scripts da cena, pelo nome de uma função deles.", "cena", {one("funcao", "o nome da função", Rule::Text, 1, 80, F::Nothing, true, true), one("com", "uma lista de números ou de textos", Rule::Any, -1e300, 1e300)}},
+            {O::Som, false, "som", "Toca um som.", "som", {name_of("arquivo", "a partir da pasta do projeto", F::Sound), one("volume", "1 é como está no arquivo", Rule::Number, 0, 4)}},
+            {O::Musica, false, "musica", "Troca a música; com \"\", ela para.", "som", {one("arquivo", "a partir da pasta do projeto", Rule::Text, 0, 1000, F::Sound, true, true), one("segundos", "em quanto tempo; sem isto, 2", Rule::Number, 0, 60)}},
+            {O::Test, false, "responde", "As respostas que as falas de baixo vão pedir, na ordem.", "teste", {one("respostas", "números ou textos", Rule::Any, -Big, Big, F::Nothing, true, true)}, {}, false, false, true},
+            {O::Test, false, "agir", "Faz a página que vale agora, até o fim.", "teste", {name_of("evento", "o nome do evento", F::Event), one("peca", "de que peça ele é; sem isto, uma só para cada evento", Rule::Text, 1, 200)}, {}, false, false, true},
+            {O::Test, false, "espera", "Reprova se alguma coisa não está assim.", "teste", {one("fala", "esta fala apareceu desde o `espera` de antes", Rule::Text, 1, 4000, F::Words), one("tocou", "este som tocou", Rule::Text, 1, 1000, F::Sound), one("cena", "foi-se para esta cena", Rule::Text, 1, 1000, F::SceneFile), one("tela", "esta tela abriu", Rule::Text, 1, 200, F::ScreenName)}, {}, false, true, true},
         };
     }();
     return all;
@@ -537,7 +539,6 @@ const std::vector<Command>& StateEditor::commands() {
     };
     return all;
 }
-static std::string word(const Arguments& with, const char* f) { const auto i = with.find(f); const auto* t = i == with.end() ? nullptr : i->second.as<std::string>(); return t ? *t : ""; }
 static size_t whole(const Arguments& with, const char* f, size_t otherwise) { const auto i = with.find(f); const auto* n = i == with.end() ? nullptr : i->second.as<double>(); return n ? size_t(*n) : otherwise; }
 template <class File>
 static std::string understand(std::string_view line, std::string& name, Arguments& with) {
@@ -556,7 +557,7 @@ std::string EventEditor::apply(EventFile& f, std::string_view line) const {
     std::string name;
     Arguments with;
     if (std::string wrong = understand<EventFile>(line, name, with); !wrong.empty()) return wrong;
-    const std::string id = word(with, name == "pagina" || name == "tirar_pagina" ? "nome" : "pagina");
+    const std::string id = only(with, name == "pagina" || name == "tirar_pagina" ? "nome" : "pagina");
     const auto page = std::find_if(f.pages.begin(), f.pages.end(), [&](const EventPage& p) { return p.name == id; });
     const auto no = [&](const std::string& why) { return name + ": " + why; };
     if (name == "pagina") {
@@ -570,7 +571,7 @@ std::string EventEditor::apply(EventFile& f, std::string_view line) const {
     if (name == "tirar_pagina") return f.pages.erase(page), "";
     if (name == "mudar") {
         Arguments& to = id.empty() ? f.fields : page->fields;
-        const std::string field = word(with, "campo");
+        const std::string field = only(with, "campo");
         if (const auto v = with.find("valor"); v != with.end()) return to.insert_or_assign(field, v->second), "";
         return to.erase(field) ? "" : no("não há o campo " + field);
     }
@@ -580,7 +581,7 @@ std::string EventEditor::apply(EventFile& f, std::string_view line) const {
     EventLines fresh;
     if (with.contains("texto")) {
         Flaws wrong;
-        const std::string text = word(with, "texto");
+        const std::string text = only(with, "texto");
         fresh = read_lines({text, 1}, "", wrong);
         if (!wrong.empty()) return no(wrong[0].what);
         for (EventLine& l : fresh) l.line = 0;
@@ -608,9 +609,9 @@ std::string StateEditor::apply(StateFile& f, std::string_view line) const {
     std::string name;
     Arguments with;
     if (std::string wrong = understand<StateFile>(line, name, with); !wrong.empty()) return wrong;
-    const std::string id = word(with, "nome"), field = word(with, "campo");
-    if (name == "chave") f.switches[id] = word(with, "sobre");
-    else if (name == "variavel") f.variables[id] = word(with, "sobre");
+    const std::string id = only(with, "nome"), field = only(with, "campo");
+    if (name == "chave") f.switches[id] = only(with, "sobre");
+    else if (name == "variavel") f.variables[id] = only(with, "sobre");
     else if (name == "mudar") { if (const auto v = with.find("valor"); v != with.end()) f.fields.insert_or_assign(field, v->second); else if (!f.fields.erase(field)) return "mudar: não há o campo " + field; }
     else if (!(name == "tirar_chave" ? f.switches : f.variables).erase(id)) return name + ": não há " + id;
     return "";

@@ -22,6 +22,10 @@ struct EventField : Rule {
     std::vector<std::string> options = {};                  // se só vale um destes
 };
 struct EventCommand {
+    // O que ele faz, para quem roda. Part: a linha de dentro de um bloco, como senao. Test: só nos casos de teste. Um novo entra aqui e na lista, e o compilador cobra o resto.
+    enum Order { None, Fala, Escolha, Part, Numero, Se, Repetir, Sair, Parar, Esperar, Chamar, Fim, Ligar, Desligar, Variavel, Recomecar, Dar, Tirar, Comprar, Vender, Dinheiro, Loja, Entra, Sai, Cura, Mover, Ir, Tela, Efeito, Batalha, Guardar, Continuar, Avisar, Som, Musica, Test };
+    Order order;
+    bool changes;                                           // pode mudar o estado do jogo, ou a cena: só uma página com um destes deixa de valer
     std::string name, about, group;                         // o grupo é o do menu: fala, caminho, estado, bolsa, cena, som, teste
     std::vector<EventField> rules;
     std::vector<std::string> parts = {};                    // as linhas que só existem dentro dele, como senao e opcao

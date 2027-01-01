@@ -203,6 +203,7 @@ struct Stage {                                              // um projeto na mem
     }
     long long life(const char* who) { Data* h = story->state.hero(who); const auto* n = h ? std::get_if<long long>(&h->find("hp")->one) : nullptr; return n ? *n : -1; }
 };
+static std::vector<ScriptFunction> calls(Story& story, const Tales& tales, std::function<std::string(const std::string&)> fight) { std::vector<ScriptFunction> all; for (auto& f : story_functions(story, tales, std::move(fight))) all.push_back(std::move(f.call)); return all; }
 static void commands() {
     Stage s;
     GameState& st = s.story->state;
@@ -307,7 +308,7 @@ static void ends() {                                         // a peça que some
 
     const ScriptFiles files = [](const std::string&, std::string&) -> std::optional<std::string> { return "return {novo = function(n, l) return {card = n, level = l, hp = 9, energy = 4} end, cheio = function(h) mudar_grupo({heroes = {}, bag = {}, money = 3}) return {hp = 9, energy = 4} end}"; };
     std::string why;
-    story.heroes = HeroRules("r.lua", story_functions(story, s.tales, {}), files, why);
+    story.heroes = HeroRules("r.lua", calls(story, s.tales, {}), files, why);
     s.run("cura\nvariavel \"fim\" poe=1"), check(why.empty() && story.state.heroes.empty() && story.state.money == 3 && story.state.number("fim") == 1, "as regras que trocam o grupo no meio da cura não quebram nada: " + why);
 }
 static void keeps() {
@@ -327,7 +328,7 @@ static void keeps() {
     for (const char* bad : {"{\"heroes\": [], \"bag\": {\"caldo\": 0}, \"money\": 0}", "{\"heroes\": [], \"bag\": {}, \"money\": -1}", "{\"heroes\": [{\"card\": \"ana\"}], \"bag\": {}, \"money\": 0}", "{\"heroes\": [], \"bag\": {\"caldo\": 1.5}, \"money\": 0}", "{\"money\": 1}"}) { const auto d = read_data(bad, why); check(d && !st.set_group(*d).empty() && st.money == 40, std::string("grupo que não serve: ") + bad); }
 
     // As funções do script, e as regras de herói num arquivo de Lua.
-    const auto functions = story_functions(*s.story, s.tales, [](const std::string& how) { return how == "fuga" ? "não há batalha" : ""; });
+    const auto functions = calls(*s.story, s.tales, [](const std::string& how) { return how == "fuga" ? "não há batalha" : ""; });
     s.tales.state.switches["a"] = "", s.tales.state.variables["x"] = "";
     const auto script = lua_script(functions);
     const auto lua = [&](const std::string& code) { const bool ok = script->load(code, "teste"); return ok ? "" : script->error()->what; };
@@ -350,7 +351,7 @@ static void folder(const fs::path& root) {
     put("projeto.toml", "[projeto]\nformato = 1\nnome = \"P\"\ncena = \"cenas/a.cena.toml\"\npontos_por_metro = 16\n");
     put("idiomas/pt-BR.idioma.toml", "[idioma]\nformato = 1\nnome = \"P\"\na.ola = \"Oi {v.sumiu} {coisa} {1}\"\n");
     put("fichas/item.tipo.toml", "[tipo]\nformato = 1\nnome = \"I\"\n\n[campos.nome]\nnome = \"N\"\ntipo = \"texto\"\nate = 9\npadrao = \"\"\n"), put("fichas/item.fichas.toml", "[fichas]\nformato = 1\n\n[caldo]\n");
-    put("cenas/a.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[p]\nevento.nome = \"bau\"\n\n[q]\nevento.nome = \"bao\"\n"), put("cenas/b.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[so-aqui]\n");
+    put("cenas/a.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[p]\nevento.nome = \"bau\"\n\n[q]\nevento.nome = \"bao\"\n\n[r]\n  evento.nome = \"bie\"\n\n[u]\ncena.arquivo = \"modelos/m.cena.toml\"\n"), put("modelos/m.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[dentro]\nevento.nome = \"bum\"\n"), put("cenas/b.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[so-aqui]\n");
     put("eventos/estado.toml", "[estado]\nformato = 1\n\n[chaves]\nk = \"Uma chave\"\n\n[variaveis]\nn = \"Um número\"\n");
     put("eventos/bau.evento.toml", body("ligar \"kk\"\ndar \"cado\"\nfala \"@a.ola\"\nfala \"@a.nada\"\nchamar \"x\"\nmover \"so-aqui\" [\"cima 1\"]\nir \"cenas/b.cena.toml\" em=\"so-aqui\"\nir \"cenas/c.cena.toml\"\nir \"cenas/a.cena.toml\" em=\"so-aqui\"\nsom \"a.wav\"\ntela \"t\"\nentra \"ana\"\nbatalha \"r\"\nvitoria\nfim\nloja [\"caldo\"]\nmover \"eu\" [\"cima 1\"]\nvariavel \"m\" poe=\"n\""));
     put("eventos/preso.evento.toml", body("fala \"oi\"", "gatilho = \"sozinho\"\n")), put("eventos/vila/x.evento.toml", body("parar"));
@@ -361,7 +362,7 @@ static void folder(const fs::path& root) {
     check(flaws.size() == 1 && has(all(flaws), "eventos/ruim.evento.toml: linha 6, uma: não há o comando voar") && t.events.contains("vila/x"), "a pasta se lê, com a de dentro, e o arquivo com defeito é dito:" + all(flaws));
     const Flaws found = t.check();
     const std::string got = all(found) + "\n";
-    const char* wanted[] = {"cenas/a.cena.toml: linha 9, q, evento.nome: não há o evento bao; há bau, preso, vila/x\n", "eventos/bau.evento.toml: linha 6, uma, ligar: a chave kk não está em eventos/estado.toml\n", "linha 7, uma, dar: não há o item cado; há caldo\n", "linha 9, uma, fala: não há o texto a.nada\n", "linha 10, uma, chamar: não há o evento x;", "linha 11, uma, mover: não há a peça so-aqui em cenas/a.cena.toml\n",
+    const char* wanted[] = {"cenas/a.cena.toml: linha 9, q, evento.nome: não há o evento bao; há bau, preso, vila/x\n", "cenas/a.cena.toml: linha 12, r, evento.nome: não há o evento bie;", "cenas/a.cena.toml: u/dentro, evento.nome: não há o evento bum;", "eventos/bau.evento.toml: linha 6, uma, ligar: a chave kk não está em eventos/estado.toml\n", "linha 7, uma, dar: não há o item cado; há caldo\n", "linha 9, uma, fala: não há o texto a.nada\n", "linha 10, uma, chamar: não há o evento x;", "linha 11, uma, mover: não há a peça so-aqui em cenas/a.cena.toml\n",
                             "linha 13, uma, ir: não há a cena cenas/c.cena.toml;", "linha 14, uma, ir: não há a peça so-aqui em cenas/a.cena.toml\n", "linha 15, uma, som: não há o arquivo a.wav\n", "linha 16, uma, tela: não há a tela t\n", "linha 17, uma, entra: não há o herói ana\n", "linha 18, uma, batalha: não há a ficha r do tipo grupo\n", "não há quem faça a batalha", "linha 21, uma, loja: caldo não tem preco na ficha\n",
                             "linha 23, uma, variavel: a variável m não está", "eventos/preso.evento.toml: linha 4, uma, gatilho: nada aqui muda o jogo", "idiomas/pt-BR.idioma.toml: a.ola, fala: a variável sumiu não está", "idiomas/pt-BR.idioma.toml: a.ola, fala: no texto, não há {coisa}", "scripts/s.lua: linha 2, mudar_variavel: a variável outra não está"};
     for (const char* w : wanted) check(has(got, w), std::string("a conferência diz \"") + w + "\":" + got);

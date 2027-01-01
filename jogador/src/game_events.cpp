@@ -52,7 +52,7 @@ void GameEvents::offer(Game& g, std::vector<ScriptFunction>& list) {
     if (!tales.any) return;
     tales.cards = g.editor().cards();
     for (const Rule& r : fields()) g.editor().teach(r);
-    for (ScriptFunction& f : story_functions(story, tales, [this](const std::string& how) { return fighter.empty() ? "não há batalha" : (fought = how, ""); })) list.push_back(std::move(f));
+    for (auto& f : story_functions(story, tales, [this](const std::string& how) { return fighter.empty() ? "não há batalha" : (fought = how, ""); })) list.push_back(std::move(f.call));
     known.clear();
     for (const ScriptFunction& f : list) known.insert_or_assign(f.name, f);
     auto functions = script_functions(g.editor());
