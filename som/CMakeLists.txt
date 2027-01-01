@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # atelie::sound   tocar, repetir, som num lugar e música longa. Só src/miniaudio.cpp conhece as bibliotecas: é o único arquivo que acha as delas
-add_library(atelie_sound STATIC src/miniaudio.cpp)
+add_library(atelie_sound STATIC src/miniaudio.cpp src/ogg.cpp)
 add_library(atelie::sound ALIAS atelie_sound)
 atelie_defaults(atelie_sound)
 set_source_files_properties(src/miniaudio.cpp PROPERTIES COMPILE_OPTIONS "-isystem;${CMAKE_CURRENT_SOURCE_DIR}/externos/miniaudio;-isystem;${CMAKE_CURRENT_SOURCE_DIR}/externos/stb_vorbis")

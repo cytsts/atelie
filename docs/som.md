@@ -24,6 +24,12 @@ No CMake: `target_link_libraries(jogo PRIVATE atelie::sound)`. Não precisa de p
 
 WAV, FLAC, MP3 e Ogg Vorbis. Para o que se repete, prefira os outros ao MP3: o próprio formato põe um pouco de silêncio nas pontas.
 
+**Arquivo de origem desconhecida:** o som não acredita na duração que o arquivo diz ter, não reserva mais de 64 MB de uma vez, e confere o cabeçalho
+do Ogg antes de o stb_vorbis o ler, porque lá um número mentiroso escreveria fora da memória. Isso fecha os casos que conhecemos, e não é garantia.
+Use Ogg só de quem você conhece, e converta para FLAC o que vier de fora. O que se fecha e o que sobra está em
+[som/externos/LEIA-ME.md](../som/externos/LEIA-ME.md#o-que-um-ogg-mal-intencionado-pode-fazer). Um Ogg com mais de 1 MB antes do som, quase sempre
+por causa da capa do disco, é recusado: tire a capa.
+
 ## Volumes
 
 | Grupo | No script | Para | De onde se lê |
@@ -110,5 +116,6 @@ escreva outro arquivo que faça o que `atelie/sound.h` diz, mude `som/CMakeLists
 ## O que falta
 
 - No Android: parar na ligação e voltar depois. Está adiado, como o resto do Android.
+- Um arquivo pequeno que guarda horas de silêncio de verdade ainda enche a memória, se não for em `Music` ou `Ambience`.
 - A velocidade de quem passa não muda o tom, e parede não abafa.
 - O script não leva um som de um lugar para outro; o programa leva, com `place`.

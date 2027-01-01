@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: MIT
 // O único arquivo que conhece o miniaudio e o stb_vorbis. Para trocar de biblioteca, escreve-se outro como este.
 #include "atelie/sound.h"
+#include "ogg.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdlib>
+#include <filesystem>
 #include <map>
 
 #define STB_VORBIS_HEADER_ONLY
@@ -21,6 +24,30 @@ constexpr ma_uint32 Chunk = Sound::Rate / 100;              // de quanto em quan
 constexpr int Buses = 5;
 struct Playing { ma_sound sound; bool placed = false; };    // o miniaudio guarda o endereço: não pode mudar de lugar
 
+constexpr size_t Most = size_t(64) << 20;                   // bytes que a leitura reserva de uma vez só. Um arquivo pode mentir, e nenhum pedaço honesto de som chega a isso
+void* take(size_t size, void*) { return size <= Most ? std::malloc(size) : nullptr; }
+void* grow(void* old, size_t size, void*) { return size <= Most ? std::realloc(old, size) : nullptr; }
+void give(void* old, void*) { std::free(old); }
+
+// Todo arquivo se abre por aqui, e o Ogg é conferido antes de chegar ao stb_vorbis. Quem confere e quem lê usam o mesmo arquivo aberto.
+ma_result open_checked(ma_vfs* disk, const char* path, ma_uint32 mode, ma_vfs_file* file) {
+    ma_result r = ma_default_vfs_open(disk, path, mode, file);
+    if (r != MA_SUCCESS) return r;
+    std::vector<uint8_t> start(4);
+    size_t got = 0;
+    ma_default_vfs_read(disk, *file, start.data(), start.size(), &got);
+    if (got == 4 && std::equal(start.begin(), start.end(), "OggS")) {
+        size_t rest = 0;
+        start.resize(OggMost);
+        ma_default_vfs_read(disk, *file, start.data() + got, start.size() - got, &rest);
+        start.resize(got + rest);
+        if (const Ogg said = ogg_start(start); said != Ogg::Fits) r = said == Ogg::Long ? MA_TOO_BIG : MA_INVALID_FILE;
+    }
+    if (r == MA_SUCCESS) r = ma_default_vfs_seek(disk, *file, 0, ma_seek_origin_start);
+    if (r != MA_SUCCESS) ma_default_vfs_close(disk, *file), *file = nullptr;
+    return r;
+}
+
 float between(float v, float low, float high) { return v >= low ? std::min(v, high) : low; }  // o que não é número vira o menor
 ma_uint64 milliseconds(float seconds) { return ma_uint64(between(seconds, 0, 3600) * 1000); }
 bool real(Vec3 v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
@@ -29,6 +56,8 @@ bool streamed(Bus b) { return b == Bus::Music || b == Bus::Ambience; }
 std::string reason(const std::string& path, ma_result r) {
     if (r == MA_DOES_NOT_EXIST) return "não achei " + path;
     if (r == MA_ERROR || r == MA_INVALID_FILE || r == MA_NO_BACKEND || r == MA_INVALID_DATA || r == MA_FORMAT_NOT_SUPPORTED || r == MA_AT_END) return path + " não é um WAV, FLAC, MP3 ou Ogg Vorbis que se possa ler";
+    if (r == MA_TOO_BIG) return path + " tem mais de 1 MB antes do som começar: tire a capa e as anotações dele";
+    if (r == MA_OUT_OF_MEMORY) return path + " pede memória demais";
     return "não consegui abrir " + path + ": " + ma_result_description(r);
 }
 }  // namespace
@@ -36,6 +65,7 @@ std::string reason(const std::string& path, ma_result r) {
 struct Sound::Inner {
     Output output;
     size_t most;
+    ma_default_vfs disk;
     ma_resource_manager files;
     ma_engine engine;
     std::array<ma_sound_group, Buses> buses;
@@ -49,6 +79,10 @@ struct Sound::Inner {
     void fail(const char* what, ma_result r) { throw std::runtime_error(std::string(what) + ": " + ma_result_description(r)); }
     Inner(Output o, size_t m) : output(o), most(m) {
         ma_resource_manager_config reading = ma_resource_manager_config_init();
+        reading.allocationCallbacks.onMalloc = take, reading.allocationCallbacks.onRealloc = grow, reading.allocationCallbacks.onFree = give;
+        if (const ma_result r = ma_default_vfs_init(&disk, nullptr); r != MA_SUCCESS) fail("som: não consegui preparar a leitura", r);
+        disk.cb.onOpen = open_checked;
+        reading.pVFS = &disk;
         reading.decodedFormat = ma_format_f32;
         reading.decodedSampleRate = 0;                      // como veio: acertar aqui recomeçaria a conta a cada volta, e a emenda se ouviria
         if (o == Output::Memory) reading.flags |= MA_RESOURCE_MANAGER_FLAG_NO_THREADING, reading.jobThreadCount = 0;  // quem lê é mix(), e o resultado é sempre o mesmo
@@ -75,6 +109,15 @@ struct Sound::Inner {
         for (int i = Buses; i--;) ma_sound_group_uninit(&buses[i]);
         ma_engine_uninit(&engine), ma_resource_manager_uninit(&files);
     }
+    ma_result opens(const std::string& path) {              // antes de guardar: se ma_resource_manager_register_file falha, o miniaudio 0.11.25 lê memória já solta
+        ma_decoder_config config = ma_decoder_config_init_default();
+        config.allocationCallbacks = files.config.allocationCallbacks;
+        ma_decoder one;
+        if (const ma_result r = ma_decoder_init_vfs(&disk, path.c_str(), &config, &one); r != MA_SUCCESS) return r;
+        const size_t second = size_t(one.outputSampleRate) * one.outputChannels * sizeof(float);  // o tamanho do pedaço que se reserva
+        ma_decoder_uninit(&one);
+        return second < Most ? MA_SUCCESS : MA_OUT_OF_MEMORY;
+    }
     Playing* find(Voice v) const { const auto i = voices.find(v.id); return i == voices.end() ? nullptr : i->second.get(); }
     static bool alive(const Playing& p) { return ma_sound_is_playing(&p.sound) && !ma_sound_at_end(&p.sound); }
     void sweep() { std::erase_if(voices, [](auto& v) { if (alive(*v.second)) return false; ma_sound_uninit(&v.second->sound); return true; }); }
@@ -89,7 +132,10 @@ const std::string& Sound::error() const { return inner->wrong; }
 bool Sound::load(const std::string& path) {
     inner->wrong.clear();
     if (inner->kept.contains(path)) return true;
-    if (const ma_result r = ma_resource_manager_register_file(&inner->files, path.c_str(), MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_DECODE); r != MA_SUCCESS) return inner->wrong = reason(path, r), false;
+    ma_result r = inner->opens(path);
+    // Sem perguntar a duração: o que o arquivo diz ter viraria memória reservada. Assim vai de segundo em segundo, até onde há som.
+    if (r == MA_SUCCESS) r = ma_resource_manager_register_file(&inner->files, path.c_str(), MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_DECODE | MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_UNKNOWN_LENGTH);
+    if (r != MA_SUCCESS) return inner->wrong = reason(path, r), false;
     return inner->kept[path] = true;
 }
 
@@ -103,7 +149,7 @@ Voice Sound::play(const std::string& path, const Play& how) {
     ma_sound_config config = ma_sound_config_init_2(&inner->engine);
     config.pFilePath = path.c_str();
     config.pInitialAttachment = &inner->buses[size_t(how.bus)];
-    config.flags = (disk ? MA_SOUND_FLAG_STREAM : MA_SOUND_FLAG_DECODE) | (how.at ? 0 : MA_SOUND_FLAG_NO_SPATIALIZATION);
+    config.flags = MA_SOUND_FLAG_UNKNOWN_LENGTH | (disk ? MA_SOUND_FLAG_STREAM : MA_SOUND_FLAG_DECODE) | (how.at ? 0 : MA_SOUND_FLAG_NO_SPATIALIZATION);
     config.isLooping = how.repeat;
     auto p = std::make_unique<Playing>();
     if (const ma_result r = ma_sound_init_ex(&inner->engine, &config, &p->sound); r != MA_SUCCESS) return inner->wrong = reason(path, r), Voice{};
