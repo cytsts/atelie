@@ -1,3 +1,4 @@
+-- SPDX-License-Identifier: MIT
 -- Que tela abre quando, e o que cada botão faz. As três primeiras estão em arquivo; a de pausa é montada aqui.
 local limoes = 0
 
