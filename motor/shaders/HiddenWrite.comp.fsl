@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MIT
+// Escreve cada cópia escolhida no lugar da gaveta dela, já como a sombra dos modelos a lê.
+#include "Hidden.srt.h"
+ROOT_SIGNATURE(ComputeRootSignature)
+NUM_THREADS(64, 1, 1)
+void CS_MAIN(SV_DispatchThreadID(uint3) thread)
+{
+    INIT_MAIN;
+    uint i = thread.x;
+    if (i >= gHidden.copies)
+    {
+        RETURN();
+    }
+    uint key = gKeys[i];
+    if (key == HIDDEN_NONE || (key & HIDDEN_LISTED) == 0u)
+    {
+        RETURN();
+    }
+    key &= ~HIDDEN_LISTED;
+    uint place;
+    AtomicAdd(gTally[gHidden.drawers + key], 1u, place);
+    HiddenCopy c = gCopies[i];
+    c.how = float4(float((key % 16u) / 2u), 0.0, 0.0, 0.0);
+    gChosen[place] = c;
+    RETURN();
+}

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 #include "atelie/models.h"
 
+#include <bit>
 #include <cstring>
 
 #include "atelie/compress.h"
 #include "Common_3/Resources/ResourceLoader/Interfaces/IResourceLoader.h"
 #include "Common_3/Graphics/FSL/defaults.h"
+#include "shaders/Hidden.srt.h"
 #include "shaders/Models.srt.h"
 
 namespace atelie {
@@ -13,13 +15,41 @@ enum Which { ColorImage, CutImage, RoughImage, MetalImage, NormalImage, GlowImag
 enum Sides { One, Mirrored, Both };
 
 struct Models::Instance { Vec4 x, y, z, how; };             // como a sombra lê uma cópia
-static constexpr int MaxLevels = 8, Buckets = MaxLevels * 2;  // de cada modelo: cada versão, direita e espelhada
+static constexpr int MaxLevels = 8, Buckets = MaxLevels * 2;  // de cada modelo: cada versão, direita e espelhada. Hidden*.fsl contam com estes números
+
+// O que a placa usa para escolher as cópias. Uma gaveta é um modelo, numa versão, direito ou espelhado; um desenho tira as cópias dele de uma.
+struct Models::Hiding {
+    enum { Choose, Place, Write, Base, BaseSamples, Half, Steps };
+    enum { MaxPyramid = 16 };                               // níveis: dá para telas de até 32 mil pontos
+    struct Order { int model, drawer, look; };              // um desenho: uma parte de uma versão de um modelo
+    Shader* shaders[Steps] = {};
+    Pipeline* pipelines[Steps] = {};
+    DescriptorSet *per_pass = nullptr, *shared = nullptr, *per_level = nullptr;
+    Buffer *numbers[FramesInFlight][2] = {}, *copies[FramesInFlight] = {}, *counted[FramesInFlight] = {};
+    size_t copies_room[FramesInFlight] = {};
+    bool told[FramesInFlight] = {};                         // `counted` tem a conta de um quadro feito com o plano de agora
+    Buffer *kinds = nullptr, *drawers = nullptr, *tally = nullptr, *orders = nullptr, *keys = nullptr, *seen = nullptr, *chosen = nullptr;
+    Texture* pyramid = nullptr;
+    Pyramid shape;                                          // só as medidas; a imagem tem os lados na potência de dois seguinte
+    uint32_t wide(int level) const { return std::max(std::bit_ceil(uint32_t(shape.width)) >> level, 1u); }
+    uint32_t tall(int level) const { return std::max(std::bit_ceil(uint32_t(shape.height)) >> level, 1u); }
+    std::vector<Order> plan;
+    std::vector<uint8_t> used;                              // de cada modelo, se há cópia direita e se há espelhada: o que não há não se desenha
+    size_t room = 0, planned = 0;                           // para quantas cópias há lugar, e para quantos modelos o plano foi feito
+    int samples = 1, last = -1;                             // o último quadro em que a placa escolheu
+    bool stale = true;                                      // as listas da placa têm de ser descritas de novo
+};
 
 void Models::open(Renderer* r, Queue* q) {
     renderer = r, queue = q;
     const uint8_t all[4] = {255, 255, 255, 255}, level[4] = {128, 128, 255, 255};
     white = make_texture(renderer, TinyImageFormat_R8G8B8A8_UNORM, 1, 1, 1, 1, all), flat = make_texture(renderer, TinyImageFormat_R8G8B8A8_UNORM, 1, 1, 1, 1, level);
     for (auto*& f : frames) f = make_buffer(DESCRIPTOR_TYPE_UNIFORM_BUFFER, sizeof(ModelsFrame), nullptr, true, "quadro dos modelos");
+    hiding = new Hiding;
+    for (auto& pair : hiding->numbers) for (auto*& n : pair) n = make_buffer(DESCRIPTOR_TYPE_UNIFORM_BUFFER, sizeof(HiddenFrame), nullptr, true, "quadro da escolha");
+    VkPhysicalDeviceFeatures can = {};                      // o motor liga tudo o que a placa tem, mas não conta este
+    vkGetPhysicalDeviceFeatures(renderer->pGpu->mVk.pGpu, &can);
+    cannot_hide = can.drawIndirectFirstInstance ? "" : "a placa não começa um desenho indireto no meio da lista de cópias (drawIndirectFirstInstance)";
 }
 void Models::close() {
     for (auto& m : models) release(m.points), release(m.indices);
@@ -27,6 +57,11 @@ void Models::close() {
     for (auto*& t : images) release(t);
     release(white), release(flat);
     for (int f = 0; f < FramesInFlight; f++) release(frames[f]), release(chosen[f]), room[f] = 0;
+    if (Hiding* const h = hiding) {
+        for (int f = 0; f < FramesInFlight; f++) release(h->numbers[f][0]), release(h->numbers[f][1]), release(h->copies[f]), release(h->counted[f]);
+        release(h->kinds), release(h->drawers), release(h->tally), release(h->orders), release(h->keys), release(h->seen), release(h->chosen), release(h->pyramid);
+        delete h, hiding = nullptr;
+    }
     models.clear(), looks.clear(), images.clear(), weight = {};
 }
 
@@ -74,7 +109,7 @@ int Models::add(const Mesh& mesh) {
     m.indices = make_buffer(DESCRIPTOR_TYPE_INDEX_BUFFER, faces, m.small ? static_cast<const void*>(half.data()) : mesh.indices.data(), false, "faces do modelo");
     weight.points += points, weight.faces += faces;
     m.levels.assign(mesh.levels.begin(), mesh.levels.begin() + std::min<long>(long(mesh.levels.size()), MaxLevels));
-    m.first_look = int(looks.size()), m.middle = mesh.middle, m.radius = mesh.radius;
+    m.first_look = int(looks.size()), m.middle = mesh.middle, m.radius = mesh.radius, m.box = box_of(mesh.points);
     std::map<std::pair<int, int>, Texture*> ready;
     for (const Material& l : mesh.materials) add_look(mesh, l, ready);
     models.push_back(std::move(m));
@@ -89,6 +124,11 @@ void Models::add_shaders() {
     addDescriptorSet(renderer, &d, &per_frame);
     for (uint32_t f = 0; f < FramesInFlight; f++) { DescriptorData q = {}; q.mIndex = SRT_RES_IDX(ModelsData, PerFrame, gModels), q.ppBuffers = &frames[f], updateDescriptorSet(renderer, f, per_frame, 1, &q); }
     describe();
+    static const char* const steps[Hiding::Steps] = {"atelie-hidden-choose.comp", "atelie-hidden-place.comp", "atelie-hidden-write.comp", "atelie-hidden-base.comp", "atelie-hidden-base-samples.comp", "atelie-hidden-half.comp"};
+    for (int k = 0; k < Hiding::Steps; k++) { ShaderLoadDesc c = {}; c.mComp.pFileName = steps[k], addShader(renderer, &c, &hiding->shaders[k]); }
+    DescriptorSetDesc per_pass = SRT_SET_DESC(HiddenData, PerFrame, FramesInFlight * 2, 0), shared = SRT_SET_DESC(HiddenData, PerBatch, 1, 0), per_level = SRT_SET_DESC(HiddenData, PerDraw, Hiding::MaxPyramid, 0);
+    addDescriptorSet(renderer, &per_pass, &hiding->per_pass), addDescriptorSet(renderer, &shared, &hiding->shared), addDescriptorSet(renderer, &per_level, &hiding->per_level);
+    hiding->stale = true;
 }
 void Models::describe() {
     if (per_look) waitQueueIdle(queue), removeDescriptorSet(renderer, per_look), per_look = nullptr;
@@ -108,6 +148,8 @@ void Models::remove_shaders() {
     if (per_frame) removeDescriptorSet(renderer, per_frame), per_frame = nullptr;
     if (per_look) removeDescriptorSet(renderer, per_look), per_look = nullptr;
     for (auto*& s : shaders) if (s) removeShader(renderer, s), s = nullptr;
+    for (DescriptorSet** set : {&hiding->per_pass, &hiding->shared, &hiding->per_level}) if (*set) removeDescriptorSet(renderer, *set), *set = nullptr;
+    for (auto*& s : hiding->shaders) if (s) removeShader(renderer, s), s = nullptr;
 }
 void Models::add_pipelines(TinyImageFormat color, TinyImageFormat depth, SampleCount samples) {
     VertexLayout l = {};
@@ -128,14 +170,34 @@ void Models::add_pipelines(TinyImageFormat color, TinyImageFormat depth, SampleC
         g.pDepthState = &nearer, g.pRasterizerState = &r, g.pShaderProgram = shaders[cut], g.pVertexLayout = &l;
         addPipeline(renderer, &p, &pipelines[cut][sides]);
     }
+    for (int k = 0; k < Hiding::Steps; k++) {
+        PipelineDesc p = {};
+        p.mType = PIPELINE_TYPE_COMPUTE;
+        PIPELINE_LAYOUT_DESC(p, NULL, SRT_LAYOUT_DESC(HiddenData, PerFrame), SRT_LAYOUT_DESC(HiddenData, PerBatch), SRT_LAYOUT_DESC(HiddenData, PerDraw));
+        p.mComputeDesc.pShaderProgram = hiding->shaders[k];
+        addPipeline(renderer, &p, &hiding->pipelines[k]);
+    }
+    hiding->samples = int(samples);
 }
-void Models::remove_pipelines() { for (auto& row : pipelines) for (auto*& p : row) if (p) removePipeline(renderer, p), p = nullptr; }
+void Models::remove_pipelines() {
+    for (auto& row : pipelines) for (auto*& p : row) if (p) removePipeline(renderer, p), p = nullptr;
+    for (auto*& p : hiding->pipelines) if (p) removePipeline(renderer, p), p = nullptr;
+}
 
 // ---- o quadro ----
+void Models::light(int f, const Sight& s, const Camera& camera, const Daylight& day) {
+    ModelsFrame now = {};
+    const auto row = [](Vec3 a, float d, float (&out)[4]) { out[0] = a.x, out[1] = a.y, out[2] = a.z, out[3] = d; };
+    float m[4][4] = {};
+    row(s.right * (1 / s.wide), -dot(s.right, camera.eye) / s.wide, m[0]), row(s.up * (1 / s.tall), -dot(s.up, camera.eye) / s.tall, m[1]), m[2][3] = camera.near, row(s.front, -dot(s.front, camera.eye), m[3]);
+    fill(now.view, m), now.eye = as4(camera.eye, show_levels ? 1.f : 0.f), now.toSun = as4(normalize(day.to_sun), 0), now.sun = as4(day.sun, 0), now.sky = as4(day.sky, 0), now.ground = as4(day.ground, 0), now.haze = as4(day.haze, day.haze_per_metre);
+    memcpy(frames[f]->pCpuMappedAddress, &now, sizeof now);
+}
 void Models::draw(Cmd* cmd, int f, const Camera& camera, const Daylight& day, const std::vector<Copy>& copies, float width, float height) {
-    count = {};
-    const Vec3 front = normalize(camera.front), right = normalize(std::fabs(front.z) > .9999f ? Vec3{1, 0, 0} : cross(front, {0, 0, 1})), up = cross(right, front);
-    const float wide = std::tan(camera.lens * 3.14159265f / 360), tall = wide * height / width, slant_x = std::sqrt(1 + wide * wide), slant_y = std::sqrt(1 + tall * tall);
+    count = {}, hiding->last = -1, hiding->told[f] = false;
+    const Sight s = sight(camera.eye, camera.front, camera.lens, camera.near, width, height);
+    const Vec3 front = s.front, right = s.right, up = s.up;
+    const float wide = s.wide, tall = s.tall, slant_x = std::sqrt(1 + wide * wide), slant_y = std::sqrt(1 + tall * tall);
     const float per_metre = width / (2 * wide);             // pontos da tela em um metro, a um metro de distância
 
     // Que versão cada cópia usa; -1 se ela não aparece.
@@ -175,13 +237,7 @@ void Models::draw(Cmd* cmd, int f, const Camera& camera, const Daylight& day, co
         to[next[size_t(keys[i])]++] = {{a.x.x, a.x.y, a.x.z, a.at.x}, {a.y.x, a.y.y, a.y.z, a.at.y}, {a.z.x, a.z.y, a.z.z, a.at.z}, {float(keys[i] % Buckets / 2), 0, 0, 0}};
     }
 
-    ModelsFrame now = {};
-    const auto row = [](Vec3 a, float d, float (&out)[4]) { out[0] = a.x, out[1] = a.y, out[2] = a.z, out[3] = d; };
-    float m[4][4] = {};
-    row(right * (1 / wide), -dot(right, camera.eye) / wide, m[0]), row(up * (1 / tall), -dot(up, camera.eye) / tall, m[1]), m[2][3] = camera.near, row(front, -dot(front, camera.eye), m[3]);
-    fill(now.view, m), now.eye = as4(camera.eye, show_levels ? 1.f : 0.f), now.toSun = as4(normalize(day.to_sun), 0), now.sun = as4(day.sun, 0), now.sky = as4(day.sky, 0), now.ground = as4(day.ground, 0), now.haze = as4(day.haze, day.haze_per_metre);
-    memcpy(frames[f]->pCpuMappedAddress, &now, sizeof now);
-
+    light(f, s, camera, day);
     Pipeline* bound = nullptr;
     for (size_t k = 0; k < models.size(); k++) {
         if (first[k * Buckets] == first[(k + 1) * Buckets]) continue;
@@ -201,5 +257,192 @@ void Models::draw(Cmd* cmd, int f, const Camera& camera, const Daylight& day, co
             count.triangles += model.levels[at / 2].triangles() * many, count.whole += model.levels[0].triangles() * many;
         }
     }
+}
+
+// ---- o quadro em que a placa escolhe ----
+// Duas passadas, para nada sumir por um quadro quando a câmera vira. Primeiro vai o que se via no quadro anterior e ainda está no que se vê. Com
+// o fundo que isso deixou se monta a pirâmide, e cada cópia é julgada contra ela: a que aparece e ainda não foi desenhada vai na segunda passada.
+static Buffer* counted_buffer(size_t size) {                // a placa escreve, o processador lê
+    BufferLoadDesc d = {};
+    Buffer* b = nullptr;
+    d.mDesc.mDescriptors = DESCRIPTOR_TYPE_RW_BUFFER, d.mDesc.mMemoryUsage = RESOURCE_MEMORY_USAGE_GPU_TO_CPU, d.mDesc.mFlags = BUFFER_CREATION_FLAG_PERSISTENT_MAP_BIT;
+    d.mDesc.mStartState = RESOURCE_STATE_UNORDERED_ACCESS, d.mDesc.mSize = std::max<size_t>(size, 16), d.mDesc.mStructStride = 4, d.mDesc.mElementCount = d.mDesc.mSize / 4, d.mDesc.pName = "cópias contadas", d.ppBuffer = &b;
+    SyncToken t = {};
+    addResource(&d, &t), waitForToken(&t);
+    memset(b->pCpuMappedAddress, 0, d.mDesc.mSize);
+    return b;
+}
+void Models::arrange(size_t many, RenderTarget* depth) {
+    Hiding& h = *hiding;
+    const auto both = [](int a, int b) { return DescriptorType(a | b); };
+    bool changed = h.stale;
+    if (h.planned != models.size() || !h.kinds) {           // as gavetas e os desenhos, de novo a cada modelo que chega
+        waitQueueIdle(queue), changed = true;
+        release(h.kinds), release(h.drawers), release(h.tally), release(h.orders);
+        std::vector<HiddenModel> kinds(models.size());
+        std::vector<uint32_t> drawers, orders;
+        h.plan.clear();
+        for (size_t k = 0; k < models.size(); k++) {
+            const Model& m = models[k];
+            kinds[k].ball = as4(m.middle, m.radius), kinds[k].low = as4(m.box.low, float(m.levels.size())), kinds[k].high = as4(m.box.high, 0);
+            float errors[MaxLevels] = {};
+            for (size_t level = 0; level < m.levels.size(); level++) errors[level] = m.levels[level].error;
+            kinds[k].errors = float4(errors[0], errors[1], errors[2], errors[3]), kinds[k].moreErrors = float4(errors[4], errors[5], errors[6], errors[7]);
+            for (size_t level = 0; level < m.levels.size(); level++) for (int side = 0; side < 2; side++) for (const auto& part : m.levels[level].parts) {
+                h.plan.push_back({int(k), int(k) * Buckets + int(level) * 2 + side, m.first_look + part.material});
+                drawers.push_back(uint32_t(h.plan.back().drawer)), orders.insert(orders.end(), {part.count, 0, part.first, 0, 0});
+            }
+        }
+        orders.insert(orders.end(), orders.begin(), orders.end());  // uma lista de ordens para cada passada
+        const std::vector<uint32_t> zeros(models.size() * Buckets * 2 + 1);
+        h.kinds = make_buffer(DESCRIPTOR_TYPE_BUFFER, kinds.size() * sizeof(HiddenModel), kinds.data(), false, "modelos, para escolher", sizeof(HiddenModel));
+        h.drawers = make_buffer(DESCRIPTOR_TYPE_BUFFER, drawers.size() * 4, drawers.data(), false, "gaveta de cada desenho", 4);
+        h.tally = make_buffer(DESCRIPTOR_TYPE_RW_BUFFER, zeros.size() * 4, zeros.data(), false, "cópias em cada gaveta", 4);
+        h.orders = make_buffer(both(DESCRIPTOR_TYPE_RW_BUFFER, DESCRIPTOR_TYPE_INDIRECT_BUFFER), orders.size() * 4, orders.data(), false, "ordens de desenho", 4);
+        for (int f = 0; f < FramesInFlight; f++) release(h.counted[f]), h.counted[f] = counted_buffer(models.size() * Buckets * 2 * 4), h.told[f] = false;
+        h.planned = models.size();
+    }
+    if (many > h.room) {                                    // com lugar novo, ninguém se via antes: vai tudo na segunda passada, uma vez
+        waitQueueIdle(queue), changed = true;
+        release(h.keys), release(h.seen), release(h.chosen);
+        weight.copies -= h.room * (sizeof(Instance) + 8), h.room = std::max<size_t>(many * 3 / 2, 256), weight.copies += h.room * (sizeof(Instance) + 8);
+        const std::vector<uint32_t> zeros(h.room);
+        h.keys = make_buffer(DESCRIPTOR_TYPE_RW_BUFFER, h.room * 4, zeros.data(), false, "gaveta de cada cópia", 4);
+        h.seen = make_buffer(DESCRIPTOR_TYPE_RW_BUFFER, h.room * 4, zeros.data(), false, "cópias que se viam", 4);
+        h.chosen = make_buffer(both(DESCRIPTOR_TYPE_RW_BUFFER, DESCRIPTOR_TYPE_VERTEX_BUFFER), h.room * sizeof(Instance), nullptr, false, "cópias escolhidas", sizeof(Instance));
+    }
+    const Pyramid shape = pyramid_for(int(depth->mWidth), int(depth->mHeight));
+    if (changed || !h.pyramid || shape.width != h.shape.width || shape.height != h.shape.height) {
+        waitQueueIdle(queue), changed = true;
+        release(h.pyramid), h.shape = shape;
+        TextureDesc d = {};
+        d.mWidth = h.wide(0), d.mHeight = h.tall(0), d.mDepth = d.mArraySize = 1, d.mMipLevels = uint32_t(shape.levels.size()), d.mSampleCount = SAMPLE_COUNT_1;
+        d.mFormat = TinyImageFormat_R32_SFLOAT, d.mDescriptors = both(DESCRIPTOR_TYPE_TEXTURE, DESCRIPTOR_TYPE_RW_TEXTURE), d.mStartState = RESOURCE_STATE_SHADER_RESOURCE, d.mFlags = TEXTURE_CREATION_FLAG_FORCE_2D, d.pName = "pirâmide de fundos";
+        TextureLoadDesc c = {};
+        c.pDesc = &d, c.ppTexture = &h.pyramid;
+        SyncToken token = {};
+        addResource(&c, &token), waitForToken(&token);
+        for (uint32_t level = 0; level < d.mMipLevels; level++) {
+            DescriptorData q[2] = {};
+            q[0].mIndex = SRT_RES_IDX(HiddenData, PerDraw, gFrom), q[0].ppTextures = &h.pyramid, q[0].mUAVMipSlice = uint16_t(level ? level - 1 : 0);
+            q[1].mIndex = SRT_RES_IDX(HiddenData, PerDraw, gTo), q[1].ppTextures = &h.pyramid, q[1].mUAVMipSlice = uint16_t(level);
+            updateDescriptorSet(renderer, level, h.per_level, 2, q);
+        }
+    }
+    if (!changed) return;
+    Buffer** const buffers[] = {&h.kinds, &h.drawers, &h.keys, &h.seen, &h.tally, &h.orders, &h.chosen};
+    const uint32_t where[] = {SRT_RES_IDX(HiddenData, PerBatch, gKinds), SRT_RES_IDX(HiddenData, PerBatch, gDrawers), SRT_RES_IDX(HiddenData, PerBatch, gKeys), SRT_RES_IDX(HiddenData, PerBatch, gSeen),
+                              SRT_RES_IDX(HiddenData, PerBatch, gTally), SRT_RES_IDX(HiddenData, PerBatch, gOrders), SRT_RES_IDX(HiddenData, PerBatch, gChosen)};
+    DescriptorData q[8] = {};
+    for (int k = 0; k < 7; k++) q[k].mIndex = where[k], q[k].ppBuffers = buffers[k];
+    q[7].mIndex = SRT_RES_IDX(HiddenData, PerBatch, gPyramid), q[7].ppTextures = &h.pyramid;
+    updateDescriptorSet(renderer, 0, h.shared, 8, q), h.stale = false;
+}
+void Models::tell(int f) {
+    const Hiding& h = *hiding;
+    count = {};
+    if (!h.told[f]) return;
+    const auto* const counted = static_cast<const uint32_t*>(h.counted[f]->pCpuMappedAddress);
+    const size_t drawers = h.planned * Buckets;
+    for (size_t pass = 0; pass < 2; pass++) {
+        for (size_t k = 0; k < drawers; k++) if (const size_t many = counted[pass * drawers + k]) {
+            const auto& levels = models[k / Buckets].levels;
+            count.copies += many, count.late += pass * many, count.triangles += levels[k % Buckets / 2].triangles() * many, count.whole += levels[0].triangles() * many;
+        }
+        for (const auto& order : h.plan) count.draws += counted[pass * drawers + size_t(order.drawer)] > 0;
+    }
+}
+void Models::recount() { if (hiding->last >= 0) waitQueueIdle(queue), tell(hiding->last); }
+void Models::paint(Cmd* cmd, int f, uint32_t pass) {
+    const Hiding& h = *hiding;
+    Pipeline* bound = nullptr;
+    int model = -1;
+    for (size_t k = 0; k < h.plan.size(); k++) {
+        const auto& order = h.plan[k];
+        if (!h.used[size_t(order.model) * 2 + size_t(order.drawer % 2)]) continue;
+        if (order.model != model) {
+            model = order.model;
+            Buffer* b[2] = {models[size_t(model)].points, h.chosen};
+            const uint32_t steps[2] = {sizeof(Point), sizeof(Instance)};
+            cmdBindVertexBuffer(cmd, 2, b, steps, nullptr), cmdBindIndexBuffer(cmd, models[size_t(model)].indices, models[size_t(model)].small ? INDEX_TYPE_UINT16 : INDEX_TYPE_UINT32, 0);
+        }
+        const Look& look = looks[size_t(order.look)];
+        Pipeline* const p = pipelines[look.cut][look.two_sided ? Both : order.drawer % 2 ? Mirrored : One];
+        if (p != bound) cmdBindPipeline(cmd, p), cmdBindDescriptorSet(cmd, uint32_t(f), per_frame), bound = p;
+        cmdBindDescriptorSet(cmd, uint32_t(order.look), per_look);
+        cmdExecuteIndirect(cmd, INDIRECT_DRAW_INDEX, 1, h.orders, (uint64_t(pass) * h.plan.size() + k) * sizeof(IndirectDrawIndexArguments), nullptr, 0);
+    }
+}
+void Models::draw(Cmd* cmd, int f, const Camera& camera, const Daylight& day, const std::vector<Copy>& copies, RenderTarget* color, RenderTarget* depth, LoadActionType start) {
+    Hiding& h = *hiding;
+    const float width = float(depth->mWidth), height = float(depth->mHeight);
+    if (!hide_covered || !skip_unseen || !cannot_hide.empty() || copies.empty() || models.empty() || !h.pipelines[0]) {
+        bind_targets(cmd, {color}, start, depth, start);
+        return draw(cmd, f, camera, day, copies, width, height);
+    }
+    arrange(copies.size(), depth), tell(f);
+
+    if (h.copies_room[f] < copies.size()) {                 // a placa já acabou o último quadro de mesmo número: pode trocar
+        weight.copies -= h.copies_room[f] * sizeof(Instance), release(h.copies[f]);
+        h.copies_room[f] = std::max<size_t>(copies.size() * 3 / 2, 256), weight.copies += h.copies_room[f] * sizeof(Instance);
+        h.copies[f] = make_buffer(DESCRIPTOR_TYPE_BUFFER, h.copies_room[f] * sizeof(Instance), nullptr, true, "todas as cópias", sizeof(Instance));
+    }
+    auto* const to = static_cast<Instance*>(h.copies[f]->pCpuMappedAddress);
+    h.used.assign(models.size() * 2, 0);
+    for (size_t i = 0; i < copies.size(); i++) {
+        const Affine& a = copies[i].at;
+        const bool known = copies[i].model >= 0 && size_t(copies[i].model) < models.size();
+        to[i] = {{a.x.x, a.x.y, a.x.z, a.at.x}, {a.y.x, a.y.y, a.y.z, a.at.y}, {a.z.x, a.z.y, a.z.z, a.at.z}, {0, known ? float(copies[i].model) : -1.f, 0, 0}};
+        if (known) h.used[size_t(copies[i].model) * 2 + (dot(cross(a.x, a.y), a.z) < 0)] = 1;
+    }
+
+    const Sight s = sight(camera.eye, camera.front, camera.lens, camera.near, width, height);
+    light(f, s, camera, day);
+    HiddenFrame n = {};
+    n.eye = as4(s.eye, s.near), n.front = as4(s.front, s.wide), n.right = as4(s.right, s.tall), n.up = as4(s.up, width / (2 * s.wide));
+    n.limits = float4(slack, smallest, std::sqrt(1 + s.wide * s.wide), std::sqrt(1 + s.tall * s.tall)), n.screen = float4(width, height, float(h.samples), 0.f);
+    n.copies = uint32_t(copies.size()), n.drawers = uint32_t(models.size() * Buckets), n.draws = uint32_t(h.plan.size());
+    n.pyramidWidth = uint32_t(h.shape.width), n.pyramidHeight = uint32_t(h.shape.height);
+    for (uint32_t pass = 0; pass < 2; pass++) {
+        n.pass = pass, memcpy(h.numbers[f][pass]->pCpuMappedAddress, &n, sizeof n);
+        DescriptorData q[4] = {};
+        q[0].mIndex = SRT_RES_IDX(HiddenData, PerFrame, gHidden), q[0].ppBuffers = &h.numbers[f][pass], q[1].mIndex = SRT_RES_IDX(HiddenData, PerFrame, gCopies), q[1].ppBuffers = &h.copies[f];
+        q[2].mIndex = SRT_RES_IDX(HiddenData, PerFrame, gCounted), q[2].ppBuffers = &h.counted[f], q[3].mIndex = SRT_RES_IDX(HiddenData, PerFrame, gDepth), q[3].ppTextures = &depth->pTexture;
+        updateDescriptorSet(renderer, uint32_t(f) * 2 + pass, h.per_pass, 4, q);
+    }
+
+    static constexpr auto Counting = RESOURCE_STATE_UNORDERED_ACCESS, Ordering = RESOURCE_STATE_INDIRECT_ARGUMENT, Feeding = RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER;
+    const auto step = [&](int which, uint32_t pass, uint32_t x, uint32_t y, int level = -1) {
+        cmdBindPipeline(cmd, h.pipelines[which]), cmdBindDescriptorSet(cmd, uint32_t(f) * 2 + pass, h.per_pass);
+        if (level < 0) cmdBindDescriptorSet(cmd, 0, h.shared); else cmdBindDescriptorSet(cmd, uint32_t(level), h.per_level);
+        cmdDispatch(cmd, x, y, 1);
+    };
+    const auto wait = [&](bool drew, bool draws) {          // o que um passo escreveu, o seguinte lê
+        BufferBarrier b[] = {{h.keys, Counting, Counting}, {h.seen, Counting, Counting}, {h.tally, Counting, Counting}, {h.counted[f], Counting, Counting},
+                             {h.orders, drew ? Ordering : Counting, draws ? Ordering : Counting}, {h.chosen, drew ? Feeding : Counting, draws ? Feeding : Counting}};
+        cmdResourceBarrier(cmd, 6, b, 0, nullptr, 0, nullptr);
+    };
+    const auto choose = [&](uint32_t pass) {
+        const uint32_t groups = uint32_t((copies.size() + 63) / 64);
+        wait(true, false), step(Hiding::Choose, pass, groups, 1), wait(false, false), step(Hiding::Place, pass, 1, 1), wait(false, false), step(Hiding::Write, pass, groups, 1), wait(false, true);
+    };
+    choose(0);
+    bind_targets(cmd, {color}, start, depth, start), paint(cmd, f, 0), unbind_targets(cmd);
+
+    RenderTargetBarrier far = {depth, RESOURCE_STATE_DEPTH_WRITE, RESOURCE_STATE_SHADER_RESOURCE};
+    TextureBarrier built = {h.pyramid, RESOURCE_STATE_SHADER_RESOURCE, Counting};
+    cmdResourceBarrier(cmd, 0, nullptr, 1, &built, 1, &far);
+    step(h.samples > 1 ? Hiding::BaseSamples : Hiding::Base, 0, (h.wide(0) + 7) / 8, (h.tall(0) + 7) / 8, 0);
+    for (int level = 1; level < int(h.shape.levels.size()); level++) {
+        TextureBarrier below = {h.pyramid, Counting, Counting};
+        cmdResourceBarrier(cmd, 0, nullptr, 1, &below, 0, nullptr);
+        step(Hiding::Half, 0, (h.wide(level) + 7) / 8, (h.tall(level) + 7) / 8, level);
+    }
+    far = {depth, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_DEPTH_WRITE}, built = {h.pyramid, Counting, RESOURCE_STATE_SHADER_RESOURCE};
+    cmdResourceBarrier(cmd, 0, nullptr, 1, &built, 1, &far);
+
+    choose(1);
+    bind_targets(cmd, {color}, LOAD_ACTION_LOAD, depth, LOAD_ACTION_LOAD), paint(cmd, f, 1);
+    h.told[f] = true, h.last = f;
 }
 }  // namespace atelie

@@ -41,3 +41,28 @@
 #define CUT
 #include "@HERE@/Models.frag.fsl"
 #end
+
+#comp atelie-hidden-choose.comp
+#include "@HERE@/HiddenChoose.comp.fsl"
+#end
+
+#comp atelie-hidden-place.comp
+#include "@HERE@/HiddenPlace.comp.fsl"
+#end
+
+#comp atelie-hidden-write.comp
+#include "@HERE@/HiddenWrite.comp.fsl"
+#end
+
+#comp atelie-hidden-base.comp
+#include "@HERE@/HiddenBase.comp.fsl"
+#end
+
+#comp atelie-hidden-base-samples.comp
+#define MANY_SAMPLES
+#include "@HERE@/HiddenBase.comp.fsl"
+#end
+
+#comp atelie-hidden-half.comp
+#include "@HERE@/HiddenHalf.comp.fsl"
+#end
