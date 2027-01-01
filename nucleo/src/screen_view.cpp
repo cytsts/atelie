@@ -36,7 +36,16 @@ struct Painter {
         if (name && !name->empty() && all.figure) f = all.figure(*name);
         else if (v && !name) f = Figure{int(c.number("figura")), {}};
         if (!f || !brush.has_picture(f->picture)) return false;
-        if (const Value* w = c.find("recorte")) if (const auto* k = w->as<Value::Numbers>(); k && k->size() == 4) f->cut = {f->cut.x + int((*k)[0]), f->cut.y + int((*k)[1]), int((*k)[2]), int((*k)[3])};
+        const auto whole = brush.picture_size(f->picture);
+        Brush::Cut& cut = f->cut;
+        if (cut.w <= 0) cut.w = int(whole.x) - cut.x;
+        if (cut.h <= 0) cut.h = int(whole.y) - cut.y;
+        if (cut.x < 0 || cut.y < 0 || cut.w <= 0 || cut.h <= 0 || cut.x + cut.w > int(whole.x) || cut.y + cut.h > int(whole.y)) return false;
+        if (const Value* w = c.find("recorte")) if (const auto* k = w->as<Value::Numbers>(); k && k->size() == 4) {
+            const Brush::Cut in{int((*k)[0]), int((*k)[1]), int((*k)[2]), int((*k)[3])};
+            if (in.x + in.w > cut.w || in.y + in.h > cut.h) return false;  // fora da folha, ou do pedaço que quem hospeda deu
+            cut = {cut.x + in.x, cut.y + in.y, in.w, in.h};
+        }
         brush.picture(f->picture, r.x, r.y, r.w, r.h, false, alpha, f->cut);
         return true;
     }
@@ -44,7 +53,8 @@ struct Painter {
     void figure(const Screens::Spot& s, const Control& c, bool faded, bool pressed) {
         const size_t from = brush.quads.size();
         if (!picture(c, s.all)) {
-            if (const std::string name = c.text("figura"); !name.empty()) fill(t.control, s.all), line(name, t.quiet, within(s.all, 4), Align::Center, t.small * u);  // a que não há diz o nome
+            const Value* v = c.find("figura");
+            if (const std::string name = c.number("figura") > 0 ? v->write() : c.text("figura"); !name.empty()) fill(t.control, s.all), line(name, t.quiet, within(s.all, 4), Align::Center, t.small * u);  // a que não há diz o nome
             else if (s.kind == Control::Figure) fill(t.control, s.all);
         }
         if (pressed) fill(with(t.pressed, .4f), s.all);

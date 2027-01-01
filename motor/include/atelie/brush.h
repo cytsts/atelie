@@ -71,6 +71,7 @@ public:
     struct Cut { int x, y, w, h; };                         // um pedaço da figura, em pontos dela; sem largura, ela inteira
     void set_picture(int item, int width, int height, std::vector<uint8_t> rgba);  // a figura que não vem da pasta; a deste número é trocada
     bool has_picture(int item);
+    Extent picture_size(int item);                          // em pontos dela; zero se não há
     void picture(int item, float x, float y, float w, float h, bool turned, float alpha = 1, Cut cut = {});
     void picture_in_frame(int item, float x, float y, float side, float alpha = 1);
 

@@ -518,7 +518,7 @@ static void give_art(Screens& s) {
     std::vector<uint8_t> dots;
     for (int i = 0; i < 48 * 16; i++) for (int k = 0; k < 4; k++) dots.push_back(k == 3 || k == i % 48 / 16 ? 255 : 0);
     brush.set_picture(50, 48, 16, std::move(dots));
-    s.figure = [](const std::string& name) { asked.push_back(name); return name == "arte/folha.png" ? std::optional(Figure{50, {}}) : std::nullopt; };
+    s.figure = [](const std::string& name) { asked.push_back(name); return name == "arte/verde.png" ? std::optional(Figure{50, {16, 0, 16, 16}}) : name == "arte/folha.png" ? std::optional(Figure{50, {}}) : std::nullopt; };
 }
 static Value piece(int i) { return Value::Numbers{double(i) * 16, 0, 16, 16}; }
 // A cor da folha no meio do que foi desenhado sobre este ponto: a do último, que é o que se vê. Zero se não há figura ali.
@@ -547,6 +547,10 @@ static void figures() {
     p.s.find("m")->change("carta", "ativo", false), p.frame(), paint();
     check(std::any_of(brush.quads.begin(), brush.quads.end(), [](const Brush::Quad& q) { return q.size[1] > 290 && q.textured == 1 && q.color[3] == 1 && q.color[0] < .6f; }), "o desligado fica escuro, sem deixar ver através");
     p.touch("carta"), check(p.said().empty(), "e não atende");
+    p.s.find("m")->change("carta", "ativo", true);
+    const auto shows = [&](const char* name, Value::Numbers cut) { p.s.find("m")->change("carta", "figura", name), p.s.find("m")->change("carta", "recorte", std::move(cut)), paint(); return dot_at(p.middle("carta")); };
+    check(shows("arte/folha.png", {32, 0, 16, 16}) == 0xFFFF0000 && shows("arte/folha.png", {48, 0, 16, 16}) == 0 && shows("arte/folha.png", {40, 0, 16, 16}) == 0 && shows("arte/folha.png", {0, 8, 16, 16}) == 0, "o recorte que sai da folha, todo ou em parte, mostra o quadro do que falta");
+    check(shows("arte/verde.png", {}) == 0xFF00FF00 && shows("arte/verde.png", {8, 0, 8, 16}) == 0xFF00FF00 && shows("arte/verde.png", {16, 0, 16, 16}) == 0 && shows("arte/verde.png", {8, 0, 16, 16}) == 0, "e não passa do pedaço que quem hospeda deu");
     p.s.find("m")->change("carta", "figura", "arte/nao-ha.png"), paint(), check(asked.back() == "arte/nao-ha.png" && brush.quads.size() > 20, "a figura que não há vira uma moldura com o nome dela");
 }
 

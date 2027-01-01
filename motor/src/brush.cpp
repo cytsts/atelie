@@ -295,6 +295,7 @@ void Brush::set_picture(int item, int width, int height, std::vector<uint8_t> rg
     pictures.insert_or_assign(item, whole ? Picture{width, height, std::move(rgba)} : Picture{});
     std::erase_if(sized, [&](const auto& s) { return std::get<0>(s.first) == item; });
 }
+Brush::Extent Brush::picture_size(int item) { const Picture* f = open_picture(item); return f ? Extent{float(f->w), float(f->h)} : Extent{}; }
 bool Brush::has_picture(int item) { return open_picture(item); }
 Brush::Place Brush::find_picture(int item, int w, int h, bool turned, Cut cut) {
     const Picture* f = open_picture(item);

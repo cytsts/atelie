@@ -220,7 +220,7 @@ screens.figure = [&](const std::string& name) -> std::optional<Figure> {
 - **Cartas que se cobrem.** O toque é da que aparece sob o dedo. Se ela não atende, por ser `imagem` ou estar desligada, nada é acionado. Apertar uma e
   soltar na vizinha também não aciona nenhuma.
 - **Quem some passa o foco ao vizinho.** Carta jogada, à do lado; peça tirada, à casa dela.
-- **A figura que não há** aparece como um quadro com o nome dela.
+- **A figura que não há** aparece como um quadro com o nome dela. O `recorte` que sai da folha, ou do pedaço dela que o jogo deu, também.
 - Uma tela tem até 500 coisas. Um tabuleiro de xadrez com as peças tem 96.
 
 ## Como se usa
