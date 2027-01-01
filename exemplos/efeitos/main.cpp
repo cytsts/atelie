@@ -37,6 +37,8 @@ static constexpr Load Loads[] = {
     {"poeira no teto", "function passo() poeira({0, 40}, 200) end"}, {"golpe: dez juntos", "function passo(s) t = (t or 1) + s if t > 0.25 then t = 0 for i = 1, 10 do golpe('corte', {i * 20 - 100, 0}) end end end"},
 };
 
+static constexpr Effect Shown{"cena e efeitos", Level::Phone};
+
 class Stage : public Program {
 public:
     std::string rehearsal;
@@ -46,7 +48,7 @@ public:
 
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
-        on_gpu.open(renderer, queue), words.open(renderer, brush), clock.open(renderer, queue);
+        on_gpu.open(renderer, queue), words.open(renderer, brush), clock.open(renderer, queue, quality);
         things = on_gpu.add(paint_things(), Filter::Point), cut = on_gpu.add(paint_cut(), Filter::Point), art = on_gpu.add(Effects::picture(), Filter::Linear);
         blow.grid = {.columns = 5, .w = 32, .h = 32};
         blow.add("corte", {0, 1, 2, 3, 4}, .06f, false).frames[1].cue = "acertou";
@@ -90,16 +92,18 @@ public:
     }
     RenderTarget* draw(Cmd* cmd, int frame) override {
         const double start = now_ms();
-        show(), sprites.arrange(camera, on_gpu.sheets, width(), height());
+        show(), sprites.arrange(camera, on_gpu.sheets, scene_width(), scene_height());
         clock.begin(cmd, frame);
         transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
-        clock.measure(cmd, "cena e efeitos", [&] { on_gpu.draw(cmd, frame, sprites, width(), height()); });
+        clock.measure(cmd, Shown, [&] { on_gpu.draw(cmd, frame, sprites, scene_width(), scene_height()); });
         drawing = now_ms() - start;
-        brush.begin(width(), height());
-        if (has_window() && rehearsal.empty()) paint_words();
-        clock.measure(cmd, "letras", [&] { words.draw(cmd, frame, brush, width(), height()); });
         unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}}), clock.end(cmd);
         return image;
+    }
+    void draw_on_top(Cmd* cmd, int frame) override {        // as letras, no tamanho da tela: não borram com a cena menor
+        brush.begin(width(), height());
+        if (has_window() && rehearsal.empty()) paint_words();
+        words.draw(cmd, frame, brush, width(), height());
     }
     int check(const std::vector<std::string>& requests) override {
         if (measures) return measure();
@@ -133,10 +137,10 @@ private:
 
     // A cena: o céu, o chão e cada peça com os campos que os movimentos mudam.
     void show() {
-        camera.zoom = Camera2D::fit(height(), Tall), camera.at = {};
+        camera.zoom = Camera2D::fit(scene_height(), Tall), camera.at = {};
         effects.aim(camera);
         sprites.list.clear();
-        const float half = float(width()) / camera.zoom / 2 + 32;
+        const float half = float(scene_width()) / camera.zoom / 2 + 32;
         for (float x = -std::ceil(half / 32) * 32; x < half; x += 32) {
             sprites.list.push_back({.image = things, .region = Sky, .at = {x, 56 - 224}, .size = {32, 224}, .anchor = {0, 0}});
             for (int row = 0; row < 3; row++) sprites.list.push_back({.image = things, .region = row ? atelie::Region{Ground.x, 8, 32, 24} : Ground, .at = {x, 56 + float(row) * 32}, .size = {32, 32}, .anchor = {0, 0}});
@@ -149,7 +153,7 @@ private:
             sprites.list.push_back({.image = things, .region = r, .at = {a.at.x, a.at.y}, .size = {r.w * length(a.x), r.h * length(a.y)}, .turn = float(p.number("lugar.giro")),
                                     .color = {float(color[0]), float(color[1]), float(color[2]), float(p.number("imagem.opacidade", 1))}, .order = 1});
         }
-        effects.draw(sprites, camera, width(), height(), art);
+        effects.draw(sprites, camera, scene_width(), scene_height(), art);
     }
     // O menor tempo de muitos quadros, menos o da mesma cena com os efeitos desligados: peças iguais, só que paradas no fim.
     int measure() {
