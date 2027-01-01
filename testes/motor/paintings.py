@@ -363,6 +363,11 @@ with tempfile.TemporaryDirectory() as folder:
         warnings.simplefilter("ignore")                      # o zipfile avisa do nome repetido
         code, said, _ = layers_of(layered(cited, files=crowd, method=zipfile.ZIP_STORED), "multidao.ora", out=False, patience=10)
     assert code == 0 and len(said) == 4097 and "\t1 x 1\t" in said[1], said[:2]
+    # Byte que não é UTF-8: solto, cortado, comprido demais, metade de par e além do último. O 0x9B sozinho é de controle em terminal de 8 bits.
+    for byte in (b"\x9b2J", b"\xff", b"\xc3", b"\xc0\xaf", b"\xe0\x80\xaf", b"\xed\xa0\x80", b"\xf4\x90\x80\x80", b"\xe2\x82"):
+        spoiled.append((layered(STACK.encode().replace(b"fundo", byte)), "stack.xml) está estragada"))
+    said = layers_of(layered(STACK.replace("fundo", "chão ♞ 𝄞")))[1]
+    assert said[1].startswith("0\tchão ♞ 𝄞\t"), said
     for number, (data, why) in enumerate(spoiled):
         no_layers(data, why, f"camadas-estragadas-{number}.ora")
     luck, mixed_layers = random.Random(617), 0

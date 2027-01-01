@@ -222,8 +222,8 @@ struct Tag {
 }
 static bool name_letter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == ':' || c == '.' || uint8_t(c) >= 0x80; }
 static void blanks(std::string_view& s) { while (!s.empty() && (s[0] == ' ' || s[0] == '\t' || s[0] == '\r' || s[0] == '\n')) s.remove_prefix(1); }
-// O valor de um atributo, com &amp; e as outras já trocadas pela letra. Quebra de linha e tab viram espaço, e outra letra de controle não é aceita:
-// o nome e os motivos levam estes textos até o terminal, e nada do arquivo mexe nele.
+// O valor de um atributo, com &amp; e as outras já trocadas pela letra. Quebra de linha e tab viram espaço. Outra letra
+// de controle, e byte que não é UTF-8, recusa o arquivo: o nome e os motivos levam estes textos até o terminal, e nada do arquivo mexe nele.
 static bool plain(std::string_view s, std::string& out) {
     static constexpr std::pair<std::string_view, char> known[] = {{"amp", '&'}, {"lt", '<'}, {"gt", '>'}, {"quot", '"'}, {"apos", '\''}};
     while (!s.empty()) {
@@ -247,10 +247,15 @@ static bool plain(std::string_view s, std::string& out) {
         else if (u < 0x10000) out += char(0xE0 | u >> 12), out += char(0x80 | (u >> 6 & 0x3F)), out += char(0x80 | (u & 0x3F));
         else out += char(0xF0 | u >> 18), out += char(0x80 | (u >> 12 & 0x3F)), out += char(0x80 | (u >> 6 & 0x3F)), out += char(0x80 | (u & 0x3F));
     }
-    for (size_t i = 0; i < out.size(); i++) {
-        const uint8_t c = uint8_t(out[i]), next = i + 1 < out.size() ? uint8_t(out[i + 1]) : 0;
+    for (size_t i = 0; i < out.size();) {
+        const uint8_t c = uint8_t(out[i]);
         if (c == '\t' || c == '\n' || c == '\r') out[i] = ' ';
-        else if (c < 0x20 || c == 0x7F || (c == 0xC2 && next >= 0x80 && next < 0xA0)) return false;  // de U+0080 a U+009F também são de controle
+        const size_t more = c < 0x80 ? 0 : c >= 0xC2 && c < 0xE0 ? 1 : c >= 0xE0 && c < 0xF0 ? 2 : c >= 0xF0 && c < 0xF5 ? 3 : 4;  // 4: não começa letra nenhuma
+        if (more == 4 || more >= out.size() - i) return false;
+        uint32_t u = more ? c & (0x3F >> more) : uint8_t(out[i]);
+        for (size_t k = 1; k <= more; k++) { if ((out[i + k] & 0xC0) != 0x80) return false; u = u << 6 | (out[i + k] & 0x3F); }
+        if (u < 0x20 || (u >= 0x7F && u < 0xA0) || (more == 2 && u < 0x800) || (more == 3 && u < 0x10000) || u > 0x10FFFF || (u >= 0xD800 && u < 0xE000)) return false;
+        i += more + 1;
     }
     return true;
 }
