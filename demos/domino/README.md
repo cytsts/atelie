@@ -54,7 +54,7 @@ Medido em 01/01/2027, com as sementes dos testes:
 | nível 2 contra o 1, cem partidas em dupla | 75 vitórias; em duas mil, fora dos testes, 70% |
 | nível 3 contra o 2, cem partidas em dupla | 74 vitórias; em quatrocentas, fora dos testes, 74% |
 | gravar, abrir e jogar até o fim | 172 partidas, nos três níveis, e todas acabam como a de quem não parou |
-| a vez mais cara | 742.000 instruções; em 77 mil posições, fora dos testes, 753.300 |
+| a vez mais cara | 748.000 instruções; em 77 mil posições, fora dos testes, 759.200 |
 
 A vez é a visão, a decisão e a jogada, na mesma chamada. O teto do Ateliê é de um milhão de instruções por [chamada de script](../../docs/scripts.md), e
 o teste para em oitocentas mil, para sobrar o que a tela gasta.
