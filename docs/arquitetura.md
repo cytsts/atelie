@@ -1,6 +1,6 @@
 # Arquitetura
 
-Desenho. Do que está aqui, já há código do motor, dos [modelos](modelos.md), da [animação](animacao.md), da cena em texto, dos comandos, da [janela do editor](paineis.md), do [servidor MCP](mcp.md) e do [Blender ao lado](programa-ao-lado.md), ainda sem a memória dividida. O que já foi medido está dito. Os alvos estão em [plataformas.md](plataformas.md), e a cena em [cenas.md](cenas.md).
+Desenho. Do que está aqui, já há código do motor, dos [modelos](modelos.md), da [animação](animacao.md), da cena em texto, dos comandos, da [janela do editor](paineis.md), do [servidor MCP](mcp.md) e do [Blender ao lado](programa-ao-lado.md), com a [peça que chega pela memória](peca-na-memoria.md). O que já foi medido está dito. Os alvos estão em [plataformas.md](plataformas.md), e a cena em [cenas.md](cenas.md).
 
 ```
  pessoa ──► painéis ─┐                       ┌─► motor ──► tela
@@ -39,10 +39,10 @@ feito em cima do The Forge, que aparece nos nossos cabeçalhos.
 Todos os recursos dele ficam ao alcance do Ateliê: Python, Geometry Nodes, modificadores e render. Ele não entra no nosso processo por dois
 motivos: a GPL dele passaria a valer para o Ateliê inteiro, e um erro nele derrubaria a cena.
 
-- **Sem janela:** um Blender fica aberto esperando pedidos: [como usar](programa-ao-lado.md). Hoje o resultado do script volta em texto; a malha
-  pela memória, sem gravar arquivo, vem em seguida.
+- **Sem janela:** um Blender fica aberto esperando pedidos: [como usar](programa-ao-lado.md). O que o script imprime volta em texto, e a malha
+  que ele entrega volta [pela memória](peca-na-memoria.md), sem gravar arquivo.
 - **Com janela:** abrir a peça, mexer à vontade e salvar. A cena atualiza e guarda posição e material.
-- O código que usa `bpy` fica em `pontes/blender/`, com GPL 3.0 ou mais nova. O formato da memória dividida é simples e documentado, para
+- O código que usa `bpy` fica em `pontes/blender/`, com GPL 3.0 ou mais nova. O [formato da memória dividida](peca-na-memoria.md#o-bloco) é simples e documentado, para
   que outro programa possa usá-lo.
 
 Medido em 30/12/2026, só o lado do Blender 5.3.1, já aberto, ao mudar uma medida da peça:
@@ -52,6 +52,8 @@ Medido em 30/12/2026, só o lado do Blender 5.3.1, já aberto, ao mudar uma medi
 | 12 mil | 5 ms | 80 ms |
 | 786 mil | 0,19 s | 1,5 s |
 | 3,1 milhões | 1,1 s | 8,9 s |
+
+Do pedido à placa de vídeo, com a conferência do bloco no meio, está medido no [guia da peça](peca-na-memoria.md#quanto-custa).
 
 ### Pintura
 
@@ -76,11 +78,11 @@ traz a dele no fim. Quem lê os três, e o `.png`, é o motor: [como usar](../mo
 |---|---|---|
 | `motor/` | desenho, janela, som e arquivos | MIT |
 | `editor/` | a janela e os painéis que se encaixam: [paineis.md](paineis.md); a vista 3D em que se escolhe, move e alinha: [montar.md](montar.md) | MIT |
-| `nucleo/` | cena, peça pronta, comandos, desfazer, resumos para IA, [partida guardada](salvar.md), [scripts](scripts.md), com o Lua escondido num arquivo só, e o [programa ao lado](programa-ao-lado.md); roda sem placa de vídeo | MIT |
+| `nucleo/` | cena, peça pronta, comandos, desfazer, resumos para IA, [partida guardada](salvar.md), [scripts](scripts.md), com o Lua escondido num arquivo só, e o [programa ao lado](programa-ao-lado.md), com a [peça que ele entrega pela memória](peca-na-memoria.md); roda sem placa de vídeo | MIT |
 | `fisica/` | colisão, raios e consultas, com o Jolt escondido dentro: [fisica.md](fisica.md); e achar caminho: [caminhos.md](caminhos.md) | MIT |
 | `animacao/` | ossos, movimentos, mistura e pé no chão; só conta, sem placa de vídeo: [animacao.md](animacao.md) | MIT |
 | `mcp/` | servidor para agentes | MIT |
-| `pontes/blender/` | o que roda dentro do Blender: o script que espera os pedidos, e os exemplos | GPL 3.0 ou mais nova |
+| `pontes/blender/` | o que roda dentro do Blender: o script que espera os pedidos, o que escreve a peça na memória, e os exemplos | GPL 3.0 ou mais nova |
 | `pontes/pintura/` | vigia de arquivos e conversa com os programas de pintura; a leitura de `.kra`, `.ora` e `.psd` ficou no motor, junto das outras imagens | MIT |
 | `demos/` | onze jogos pequenos, com testes e passo a passo: [demos.md](demos.md) | MIT; na arte, a licença de cada arquivo |
 | `ferramentas/` | regras do repositório | MIT |

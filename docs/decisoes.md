@@ -2,6 +2,12 @@
 
 Uma por parágrafo, com o motivo. A mais nova em cima.
 
+**01/01/2027 — A peça viaja em memória sem nome, e o Ateliê copia o bloco antes de conferir.** O bloco é um `memfd`, e o descritor vai pelo canal
+que o programa ao lado já tem, junto com a resposta. Com nome em `/dev/shm`, sobraria arquivo depois de uma queda e outro programa poderia trocar
+o bloco. Mapear o bloco pouparia a cópia, mas quem o escreveu pode encolhê-lo depois de conferido, e ler dali derrubaria o Ateliê: copiado, o que
+se confere é o que vira peça. O bloco leva só o que o desenho usa hoje, lugares, normais, UV e índices; material, cor e ossos entram com uma versão
+nova dele. O canal passou à versão 2, porque a resposta agora diz quantas peças traz. [Guia](peca-na-memoria.md).
+
 **31/12/2026 — O canal com o Blender é um soquete herdado, sem nome, e quem chama não fala em Blender.** Com nome na pasta temporária, sobraria
 arquivo depois de uma queda e outro programa poderia entrar na conversa. Herdado, ele fecha sozinho quando um dos lados acaba, e é por aí que o
 Blender sabe que o Ateliê morreu. O pedido que derruba o Blender não é repetido, e três subidas seguidas sem resposta param a volta: script que trava
