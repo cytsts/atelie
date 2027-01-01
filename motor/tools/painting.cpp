@@ -25,9 +25,7 @@ static int layers(int argc, char** argv) {
     printf("%d x %d, %zu %s\n", all.width, all.height, all.layers.size(), all.layers.size() == 1 ? "camada" : "camadas");
     for (size_t i = 0; i < all.layers.size(); i++) {
         const PaintLayer& l = all.layers[i];
-        std::string name = l.name;
-        for (char& c : name) if (uint8_t(c) < 0x20 || c == 0x7F) c = '?';  // o nome vem do arquivo: nada dele mexe no terminal nem quebra a linha
-        printf("%zu\t%s\t%d\t%d\t%d x %d\t%d\t%s%s%s\n", i, name.c_str(), l.x, l.y, l.image.width, l.image.height, l.opacity, l.visible ? "aparece" : "escondida", l.blend.empty() ? "" : "\t", l.blend.c_str());
+        printf("%zu\t%s\t%d\t%d\t%d x %d\t%d\t%s%s%s\n", i, l.name.c_str(), l.x, l.y, l.image.width, l.image.height, l.opacity, l.visible ? "aparece" : "escondida", l.blend.empty() ? "" : "\t", l.blend.c_str());
         if (argc == 4 && !save_png(l.image, std::string(argv[3]) + "/camada-" + std::to_string(i) + ".png")) return fprintf(stderr, "não gravou a camada %zu em %s\n", i, argv[3]), 1;
     }
     return 0;

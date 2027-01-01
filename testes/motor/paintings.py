@@ -257,6 +257,7 @@ with tempfile.TemporaryDirectory() as folder:
     def no_layers(data, why, name="camadas-estragadas.ora"):
         code, said, saved = layers_of(data, name)
         assert code == 1 and said[0].startswith("não abriu: ") and why in said[0] and not saved, (name, why, code, said)
+        assert len(said) == 1 and said[0].isprintable(), f"{name}: letra de controle do arquivo chegou ao terminal: {said}"
 
     WANTED = ["9 x 5, 4 camadas", "0\tfundo\t0\t0\t9 x 5\t255\taparece", "1\tcabelo/cima/2\t0\t0\t9 x 5\t51\taparece", "2\tcabelo/curto/1\t3\t-2\t3 x 2\t64\tescondida",
               "3\tsolta & com é\t-2\t7\t5 x 1\t255\taparece\tsvg:multiply"]
@@ -274,6 +275,9 @@ with tempfile.TemporaryDirectory() as folder:
                       '</stack></stack><layer name="fundo" src="data/a.png"/></stack></image>')
     said = [line.split("\t") for line in layers_of(blended)[1][1:]]
     assert [(line[1], line[7:]) for line in said] == [("fundo", []), ("g/h/3", ["svg:screen"]), ("g/h/2", ["svg:multiply"]), ("g/1", ["svg:multiply"]), ("fora", [])], said
+    # Quebra de linha e tab num nome, soltas ou por número, viram espaço.
+    said = layers_of(layered(STACK.replace("cima/2", "c&#10;i\nm\ta/2")))[1]
+    assert len(said) == 5 and said[2].startswith("1\tcabelo/c i m a/2\t0"), said
     big = SIGN + chunk(b"IHDR", struct.pack(">IIBBBBB", 4096, 4096, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(4096 * (4096 * 4 + 1)), 9)) + chunk(b"IEND", b"")  # transparente: 64 MB de pontos em poucos milhares de bytes
     many = "".join(f'<layer name="{i}" src="data/a.png"/>' for i in range(4097))
     last = '<layer name="4096" src="data/a.png"/>'
@@ -304,6 +308,10 @@ with tempfile.TemporaryDirectory() as folder:
     where = listed(stored, b"data/b.png")
     spoiled += [(patched(stored, where + 16, "<I", 4321), "a camada data/b.png está estragada: a soma do zip não confere"), (patched(stored, where + 8, "<H", 1), "a camada data/b.png está protegida por senha"),
                 (patched(stored, listed(stored, b"stack.xml") + 24, "<I", 5 << 20), "stack.xml) diz que passa do teto de 4 MB")]
+    # Letra de controle no nome, na mistura ou no arquivo de uma camada mexeria no terminal de quem lê: solta ou por número, é recusada.
+    for escape in ("&#27;[2J", "&#x1b;]0;oi&#7;", "\x1b[2J", "&#127;", "\x7f", "&#155;2J", "\x9b2J"):
+        for place, other in (('name="1" src="data/b.png"', f'name="{escape}"'), ("svg:multiply", "svg:" + escape), ("data/b.png", "data/" + escape)):
+            spoiled.append((layered(STACK.replace(place, other)), "stack.xml) está estragada"))
     for number, (data, why) in enumerate(spoiled):
         no_layers(data, why, f"camadas-estragadas-{number}.ora")
     luck, mixed_layers = random.Random(617), 0

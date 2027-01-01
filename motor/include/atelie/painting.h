@@ -34,6 +34,7 @@ struct Layered { int width = 0, height = 0; std::vector<PaintLayer> layers; };  
 
 // As camadas de um .ora (OpenRaster), que o Krita e o GIMP gravam: os pontos de cada uma, sem juntar. O nome do grupo de fora não entra no
 // caminho, e o lugar de um grupo não conta: quem diz onde fica é cada camada. Dos outros formatos as camadas não são lidas, e `why` diz isso.
+// Nem os textos das camadas nem `why` trazem letra de controle: podem ir para o terminal.
 // Sem largura se não dá para ler. Nada é gravado em disco, e só se abre o que o stack.xml cita, pelo nome exato.
 Layered decode_layers(const uint8_t* file, size_t size, std::string& why);
 Layered load_layers(const std::string& path, std::string& why);
