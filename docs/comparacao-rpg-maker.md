@@ -6,15 +6,15 @@ onde o plano cobre. Serve para achar o que faltava, não para copiar.
 Olhado em 30/12/2026 na [ajuda oficial do RPG Maker MZ](https://rpgmakerofficial.com/product/MZ_help-en/). O teste de batalha isolada foi
 visto num jogo do MV, a versão anterior.
 
-**O motor hoje** tem janela, teclado, mouse, leitura de imagem, textura comprimida, desenho de formas e letras, e foto da tela. Nada próprio
-de jogo ainda: tudo abaixo é plano.
+**O motor hoje** tem janela, teclado, mouse, leitura de imagem, textura comprimida, desenho de formas e letras, e foto da tela. De
+jogo, o que já há está ligado ao guia dele; o resto é plano.
 
 | O que ele oferece | Motor hoje | No plano |
 |---|---|---|
 | [Mapa](https://rpgmakerofficial.com/product/MZ_help-en/01_07_01.html) em 4 camadas, com borda automática | não | já estava: 3.5, 3.6 e 4.4 |
-| [Passagem por lado do azulejo](https://rpgmakerofficial.com/product/MZ_help-en/01_08_10.html), terreno que machuca, balcão, escada | não | **faltava**: 5.23 |
-| [Regiões, fundo com profundidade, mapa que dá a volta, encontros](https://rpgmakerofficial.com/product/MZ_help-en/01_07_03.html) | não | **faltava**: 5.23 |
-| Passar de um mapa para outro, com a árvore de mapas | não | **faltava**: 5.23 |
+| [Passagem por lado do azulejo](https://rpgmakerofficial.com/product/MZ_help-en/01_08_10.html), terreno que machuca, balcão, escada | [sim](mapa-para-o-jogo.md) | **faltava**: 5.23 |
+| [Regiões, fundo com profundidade, mapa que dá a volta, encontros](https://rpgmakerofficial.com/product/MZ_help-en/01_07_03.html) | [sim](mapa-para-o-jogo.md); o fundo é de azulejos, e o script sorteia o encontro com `encontrar` | **faltava**: 5.23 |
+| Passar de um mapa para outro, com a árvore de mapas | [sim](mapa-para-o-jogo.md#no-jogador) | **faltava**: 5.23 |
 | Masmorra gerada: salas ou labirinto | não | parte: 4.10, por pedido |
 | [Eventos sem código](https://rpgmakerofficial.com/product/MZ_help-en/01_09_03.html): páginas com condição, cinco gatilhos, rota de movimento | não | **faltava**: 5.24 |
 | Chaves, variáveis e evento comum | não | **faltava**: 5.24 |

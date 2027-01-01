@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # atelie::game   o jogo 2D rodando: abre a pasta de um projeto e junta cena, imagens, quadros, azulejos e scripts; roda sem placa e sem janela: do motor, só usa as contas da entrada
-add_library(atelie_game STATIC src/conversation.cpp src/game.cpp src/game_effects.cpp src/game_events.cpp src/game_options.cpp src/game_screens.cpp src/modules.cpp src/physics.cpp src/show.cpp)
+add_library(atelie_game STATIC src/conversation.cpp src/game.cpp src/game_effects.cpp src/game_events.cpp src/game_maps.cpp src/game_options.cpp src/game_screens.cpp src/modules.cpp src/physics.cpp src/show.cpp)
 add_library(atelie::game ALIAS atelie_game)
 atelie_defaults(atelie_game)
 target_include_directories(atelie_game PUBLIC include)

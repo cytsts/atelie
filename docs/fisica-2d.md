@@ -79,7 +79,7 @@ que ele tinha. Dois corpos parados ou levados não se avisam: para o personagem 
 std::vector<Body> ground = add_solids(world, map, camera.points_per_metre, {}, {.friction = .8f});
 ```
 
-No CMake: `atelie::physics2d_tiles`. Cada retângulo de `solid_blocks` do [mapa de azulejos](mapa-de-azulejos.md#sólido) é um corpo parado, e o chão sai
+No CMake: `atelie::physics2d_tiles`. Para escolher outros lugares, há `TileMap::blocks` e `add_blocks`. Cada retângulo de `solid_blocks` do [mapa de azulejos](mapa-de-azulejos.md#sólido) é um corpo parado, e o chão sai
 sem emenda. Se o mapa mudar, tire os corpos que vieram e peça outra vez. Rampa e plataforma de um lado só são corpos à parte: na cena, é a peça do mapa que
 [diz quais são](fisica-na-cena.md#o-mapa).
 

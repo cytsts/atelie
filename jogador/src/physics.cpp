@@ -20,6 +20,7 @@ constexpr float Jump = 2;                                   // em metros: o leva
 constexpr float Edge = 1e6f;                                // em pontos: o alcance da cena, para cada lado
 constexpr size_t MostRamps = 5000;                          // nos mapas de uma cena: cada azulejo de rampa é um corpo, e um mapa inteiro deles travaria o jogo
 constexpr float Least = .1f;                                // em metros: a carta que vira fica de lado, e o corpo dela não estreita mais que isto. O que já é menor fica como é
+constexpr float Close = 4;                                  // em metros: no mapa que dá a volta, a esta distância de quem anda a volta seguinte ganha chão; e o perde ao dobro dela, para quem vai e vem na emenda não o refazer
 constexpr float Near = .02f;                                // em metros: a esta distância, o personagem encosta
 
 struct Known { Rule rule; int where; };                     // um campo, e em que tipos ele vale
@@ -144,6 +145,11 @@ struct Ground {                                             // um mapa da cena, 
     std::array<std::vector<std::string>, 3> terrains;       // os de um lado só, os que sobem para a direita e os que sobem para a esquerda
     bool operator==(const Ground& o) const { return piece == o.piece && map == o.map && at.x == o.at.x && at.y == o.at.y && want == o.want && terrains == o.terrains; }
 };
+struct Blocks {                                             // o que um mapa põe no mundo, em lugares da grade: uma vez para cada volta que se usa
+    std::vector<Cells> solid, shelf;                        // `shelf`: as plataformas
+    std::vector<std::array<int, 3>> ramps;                  // o lugar, e se sobe para a esquerda
+};
+using Lap = std::array<int, 3>;                             // qual dos mapas, e quantas voltas adiante dele, em x e em y
 bool same(const Affine& a, const Affine& b) { return a.at.x == b.at.x && a.at.y == b.at.y && a.x.x == b.x.x && a.x.y == b.x.y && a.y.x == b.y.x && a.y.y == b.y.y; }
 bool mirrored(const Affine& a) { return a.x.x * a.y.y - a.x.y * a.y.x < 0; }
 Vec2 turned(Vec2 v, float degrees) {
@@ -176,21 +182,23 @@ public:
             }
             return std::string();
         }});
-        lay(game), sync(game);
+        lay(game), sync(game), turn(game);
     }
     void step(Game& game, float seconds) override {
         if (!world) return;
-        lay(game), sync(game);
+        lay(game), sync(game), turn(game);
         world->step(seconds);
         for (auto& [id, o] : ones) if (o.hero) walk(o, seconds);
         write(game), notice(game);
     }
-    void close(Game&) override { ones.clear(), grounds.clear(), ground.clear(), tags.clear(), touching.clear(), near.clear(), told.clear(), seen.reset(), world.reset(); }
+    void close(Game&) override { ones.clear(), grounds.clear(), blocks.clear(), ground.clear(), tags.clear(), touching.clear(), near.clear(), told.clear(), seen.reset(), world.reset(); }
 
 private:
     using Pair = std::tuple<Body, Body, bool>;              // dois corpos que se encostam; se um é sensor, é o primeiro
     using Told = std::tuple<std::string, std::string, bool>;  // de quem ouve, a outra, e se ela está nele, que é um sensor
     void lay(Game&);
+    void put(Game&, const Lap&);
+    void turn(Game&);
     void sync(Game&);
     std::optional<Want> wanted(const Fields&, Vec2 times, bool mirror, Vec2& anchor) const;
     void make(const Fields&, One&, const Place2D&, Vec2 speed);
@@ -206,7 +214,8 @@ private:
     float metre = 1, gravity = 0;                           // quantos pontos valem um metro; em m/s²
     std::map<std::string, One, std::less<>> ones;
     std::vector<Ground> grounds;
-    std::vector<Body> ground;                               // os corpos dos mapas
+    std::vector<Blocks> blocks;                             // de cada um de `grounds`, na mesma ordem
+    std::map<Lap, std::vector<Body>> ground;                // os corpos dos mapas
     std::map<Body, Tag> tags;
     std::set<Pair> touching, near;                          // `near`: o que o personagem encosta. Ele não é solto, e o mundo não avisa do que é parado ou levado
     std::map<Told, size_t> told;                            // o que foi ouvido começar e ainda não acabar, e o número do script que ouviu
@@ -216,7 +225,7 @@ private:
 };
 
 // ---- da cena para os corpos ----
-// O chão. O terreno `solido` segura por todos os lados; os que a peça diz, só por cima ou em rampa.
+// O chão. Segura por todos os lados o lugar fechado dos quatro, como o de `solido`; só por cima, o que fecha em cima e deixa algum lado aberto; e, como a peça diz, os terrenos dela. O fundo de paralaxe não segura.
 void Physics::lay(Game& game) {
     std::vector<Ground> now;
     for (const Game::Ground& g : game.grounds()) {
@@ -233,32 +242,79 @@ void Physics::lay(Game& game) {
         now.push_back(std::move(one));
     }
     if (now == grounds) return;
-    for (const Body b : ground) world->remove(b), forget(b);
-    ground.clear(), grounds = std::move(now);
+    for (const auto& [lap, all] : ground) for (const Body b : all) world->remove(b), forget(b);
+    ground.clear(), blocks.clear(), grounds = std::move(now);
     size_t ramps = 0;
     for (const Ground& g : grounds) {
-        TileMap map = *g.map;                               // uma cópia, para dizer a cada volta que terrenos contam
-        const Vec2 origin{g.at.x / metre, g.at.y / metre};
-        const float w = float(map.tiles.width) / metre, h = float(map.tiles.height) / metre;
-        const auto listed = [&](size_t list, const std::string& id) { return std::find(g.terrains[list].begin(), g.terrains[list].end(), id) != g.terrains[list].end(); };
-        const auto keep = [&](const std::vector<Body>& all, bool one_way) { for (const Body b : all) ground.push_back(b), tags[b] = {g.piece, g.want.group, g.want.meets, one_way, false}; };
-        try {
-            Put2D like = g.want.put({});
-            for (auto& [id, t] : map.terrains) t.solid = t.solid && !listed(0, id) && !listed(1, id) && !listed(2, id);
-            keep(add_solids(*world, map, metre, origin, like), false);
-            for (size_t list = 0; list < 3; list++) {
-                if (g.terrains[list].empty()) continue;
-                for (auto& [id, t] : map.terrains) t.solid = listed(list, id);
-                like.one_way = list == 0;
-                if (list == 0) { keep(add_solids(*world, map, metre, origin, like), true); continue; }
-                for (const Cells& c : map.solid_blocks()) for (int y = c.y0; y <= c.y1; y++) for (int x = c.x0; x <= c.x1; x++) {
-                    if (++ramps > MostRamps) { game.trouble(game.playing() + ": " + g.piece + ", mapa.arquivo: passou de " + std::to_string(MostRamps) + " azulejos de rampa, e os outros não seguram ninguém"); break; }
-                    like.at = {{origin.x + (float(x) + .5f) * w, origin.y + (float(y) + .5f) * h}};
-                    keep({world->add(Shape2D::ramp({w, h}, list == 2), like)}, false);
-                }
+        const TileMap& map = *g.map;
+        constexpr unsigned Listed = 16;                     // além dos quatro lados de `TileRules::shut`
+        const auto list_of = [&](int tile) {                // em qual das listas da peça está o terreno dele; 3 se em nenhuma
+            const Terrain* t = map.terrain_of(tile);
+            size_t list = 0;
+            while (list < 3 && !std::any_of(g.terrains[list].begin(), g.terrains[list].end(), [&](const std::string& id) { return &map.terrains.at(id) == t; })) list++;
+            return list;
+        };
+        const auto says = [&](int tile) { const size_t list = list_of(tile); return list == 3 ? unsigned(map.rules_of(tile).shut) : list == 0 ? Listed : 0u; };
+        Blocks& all = blocks.emplace_back();
+        all.solid = map.blocks(says, [](unsigned v) { return (v & 15) == 15; });
+        all.shelf = map.blocks(says, [](unsigned v) { return (v & 15) != 15 && v & (1 | Listed); });  // o que fecha em cima, e não dos quatro lados, é uma plataforma, como o terreno que a peça diz
+        for (const size_t list : {1, 2}) {
+            if (g.terrains[list].empty()) continue;
+            for (const Cells& c : map.blocks([&](int tile) { return list_of(tile) == list ? 1u : 0u; }, [](unsigned v) { return v == 1; })) for (int y = c.y0; y <= c.y1; y++) for (int x = c.x0; x <= c.x1; x++) {
+                if (++ramps > MostRamps) { game.trouble(game.playing() + ": " + g.piece + ", mapa.arquivo: passou de " + std::to_string(MostRamps) + " azulejos de rampa, e os outros não seguram ninguém"); break; }
+                all.ramps.push_back({x, y, list == 2});
             }
-        } catch (const std::exception& e) { game.trouble(game.playing() + ": " + g.piece + ", mapa.arquivo: " + e.what()); }
+        }
+        put(game, {int(blocks.size()) - 1, 0, 0});
     }
+}
+void Physics::put(Game& game, const Lap& lap) {
+    const Ground& g = grounds[size_t(lap[0])];
+    const Blocks& all = blocks[size_t(lap[0])];
+    const Tileset& tiles = g.map->tiles;
+    const Cells& area = g.map->area;
+    const float w = float(tiles.width) / metre, h = float(tiles.height) / metre;
+    const Vec2 origin{g.at.x / metre + float(lap[1]) * float(area.x1 - area.x0 + 1) * w, g.at.y / metre + float(lap[2]) * float(area.y1 - area.y0 + 1) * h};
+    std::vector<Body>& bodies = ground[lap];
+    const auto keep = [&](const std::vector<Body>& some, bool one_way) { for (const Body b : some) bodies.push_back(b), tags[b] = {g.piece, g.want.group, g.want.meets, one_way, false}; };
+    try {
+        Put2D like = g.want.put({});
+        keep(add_blocks(*world, all.solid, tiles, metre, origin, like), false);
+        like.one_way = true;
+        keep(add_blocks(*world, all.shelf, tiles, metre, origin, like), true);
+        like.one_way = false;
+        for (const auto& [x, y, left] : all.ramps) like.at = {{origin.x + (float(x) + .5f) * w, origin.y + (float(y) + .5f) * h}}, keep({world->add(Shape2D::ramp({w, h}, left), like)}, false);
+    } catch (const std::exception& e) { game.trouble(game.playing() + ": " + g.piece + ", mapa.arquivo: " + e.what()); }
+}
+// O mapa que dá a volta não tem fim, e quem anda nele não volta: o chão se repete onde há alguém que cai ou que anda, e sai de onde não há mais. A volta do começo fica sempre.
+void Physics::turn(Game& game) {
+    std::set<Lap> used;
+    for (size_t n = 0; n < grounds.size(); n++) {
+        const TileMap& map = *grounds[n].map;
+        used.insert({int(n), 0, 0});
+        if (map.area.empty() || (!map.loops_x && !map.loops_y)) continue;
+        const float w = float(map.tiles.width) / metre, h = float(map.tiles.height) / metre;
+        for (const auto& [id, o] : ones) {
+            if (!o.body || (o.want.kind != Free && o.want.kind != Hero)) continue;
+            const float size = std::max(o.want.w, o.want.h) / 2;
+            const Vec2 speed = o.hero ? o.hero->speed() : world->speed(o.body);
+            const auto reach = [&](bool loops, float at, float fast, float from, int cells, float cell, float room) {  // de que volta a que volta ela alcança
+                const float span = float(cells) * cell, far = std::min(room, std::max(span, 1.f)) + size + std::fabs(fast) * Game::Step;  // e o que ela anda neste passo
+                return loops ? std::array{int(std::floor((at - far - from) / span)), int(std::floor((at + far - from) / span))} : std::array{0, 0};
+            };
+            for (const float room : {Close, 2 * Close}) {
+                const auto across = reach(map.loops_x, o.was.at.x, speed.x, grounds[n].at.x / metre + float(map.area.x0) * w, map.area.x1 - map.area.x0 + 1, w, room);
+                const auto down = reach(map.loops_y, o.was.at.y, speed.y, grounds[n].at.y / metre + float(map.area.y0) * h, map.area.y1 - map.area.y0 + 1, h, room);
+                for (int y = down[0]; y <= down[1]; y++) for (int x = across[0]; x <= across[1]; x++) if (const Lap lap{int(n), x, y}; room == Close || ground.contains(lap)) used.insert(lap);
+            }
+        }
+    }
+    for (auto i = ground.begin(); i != ground.end();) {
+        if (used.contains(i->first)) { ++i; continue; }
+        for (const Body b : i->second) world->remove(b), forget(b);
+        i = ground.erase(i);
+    }
+    for (const Lap& lap : used) if (!ground.contains(lap)) put(game, lap);
 }
 // O que a peça pede. `times` é quantas vezes ela está maior, com os pais; `anchor` sai com o ponto da forma que fica no lugar da peça.
 std::optional<Want> Physics::wanted(const Fields& f, Vec2 times, bool mirror, Vec2& anchor) const {

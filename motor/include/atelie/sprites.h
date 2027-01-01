@@ -42,6 +42,7 @@ struct Layer {
     Vec2 offset;                                            // deslocamento próprio, em pontos da cena
     float opacity = 1;
     bool visible = true;
+    bool from_map = false;                                  // criada por `show`, do mapa de azulejos, que acerta a ordem e a paralaxe dela a cada quadro
 };
 
 struct Camera2D {
@@ -81,6 +82,7 @@ public:
     std::vector<Sprite> list;
     std::vector<Quad> quads;
     std::vector<Batch> batches;
+    bool only_middle = false;                               // `show` não pôs o mapa até a beira da tela, para caber na memória; desligue ao limpar `list`
     Count count;                                            // do último `arrange`
 
 private:

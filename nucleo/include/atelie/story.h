@@ -2,6 +2,7 @@
 // Os eventos sem código rodando: o estado do jogo, os eventos de um projeto, e quem os faz passo a passo. Não conhece janela, som nem cena: o que há em
 // volta é um `StoryWorld`. O jogador faz um de verdade, e os testes, um que só anota. O guia é docs/eventos.md.
 #pragma once
+#include <array>
 #include <memory>
 #include <set>
 
@@ -49,7 +50,7 @@ public:
 };
 // O que um evento aponta, ou usa.
 struct EventUse {
-    std::string kind, name;                                 // chave, variavel, item, heroi, batalha, evento, cena, peca, tela, som, imagem ou texto
+    std::string kind, name;                                 // chave, variavel, item, heroi, batalha, evento, cena, mapa, peca, tela, som, imagem ou texto
     std::string file, page, what;                           // `what`: a linha como ela está
     int line = 0;
     std::string command, scene = {};                        // `scene`: da peça, a cena em que ela tem de estar; vazia, a do evento
@@ -103,14 +104,20 @@ struct StoryAsk {
     uint64_t seed = 0;                                      // da batalha; `text` é o grupo
 };
 struct StoryRoute { std::string piece; std::vector<std::string> steps; double speed = 2; bool repeats = false, through = false, waited = false; };
+struct StoryTrip {                                          // aonde `ir` leva; o que falta fica como está
+    std::string scene, map;
+    std::optional<std::array<int, 2>> cell;                 // na grade do mapa
+    std::optional<Value> place;                             // ou uma peça, ou [x, y] em pontos
+    std::string side;
+};
 class StoryWorld {
 public:
     virtual ~StoryWorld() = default;
     virtual void ask(const StoryAsk&) = 0;
     virtual void walk(const StoryRoute&) = 0;
     virtual bool walking(const std::string& piece) = 0;
-    virtual std::string go(const std::string& scene, const Value* place, const std::string& side) = 0;  // por que não deu, ou nada; `scene` vazia é a mesma
-    virtual bool going() { return false; }                  // a cena ainda não trocou
+    virtual std::string go(const StoryTrip&) = 0;           // por que não deu, ou nada
+    virtual bool going() { return false; }                  // ainda não chegou
     virtual std::string call(const std::string& function, const Arguments&) = 0;  // tocar, musica, abrir_tela, e os efeitos, como o script os chama
     virtual bool covered(const std::string& /*tela*/) { return false; }  // a tela que o evento abriu ainda está aberta
     virtual void tell(const std::string& function, const std::vector<Value>&) = 0;
@@ -135,7 +142,7 @@ public:
 
     // ---- a cena ----
     struct Place { std::string piece, event; };             // a peça "" é a cena, ou o jogo inteiro
-    void arrive(const std::string& scene, const std::vector<Place>&);  // as peças com evento. Para os paralelos da cena de antes; o que prende o jogo continua
+    void arrive(const std::string& scene, const std::vector<Place>&);  // as peças com evento. Para os paralelos da cena de antes, menos o que pediu a viagem; o que prende o jogo continua
     void place(const std::vector<Place>&);                  // mudaram, na mesma cena
     std::function<void(const std::string& piece, const EventPage* before, const EventPage* now)> turned;  // a página de uma peça mudou
     const EventPage* page(std::string_view piece) const;    // a que vale agora; nula se nenhuma serve
@@ -143,10 +150,11 @@ public:
 
     // ---- rodar ----
     bool start(const std::string& piece);                   // começa a página de agora dela, prendendo o jogo; falso se outro já prende, ou se ela não faz nada
-    bool call(const std::string& event, const std::string& piece = {});  // um evento comum, prendendo o jogo
+    bool call(const std::string& event, const std::string& piece = {}, std::optional<Arguments> own = {});  // um evento comum, prendendo o jogo. `own`: os valores dele, no lugar dos da peça
     bool call(const Tales::Code&, const std::string& piece);  // estes comandos, que vivem até ele acabar
     bool automatic = true;                                  // começa sozinho os gatilhos sozinho e paralelo; falso nos testes
     bool busy() const { return main.has_value(); }          // há um que prende
+    size_t holder() const { return main ? main->number : 0; }  // qual; zero, nenhum. O número não se repete
     void step(double seconds);
     void answer(const Value& v);                            // a opção, o número, ou "vitoria", "derrota" e "fuga"
     bool waits() const { return asking.has_value(); }       // alguém espera resposta
@@ -158,13 +166,14 @@ public:
     bool buy(const std::string& item, long long many = 1, std::optional<long long> price = {});
     bool sell(const std::string& item, long long many = 1, std::optional<long long> price = {});
     long long sale_price(const std::string& item) const { return std::max(0LL, tales.price(item)) / 2; }
-    static constexpr int MostWords = 8;                     // valor de peça dentro de valor de peça, num texto
-    std::string words(const std::string& written, const Arguments& own = {}, int deep = 0) const;  // a chave do idioma, e o que vai entre chaves; `own`: os valores da peça
+    static constexpr int MostWords = 8, MostPlaces = 200;   // valor de peça dentro de valor de peça, num texto: até que fundo, e quantos ao todo. O que passa fica como está escrito
+    std::string words(const std::string& written, const Arguments& own = {}) const;  // a chave do idioma, e o que vai entre chaves; `own`: os valores da peça
     std::string home(const std::string& piece) const { return scene + "#" + piece; }  // de quem são as chaves `eu.NOME`
     bool serves(const Arguments& conditions, const std::string& home, std::string* why = nullptr) const;  // `why`: por que não, em palavras
     std::string at() const;                                 // onde está o que roda agora: arquivo, linha
 
 private:
+    std::string words(const std::string& written, const Arguments& own, int deep, int& left) const;
     struct Frame { const Tales::Code* code; size_t at = 0; std::map<size_t, long long> left = {}; };
     struct Run {
         std::string piece, home;
@@ -175,6 +184,7 @@ private:
         size_t number = 0;
         Arguments own = {};                                 // os valores da peça, de quando ele começou: ela pode ficar na cena de antes
         bool old = false, dead = false;                     // do paralelo: a página dele já não vale; a peça dele sumiu, ou ele acabou
+        bool away = false;                                  // do paralelo: pediu a viagem, e corre fora da cena da peça dele
     };
     struct Seat { std::string piece, event, home; int page = -2; };
     void go(Run&, double seconds, int& all);

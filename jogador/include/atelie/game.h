@@ -115,7 +115,9 @@ public:
     const std::vector<Ground>& grounds() const { return floors; }
     const std::string& playing() const { return file; }     // o arquivo da cena de agora, a partir da pasta do projeto
     Figure figure(const std::string& id, const Piece&);     // tamanho zero: ela não tem imagem. Numa folha de quadros, a do primeiro
-    bool solid(Vec2 at) const;                              // há ali um azulejo de terreno sólido
+    bool solid(Vec2 at) const;                              // há ali um lugar do mapa fechado dos quatro lados
+    const TileMap* tilemap(const std::string& file) { const Chart* c = map(file); return c ? &c->map : nullptr; }  // um mapa do projeto, que vale até o jogo acabar; nulo, com aviso, se não abre
+    void lay_floors() { lay_floors(look()); }               // põe `grounds` em dia já, e não só no fim do passo: para quem acabou de trocar um mapa
     std::string path(const std::string& file) const { return folder + "/" + file; }
     bool inside(const std::string& file);                   // ele fica mesmo na pasta do projeto; se não fica, avisa. Pergunte antes de abrir o que um script ou uma cena pediu
     int picture(const std::string& file, Filter);           // o lugar dela em `pictures`; abre se ainda não está lá
@@ -133,6 +135,7 @@ public:
     std::vector<std::string> troubles;
     uint64_t seed = fresh_seed();                           // a da partida, para quem sorteia: outra a cada jogo que abre. Para repetir uma partida, ponha a dela antes do primeiro `open`
     ScriptLimits limits;                                    // os de cada script; valem para os que ainda vão abrir
+    bool still = false;                                     // quem joga está a caminho de outro mapa: `acao`, `apertou` e `dedo` dizem ao script que nada está apertado. O que segue apertado volta a valer na chegada
     bool over = false;                                      // alguém pediu para fechar o jogo, como o botão de sair de uma tela: quem tem a janela olha a cada quadro
     std::function<void(const std::string&)> says;           // o que os scripts dizem; sem ela, vai para a saída do programa
 

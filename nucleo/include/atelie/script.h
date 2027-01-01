@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "atelie/commands.h"
+#include "atelie/tilemap.h"
 
 namespace atelie {
 
@@ -24,6 +25,11 @@ struct ScriptFunction {
 // A lista: cada comando do editor, com o mesmo nome e os mesmos limites, e as perguntas. O editor vive mais que ela.
 // Duas com o mesmo nome, ou com o nome de uma que a linguagem já tem, são recusadas ao carregar. Comando do jogo se ensina ao editor antes. `said` recebe o que o script diz; sem ele, vai para a saída do programa.
 std::vector<ScriptFunction> script_functions(Editor& editor, std::function<void(const std::string&)> said = {});
+
+// As perguntas que um script faz ao mapa de azulejos: se dá para passar, o que há num lugar, que região é e aonde a passagem leva. Junte-as à lista
+// de cima. O mapa vive mais que ela; quando o jogo troca de mapa, use a segunda, ou ponha o novo no lugar do antigo, na mesma variável.
+std::vector<ScriptFunction> map_questions(const TileMap& map);
+std::vector<ScriptFunction> map_questions(std::function<const TileMap*()> which);  // o mesmo, com o mapa perguntado a cada vez; nulo: a cena não tem um, e o script recebe o erro
 
 // Quem lê os arquivos que o script pede, com `incluir` e `ler_texto`: recebe o caminho a partir da pasta do projeto, e dá o texto ou o motivo.
 // Com a conta ao lado, é chamada também da thread dela, uma vez por arquivo.

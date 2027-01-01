@@ -13,9 +13,9 @@ from pathlib import Path
 TOOL, HERE = Path(sys.argv[1]).resolve(), Path(__file__).resolve().parent
 SAMPLE = (HERE / "ilha.mapa.toml").read_text(encoding="utf-8")
 VALUES = ["1", "-1", "-0", "+2", "1e1", "2.0", "1.5", "true", "false", '""', '"lados"', '"um"', '"a\\tb\\u00e7"', "[]", "[1, 2,]", "[ 3 ]", "[-1, -1]", "[1.0]", '["a"]', "[1, -2]", "[16, 16]", "[0, 8]",
-          "01", "'a'", '"a', "[1", "[1\n2]", "{}", "inf", "0x1F", "[,]", "[1,,2]", "--1", "[1] # fim", "1000000"]
-KEYS = ["y0.x0", "y0.x16", "y-1.x-16", "y7.x0", "y07.x0", "y0.x8", "y0", "y0.x0.z", "ordem", "nome", "visivel", "solido", "regra", "primeiro", "formato", "folha.colunas", "folha.azulejo", "cor", '"y0".x0', "y0 . x0"]
-TABLES = ["[mapa]", "[camada.chao]", "[camada.nova]", "[terreno.grama]", "[terreno.areia]", "[camada]", "[camada.Chão]", '[camada."b"]', "[[camada]]", "[camada.a.b]", "[objetos]"]
+          "01", "'a'", '"a', "[1", "[1\n2]", "{}", "inf", "0x1F", "[,]", "[1,,2]", "--1", "[1] # fim", "1000000", '["cima", "baixo"]', '["y", "x"]', "[0.5, 1]", "[0, 0, 4, 4]", '"vila.mapa.toml"']
+KEYS = ["y0.x0", "y0.x16", "y-1.x-16", "y7.x0", "y07.x0", "y0.x8", "y0", "y0.x0.z", "ordem", "nome", "visivel", "solido", "regra", "primeiro", "formato", "folha.colunas", "folha.azulejo", "cor", '"y0".x0', "y0 . x0", "fecha", "dano", "balcao", "marca", "encontros", "paralaxe", "area", "volta", "pai", "em", "chega", "olha"]
+TABLES = ["[mapa]", "[camada.chao]", "[camada.nova]", "[terreno.grama]", "[terreno.areia]", "[camada]", "[camada.Chão]", '[camada."b"]', "[[camada]]", "[camada.a.b]", "[objetos]", "[azulejo.3]", "[azulejo.03]", "[regiao.1]", "[regioes]", "[passagem.porta]"]
 
 
 def damaged(dice, text):
@@ -43,7 +43,7 @@ def damaged(dice, text):
 def meant(text):
     """O que o arquivo quer dizer, sem o que o Ateliê não escreve: o vazio do fim de uma fileira, a fileira vazia e o valor de sempre."""
     doc = tomllib.loads(text)
-    for layer in doc.get("camada", {}).values():
+    for layer in [*doc.get("camada", {}).values(), *([doc["regioes"]] if "regioes" in doc else [])]:
         for row in [key for key in layer if key.startswith("y")]:
             for piece in list(layer[row]):
                 tiles = [int(tile) for tile in layer[row][piece]]
@@ -54,12 +54,32 @@ def meant(text):
                     del layer[row][piece]
             if not layer[row]:
                 del layer[row]
+    for layer in doc.get("camada", {}).values():
         layer.setdefault("ordem", 0)
         if layer.get("visivel") is True:
             del layer["visivel"]
+        if layer.get("paralaxe") == [1, 1]:
+            del layer["paralaxe"]
     for land in doc.get("terreno", {}).values():
         if land.get("solido") is False:
             del land["solido"]
+    sides = ["cima", "direita", "baixo", "esquerda"]
+    for rules in [*doc.get("terreno", {}).values(), *doc.get("azulejo", {}).values()]:
+        rules["fecha"] = [side for side in sides if side in rules.get("fecha", [])]
+        for name in ("fecha", "dano", "balcao", "escada"):
+            if not rules.get(name):
+                rules.pop(name, None)
+    doc["azulejo"] = {tile: rules for tile, rules in doc.get("azulejo", {}).items() if rules}
+    for zone in doc.get("regiao", {}).values():
+        if not zone.get("encontros"):
+            zone.pop("encontros", None)
+    for door in doc.get("passagem", {}).values():
+        if door.get("ate") == door["em"]:
+            del door["ate"]
+    doc["mapa"]["volta"] = [axis for axis in "xy" if axis in doc["mapa"].get("volta", [])]
+    for name in ("azulejo", "regioes"):
+        if not doc.get(name):
+            doc.pop(name, None)
     sheet = doc["mapa"].setdefault("folha", {})
     for name, usual in (("azulejo", [16, 16]), ("colunas", 1), ("beira", 0), ("espaco", 0)):
         sheet.setdefault(name, usual)
@@ -83,11 +103,25 @@ def one_line(folder):
     assert again.returncode == 1 and "já existe" in again.stdout, again.stdout
 
 
+def tree(folder):
+    """A árvore de um projeto: os filhos embaixo do pai, as passagens, e o defeito na que leva a mapa que não há."""
+    root = Path(folder) / "jogo"
+    root.mkdir()
+    for name, commands in {"vila": ['passagem numero="porta" em=[3, 4] para="casa.mapa.toml" chega=[2, 7] olha="cima"'], "casa": ['pai mapa="vila.mapa.toml"']}.items():
+        subprocess.run([TOOL, "--novo", root / f"{name}.mapa.toml", *commands], check=True, capture_output=True)
+    said = subprocess.run([TOOL, "--arvore", root], capture_output=True, text=True)
+    assert said.returncode == 0 and said.stdout == "vila.mapa.toml\n    - porta, em [3, 4], leva a casa.mapa.toml, [2, 7], olhando para cima\n  casa.mapa.toml\n", said.stdout
+    (root / "casa.mapa.toml").unlink()
+    said = subprocess.run([TOOL, "--arvore", root], capture_output=True, text=True)
+    assert said.returncode == 1 and "defeito: vila.mapa.toml, passagem.porta: leva a casa.mapa.toml, que não está no projeto" in said.stdout, said.stdout
+
+
 def main():
     dice, texts = random.Random(6), [SAMPLE]
     texts += [damaged(dice, SAMPLE) for _ in range(2500)]
     with tempfile.TemporaryDirectory(prefix="atelie-mapa-") as folder:
         one_line(folder)
+        tree(folder)
         files = [Path(folder) / f"{i:04}.mapa.toml" for i in range(len(texts))]
         for file, text in zip(files, texts):
             file.write_text(text, encoding="utf-8")

@@ -85,8 +85,8 @@ std::unique_ptr<Dock::Node> Dock::parse(const std::vector<std::vector<std::strin
     if (!(n->a = parse(lines, at, depth + 1)) || !(n->b = parse(lines, at, depth + 1))) return nullptr;
     return n;
 }
-bool Dock::read(const std::string& text) {
-    if (text.size() > MaxFile) return false;
+std::unique_ptr<Dock::Node> Dock::tree(const std::string& text) {
+    if (text.size() > MaxFile) return nullptr;
     std::vector<std::vector<std::string>> lines;
     std::istringstream all(text);
     for (std::string line; std::getline(all, line);) {
@@ -95,10 +95,14 @@ bool Dock::read(const std::string& text) {
         for (std::string word; words >> word;) found.push_back(word);
         if (!found.empty()) lines.push_back(std::move(found));
     }
-    if (lines.empty() || lines[0] != std::vector<std::string>{"atelie-paineis", "1"}) return false;  // de outra versão, ou de outra coisa
+    if (lines.empty() || lines[0] != std::vector<std::string>{"atelie-paineis", "1"}) return nullptr;  // de outra versão, ou de outra coisa
     size_t at = 1;
-    std::unique_ptr<Node> fresh = parse(lines, at, 0);
-    if (!fresh || at != lines.size()) return false;
+    std::unique_ptr<Node> found = parse(lines, at, 0);
+    return at == lines.size() ? std::move(found) : nullptr;
+}
+bool Dock::read(const std::string& text) {
+    std::unique_ptr<Node> fresh = tree(text);
+    if (!fresh) return false;
 
     // Painel que este programa não tem sai, e o lugar que ficar vazio some. Painel em dois lugares é arquivo estragado.
     std::set<std::string> seen;
@@ -118,7 +122,13 @@ bool Dock::read(const std::string& text) {
     if (twice || !fresh) return false;
     Node* first = fresh.get();
     while (!first->leaf()) first = first->a.get();
-    for (const Panel& p : panels) if (!seen.count(p.id)) first->tabs.push_back(p.id);  // painel novo, que o arquivo não conhecia
+    const std::unique_ptr<Node> usual = tree(standard);
+    for (const Panel& p : panels) if (!seen.count(p.id)) {  // painel novo, que o arquivo não conhecia: fica com quem ele divide o lugar na arrumação padrão
+        const Node* there = usual ? find(usual.get(), p.id) : nullptr;
+        Node* to = nullptr;
+        for (size_t i = 0; there && !to && i < there->tabs.size(); i++) if (there->tabs[i] != p.id) to = find(fresh.get(), there->tabs[i]);
+        (to ? to : first)->tabs.push_back(p.id);
+    }
     cancel(), root = std::move(fresh), place(area);
     return true;
 }
