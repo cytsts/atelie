@@ -161,6 +161,17 @@ caixa.lua, linha 3: unexpected symbol near '='
 
 ## Depurar
 
+No editor, com uma cena 2D aberta, o painel **Depurar** faz tudo na janela:
+
+- Escolha o script e clique na margem de uma linha: ali o jogo para. **Condição** faz parar só quando a conta vale, como `passos == 3`. **Depurar** abre o jogo.
+- Parado: **Seguir** (F6), **Entrar** na função (F7), **Passar** por cima (F8) e **Sair** dela (F9). Ao lado ficam a pilha, as variáveis e os campos da peça.
+- Clique num nome com **+** para ver dentro, e num valor para o mudar: escreva uma conta em Lua e **Enter**.
+- Num erro que o script não segura, o jogo para sozinho. O que ele diz vai para o **Registro**.
+
+Os pontos de parada ficam com a arrumação do editor, um conjunto por projeto, e não vão para a pasta do jogo. **F5** joga sem depurador.
+
+### Por outro programa
+
 O jogador espera um depurador antes de abrir o jogo, e fala com ele por um protocolo aberto, o [DAP](https://microsoft.github.io/debug-adapter-protocol/):
 
 ```

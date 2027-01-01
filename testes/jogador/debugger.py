@@ -439,6 +439,12 @@ with Screen() if WINDOW else contextlib.nullcontext() as screen, tempfile.Tempor
         c = Client(p.address).enter()
         assert not path.exists()
         c.event("exited")
+    with socket.socket(socket.AF_UNIX) as left:              # o que sobrou de um jogo encerrado à força não atrapalha o seguinte; o de um que ouve, sim
+        left.bind(str(path)), left.listen(1)
+        busy = subprocess.run([PLAYER, game, "--sem-janela", "--depurar", str(path)], env=environment | {"ATELIE_DEPURAR_SENHA": PASSWORD}, capture_output=True, text=True, timeout=30)
+        assert busy.returncode == 2 and path.exists(), busy
+    with opened(1, where=str(path)) as p:
+        Client(p.address).enter().event("exited")
     path.write_text("meu")
     for where, password, why in ((str(path), PASSWORD, "não consegui criar"), ("0", "curta", "pelo menos 16"), ("0", None, "ATELIE_DEPURAR_SENHA"), ("70000", PASSWORD, "65535")):
         done = subprocess.run([PLAYER, game, "--sem-janela", "--depurar", where], env=environment | ({"ATELIE_DEPURAR_SENHA": password} if password else {}), capture_output=True, text=True, timeout=30)

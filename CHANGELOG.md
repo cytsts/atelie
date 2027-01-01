@@ -107,3 +107,5 @@ Eventos e conversas se montam na janela do editor, no painel **Eventos**, sem es
 A vista do editor mostra a cena 2D como o jogo a desenha, e nela se escolhe, arrasta, gira, duplica, cria e apaga cada peça. Veja `docs/montar-2d.md`.
 No editor, F5 abre o jogo 2D noutra janela, com o que ainda não foi gravado; o painel Registro mostra o que ele diz, e o painel Testes roda os testes do projeto: [docs/jogar.md](docs/jogar.md).
 Painel **Arquivos** no editor: abre tudo do projeto com um clique, cria, muda o nome e manda para a lixeira do sistema; abrir projeto e guardar como usam a janela do sistema. Trocar de cena ou fechar sem gravar agora pergunta. Veja `docs/paineis.md`.
+No editor, o painel Depurar para os scripts do jogo 2D numa linha ou no erro, mostra a pilha e as variáveis e muda um valor: [docs/scripts.md](docs/scripts.md#depurar).
+No editor, o painel Exportar faz o pacote para Linux do projeto aberto, mostra o que falta e abre a pasta: [docs/exportar.md](docs/exportar.md).

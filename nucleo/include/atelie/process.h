@@ -15,7 +15,8 @@ class Process {
 public:
     struct Line { std::string text; bool error = false; };  // `error`: veio pela saída de erro
     // O primeiro item é o caminho do programa. Nulo, com o motivo, se ele não abre.
-    static std::unique_ptr<Process> start(const std::vector<std::string>& command, std::string& why);
+    // `more`: variáveis de ambiente só dele, como "NOME=valor": ao contrário do comando, os outros usuários da máquina não as leem.
+    static std::unique_ptr<Process> start(const std::vector<std::string>& command, std::string& why, const std::vector<std::string>& more = {});
     ~Process();                                             // encerra o que ainda roda
     Process(const Process&) = delete;
     Process& operator=(const Process&) = delete;

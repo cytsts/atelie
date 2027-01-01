@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "atelie/game_run.h"
 
+#include <charconv>
 #include <cstdlib>
 #include <fstream>
 
@@ -53,10 +54,12 @@ std::unique_ptr<GameRun> GameRun::start(const Order& o, const Unsaved& unsaved, 
         if (!(made->copy = LinkedCopy::make(o.project, unsaved, why))) return nullptr;
         command.insert(command.end(), {made->copy->folder().string(), "--atalhos-de", o.project.string()});
     }
-    command.insert(command.end(), {"--registro", "--guardar-em", o.keep.string()});
+    made->opened = made->copy ? made->copy->folder() : o.project, made->debugging = !o.password.empty();
+    command.insert(command.end(), {"--guardar-em", o.keep.string()});
+    if (made->debugging) command.insert(command.end(), {"--depurar", "0"}); else command.push_back("--registro");
     if (!o.scene.empty()) command.insert(command.end(), {"--cena", o.scene});
     if (o.mute) command.push_back("--mudo");
-    return (made->process = Process::start(command, why)) ? std::move(made) : nullptr;
+    return (made->process = Process::start(command, why, made->debugging ? std::vector{"ATELIE_DEPURAR_SENHA=" + o.password} : std::vector<std::string>())) ? std::move(made) : nullptr;
 }
 // O que não é do registro: do motor, que escreve "data hora [thread] arquivo:linha NÍVEL| texto", só os avisos e os erros; de uma biblioteca, tudo.
 static LogLine plain(const Process::Line& l) {
@@ -69,12 +72,16 @@ static LogLine plain(const Process::Line& l) {
     }
     return one.find_place(), one;
 }
+static constexpr std::string_view Waits = "Depurador: esperando em 127.0.0.1:";
 bool GameRun::update(const std::function<void(LogLine)>& heard) {
     for (const Process::Line& l : process->read()) {
         auto one = LogLine::read(l.text);
         if (!one) one = plain(l);
+        if (debugging && l.error && l.text.starts_with(Waits)) { std::from_chars(l.text.data() + Waits.size(), l.text.data() + l.text.size(), port); continue; }
+        if (debugging && hushed && !l.error && !one->text.starts_with("motor: ")) continue;  // o que o script diz já vem pelo depurador
         if (!one->text.empty()) heard(std::move(*one));
     }
+    hushed = debugger;                                      // só na leitura seguinte: o que se leu agora ainda é de antes
     if (process->running()) return true;
     const std::string how = process->ending();
     heard({fell() ? LogLine::Error : LogLine::Said, how.empty() ? "O jogo fechou." : "O jogo " + how + ".", "", 0});

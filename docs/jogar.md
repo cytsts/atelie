@@ -12,6 +12,8 @@ a cena está como antes. **F5** de novo, ou **Parar**, o encerra. As partidas e 
 **Testes** roda os [testes do projeto](testar-o-jogo.md), todos ou só o escolhido, como estão gravados no disco, e mostra qual está certo, caído ou rodando. **Parar** os
 encerra no meio. Os de `testes/longos/` só rodam no terminal.
 
+**Depurar** para o jogo no meio de um script: [como usar](scripts.md#depurar).
+
 Outro programa pode fazer o mesmo: `jogador PASTA --registro` escreve cada aviso numa linha, com `registro`, o tipo (`disse`, `aviso` ou `erro`), o arquivo,
 a linha e o texto, separados por tabulação. Há também `--cena CENA`, `--mudo` e `--guardar-em PASTA`.
 

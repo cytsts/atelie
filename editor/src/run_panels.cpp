@@ -50,9 +50,8 @@ void RunPanel::foot(Brush& brush, Rect body, const std::string& place, const std
     }
 }
 
-// Os botões, da esquerda para a direita, enquanto couberem.
-static void line_up(Brush& brush, std::vector<RunPanel::Spot>& all, Rect body, float x, float letter, std::initializer_list<RunPanel::Spot> buttons) {
-    for (RunPanel::Spot s : buttons) {
+void line_up(Brush& brush, std::vector<RunPanel::Spot>& all, Rect body, float x, float letter, std::initializer_list<RunPanel::Spot> buttons) {
+    for (RunPanel::Spot s : buttons) if (!s.id.empty()) {
         s.box = {x, body.y + 6, brush.measure(s.text, letter).x + 14, 27};
         if (s.box.x + s.box.w > body.x + body.w - 6) return;
         x += s.box.w + 6, all.push_back(std::move(s));
@@ -118,7 +117,7 @@ void LogPanel::write(const std::vector<char32_t>& letters) {
     }
     desk.search(now);
 }
-static long step_of(RunPanel::Key k, size_t fit) {
+long step_of(RunPanel::Key k, size_t fit) {
     using Key = RunPanel::Key;
     const long all = 1L << 40, page = long(std::max<size_t>(fit, 1));
     return k == Key::Up ? -1 : k == Key::Down ? 1 : k == Key::PageUp ? -page : k == Key::PageDown ? page : k == Key::Home ? -all : all;

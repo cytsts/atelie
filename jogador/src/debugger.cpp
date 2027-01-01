@@ -57,6 +57,15 @@ Debugger::Debugger(Game& g, const std::string& f) : game(g), folder(fs::weakly_c
 Debugger::~Debugger() { shut(), game.debugger = nullptr, game.says = nullptr, game.warns = nullptr; }
 
 // ---- a porta ----
+// O soquete de um jogo que acabou sem o apagar, como por Ctrl+C: é desta pessoa, e ninguém ouve nele.
+static bool left_over(const sockaddr_un& at) {
+    struct stat what{};
+    if (lstat(at.sun_path, &what) || !S_ISSOCK(what.st_mode) || what.st_uid != geteuid()) return errno = EADDRINUSE, false;
+    const int one = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+    const bool dead = one >= 0 && connect(one, reinterpret_cast<const sockaddr*>(&at), sizeof at) && errno == ECONNREFUSED;
+    if (one >= 0) close(one);
+    return errno = EADDRINUSE, dead;
+}
 bool Debugger::listen(const std::string& where, std::string secret, std::string& why) {
     if (secret.size() < ShortestPassword) { why = "a senha do depurador precisa de pelo menos " + std::to_string(ShortestPassword) + " letras"; return false; }
     const auto fail = [&](const std::string& what) { why = where + ": " + what + ": " + strerror(errno); if (door >= 0) close(door); door = -1; return false; };
@@ -78,7 +87,8 @@ bool Debugger::listen(const std::string& where, std::string secret, std::string&
         std::copy(where.begin(), where.end(), at.sun_path);
         door = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
         const mode_t before = umask(0177);                  // só quem abriu o jogo entra
-        const bool bound = door >= 0 && !bind(door, reinterpret_cast<sockaddr*>(&at), sizeof at);
+        bool bound = door >= 0 && !bind(door, reinterpret_cast<sockaddr*>(&at), sizeof at);
+        if (!bound && door >= 0 && errno == EADDRINUSE && left_over(at)) bound = !unlink(at.sun_path) && !bind(door, reinterpret_cast<sockaddr*>(&at), sizeof at);
         umask(before);
         if (!bound) return fail("não consegui criar o soquete");
         address = socket_file = where;
@@ -195,7 +205,9 @@ void Debugger::answer(Line& l, const Json& request) {
 Json Debugger::source(const std::string& file) const { return Object{{"name", fs::path(file).filename().string()}, {"path", folder + "/" + file}}; }
 std::optional<std::string> Debugger::ours(const std::string& path) const {
     std::error_code bad;
-    const fs::path inside = fs::weakly_canonical(fs::path(folder) / path, bad).lexically_relative(folder);  // um caminho inteiro toma o lugar da pasta
+    fs::path inside = (fs::path(folder) / path).lexically_normal().lexically_relative(folder);  // um caminho inteiro toma o lugar da pasta
+    // Primeiro o nome como está: na cópia que o editor abre, o arquivo é um atalho para o do projeto. Depois, para onde ele leva.
+    if (inside.empty() || *inside.begin() == "..") inside = fs::weakly_canonical(fs::path(folder) / path, bad).lexically_relative(folder);
     return bad || inside.empty() || *inside.begin() == ".." || inside == "." ? std::nullopt : std::optional(inside.string());
 }
 void Debugger::output(const char* category, const char* kind, const std::string& said, const ScriptPlace& at) {
@@ -214,7 +226,7 @@ void Debugger::output(const char* category, const char* kind, const std::string&
 
 // ---- parar ----
 std::optional<ScriptStop> Debugger::here(std::string_view file, int at, ScriptPause& pause) {
-    if (game.over) return std::nullopt;                     // fecharam a janela com o jogo parado: ele vai até o fim sem parar mais
+    if (closed) return std::nullopt;                        // fecharam a janela com o jogo parado: ele vai até o fim sem parar mais
     if (pausing) return ScriptStop::Pause;
     const auto there = points.find(at);
     if (there == points.end()) return std::nullopt;
@@ -239,7 +251,7 @@ ScriptGo Debugger::stop(ScriptStop why, const std::string& what, ScriptPause& pa
         event("stopped", std::move(body));
         while (!go && live) {
             serve(10);
-            if (idle && !idle()) game.over = true, go = ScriptGo::On;
+            if (idle && !idle()) closed = game.over = true, go = ScriptGo::On;
         }
     } catch (const std::exception& e) { fprintf(stderr, "Depurador: %s\n", e.what()); }
     paused = nullptr, error.clear();

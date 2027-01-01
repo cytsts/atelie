@@ -2,6 +2,9 @@
 
 Um comando faz o pacote que se entrega a outra pessoa. Por enquanto, só para Linux desktop; o APK é a outra metade da tarefa 2.7.
 
+No editor, o painel **Exportar** roda este mesmo comando com o projeto aberto, e o pacote sai igual. Escolha `.tar.gz`, `.deb` ou `.rpm` e clique em **Exportar para
+Linux**: o que faltar, como arte sem crédito, aparece numa lista, e no fim a pasta se abre. Ele leva o que está gravado: com mudança sem gravar, pede **Ctrl+S** antes.
+
 ```
 python3 ferramentas/exportar.py build/imagens/imagens --nome "Vila"               # um programa que já traz o jogo dentro
 python3 ferramentas/exportar.py build/jogador/jogador ~/jogos/meu-jogo             # um projeto 2D do novo.py, com o jogador
