@@ -2,7 +2,8 @@
 
 A janela do editor é dividida em painéis. Cada um tem uma aba com o nome, e você os arruma como quiser: a arrumação é guardada e volta igual ao
 reabrir. A **Vista** mostra a cena em 3D, as **Propriedades** os números da peça escolhida, e as **Peças** a lista da cena, com o que se pode criar:
-veja [montar.md](montar.md). Os outros ainda estão vazios; cada tarefa do marco 0.4 enche o seu.
+veja [montar.md](montar.md). O **Mapa**, na aba ao lado da vista, é onde se pinta um mapa de azulejos: veja
+[montar-2d.md](montar-2d.md). Os outros ainda estão vazios; cada tarefa do marco 0.4 enche o seu.
 
 ```
 build/atelie/atelie                          # a arrumação fica em ~/.config/atelie
@@ -32,7 +33,7 @@ lado 0.18
   abas 0 pecas
   pilha 0.74
     lado 0.77
-      abas 0 vista
+      abas 0 vista mapa
       abas 0 propriedades
     abas 0 arquivos conversa
 ```
@@ -48,6 +49,16 @@ O arquivo é gravado a cada mudança, inteiro e de uma vez: se o programa cair n
 painel aparece duas vezes ou se o arquivo passa de 64 KB, vale a arrumação padrão, e a sua volta a ser gravada na primeira mudança. Painel que o
 programa não tem mais é tirado, e painel novo, que o arquivo não conhecia, entra como aba do primeiro lugar.
 
+## De quem são as teclas
+
+Mais de um painel tem atalhos e desfazer próprios, e cada tecla vai para um só. Os painéis formam mesas: **Vista**, **Peças** e **Propriedades** são
+a da cena, e **Mapa** é outra. As teclas, a roda do mouse, **Ctrl+Z** e **Ctrl+S** são da mesa do último painel em que se clicou, enquanto ele
+estiver à frente. Se outra aba o cobriu, são da primeira mesa com o painel principal à frente. Clicar num painel sem teclas não muda nada. **Esc** e
+**F11** valem sempre.
+
+Quem decide é [focus.h](../editor/include/atelie/focus.h), e só `EditorWindow::shortcuts` chama. Um painel novo com teclas acrescenta uma entrada em
+`EditorWindow::list_desks`, com o que fazer ao desfazer, refazer, gravar, perder a vez e a cada quadro.
+
 ## No código
 
 A conta e o desenho são separados, e nenhum dos dois precisa de placa de vídeo:
@@ -60,7 +71,8 @@ A conta e o desenho são separados, e nenhum dos dois precisa de placa de vídeo
 
 Para pôr um painel novo, acrescente o nome dele em `EditorWindow`, em [editor_window.cpp](../editor/src/editor_window.cpp), e desenhe o miolo em
 `paint_panel`. O nome que vai para o arquivo não tem espaço nem acento; o título da aba pode ter. O miolo de um painel pode ficar sem fundo, para
-mostrar o que a placa de vídeo já desenhou ali: é o último parâmetro de `draw_dock`, e é assim que a vista mostra a cena.
+mostrar o que a placa de vídeo já desenhou ali: são os nomes do último parâmetro de `draw_dock`, e é assim que a
+vista mostra a cena, e o mapa, os azulejos.
 
 Quem quiser os painéis em outro programa usa só as duas primeiras:
 
