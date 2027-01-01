@@ -124,6 +124,8 @@ public:
     void at(Vec2 place);                                    // põe lá de uma vez, parado
     Vec2 speed() const;
     void speed(Vec2 metres_per_second);                     // pancada, mola, pulo no ar
+    void dash(Vec2 metres_per_second, float seconds);       // arranco: por esse tempo vale essa velocidade, sem peso e sem `way`. Pular, descer ou bater o acaba
+    bool dashing() const { return rush > 0; }
     bool grounded() const { return on_ground; }
     Body ground() const { return on_ground ? floor : Body{}; }  // em quem ele pisa
     int wall() const { return side; }                       // a parede que ele empurra: -1 à esquerda, 1 à direita, 0 nenhuma
@@ -137,7 +139,7 @@ private:
     std::array<float, 4> spot{};                            // o lugar e o giro do chão, no passo passado
     Vec2 carried;                                           // a velocidade de quem o leva
     float along = 0, rise = 0, radius, height;              // a velocidade para o lado e para cima
-    float late = 0, early = 0;
+    float late = 0, early = 0, rush = 0;                    // o que falta de cada um, em segundos; o último é o arranco
     float dropped = 0;                                      // quanto já desceu na vertical desde que pediu para descer
     int group, side = 0;
     Groups meets;

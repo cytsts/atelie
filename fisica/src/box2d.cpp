@@ -397,10 +397,11 @@ Vec2 Character2D::speed() const { const b2Vec2 up = up_in(world.inner->id), righ
 void Character2D::speed(Vec2 v) {
     if (!finite(v)) return;
     const b2Vec2 up = up_in(world.inner->id);
-    along = b2Dot(out(v), {-up.y, up.x}), rise = b2Dot(out(v), up), jumping = false;
+    along = b2Dot(out(v), {-up.y, up.x}), rise = b2Dot(out(v), up), rush = 0, jumping = false;
     if (rise > 0) on_ground = false, late = 0;
 }
-void Character2D::at(Vec2 place) { if (finite(place)) where = place, along = rise = late = early = 0, on_ground = jumping = dropping = false, side = 0, through.clear(), world.place(self, {place}); }
+void Character2D::dash(Vec2 v, float seconds) { if (finite(v) && std::isfinite(seconds) && seconds > 0) speed(v), rush = seconds; }
+void Character2D::at(Vec2 place) { if (finite(place)) where = place, along = rise = late = early = rush = 0, on_ground = jumping = dropping = false, side = 0, through.clear(), world.place(self, {place}); }
 
 static void check(const Skills& s) {
     const auto fits = [](float v, const char* name) { if (!std::isfinite(v) || v < 0) throw std::invalid_argument("personagem: skills." + std::string(name) + " é um número, de zero para cima"); };
@@ -433,19 +434,19 @@ void Character2D::step(const Intent& wants, float seconds) {
 
     // O que ele quer.
     const float most = (on_ground ? skills.gain : skills.air_gain) * seconds, target = way * skills.speed;
-    along += std::clamp(target - along, -most, most);
+    if (!(rush > 0)) along += std::clamp(target - along, -most, most);
     early = wants.jump && !held ? skills.early : early - seconds, held = wants.jump;
     late = on_ground ? skills.late : late - seconds;
     const One* under = on_ground ? one(floor.id) : nullptr;
     if (wants.drop && under && under->one_way) {      // sai com a velocidade que tinha: a da rampa em que andava e a de quem o levava
         const b2Vec2 v = along * b2Vec2{-slope.y, slope.x} + out(carried);
-        along = b2Dot(v, right), rise = std::min(0.f, b2Dot(v, up)), dropped = late = early = 0;
+        along = b2Dot(v, right), rise = std::min(0.f, b2Dot(v, up)), dropped = late = early = rush = 0;
         dropping = stride.dropping = true, on_ground = stride.walking = false;
     }
     const bool jumps = early > 0 && late > 0;
     if (jumps) {
         along += b2Dot(out(carried), right), rise = std::sqrt(2 * gravity * std::max(0.f, skills.jump)) + std::max(0.f, b2Dot(out(carried), up));
-        on_ground = stride.walking = false, jumping = true, late = early = 0;
+        on_ground = stride.walking = false, jumping = true, late = early = rush = 0;
     }
     const bool walked = on_ground;
     b2Vec2 move;
@@ -453,10 +454,11 @@ void Character2D::step(const Intent& wants, float seconds) {
     else {
         if (jumping && !held && rise > 0) rise *= .5f, jumping = false;  // soltou o botão: sobe menos
         const float was = rise;
-        rise = std::max(rise - gravity * seconds, -skills.fall);
+        if (!(rush > 0)) rise = std::max(rise - gravity * seconds, -skills.fall);
         move = along * seconds * right + (was + rise) / 2 * seconds * up;
     }
     at = stride.slide(at, move);
+    rush = rush > 1.5f * seconds ? rush - seconds : 0;      // o que sobra menor que meio passo é só arredondamento
 
     // Empurra o que é solto e está no caminho, e perde a velocidade que ia para dentro do que o parou.
     const float eager = along;
@@ -475,6 +477,7 @@ void Character2D::step(const Intent& wants, float seconds) {
         const b2Vec2 speed = along * right + rise * up - b2Body_GetLinearVelocity(o.body);
         if (const float into = b2Dot(speed, h.normal); into < 0) {
             const b2Vec2 loses = -into * h.normal;
+            rush = 0;
             if (walked) along = aside * eager < 0 ? b2Dot(b2Body_GetLinearVelocity(o.body), right) : along;
             else along += b2Dot(loses, right), rise += b2Dot(loses, up);
         }

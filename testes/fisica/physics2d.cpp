@@ -385,6 +385,30 @@ static void jumps() {
     check(!s->hero.grounded() && near(s->hero.speed(), {3, -8 + .981f}, .01f), "uma mola ou um pulo no ar se fazem dizendo a velocidade");
 }
 
+static void dashes() {
+    for (const float high : {.8f, 3.f}) for (const float way : {-1.f, 0.f, 1.f}) {
+        Stage s({0, -high});
+        s.block(-20, 0, 20, 1), s.go({}, high < 1 ? .1f : 0);
+        const Vec2 from = s.hero.at();
+        s.hero.dash({12, 0}, .2f);
+        int lasts = 0;
+        for (int i = 0; i < 30 && s.hero.dashing(); i++) s.go({.way = way}, 1 / 60.f), lasts++;
+        check(lasts == 12 && near(s.hero.at(), {from.x + 2.4f, from.y}, .01f), "o arranco dura o que se pede, no chão e no ar, para qualquer lado que se ande: " + std::to_string(s.hero.at().x));
+        s.go({.way = way}, 1);
+        check(s.hero.grounded() && near(s.hero.speed(), {way * 6, 0}, .01f), "e depois ele volta a obedecer");
+    }
+    Stage s({0, -.8f});
+    s.block(-20, 0, 20, 1), s.block(2, -4, 3, 0), s.go({}, .1f);
+    s.hero.dash({12, 0}, 1), s.go({}, .3f);
+    check(!s.hero.dashing() && near(s.hero.at().x, 1.7f, .02f), "a parede o acaba");
+    s.hero.at({-5, -.8f}), s.go({}, .1f), s.hero.dash({12, 0}, 1), s.go({.jump = true}, 1 / 60.f);
+    const float up = s.hero.speed().y;
+    s.go({.jump = true}, .1f);
+    check(!s.hero.dashing() && up < -6 && s.hero.speed().y > up, "o pulo também, e o peso volta");
+    s.hero.dash({NAN, 0}, 1), s.hero.dash({9, 0}, NAN), s.hero.dash({9, 0}, -1);
+    check(!s.hero.dashing(), "arranco que não é número não começa");
+}
+
 static void platforms() {
     Stage s({0, -.8f});
     s.block(-9, 0, 9, 1);
@@ -594,7 +618,7 @@ static uint64_t journey() {
 
 int main() {
     falls(), slopes(), groups(), moves(), one_way(), notices(), asks(), numbers();
-    walks(), climbs(), jumps(), platforms(), drops(), carries(), shoves(), tiles(), scripts();
+    walks(), climbs(), jumps(), dashes(), platforms(), drops(), carries(), shoves(), tiles(), scripts();
     const uint64_t one = journey();
     check(one == journey(), "o mesmo percurso termina igual, até a última casa");
     check(one == 0xb32c236d95d278b9u, "e em qualquer compilação: o número muda ao trocar a versão do Box2D ou o jeito do personagem, e aí se escreve o novo");
