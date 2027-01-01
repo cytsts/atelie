@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Fase"
+
+[caixa]
+nome = "Caixa que se empurra"
+corpo.tipo = "solto"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/caixa.png"
+lugar.em = [152, 208]
+
+[camera]
+nome = "Câmera"
+camera.altura = 180
+camera.limite = "chao"
+camera.segue = "heroi"
+
+[ceu]
+nome = "Céu"
+camada.ordem = -4
+camada.paralaxe = [0, 0]
+imagem.arquivo = "arte/ceu.png"
+imagem.camada = "ceu"
+imagem.lisa = true
+imagem.repete = true
+imagem.tamanho = [64, 400]
+
+[chao]
+nome = "Chão de azulejos"
+corpo.rampa = ["subida"]
+corpo.um_lado = ["ponte"]
+mapa.arquivo = "mapas/fase.mapa.toml"
+
+[elevador]
+nome = "Elevador"
+corpo.tipo = "levado"
+imagem.apoio = [0.5, 0]
+imagem.arquivo = "arte/elevador.png"
+lugar.em = [536, 208]
+script.arquivo = "scripts/elevador.lua"
+
+[heroi]
+nome = "Personagem"
+corpo.medida = [10, 28]
+corpo.tipo = "personagem"
+imagem.apoio = [0.5, 1]
+lugar.em = [40, 208]
+personagem.pulo = 40
+personagem.velocidade = 80
+quadros.arquivo = "arte/heroi.quadros.toml"
+quadros.toca = "para"
+script.arquivo = "scripts/heroi.lua"
+
+[moeda-1]
+nome = "Moeda"
+corpo.forma = "bola"
+corpo.sensor = true
+corpo.tipo = "parado"
+imagem.arquivo = "arte/moeda.png"
+lugar.em = [96, 196]
+script.arquivo = "scripts/moeda.lua"
+
+[moeda-2]
+nome = "Moeda"
+corpo.forma = "bola"
+corpo.sensor = true
+corpo.tipo = "parado"
+imagem.arquivo = "arte/moeda.png"
+lugar.em = [264, 164]
+script.arquivo = "scripts/moeda.lua"
+
+[moeda-3]
+nome = "Moeda"
+corpo.forma = "bola"
+corpo.sensor = true
+corpo.tipo = "parado"
+imagem.arquivo = "arte/moeda.png"
+lugar.em = [640, 116]
+script.arquivo = "scripts/moeda.lua"
