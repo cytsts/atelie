@@ -18,6 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parents[1] / "demos" / "barro-e-brasa"
 ROUTE = GAME / "percurso.txt"
+MARKS = GAME / "percurso.fotos.txt"                            # "nome quadro": quando, no percurso, se tira cada foto
 KEYS = {"direita": "K_D", "esquerda": "K_A", "baixo": "K_S", "pular": "K_SPACE", "agir": "K_E"}
 OK, DOWN, UP, LEFT, RIGHT, BACK, LEAVE = "K_ENTER", "K_DOWNARROW", "K_UPARROW", "K_LEFTARROW", "K_RIGHTARROW", "K_BACKSPACE", "K_ESCAPE"
 START = [None] * 10 + [OK]                                     # no menu, sem partida guardada: jogo novo
@@ -68,7 +69,7 @@ def record(program, font, place, longest=60 * 60 * 12):
     game = place / "gravar"
     shutil.copytree(GAME, game)
     shutil.copyfile(GAME / "testes/apoio/player.lua", game / "scripts/controls.lua")
-    typed, at, handled = {}, 0, 0
+    typed, at, handled, marks = {}, 0, 0, {"menu": 9}
 
     def add(names, when):
         for name in names:
@@ -86,10 +87,13 @@ def record(program, font, place, longest=60 * 60 * 12):
         screens = re.findall(r"^(\d+) .*?TELA (\w+)$", out, re.M)
         if len(screens) == handled:
             assert "fechou o jogo" in out, "parou no meio: " + "\n".join(line for line in out.splitlines() if "TECLAS" not in line)[-int(os.environ.get("FIM", "600")):]
+            marks |= {name: int(n) + 6 for n, name in re.findall(r"^(\d+) .*?FOTO ([\w-]+)$", out, re.M)}
+            MARKS.write_text("".join(f"{name} {n}\n" for name, n in sorted(marks.items(), key=lambda m: m[1])))
             total = int(re.search(r"^fim: (\d+) de", out, re.M)[1])
             return [typed.get(i, set()) | {KEYS[k] for k in pressed.get(i, [])} for i in range(total)]
         when, name = screens[handled]
         when = int(when) + 3 if name not in ALONE else max(n for n in pressed if n < (int(screens[handled + 1][0]) if handled + 1 < len(screens) else 10**9)) + 25
+        marks.setdefault("mapa" if name == "pausa" else name, when - 2 if name in ALONE else when + 2)
         at, handled = add(SCREENS[name], when), handled + 1
         print(f"  {name}, no quadro {when}", flush=True)
     raise AssertionError("telas demais")
@@ -107,7 +111,7 @@ def numbers(program, font):
         assert laps[0] == laps[1], f"duas rodadas do mesmo percurso acabaram diferentes:\n{laps[0][0][-400:]}\n{laps[1][0][-400:]}"
         saved = table(place / "primeira")
         assert "fechou o jogo, em cenas/menu.cena.toml" in laps[0][0], laps[0][0][-400:]
-        assert saved["boss"] and set(saved["skills"]) == {"duplo", "garra", "peso"} and {"a", "b"} <= set(saved["doors"]) and len(saved["seen"]) >= 14, saved
+        assert saved["boss"] and set(saved["skills"]) == {"duplo", "garra", "peso"} and set(saved["doors"]) == {"a", "b", "c"} and len(saved["seen"]) == 15 and saved["jugs"], saved
         # Quem desliga os efeitos e os sons chega ao mesmo fim.
         quiet = place / "quieta"
         (quiet / "atelie/Barro-e-Brasa").mkdir(parents=True)
@@ -119,5 +123,43 @@ def numbers(program, font):
         print("tudo certo")
 
 
+def windows(player, compare, photos):
+    sys.path[:0] = [str(HERE.parent / "motor"), str(HERE.parent / "exportar"), str(HERE.parents[1] / "ferramentas")]
+    from outside import boxed, unpack
+    import exportar
+    from virtual_screen import Screen
+    photos.mkdir(parents=True, exist_ok=True)
+    look = ("--sem-janela", "--tela", "1280x720", "--semente", "7")
+    with tempfile.TemporaryDirectory() as place, Screen() as screen:
+        place = Path(place)
+        frames = ROUTE.read_text().splitlines(keepends=True)
+        for name, n in (line.split() for line in MARKS.read_text().splitlines()):
+            (place / "ate-aqui.txt").write_text("".join(frames[:int(n) + 1]))
+            env = screen.environment | {"XDG_DATA_HOME": str(place / name), "LC_ALL": "pt_BR.UTF-8"}
+            done = subprocess.run([player, GAME, *look, "--repetir", place / "ate-aqui.txt", "--foto", photos / f"{name}.png"], env=env, capture_output=True, text=True, timeout=300)
+            assert done.returncode == 0, f"{name}: saiu com {done.returncode}: {done.stdout[-900:]}{done.stderr[-900:]}"
+        # O percurso inteiro, no jogador e no pacote, que se abre de outra pasta, sem a do projeto.
+        env["XDG_DATA_HOME"] = str(place / "inteiro")
+        done = subprocess.run([player, GAME, *look, "--repetir", ROUTE, "--foto", photos / "ultimo.png"], env=env, capture_output=True, text=True, timeout=400)
+        assert done.returncode == 0, f"o percurso saiu com {done.returncode}: {done.stdout[-900:]}{done.stderr[-900:]}"
+        saved = table(place / "inteiro")
+        assert saved["boss"] and len(saved["seen"]) == 15, saved
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            package = exportar.export(player, GAME, out=place / "pacotes")
+        assert "não tem ficha" not in said.getvalue() and "caminho desta máquina" not in said.getvalue(), said.getvalue()
+        folder = unpack(package, place / "aberto")
+        shutil.copyfile(ROUTE, folder / "percurso.txt")
+        line, env = boxed(folder, ["PACOTE/jogar", *look, "--repetir", "PACOTE/percurso.txt", "--foto", "PACOTE/ultimo.png"], DISPLAY=screen.name, LC_ALL="pt_BR.UTF-8")
+        env["XDG_DATA_HOME"] = "/outra pasta/pessoa" if line[0] == "bwrap" else str(folder / "pessoa")
+        done = subprocess.run(line, env=env, cwd="/", capture_output=True, text=True, timeout=400)
+        assert done.returncode == 0, f"o pacote saiu com {done.returncode}: {done.stdout[-900:]}{done.stderr[-900:]}"
+        assert table(folder / "pessoa") == saved, "no pacote, a partida acabou de outro jeito"
+        done = subprocess.run([compare, photos / "ultimo.png", folder / "ultimo.png"], capture_output=True, text=True)
+        assert done.returncode == 0, f"no pacote, a última imagem é outra: {done.stdout}{done.stderr}"
+        print("tudo certo")
+
+
 if __name__ == "__main__" and len([a for a in sys.argv if a != "--refazer"]) == 3:
     numbers(sys.argv[1], sys.argv[2])
+elif __name__ == "__main__":
+    windows(sys.argv[1], sys.argv[2], Path(sys.argv[3]))

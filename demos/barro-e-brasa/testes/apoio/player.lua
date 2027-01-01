@@ -138,14 +138,22 @@ local function climb(first, row, out)
 end
 
 local function land() local m = me(); while not m.ground do m = press() end end
+local function smash()                                       -- cai com o peso, e passa pelo chão rachado
+  local from = me().room
+  for _ = 1, 20 do press("pular") end
+  press("baixo"); while me().room == from do press() end
+  rest(20)
+end
 local function save() rest(30) end
 local function screen(name) dizer("TELA " .. name) end         -- aqui entram as teclas da tela, que percurso.py conhece
+
+local function photo(name) dizer("FOTO " .. name) end          -- um bom momento para a foto: percurso.fotos.txt guarda o quadro
 
 -- ---- a luta
 
 local function fight()
   while ler("heroi", "lugar.em")[1] < me().room.left + 4.2 * T do press("direita") end
-  local hop, aim = 0, nil
+  local hop, aim, seen = 0, nil, false
   while true do
     local m, b = me(), pieces("Fole")[1]
     if not b then return false end                           -- a brasa se apagou, e ela acordou no forninho
@@ -161,6 +169,7 @@ local function fight()
     end
     if hop > 0 then hop = hop - 1; key = "pular" end
     local want, marks = b.x + side * 46, pieces("cuidado")
+    if #marks > 0 and not seen then seen = true; photo("chefe") end
     if b.look == "salta" then                                -- ele cai onde ela estava quando saltou: corre para o lado com mais espaço
       aim = aim or m.x
       want = aim + (aim - m.room.left > 160 and -90 or 90)
@@ -188,7 +197,7 @@ local parts = {}
 parts[1] = function()
   rest(40)
   go(9); save(); leave("direita")
-  go(18.5); leap(21, 7); go(25); leave("direita")
+  go(18.5); leap(21, 7); photo("barreiro"); go(25); leave("direita")
   go(9); save(); leave("direita")
   go(4); leap(6.5, 7); leap(11.5, 7); screen("achado"); leap(14.2, 9); go(15); skills.duplo = true; rest(10)
   go(14); leap(11.5, 7); leap(6.5, 7); leap(3.5, 9); leave("esquerda")
@@ -199,6 +208,7 @@ parts[1] = function()
   local function raft() return pieces("Tábua que anda")[1] end
   go(23); hunt()
   while raft().x - me().x > 60 do press() end
+  photo("cisterna")
   leap(function() return raft().x end, 8)
   while me().room.left + 34 * T - raft().x > 50 do press() end
   leap(35, 9); leave("direita")
@@ -213,16 +223,16 @@ parts[2] = function()
   rest(40); leave("esquerda")
   go(12); climb("direita", 9, "direita"); go(16); leave("direita")
   go(12.5); screen("achado"); leap(15, 8); skills.peso = true; rest(10)
-  go(12.5); leave("esquerda"); go(12); land(); rest(5)
+  go(12.5); leave("esquerda"); go(12); land(); rest(5); leave("direita")
+  go(3); save(); go(14); smash(); land()                     -- o Fundo do Poço: a alavanca C, o cântaro, e de volta pela chaminé
+  go(11); press("esquerda"); press(false, "agir"); rest(30); screen("achado"); go(4); go(14); climb("direita", -2, "esquerda"); leave("esquerda")
   go(12, 2); leave("esquerda")
   go(14); leap(11.5, 7); leap(6.5, 7); leap(3.5, 9); leave("esquerda")
   go(9); save(); leave("esquerda"); go(25); leap(21.5, 7); go(13)
-  for _ = 1, 20 do press("pular") end
-  press("baixo"); while me().room.id == "b2" do press() end
-  rest(20); land()
+  smash(); land()
   go(18); leap(24.5, 9); go(28); leap(34.5, 9); leave("direita")
   go(3); save(); go(13); leave("direita")
-  go(3); calm(); leap(9, 9); hunt(); go(12); go(18.5); climb("direita", 3, "direita"); press("direita"); press("direita", "agir"); rest(20)
+  go(3); calm(); leap(9, 9); hunt(); go(12); photo("fornalha"); go(18.5); climb("direita", 3, "direita"); press("direita"); press("direita", "agir"); rest(20)
   screen("pausa"); rest(10)
   while me().x > X(19) do press("esquerda") end
   land(); go(12); go(9.5); leap(3, 9); leave("esquerda")

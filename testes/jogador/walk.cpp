@@ -29,7 +29,7 @@ int main(int argc, char** argv) {
 
     Sound sound(Output::Memory);
     Game game(modules(sound));
-    game.seed = 7, game.limits.wait = true;
+    game.seed = 7, game.limits.wait = true, game.limits.steps = 800'000;      // mais apertado que o do jogador: é a folga que as demos têm de guardar
     size_t played = 0, where = 0;
     game.says = [&](const std::string& line) { printf("%zu %s\n", played, line.c_str()); };
     if (!game.open(std::filesystem::absolute(argv[1]).string(), why)) return fprintf(stderr, "%s\n", why.c_str()), 1;
