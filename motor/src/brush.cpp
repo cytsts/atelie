@@ -307,7 +307,7 @@ Brush::Place Brush::find_picture(int item, int w, int h, bool turned) {
             const float weight = (std::min(float(fx + 1), u1) - std::max(float(fx), u0)) * (std::min(float(fy + 1), v1) - std::max(float(fy), v0));
             const uint8_t* q = &f->p[(size_t(fy) * size_t(f->w) + size_t(fx)) * 4];
             for (int k = 0; k < 3; k++) s[k] += float(q[k]) * float(q[3]) * weight;
-            s[3] += float(q[3]) * w, weight_sum += weight;
+            s[3] += float(q[3]) * weight, weight_sum += weight;
         }
         uint32_t c = uint32_t(rounded(s[3] / std::max(weight_sum, 1e-6f))) << 24;
         for (int k = 0; k < 3; k++) c |= uint32_t(std::clamp(rounded(s[k] / std::max(s[3], 1e-3f)), 0, 255)) << (8 * k);

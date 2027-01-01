@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 
 #include "atelie/image.h"
 #include "atelie/screen_keys.h"
@@ -25,6 +26,7 @@ static void check(bool ok, const std::string& what) { done++; if (!ok) errors++,
 static bool has(const std::string& text, const std::string& part) { return text.find(part) != text.npos; }
 static std::string slurp(const std::string& path) { const auto b = load_file(path); return {b.begin(), b.end()}; }
 static Brush brush;
+static std::string font;
 
 static const char* const Sample = R"(# uma de cada
 [tela]
@@ -434,6 +436,22 @@ static void example(const std::string& folder) {
     check(!script->error(), "sem erro: " + (script->error() ? script->error()->say() : ""));
 }
 
+// A figura diminuída guarda a cor e a transparência do que a formou.
+static void shrunk() {
+    const auto folder = std::filesystem::temp_directory_path() / "atelie-figura";
+    std::filesystem::create_directories(folder);
+    std::vector<uint8_t> dots;
+    for (int i = 0; i < 64 * 64; i++) for (const int c : {200, 100, 50, 128}) dots.push_back(uint8_t(c));
+    const auto png = encode_png(dots.data(), 64, 64, 4);
+    save_file((folder / "7.png").string(), png.data(), png.size());
+    Brush b;
+    b.open({font}, folder.string()), b.begin(1920, 1080), b.picture(7, 0, 0, 20, 20, false);
+    const auto& q = b.quads.at(0);
+    const uint32_t dot = b.sheet[size_t(q.on_sheet[1] + 10) * Brush::SheetSide + size_t(q.on_sheet[0] + 10)];
+    check(dot == (128u << 24 | 50u << 16 | 100u << 8 | 200u), "a figura diminuída fica com a mesma cor e a mesma transparência: " + std::to_string(dot >> 24) + " " + std::to_string(dot & 255));
+    std::filesystem::remove_all(folder);
+}
+
 // O corte do pincel: o que passa da caixa some, e o que fica mostra o mesmo pedaço da folha.
 static void cut() {
     brush.begin(1920, 1080);
@@ -459,8 +477,8 @@ static void cost(const std::string& folder) {
 }
 
 int main(int, char** argv) {
-    if (!brush.open({argv[1]})) return 1;
-    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), cut(), example(argv[2]), cost(argv[2]);
+    if (!brush.open({font = argv[1]})) return 1;
+    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), shrunk(), cut(), example(argv[2]), cost(argv[2]);
     check(stolen == 0, "os tipos de dentro das telas não se misturam com os de outro módulo: " + std::to_string(stolen) + " chamadas trocadas");
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;
