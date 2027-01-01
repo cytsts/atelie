@@ -70,7 +70,8 @@ std::vector<ScriptFunction> script_functions(Editor& editor, std::function<void(
     return list;
 }
 
-std::vector<ScriptFunction> map_questions(const TileMap& map) {
+std::vector<ScriptFunction> map_questions(const TileMap& map) { return map_questions([&map] { return &map; }); }
+std::vector<ScriptFunction> map_questions(std::function<const TileMap*()> which) {
     using Gives = std::optional<Value>;
     using Spot = std::array<int, 2>;
     std::vector<ScriptFunction> list;
@@ -81,8 +82,8 @@ std::vector<ScriptFunction> map_questions(const TileMap& map) {
     };
     const auto pair = [](int x, int y) { return Value(Value::Numbers{double(x), double(y)}); };
     // Confere os nomes, os limites e cada lugar, e só então pergunta: quem responde recebe os lugares já em números inteiros.
-    const auto ask = [&](const char* name, const char* about, std::vector<Rule> rules, const char* gives, std::function<ScriptReply(const Arguments&, const std::vector<Spot>&)> answer) {
-        list.push_back({name, about, rules, gives, [name = std::string(name) + ": ", rules, spot, answer = std::move(answer)](const Arguments& with) {
+    const auto ask = [&](const char* name, const char* about, std::vector<Rule> rules, const char* gives, std::function<ScriptReply(const TileMap&, const Arguments&, const std::vector<Spot>&)> answer) {
+        list.push_back({name, about, rules, gives, [name = std::string(name) + ": ", rules, spot, which, answer = std::move(answer)](const Arguments& with) {
                             std::vector<Spot> spots;
                             for (const auto& [given, v] : with) if (std::none_of(rules.begin(), rules.end(), [&](const Rule& r) { return r.name == given; })) return ScriptReply{std::nullopt, name + "não usa " + given};
                             for (const Rule& r : rules) {
@@ -93,17 +94,19 @@ std::vector<ScriptFunction> map_questions(const TileMap& map) {
                                 if (const auto s = spot(with, r.name)) spots.push_back(*s);
                                 else return ScriptReply{std::nullopt, name + r.name + ": é {x, y}, um lugar na grade, com números inteiros"};
                             }
-                            ScriptReply reply = answer(with, spots);
+                            const TileMap* map = which();
+                            if (!map) return ScriptReply{std::nullopt, name + "a cena não tem peça com mapa.arquivo"};
+                            ScriptReply reply = answer(*map, with, spots);
                             if (!reply.wrong.empty()) reply.wrong = name + reply.wrong;
                             return reply;
                         }});
     };
     const Rule at{"em", "o lugar na grade: {x, y}, com y para baixo", Rule::Any, -MapReach, MapReach - 1};
     const auto named = [at](const char* name) { Rule r = at; return r.name = name, r; };
-    ask("posso_ir", "Diz se dá para passar de um lugar para um vizinho dele.", {named("de"), named("ate")}, "true ou false", [&map](const Arguments&, const std::vector<Spot>& s) {
+    ask("posso_ir", "Diz se dá para passar de um lugar para um vizinho dele.", {named("de"), named("ate")}, "true ou false", [](const TileMap& map, const Arguments&, const std::vector<Spot>& s) {
         return ScriptReply{Value(map.can_go(s[0][0], s[0][1], s[1][0], s[1][1])), ""};
     });
-    ask("no_lugar", "Diz uma coisa de um lugar do mapa, somando todas as camadas.", {at, {"campo", "fecha, dano, balcao, escada ou marca", Rule::Text, 0, 20}}, "o valor; a marca é nada se não há", [&map](const Arguments& with, const std::vector<Spot>& s) {
+    ask("no_lugar", "Diz uma coisa de um lugar do mapa, somando todas as camadas.", {at, {"campo", "fecha, dano, balcao, escada ou marca", Rule::Text, 0, 20}}, "o valor; a marca é nada se não há", [](const TileMap& map, const Arguments& with, const std::vector<Spot>& s) {
         const TileRules r = map.here(s[0][0], s[0][1]);
         const std::string field = text(with, "campo");
         if (field == "fecha") return ScriptReply{words::sides(r.shut), ""};
@@ -113,21 +116,21 @@ std::vector<ScriptFunction> map_questions(const TileMap& map) {
         if (field == "marca") return ScriptReply{r.mark.empty() ? Gives() : Gives(r.mark), ""};
         return ScriptReply{std::nullopt, "campo: é \"fecha\", \"dano\", \"balcao\", \"escada\" ou \"marca\""};
     });
-    ask("a_frente", "Diz com que lugar se fala, olhando para um lado: o da frente ou, se ele é balcão, o seguinte.", {at, {"lado", "para onde se olha: cima, direita, baixo ou esquerda", Rule::Text, 0, 20}}, "o lugar, {x, y}", [&map, pair](const Arguments& with, const std::vector<Spot>& s) {
+    ask("a_frente", "Diz com que lugar se fala, olhando para um lado: o da frente ou, se ele é balcão, o seguinte.", {at, {"lado", "para onde se olha: cima, direita, baixo ou esquerda", Rule::Text, 0, 20}}, "o lugar, {x, y}", [pair](const TileMap& map, const Arguments& with, const std::vector<Spot>& s) {
         const int side = side_named(text(with, "lado"));
         if (side < 0) return ScriptReply{std::nullopt, std::string("lado: ") + words::OneSide};
         const auto to = map.ahead(s[0][0], s[0][1], side);
         return ScriptReply{pair(to[0], to[1]), ""};
     });
-    ask("regiao_em", "Diz que região é um lugar.", {at}, "o número dela, ou nada", [&map](const Arguments&, const std::vector<Spot>& s) {
+    ask("regiao_em", "Diz que região é um lugar.", {at}, "o número dela, ou nada", [](const TileMap& map, const Arguments&, const std::vector<Spot>& s) {
         const int zone = map.zone_at(s[0][0], s[0][1]);
         return ScriptReply{zone ? Gives(zone) : Gives(), ""};
     });
-    ask("encontros", "Diz quem aparece numa região.", {{"regiao", "o número da região", Rule::Whole, 1, MostZone}}, "a lista dos nomes", [&map](const Arguments& with, const std::vector<Spot>&) {
+    ask("encontros", "Diz quem aparece numa região.", {{"regiao", "o número da região", Rule::Whole, 1, MostZone}}, "a lista dos nomes", [](const TileMap& map, const Arguments& with, const std::vector<Spot>&) {
         const auto zone = map.zones.find(int(*with.find("regiao")->second.as<double>()));
         return ScriptReply{Value(zone == map.zones.end() ? Value::Texts{} : zone->second.encounters), ""};
     });
-    ask("passagem_em", "Diz aonde leva a passagem que há num lugar.", {at, {"campo", "para, chega ou olha", Rule::Text, 0, 20}}, "em para, o mapa, que é vazio se for este mesmo; em chega, o lugar; em olha, o lado. Nada se ali não há passagem, ou se ela não diz o lado", [&map, pair](const Arguments& with, const std::vector<Spot>& s) {
+    ask("passagem_em", "Diz aonde leva a passagem que há num lugar.", {at, {"campo", "para, chega ou olha", Rule::Text, 0, 20}}, "em para, o mapa, que é vazio se for este mesmo; em chega, o lugar; em olha, o lado. Nada se ali não há passagem, ou se ela não diz o lado", [pair](const TileMap& map, const Arguments& with, const std::vector<Spot>& s) {
         const std::string field = text(with, "campo");
         if (field != "para" && field != "chega" && field != "olha") return ScriptReply{std::nullopt, "campo: é \"para\", \"chega\" ou \"olha\""};
         const Passage* p = map.passage_at(s[0][0], s[0][1]);

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
-// Os módulos com que o jogador abre um projeto, e em que ordem: a partida, o som, a física, os efeitos, as telas e as opções.
+// Os módulos com que o jogador abre um projeto, e em que ordem: a partida, o som, a física, os efeitos, o mapa, as telas e as opções.
 #include "atelie/game_options.h"
 
 #include <utility>
 
 #include "atelie/game_effects.h"
+#include "atelie/game_maps.h"
 #include "atelie/sound_script.h"
 
 namespace atelie {
@@ -70,6 +71,7 @@ std::vector<std::unique_ptr<Module>> modules(Sound& sound) {
     list.push_back(std::make_unique<SoundModule>(sound));   // o som recebe a entrada depois das opções, e o volume que a pessoa muda vale no mesmo quadro
     list.push_back(physics());                              // a física: o script já disse o que o personagem quer, e ela escreve na cena onde cada um ficou
     list.push_back(std::make_unique<GameEffects>());        // os efeitos, depois da física: a chuva, a poeira e o escuro andam com cada peça já no lugar, e se desenham por baixo das telas
+    list.push_back(std::make_unique<GameMaps>());           // o mapa no script e a viagem, depois dos efeitos e da partida: é com eles que escurece e que sorteia
     auto screens = std::make_unique<GameScreens>();
     auto options = std::make_unique<GameOptions>(*screens);
     list.push_back(std::move(screens));                     // as telas, por cima do jogo: pintam por último e pegam a entrada antes dele

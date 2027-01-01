@@ -18,6 +18,12 @@ list(APPEND scenes "${CMAKE_SOURCE_DIR}/ferramentas/arte_2d.py")
 add_test(NAME game_physics_examples COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/physics.py" $<TARGET_FILE:atelie_game_physics_test>)
 set_tests_properties(game_physics_examples PROPERTIES REQUIRED_FILES "${scenes}")
 
+# As regras do mapa no jogador: o que o script pergunta, a viagem de um mapa a outro, o que a física segura, e o jogo dos três mapas.
+add_executable(atelie_game_maps_test maps.cpp)
+atelie_defaults(atelie_game_maps_test)
+target_link_libraries(atelie_game_maps_test PRIVATE atelie::game atelie::sound)
+add_test(NAME game_maps COMMAND atelie_game_maps_test "${CMAKE_CURRENT_BINARY_DIR}/mapas")
+
 # Os movimentos e efeitos ligados ao jogo: cenas pequenas, e o jogo de exemplo, que é o do guia.
 add_executable(atelie_game_effects_test effects.cpp)
 atelie_defaults(atelie_game_effects_test)
