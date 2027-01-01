@@ -28,6 +28,7 @@ int main(int argc, char** argv) {
     if (!values) return 1;
     const size_t count = tool->measures.size();
     printf("%s: certa, %s, roda %s, %zu %s\n# %s\n", argv[1], Value(tool->name).write().c_str(), Value(tool->script).write().c_str(), count, count == 1 ? "medida" : "medidas", Value(tool->about).write().c_str());
+    printf("# a peça sai %s\n", tool->promise.say().c_str());
     for (const Measure& m : tool->measures) {               // cada linha é TOML: o valor com que a medida vai, e o limite dela no comentário
         std::string limit = m.kind_name();
         if (m.kind == Measure::Choice) limit += ", uma de " + Value(m.options).write();

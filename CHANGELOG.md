@@ -44,3 +44,4 @@ Modelo de fora e material: `trazer` põe um glTF conferido na pasta do projeto, 
 Criar, duplicar e apagar peças na janela do editor: o painel Peças lista a cena em árvore, um clique no chão põe a peça nova, **Ctrl+D** duplica e **Delete** apaga.
 Desfazer sem perda: cada gesto da janela é um passo, e cem passos desfeitos devolvem o arquivo igual, byte a byte. O teto é de dez mil passos.
 No editor, o arrasto solto onde não pode diz por quê, o campo de número vazio mantém o valor, e **Ctrl+S** e **Ctrl+Z** valem com o campo aberto.
+Conferência de peça: furo, face virada, UV, normal, grade e mesma seed, com o índice e o lugar de cada defeito. `build/nucleo/peca` confere um `.glb`. Veja `docs/conferencia-de-peca.md`.

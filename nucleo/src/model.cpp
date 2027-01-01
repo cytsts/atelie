@@ -450,6 +450,49 @@ std::optional<std::vector<std::string>> model_files(const std::string& path, std
     return files;
 }
 
+// ---- a malha para conferir ----
+std::optional<Workpiece> load_workpiece(const std::string& path, std::string& why) {
+    const File file = open(path, why);
+    if (!file.data) return std::nullopt;
+    const auto all_seen = seen(*file.data, why);
+    if (!why.empty()) return std::nullopt;
+    Workpiece out;
+    bool normals = true, uvs = true;                        // faltou num trecho, a peça não tem
+    for (const Seen& s : all_seen) for (size_t k = 0; k < s.node->mesh->primitives_count; k++) {
+        const cgltf_primitive& p = s.node->mesh->primitives[k];
+        const auto* at = find(p, cgltf_attribute_type_position);
+        if (!at) continue;
+        const auto here = placed(p, *at, s, why);
+        if (!why.empty()) return std::nullopt;
+        const auto *normal = find(p, cgltf_attribute_type_normal), *uv = find(p, cgltf_attribute_type_texcoord);
+        auto given = normal ? points(*normal) : std::vector<Vec3>();
+        if (auto turns = s.bones; !turns.empty()) { for (Affine& b : turns) b.at = {}; pose(given, p, turns); }
+        const auto spread = uv ? floats(*uv, 2) : std::vector<float>();
+        normals = normals && given.size() == here.size(), uvs = uvs && spread.size() == here.size() * 2;
+        // A normal gira com a peça, como em `add_piece`, mas fica do tamanho com que veio: é ele que se confere.
+        const Vec3 nx = cross(s.at.y, s.at.z), ny = cross(s.at.z, s.at.x), nz = cross(s.at.x, s.at.y);
+        const bool mirrored = dot(s.at.x, nx) < 0;
+        const uint32_t first = uint32_t(out.positions.size());
+        out.positions.insert(out.positions.end(), here.begin(), here.end());
+        for (size_t i = 0; normals && i < here.size(); i++) {
+            const Vec3 n = given[i], turned = upright(nx * n.x + ny * n.y + nz * n.z) * (mirrored ? -1.f : 1.f);
+            const float was = length(n), now = length(turned);
+            out.normals.push_back(now > 0 && std::isfinite(now) ? turned * (was / now) : upright(n));
+        }
+        for (size_t i = 0; uvs && i < here.size(); i++) out.uvs.push_back({spread[i * 2], spread[i * 2 + 1]});
+        const size_t count = p.indices ? p.indices->count : here.size();
+        const auto corner = [&](size_t i) { return first + uint32_t(p.indices ? cgltf_accessor_read_index(p.indices, i) : i); };
+        const auto face = [&](uint32_t a, uint32_t b, uint32_t c) { out.indices.insert(out.indices.end(), {a, mirrored ? c : b, mirrored ? b : c}); };
+        if (p.type == cgltf_primitive_type_triangles) for (size_t i = 0; i + 2 < count; i += 3) face(corner(i), corner(i + 1), corner(i + 2));
+        if (p.type == cgltf_primitive_type_triangle_strip) for (size_t i = 0; i + 2 < count; i++) face(corner(i), corner(i + 1 + i % 2), corner(i + 2 - i % 2));
+        if (p.type == cgltf_primitive_type_triangle_fan) for (size_t i = 1; i + 1 < count; i++) face(corner(0), corner(i), corner(i + 1));
+    }
+    if (!normals) out.normals.clear();
+    if (!uvs) out.uvs.clear();
+    if (out.indices.empty()) return why = "o modelo não tem nenhuma face", std::nullopt;
+    return out;
+}
+
 // ---- o personagem: a malha parada, os ossos e os movimentos ----
 // No glTF, y é para cima. Aqui cada osso já fica com z para cima: o lugar e o eixo do giro viram como um ponto, e o tamanho troca de eixo.
 static Quat upright(Quat q) { const Vec3 v = upright(Vec3{q.x, q.y, q.z}); return {v.x, v.y, v.z, q.w}; }

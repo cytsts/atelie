@@ -150,7 +150,7 @@ de verdade, um por vez na máquina, e é pulado onde ele não existe. Os dois co
 
 ## O que ainda não faz
 
-- Não devolve malha: é a tarefa 6.3. Os controles são da 6.4, e a conferência da peça, da 6.5.
+- Não devolve malha: é a tarefa 6.3. Os controles são da 6.4. A [conferência da peça](conferencia-de-peca.md) já existe, e recebe a malha de quem a trouxer.
 - Não cerca o script: ele lê e grava arquivo e abre programa, como qualquer script do Blender. Rode só o que você leria.
 - Não acha o script de espera sozinho: quem chama diz onde está `pontes/blender/espera.py`.
 - Só Linux. Em outro sistema, o aviso de que o Ateliê morreu é outro.
