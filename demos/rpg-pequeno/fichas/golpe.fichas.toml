@@ -1,0 +1,250 @@
+# SPDX-License-Identifier: MIT
+
+[fichas]
+formato = 1
+
+[apagar]
+nome = "Apagar"
+usa = "espirito"
+forca = 1.9
+acerto = 90
+elemento = "breu"
+
+[atacar]
+nome = "Atacar"
+
+[baba]
+nome = "Baba"
+forca = 0.7
+acerto = 90
+elemento = "agua"
+estado = "cegueira"
+chance = 45
+
+[beber-cafe]
+nome = "Beber café"
+tipo = "efeito"
+alvo = "um aliado"
+folego = 12
+
+[beber-caldo]
+nome = "Beber caldo"
+tipo = "cura"
+alvo = "um aliado"
+forca = 0
+soma = 45
+
+[bote]
+nome = "Bote"
+forca = 1.5
+acerto = 80
+
+[canto-do-fundo]
+nome = "Canto do fundo"
+tipo = "efeito"
+alvo = "um inimigo"
+acerto = 65
+estado = "sono"
+
+[cha-amargo]
+nome = "Chá amargo"
+sobre = "Tira o que estiver fazendo mal."
+tipo = "efeito"
+alvo = "um aliado"
+custo = 2
+nivel = 2
+tira = ["veneno", "sono", "cegueira"]
+
+[cheirar-sal]
+nome = "Cheirar sal"
+tipo = "cura"
+alvo = "um aliado"
+forca = 0
+soma = 30
+levanta = true
+
+[clarao]
+nome = "Clarão"
+sobre = "Abre a lanterna inteira: cega quem estava no escuro."
+alvo = "todos os inimigos"
+custo = 7
+nivel = 4
+usa = "espirito"
+forca = 1
+acerto = 95
+elemento = "luz"
+estado = "cegueira"
+chance = 40
+
+[derrubada]
+nome = "Derrubada"
+sobre = "Como quem põe uma árvore no chão."
+custo = 7
+nivel = 5
+forca = 2.4
+acerto = 85
+
+[emplastro]
+nome = "Emplastro"
+sobre = "Folha amassada na ferida."
+tipo = "cura"
+alvo = "um aliado"
+custo = 3
+usa = "espirito"
+forca = 1.6
+soma = 8
+
+[espinho]
+nome = "Espinho"
+sobre = "Brota do chão."
+custo = 3
+usa = "espirito"
+forca = 1.4
+acerto = 100
+elemento = "raiz"
+estado = "veneno"
+chance = 35
+
+[fagulha]
+nome = "Fagulha"
+sobre = "Um estalo de luz na cara do bicho."
+custo = 3
+usa = "espirito"
+forca = 1.5
+acerto = 100
+elemento = "luz"
+
+[faisca]
+nome = "Faísca"
+alvo = "todos os inimigos"
+custo = 5
+usa = "espirito"
+forca = 0.8
+acerto = 90
+elemento = "brasa"
+
+[fincar-o-pe]
+nome = "Fincar o pé"
+sobre = "Firma todo mundo no chão."
+tipo = "efeito"
+alvo = "todos os aliados"
+custo = 4
+nivel = 3
+estado = "firmeza"
+
+[jato-da-mina]
+nome = "Jato da mina"
+sobre = "A água acha o caminho."
+custo = 5
+nivel = 3
+usa = "espirito"
+forca = 1.7
+acerto = 95
+elemento = "agua"
+
+[jogar-lampiao]
+nome = "Jogar lampião"
+alvo = "todos os inimigos"
+forca = 0
+soma = 35
+acerto = 100
+elemento = "brasa"
+
+[labareda]
+nome = "Labareda"
+sobre = "O óleo da lanterna, aceso e jogado."
+custo = 5
+nivel = 2
+usa = "espirito"
+forca = 1.8
+acerto = 95
+elemento = "brasa"
+
+[machadada]
+nome = "Machadada"
+sobre = "Forte e torta."
+custo = 3
+forca = 1.7
+acerto = 85
+
+[mascar-folha]
+nome = "Mascar folha"
+tipo = "efeito"
+alvo = "um aliado"
+tira = ["veneno", "sono", "cegueira"]
+
+[mordida]
+nome = "Mordida"
+acerto = 92
+
+[noite-fechada]
+nome = "Noite fechada"
+alvo = "todos os inimigos"
+usa = "espirito"
+forca = 0.8
+acerto = 95
+elemento = "breu"
+estado = "cegueira"
+chance = 30
+
+[picada]
+nome = "Picada"
+forca = 0.9
+acerto = 90
+estado = "veneno"
+chance = 50
+
+[picareta]
+nome = "Picareta"
+forca = 1.6
+acerto = 75
+
+[pio]
+nome = "Pio"
+tipo = "efeito"
+custo = 4
+acerto = 70
+estado = "sono"
+
+[queimadura]
+nome = "Queimadura"
+usa = "espirito"
+acerto = 95
+elemento = "brasa"
+
+[roda-de-ervas]
+nome = "Roda de ervas"
+sobre = "Cura um pouco de cada um, e continua curando."
+tipo = "cura"
+alvo = "todos os aliados"
+custo = 8
+nivel = 5
+usa = "espirito"
+forca = 0.9
+soma = 6
+estado = "alento"
+
+[seiva]
+nome = "Seiva"
+tipo = "cura"
+alvo = "um aliado"
+custo = 5
+usa = "espirito"
+forca = 1.5
+soma = 10
+
+[sol-de-bolso]
+nome = "Sol de bolso"
+sobre = "Meio dia, por um instante, debaixo da terra."
+custo = 10
+nivel = 6
+usa = "espirito"
+forca = 2.6
+acerto = 95
+elemento = "luz"
+
+[sopro-frio]
+nome = "Sopro frio"
+usa = "espirito"
+acerto = 95
+elemento = "breu"

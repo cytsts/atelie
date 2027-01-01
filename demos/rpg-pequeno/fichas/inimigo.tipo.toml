@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: MIT
+[tipo]
+formato = 1
+nome = "Inimigos"
+sobre = "Quem aparece no caminho."
+
+[campos.nome]
+nome = "Nome"
+tipo = "texto"
+ate = 40
+padrao = ""
+
+[campos.sobre]
+nome = "Sobre"
+tipo = "texto"
+ate = 200
+padrao = ""
+
+[campos.vida]
+nome = "Vida"
+tipo = "inteiro"
+de = 1
+ate = 99999
+padrao = 30
+
+[campos.folego]
+nome = "Fôlego"
+tipo = "inteiro"
+de = 0
+ate = 9999
+padrao = 0
+
+[campos.ataque]
+nome = "Ataque"
+tipo = "inteiro"
+de = 0
+ate = 999
+padrao = 8
+
+[campos.defesa]
+nome = "Defesa"
+tipo = "inteiro"
+de = 0
+ate = 999
+padrao = 6
+
+[campos.espirito]
+nome = "Espírito"
+tipo = "inteiro"
+de = 0
+ate = 999
+padrao = 6
+
+[campos.agilidade]
+nome = "Agilidade"
+tipo = "inteiro"
+de = 0
+ate = 999
+padrao = 8
+
+[campos.elemento]
+nome = "Elemento"
+tipo = "ficha"
+aponta = "elemento"
+
+[campos.resiste]
+nome = "Resiste a"
+tipo = "fichas"
+aponta = "estado"
+ate = 8
+
+[campos.decisoes]
+nome = "Decisões"
+sobre = "pelo menos uma serve sempre, e sem custo"
+tipo = "fichas"
+aponta = "decisao"
+ate = 12
+
+[campos.fase]
+nome = "Primeira fase a entrar"
+tipo = "ficha"
+aponta = "fase"
+
+[campos.xp]
+nome = "Experiência"
+tipo = "inteiro"
+de = 0
+ate = 99999
+padrao = 5
+
+[campos.dinheiro]
+nome = "Dinheiro"
+tipo = "inteiro"
+de = 0
+ate = 99999
+padrao = 3
+
+[campos.deixa]
+nome = "Deixa"
+sobre = "o item que pode cair com ele"
+tipo = "ficha"
+aponta = "item"
+
+[campos.chance]
+nome = "Chance de deixar"
+sobre = "em porcento"
+tipo = "inteiro"
+de = 0
+ate = 100
+padrao = 20

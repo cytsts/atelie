@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+[tipo]
+formato = 1
+nome = "Elementos"
+sobre = "De que é feito um golpe, um inimigo ou uma arma."
+
+[campos.nome]
+nome = "Nome"
+tipo = "texto"
+ate = 40
+padrao = ""
+
+[campos.forte]
+nome = "Forte contra"
+tipo = "fichas"
+aponta = "elemento"
+ate = 8
+
+[campos.fraco]
+nome = "Fraco contra"
+tipo = "fichas"
+aponta = "elemento"
+ate = 8

@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: MIT
+
+[fichas]
+formato = 1
+
+[apaga-luz]
+nome = "O Apaga-luz"
+sobre = "Ninguém em Cinzal tem outro nome para ele."
+vida = 640
+ataque = 26
+defesa = 18
+espirito = 48
+agilidade = 14
+elemento = "breu"
+resiste = ["veneno", "sono"]
+decisoes = ["sopra", "fecha-a-noite"]
+fase = "chamas-apagadas"
+xp = 300
+dinheiro = 200
+deixa = "sal-grosso"
+chance = 100
+
+[aranha-de-fuligem]
+nome = "Aranha de fuligem"
+sobre = "Tece nas chaminés das lanternas."
+vida = 56
+ataque = 24
+defesa = 7
+espirito = 7
+agilidade = 13
+elemento = "breu"
+resiste = ["veneno"]
+decisoes = ["morde", "pica", "morde-o-fraco"]
+xp = 16
+dinheiro = 7
+deixa = "folha-amarga"
+chance = 30
+
+[brasa-solta]
+nome = "Brasa solta"
+sobre = "Escapou de um fogão que já não existe."
+vida = 72
+folego = 15
+ataque = 10
+defesa = 8
+espirito = 21
+agilidade = 14
+elemento = "brasa"
+resiste = ["cegueira"]
+decisoes = ["queima", "solta-faisca"]
+xp = 24
+dinheiro = 12
+deixa = "lampiao"
+chance = 15
+
+[limo-de-poco]
+nome = "Limo de poço"
+sobre = "Água parada que aprendeu a andar."
+vida = 66
+ataque = 22
+defesa = 9
+espirito = 9
+agilidade = 4
+elemento = "agua"
+resiste = ["veneno", "cegueira"]
+decisoes = ["morde", "baba-alguem"]
+xp = 14
+dinheiro = 6
+deixa = "cafe"
+chance = 15
+
+[mineiro-oco]
+nome = "Mineiro oco"
+sobre = "O casaco, o capacete e mais nada."
+vida = 135
+ataque = 42
+defesa = 16
+espirito = 12
+agilidade = 10
+elemento = "breu"
+resiste = ["veneno"]
+decisoes = ["morde", "usa-a-picareta", "desespera"]
+xp = 36
+dinheiro = 18
+deixa = "sal-grosso"
+chance = 25
+
+[morcego-cego]
+nome = "Morcego cego"
+sobre = "Não precisa de luz, e não gosta dela."
+vida = 24
+folego = 8
+ataque = 11
+defesa = 3
+espirito = 5
+agilidade = 15
+elemento = "breu"
+decisoes = ["morde", "pia", "pia-sozinho"]
+xp = 8
+dinheiro = 3
+deixa = "folha-amarga"
+chance = 20
+
+[rato-de-sal]
+nome = "Rato de sal"
+sobre = "Rói a mina por dentro."
+vida = 28
+ataque = 11
+defesa = 4
+espirito = 3
+agilidade = 9
+decisoes = ["morde", "da-o-bote"]
+xp = 7
+dinheiro = 3
+deixa = "caldo"
+chance = 20
+
+[toco-andante]
+nome = "Toco andante"
+sobre = "Uma escora velha que cansou de segurar o teto."
+vida = 120
+folego = 15
+ataque = 33
+defesa = 14
+espirito = 10
+agilidade = 5
+elemento = "raiz"
+decisoes = ["morde", "da-o-bote", "cura-os-seus"]
+xp = 24
+dinheiro = 10
+deixa = "caldo"
+chance = 40
