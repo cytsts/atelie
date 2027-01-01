@@ -97,7 +97,13 @@ def without_screen(probe):
         package = pacote.Package(short, "1.2", name, "x", "x", "MIT", "Game", (".svg", b""), "", {"libc.so.6"}, {"GLIBC": (2, 38)}, {"jogar": (b"", True)}, {short: "true"})
         recipe = pacote.spec(package, place / "50% pronto")
         assert "Summary: Vila 100%% %%(touch pego) Ação\n" in recipe and "50%% pronto" in recipe and "Requires: libc.so.6(GLIBC_2.38)(64bit)\n" in recipe and "AutoReqProv: no" in recipe, recipe
-        for wrong in ("1.0-beta", "", "1\n2", "%{x}"):
+        assert f"%dir /usr/share/doc/{short}\n" in recipe and "Recommends: alsa-lib\n" in recipe and "libasound2" in control, recipe
+        package.system, package.versions = {"libstdc++.so.6"}, {"GLIBCXX": (3, 4, max(pacote.CPP) + 1)}
+        try:
+            sys.exit(f"ERRO: declarou uma libstdc++ que não conhece: {pacote.debian_needs(package)}")
+        except Problem as problem:
+            assert "GLIBCXX" in str(problem), problem
+        for wrong in ("1.0-beta", "", "1\n2", "%{x}", "١.٠"):
             try:
                 sys.exit(f"ERRO: aceitou a versão {wrong!r}: {quietly(exportar.export, probe, game, name, out=place, kind='deb', version=wrong)}")
             except Problem as problem:

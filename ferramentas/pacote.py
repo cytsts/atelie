@@ -24,7 +24,9 @@ DATE = 315532800                                            # 01/01/1980: a data
 DEBIAN = {**dict.fromkeys(("libc.so.6", "libm.so.6", "libdl.so.2", "libpthread.so.0", "librt.so.1", "ld-linux-x86-64.so.2"), "libc6"), "libstdc++.so.6": "libstdc++6", "libgcc_s.so.1": "libgcc-s1",
           "libX11.so.6": "libx11-6", "libXrandr.so.2": "libxrandr2", "libgtk-3.so.0": "libgtk-3-0t64 | libgtk-3-0", "libglib-2.0.so.0": "libglib2.0-0t64 | libglib2.0-0", "libudev.so.1": "libudev1",
           "libvulkan.so.1": "libvulkan1"}
-CPP = {30: 12, 31: 13, 32: 13, 33: 14, 34: 15}              # GLIBCXX_3.4.N -> a versão do pacote libstdc++6 que a tem
+CPP = {30: "12", 31: "13", 32: "13.2", 33: "14", 34: "15"}  # GLIBCXX_3.4.N -> a versão do pacote libstdc++6 que a tem
+# O que se abre só na hora, ou se chama como comando: o som, copiar e colar, e o driver de quem não tem placa. Sem eles o programa abre assim mesmo.
+RECOMMENDED = {"deb": ("mesa-vulkan-drivers", "libasound2t64 | libasound2", "libpulse0", "xclip", "wl-clipboard"), "rpm": ("mesa-vulkan-drivers", "alsa-lib", "pulseaudio-libs", "xclip", "wl-clipboard")}
 MENU = """[Desktop Entry]
 Type=Application
 Name={title}
@@ -106,8 +108,10 @@ def pack(target, folder, entries):
 def debian_needs(package):
     asked = {DEBIAN[library] for library in package.system}
     least = {"libc6": ".".join(map(str, package.versions.get("GLIBC", ())))}
-    if cpp := package.versions.get("GLIBCXX"):
-        least["libstdc++6"] = str(CPP.get(cpp[2], max(CPP.values()) if cpp[2] > max(CPP) else 11)) if len(cpp) > 2 else ""
+    if len(cpp := package.versions.get("GLIBCXX", ())) > 2:
+        if cpp[2] > max(CPP):
+            raise Problem(f"os programas pedem GLIBCXX_{'.'.join(map(str, cpp))}, e não sei que libstdc++6 a tem: ponha-a na tabela CPP, em pacote.py")
+        least["libstdc++6"] = CPP.get(cpp[2], "11")
     return sorted([f"{name} (>= {least[name]})" if least.get(name) else name for name in asked] + list(package.more.get("deb", ())))
 
 
@@ -117,7 +121,7 @@ def debian(package, target):
     folders = {parent.as_posix(): (None, False) for name in files for parent in PurePosixPath(name).parents if parent.name} | {"": (None, False)}
     size = sum(len(data or b"") // 1024 + 1 for data, _runs in files.values()) + len(folders)
     control = (f"Package: {package.name}\nVersion: {package.version}\nArchitecture: amd64\nMaintainer: {package.maker}\nInstalled-Size: {size}\nDepends: {', '.join(debian_needs(package))}\n"
-               f"Recommends: mesa-vulkan-drivers\nSection: {'games' if package.kind == 'Game' else 'devel'}\nPriority: optional\nDescription: {package.title}\n {package.about}\n")
+               f"Recommends: {', '.join(RECOMMENDED['deb'])}\nSection: {'games' if package.kind == 'Game' else 'devel'}\nPriority: optional\nDescription: {package.title}\n {package.about}\n")
     sums = "".join(f"{hashlib.md5(data).hexdigest()}  {name}\n" for name, (data, _runs) in sorted(files.items()) if data is not None)
     parts = {"debian-binary": b"2.0\n", "control.tar.xz": {"": (None, False), "control": (control.encode(), False), "md5sums": (sums.encode(), False)}, "data.tar.xz": {**folders, **files}}
     with open(target, "wb") as out:
@@ -146,7 +150,7 @@ def spec(package, stage):
     def plain(text):
         return str(text).replace("%", "%%")
     files = [f"/{name}" for name in sorted(package.files()) if not name.startswith(f"usr/lib/{package.name}/")]
-    needs = "".join(f"Requires: {need}\n" for need in fedora_needs(package))
+    needs = "".join(f"Requires: {need}\n" for need in fedora_needs(package)) + "".join(f"Recommends: {name}\n" for name in RECOMMENDED["rpm"])
     return f"""%global debug_package %{{nil}}
 %global __os_install_post %{{nil}}
 %global _build_id_links none
@@ -161,8 +165,7 @@ Summary: {plain(package.title)}
 License: {plain(package.licence)}
 Packager: {plain(package.maker)}
 AutoReqProv: no
-{needs}Recommends: mesa-vulkan-drivers
-
+{needs}
 %description
 {plain(package.about)}
 
@@ -173,6 +176,7 @@ cp -a {plain(shlex.quote(str(stage)))}/. %{{buildroot}}/
 %files
 %defattr(-,root,root,-)
 /usr/lib/{package.name}
+%dir /usr/share/doc/{package.name}
 {chr(10).join(files)}
 """
 
@@ -182,8 +186,10 @@ def fedora(package, target):
         stage = Path(place, "arrumado")
         for name, (data, runs) in package.files().items():
             path = stage / name
-            path.mkdir(parents=True) if data is None else path.parent.mkdir(parents=True, exist_ok=True)
-            if data is not None:
+            if data is None:
+                path.mkdir(parents=True, exist_ok=True)
+            else:
+                path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)
             path.chmod(0o755 if runs or data is None else 0o644)
         for path in sorted(stage.rglob("*"), reverse=True):  # a pasta por último: gravar dentro muda a data dela
@@ -206,7 +212,7 @@ KINDS = {"deb": (debian, "{0.name}_{0.version}_amd64.deb"), "rpm": (fedora, "{0.
 
 def write(package, kind, out):
     """Grava o pacote na pasta `out`, e devolve onde ele ficou."""
-    if not re.fullmatch(r"\d+(\.\d+)*", package.version):
+    if not re.fullmatch(r"[0-9]+(\.[0-9]+)*", package.version):
         raise Problem(f"a versão é feita de números e pontos, como 1.0, e não '{package.version}'")
     make, named = KINDS[kind]
     target = Path(out).resolve() / named.format(package)
