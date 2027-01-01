@@ -41,7 +41,8 @@ Saem de [licencas.toml](../licencas.toml), só com o que vai no pacote, e cada p
 | `arquivo` | a letra ou a biblioteca que é a peça: ela vai se o arquivo for |
 
 A arte, o som e as letras **do jogo** se declaram num `licencas.toml` na pasta dele, no mesmo formato. Ali tudo conta como em uso, e os caminhos
-partem daquela pasta. Letra ou biblioteca que ninguém declarou é recusada. Arte e som sem declaração **não** são percebidos: confira você.
+partem daquela pasta e não saem dela: caminho absoluto, `..`, atalho e nome que começa com ponto são recusados, para que um projeto baixado de alguém
+não ponha no pacote um arquivo seu. O ícone e o que fica ao lado do programa seguem a mesma regra dos atalhos. Letra ou biblioteca que ninguém declarou é recusada. Arte e som sem declaração **não** são percebidos: confira você.
 
 Programa que passou por `strip` perde os nomes das funções. O comando avisa e põe os créditos de todas as peças.
 

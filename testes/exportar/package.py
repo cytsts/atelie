@@ -51,6 +51,43 @@ with tempfile.TemporaryDirectory() as place:
     (game / "licencas.toml").write_text(DRAWING + LIBRARY), (game / "atalho").symlink_to("/etc/hostname")
     refuses("atalho", probe, game, out=place)
     (game / "atalho").unlink()
+
+    # Um projeto baixado de alguém não pode pôr no pacote um arquivo de fora da pasta dele. O "pessoal" daqui é do teste.
+    personal = place / "pessoal.txt"
+    personal.write_text("isto é só meu\n")
+    (game / ".atalho").symlink_to(personal), (game / ".pasta").symlink_to(place), os.mkfifo(game / "cano")
+    for path, why in ((str(personal), "sai da pasta"), ("../pessoal.txt", "sai da pasta"), ("falas/../../pessoal.txt", "sai da pasta"), (".segredo", "tem parte que começa com ponto"), (".atalho", "tem parte que começa com ponto"),
+                      (".pasta/pessoal.txt", "tem parte que começa com ponto"), ("falas", "não existe"), ("cano", "não existe"), ("nao-ha.txt", "não existe")):
+        for text in (f"'{path}'", f"['sonda.txt', '{path}']"):
+            (game / "licencas.toml").write_text(DRAWING + LIBRARY.replace('"sonda.txt"', text))
+            refuses(f"'{path}' {why}", probe, game, out=place)
+    (game / ".atalho").unlink(), (game / ".pasta").unlink(), (game / "cano").unlink()
+    for link, to, path in (("atalho.txt", personal, "atalho.txt"), ("pasta", place, "pasta/pessoal.txt")):
+        (game / link).symlink_to(to), (game / "licencas.toml").write_text(DRAWING + LIBRARY.replace("sonda.txt", path))
+        refuses("passa por um atalho", probe, game, out=place)
+        try:
+            sys.exit(f"ERRO: leu {exportar.own(game, path, 'o texto')}")    # a porta fecha sozinha, mesmo que ninguém percorra a pasta antes
+        except Problem as problem:
+            assert "passa por um atalho" in str(problem), problem
+        (game / link).unlink()
+    (game / "licencas.toml").write_text(DRAWING + LIBRARY)
+    (place / "icone.png").symlink_to(personal), (game / ".icone.png").symlink_to(personal)
+    refuses("o ícone: 'icone.png' passa por um atalho", probe, game, icon=place / "icone.png", out=place)
+    refuses("o ícone: '.icone.png' tem parte que começa com ponto", probe, game, icon=game / ".icone.png", out=place)
+    (game / ".icone.png").unlink()
+    for beside, to in (("gpu.data", personal), ("Textures", game)):
+        moved = place / f"com {beside}"
+        shutil.copytree(probe.parent, moved), (moved / beside).symlink_to(to)
+        refuses(f"ao lado do programa: '{beside}' passa por um atalho", moved / probe.name, game, out=place)
+
+    # Um licencas.toml mal escrito dá uma frase, e não uma pilha de erros do Python.
+    for wrong, why in (("[[peca]\n", "licencas.toml: não se lê"), ("nome = 'sem aspas\n", "licencas.toml: não se lê"), ("", "licencas.toml: falta [[peca]]"), ("peca = 3\n", "licencas.toml: falta [[peca]]"), ("peca = [3]\n", "licencas.toml: falta [[peca]]"),
+                       (DRAWING.replace('"arte"', '["arte"]'), "'entra' é um texto"), (DRAWING + "texto = 3\n", "'texto' é um arquivo"), (DRAWING + "texto = [3]\n", "'texto' é um arquivo"), (DRAWING + "simbolo = '('\n", "'simbolo' não se lê")):
+        (game / "licencas.toml").write_text(wrong)
+        refuses(why, probe, game, out=place)
+    (game / "licencas.toml").write_bytes(b"nome = '\xff'\n")
+    refuses("licencas.toml: não se lê", probe, game, out=place)
+    (game / "licencas.toml").write_text(DRAWING + LIBRARY)
     refuses("o nome do jogo", probe, game, name="...", out=place)
 
     # A mesma entrada, com outras datas, permissões e ordem de criação, e saindo em outra pasta, dá os mesmos bytes.

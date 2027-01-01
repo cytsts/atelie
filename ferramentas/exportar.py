@@ -106,6 +106,53 @@ def libraries(program):
     return carried, sorted(system), ".".join(map(str, glibc))
 
 
+def own(folder, name, says):
+    """A única porta para ler o que veio com o jogo: um arquivo comum de dentro da pasta. Um projeto baixado não pode pôr no pacote um arquivo desta máquina."""
+    path, parts = Path(folder), Path(name).parts
+    if Path(name).is_absolute() or ".." in parts or "\0" in str(name):
+        raise Problem(f"{says}: '{name}' sai da pasta; diga o caminho a partir dela, sem '..'")
+    if any(part.startswith(".") for part in parts):
+        raise Problem(f"{says}: '{name}' tem parte que começa com ponto, e isso nunca vai no pacote")
+    for part in parts:
+        path /= part
+        if path.is_symlink():
+            raise Problem(f"{says}: '{name}' passa por um atalho: ponha o arquivo de verdade na pasta")
+    if not path.is_file():
+        raise Problem(f"{says}: '{name}' não existe, ou não é um arquivo comum")
+    return path
+
+
+def listed(folder, name, key):
+    """As tabelas [[key]] de um .toml da pasta. O arquivo pode ter sido escrito por qualquer um: o que vier errado vira frase."""
+    try:
+        found = read_toml(own(folder, name, name)).get(key)
+    except (ValueError, RecursionError) as problem:
+        raise Problem(f"{name}: não se lê: {problem}") from None
+    if not found or not isinstance(found, list) or not all(isinstance(entry, dict) for entry in found):
+        raise Problem(f"{name}: falta [[{key}]], um para cada um")
+    return found
+
+
+def declared(root):
+    """As peças de licencas.toml, com cada campo do tipo certo."""
+    found = listed(root, "licencas.toml", "peca")
+    for piece in found:
+        label = f"licencas.toml: {piece.get('nome', 'peça sem nome')}"
+        for field in ("nome", "licenca", "entra", "origem", "para", "situacao", "pasta", "arquivo", "simbolo"):
+            if not isinstance(piece.get(field, ""), str):
+                raise Problem(f"{label}: '{field}' é um texto entre aspas")
+        texts = piece.get("texto", [])
+        if not isinstance(texts, (str, list)) or not all(isinstance(name, str) for name in texts):
+            raise Problem(f"{label}: 'texto' é um arquivo ou uma lista deles")
+        try:
+            re.compile(piece.get("simbolo", ""))
+        except re.error as problem:
+            raise Problem(f"{label}: 'simbolo' não se lê: {problem}") from None
+    if problems := conferir.check_pieces(root):
+        raise Problem("licencas.toml: " + "; ".join(problems))
+    return found
+
+
 def notice(path):
     """O texto de uma licença: o arquivo todo ou, num cabeçalho de C, os comentários que falam dela."""
     text = path.read_text(encoding="utf-8", errors="replace")
@@ -128,9 +175,7 @@ def pieces(program, names, game):
     for root in (ROOT, game):
         if not root or not (root / "licencas.toml").is_file():
             continue
-        if problems := conferir.check_pieces(root):
-            raise Problem("licencas.toml: " + "; ".join(problems))
-        for piece in read_toml(root / "licencas.toml")["peca"]:
+        for piece in declared(root):
             state = piece.get("situacao", "planejado" if root == ROOT else "em uso")
             if piece["entra"] == "ao lado" or state != "em uso":
                 continue
@@ -138,8 +183,8 @@ def pieces(program, names, game):
                 continue
             if "simbolo" in piece and symbols is not None and not re.search(piece["simbolo"], symbols):
                 continue
-            listed = piece.get("texto", [])
-            texts = [notice(root / name) for name in ([listed] if isinstance(listed, str) else listed)]
+            files = piece.get("texto", [])
+            texts = [notice(own(root, name, f"o texto da licença de {piece['nome']}")) for name in ([files] if isinstance(files, str) else files)]
             if not all(texts) or not texts and piece["entra"] in ("dentro", "letra") and piece["licenca"] not in NO_TEXT:
                 raise Problem(f"{piece['nome']}: falta 'texto', o arquivo com a licença, em licencas.toml")
             chosen.append((piece, "\n\n".join(texts)))
@@ -162,10 +207,8 @@ def tree(folder, inside):
         part = path.relative_to(folder)
         if any(piece.startswith(".") or piece == "__pycache__" for piece in part.parts):
             continue
-        if path.is_symlink():
-            raise Problem(f"{part} é um atalho: ponha o arquivo de verdade na pasta")
-        if path.is_file():
-            found[f"{inside}/{part.as_posix()}"] = path
+        if path.is_symlink() or path.is_file():
+            found[f"{inside}/{part.as_posix()}"] = own(folder, part, folder.name)
     return found
 
 
@@ -189,7 +232,7 @@ def pack(target, folder, entries):
 def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
     """Faz o pacote e devolve onde ele ficou."""
     program, game = Path(program).resolve(), Path(game).resolve() if game else None
-    icon = Path(icon).resolve() if icon else ROOT / "ferramentas/icone-do-jogo.svg"
+    icon = Path(os.path.abspath(icon)) if icon else ROOT / "ferramentas/icone-do-jogo.svg"
     name = name or program.name
     short = slug(name)
     if not program.is_file():
@@ -198,13 +241,17 @@ def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
         raise Problem(f"não achei a pasta do jogo: {game.name}")
     if not short or re.search(r"[\n\r\\]", name):
         raise Problem("o nome do jogo precisa de ao menos uma letra ou número, numa linha só e sem barra invertida")
-    if icon.suffix not in (".svg", ".png") or not icon.is_file():
+    if icon.suffix not in (".svg", ".png"):
         raise Problem("o ícone é um arquivo .png ou .svg")
+    home = game if game and icon.is_relative_to(game) else icon.parent
+    own(home, icon.relative_to(home), "o ícone")
 
     carried, system, glibc = libraries(program)
     inside = {f"programa/{program.name}": program, f"icone{icon.suffix}": icon}
     for part in BESIDE:
         path = program.parent / part
+        if path.is_symlink():
+            own(program.parent, part, "ao lado do programa")
         inside |= tree(path, f"programa/{part}") if path.is_dir() else {f"programa/{part}": path} if path.is_file() else {}
     inside |= {f"programa/lib/{library}": path for library, path in carried.items()}
     if game:
