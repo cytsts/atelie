@@ -4,6 +4,7 @@
 // Guia em docs/mapa-de-azulejos.md.
 #pragma once
 #include <array>
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -157,6 +158,8 @@ public:
     // Os lugares sólidos juntados em retângulos, sem sobra nem repetição e sempre na mesma ordem: é o que a física recebe. Vizinhos da mesma
     // fileira ficam sempre no mesmo retângulo: no chão e no teto não há emenda em que um corpo enganche. Na parede pode haver.
     std::vector<Cells> solid_blocks() const;
+    // O mesmo, de outros lugares: `says` diz o que um azulejo traz, em bits, os das camadas do mundo se somam, e entra o lugar que `want` aceita. Zero é nada.
+    std::vector<Cells> blocks(const std::function<unsigned(int tile)>& says, const std::function<bool(unsigned)>& want) const;
     Cells bounds() const;                                   // o menor retângulo que guarda todos os azulejos, de todas as camadas
 
     // As operações. Cada uma devolve quantos lugares mudaram e, se `log` vier, junta nele o que mudou, para desfazer com `replay`.

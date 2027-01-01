@@ -321,8 +321,25 @@ function trocou() return assert(not posso_ir({0, 0}, {1, 0})) end
     check(s->send("trocou"), "e a resposta é a do mapa de agora" + (s->error() ? ": " + s->error()->say() : ""));
 }
 
+// O que a física recebe: os mesmos lugares que `solid` responde, e os que o jogo escolher.
+static void blocks() {
+    MapEditor e;
+    const Answer a = e.run({"folha colunas=16", "terreno numero=\"muro\" regra=\"um\" primeiro=16 solido=true", "camada numero=\"chao\"", "camada numero=\"cima\"", "camada numero=\"fundo\" paralaxe=[0.5, 1]",
+                            "propriedade azulejo=1 fecha=[\"cima\", \"direita\", \"baixo\", \"esquerda\"]", "propriedade azulejo=2 fecha=[\"cima\", \"baixo\"]", "propriedade azulejo=3 fecha=[\"direita\", \"esquerda\"]", "propriedade azulejo=4 fecha=[\"cima\"]",
+                            "pintar camada=\"chao\" em=[0, 0] terreno=\"muro\"", "pintar camada=\"chao\" em=[1, 0] azulejo=1", "pintar camada=\"chao\" em=[2, 0] azulejo=2", "pintar camada=\"cima\" em=[2, 0] azulejo=3", "pintar camada=\"chao\" em=[3, 0] azulejo=2",
+                            "pintar camada=\"chao\" em=[4, 0] azulejo=4", "pintar camada=\"fundo\" em=[5, 0] terreno=\"muro\"", "pintar camada=\"chao\" em=[0, 9] terreno=\"muro\""});
+    check(a.ok, "o mapa dos retângulos: " + a.said);
+    const TileMap& m = e.map();
+    const auto some = m.solid_blocks();
+    check(some == std::vector<Cells>{{0, 0, 2, 0}, {0, 9, 0, 9}}, "entram o terreno sólido, o azulejo fechado dos quatro e o que duas camadas fecham juntas; o fundo e o meio fechado, não: " + std::to_string(some.size()));
+    check(m.blocks([&](int tile) { return unsigned(m.rules_of(tile).shut); }, [](unsigned shut) { return shut == 1; }) == std::vector<Cells>{{4, 0, 4, 0}}, "e quem chama escolhe outros lados");
+    TileMap round = m;
+    round.area = {0, 0, 4, 4}, round.loops_y = true;
+    check(round.solid_blocks() == std::vector<Cells>{{0, 0, 2, 0}} && !round.solid(0, 9), "no mapa que dá a volta, o que ficou fora do tamanho não conta, como nas perguntas");
+}
+
 int main() {
-    walking(), undoing(), zones(), around(), ceiling(), seam(), depth(), tree(), file(), script();
+    walking(), blocks(), undoing(), zones(), around(), ceiling(), seam(), depth(), tree(), file(), script();
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;
 }
