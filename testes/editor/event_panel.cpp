@@ -5,7 +5,10 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <random>
 
 #include "atelie/event_forms.h"
 #include "atelie/event_panel.h"
@@ -177,6 +180,141 @@ static void kept() {                                        // trocar de painel,
     Hand again;
     check(has(again.file("bau-da-praca"), "Seu Zé") && again.panel.desk.check().empty(), "aberto de novo, está tudo lá, sem defeito");
 }
+// ---- o campo aberto, e o mundo que muda embaixo dele ----
+static void other(const std::string& file, const std::string& text) { std::ofstream(root + "/" + file, std::ios::binary) << text; }  // outro programa, que não usa provisório
+constexpr const char* Chest = "[evento]\nformato = 1\nnome = \"Baú\"\n\n[pagina.sempre]\nfaz = '''\nfala \"Um\"\nfala \"Dois\"\nloja [\"erva-boa\"]\n'''\n\n[pagina.outra]\nchave = \"eu.aberto\"\n";
+static void fresh() {
+    fs::remove_all(root + "/eventos"), write("cenas/a.cena.toml", Scene1), write("eventos/estado.toml", "[estado]\nformato = 1\n\n[chaves]\nporta = \"\"\n\n[variaveis]\nsorte = \"\"\n");
+    write("eventos/bau.evento.toml", Chest), write("eventos/outro.evento.toml", "[evento]\nformato = 1\nnome = \"Outro\"\n\n[pagina.sempre]\nfaz = '''\n'''\n");
+}
+static std::string swap(std::string s, const std::string& a, const std::string& b) { check(has(s, a), "há o que trocar: " + a); return s.replace(s.find(a), a.size(), b); }
+static void under_the_field() {
+    const auto outside = [](Hand& h, const std::string& a, const std::string& b) { write("eventos/bau.evento.toml", swap(h.file("bau"), a, b)), h.settle(), h.settle(); };
+    {                                                       // 1: um comando a mais acima, e o campo vai com o comando dele; mudado o próprio, avisa antes
+        fresh();
+        Hand h;
+        h.tap("evento-bau"), h.tap("linha-2"), h.tap("campo-quem"), h.type("Zé"), outside(h, "fala \"Um\"", "ligar \"porta\"\nfala \"Um\"");
+        check(h.panel.at() == 2 && h.text("campo-quem") == "Zé", "o comando escolhido vai para onde a linha foi, com o campo aberto"), h.press(Key::Enter);
+        check(has(h.file("bau"), "ligar \"porta\"\nfala \"Um\"\nfala \"Dois\" quem=\"Zé\"\nloja"), "e Enter muda o comando certo: " + h.file("bau"));
+        h.tap("campo-quem"), h.panel.mark_all(), h.type("Ana"), outside(h, "fala \"Dois\" quem=\"Zé\"", "fala \"Três\" quem=\"Rui\""), h.press(Key::Enter);
+        check(h.panel.refused && has(h.panel.message, "Outro programa mudou") && h.text("campo-quem") == "Ana" && has(h.file("bau"), "fala \"Três\" quem=\"Rui\""), "mudado o próprio comando, a primeira vez recusa, e guarda o texto: " + h.panel.message);
+        h.press(Key::Enter), check(has(h.file("bau"), "fala \"Três\" quem=\"Ana\""), "a segunda põe só o campo, no comando de agora: " + h.file("bau"));
+        h.tap("campo-quem"), h.panel.mark_all(), h.type("Bia"), outside(h, "fala \"Três\" quem=\"Ana\"\n", "");
+        check(!h.panel.typing() && h.panel.aside() == "Bia" && h.spot("guardado"), "tirado o comando, o texto fica guardado: " + h.panel.message);
+        h.tap("linha-2"), h.tap("campo-quem"), h.tap("guardado"), h.press(Key::Enter), check(has(h.file("bau"), "fala \"Um\" quem=\"Bia\"") && h.panel.aside().empty(), "e entra noutro campo: " + h.file("bau"));
+    }
+    {                                                       // 2: a caixa de sim ou não com outro campo aberto
+        fresh();
+        Hand h;
+        h.tap("evento-bau"), h.tap("linha-3"), h.tap("campo-nota"), h.type("abc"), h.tap("campo-vende");
+        check(has(h.file("bau"), "vende=true") && has(h.file("bau"), "# abc") && !h.panel.typing(), "a caixa e o campo valem os dois: " + h.file("bau"));
+    }
+    {                                                       // 3: todo botão que muda de lugar usa o que se escrevia
+        fresh();
+        Hand h;
+        h.tap("evento-bau"), h.tap("do-evento"), h.tap("evento-titulo"), h.panel.mark_all(), h.type("Arca velha"), h.tap("novo-evento");
+        check(has(h.file("bau"), "nome = \"Arca velha\"") && h.panel.event() == "evento-novo", "+ Novo evento: " + h.file("bau")), h.press(Key::Escape);
+        h.tap("ir-pecas"), h.tap("nova-peca"), h.panel.mark_all(), h.type("Arca"), h.tap("nova-peca"), h.press(Key::Escape);
+        check(has(h.editor.scene().write(), "nome = \"Arca\"") && has(h.editor.scene().write(), "nome = \"Peça nova\""), "+ Nova peça: " + h.editor.scene().write());
+    }
+    {                                                       // e o que se tocou é o de depois de gravar o campo
+        fresh();
+        Hand h;
+        h.panel.show("bau", "outra"), h.look(), h.tap("linha-0"), h.tap("pagina-nome"), h.panel.mark_all(), h.type("nova"), h.tap("pagina-outra");
+        check(h.panel.page() == "nova" && has(h.file("bau"), "[pagina.nova]"), "tocar na aba da página que acaba de mudar de nome não leva a outra: " + h.panel.page());
+    }
+    {                                                       // 4: gravar e fechar
+        fresh();
+        Hand h;
+        h.tap("evento-bau"), h.tap("linha-1"), h.tap("campo-quem"), h.type("Velho"), check(h.panel.keep().empty() && has(h.file("bau"), "quem=\"Velho\"") && h.panel.leftover().empty(), "gravar usa o campo aberto: " + h.panel.leftover());
+        fs::create_directories(root + "/eventos/bau.evento.toml.parte/x"), h.tap("campo-quem"), h.panel.mark_all(), h.type("Novo"), h.press(Key::Enter);
+        check(h.panel.refused && has(h.panel.message, "AINDA SÓ AQUI") && has(h.text("linha-1"), "Novo"), "a gravação que falha aparece, e o que se escreveu está aqui: " + h.panel.message);
+        check(!h.panel.keep().empty() && has(h.panel.leftover(), "quem=\"Novo\""), "fechar sem conseguir diz o que falta"), fs::remove_all(root + "/eventos/bau.evento.toml.parte");
+        check(h.panel.keep().empty() && has(h.file("bau"), "quem=\"Novo\""), "e a próxima tentativa grava");
+    }
+    for (const bool whole : {true, false}) {                // 5: o evento, ou a página, some com um campo aberto
+        fresh();
+        Hand h;
+        h.panel.show("bau", "outra"), h.look();
+        h.tap(whole ? "do-evento" : "linha-0"), h.tap(whole ? "evento-titulo" : "pagina-nome"), h.panel.mark_all(), h.type("sumido");
+        if (whole) fs::remove(root + "/eventos/bau.evento.toml"); else write("eventos/bau.evento.toml", swap(Chest, "\n[pagina.outra]\nchave = \"eu.aberto\"\n", ""));
+        h.panel.update(.5f), h.panel.update(.6f);
+        check(!h.panel.typing() && h.panel.aside() == "sumido", "antes mesmo do quadro seguinte, o campo já não é de ninguém"), h.panel.press(Key::Enter), h.look(), h.press(Key::Escape);
+        check(!h.panel.typing() && h.panel.aside() == "sumido", "o campo se larga, com o texto guardado: " + h.panel.message), h.tap("evento-outro"), h.press(Key::Delete);
+        check(h.panel.event() == "outro" && (whole ? h.file("bau") == "(não há)" : !has(h.file("bau"), "sumido")), "e nada se recria nem cai");
+    }
+    {                                                       // 6: nada a desfazer
+        fresh();
+        Hand h;
+        h.tap("evento-bau"), h.tap("linha-1"), h.tap("campo-quem"), h.type("Z"), h.panel.followed(h.editor.undo(), true), h.look();
+        check(h.text("campo-quem") == "Z" && h.panel.typing() && has(h.panel.message, "não há o que desfazer"), "o que se escrevia fica"), h.press(Key::Enter), check(has(h.file("bau"), "quem=\"Z\""), "e vale");
+    }
+    {                                                       // 7: com o título escolhido, nenhum comando está
+        fresh();
+        Hand h;
+        h.tap("evento-bau"), h.tap("linha-1"), h.tap("do-evento"), h.press(Key::Delete), h.panel.cut(), h.panel.twice(), h.look();
+        check(h.file("bau") == Chest && h.panel.refused && has(h.panel.message, "Nenhum comando"), "Del, Ctrl+X e Ctrl+D não tocam no que não está marcado: " + h.panel.message);
+        h.tap("linha-1"), h.tap("por"), h.type("espera"), h.press(Key::Enter), check(h.spot("metade") || has(h.file("bau"), "esperar"), "+ Comando já abre a procura, e Enter põe o primeiro: " + h.file("bau"));
+    }
+}
+// Projetos ao acaso: escreve-se num campo qualquer, e vem um toque em qualquer coisa, outro programa, um desfazer, uma gravação que falha, ou o fim.
+// O que se escreveu está gravado, na cena, à espera aqui, ainda no campo ou guardado no rodapé.
+static void lottery(unsigned seed) {
+    fresh();
+    std::mt19937 dice(seed);
+    const auto roll = [&](size_t n) { return size_t(dice() % unsigned(n)); };
+    Hand h;
+    std::string story = "semente " + std::to_string(seed) + ":";
+    const auto saved = [&] { std::string all = h.editor.scene().write() + h.panel.desk.leftover(); for (const auto& e : fs::recursive_directory_iterator(root)) if (e.is_regular_file() && e.path().extension() == ".toml") all += disk(e.path().lexically_relative(root).generic_string()) + e.path().filename().string(); return all; };
+    const auto stuck = [&](bool yes) { for (const char* f : {"bau", "outro"}) { const std::string part = root + "/eventos/" + f + ".evento.toml.parte"; if (yes) fs::create_directories(part + "/x"); else fs::remove_all(part); } };
+    const auto tap_any = [&](const auto& fits) { std::vector<std::string> all; for (const auto& s : h.panel.spots()) if (s.act && fits(s.id)) all.push_back(s.id); if (all.empty()) return; const std::string id = all[roll(all.size())]; story += " " + id, h.panel.tap(std::string_view(id)), h.look(); };
+    const auto never = [](const std::string& id) { return id == "esquece" || id == "desiste" || id == "cria" || id.starts_with("escolha-"); };
+    for (int step = 0; step < 30 && !errors; step++) {
+        for (size_t k = roll(3) + 1; k-- > 0;) tap_any([&](const std::string& id) { return !never(id) && !id.starts_with("apaga"); });
+        tap_any([](const std::string& id) { return id.starts_with("campo-") || id.starts_with("pagina-") || id.starts_with("evento-") || id.starts_with("peca-") || id.starts_with("nome-"); });
+        if (!h.panel.typing()) continue;
+        const std::string mark = "zz" + std::to_string(seed * 1000 + unsigned(step)) + "q";
+        h.panel.mark_all(), h.type(mark), story += " <" + mark + ">";
+        if (!has(h.panel.leftover(), mark)) { h.press(Key::Escape); continue; }  // era um campo de procurar
+        bool was_saved = false;
+        for (size_t k = roll(3) + 1; k-- > 0 && !errors;) {
+            bool takes = false;                             // o que pode levar o que já estava gravado
+            switch (roll(8)) {
+            case 0: case 1: tap_any([&](const std::string& id) { return id != "cria-evento" && id != "liga" && !never(id) && id != "tira" && !id.starts_with("tira-") && id != "guardado" && !id.starts_with("apaga"); }); break;  // os dois primeiros dão à peça outro evento, por cima do que se escreveu
+            case 2: {
+                takes = true;
+                if (roll(2)) h.panel.look_outside();
+                const std::string what = roll(3) ? h.editor.undo() : "";
+                story += " desfaz(" + what + ")", h.panel.followed(what, true), h.look();
+                break;
+            }
+            case 3: {                                       // outro programa: uma linha acima, uma linha a menos, ou o arquivo inteiro
+                const std::string f = roll(2) ? "bau" : "outro", file = "eventos/" + f + ".evento.toml", now = disk(file);
+                const size_t at = now.find("faz = '''\n");
+                takes = true;
+                if (const size_t how = roll(4); how == 0) story += " de fora apaga " + f, fs::remove(root + "/" + file);
+                else if (at != now.npos && how == 1) story += " de fora tira linha de " + f, other(file, now.substr(0, at + 10) + now.substr(now.compare(at + 10, 3, "'''") ? now.find('\n', at + 10) + 1 : at + 10));
+                else if (at != now.npos) story += " de fora em " + f, other(file, now.substr(0, at + 10) + "ligar \"porta\"\n" + now.substr(at + 10));
+                h.panel.update(.5f), h.panel.update(.6f);
+                if (roll(2)) h.look();
+                break;
+            }
+            case 4: story += " trava", stuck(true); break;
+            case 5: story += " destrava", stuck(false); break;
+            case 6: story += " Enter", h.press(Key::Enter); break;
+            case 7: story += " grava", h.panel.keep(), h.look(); break;
+            }
+            const bool is_saved = has(saved(), mark);
+            check(is_saved || has(h.panel.leftover(), mark) || (was_saved && takes), mark + " sumiu. " + story + " | " + h.panel.message);
+            if (!is_saved && !has(h.panel.leftover(), mark)) break;
+            was_saved = is_saved;
+        }
+        stuck(false);
+        if (h.panel.typing()) h.press(Key::Escape);
+    }
+    h.panel.keep();
+}
+static void lotteries() { for (unsigned seed = 1; seed <= 10 && !errors; seed++) lottery(seed); fresh(); }
 static void fits() {                                        // nada sai do painel, em nenhuma aba, no tamanho pequeno e num grande
     Hand h;
     for (const auto& [w, t] : {std::pair{1210.f, 560.f}, {1500.f, 900.f}, {700.f, 400.f}}) for (const char* tab : {"ir-eventos", "ir-pecas", "ir-nomes", "ir-defeitos", "ir-testes"}) {
@@ -206,9 +344,14 @@ static void many() {                                        // seis mil chaves, 
 int main(int argc, char** argv) {
     if (argc < 3) return 2;
     root = std::string(argv[1]) + "/prova", font = argv[2];
+    if (argc > 3) {                                         // com um número no fim, só o sorteio, e tantos projetos
+        project();
+        for (unsigned seed = 1000; seed < 1000 + unsigned(atoi(argv[3])) && !errors; seed++) lottery(seed);
+        return printf("%d conferências, %d erros\n", done, errors), errors > 0;
+    }
     from_nothing();
     using Part = void (*)();
-    for (const Part p : {parts, talk, names, defects, own_values_in_place, kept, fits, many}) if (!errors) p();
+    for (const Part p : {parts, talk, names, defects, own_values_in_place, kept, fits, many, under_the_field, lotteries}) if (!errors) p();
     printf("%d conferências, %d erros\n", done, errors);
     return errors > 0;
 }
