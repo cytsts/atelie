@@ -6,7 +6,7 @@ Editor aberto para criar jogos em 2D e 3D, para Linux desktop e Android, junto c
 [Créditos](CREDITOS.md)
 
 > **Situação:** no começo. Há regras, plano e ferramentas do repositório; o motor já abre uma janela, com um exemplo simples, mil colunas, duas cenas de
-> prova e uma cena 2D. Ainda não há editor nem programa para baixar.
+> prova, uma cena 2D e um mapa de azulejos. Ainda não há editor nem programa para baixar.
 
 ![A mesma cena do exemplo ao amanhecer, ao meio-dia, ao anoitecer e à noite](docs/imagens/ola.jpg)
 
@@ -36,6 +36,11 @@ As [cenas de prova](exemplos/cenas/LEIA-ME.md) são maiores: um vale e a sala de
 `build/imagens/imagens` é a base de um jogo 2D: pixel art recortada de uma folha, em camadas com paralaxe, e uma câmera que não borra nem treme. Dez mil
 imagens saem em poucos desenhos. [Como funciona](docs/imagens-2d.md). O herói anda por uma [animação em quadros](docs/animacao-em-quadros.md), que dura o
 mesmo com qualquer número de quadros por segundo.
+
+![Uma ilha feita de azulejos, com grama, caminho e casa; e um mapa de mil por mil visto de longe](docs/imagens/mapa-de-azulejos.jpg)
+
+`build/azulejos/azulejos` é um mapa de azulejos: pinta-se a grama, o caminho e o muro, e a borda se acerta sozinha. O mapa é um arquivo de texto em que
+mudar um azulejo muda uma linha. [Como funciona](docs/mapa-de-azulejos.md).
 
 ## A ideia
 

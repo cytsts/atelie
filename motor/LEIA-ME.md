@@ -143,12 +143,14 @@ ferramentas/pesado.py ferramentas/ctest.py build
 | `frames` | a animação em quadros, só com números: dura o mesmo e avisa igual a 30, 60 e 144 quadros por segundo; e o arquivo em texto, que volta igual e recusa o estragado com a linha | nada |
 | `sprites_drawn` | as imagens 2D na foto, ponto por ponto: recorte, giro, cor, camadas, paralaxe; nada treme nem borra, e não há costura entre azulejos | placa de vídeo |
 | `sprites_photos` | o exemplo de imagens 2D sai igual em duas voltas e na janela, e dez mil imagens em camadas cabem no teto de tempo | placa de vídeo e `Xvfb` |
+| `tilemap_drawn` | o [mapa de azulejos](../docs/mapa-de-azulejos.md) na foto, ponto por ponto: o azulejo que a borda pede em cada lugar, camadas, pintar e desfazer, e nenhuma costura | placa de vídeo |
+| `tilemap_photos` | o exemplo do mapa sai igual em duas voltas e na janela, e uma tela de um mapa de mil por mil cabe no teto de tempo | placa de vídeo e `Xvfb` |
 | `input` | teclas, acento de tecla morta, mouse preso, a mesma ação por tecla e por mouse, e a gravação disso repetida sem tela | placa de vídeo, `Xvfb` e `setxkbmap` |
 | `panel` | o painel de ajustes: abre, procura com acento, muda um valor e fecha; fechado, a foto não muda | placa de vídeo, `Xvfb` e `setxkbmap` |
 
-`window`, `photos`, `models`, `sprites_photos`, `input` e `panel` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
+`window`, `photos`, `models`, `sprites_photos`, `tilemap_photos`, `input` e `panel` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
 
-Sem placa de vídeo, `window`, `input`, `panel`, `hidden` e `sprites_drawn` rodam numa imitada pelo processador, o lavapipe do Mesa, com `-no-card` no nome. Ela desenha quase
+Sem placa de vídeo, `window`, `input`, `panel`, `hidden`, `sprites_drawn` e `tilemap_drawn` rodam numa imitada pelo processador, o lavapipe do Mesa, com `-no-card` no nome. Ela desenha quase
 igual, e devagar: 0,4 segundo para o exemplo, meio minuto para uma foto do vale. Por isso `photos` fica de fora. Para usá-la à mão:
 
 ```

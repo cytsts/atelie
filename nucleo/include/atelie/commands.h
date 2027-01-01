@@ -21,6 +21,10 @@ struct Rule {
     std::string field;                                      // só nos comandos: vale a regra deste campo, como "lugar.em"
 };
 using Arguments = std::map<std::string, Value, std::less<>>;
+// Separa `mover peca="mesa" em=[1, 2, 0]` em comando e parâmetros. Devolve por que não deu, ou nada.
+std::string read_command(std::string_view line, std::string& name, Arguments& with);
+// O tipo e os limites de um valor. Não olha a cena: se a peça existe, quem confere é o `Editor`.
+std::string fits(const Rule& rule, const Value& v);
 
 // A cena na mão de um comando. Guarda cada peça como estava antes de mexer nela: por isso todo comando se desfaz, sem escrever como.
 class Change {
