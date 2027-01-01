@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Mostra modelos: um .glb, um .gltf, uma cena 3D, as mil colunas feitas aqui, ou um boneco que anda numa rampa.
+// Mostra modelos: um .glb, um .gltf, uma cena 3D com os materiais que cada peça escolheu, as mil colunas feitas aqui, ou um boneco que anda numa rampa.
 //   modelos [arquivo]                                  abre a janela
 //   modelos --sem-janela <foto.png> [arquivo]          guarda a imagem, e diz quanto custou, com e sem as versões de longe
 //   modelos --ensaio <foto.png> [arquivo]              abre a janela, guarda como ela aparece e fecha
@@ -19,6 +19,7 @@
 
 #include "atelie/brush_renderer.h"
 #include "atelie/library.h"
+#include "atelie/material.h"
 #include "atelie/model.h"
 #include "atelie/models.h"
 #include "atelie/program.h"
@@ -225,11 +226,12 @@ private:
     bool load_file(std::string& why) {
         const size_t slash = file.rfind('/');
         const std::string folder = slash == file.npos ? "." : file.substr(0, slash), name = slash == file.npos ? file : file.substr(slash + 1);
-        std::map<std::string, int> known;
-        const auto get = [&](const std::string& path) {
-            const auto [at, fresh] = known.try_emplace(path, -1);
+        std::map<std::string, int> known;                   // o modelo com os materiais que a peça escolheu: cada combinação sobe uma vez
+        const auto get = [&](const std::string& path, const Piece* piece = nullptr) {
+            const auto [at, fresh] = known.try_emplace(path + "\n" + (piece ? dressing(*piece) : ""), -1);
             if (!fresh) return at->second;
             auto m = load_mesh(folder + "/" + path, why);
+            if (m && piece && !dress(*m, *piece, folder, why)) m.reset();
             if (m) add_levels(*m), at->second = models.add(*m), sizes.push_back({m->middle, m->radius});
             return at->second;
         };
@@ -247,7 +249,7 @@ private:
             if (scene->flat) return why = "esta cena é 2D, e aqui se mostram as 3D", false;
             Flaws flaws;
             const Scene all = library.whole(*scene, name, flaws);
-            for (const auto& [id, piece] : all.pieces) if (const std::string mesh = piece.text("malha.arquivo"); !mesh.empty()) { const int m = get(mesh); if (m < 0) return why = mesh + ": " + why, false; copies.push_back({m, all.place(id)}); }
+            for (const auto& [id, piece] : all.pieces) if (const std::string mesh = piece.text("malha.arquivo"); !mesh.empty()) { const int m = get(mesh, &piece); if (m < 0) return why = id + ", " + mesh + ": " + why, false; copies.push_back({m, all.place(id)}); }
             if (copies.empty()) return why = "nenhuma peça tem malha.arquivo", false;
         }
         Vec3 low{INFINITY, INFINITY, INFINITY}, high = -low;

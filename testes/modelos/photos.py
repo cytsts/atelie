@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: MIT
 """Mil colunas com as versões de longe: a foto é quase a mesma de quando cada cópia vai inteira, com muito menos triângulos.
 Um modelo e uma cena de arquivo aparecem com a cor e no lugar que dizem. E o boneco: a pele que a placa dobra sai igual à dobrada na conta,
-os movimentos se misturam e os pés assentam na rampa. Uso: photos.py <modelos> <atelie_compare> <pasta> [--soltos]"""
-import base64, json, re, struct, subprocess, sys
+os movimentos se misturam e os pés assentam na rampa. Um modelo de fora entra no projeto por comando, aparece, e trocar o material dele muda a foto.
+Uso: photos.py <modelos> <atelie_compare> <pasta> <cena> [--soltos]"""
+import base64, json, re, shutil, struct, subprocess, sys, zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "motor"))
 from virtual_screen import Screen
 
-program, compare, folder = sys.argv[1], sys.argv[2], Path(sys.argv[3])
+program, compare, folder, scene_tool = sys.argv[1], sys.argv[2], Path(sys.argv[3]), sys.argv[4]
 
 
 def shoot(name, *options, how="--sem-janela", environment=None):
@@ -127,3 +128,69 @@ with Screen() as t:
     shoot("boneco-na-janela", "--boneco", "--tempo=2.3", how="--ensaio", environment=t.environment)
     assert changed("boneco-andando", "boneco-na-janela") == 0, "a janela não mostra o mesmo boneco da foto"
 print("modelo sem imagem, cena e janela conferem, e a peça espelhada não vira do avesso")
+
+
+def png(width, height, color):
+    """Uma imagem de uma cor só, escrita aqui."""
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    rows = (b"\0" + bytes(color) * width) * height
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+
+
+# Um modelo de fora entra no projeto por comando, e a cena o mostra. Depois, cada material que se dá a ele muda a foto.
+project, away = folder / "modelos-projeto", folder / "modelos-de-fora"
+for place in (project, away):
+    shutil.rmtree(place, ignore_errors=True)
+    place.mkdir()
+(project / "materiais").mkdir()
+(project / "materiais/verde.material.toml").write_text("[material]\nformato = 1\ncor = [0.02, 0.8, 0.02]\naspereza = 1\nmetal = 0\ndois_lados = true\n")
+(project / "materiais/pintado.material.toml").write_text('[material]\nformato = 1\ncor = [1, 1, 1]\naspereza = 1\nmetal = 0\ndois_lados = true\nimagem.cor = "materiais/azul.png"\n')
+(project / "materiais/branco.material.toml").write_text("[material]\nformato = 1\ncor = [1, 1, 1]\naspereza = 1\nmetal = 0\ndois_lados = true\n")
+(project / "materiais/azul.png").write_bytes(png(2, 2, (0, 0, 255)))
+stage = project / "fase.cena.toml"
+stage.write_text('[cena]\nformato = 1\ntipo = "3d"\n')
+
+
+def command(*lines):
+    done = subprocess.run([scene_tool, "--fazer", "fase.cena.toml", *lines], cwd=project, capture_output=True, text=True, timeout=60)
+    return done.returncode == 0, done.stdout + done.stderr
+
+
+def does(line):
+    good, said = command(line)
+    assert good, f"{line}: {said}"
+
+
+original = square("modelos-de-fora/quadro.gltf", (.8, .02, .02))
+does(f'trazer arquivo="{original}" numero="quadro"')
+assert (project / "modelos/quadro.gltf").read_bytes() == original.read_bytes() and 'malha.arquivo = "modelos/quadro.gltf"' in stage.read_text(), "o modelo não entrou na pasta do projeto"
+said = shoot("trazido", stage)
+assert said.startswith("1 cópias") and counted(said, "com as versões de longe")[0] == 1, "o modelo trazido era para aparecer: " + said
+assert changed("trazido", "vermelho") == 0, "o modelo trazido não aparece igual ao de fora, com o material que veio nele"
+does('revestir peca="quadro" material="materiais/verde.material.toml"')
+shoot("revestido", stage)
+assert 8 < changed("trazido", "revestido") < 60, "trocar o material não mudou a foto"
+assert changed("revestido", "verde") == 0, "o material do projeto não dá a mesma foto do modelo que já veio com essa cor"
+does('revestir peca="quadro" material="materiais/pintado.material.toml" parte=1')
+shoot("pintado", stage)
+assert changed("pintado", "revestido") > 8 and changed("pintado", "trazido") > 8, "a parte não passa na frente do modelo inteiro"
+does('revestir peca="quadro" material="materiais/branco.material.toml" parte=1')
+shoot("branco", stage)
+assert changed("pintado", "branco") > 8, "a imagem do material não aparece: com ela e sem ela, a foto é a mesma"
+does('revestir peca="quadro" parte=1')
+shoot("revestido-de-novo", stage)
+assert changed("revestido-de-novo", "revestido") == 0, "tirar o material da parte não devolveu o do modelo inteiro"
+does('revestir peca="quadro"')
+shoot("como-veio", stage)
+assert changed("como-veio", "trazido") == 0, "tirar o material não devolveu o que veio no modelo"
+
+# O estragado não entra, e o material que falta é dito por quem desenha.
+(away / "estragado.glb").write_bytes(original.read_bytes()[:200])
+before = stage.read_text()
+good, said = command(f'trazer arquivo="{away / "estragado.glb"}"')
+assert not good and "estragado.glb: não é um glTF 2.0 inteiro" in said and stage.read_text() == before and not (project / "modelos/estragado.glb").exists(), "o arquivo estragado era para ser recusado: " + said
+stage.write_text(before + 'material.arquivo = "materiais/sumiu.material.toml"\n')
+done = subprocess.run([program, "--sem-janela", folder / "modelos-sem-material.png", stage, "--tela", "960x540"], timeout=150, capture_output=True, text=True)
+assert done.returncode != 0 and "materiais/sumiu.material.toml: não consegui ler" in done.stdout + done.stderr, "a cena com material que falta era para dizer qual: " + (done.stdout + done.stderr)[-600:]
+print("o modelo de fora entra, aparece, e cada material dado a ele muda a foto; o estragado é recusado")
