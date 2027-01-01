@@ -236,12 +236,18 @@ def damaged(walk):
         assert (file.read_text() == "isto não é uma partida\n") == same and ("em cenas/menu.cena.toml" in end) == same, f"partida estragada, {name}: {end}"
 
 
-def ending(walk):
-    """O fim chega sempre: para quem corre para a saída logo depois do último golpe, e para quem fecha o jogo antes de ele aparecer e continua."""
+def ending(walk, game):
+    """O fim chega sempre: para quem corre para a saída logo depois do último golpe, e para quem fecha o jogo antes de ele aparecer e continua. A grade só abre com ele."""
     text = ROUTE.read_text(encoding="utf-8")
     won = text[:text.index("foto vitoria")]
     won += "solta " + " ".join(held) + "\n" if (held := [key for key in ("esquerda", "direita", "baixo", "pular", "agir") if won.count(f" {key}") and last_order(won, key) == "segura"]) else ""
     leave = "espera 10\naperta pausa\nespera 20\n"           # na tela do fim, o Esc vai para o menu
+    run = won + "segura esquerda\nespera 300\n"
+    said, _ = walk.orders(run + "solta esquerda\nespera 5\naperta pular\nsegura esquerda\nespera 120\nsolta esquerda\n", "grade", game)
+    rooms = [(n, more.split()[0]) for n, what, more in told(said) if what == "aqui"]
+    seen = next(n for n, what, more in told(said) if what == "botão" and more == "explorar")
+    inside = next(n for n, room in reversed(rooms) if n < seen and room != "f5")
+    assert seen - inside > 1000 and [1 for n, room in rooms if n > seen and room != "f5"], f"a grade do Fole se abriu antes do fim, no quadro {inside}, ou não se abriu com ele, no {seen}"
     _, end = walk.orders(won + "segura esquerda\nespera 300\nsolta esquerda\n" + leave, "foge")
     saved = walk.saved("foge")
     assert "em cenas/menu.cena.toml" in end and saved["acabou"] and saved["jogo"]["boss"], f"quem corre para a saída não vê o fim: {saved}, {end}"
@@ -293,8 +299,11 @@ def watched(walk, name, options):
     return game
 
 
+FAR = {"b5": (5, 9), "c1": (3, 9), "c3": (3, 9), "c5": (3, 9)}   # coluna, e fileira do chão
+
+
 def stages(walk):
-    """Pastas da pessoa em vários pontos da partida: do zero, de cada vez que o percurso fecha o jogo, da porta do chefe, e de quem já venceu."""
+    """Pastas da pessoa em vários pontos da partida: do zero, de cada vez que o percurso fecha o jogo, da porta do chefe, de quem já venceu, e das salas a que o acaso não chega."""
     text = ROUTE.read_text(encoding="utf-8")
     for name, upto in (("zero", 0), ("garra", text.index("foto guardada")), ("peso", text.index("reabrir\n")), ("chefe", text.index("foto chefe")), ("venceu", len(text))):
         if upto:
@@ -302,6 +311,22 @@ def stages(walk):
         else:
             (walk.place / f"ponto-{name}").mkdir()
         yield name
+    for room, place in FAR.items():                          # a partida de `peso`, posta nessa sala por uma cópia do jogo que só faz isso
+        game = walk.place / f"por-{room}"
+        shutil.copytree(GAME, game)
+        with open(game / "scripts/jogo.lua", "a", encoding="utf-8") as script:
+            script.write(f"""
+function comeco()
+  world = rooms.load(ler_texto("salas/mundo.txt"), function(id) return ler_texto("salas/" .. id .. ".txt") end)
+  local kept, to = recuperar(), world.rooms.{room}
+  state.rest(kept.jogo, to.id, to.left + {place[0]} * T + 8, to.top + {place[1]} * T)
+  assert(not guardar(kept))
+  fechar_jogo()
+end""")
+        shutil.copytree(walk.place / "ponto-peso", walk.place / f"ponto-{room}")
+        walk.orders("espera 10\naperta pular\nespera 10\n", f"ponto-{room}", game)
+        assert walk.saved(f"ponto-{room}")["jogo"]["room"] == room
+        yield room
 
 
 def told(said):
@@ -357,7 +382,7 @@ def pauses(walk, game):
 
 def chance(walk, game, first, many, steps=4800):
     """Cada partida: três vidas do programa, fechado num passo qualquer. Depois de cada uma, abre-se de novo, continua-se, e a Moringa obedece."""
-    points, seen = list(stages(walk)), {}
+    points, seen = list(stages(walk)), {"voltou": 0}
     for seed in range(first, first + many):
         luck, point, home = random.Random(seed), points[seed % len(points)], f"acaso-{seed}"
         shutil.copytree(walk.place / f"ponto-{point}", walk.place / home)
@@ -394,8 +419,9 @@ def main(args):
             return record(walk)
         if "--acaso" in args:
             return chance(walk, watched(walk, "acaso", False), int(args[3]), int(args[4]))
-        quiet(walk), one_hand(walk), ending(walk), damaged(walk)
-        pauses(walk, watched(walk, "pausa-em-tudo", True)), chance(walk, watched(walk, "acaso", False), 1, 15)
+        open_game = watched(walk, "vigiada", True)
+        quiet(walk), one_hand(walk), ending(walk, open_game), damaged(walk)
+        pauses(walk, open_game), chance(walk, watched(walk, "acaso", False), 1, 18)
         print("tudo certo")
 
 

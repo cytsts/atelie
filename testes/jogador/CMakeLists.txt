@@ -115,8 +115,9 @@ set(barro "${CMAKE_SOURCE_DIR}/demos/barro-e-brasa")
 file(GLOB_RECURSE barro_files CONFIGURE_DEPENDS "${barro}/*")
 list(APPEND barro_files "${CMAKE_SOURCE_DIR}/ferramentas/demo.py")
 add_test(NAME barro_sounds COMMAND ${Python3_EXECUTABLE} -B "${barro}/arte/toques.py" conferir)
+add_test(NAME barro_sheets COMMAND ${Python3_EXECUTABLE} -B "${barro}/arte/pintar.py" conferir)
 add_test(NAME barro COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/barro.py" $<TARGET_FILE:atelie_walk_test> "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
-set_tests_properties(barro_sounds barro PROPERTIES TIMEOUT 300 REQUIRED_FILES "${barro_files}")
+set_tests_properties(barro_sounds barro_sheets barro PROPERTIES TIMEOUT 300 REQUIRED_FILES "${barro_files}")
 
 # As demos. Cada uma que já tem percurso é jogada do menu ao fim, com salvar e voltar, em dois idiomas e exportada: é o mesmo comando que se usa à mão.
 file(GLOB_RECURSE demo_files CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/demos/*" "${CMAKE_SOURCE_DIR}/ferramentas/moldes/demo*")

@@ -683,8 +683,14 @@ def everything():
 
 
 if __name__ == "__main__":
+    checking, wrong = sys.argv[1:] == ["conferir"], []       # as imagens quem compara é `conferir.py demo`; as folhas .quadros.toml, só isto
     for name, what in everything().items():
-        if isinstance(what, str):
+        if checking:
+            file = GAME / "arte" / name
+            if isinstance(what, str) and (not file.exists() or file.read_text(encoding="utf-8") != what):
+                wrong.append(f"arte/{name}: falta, ou não é o que arte/pintar.py faz")
+        elif isinstance(what, str):
             (GAME / "arte" / name).write_text(what, encoding="utf-8")
         else:
             what.save(GAME / "arte" / name)
+    sys.exit("\n".join(wrong) or None)
