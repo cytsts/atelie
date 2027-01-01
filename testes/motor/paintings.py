@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
-"""Arquivos de pintura: .png, .psd, .kra e .ora abrem com os pontos certos, e o estragado é recusado com o motivo, sem derrubar nem encher a memória.
+"""Arquivos de pintura: .png, .psd, .kra e .ora abrem com os pontos certos, e o .ora também camada por camada; o estragado é recusado com o motivo,
+sem derrubar nem encher a memória.
 
 Uso: paintings.py <atelie_painting>. Os arquivos são feitos aqui, por código, e conferidos por um leitor de PNG que também é daqui.
 """
@@ -221,6 +222,86 @@ with tempfile.TemporaryDirectory() as folder:
     opens(archive([("../../fora.txt", b"fora"), ("/tmp/atelie-fora.txt", b"fora"), ("dentro/../../fora.png", png(bytes(len(POINTS)))), ("mergedimage.png", png())]), "com-caminhos.kra")
     assert not list((folder / "dentro").iterdir()) and not list(folder.glob("fora*")) and not list(folder.parent.glob("fora.*")), "algo foi gravado pelo nome que veio no zip"
 
+    # As camadas do .ora: o nome com os grupos, o lugar, a opacidade já com a dos grupos, a escondida e os pontos de cada uma, da de baixo para a de cima.
+    small = bytes(v for i in range(6) for v in (i * 40, 9, 200 - i, (255, 90, 0)[i % 3]))   # 3 × 2, com ponto opaco, meio transparente e vazio
+    wide_one = bytes(v for i in range(5) for v in (7, i * 50, 1, 255))                      # 5 × 1
+    STACK = """<?xml version='1.0' encoding='UTF-8'?>
+<!-- o Krita chama o grupo de fora de root; o nome dele não entra no caminho -->
+<image version="0.0.3" w="9" h="5" xres="72" yres="72">
+ <stack name="root" opacity="1" visibility="visible">
+  <layer name="solta &amp; com &#233;" src="data/c.png" x="-2" y="7" composite-op="svg:multiply"/>
+  <stack name='cabelo' opacity="0.5" visibility="visible" x="40" y="40">
+   <stack name="curto" visibility="hidden">
+    <layer name="1" src="data/b.png" x="3" y="-2" opacity="0.5" visibility="visible" composite-op="svg:src-over" />
+   </stack>
+   <layer name="cima/2" src="data/a.png" opacity="0.4"></layer>
+  </stack>
+  <layer name="fundo" src="data/a.png"/>
+ </stack>
+</image>
+"""
+
+    def layered(stack=STACK, files=(("data/a.png", png()), ("data/b.png", png(small, 3, 2)), ("data/c.png", png(wide_one, 5, 1))), **how):
+        return archive([("mimetype", b"image/openraster"), ("stack.xml", stack.encode() if isinstance(stack, str) else stack), *files, ("mergedimage.png", png())], **how)
+
+    def layers_of(data, name="camadas.ora", out=True):
+        """Devolve (código, as linhas que o programa disse, os pontos de cada camada gravada)."""
+        (folder / name).write_bytes(data)
+        for old in (folder / "dentro").glob("camada-*.png"):
+            old.unlink()
+        done = subprocess.run([TOOL, "--camadas", folder / name] + [folder / "dentro"] * out, capture_output=True, text=True, timeout=60, cwd=folder / "dentro")
+        assert done.returncode in (0, 1), f"{name}: o programa caiu, com {done.returncode}: {done.stderr}"
+        saved = sorted((folder / "dentro").glob("camada-*.png"), key=lambda each: int(each.stem[7:]))
+        return done.returncode, (done.stdout + done.stderr).strip().split("\n"), [read_png(each.read_bytes()) for each in saved]
+
+    def no_layers(data, why, name="camadas-estragadas.ora"):
+        code, said, saved = layers_of(data, name)
+        assert code == 1 and said[0].startswith("não abriu: ") and why in said[0] and not saved, (name, why, code, said)
+
+    WANTED = ["9 x 5, 4 camadas", "0\tfundo\t0\t0\t9 x 5\t255\taparece", "1\tcabelo/cima/2\t0\t0\t9 x 5\t51\taparece", "2\tcabelo/curto/1\t3\t-2\t3 x 2\t64\tescondida",
+              "3\tsolta & com é\t-2\t7\t5 x 1\t255\taparece\tsvg:multiply"]
+    for how in ({}, {"method": zipfile.ZIP_STORED}, {"stream": True}):
+        code, said, saved = layers_of(layered(**how))
+        assert (code, said) == (0, WANTED), (how, code, said)
+        assert saved == [(WIDE, TALL, POINTS), (WIDE, TALL, POINTS), (3, 2, small), (5, 1, wide_one)], "os pontos das camadas não são os que entraram"
+    assert layers_of(layered(), out=False)[:2] == (0, WANTED)
+    assert open_it(layered(), "com-camadas.ora")[2] == (WIDE, TALL, POINTS), "a imagem juntada do mesmo arquivo continua abrindo"
+    bare = layered('<image w="2" h="3"><stack/></image>')
+    assert layers_of(bare)[1] == ["2 x 3, 0 camadas"], "um .ora sem camada nenhuma abre vazio"
+    big = SIGN + chunk(b"IHDR", struct.pack(">IIBBBBB", 4096, 4096, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(4096 * (4096 * 4 + 1)), 9)) + chunk(b"IEND", b"")  # transparente: 64 MB de pontos em poucos milhares de bytes
+    many = "".join(f'<layer name="{i}" src="data/a.png"/>' for i in range(4097))
+    spoiled = [
+        (png(), "só são lidas do .ora"), (psd(), "só são lidas do .ora"), (kra(), "não traz a lista de camadas"), (ora(), "não tem tamanho"), (b"", "vazio"),
+        (layered(STACK.replace("</image>", "")), "stack.xml) está estragada"), (layered(STACK.replace("</stack>\n</image>", "</image>")), "stack.xml) está estragada"),
+        (layered(STACK.replace('<image ', '<!DOCTYPE image [<!ENTITY a "aaaaaaaaaa">]><image ')), "stack.xml) está estragada"), (layered(STACK.replace("&amp;", "&nada;")), "stack.xml) está estragada"),
+        (layered(STACK.replace('name="fundo"', 'name="fundo')), "stack.xml) está estragada"), (layered(STACK.replace("<image ", "<imagem ")), "não começa por <image>"),
+        (layered(STACK + STACK[STACK.index("<image"):]), "stack.xml) está estragada"), (layered(STACK.replace('w="9"', 'w="nove"')), "stack.xml) está estragada"),
+        (layered(STACK.replace('w="9"', 'w="60000"')), "o teto é"), (layered(STACK.replace(' src="data/b.png"', "")), "cabelo/curto/1 não diz o arquivo"),
+        (layered(STACK.replace("data/b.png", "data/falta.png")), "não traz a camada data/falta.png"), (layered(STACK.replace("data/b.png", "../data/b.png")), "não traz a camada ../data/b.png"),
+        (layered(STACK.replace('x="3"', 'x="3.5"')), "lugar que não é número inteiro"), (layered(STACK.replace('x="3"', 'x="99999"')), "lugar que não é número inteiro"),
+        (layered(STACK.replace('opacity="0.4"', 'opacity="muita"')), "opacidade que não é número"), (layered(STACK.replace('opacity="0.4"', 'opacity="1.5"')), "opacidade que não é número"),
+        (layered(files=(("data/a.png", png()), ("data/b.png", png()[:40]), ("data/c.png", png()))), "a camada data/b.png: o PNG está estragado"),
+        (layered(files=(("data/a.png", png()), ("data/b.png", png(says=(60000, 5))), ("data/c.png", png()))), "a camada data/b.png: a imagem diz 60000 x 5"),
+        (layered(files=(("data/a.png", png()), ("data/b.png", tiny_bomb), ("data/c.png", png()))), "a camada data/b.png: o PNG está estragado"),
+        (layered(f'<image w="9" h="5"><stack>{many}</stack></image>'), "mais de 4096 camadas"),
+        (layered('<image w="9" h="5"><stack>' + '<layer name="grande" src="data/a.png"/>' * 5 + "</stack></image>", files=(("data/a.png", big),)), "somam mais pontos que o teto"),
+        (layered('<image w="9" h="5">' + "<stack>" * 70 + "</stack>" * 70 + "</image>"), "stack.xml) está estragada"),
+        (layered("<image w='9' h='5'><stack><stack name='" + "n" * 5000 + "'/></stack></image>"), "passa de 4096 letras"),
+    ]
+    stored = layered(method=zipfile.ZIP_STORED)
+    where = listed(stored, b"data/b.png")
+    spoiled += [(patched(stored, where + 16, "<I", 4321), "a camada data/b.png está estragada: a soma do zip não confere"), (patched(stored, where + 8, "<H", 1), "a camada data/b.png está protegida por senha"),
+                (patched(stored, listed(stored, b"stack.xml") + 24, "<I", 5 << 20), "stack.xml) diz que passa do teto de 4 MB")]
+    for number, (data, why) in enumerate(spoiled):
+        no_layers(data, why, f"camadas-estragadas-{number}.ora")
+    luck, mixed_layers = random.Random(617), 0
+    for _ in range(120):                                     # bytes trocados ao acaso, sempre os mesmos: abre ou recusa, e nunca cai
+        other = bytearray(stored)
+        for _ in range(luck.choice((1, 1, 2, 4))):
+            other[luck.randrange(len(other))] = luck.choice((0, 1, 127, 128, 255, luck.randrange(256)))
+        layers_of(bytes(other), "camadas-trocadas.ora")
+        mixed_layers += 1
+
     # Bytes trocados ao acaso, sempre os mesmos: abrir ou recusar, nunca cair nem passar do teto.
     luck, mixed, opened = random.Random(612), 0, 0
     for name, data in (("a.png", png()), ("rgb.png", png(kind=2)), ("16bits.png", png(depth=16)), ("a.kra", kra()), ("a.ora", ora(method=zipfile.ZIP_STORED)), ("a.psd", psd()),
@@ -235,4 +316,5 @@ with tempfile.TemporaryDirectory() as folder:
 
     most = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss // 1024
     assert most < 64, f"um dos arquivos fez o programa usar {most} MB: o teto não segurou"
-print(f"{len(good_ones)} arquivos bons abertos, {cuts} cortes, {len(lies) + 3} mentiras e 7 caminhos maliciosos recusados, e {mixed} com bytes trocados ({opened} ainda abrem); nunca mais que {most} MB")
+print(f"{len(good_ones)} arquivos bons abertos, {cuts} cortes, {len(lies) + 3} mentiras e 7 caminhos maliciosos recusados, e {mixed} com bytes trocados ({opened} ainda abrem); "
+      f"as camadas de um .ora em 3 jeitos de zip, {len(spoiled)} listas de camadas estragadas recusadas e {mixed_layers} com bytes trocados; nunca mais que {most} MB")

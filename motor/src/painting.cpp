@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cstring>
 #include <filesystem>
 
@@ -104,49 +105,73 @@ static uint32_t checksum(const uint8_t* p, size_t n) {      // o CRC-32 do zip
     return ~c;
 }
 
-// O .kra e o .ora: um zip com a imagem juntada num PNG da raiz. Só ele é procurado, pelo nome exato, e nada é gravado:
-// um nome como "../mergedimage.png" ou "/etc/…" não é ele, e não vai para lugar nenhum.
-static Pixels zip(const uint8_t* f, size_t n, std::string& why) {
-    static const char wanted[] = "mergedimage.png";
-    const size_t wanted_size = sizeof wanted - 1;
+// O .kra e o .ora são zip. Um arquivo de dentro só é procurado pelo nome exato, e nada é gravado: um nome como "../mergedimage.png" ou "/etc/…"
+// não é o que se procura, e não vai para lugar nenhum.
+namespace {
+struct Zip { const uint8_t* f = nullptr; size_t list = 0, list_end = 0, count = 0; };
+enum class Found { Yes, No, Broken };
+}
+static bool open_zip(const uint8_t* f, size_t n, Zip& z, std::string& why) {
     size_t end = n;                                         // o fim do zip diz onde está a lista de arquivos; depois dele só cabe um comentário, de até 65535 letras
     for (size_t back = 22; back <= n && back <= 22 + 65535; back++)
         if (little(f + n - back, 4) == 0x06054b50 && little(f + n - back + 20, 2) <= back - 22) { end = n - back; break; }
-    if (end == n) return refuse(why, "o zip está cortado: falta o fim, onde fica a lista de arquivos");
+    if (end == n) return why = "o zip está cortado: falta o fim, onde fica a lista de arquivos", false;
     const size_t count = little(f + end + 10, 2), list_size = little(f + end + 12, 4), list = little(f + end + 16, 4);
-    if (count == 0xFFFF || list_size == 0xFFFFFFFF || list == 0xFFFFFFFF) return refuse(why, "zip de mais de 4 GB (zip64) não é lido");
-    if (list > end || list_size > end - list) return refuse(why, "a lista de arquivos do zip aponta para fora dele");
-    const size_t list_end = list + list_size;
-    for (size_t at = list, k = 0; k < count; k++) {
-        if (list_end - at < 46 || little(f + at, 4) != 0x02014b50) return refuse(why, "a lista de arquivos do zip está estragada");
+    if (count == 0xFFFF || list_size == 0xFFFFFFFF || list == 0xFFFFFFFF) return why = "zip de mais de 4 GB (zip64) não é lido", false;
+    if (list > end || list_size > end - list) return why = "a lista de arquivos do zip aponta para fora dele", false;
+    z = {f, list, list + list_size, count};
+    return true;
+}
+
+// Um arquivo de dentro do zip, já desdobrado e com a soma conferida. `what` é como ele se chama nos motivos, no feminino: "a imagem juntada".
+// Sem compressão, `out` aponta para dentro do zip; com ela, para `kept`.
+static Found entry(const Zip& z, std::string_view wanted, const std::string& what, size_t ceiling, std::vector<uint8_t>& kept, const uint8_t*& out, size_t& size, std::string& why) {
+    const uint8_t* f = z.f;
+    const auto broken = [&](std::string reason) { why = std::move(reason); return Found::Broken; };
+    for (size_t at = z.list, k = 0; k < z.count; k++) {
+        if (z.list_end - at < 46 || little(f + at, 4) != 0x02014b50) return broken("a lista de arquivos do zip está estragada");
         const uint8_t* e = f + at;
         const size_t name = little(e + 28, 2), tail = size_t(little(e + 30, 2)) + little(e + 32, 2);
-        if (list_end - at - 46 < name + tail) return refuse(why, "a lista de arquivos do zip está estragada");
+        if (z.list_end - at - 46 < name + tail) return broken("a lista de arquivos do zip está estragada");
         at += 46 + name + tail;
-        if (name != wanted_size || memcmp(e + 46, wanted, wanted_size)) continue;
+        if (name != wanted.size() || memcmp(e + 46, wanted.data(), name)) continue;
 
         const uint32_t flags = little(e + 8, 2), method = little(e + 10, 2), sum = little(e + 16, 4);
         const size_t packed = little(e + 20, 4), full = little(e + 24, 4), local = little(e + 42, 4);
-        if (flags & 1) return refuse(why, "a imagem juntada está protegida por senha");
-        if (method != 0 && method != 8) return refuse(why, "a imagem juntada está comprimida de um jeito que não é lido");
-        if (!full) return refuse(why, "a imagem juntada está vazia");
-        if (full > painting_bytes) return refuse(why, "a imagem juntada diz que passa do teto de 256 MB");
-        if (local > list || list - local < 30 || little(f + local, 4) != 0x04034b50) return refuse(why, "a imagem juntada aponta para fora do zip");
+        if (flags & 1) return broken(what + " está protegida por senha");
+        if (method != 0 && method != 8) return broken(what + " está comprimida de um jeito que não é lido");
+        if (!full) return broken(what + " está vazia");
+        if (full > ceiling) return broken(what + " diz que passa do teto de " + std::to_string(ceiling >> 20) + " MB");
+        if (local > z.list || z.list - local < 30 || little(f + local, 4) != 0x04034b50) return broken(what + " aponta para fora do zip");
         const size_t data = local + 30 + little(f + local + 26, 2) + little(f + local + 28, 2);
-        if (data > list || packed > list - data) return refuse(why, "o zip está cortado: a imagem juntada não cabe nele");
+        if (data > z.list || packed > z.list - data) return broken("o zip está cortado: " + what + " não cabe nele");
         if (method == 0) {
-            if (packed != full) return refuse(why, "a imagem juntada mente o tamanho");
-            if (checksum(f + data, full) != sum) return refuse(why, "a imagem juntada está estragada: a soma do zip não confere");
-            return png(f + data, full, why);
+            if (packed != full) return broken(what + " mente o tamanho");
+            out = f + data;
+        } else {
+            // O deflate rende no máximo 1032 por 1: quem promete mais é bomba, e nem a memória é pedida. A saída é do tamanho dito, e o que passar dele para.
+            if (full / 1032 > packed) return broken(what + " mente o tamanho: não cabe tanto em tão pouco");
+            kept = inflate_raw(f + data, packed, full);
+            if (kept.size() != full) return broken(what + " não se desdobra no tamanho que o zip diz");
+            out = kept.data();
         }
-        // O deflate rende no máximo 1032 por 1: quem promete mais é bomba, e nem a memória é pedida. A saída é do tamanho dito, e o que passar dele para.
-        if (full / 1032 > packed) return refuse(why, "a imagem juntada mente o tamanho: não cabe tanto em tão pouco");
-        const std::vector<uint8_t> open = inflate_raw(f + data, packed, full);
-        if (open.size() != full) return refuse(why, "a imagem juntada não se desdobra no tamanho que o zip diz");
-        if (checksum(open.data(), full) != sum) return refuse(why, "a imagem juntada está estragada: a soma do zip não confere");
-        return png(open.data(), full, why);
+        if (checksum(out, full) != sum) return broken(what + " está estragada: a soma do zip não confere");
+        size = full;
+        return Found::Yes;
     }
-    return refuse(why, "o zip não traz a imagem juntada (mergedimage.png): não é .kra nem .ora");
+    return Found::No;
+}
+
+// A imagem juntada do .kra e do .ora: um PNG na raiz do zip.
+static Pixels zip(const uint8_t* f, size_t n, std::string& why) {
+    Zip z;
+    std::vector<uint8_t> kept;
+    const uint8_t* data = nullptr;
+    size_t size = 0;
+    if (!open_zip(f, n, z, why)) return {};
+    const Found found = entry(z, "mergedimage.png", "a imagem juntada", painting_bytes, kept, data, size, why);
+    if (found == Found::Yes) return png(data, size, why);
+    return found == Found::No ? refuse(why, "o zip não traz a imagem juntada (mergedimage.png): não é .kra nem .ora") : Pixels{};
 }
 
 Pixels decode_painting(const uint8_t* f, size_t n, std::string& why) {
@@ -157,14 +182,189 @@ Pixels decode_painting(const uint8_t* f, size_t n, std::string& why) {
     return refuse(why, n ? "não é PNG, PSD, KRA nem ORA" : "o arquivo está vazio");
 }
 
-Pixels load_painting(const std::string& path, std::string& why) {
+// O arquivo inteiro na memória, dentro do teto; vazio, com o motivo, se não dá.
+static std::vector<uint8_t> whole_file(const std::string& path, std::string& why) {
     std::error_code failed;
     const auto size = std::filesystem::file_size(path, failed);
-    if (failed) return refuse(why, "o arquivo não existe ou não se deixa ler");
-    if (size > painting_file) return refuse(why, "o arquivo passa do teto de 1 GB");
-    const auto file = load_file(path);
-    if (file.size() != size) return refuse(why, "o arquivo não se deixa ler");
-    return decode_painting(file.data(), file.size(), why);
+    if (failed) return why = "o arquivo não existe ou não se deixa ler", std::vector<uint8_t>{};
+    if (size > painting_file) return why = "o arquivo passa do teto de 1 GB", std::vector<uint8_t>{};
+    auto file = load_file(path);
+    if (file.size() != size) return why = "o arquivo não se deixa ler", std::vector<uint8_t>{};
+    if (file.empty()) why = "o arquivo está vazio";
+    return file;
+}
+Pixels load_painting(const std::string& path, std::string& why) {
+    const auto file = whole_file(path, why);
+    return file.empty() ? Pixels{} : decode_painting(file.data(), file.size(), why);
+}
+
+// ---- as camadas do .ora ----
+// O pedaço do XML que o stack.xml usa: marcas com atributos entre aspas. DOCTYPE, CDATA e entidade inventada não são lidos: o arquivo é recusado.
+namespace {
+struct Tag {
+    std::string_view name;
+    bool closes = false, alone = false;                     // </nome>, e <nome/>
+    std::vector<std::pair<std::string_view, std::string>> said;
+    const std::string* find(std::string_view key) const { for (const auto& [k, v] : said) if (k == key) return &v; return nullptr; }
+};
+}
+static bool name_letter(char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == ':' || c == '.' || uint8_t(c) >= 0x80; }
+static void blanks(std::string_view& s) { while (!s.empty() && (s[0] == ' ' || s[0] == '\t' || s[0] == '\r' || s[0] == '\n')) s.remove_prefix(1); }
+// O valor de um atributo, com &amp; e as outras já trocadas pela letra.
+static bool plain(std::string_view s, std::string& out) {
+    static constexpr std::pair<std::string_view, char> known[] = {{"amp", '&'}, {"lt", '<'}, {"gt", '>'}, {"quot", '"'}, {"apos", '\''}};
+    while (!s.empty()) {
+        if (s[0] != '&') { out += s[0], s.remove_prefix(1); continue; }
+        const size_t end = s.find(';');
+        if (end == s.npos || end < 2 || end > 10) return false;
+        const std::string_view word = s.substr(1, end - 1);
+        s.remove_prefix(end + 1);
+        if (word[0] != '#') {
+            const auto* k = std::find_if(std::begin(known), std::end(known), [&](const auto& e) { return e.first == word; });
+            if (k == std::end(known)) return false;
+            out += k->second;
+            continue;
+        }
+        const bool hex = word.size() > 1 && word[1] == 'x';
+        uint32_t u = 0;
+        const char *from = word.data() + (hex ? 2 : 1), *to = word.data() + word.size();
+        if (from == to || std::from_chars(from, to, u, hex ? 16 : 10).ptr != to || !u || u > 0x10FFFF || (u >= 0xD800 && u < 0xE000)) return false;
+        if (u < 0x80) out += char(u);                       // em UTF-8
+        else if (u < 0x800) out += char(0xC0 | u >> 6), out += char(0x80 | (u & 0x3F));
+        else if (u < 0x10000) out += char(0xE0 | u >> 12), out += char(0x80 | (u >> 6 & 0x3F)), out += char(0x80 | (u & 0x3F));
+        else out += char(0xF0 | u >> 18), out += char(0x80 | (u >> 12 & 0x3F)), out += char(0x80 | (u >> 6 & 0x3F)), out += char(0x80 | (u & 0x3F));
+    }
+    return true;
+}
+// A próxima marca de `s`, que anda. 1: veio; 0: o texto acabou; -1: está estragado.
+static int next_tag(std::string_view& s, Tag& t) {
+    for (;;) {
+        const size_t open = s.find('<');
+        if (open == s.npos) return 0;
+        s.remove_prefix(open);
+        if (s.starts_with("<?") || s.starts_with("<!--")) {  // a primeira linha do XML, e comentário
+            const std::string_view close = s[1] == '?' ? "?>" : "-->";
+            const size_t end = s.find(close, 2);
+            if (end == s.npos) return -1;
+            s.remove_prefix(end + close.size());
+            continue;
+        }
+        if (s.starts_with("<!")) return -1;
+        s.remove_prefix(1), t = {};
+        if ((t.closes = s.starts_with('/'))) s.remove_prefix(1);
+        const auto word = [&] { size_t k = 0; while (k < s.size() && name_letter(s[k])) k++; const std::string_view w = s.substr(0, k); s.remove_prefix(k); return w; };
+        if ((t.name = word()).empty()) return -1;
+        for (;;) {
+            blanks(s);
+            if (s.starts_with('>')) return s.remove_prefix(1), 1;
+            if (s.starts_with("/>") && !t.closes) return s.remove_prefix(2), t.alone = true, 1;
+            const std::string_view key = word();
+            blanks(s);
+            if (key.empty() || t.closes || !s.starts_with('=')) return -1;
+            s.remove_prefix(1), blanks(s);
+            const size_t end = s.empty() || (s[0] != '"' && s[0] != '\'') ? s.npos : s.find(s[0], 1);
+            std::string value;
+            if (end == s.npos || !plain(s.substr(1, end - 1), value)) return -1;
+            s.remove_prefix(end + 1), t.said.emplace_back(key, std::move(value));
+        }
+    }
+}
+// Um número inteiro de um atributo, de `least` a `most`; sem o atributo, vale `otherwise`.
+static bool whole(const Tag& t, std::string_view key, int64_t least, int64_t most, int64_t otherwise, int64_t& out) {
+    const std::string* v = t.find(key);
+    if (!v) return out = otherwise, true;
+    return std::from_chars(v->data(), v->data() + v->size(), out).ptr == v->data() + v->size() && !v->empty() && out >= least && out <= most;
+}
+
+Layered decode_layers(const uint8_t* f, size_t n, std::string& why) {
+    why.clear();
+    const auto no = [&](std::string reason) { why = std::move(reason); return Layered{}; };
+    if (!n) return no("o arquivo está vazio");
+    if (n < 4 || memcmp(f, "PK\x03\x04", 4)) return no("as camadas só são lidas do .ora (OpenRaster): no Krita e no GIMP, salve ou exporte com esse formato");
+    Zip z;
+    std::vector<uint8_t> kept;
+    const uint8_t* data = nullptr;
+    size_t size = 0;
+    if (!open_zip(f, n, z, why)) return {};
+    const Found listed = entry(z, "stack.xml", "a lista de camadas (stack.xml)", painting_stack, kept, data, size, why);
+    if (listed == Found::No) return no("o zip não traz a lista de camadas (stack.xml): as camadas só são lidas do .ora; o .kra, salve como .ora no Krita");
+    if (listed != Found::Yes) return {};
+
+    const char* const Broken = "a lista de camadas (stack.xml) está estragada";
+    struct Level { std::string_view tag; size_t path; double opacity; bool visible, stack; };  // o que está aberto: `path` é o tamanho do caminho antes dele
+    std::vector<Level> open;
+    std::string path;                                       // os nomes dos grupos abertos, juntados por /
+    std::string_view s(reinterpret_cast<const char*>(data), size);
+    Layered all;
+    std::vector<std::string> sources;                       // o arquivo de cada camada, na ordem de `all.layers`
+    std::vector<uint8_t> unpacked;
+    const uint8_t* file = nullptr;
+    size_t points = 0, bytes = 0;
+    Tag t;
+    int got = 0;
+    while ((got = next_tag(s, t)) > 0) {
+        if (t.closes) {
+            if (open.empty() || open.back().tag != t.name) return no(Broken);
+            path.resize(open.back().path), open.pop_back();
+            continue;
+        }
+        const bool first = open.empty();
+        if (first && !all.width && t.name != "image") return no("a lista de camadas (stack.xml) não começa por <image>");
+        if (first ? all.width != 0 : t.name == "image" || open.size() >= 64) return no(Broken);  // uma imagem só, e grupos dentro de grupos até 64
+        Level level{t.name, path.size(), first ? 1 : open.back().opacity, first || open.back().visible, t.name == "stack"};
+        if (first) {
+            int64_t w = 0, h = 0;
+            if (!whole(t, "w", 0, INT32_MAX, 0, w) || !whole(t, "h", 0, INT32_MAX, 0, h)) return no(Broken);
+            if (!allowed(uint64_t(w), uint64_t(h), why)) return {};
+            all.width = int(w), all.height = int(h);
+        }
+        const bool layer = t.name == "layer";
+        std::string name = path;
+        if (layer || level.stack) {
+            double opacity = 1;
+            if (const std::string* v = t.find("opacity"); v && (std::from_chars(v->data(), v->data() + v->size(), opacity).ptr != v->data() + v->size() || !(opacity >= 0 && opacity <= 1)))
+                return no("uma camada diz uma opacidade que não é número de 0 a 1");
+            const std::string* seen = t.find("visibility");
+            level.opacity *= opacity, level.visible = level.visible && !(seen && *seen == "hidden");
+            // O nome do grupo de fora, o que fica direto em <image>, não conta: o Krita o chama de "root", e o GIMP não lhe dá nome.
+            if (const std::string* own = t.find("name"); own && !own->empty() && (layer || open.back().stack)) name += (name.empty() ? "" : "/") + *own;
+            if (name.size() > 4096) return no("o nome de uma camada, com os grupos, passa de 4096 letras");
+        }
+        if (layer) {
+            const std::string* src = t.find("src");
+            int64_t x = 0, y = 0;
+            if (!src || src->empty()) return no("a camada " + name + " não diz o arquivo dela (src)");
+            if (!whole(t, "x", -painting_side, painting_side, 0, x) || !whole(t, "y", -painting_side, painting_side, 0, y)) return no("a camada " + name + " diz um lugar que não é número inteiro, ou que passa de 16384 pontos");
+            if (all.layers.size() >= painting_layers) return no("o arquivo tem mais de " + std::to_string(painting_layers) + " camadas");
+            // Primeiro só o tamanho: a soma das camadas tem o mesmo teto de uma imagem, e os pontos só são abertos depois de a lista inteira caber nele.
+            const Found found = entry(z, *src, "a camada " + *src, painting_bytes, unpacked, file, bytes, why);
+            if (found == Found::No) return no("o zip não traz a camada " + *src + ", que a lista de camadas cita");
+            if (found != Found::Yes) return {};
+            const Pixels said = image_size(file, bytes);
+            if ((points += size_t(said.width) * size_t(said.height)) > painting_points) return no("as camadas somam mais pontos que o teto, de 8192 x 8192");
+            PaintLayer& l = all.layers.emplace_back();
+            l.name = std::move(name), l.x = int(x), l.y = int(y), l.opacity = int(level.opacity * 255 + .5), l.visible = level.visible;
+            if (const std::string* mode = t.find("composite-op"); mode && *mode != "svg:src-over") l.blend = *mode;
+            sources.push_back(*src);
+        }
+        if (!t.alone) {
+            if (level.stack) path = std::move(name);
+            open.push_back(level);
+        }
+    }
+    if (got < 0 || !open.empty() || !all.width) return no(Broken);
+    for (size_t i = 0; i < sources.size(); i++) {
+        const std::string what = "a camada " + sources[i];
+        if (entry(z, sources[i], what, painting_bytes, unpacked, file, bytes, why) != Found::Yes) return {};
+        if (!(all.layers[i].image = png(file, bytes, why)).width) return no(what + ": " + why);
+    }
+    std::reverse(all.layers.begin(), all.layers.end());     // no arquivo a de cima vem primeiro
+    return all;
+}
+
+Layered load_layers(const std::string& path, std::string& why) {
+    const auto file = whole_file(path, why);
+    return file.empty() ? Layered{} : decode_layers(file.data(), file.size(), why);
 }
 
 }  // namespace atelie

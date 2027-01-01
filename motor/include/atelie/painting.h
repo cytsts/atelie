@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
-// Arquivos de pintura: .png, .psd, .kra e .ora viram pontos sem o programa que os gravou.
+// Arquivos de pintura: .png, .psd, .kra e .ora viram pontos sem o programa que os gravou, e o .ora também camada por camada.
 #pragma once
 #include <string>
+#include <vector>
 
 #include "atelie/image.h"
 
@@ -11,11 +12,30 @@ constexpr int painting_side = 16384;                        // o maior lado que 
 constexpr size_t painting_points = size_t(1) << 26;         // e o maior número de pontos: 8192 × 8192, que em RGBA são 256 MB
 constexpr size_t painting_bytes = size_t(256) << 20;        // o maior PNG, solto ou tirado de dentro de um .kra ou .ora
 constexpr size_t painting_file = size_t(1) << 30;           // o maior arquivo que load_painting traz para a memória
+constexpr size_t painting_layers = 4096;                    // quantas camadas decode_layers aceita; os pontos de todas somam no máximo `painting_points`
+constexpr size_t painting_stack = size_t(4) << 20;          // a maior lista de camadas de um .ora, o stack.xml
 
-// A imagem juntada, a que se vê com todas as camadas, em RGBA de 8 bits, de cima para baixo; as camadas não são lidas.
+// A imagem juntada, a que se vê com todas as camadas, em RGBA de 8 bits, de cima para baixo; as camadas são de `decode_layers`.
 // O formato sai do conteúdo, e não do nome. Se não dá para ler, volta vazio e `why` diz o motivo.
 // O .kra e o .ora são zip: daqui nada é gravado em disco, e só o `mergedimage.png` da raiz é aberto. O .psd é o de RGB com 8 bits por canal.
 Pixels decode_painting(const uint8_t* file, size_t size, std::string& why);
 Pixels load_painting(const std::string& path, std::string& why);
+
+// Uma camada, com os pontos só do pedaço que ela ocupa.
+struct PaintLayer {
+    std::string name;                                       // os nomes dos grupos, de fora para dentro, e o dela, juntados por "/": "cabelo/curto/baixo/1"
+    int x = 0, y = 0;                                       // onde o canto dela fica na imagem; a camada pode sair da imagem
+    int opacity = 255;                                      // de 0 a 255, já com a dos grupos em que ela está
+    bool visible = true;                                    // falso se ela, ou um grupo em que ela está, está escondida
+    std::string blend;                                      // vazio: a mistura normal; senão, o nome que o arquivo dá, como "svg:multiply"
+    Pixels image;                                           // RGBA de 8 bits, com a transparência solta das cores
+};
+struct Layered { int width = 0, height = 0; std::vector<PaintLayer> layers; };  // a imagem e as camadas dela, da de baixo para a de cima
+
+// As camadas de um .ora (OpenRaster), que o Krita e o GIMP gravam: os pontos de cada uma, sem juntar. O nome do grupo de fora não entra no
+// caminho, e o lugar de um grupo não conta: quem diz onde fica é cada camada. Dos outros formatos as camadas não são lidas, e `why` diz isso.
+// Sem largura se não dá para ler. Nada é gravado em disco, e só se abre o que o stack.xml cita, pelo nome exato.
+Layered decode_layers(const uint8_t* file, size_t size, std::string& why);
+Layered load_layers(const std::string& path, std::string& why);
 
 }  // namespace atelie
