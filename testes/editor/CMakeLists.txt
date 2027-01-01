@@ -21,6 +21,13 @@ atelie_defaults(atelie_flat_test)
 target_link_libraries(atelie_flat_test PRIVATE atelie::flat)
 add_test(NAME flat COMMAND atelie_flat_test "${CMAKE_CURRENT_BINARY_DIR}")
 
+# Os arquivos do projeto: a árvore, criar, mudar o nome, a lixeira e o que é recusado. Só contas e disco.
+add_executable(atelie_files_test files.cpp)
+atelie_defaults(atelie_files_test)
+target_link_libraries(atelie_files_test PRIVATE atelie::files)
+add_test(NAME files COMMAND atelie_files_test "${CMAKE_CURRENT_BINARY_DIR}" "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
+set_tests_properties(files PROPERTIES TIMEOUT 60)
+
 # A janela de arquivos do sistema, contra um portal de mentira: nenhuma abre.
 add_executable(atelie_system_dialog_test system_dialog.cpp)
 atelie_defaults(atelie_system_dialog_test)

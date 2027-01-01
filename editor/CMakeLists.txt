@@ -38,6 +38,12 @@ add_library(atelie::flat ALIAS atelie_flat)
 atelie_defaults(atelie_flat)
 target_link_libraries(atelie_flat PUBLIC atelie_arrange atelie::stage)
 
+# atelie::files   os arquivos do projeto: a árvore, criar, mudar o nome, quem cita, a lixeira, o editor de texto de fora e o desenho do painel e das perguntas; também sem placa nem janela
+add_library(atelie_files STATIC src/ask.cpp src/files_desk.cpp src/files_panel.cpp src/text_editor.cpp)
+add_library(atelie::files ALIAS atelie_files)
+atelie_defaults(atelie_files)
+target_link_libraries(atelie_files PUBLIC atelie_dock atelie_core)
+
 # atelie::system_dialog   a janela de arquivos do sistema, pelo portal do D-Bus. Só src/system_dialog.cpp conhece a nativefiledialog-extended: 1.4.1, commit
 # 65b2f070a0fcfee0d453a64e770a217ab0b6ff4f, a pasta src e a licença dela. Só o editor a liga: o jogador não passa a pedir o D-Bus
 find_library(ATELIE_DBUS NAMES libdbus-1.so.3 REQUIRED)
