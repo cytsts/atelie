@@ -24,3 +24,4 @@ Física em 3D, com o Jolt: caixas, terreno, malhas, raios e consultas, por uma i
 A cena vira colisão sozinha: o que se vê é o que para quem anda. `build/fisica/colisao` mostra o que cada cena tem.
 Validar não trava mais a máquina: um quarto das threads, prioridade baixa, e uma prova por vez na placa de vídeo.
 Validar demora menos: só roda de novo o que mudou. `validar.py rodar --completa` faz tudo do zero.
+O que está tapado não é desenhado: a placa de vídeo escolhe as cópias a cada quadro, sem piscar. **T** em `build/modelos/modelos` compara.
