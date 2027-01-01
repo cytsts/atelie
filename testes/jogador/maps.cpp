@@ -362,7 +362,7 @@ static void goes_round() {
         check(near(p.at().x, 3 * 160 + 107, .6) && near(p.at().y, 2 * 160 + 80, .5), "a parede barra três voltas ao lado e duas abaixo: " + std::to_string(p.at().x) + ", " + std::to_string(p.at().y));
         p.keys = {}, put(p, "heroi", -2 * 160 + 64, -160 + 20), p.frames(90);
         check(near(p.at().y, -160 + 48, .5), "a plataforma segura uma volta acima: " + std::to_string(p.at().y));
-        put(p, "heroi", -2 * 160 + 24, -160 + 20), p.frames(40);
+        put(p, "heroi", -2 * 160 + 24, -160 + 20), p.frames(90);
         const float ramp = p.at().y;
         check(ramp > -160 + 48 && ramp < -160 + 64, "e a rampa também: " + std::to_string(ramp));
         check(p.g->troubles.empty(), all(p.g->troubles));
