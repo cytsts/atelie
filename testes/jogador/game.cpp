@@ -491,7 +491,7 @@ static void points() {
         bool on = false;
         void input(Game&, GameFrame& f) override { f.actions.bind(Game::FirstFree, {Source::touch({0, 0, 50, 50})}), f.taken |= on; }
     };
-    write("pequeno/dedos.lua", "local function diz(v) return v and math.floor(v[1] + .5) .. \",\" .. math.floor(v[2] + .5) or \"-\" end\nfunction passo() dizer(diz(dedo()) .. \" \" .. diz(dedo(2)) .. \" \" .. diz(dedo(3)) .. \" \" .. diz(cursor())) end\n");
+    write("pequeno/dedos.lua", "local function diz(v) return v and math.floor(v[1] + .5) .. \",\" .. math.floor(v[2] + .5) or \"-\" end\nfunction passo() dizer(diz(dedo()) .. \" \" .. diz(dedo(2)) .. \" \" .. diz(dedo(3)) .. \" \" .. diz(cursor())); for n = 1, 10 do if soltou(n) then dizer(\"solta \" .. n) end end end\n");
     auto made = std::make_unique<Corner>();
     Corner& corner = *made;
     std::vector<std::unique_ptr<Module>> list;
@@ -519,7 +519,7 @@ static void points() {
     is(frame({}), "- - - -; ", "sem dedo nem mouse, nada");
     is(frame({{7, 200, 100}}), "1000,500 - - 1000,500; ", "um dedo, no meio");
     is(frame({{7, 220, 100}, {9, 300, 160}}), "1010,500 1050,530 - 1010,500; ", "dois, cada um no número dele");
-    is(frame({{9, 300, 120}}), "- 1050,510 - -; ", "o primeiro solta, e o segundo continua o segundo");
+    is(frame({{9, 300, 120}}), "- 1050,510 - -; solta 1; ", "o primeiro solta, e o segundo continua o segundo");
     is(frame({{9, 300, 120}, {4, 100, 100}}), "950,500 1050,510 - 950,500; ", "quem encosta depois fica com o número livre");
     g.editor().run("mover peca=\"camera\" em=[1100, 500]"), g.show(400, 200);
     is(frame({{9, 300, 120}, {4, 100, 100}}), "1050,500 1150,510 - 1050,500; ", "a câmera anda, e o dedo parado está em outro lugar da cena");
@@ -529,16 +529,20 @@ static void points() {
     std::string brief = frame({{3, 200, 100}}, .001f);
     brief += frame({}, .001f), brief += frame({});
     is(brief, "1100,500 - - 1100,500; ", "o toque mais curto que um passo vale um passo");
-    is(frame({}), "- - - -; ", "e um só");
+    is(frame({}), "- - - -; solta 1; ", "e solta no outro");
+    is(frame({}), "- - - -; ", "uma vez só");
     mouse = Vec2{240, 100};
     is(frame({}), "- - - 1120,500; ", "o mouse solto tem lugar, e não é dedo");
     frame({{-1, 260, 100}}), mouse = Vec2{280, 100};
-    is(frame({}), "- - - 1140,500; ", "solto o botão, o cursor é o de agora, e não o de onde soltou");
-    lost = true;
-    is(frame({}), "- - - -; ", "com outra janela na frente, não há mouse");
+    is(frame({}), "- - - 1140,500; solta 1; ", "solto o botão, o cursor é o de agora, e não o de onde soltou");
+    frame({{-1, 260, 100}}), lost = true;
+    is(frame({{-1, 260, 100}}), "- - - -; ", "com outra janela na frente, não há mouse, e o dedo some sem soltar");
     lost = false, mouse = Vec2{240, 100};
     corner.on = true;
+    corner.on = false, frame({}), frame({{-1, 240, 100}}), corner.on = true;
     is(frame({{-1, 240, 100}}), "- - - -; ", "a tela por cima fica com o dedo e com o mouse");
+    is(frame({}), "- - - -; ", "e soltar com ela aberta não é com o jogo");
+    frame({{-1, 240, 100}});
     corner.on = false;
     is(frame({{-1, 240, 100}}), "- - - 1120,500; ", "fechada, o dedo que a fechou não vale até soltar");
     frame({});

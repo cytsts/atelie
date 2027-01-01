@@ -82,7 +82,8 @@ Além dos [comandos e perguntas](scripts.md#o-que-o-script-chama) de sempre:
 | `acao(nome)` | quanto a ação está apertada, de 0 a 1 |
 | `apertou(nome)` | se ela começou neste passo |
 | `dedo(numero)` | onde um dedo, ou o mouse apertado, está na cena, `{x, y}`, ou `nil` se ele não encosta. Sem número, o primeiro; com 2, o segundo |
-| `cursor()` | onde o mouse está na cena, também sem apertar; num jogo de dedo, o mesmo que `dedo()` |
+| `soltou(numero)` | se esse dedo, ou o botão do mouse, soltou neste passo |
+| `cursor()` | onde o mouse está na cena, também sem apertar; numa tela de dedo, o mesmo que `dedo()` |
 | `pontos(metros)` | os pontos da cena que valem esses metros |
 | `solido(x, y)` | se há ali um azulejo de terreno `solido` |
 | `abrir(cena)` | nada; troca de cena no fim do passo |
@@ -92,12 +93,14 @@ E as [da física](fisica-na-cena.md#o-que-o-script-ganha), como `andar`, `pular`
 As ações são `esquerda`, `direita`, `cima`, `baixo`, `pular` (espaço), `agir` (E ou Enter) e `voltar` (Backspace), e respondem também ao controle. Com o
 dedo ou o mouse, arrastar e segurar anda para aquele lado, e um toque pula, e também chega à peça tocada. `agir` e `voltar` não têm gesto: num jogo de dedo, são botões na tela.
 
-`dedo` lê cada um pelo número, que não muda até ele soltar: o dedo parado num botão da tela não conta. Para quem encosta e solta, compare com o passo
-anterior: antes era nada, e agora tem lugar. Puxar e soltar, com `dedo`, está no [minigolfe](../exemplos/fisica/minigolfe/scripts/bola.lua). Arrastar também vale
-como `esquerda` e `direita`, e um toque como `pular`: quem usa `dedo` deixa essas ações de lado enquanto ele encosta.
+`dedo` lê cada um pelo número, que não muda até ele soltar: o dedo parado num botão da tela não conta. O `nil` nem sempre é soltar: o dedo também some
+quando a janela perde a vez ou uma tela por cima fica com ele. Quem age ao soltar pergunta `soltou`. Puxar e soltar, com `dedo`, está no
+[minigolfe](../exemplos/fisica/minigolfe/scripts/bola.lua). Arrastar também vale como `esquerda` e `direita`, e um toque como `pular`: quem usa `dedo`
+deixa essas ações de lado enquanto ele encosta.
 
-A peça criada no meio do jogo, com `criar` ou `usar`, começa o script dela antes do primeiro aviso que receber, e anda a partir do passo seguinte. Se não se escolhe o número, ele vem em sequência, como
-`bala-00001`, e o mesmo jogo dá sempre os mesmos. A peça apagada no meio do passo não recebe mais nada. Jogando, nada se guarda para desfazer.
+A peça criada no meio do jogo, com `criar` ou `usar`, começa o script dela antes do primeiro aviso que receber, e anda a partir do passo seguinte. Se
+não se escolhe o número, ele vem em sequência, como `bala-00001`, e o mesmo jogo dá sempre os mesmos. A peça apagada no meio do passo não recebe mais
+nada. Jogando, nada se guarda para desfazer.
 
 **Os limites.** Cabem mil peças com script: as outras ficam sem, com aviso. E tudo o que o jogo abre fica na pasta do projeto: caminho com `..`, ou por
 um atalho que leva para fora, é recusado. Vale também para a peça pronta, de `cena.arquivo` ou de `usar`.

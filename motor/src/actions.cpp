@@ -24,7 +24,7 @@ std::vector<Finger> Actions::fingers() const {
 }
 
 void Actions::read(const Moment& m) {
-    follow(m), cursor = m.lost ? std::nullopt : m.cursor;
+    follow(m), lost = m.lost, cursor = m.lost ? std::nullopt : m.cursor;
     for (auto& [action, s] : states) {
         s.before = s.now, s.now = 0, s.happened = false, s.place.reset();
         for (const Source& from : s.sources) {

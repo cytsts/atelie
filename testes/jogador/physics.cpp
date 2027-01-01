@@ -818,8 +818,9 @@ static void examples() {
         if (!p.good) return;
         Actions actions;
         p.g.bind(actions);
-        const auto frame = [&](std::vector<Finger> fingers) {
+        const auto frame = [&](std::vector<Finger> fingers, bool lost = false) {
             Moment m;
+            m.lost = lost;
             m.seconds = Game::Step, m.width = 640, m.height = 360, m.fingers = std::move(fingers), actions.read(m);
             GameFrame f{actions, {640, 360, {}}, Game::Step};
             p.g.show(640, 360), p.g.update(f);
@@ -841,6 +842,10 @@ static void examples() {
         p.steps(600);
         const Vec2 tap = drag(2, 0);
         check(tap.x == 0 && p.number("bola", "conta.tacadas") == 2, "um toque não dá tacada: " + num(p.number("bola", "conta.tacadas")));
+        p.g.editor().run("mover peca=\"bola\" em=[60, 88]"), p.steps(2);
+        for (int i = 0; i <= 10; i++) frame({{1, 400 - float(i) * 12, 200}});
+        frame({}, true), frame({}), p.steps(20);
+        check(p.at("bola").x == 60 && p.number("bola", "conta.tacadas") == 2, "a janela que perde a vez no meio da mira não dá tacada: " + num(p.at("bola").x));
         p.clean("minigolfe com o dedo");
     }
 }

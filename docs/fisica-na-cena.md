@@ -240,7 +240,7 @@ O mapa é uma peça como as outras: andar de um azulejo ao outro não avisa. O p
 personagem. Entre dois parados ou levados não há aviso. Um sensor parado não vê o que é parado.
 
 **Quem nasce no meio do jogo** também ouve. O golpe de espada, um sensor que o script cria com o inimigo já dentro, recebe `entrou` no mesmo passo, depois do
-`comeco`. Um script posto no lugar de outro ouve de novo o que já encosta. Todo `largou` e todo `saiu` vem depois do `encostou` ou do `entrou` dele.
+`comeco`. Um script posto no lugar de outro ouve de novo o que já encosta, no passo em que começa. Todo `largou` e todo `saiu` vem depois do `encostou` ou do `entrou` dele.
 
 **A outra pode já não existir.** O aviso traz só o número dela. `largou` e `saiu` chegam também quando ela foi apagada, e em `encostou` e `entrou` o script
 dela pode tê-la apagado antes. Ler, mudar ou mover uma peça que não há para o script. Confira antes, pelo que ela sempre tem:

@@ -181,6 +181,8 @@ std::vector<ScriptFunction> Game::functions() {
     ours.push_back({"apertou", "Diz se a ação começou neste passo.", {input}, "sim ou não", ask([](const Input& i) { return Value(i.pressed); })});
     ours.push_back({"dedo", "Diz onde um dedo, ou o mouse apertado, está na cena. O número dele não muda até ele soltar.", {{"numero", "1 é o primeiro que encostou; 2, o segundo", Rule::Whole, 1, double(MostFingers), false}}, "{x, y}, ou nada se ele não encosta",
                     [this, number](const Arguments& with) { const auto at = finger(with.contains("numero") ? size_t(number(with, "numero")) - 1 : 0); return at ? ScriptReply{Value(Value::Numbers{double(at->x), double(at->y)}), ""} : ScriptReply{}; }});
+    ours.push_back({"soltou", "Diz se o dedo, ou o botão do mouse, soltou neste passo. O que sumiu porque a janela perdeu a vez, ou porque uma tela ficou com ele, não soltou.", {{"numero", "o mesmo de dedo", Rule::Whole, 1, double(MostFingers), false}}, "sim ou não",
+                    [this, number](const Arguments& with) { return ScriptReply{Value(bool(lifted[with.contains("numero") ? size_t(number(with, "numero")) - 1 : 0])), ""}; }});
     ours.push_back({"cursor", "Diz onde o mouse está na cena, também sem apertar; num jogo de dedo, onde está o primeiro dedo.", {}, "{x, y}, ou nada",
                     [this](const Arguments&) { const auto at = mouse ? std::optional(in_scene(*mouse)) : finger(0); return at ? ScriptReply{Value(Value::Numbers{double(at->x), double(at->y)}), ""} : ScriptReply{}; }});
     ours.push_back({"pontos", "Converte metros em pontos da cena, pela medida do projeto.", {{"metros", "quantos metros", Rule::Number}}, "os pontos",
@@ -251,15 +253,17 @@ void Game::bind(Actions& actions) const {
 }
 std::optional<Vec2> Game::finger(size_t number) const { const auto& p = points[number]; return p && !p->stale ? std::optional(in_scene(p->at)) : std::nullopt; }
 void Game::feed(const GameFrame& f) {
-    const bool kept = f.taken || f.held;                    // um módulo ficou com a entrada
+    const bool kept = f.taken || f.held || f.actions.lost;  // um módulo ficou com a entrada, ou outra janela
+    if (kept) lifted = {};
     screen = f.view, mouse = kept ? std::nullopt : f.mouse;
     auto fingers = f.actions.fingers();
-    for (auto& p : points) {
+    for (size_t i = 0; i < points.size(); i++) {
+        auto& p = points[i];
         if (!p) continue;
         const auto now = std::find_if(fingers.begin(), fingers.end(), [&](const Finger& one) { return one.id == p->id; });
         p->here = now != fingers.end();
         if (p->here) p->at = {now->x, now->y}, fingers.erase(now);
-        else if (p->seen || p->stale || kept) p.reset();    // o que nenhum passo viu ainda espera um: toque mais curto que ele também vale
+        else if (p->seen || p->stale || kept) lifted[i] = !p->stale && !kept, p.reset();    // o que nenhum passo viu ainda espera um: toque mais curto que ele também vale
     }
     for (const Finger& one : fingers) if (const auto free = std::find(points.begin(), points.end(), std::nullopt); free != points.end()) *free = Point{.id = one.id, .at = {one.x, one.y}};
     if (kept) for (auto& p : points) if (p) p->stale = true;
@@ -400,7 +404,11 @@ void Game::step() {
     for (const auto& part : parts) part->step(*this, Step);
     animate(Step);
     for (auto& [name, i] : inputs) i.pressed = false;
-    for (auto& p : points) if (p) { if (p->here) p->seen = true; else p.reset(); }
+    for (size_t i = 0; i < points.size(); i++) {
+        auto& p = points[i];
+        lifted[i] = p && !p->here;                          // o toque mais curto que um passo encosta neste, e solta no outro
+        if (p) { if (p->here) p->seen = true; else p.reset(); }
+    }
     live->forget();
     arrive();
 }

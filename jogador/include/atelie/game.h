@@ -152,6 +152,7 @@ private:
     std::vector<ScriptFunction> offered;
     std::map<std::string, Input, std::less<>> inputs;
     std::array<std::optional<Point>, MostFingers> points;   // o lugar na lista é o número do dedo, e não muda enquanto ele encosta
+    std::array<bool, MostFingers> lifted{};                 // os que soltaram, até um passo ver
     std::optional<Vec2> mouse;
     GameView screen;                                        // a do último quadro que chegou
     std::map<std::string, Brain, std::less<>> brains;

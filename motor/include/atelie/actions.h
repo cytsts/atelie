@@ -69,6 +69,7 @@ public:
     bool released(int action) const;
     std::optional<Vec2> place(int action) const;            // onde está o dedo que a fez; vazio se veio de tecla ou controle
     std::optional<Vec2> cursor;                             // o do momento lido
+    bool lost = false;                                      // a janela perdeu a vez neste quadro: os dedos sumiram sem soltar
     std::vector<Finger> fingers() const;                    // os que estão na tela agora, na ordem em que encostaram, menos os que começaram num botão dela
 
     // O gesto de arrastar, para mapa, câmera e peça. Os dedos que estão num botão da tela ficam de fora.
