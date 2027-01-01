@@ -2,7 +2,7 @@
 
 <!-- Gerado por ferramentas/planejamento.py a partir de planejamento/marcos.toml. Não edite aqui. -->
 
-10 marcos e 116 tarefas. Cada marco é uma versão publicada, com teste de regressão.
+10 marcos e 129 tarefas. Cada marco é uma versão publicada, com teste de regressão.
 
 - **Quem:** "qualquer" é tarefa boa para quem chega, pessoa ou IA: um teste diz se está certa. "Manutenção" mexe em imagem, movimento ou na ligação entre as partes.
 - **Tamanho:** P, até meio dia; M, um ou dois dias; G, mais que isso; dividir se der.
@@ -93,9 +93,9 @@
 
 ## 0.5 — Primeiros jogos
 
-**Entrega:** onze demos em 2D, completas e documentadas em português, no Linux desktop. No Android, com a versão final assinada, elas saem numa 0.5.x seguinte.
+**Entrega:** onze demos em 2D, completas e documentadas em português, e um editor em que se monta, se programa, se testa, se depura e se exporta um jogo 2D, no Linux desktop, instalado por .deb ou .rpm. No Android, com a versão final assinada, elas saem numa 0.5.x seguinte.
 
-**Prova da versão:** as onze são jogadas do menu ao fim no Linux, salvas no meio, com as partidas gravadas repetidas. As tarefas 5.28, 5.29 e 5.30 e o que falta no celular fecham a 0.5.x do Android.
+**Prova da versão:** as onze são jogadas do menu ao fim no Linux, salvas no meio, com as partidas gravadas repetidas; e, num Linux limpo, com o pacote instalado, um jogo 2D vai do projeto novo ao pacote sem sair da janela, fora o texto do script. As tarefas 5.28, 5.29 e 5.30 e o que falta no celular fecham a 0.5.x do Android.
 
 | Tarefa | O quê | Para quê | Pronto quando | Depende de | Quem | Tam. |
 |---|---|---|---|---|---|---|
@@ -130,6 +130,19 @@
 | 5.29 | Assinar e conferir para a loja | publicar sem recusa e atualizar sem susto | um comando gera o pacote da loja (AAB) e confere versão-alvo, 16 KB, 64 bits e permissões antes de enviar; a assinatura pós-quântica é conferida num Android 17; o ensaio de chave perdida foi feito | 5.28 | manutenção | M |
 | 5.30 | Proteção básica | não entregar o jogo aberto | sem nomes nem mensagens de depuração, scripts compilados; o mapa de erros fica fora do pacote; licenças à vista; tamanho e tempo medidos | 5.1, 5.28 | qualquer | M |
 | 5.31 | Requisitos da Seriema fechados | saber o que falta para a linguagem servir ao projeto | cada requisito aponta quem o pediu, demo ou ferramenta do Ateliê, e o teste que o prova por inteiro; nada da Seriema entra no código | 5.13, 5.14, 5.15, 5.17, 5.20, 5.26, 5.27 | manutenção | P |
+| 5.32 | Ver e mexer na cena 2D | pôr gente, porta e baú em cima do mapa, olhando | a vista mostra a cena 2D como o jogador a desenha, com imagens, camadas e azulejos; escolher, arrastar, girar, duplicar e apagar uma peça, com grade e desfazer; as dez cenas do RPG e as dos tabuleiros abrem iguais à foto do jogador | 3.5, 4.2, 4.4 | manutenção | G |
+| 5.33 | Painel de arquivos | achar e abrir tudo do projeto sem sair da janela | a janela abre pela pasta do projeto, a que tem o projeto.toml, e um mapa ou uma cena de subpasta acha a arte certa; um clique abre a cena, o mapa, as fichas ou o evento, e um script abre no editor de texto escolhido; criar, mudar o nome e mandar para a lixeira; o que não abre diz o motivo na janela | 4.1, 5.22, 5.23, 5.24 | qualquer | M |
+| 5.34 | Jogar na janela do jogo | jogar de verdade enquanto se monta | F5 guarda numa cópia o que ainda não foi gravado e abre o jogador noutra janela, em 2D, com teclado, mouse, controle e som, na cena aberta ou na primeira; fechar ou travar o jogo não mexe no editor nem na cena | 5.4, 5.33 | manutenção | M |
+| 5.35 | Registro na janela | saber o que o jogo disse e onde errou | o que o script diz, os avisos do motor e os erros aparecem no painel na hora, com procura e filtro; um clique abre o arquivo na linha; cem mil linhas não travam a janela | 5.34 | qualquer | M |
+| 5.36 | Testes na janela | ver logo se a mudança quebrou o jogo | um botão roda todos os testes do projeto, ou um só; cada um aparece certo, caído ou em andamento, com o motivo e a linha; dá para parar no meio, e a janela continua livre | 5.3, 5.35 | qualquer | M |
+| 5.37 | Depurador dos scripts | ver o script por dentro enquanto ele roda | ponto de parada, com condição; parar, seguir, entrar, passar por cima e sair de uma função; ver a pilha, as variáveis e os campos da peça, e mudar um valor; parar sozinho no erro; tudo na janela e, pelo protocolo aberto DAP, num editor de fora; sem depurador ligado, o jogo não fica mais lento | 5.1, 5.35 | manutenção | G |
+| 5.38 | Extensão em Lua | dividir funções entre jogos sem recompilar | uma pasta em extensoes/, com nome, versão e o que ela pede, dá funções novas aos scripts e ouve os avisos do jogo; duas juntas não se atropelam; a que falta ou erra diz qual é, e a linha; há um exemplo, um molde por comando e testes dela sozinha | 5.1, 5.3 | manutenção | M |
+| 5.39 | Extensão em C++ | chegar aonde o script não chega, sem mudar o motor | um comando cria e compila a extensão fora do repositório do Ateliê; ela dá funções ao script, anda a cada passo, desenha e lê entrada pelas mesmas funções dos módulos; a feita para outra versão do motor é recusada com o motivo; a de um projeto de fora só carrega depois do sim; vai junto no pacote do jogo; há um exemplo e um guia | 5.38, 2.7, 4.9 | manutenção | G |
+| 5.40 | Exportar pela janela | entregar o jogo sem abrir o terminal | um botão gera o pacote para Linux do projeto aberto, mostra o andamento e o que falta, como arte sem crédito, e abre a pasta no fim; o pacote sai igual, byte a byte, ao do comando | 2.7, 5.35 | qualquer | P |
+| 5.41 | Pacote .deb do Ateliê | instalar com um clique no Debian, no Ubuntu e no Mint | instala num Ubuntu 24.04 limpo, aparece no menu, e dele se cria um projeto, se joga, se testa e se exporta, sem o código do Ateliê; nada se grava na pasta do sistema; desinstalar tira tudo e não toca nos projetos; licenças dentro | 2.7, 4.3 | manutenção | M |
+| 5.42 | Pacote .rpm do Ateliê | instalar com um clique no Fedora e nos da família Red Hat | o mesmo que o .deb, num Fedora limpo; os dois saem da mesma lista de arquivos | 5.41 | qualquer | P |
+| 5.43 | CI gera os pacotes | ter o pacote pronto em toda versão, sem depender da máquina de ninguém | a cada etiqueta de versão, e por um botão, o GitHub compila e deixa o .deb e o .rpm para baixar, com a soma de cada um; por enquanto ele só empacota, e quem testa é o validador; nenhuma senha no arquivo, e as ações presas pelo resumo | 5.41, 5.42 | manutenção | P |
+| 5.44 | Jogos em .deb e .rpm | quem recebe o jogo instala com um clique | o exportar, no comando e na janela, gera .tar.gz, .deb ou .rpm do mesmo projeto; o jogo instalado abre pelo menu, com nome e ícone, e guarda partida e opções na pasta da pessoa; as onze demos saem nos três, e uma abre num Ubuntu e num Fedora limpos; dois jogos instalados não se atropelam | 2.7, 5.40, 5.42 | manutenção | M |
 
 ## 0.6 — Ponte com o Blender
 
@@ -202,7 +215,7 @@
 |---|---|---|---|---|---|---|
 | 9.1 | Formatos firmes | projeto de hoje abre amanhã | cena, contrato e MCP com versão; mudança que quebra exige conversor testado | 4.7, 5.8, 6.1 | manutenção | M |
 | 9.2 | Guia completo | aprender sozinho | do zero a um jogo pequeno em 2D e outro em 3D, no Linux e no celular, em português e inglês, com cada passo testado | 3.11, 5.12, 7.3 | qualquer | M |
-| 9.3 | Pacotes para instalar | usar sem compilar | pacote para Linux que abre em duas distribuições limpas | 2.7, 4.3 | qualquer | M |
+| 9.3 | Pacotes para instalar | usar sem compilar | o .deb e o .rpm passam de uma versão para a seguinte sem perder ajuste nem projeto, e abrem em mais duas distribuições limpas; um pacote que dispensa instalar serve às outras | 5.41, 5.42 | qualquer | M |
 | 9.4 | Acessibilidade do editor | mais gente consegue usar | tudo por teclado, letra que aumenta, cores com contraste medido e nada dito só pela cor | 5.4 | qualquer | M |
 | 9.5 | Proteção forte no Android | custar caro para quem copia | funções escolhidas embaralhadas com O-MVLL e arquivos cifrados com AES-256; tempo e tamanho medidos; dois modelos de IA tentam recuperar uma função de prova, e o tempo que levaram fica escrito | 5.30 | manutenção | M |
 
