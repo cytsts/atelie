@@ -19,7 +19,7 @@ import unicodedata
 from pathlib import Path, PurePosixPath
 
 import conferir
-from comum import ROOT, Problem, read_toml
+from comum import LETTERS, MEDIA, ROOT, Problem, read_toml
 
 # O que o motor procura ao lado do programa. Shaders/ fica de fora: é o texto das sombras, e o motor só lê as compiladas.
 BESIDE = ("CompiledShaders", "CompiledMaterials", "Textures", "Meshes", "Fonts", "Animation", "Audio", "GPUCfg", "Scripts", "gpu.data", "PathStatement.txt")
@@ -33,10 +33,7 @@ SYSTEM = {"libc.so.6", "libm.so.6", "libdl.so.2", "libpthread.so.0", "librt.so.1
 DRAWN = ROOT / "ferramentas/icone-do-jogo.svg"              # o ícone de quem não trouxe o seu
 DATE = 315532800                                            # 01/01/1980: a data de dentro do pacote não pode mudar a cada vez
 NO_TEXT = ("domínio público", "CC0-1.0")                    # as que não pedem o texto da licença junto
-LETTERS = (".ttf", ".otf", ".woff", ".woff2")
-# Imagem, som, modelo e vídeo: o que alguém fez e precisa de ficha.
-MEDIA = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tga", ".svg", ".psd", ".kra", ".ora", ".xcf", ".ktx", ".ktx2", ".dds", ".exr", ".hdr", ".tif", ".tiff", ".ico", ".avif", ".aseprite",
-         ".wav", ".ogg", ".mp3", ".flac", ".opus", ".aac", ".m4a", ".mid", ".glb", ".gltf", ".fbx", ".obj", ".stl", ".blend", ".mp4", ".mov", ".webm")
+LONGEST = 80                                                # letras do nome do jogo: ele vira nome de arquivo e título no menu
 
 LAUNCHER = r"""#!/bin/sh
 # Abre o jogo, de qualquer pasta. O que vier depois do nome vai para o programa. Antes, confere se este computador serve.
@@ -45,13 +42,13 @@ loader=/lib64/ld-linux-x86-64.so.2
 lacks=
 lack() {{ lacks="$lacks
 - $1"; }}
-newest() {{ printf '%s\n' "$said" | sed -n "s/.*version .$1\([0-9.]*\)' not found.*/\1/p" | sort -V | tail -n 1; }}
+newest() {{ printf '%s\n' "$said" | sed -n "/weak version/d; s/.*version .$1\([0-9.]*\)' not found.*/\1/p" | sort -V | tail -n 1; }}
 
 if [ "$(uname -m)" != x86_64 ] || [ ! -e "$loader" ]; then
   lack "um Linux de 64 bits, para Intel ou AMD, com glibc"
 else
   grep -qw avx2 /proc/cpuinfo || lack "um processador com AVX2"
-  # Quem diz o que falta é o carregador do sistema, o mesmo que abriria o programa. Aqui ele só olha.
+  # Quem diz o que falta é o carregador do sistema, o mesmo que abriria o programa. Aqui ele só olha. Sem uma "weak version" o programa abre assim mesmo.
   said=$(LC_ALL=C LD_TRACE_LOADED_OBJECTS=1 "$loader" "$here/programa/{program}" 2>&1)
   version=$(newest GLIBC_)
   [ -z "$version" ] || lack "glibc $version ou mais nova: o Linux daqui é mais velho do que o jogo pede"
@@ -226,8 +223,19 @@ def notice(path):
     return "\n\n".join(part.strip() for part in comments if re.search("copyright", part, re.I) and re.search("permission|as.is", part, re.I))
 
 
-def pieces(program, names, game):
-    """As peças de fora que vão neste pacote, cada uma com o texto da licença. As nossas se reconhecem no programa; as do jogo, ele as declara."""
+def covers(piece, root, inside):
+    """Os arquivos do pacote que são esta peça: ao lado do programa, pelo nome; na pasta do jogo, só o que está no caminho que ele escreveu."""
+    wanted = piece.get("arquivo")
+    return {part for part in inside if wanted and (part.startswith("programa/") and PurePosixPath(part).name == wanted or root != ROOT and part == f"dados/{PurePosixPath(wanted)}")}
+
+
+def one_line(text):
+    """O que vem de um .toml pode ter várias linhas, e nos créditos uma delas pareceria outra peça."""
+    return " ".join(text.split())
+
+
+def pieces(program, inside, game):
+    """As peças de fora que vão neste pacote, cada uma com o texto da licença, e os arquivos que são delas. As nossas se reconhecem no programa; as do jogo, ele as declara."""
     try:
         symbols = tool("nm", "-C", str(program))
     except Problem:
@@ -235,7 +243,7 @@ def pieces(program, names, game):
     if "no symbols" in symbols or not symbols.strip():
         symbols = None
         print("aviso: o programa veio sem os nomes das funções (strip), e não dá para saber que peças há nele: vão os créditos de todas")
-    chosen = []
+    chosen, known = [], set()
     for root in (ROOT, game):
         if not root or not (root / "licencas.toml").is_file():
             continue
@@ -243,7 +251,8 @@ def pieces(program, names, game):
             state = piece.get("situacao", "planejado" if root == ROOT else "em uso")
             if piece["entra"] == "ao lado" or state != "em uso":
                 continue
-            if "arquivo" in piece and piece["arquivo"] not in names:
+            covered = covers(piece, root, inside)
+            if "arquivo" in piece and not covered:
                 continue
             if "simbolo" in piece and symbols is not None and not re.search(piece["simbolo"], symbols):
                 continue
@@ -251,8 +260,9 @@ def pieces(program, names, game):
             texts = [notice(own(root, name, f"o texto da licença de {piece['nome']}")) for name in ([files] if isinstance(files, str) else files)]
             if not all(texts) or not texts and piece["entra"] in ("dentro", "letra") and piece["licenca"] not in NO_TEXT:
                 raise Problem(f"{piece['nome']}: falta 'texto', o arquivo com a licença, em licencas.toml")
-            chosen.append((piece, "\n\n".join(texts)))
-    return chosen
+            chosen.append(({**piece, **{field: one_line(piece[field]) for field in ("nome", "origem", "para")}}, "\n\n".join(texts)))
+            known |= covered
+    return chosen, known
 
 
 def cards(game, inside):
@@ -277,7 +287,7 @@ def cards(game, inside):
                 raise Problem(f"{label}: a licença {fields['licenca']} não pode entrar como '{kind}'")
             if target in found:
                 raise Problem(f"{label}: tem duas fichas")
-            found[target] = fields
+            found[target] = {field: one_line(value) for field, value in fields.items()}
     return found
 
 
@@ -288,7 +298,7 @@ def credits(name, chosen, carded):
         some = [piece for piece, _text in chosen if piece["entra"] == kind]
         made = [(part, card) for part, card in carded.items() if kind == ("letra" if part.lower().endswith(LETTERS) else "arte")]
         lines += ["", title, ""] * bool(some or made) + [f"- {piece['nome']}: {piece['para']}. Licença {piece['licenca']}. {piece['origem']}" for piece in some]
-        lines += [f"- {part.removeprefix('dados/')}: {card['para']}. De {card['autor']}. Licença {card['licenca']}. {card['origem']}" for part, card in made]
+        lines += [f"- {one_line(part.removeprefix('dados/'))}: {card['para']}. De {card['autor']}. Licença {card['licenca']}. {card['origem']}" for part, card in made]
     return "\n".join(lines) + "\n"
 
 
@@ -333,8 +343,10 @@ def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
         raise Problem("o pacote ficaria dentro da pasta do jogo, e iria junto no próximo: escolha outro lugar com --para")
     name = name or game and project_name(game) or program.name
     short = slug(name)
-    if not short or re.search(r"[\n\r\\]", name):
-        raise Problem("o nome do jogo precisa de ao menos uma letra ou número, numa linha só e sem barra invertida")
+    if not short or "\\" in name or any(unicodedata.category(letter) in ("Cc", "Zl", "Zp") for letter in name):
+        raise Problem("o nome do jogo precisa de ao menos uma letra ou número, numa linha só, sem barra invertida nem caractere de controle")
+    if max(len(name), len(short)) > LONGEST:
+        raise Problem(f"o nome do jogo tem {max(len(name), len(short))} letras, e cabem {LONGEST}")
     if icon.suffix not in (".svg", ".png"):
         raise Problem("o ícone é um arquivo .png ou .svg")
     if game and icon.is_relative_to(asked):
@@ -356,16 +368,15 @@ def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
     if game:
         inside |= tree(game, "dados")
 
-    names = {Path(part).name for part in inside}
-    chosen, carded = pieces(program, names, game), cards(game, inside)
-    known = {piece.get("arquivo") for piece, _text in chosen}
-    known |= {Path(part).name for part, card in carded.items() if part.lower().endswith(LETTERS) and card["licenca"] in NO_TEXT}
-    for part in sorted(names):
-        if (part in carried or part.lower().endswith(LETTERS)) and part not in known:
-            raise Problem(f"{part} vai no pacote e ninguém disse a licença: ponha em licencas.toml uma peça com arquivo = \"{part}\"")
+    (chosen, known), carded = pieces(program, inside, game), cards(game, inside)
+    known |= {part for part, card in carded.items() if part.lower().endswith(LETTERS) and card["licenca"] in NO_TEXT}
+    for part in sorted(inside):
+        if (part.startswith("programa/lib/") or part.lower().endswith(LETTERS)) and part not in known:
+            named = part.removeprefix("dados/") if part.startswith("dados/") else PurePosixPath(part).name
+            raise Problem(f"{named} vai no pacote e ninguém disse a licença: ponha em licencas.toml uma peça com arquivo = \"{named}\"")
     credited, shown = {inside[part] for part in carded}, {path: part for part, path in inside.items() if part.startswith("dados/")}
     for path, part in {icon: f"o ícone {icon.name}", **shown}.items():
-        if path != DRAWN and path.name.lower().endswith(MEDIA) and path not in credited and path.name not in known:
+        if path != DRAWN and path.name.lower().endswith(MEDIA) and path not in credited and part not in known:
             print(f"aviso: {part} não tem ficha, e os créditos não dizem de quem é: ponha autor, origem e licença num fichas.toml")
 
     entries = {part: (path.read_bytes(), part == f"programa/{program.name}") for part, path in inside.items()}

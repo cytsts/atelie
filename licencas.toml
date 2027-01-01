@@ -11,7 +11,8 @@
 # Para o pacote de um jogo levar só os créditos do que vai nele (docs/exportar.md):
 #   texto    = o arquivo, ou a lista deles, com a licença; num cabeçalho de C, valem os comentários que falam dela
 #   simbolo  = o que procurar entre os nomes das funções do programa. O que se desfaz ao compilar usa o do The Forge, com quem sempre vem. Sem a linha, vai sempre
-#   arquivo  = a letra ou a biblioteca que é a peça: ela só conta se esse arquivo vai no pacote
+#   arquivo  = a letra ou a biblioteca que é a peça: ela só conta se esse arquivo vai no pacote. No licencas.toml de um jogo, o que está na pasta dele se diz pelo
+#              caminho a partir dela, como fontes/titulo.ttf
 
 [[peca]]
 nome = "The Forge"
@@ -81,6 +82,8 @@ origem = "https://github.com/mackron/miniaudio"
 para = "som"
 situacao = "em uso"
 pasta = "som/externos/miniaudio"
+simbolo = '\bma_engine_'
+texto = "som/externos/miniaudio/LICENSE"
 
 [[peca]]
 nome = "stb_vorbis"
@@ -90,6 +93,8 @@ origem = "https://github.com/nothings/stb"
 para = "ler som em Ogg Vorbis"
 situacao = "em uso"
 pasta = "som/externos/stb_vorbis"
+simbolo = '\bstb_vorbis_'
+texto = "som/externos/stb_vorbis/LICENSE"
 
 [[peca]]
 nome = "FidelityFX SDK 1.1.4"

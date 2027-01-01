@@ -9,7 +9,7 @@ target_link_options(atelie_probe PRIVATE -Wl,--disable-new-dtags)
 set_target_properties(atelie_probe atelie_probe_lib PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/probe" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/probe/lib" BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "\$ORIGIN/lib")
 set(used "${CMAKE_SOURCE_DIR}/ferramentas/exportar.py" "${CMAKE_SOURCE_DIR}/ferramentas/conferir.py" "${CMAKE_SOURCE_DIR}/ferramentas/comum.py" "${CMAKE_SOURCE_DIR}/ferramentas/icone-do-jogo.svg"
   "${CMAKE_SOURCE_DIR}/licencas.toml" "${CMAKE_CURRENT_SOURCE_DIR}/outside.py")
-add_test(NAME export COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/package.py" $<TARGET_FILE:atelie_probe> $<TARGET_FILE:colisao>)
+add_test(NAME export COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/package.py" $<TARGET_FILE:atelie_probe> $<TARGET_FILE:colisao> $<TARGET_FILE:atelie_sound_test>)
 set_tests_properties(export PROPERTIES REQUIRED_FILES "${used}")
 
 # Um exemplo de verdade, aberto do pacote numa tela virtual, em janela e em tela cheia, sem ver a pasta do projeto.
