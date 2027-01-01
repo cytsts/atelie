@@ -106,6 +106,8 @@ linha e o motivo. Erro na conta não para o script.
 - O que está fora das funções roda outra vez, lá. Deixe ali só funções e tabelas fixas, e ponha `criar` e o resto em `comeco`.
 - Passam só valores: sim ou não, número, texto e tabela deles, uma dentro da outra. A tabela vai copiada: mudar lá não muda aqui.
 - A conta não vê as variáveis do jogo, a cena nem o relógio. Mande na `entrada` o que ela precisa.
+- As [fichas do jogo](fichas.md) também ficam do lado de cá: `ficha` e `fichas` não valem na conta, e chamá-las lá é erro. Leia antes os números
+  que ela usa e mande-os na `entrada`, como em `{vida = ficha("heroi", "ana", "vida")}`.
 - Arquivo, programa e rede continuam fora do alcance, como em todo [script](scripts.md#o-que-o-script-não-faz).
 
 ### Pensar por contas, e não por tempo

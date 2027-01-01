@@ -136,6 +136,8 @@ function arquivo()
   return "fechado"
 end
 function laco() while true do pcall(function() while true do end end) end end
+function bicho() return ficha("heroi", "ana", "vida") end
+function bichos() return fichas("heroi") end
 function comeco()
   local function volta(r, erro) dizer(erro or r) end
   pensar("torta", {}, volta)
@@ -143,13 +145,16 @@ function comeco()
   pensar("outra", nil, volta)
   pensar("arquivo", nil, volta)
   pensar("laco", nil, volta, 50000)
+  pensar("bicho", nil, volta)
+  pensar("bichos", nil, volta)
 end)";
-    check(g.load(text) && g.script->send(Script::Start) && g.step() && g.said.size() == 5, "erro na conta não para o jogo" + g.wrong());
-    if (g.said.size() != 5) return;
+    check(g.load(text) && g.script->send(Script::Start) && g.step() && g.said.size() == 7, "erro na conta não para o jogo" + g.wrong());
+    if (g.said.size() != 7) return;
     check(g.said[0].starts_with("jogo.lua, linha 2: attempt to index a nil value"), "ele chega ao script com a linha: " + g.said[0]);
     check(g.said[1].starts_with("jogo.lua, linha 4: criar: a conta ao lado não alcança a cena") && g.editor.scene().pieces.empty(), "a conta não alcança a cena: " + g.said[1]);
     check(has(g.said[2], "uma conta ao lado não pede outra"), "nem pede outra: " + g.said[2]);
     check(g.said[3] == "fechado", "nem arquivo, programa ou rede: " + g.said[3]);
+    check(has(g.said[5], "ficha: a conta ao lado não alcança") && has(g.said[6], "fichas: a conta ao lado não alcança"), "nem as fichas do jogo: " + g.said[5] + "; " + g.said[6]);
     check(has(g.said[4], "passou de 50000 instruções"), "e para no teto de contas: " + g.said[4]);
     Game loud;
     check(loud.load("function f() end function comeco() pensar('f', 1, function() error('aqui') end) end") && loud.script->send(Script::Start) && !loud.step() && loud.script->error()->what == "aqui" && loud.script->error()->line == 1, "erro em quem recebe o resultado para o script, como qualquer outro");
@@ -260,6 +265,7 @@ static void guide(const std::string& folder) {
         const std::string row = at == page.npos ? "" : page.substr(at, page.find('\n', at) - at);
         for (const Rule& r : f.rules) check(has(row, "`" + r.name + "`"), "o guia conta o argumento " + r.name + " de " + f.name);
     }
+    check(has(page, "`ficha` e `fichas` não valem na conta"), "o guia conta que a conta não alcança as fichas");
     for (const std::string& name : names) check(has(page, "| `" + name + "` |"), "o guia conta a função " + name);
     std::string example;
     for (const uint8_t c : load_file(folder + "/palitos.lua")) example += char(c);
