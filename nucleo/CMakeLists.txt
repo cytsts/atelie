@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # atelie::core   a cena, as que entram dentro dela e os comandos que a mudam; não precisa de placa de vídeo nem de janela
-add_library(atelie_core STATIC src/commands.cpp src/library.cpp src/scene.cpp)
+add_library(atelie_core STATIC src/commands.cpp src/library.cpp src/scene.cpp src/snap.cpp)
 add_library(atelie::core ALIAS atelie_core)
 atelie_defaults(atelie_core)
 target_include_directories(atelie_core PUBLIC include)

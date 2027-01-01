@@ -55,6 +55,9 @@ struct Flaw {                                               // o que está errad
 };
 using Flaws = std::vector<Flaw>;
 
+// O lugar da peça a partir do pai, sem contar o dele. Giro de 90 em 90 graus sai exato: os eixos só trocam de lugar e de sinal.
+Affine own_place(const Piece&, bool flat);
+
 class Scene {
 public:
     bool flat = false;                                      // 2D: em pontos, com y para baixo. 3D: em metros, com z para cima
