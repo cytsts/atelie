@@ -102,6 +102,25 @@ with tempfile.TemporaryDirectory() as folder:
     assert recording.read_text(encoding="utf-8") == real, recording.read_text(encoding="utf-8")
     recording.write_bytes(kept)
 
+    # Nem por atalho se grava fora da pasta: o da pasta das partidas, com ou sem fim, e o do arquivo de passagem.
+    outside = Path(folder, "fora")
+    outside.mkdir()
+    (outside / "alvo").write_text("meu", encoding="utf-8")
+    passing = recording.with_name("curta.partida.toml.parte")
+    for target in (outside / "alvo", outside / "novo"):
+        passing.symlink_to(target)
+        has(run(1, game, "--gravar"), "sai da pasta do projeto, por um atalho: não gravei")
+        passing.unlink()
+    recording.unlink()
+    recording.parent.rmdir()
+    for target in (outside, outside / "nova"):
+        recording.parent.symlink_to(target)
+        has(run(1, game, "--gravar"), "sai da pasta do projeto, por um atalho: não gravei")
+        recording.parent.unlink()
+    assert [p.name for p in outside.iterdir()] == ["alvo"] and (outside / "alvo").read_text(encoding="utf-8") == "meu", "gravou fora da pasta"
+    recording.parent.mkdir()
+    recording.write_bytes(kept)
+
     # Erro dentro da regra diz a linha dela; e o que não carrega, o laço sem fim e a partida estragada também reprovam.
     rules.write_text(RULES.replace("n > 3", "n > 2"), encoding="utf-8")
     has(run(1, game), "CAIU  partida curta\n        regras/palitos.lua, linha 5: não pode tirar 3")

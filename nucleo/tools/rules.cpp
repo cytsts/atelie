@@ -63,6 +63,14 @@ struct Runner {
     bool record = false;
     int ran = 0, fell = 0, recorded = 0;
 
+    // Onde o arquivo está de verdade, seguindo os atalhos, é dentro do projeto? O que ainda não há vale pela pasta em que vai nascer.
+    bool inside(const fs::path& file) const {
+        std::error_code none, lost;
+        const fs::path root = fs::canonical(folder, none);
+        const bool there = fs::symlink_status(file, lost).type() != fs::file_type::not_found;
+        const fs::path path = there ? fs::canonical(file, lost) : fs::weakly_canonical(file, lost);
+        return !none && !lost && std::mismatch(root.begin(), root.end(), path.begin(), path.end()).first == root.end();
+    }
     std::string place(const std::string& name) const { return "testes/partidas/" + name + ".partida.toml"; }
     // A partida como está no arquivo, que é o que `guardar` faz. `game` fica com o resto dele: o nome e os sorteios.
     std::optional<Data> fetch(const std::string& name, Piece& game, std::string& why) const {
@@ -118,6 +126,7 @@ struct Runner {
                             data.put("fim", read_data(word(with, "fim"), why).value_or(Data{}));
                             piece.fields.insert_or_assign(GameTable, write_data(data, "partida", why));
                             const std::string written = write_game(piece);
+                            if (!inside(fs::path(file_name).parent_path()) || !inside(file_name) || !inside(file_name + ".parte")) return {std::nullopt, place(game) + ": sai da pasta do projeto, por um atalho: não gravei"};
                             std::error_code none;
                             fs::create_directories(fs::path(file_name).parent_path(), none);
                             if (!why.empty() || !save_file(file_name, written.data(), written.size())) return {std::nullopt, place(game) + ": " + (why.empty() ? "não consegui gravar" : why)};
