@@ -185,7 +185,8 @@ Só um evento prende o jogo por vez. Enquanto ele corre, quem joga não anda, e 
 fazia, e a página nova começa. Um `repetir` sem `vezes` dá então uma volta só: acaba a que estava no meio, ou faz a primeira, se ainda não tinha entrado. Vale também para o que viajou e corre fora da cena dele. A peça que um script apaga leva o evento dela.
 
 **Evento comum** é um arquivo que nenhuma peça usa: outro o chama com `chamar "nome"`. Ele também tem páginas, e vale a última que serve. Para um correr em
-toda cena, ponha o nome dele em `em_toda_cena`, [no estado](#o-estado-do-jogo); para correr numa cena só, ponha `evento.nome` em `[cena]`.
+toda cena, ponha o nome dele em `em_toda_cena`, [no estado](#o-estado-do-jogo); para correr numa cena só, ponha `evento.nome` em `[cena]`. O que corre em toda
+cena não fala de `eu.`, porque `eu.` é de uma peça, e ali não há uma: use uma chave ou uma variável do jogo.
 
 ### As peças de um mapa
 
@@ -454,7 +455,7 @@ sem mudar. Na `bag` não há zero: o item que acaba sai dela. O que não é do p
 | `variavel(nome)`, `mudar_variavel(nome, valor)` | lê e muda uma variável |
 | `grupo()`, `mudar_grupo(grupo)` | a tabela de cima, inteira. Uma que não serve é recusada, com o motivo |
 | `quantos(item)`, `dar_item(item, quantos)` | quantos o grupo tem, de qualquer tipo; dá ou, com número negativo, tira |
-| `comecar_evento(nome)` | começa um evento comum, que prende o jogo; devolve `false` se outro já prende |
+| `comecar_evento(nome)` | começa um evento comum, que prende o jogo; devolve `false` se outro já prende. Começa pela primeira peça da cena que o tem. Se nenhuma o tem, e ele, ou um que ele chama, fala da peça dele com `eu`, o comando é recusado, com o motivo |
 | `em_evento()` | diz se há um evento prendendo o jogo |
 | `fim_da_batalha(como, grupo)` | acaba a batalha: `"vitoria"`, `"derrota"` ou `"fuga"`. Com `grupo`, guarda como ele ficou |
 
@@ -585,6 +586,24 @@ Serve para `chave`, `variavel`, `item`, `heroi`, `evento`, `cena`, `peca`, `tela
 
 **Laço sem espera não prende o jogo.** Um evento faz até 1000 comandos por passo. Passou disso, ele continua no passo seguinte, com um aviso que diz onde está.
 
+## Mudar o estado com o jogo aberto
+
+Com `build/jogador/jogador PASTA` na janela, **F9** para o jogo e abre a tela de provas: para ver a porta aberta não é preciso jogar até a chave dela.
+
+| Tecla | O que faz |
+|---|---|
+| letras e números | procura, no nome e na frase de `estado.toml`. Maiúscula, acento e a ordem das palavras não importam |
+| **Tab** | passa de chaves a variáveis e a eventos |
+| **Enter** | liga ou desliga a chave; escolhe a variável, e aí se escreve o número; volta ao jogo e começa o evento |
+| **Esc** ou **F9** | volta ao jogo. Com um número no meio, **Esc** só desiste dele |
+
+Também com o mouse, com o controle e com o teclado numérico. As chaves próprias das peças desta cena estão na lista, como `bau-1 · aberto`. O evento começa pela primeira peça da cena que o tem, na página que serve agora, e não
+começa se outro já prende o jogo, nem se fala da peça dele, com `eu`, e ela não está nesta cena. Ao voltar, as páginas se conferem, como se um comando tivesse mudado a chave.
+
+A tela não grava nada. Mas o que se mudou é do jogo, e vai na partida se ele a guardar depois. Com `--gravar`, o tempo dela aberta fica fora do percurso, e a mudança também: o percurso repetido
+não a tem. Ela não abre sem janela, nem em projeto sem `eventos/`, nem quando a pessoa deu o F9 a uma ação do jogo. **No pacote exportado ela não existe:** o jogador só a abre com o
+`provas.txt` que a compilação deixa ao lado dele, e o [exportar](exportar.md) não o leva.
+
 ## Para programas
 
 Tudo o que se edita passa por comandos com desfazer, como no [mapa](mapa-de-azulejos.md). É por aqui que a janela e os agentes vão entrar.
@@ -705,6 +724,7 @@ Uma página só é conferida de novo quando uma chave, uma variável ou o grupo 
 | [eventos.py](../testes/nucleo/eventos.py) | os arquivos e as respostas do terminal deste guia são os do exemplo, e os comandos, os do programa |
 | [events.cpp](../testes/jogador/events.cpp), do jogador | a conversa pelo teclado, pelo controle e pelo dedo, a loja, rota, gatilho e partida; a batalha do [RPG pequeno](demos.md), na vitória, na derrota e na fuga, com o grupo de volta; e a vila inteira, nos dois idiomas, cujo [percurso gravado](../testes/jogador/percursos) termina igual |
 | [events.py](../testes/jogador/events.py) | as fotos da conversa e da loja, com a placa imitada |
+| [trial.py](../testes/jogador/trial.py) | a tela de provas na janela, pelo teclado; que o percurso gravado com ela aberta no meio se repete igual; e que no pacote exportado F9 não faz nada |
 
 ## O que ainda não faz
 

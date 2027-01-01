@@ -110,7 +110,7 @@ public:
         started = true, before = t, p.spent.loop += double(seconds) * 1000;
         p.keyboard.read(pWindow->handle.display, mSettings.mFocused), p.mouse.read(pWindow, mSettings.mWidth, mSettings.mHeight, p.keyboard.focused);
         const Moment m = moment(seconds);
-        if (recording.is_open()) recording << write_moment(m, last) << std::flush, last = m;  // sem guardar para depois: se o jogo cair, a gravação mostra como
+        if (recording.is_open() && !p.off_record) recording << write_moment(m, last) << std::flush, last = m;  // sem guardar para depois: se o jogo cair, a gravação mostra como
         p.actions.read(m), p.update(m.step()), p.spent.update += since(t);
     }
     // O que chegou neste quadro. O mouse com o botão da esquerda, quando não está preso, é um dedo.

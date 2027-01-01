@@ -19,9 +19,11 @@ public:
     void close(Game&) override;
     std::string resume_from(int slot, bool& found) { return load(slot, found); }  // continua a partida deste espaço, com a cena e o lugar: o mesmo que o comando `continuar`
     const std::string& side() const { return facing; }      // para que lado quem joga está virado
+    std::vector<Story::Place> seats();                      // as peças com evento, a cena, e os que correm em toda parte
+    std::string begin(const std::string& event);            // começa já este evento, pela peça que o tem nesta cena; por que não, se não deu: "ocupado", "sem_peca" ou "sem_pagina"
 
 private:
-    struct Actor { std::string piece; const EventPage* page = nullptr; Area box, picture; double reach = 1; bool touching = false, person = false; };  // `person`: tem uma folha de quadros, e é mais alta do que o lugar em que pisa
+    struct Actor { std::string piece, event; const EventPage* page = nullptr; Area box, picture; double reach = 1; bool touching = false, person = false; };  // `person`: tem uma folha de quadros, e é mais alta do que o lugar em que pisa
     struct Route { StoryRoute asked; size_t at = 0; bool begun = false; Vec2 from, to; double left = 0, stuck = 0; };
     struct Kept { std::optional<Value> place; std::string side, scene, map; };  // onde a partida guardada estava
     void ask(const StoryAsk&) override;
@@ -38,7 +40,6 @@ private:
     void trouble(const std::string&) override;
     Arguments own(const std::string& piece) override;
 
-    std::vector<Story::Place> seats();                      // as peças com evento, a cena, e os que correm em toda parte
     void look();                                            // vê de novo que peças há
     void dress(const std::string& piece, const EventPage* before, const EventPage* now);  // os campos da página na peça
     void change(const std::string& piece, const std::string& field, const Value& v);

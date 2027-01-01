@@ -64,6 +64,8 @@ public:
     int scene_width() const, scene_height() const;          // a cena, no nível de agora
     Area safe_area() const;                                 // a parte da tela sem o recorte da câmera nem as bordas de gesto: é a plataforma que diz. No Linux é a janela inteira, menos o que `Options` tirar
 
+    bool off_record = false;                                // o próximo momento não vai para a gravação: quem o recebe não é o jogo. Mude em `update`
+
     Renderer* renderer = nullptr;
     Queue* queue = nullptr;
     WindowDesc* window = nullptr;                           // nulo sem janela

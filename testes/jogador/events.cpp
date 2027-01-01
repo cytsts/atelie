@@ -11,6 +11,7 @@
 
 #include "atelie/game_events.h"
 #include "atelie/game_maps.h"
+#include "atelie/game_trial.h"
 #include "atelie/image.h"
 #include "atelie/sound.h"
 
@@ -31,9 +32,11 @@ struct Person {
     GameEvents* events = nullptr;
     GameMaps* maps = nullptr;
     std::unique_ptr<Game> g;
+    std::optional<GameTrial> trial;                         // a tela de provas, ligada como o programa a liga
     Actions actions;
     std::vector<InputEnum> keys;
     std::vector<Finger> fingers;
+    std::vector<Moment::Stick> sticks;
     std::vector<std::string> said;
     std::string tape = MomentsHeader;
     Moment last;
@@ -50,17 +53,21 @@ struct Person {
         if (!typed) g->settings.set(Conversation::Letters, false);
     }
     void play(const Moment& m) {
+        const GameView v{m.width, m.height, {}, m.mm, &brush};
+        if (trial && trial->open()) return actions.read(m), trial->update(actions, v, m.seconds);
         tape += write_moment(m, last), last = m, frames++, actions.read(m);
-        GameFrame f{actions, {m.width, m.height, {}, m.mm, &brush}, m.seconds, actions.cursor};
+        GameFrame f{actions, v, m.seconds, actions.cursor};
         g->update(f);
+        if (trial) trial->watch(actions);
     }
     void frame(int times = 1) {
         for (int i = 0; i < times; i++) {
             Moment m;
-            m.seconds = Game::Step, m.width = 1280, m.height = 720, m.held = keys, m.fingers = fingers, play(m);
+            m.seconds = Game::Step, m.width = 1280, m.height = 720, m.held = keys, m.fingers = fingers, m.sticks = sticks, play(m);
         }
     }
     void tap(InputEnum k) { keys = {k}, frame(), keys = {}, frame(); }
+    void push(InputEnum axis, float v) { sticks = {{axis, v}}, frame(2), sticks.clear(), frame(2); }
     void touch(Vec2 p) { fingers = {{1, p.x, p.y}}, frame(2), fingers = {}, frame(2); }
     std::string written(const char* screen, const char* id) { const auto v = screens->screens.find(screen)->read(id, "texto"); return v && v->as<std::string>() ? screens->screens.say(*v->as<std::string>()) : ""; }
     std::string flat() { std::string s = written("conversa", "texto"); for (char& c : s) if (c == '\n') c = ' '; while (!s.empty() && s.back() == ' ') s.pop_back(); return s; }
@@ -571,6 +578,37 @@ static void others() {                                      // chama os outros m
     q.keys = {K_RIGHTARROW}, q.frame(30), check(!q.events->tales.any && q.at().x == 0, "sem a pasta eventos/, o módulo não mexe em nada");
 }
 
+static void by_script() {                                   // o que fala da peça começa pela que está na cena, e sem ela não começa: a chave própria iria para a partida sem dono
+    for (const char* when : {"comeco", "passo"}) for (const bool there : {true, false}) for (const char* name : {"bau", "chama", "fala", "comum"}) {
+        const bool own = name != std::string("comum"), key = own && name != std::string("fala");
+        Person p(field({{"a.cena.toml", scene((there ? piece("p", name, "[90, 90]") + "valor.nome = \"Bia\"\n" : "") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"eventos/bau.evento.toml", event("ligar \"eu.aberto\"\nligar \"b\"\nguardar")},
+            {"eventos/chama.evento.toml", event("chamar \"bau\"")}, {"eventos/comum.evento.toml", event("ligar \"b\"\nguardar")},
+            {"eventos/fala.evento.toml", event("ligar \"b\"\nguardar\nfala \"@a.ola\"")}, {"idiomas/pt-BR.idioma.toml", "[idioma]\nformato = 1\nnome = \"P\"\na.ola = \"oi, {eu.nome}\"\n"}, {"s.lua", "local foi = false\nfunction " + std::string(when) + "() if not foi then foi = true dizer(tostring(comecar_evento('" + name + "'))) end end\n"}}));
+        p.frame(5);
+        const std::string what = std::string(name) + " em " + when + (there ? ", com a peça" : ", sem a peça");
+        std::string kept;
+        if (fs::exists(root / "pessoa")) for (const auto& f : fs::recursive_directory_iterator(root / "pessoa")) if (f.is_regular_file()) kept += slurp(f.path());
+        const bool starts = there || !own;
+        check(p.state().on("b") == starts && p.state().on("a.cena.toml#p.aberto") == (there && key) && p.state().switches.size() == size_t(starts) + size_t(there && key) && !has(kept, "#."), what + ": " + all({p.state().switches.begin(), p.state().switches.end()}) + all(p.said) + all(p.g->troubles));
+        check(starts ? p.g->troubles.empty() && p.said == std::vector<std::string>{"true"} : p.g->troubles.size() == 1 && has(p.g->troubles[0], "s.lua, linha 2") && has(p.g->troubles[0], "o evento " + std::string(name) + " fala da peça dele"), what + ", o que se diz: " + all(p.said) + all(p.g->troubles));
+    }
+}
+static void just_given() {                                  // a peça que o script acabou de criar, de trocar de evento ou de apagar já vale no mesmo passo
+    const std::string bau = "[evento]\nformato = 1\n\n[pagina.a]\nimagem.cor = [0, 1, 0]\nfaz = '''\nligar \"eu.aberto\"\n'''\n", tinge = "[evento]\nformato = 1\n\n[pagina.a]\nimagem.cor = [1, 0, 0]\nimagem.visivel = false\nfaz = '''\nligar \"b\"\n'''\n";
+    for (const char* when : {"comeco", "passo"}) for (const auto& [what, lua, owner] : std::vector<std::array<std::string, 3>>{
+        {"criada", "local n = criar('Nova') mudar(n, 'evento.nome', 'bau') dizer(n)", "?"}, {"trocada", "mudar('p', 'evento.nome', 'bau') dizer('p')", "p"}, {"apagada", "apagar('q') dizer('q')", ""}, {"tirada", "mudar('q', 'evento.nome', 'tinge') dizer('q')", ""}}) {
+        const bool has_q = owner.empty();
+        Person p(field({{"a.cena.toml", scene(piece("p", "tinge", "[90, 90]") + (has_q ? piece("q", "bau", "[90, 60]") : "") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"eventos/bau.evento.toml", bau}, {"eventos/tinge.evento.toml", tinge},
+            {"s.lua", "local n = 0\nfunction " + std::string(when) + "() n = n + 1 if n == " + (when == std::string("passo") ? "3" : "1") + " then " + lua + " dizer(tostring(comecar_evento('bau'))) end end\n"}}));
+        p.frame(8);
+        const std::string name = p.said.empty() ? "" : p.said[0], told = what + " em " + when + ": " + all(p.said) + all(p.g->troubles) + all({p.state().switches.begin(), p.state().switches.end()});
+        if (owner.empty()) { check(p.said.size() == 1 && p.state().switches.empty() && p.g->troubles.size() == 1 && has(p.g->troubles[0], "o evento bau fala da peça dele"), told); continue; }
+        check(p.g->troubles.empty() && p.said.size() == 2 && p.said[1] == "true" && p.state().switches.size() == 1 && p.state().on("a.cena.toml#" + name + ".aberto"), told);
+        const Piece& now = p.g->scene().pieces.at(name);
+        const auto* color = now.find("imagem.cor") ? now.find("imagem.cor")->as<Value::Numbers>() : nullptr;
+        check(color && (*color)[1] == 1 && !now.find("imagem.visivel"), told + ", e veste só a página do evento novo");
+    }
+}
 static void broken() {                                      // o que some, falha ou não abre no meio de um evento não prende o jogo
     {
         Person p(field({{"a.cena.toml", scene(piece("p", "pede", "[0, -25]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"s.lua", "local n = 0\nfunction passo() n = n + 1 if n == 40 and chave('a') then apagar('p') end end\n"},
@@ -628,6 +666,180 @@ static void broken() {                                      // o que some, falha
     }
 }
 
+// ---- a tela de provas ----
+static std::string shown(Person& p, const char* id, const char* field = "texto") { const auto v = p.trial->screens.find(GameTrial::Name)->read(id, field); const auto* rows = v ? v->as<Value::Texts>() : nullptr; return rows ? all({rows->begin(), rows->end()}) : v ? v->write() : ""; }
+static void type(Person& p, std::string_view words) { for (const char c : words) p.tap(c == ' ' ? K_SPACE : c == '-' ? K_MINUS : c == '.' ? K_PERIOD : c >= '0' && c <= '9' ? InputEnum(K_0 + (c - '0')) : InputEnum(K_A + (c - 'a'))); }
+static void trials() {
+    const std::string door = "[evento]\nformato = 1\n\n[pagina.fechada]\nfaz = '''\nligar \"eu.batida\"\n'''\n\n[pagina.aberta]\nchave = \"b\"\nimagem.visivel = false\n";
+    const std::map<std::string, std::string> files{{"a.cena.toml", scene(piece("p", "porta", "[0, -25]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"eventos/porta.evento.toml", door},
+        {"eventos/comum.evento.toml", event("variavel \"m\" soma=5\nfala \"oi\"")}, {"s.lua", "local n = 0\nfunction passo() n = n + 1 if apertou('pular') then dizer('pulou') end if n == 200 then guardar({x = 1}) end end\n"},
+        {"eventos/estado.toml", "[estado]\nformato = 1\npasso = 4\n\n[chaves]\na = \"A ponte já caiu\"\nb = \"\"\nporta-da-adega = \"Abriu o porão\"\n\n[variaveis]\nn = \"Quantos limões\"\nm = \"\"\n"}};
+    {
+        Person p(field(files));
+        p.trial.emplace(*p.g, *p.events), p.frame(5);
+        const Vec2 before = p.at();
+        p.keys = {K_LEFTARROW}, p.frame(5), p.keys = {K_LEFTARROW, K_F9}, p.frame(), p.keys = {}, p.frame(2);
+        const Vec2 still = p.at();
+        const int frames = p.frames;
+        check(p.trial->open() && still.x < before.x, "F9 abre a tela, também com quem joga andando");
+        check(has(shown(p, "chave", "itens"), "p · batida: desligada") && has(shown(p, "chave", "itens"), "a: desligada · A ponte já caiu"), "as chaves do jogo e as próprias da peça: " + shown(p, "chave", "itens"));
+        p.keys = {K_RIGHTARROW}, p.frame(20), p.keys = {}, p.frame(), check(p.at().x == still.x && p.frames == frames, "o jogo está parado, e a gravação também");
+        type(p, "adega porta"), check(has(shown(p, "chave", "itens"), "porta-da-adega") && !has(shown(p, "chave", "itens"), "ponte"), "acha pelo nome, em qualquer ordem: " + shown(p, "chave", "itens"));
+        for (int i = 0; i < 11; i++) p.tap(K_BACKSPACE);
+        type(p, "ponte ja"), p.tap(K_ENTER), check(p.state().on("a") && has(shown(p, "chave", "itens"), "a: ligada"), "acha pela frase, sem acento, e Enter liga");
+        p.tap(K_ENTER), check(!p.state().on("a"), "de novo, desliga");
+        for (int i = 0; i < 8; i++) p.tap(K_BACKSPACE);
+        type(p, "b"), p.tap(K_BACKSPACE), p.tap(K_DOWNARROW), p.tap(K_DOWNARROW), p.tap(K_ENTER), check(p.state().on("b") && p.seen("p"), "as setas andam na lista, e a página da peça ainda não mudou");
+
+        p.tap(K_TAB), type(p, "limoes"), check(has(shown(p, "variavel", "itens"), "n: 0 · Quantos limões"), "a aba das variáveis: " + shown(p, "variavel", "itens"));
+        p.tap(K_ENTER), type(p, "-12.5"), p.tap(K_ENTER), check(p.state().number("n") == -12.5, "muda o número: " + Value(p.state().number("n")).write());
+        type(p, "-"), p.tap(K_ENTER), check(p.state().number("n") == -12.5 && has(shown(p, "aviso"), "não é um número"), "o que não é número não muda nada: " + shown(p, "aviso"));
+        p.tap(K_ESCAPE), check(p.trial->open() && shown(p, "numero", "visivel") == "false", "Esc desiste do número, e a tela fica");
+        p.tap(K_ENTER);
+        const auto press = [&](const char* id) { for (const auto& s : p.trial->screens.shown()) if (const auto* at = s.find(id)) { const float k = p.trial->screens.space.scale; p.touch({(at->seen.x + at->seen.w / 2) * k, (at->seen.y + at->seen.h / 2) * k}); return; } check(false, std::string("não aparece ") + id); };
+        press("mais-10"), press("mais-1"), check(p.state().number("n") == -1.5, "os botões somam, com o dedo: " + Value(p.state().number("n")).write());
+        p.tap(K_KP_MINUS), p.tap(K_KP_END), p.tap(K_KP_INS), p.tap(K_KP_DEL), p.tap(K_KP_NUMPAD_5), check(has(shown(p, "numero"), "n: -1,5. Novo número: -10,5_"), "o teclado numérico escreve, com a vírgula do idioma: " + shown(p, "numero"));
+        p.tap(K_KP_ENTER), check(p.state().number("n") == -10.5 && shown(p, "fundo", "visivel") == "true", "e o Enter dele muda, com os botões ainda lá");
+        press("mais-10"), check(p.state().number("n") == -.5, "que somam depois do Enter");
+        p.tap(K_ESCAPE), check(!p.trial->open(), "depois de mudar o número, um Esc só volta ao jogo");
+        check(p.g->troubles.empty() && p.said.empty(), "o jogo não ouviu nada do que se escreveu: " + all(p.said) + all(p.g->troubles));
+        p.frame(3), check(p.gone("p"), "ao fechar, a página da peça se confere");
+
+        p.tap(K_F9), check(p.trial->open() && !has(shown(p, "procura"), "limoes"), "abre de novo, com a procura vazia");
+        while (!has(shown(p, "partes", "escolhida"), "eventos")) p.tap(K_TAB);
+        type(p, "comum"), p.tap(K_ENTER), p.frame(3), check(!p.trial->open() && p.state().number("m") == 5 && p.talks() && p.events->story.busy(), "começa um evento, e volta ao jogo");
+        p.tap(K_F9), check(p.trial->open() && p.talks(), "abre por cima da conversa"), type(p, "comum"), p.tap(K_ENTER), check(p.trial->open() && has(shown(p, "aviso"), "Já há um evento"), "com outro no meio, diz: " + shown(p, "aviso"));
+        p.tap(K_F9), check(!p.trial->open() && p.talks(), "F9 também fecha, e a conversa continua"), p.tap(K_ENTER), p.tap(K_ENTER), p.frame(3), check(!p.talks(), "e acaba");
+    }
+    {
+        Person p(field({{"a.cena.toml", scene("")}, {"eventos/estado.toml", "[estado]\nformato = 1\n\n[chaves]\na1 = \"\"\n"}}));
+        p.trial.emplace(*p.g, *p.events), p.frame(3), p.tap(K_F9), p.tap(K_A), p.tap(K_KP_END), check(has(shown(p, "chave", "itens"), "a1"), "o teclado numérico também procura");
+        p.tap(K_TAB), check(has(shown(p, "aviso"), "não tem nenhuma variável"), "projeto sem variável diz isso: " + shown(p, "aviso"));
+        p.tap(K_TAB), check(has(shown(p, "aviso"), "não tem nenhum evento"), "e sem evento: " + shown(p, "aviso"));
+        p.tap(K_TAB), p.tap(K_Z), check(has(shown(p, "aviso"), "Nada com este nome"), "o que não se acha é outra coisa: " + shown(p, "aviso"));
+    }
+    {                                                       // quem só olha não muda nada: nem a partida, nem o percurso
+        const fs::path game = field(files);
+        const auto plays = [&](bool looks, const std::string& tape) {
+            clean();
+            Person p(game);
+            if (looks) p.trial.emplace(*p.g, *p.events);
+            std::vector<Moment> list;
+            std::string why;
+            if (!tape.empty()) { check(read_moments(tape, list, why), why); for (const Moment& m : list) p.play(m); }
+            else {
+                p.frame(5), p.keys = {K_LEFTARROW}, p.frame(30), p.keys = {}, p.frame();
+                p.tap(K_F9);
+                if (looks) { type(p, "porta"), p.tap(K_TAB), type(p, "limoes"), p.frame(60), p.tap(K_ESCAPE), check(!p.trial->open(), "fecha"); }
+                p.keys = {K_DOWNARROW}, p.frame(20), p.keys = {}, p.frame(200);
+            }
+            std::string kept;
+            for (const auto& f : fs::recursive_directory_iterator(root / "pessoa")) if (f.is_regular_file()) kept += f.path().filename().string() + "\n" + slurp(f.path());
+            return std::pair{p.tape, kept + Value(p.at()).write()};
+        };
+        const auto plain = plays(false, ""), looked = plays(true, ""), again = plays(false, looked.first);
+        check(has(plain.second, "partida.toml"), "o jogo guardou: " + plain.second);
+        check(looked.second == plain.second, "abrir, procurar e fechar não muda a partida, nem grava nada");
+        check(again.second == looked.second, "o percurso gravado com ela aberta no meio, sem ela, acaba igual");
+    }
+    {                                                       // evento de peça que não está na cena: começado sem ela, a chave própria iria para a partida sem dono
+        const std::string calls = event("chamar \"bau\""), own = event("ligar \"eu.aberto\"\nligar \"b\""), talk = event("fala \"eu\"");
+        for (const bool there : {false, true}) {
+            Person p(field({{"a.cena.toml", scene(there ? piece("p", "bau", "[90, 90]") : "")}, {"eventos/bau.evento.toml", own}, {"eventos/chama.evento.toml", calls}, {"eventos/fala.evento.toml", talk}}));
+            p.trial.emplace(*p.g, *p.events), p.frame(3);
+            for (const char* name : {"chama", "bau"}) {
+                if (there && name[0] == 'c') continue;
+                if (!p.trial->open()) p.tap(K_F9);
+                while (!has(shown(p, "partes", "escolhida"), "eventos")) p.tap(K_TAB);
+                for (int i = 0; i < 10; i++) p.tap(K_BACKSPACE);
+                type(p, name), p.tap(K_ENTER), p.frame(3);
+                check(p.trial->open() != there && p.state().on("b") == there && p.state().on("a.cena.toml#p.aberto") == there && p.state().switches.size() == (there ? 2u : 0u), std::string(name) + (there ? ": com a peça, começa" : ": sem a peça, não começa nem cria chave"));
+                if (!there) check(has(shown(p, "aviso"), "não está nesta cena"), "e diz por quê: " + shown(p, "aviso"));
+            }
+            if (there) continue;
+            for (int i = 0; i < 10; i++) p.tap(K_BACKSPACE);
+            type(p, "fala"), p.tap(K_ENTER), p.frame(3), check(!p.trial->open() && p.talks(), "a fala \"eu\" não é da peça, e começa");
+        }
+    }
+    {                                                       // a pessoa deu o F9 a uma ação
+        Person p(field(files));
+        p.trial.emplace(*p.g, *p.events), p.g->settings.set("teclas.pular", "K_F9"), p.frame(3), p.tap(K_F9), p.frame(2);
+        check(!p.trial->open() && !p.said.empty(), "o F9 que a pessoa escolheu é do jogo");
+    }
+    {                                                       // seis mil chaves, seis mil variáveis
+        std::string state = "[estado]\nformato = 1\n\n[chaves]\n", variables = "\n[variaveis]\n";
+        for (int i = 0; i < 6000; i++) state += "chave-" + std::to_string(i) + " = \"A chave de número " + std::to_string(i) + "\"\n", variables += "v" + std::to_string(i) + " = \"\"\n";
+        Person p(field({{"a.cena.toml", scene("")}, {"eventos/estado.toml", state + variables}}));
+        p.trial.emplace(*p.g, *p.events), p.frame(3);
+        double worst = 0;
+        const auto timed = [&](InputEnum k) { for (const bool down : {true, false}) { p.keys = down ? std::vector{k} : std::vector<InputEnum>{}; const auto a = std::chrono::steady_clock::now(); p.frame(); worst = std::max(worst, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count()); } };
+        for (const InputEnum k : {K_F9, K_5, K_9, K_9, K_9, K_ENTER, K_TAB, K_TAB, K_TAB, K_DOWNARROW, K_BACKSPACE}) timed(k);
+        check(p.state().on("chave-5999"), "acha e liga a última");
+        printf("seis mil chaves e seis mil variáveis na tela de provas: o pior quadro, sem desenhar, em %.1f ms\n", worst);
+        check(worst < 100, "e a tela não trava");
+    }
+}
+
+// Abre a tela de provas, muda uma chave e volta.
+static void turns(Person& p, std::string_view name, InputEnum leave = K_F9) { p.tap(K_F9), check(p.trial->open(), "abre"), type(p, name), p.tap(K_ENTER), p.tap(leave), check(!p.trial->open(), "fecha"); }
+static void trials_by_pad() {                               // só com o controle, e o que ele larga ao fechar
+    Person p(field({{"a.cena.toml", scene("")}}));
+    p.trial.emplace(*p.g, *p.events), p.frame(3), p.tap(K_F9);
+    p.push(GPAD_LY, -1), p.tap(GPAD_A), check(p.state().on("b") && !p.state().on("a"), "a alavanca desce na lista: " + shown(p, "chave", "itens"));
+    p.push(GPAD_LY, 1), p.tap(GPAD_A), check(p.state().on("a"), "e sobe");
+    p.tap(GPAD_R1), p.push(GPAD_LY, -1), p.tap(GPAD_A), check(shown(p, "numero", "visivel") == "true", "R1 troca de aba, e A escolhe a variável");
+    p.tap(GPAD_B), check(p.trial->open() && shown(p, "numero", "visivel") == "false", "B desiste do número, e a tela fica");
+    p.tap(GPAD_B), check(!p.trial->open(), "de novo, volta ao jogo");
+    const Vec2 was = p.at();
+    p.sticks = {{GPAD_LX, 1}}, p.frame(10), p.sticks.clear(), p.frame(), check(p.at().x > was.x, "e a alavanca é do jogo outra vez");
+    p.fingers = {{1, 640, 360}}, p.frame(2), check(p.actions.fingers().size() == 1, "o dedo também"), p.fingers.clear(), p.frame();
+}
+static void trials_in_between() {                           // aberta no meio de outra coisa, ela não trava nem perde nada, e o que mudou vale assim que fecha
+    const std::string other = piece("q", "some", "[90, 90]"), gone = "[evento]\nformato = 1\n\n[pagina.aqui]\n\n[pagina.sumiu]\nchave = \"a\"\nimagem.visivel = false\n";
+    const auto starts = [](Person& p) { p.trial.emplace(*p.g, *p.events), p.frame(3), p.tap(K_UPARROW), p.tap(K_E); };
+    {                                                       // conversa, com aspas e acento
+        const std::string state = "[estado]\nformato = 1\n\n[chaves]\na = \"O \\\"João\\\" disse: é d'água\"\nb = \"\"\nc = \"\"\n";
+        Person p(field({{"a.cena.toml", scene(piece("p", "fala", "[0, -25]") + other)}, {"eventos/some.evento.toml", gone}, {"eventos/estado.toml", state},
+            {"eventos/fala.evento.toml", "[evento]\nformato = 1\nnome = \"O \\\"baú\\\" d'água\"\n\n[pagina.uma]\nfaz = \'\'\'\n" + std::string("fala \"Ele disse: \\\"É água\\\", e não ouvi mais nada.\"\nfala \"dois\"\nse chave=\"a\"\nligar \"b\"\nsenao\nligar \"c\"\nfim\n\'\'\'\n")}}));
+        starts(p), p.frame(4);
+        const std::string before = p.flat();
+        check(p.talks() && p.seen("q"), "a conversa começou: " + before);
+        p.tap(K_F9), type(p, "joao agua"), check(has(shown(p, "chave", "itens"), "a: desligada · O \"João\" disse: é d'água"), "aspas e acento na lista: " + shown(p, "chave", "itens"));
+        p.frame(60), p.tap(K_ENTER), check(p.flat() == before, "a fala parou onde estava: " + p.flat()), p.tap(K_F9), p.frame();
+        check(p.gone("q"), "a página já mudou, com a conversa aberta");
+        const auto pages = p.read();
+        check(pages == std::vector<std::string>{"Ele disse: \"É água\", e não ouvi mais nada.", "dois"}, "nenhuma fala se perdeu: " + all(pages));
+        p.frame(3), check(p.state().on("b") && !p.state().on("c") && !p.events->story.busy() && p.g->troubles.empty(), "e o evento segue pela chave mudada: " + all(p.g->troubles));
+        p.tap(K_F9), p.tap(K_TAB), p.tap(K_TAB), type(p, "bau agua"), check(has(shown(p, "evento", "itens"), "O \"baú\" d'água"), "e no nome do evento: " + shown(p, "evento", "itens")), p.tap(K_ENTER), p.frame(3), check(p.talks(), "que começa");
+    }
+    {                                                       // luta
+        Person p(field({{"a.cena.toml", scene(piece("p", "luta", "[0, -25]") + other)}, {"eventos/some.evento.toml", gone}, {"eventos/luta.evento.toml", event("batalha \"ratos\"\nvitoria\nligar \"c\"\nderrota\nligar \"b\"\nfuga\nligar \"c\"\nfim\nvariavel \"n\" poe=1")}}));
+        starts(p), p.frame(10), check(p.events->story.busy() && p.said.size() == 1, "a luta começou");
+        turns(p, "a"), p.frame(60);
+        check(p.state().on("a") && p.state().on("b") && !p.state().on("c") && p.state().number("n") == 1 && p.state().money == 77 && p.said.size() == 1, "a luta acaba pelo caminho dela, o grupo volta, e a chave fica");
+        check(!p.events->story.busy() && p.gone("q") && p.g->troubles.empty(), "e o jogo segue: " + all(p.g->troubles));
+    }
+    for (int wait = 0; wait < 60; wait += 4) {              // viagem: antes, no meio e depois de a cena trocar
+        Person p(field({{"a.cena.toml", scene(piece("p", "vai", "[0, -25]") + other)}, {"b.cena.toml", scene(other)}, {"eventos/some.evento.toml", gone}, {"eventos/vai.evento.toml", event("efeito \"escurecer\" quanto=1 segundos=0.3 espera=true\nir cena=\"b.cena.toml\" em=[100, 0]\nefeito \"escurecer\" quanto=0 segundos=0.3 espera=true\nligar \"b\"")}}));
+        const std::string when = " (" + std::to_string(wait) + " passos depois)";
+        starts(p), p.frame(wait), turns(p, "a"), p.frame(120);
+        check(p.g->playing() == "b.cena.toml" && std::fabs(p.at().x - 100) < 1 && p.state().on("a") && p.state().on("b") && p.gone("q"), "a viagem chega, e a chave vai junto" + when + ": " + p.g->playing());
+        check(!p.events->story.busy() && p.g->troubles.empty(), "sem aviso" + when + ": " + all(p.g->troubles));
+    }
+    {                                                       // outra tela que prende: do evento, e de um script
+        const std::string screen = "[tela]\nformato = 1\nvolta = \"x\"\n\n[q]\ntipo = \"caixa\"\n\n[x]\ntipo = \"botao\"\nem = \"q\"\ntexto = \"Sair\"\n";
+        Person p(field({{"a.cena.toml", scene(piece("p", "abre", "[0, -25]") + other + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"telas/t.tela.toml", screen}, {"eventos/some.evento.toml", gone}, {"eventos/abre.evento.toml", event("tela \"t\"\nligar \"b\"")},
+            {"eventos/comum.evento.toml", event("fala \"oi\"\nligar \"c\"")}, {"s.lua", "function passo() if apertou('pular') then abrir_tela('t') end end\nfunction acionou(nome) dizer('acionou ' .. nome) end\n"}}));
+        starts(p), p.frame(5), check(p.screens->screens.is_open("t"), "a tela do evento abriu");
+        turns(p, "a", K_ESCAPE), p.frame(5), check(p.screens->screens.is_open("t") && !p.state().on("b") && p.said.empty(), "Enter e Esc ficaram na de provas: " + all(p.said));
+        p.tap(K_ESCAPE), p.frame(5), check(!p.screens->screens.is_open("t") && p.state().on("b") && p.gone("q"), "a do evento fecha com o Esc dela, e ele segue");
+        p.said.clear(), p.tap(K_SPACE), p.frame(3), check(p.screens->screens.is_open("t"), "a do script abriu");
+        p.tap(K_F9), p.tap(K_TAB), p.tap(K_TAB), type(p, "comum"), p.tap(K_ENTER), p.frame(5), check(!p.trial->open(), "um evento começa com ela aberta");
+        for (int i = 0; i < 20 && !p.state().on("c"); i++) p.tap(i % 2 ? K_ENTER : K_ESCAPE), p.frame(20);
+        check(p.state().on("c") && !p.screens->screens.is_open("t") && !p.events->story.busy() && p.g->troubles.empty(), "e os dois acabam: " + all(p.g->troubles));
+    }
+}
+
 static void hundred() {                                     // cem moradores que andam sem parar, cada um com o seu evento em paralelo: quanto um passo custa no jogo
     std::string pieces;
     for (int i = 0; i < 100; i++) pieces += piece(("p" + std::to_string(i)).c_str(), "vai", ("[" + std::to_string(i % 10 * 120 + 200) + ", " + std::to_string(i / 10 * 60 + 100) + "]").c_str());
@@ -648,7 +860,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[2]}), "a letra abre");
-    talks(), nothing_lost(), triggers(), routes(), travels(), curtain(), halts(), beside(), dark(), rules(), fights(), real_fight(argv[5]), others(), broken(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
+    talks(), nothing_lost(), triggers(), routes(), travels(), curtain(), halts(), beside(), dark(), rules(), fights(), real_fight(argv[5]), others(), by_script(), just_given(), broken(), trials(), trials_by_pad(), trials_in_between(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

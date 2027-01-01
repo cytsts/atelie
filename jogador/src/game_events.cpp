@@ -57,7 +57,10 @@ void GameEvents::offer(Game& g, std::vector<ScriptFunction>& list) {
     if (!tales.any) return;
     tales.cards = g.editor().cards();
     for (const Rule& r : fields()) g.editor().teach(r);
-    for (auto& f : story_functions(story, tales, [this](const std::string& how) { return fighter.empty() ? "não há batalha" : (fought = how, ""); })) list.push_back(std::move(f.call));
+    for (auto& f : story_functions(story, tales, [this](const std::string& how) { return fighter.empty() ? "não há batalha" : (fought = how, ""); })) {
+        if (f.call.name == "comecar_evento") f.call.run = [this, run = std::move(f.call.run)](const Arguments& with) { return look(), run(with); };  // a peça que o script acabou de criar, ou que mudou de evento, já vale
+        list.push_back(std::move(f.call));
+    }
     known.clear();
     for (const ScriptFunction& f : list) known.insert_or_assign(f.name, f);
     auto functions = script_functions(g.editor());
@@ -90,18 +93,24 @@ std::vector<Story::Place> GameEvents::seats() {
     for (const auto& [id, p] : game->scene().pieces) if (p.find("evento.nome")) one(id, p);
     return all;
 }
+std::string GameEvents::begin(const std::string& event) {
+    if (story.busy()) return "ocupado";
+    if (story.lacks_piece(event)) return "sem_peca";  // sem ela, a chave própria ficaria na partida sem dono
+    return story.call(event, story.piece_of(event)) ? "" : "sem_pagina";
+}
 void GameEvents::look() {
     for (Actor& a : actors) a.page = story.page(a.piece);   // ela muda sem que nada mude na cena
     if (seen == game->editor().changes()) return;
     const auto all = seats();
     size_t n = 0;
     bool same = true;
-    for (const Story::Place& p : all) if (!p.piece.empty() && p.piece != "cena") same = same && n < actors.size() && actors[n].piece == p.piece, n++;
-    if (!same || n != actors.size()) {                      // nasceu ou sumiu alguém
+    for (const Story::Place& p : all) if (!p.piece.empty() && p.piece != "cena") same = same && n < actors.size() && actors[n].piece == p.piece && actors[n].event == p.event, n++;
+    if (!same || n != actors.size()) {                      // nasceu ou sumiu alguém, ou mudou de evento
         std::vector<Actor> next;
         for (const Story::Place& p : all) if (!p.piece.empty() && p.piece != "cena") {
             const auto old = std::find_if(actors.begin(), actors.end(), [&](const Actor& a) { return a.piece == p.piece; });
-            next.push_back(old != actors.end() ? *old : Actor{p.piece});
+            if (old != actors.end() && old->event != p.event) dress(p.piece, old->page, nullptr), old->event = p.event;  // tira o que a página do outro evento punha nela
+            next.push_back(old != actors.end() ? *old : Actor{p.piece, p.event});
         }
         actors = std::move(next), story.place(all);
     }

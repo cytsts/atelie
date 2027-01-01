@@ -189,13 +189,18 @@ std::string Story::words(const std::string& written, const Arguments& own, int d
     }
     return o;
 }
-static bool mine(std::string_view name) { return name.starts_with("eu."); }
+static std::string whole(const std::string& name, const std::string& home) { return name.starts_with("eu.") ? home + name.substr(2) : name; }  // a chave, como o estado a guarda
+std::vector<std::string> Story::switches(const Value& v, const std::string& home) {
+    std::vector<std::string> all = names(v);
+    for (std::string& s : all) s = whole(s, home);
+    return all;
+}
 bool Story::serves(const Arguments& with, const std::string& home, std::string* why) const {
     const auto no = [&](const auto& text) { if (why) *why = text(); return false; };
     const auto show = [&](double n) { return Value(n).write(); };
     const Value *most = nullptr, *same = nullptr, *least = nullptr, *item = nullptr, *each = nullptr;
     const std::string* variable = nullptr;
-    const auto lit = [&](const std::string& s) { return mine(s) ? state.on(home + s.substr(2)) : state.on(s); };
+    const auto lit = [&](const std::string& s) { return state.on(whole(s, home)); };
     for (const auto& [f, v] : with) {
         if (f == "chave") { if (const auto* t = v.as<std::string>()) { if (!lit(*t)) return no([&] { return "chave: " + *t + " está desligada"; }); } else for (const std::string& s : names(v)) if (!lit(s)) return no([&] { return "chave: " + s + " está desligada"; }); }
         else if (f == "sem_chave") { for (const std::string& s : names(v)) if (lit(s)) return no([&] { return "sem_chave: " + s + " está ligada"; }); }
@@ -277,6 +282,10 @@ void Story::look() {
         const auto e = tales.events.find(s.event);
         if (turned && e != tales.events.end()) turned(s.piece, was < 0 ? nullptr : &e->second.pages[size_t(was)], page < 0 ? nullptr : &e->second.pages[size_t(page)]);
     }
+}
+std::string Story::piece_of(std::string_view event) const {
+    const auto s = std::find_if(seats.begin(), seats.end(), [&](const Seat& one) { return one.event == event && !one.piece.empty(); });
+    return s == seats.end() ? "" : s->piece;
 }
 const EventPage* Story::page(std::string_view piece) const {
     for (const Seat& s : seats) if (s.piece == piece) { const auto e = tales.events.find(s.event); return e == tales.events.end() || s.page < 0 ? nullptr : &e->second.pages[size_t(s.page)]; }
@@ -404,7 +413,7 @@ bool Story::one(Run& r) {
     const auto wait = [&](auto what) { f.at++, r.on = what; return false; };
     const auto next = [&] { f.at++; return true; };
     const auto branch = [&](bool good) { f.at = good ? f.at + 1 : size_t(jump) + 1; return true; };
-    const auto each = [&](const Value& v, bool on) { for (const std::string& s : names(v)) state.turn(mine(s) ? r.home + s.substr(2) : s, on); };
+    const auto each = [&](const Value& v, bool on) { for (const std::string& s : switches(v, r.home)) state.turn(s, on); };
     const auto piece = [&](const std::string& p) { return p == Me ? r.piece : p == Player ? tales.state.text("quem_joga", "heroi") : p; };
     const auto price = [&]() -> std::optional<long long> { const Value* v = find(l, "preco"); return v ? std::optional(std::max(0LL, many(amount(v, 0)))) : std::nullopt; };
     const auto slot = [&] { return int(amount(find(l, "espaco"), 0)); };
@@ -594,7 +603,12 @@ std::vector<StoryFunction> story_functions(Story& story, const Tales& tales, std
                         const std::string n = only(w, "item");
                         return tales.item_type(n).empty() ? no("não há o item " + n) : ScriptReply{Value(double(story.give(n, w.contains("quantos") ? static_cast<long long>(number(w, "quantos")) : 1))), ""};
                     }}, "item"});
-    list.push_back({{"comecar_evento", "Começa um evento comum, que prende o jogo até acabar.", {{"nome", "o do arquivo, sem o fim", Rule::Text, 1, 200}}, "se começou", [=, &story, &tales](const Arguments& w) { const std::string n = only(w, "nome"); return tales.events.contains(n) ? ScriptReply{Value(story.call(n)), ""} : no("não há o evento " + n); }}, "evento"});
+    list.push_back({{"comecar_evento", "Começa um evento comum, que prende o jogo até acabar.", {{"nome", "o do arquivo, sem o fim", Rule::Text, 1, 200}}, "se começou", [=, &story, &tales](const Arguments& w) {
+                        const std::string n = only(w, "nome");
+                        if (!tales.events.contains(n)) return no("não há o evento " + n);
+                        if (story.lacks_piece(n)) return no("o evento " + n + " fala da peça dele, com eu, e nenhuma desta cena o tem: ponha evento.nome = \"" + n + "\" numa peça, ou comece um evento que não use eu");  // sem ela, a chave própria ficaria na partida sem dono
+                        return ScriptReply{Value(story.call(n, story.piece_of(n))), ""};
+                    }}, "evento"});
     list.push_back({{"em_evento", "Diz se há um evento prendendo o jogo.", {}, "sim ou não", [&story](const Arguments&) { return ScriptReply{Value(story.busy()), ""}; }}});
     Rule given = table;
     given.needed = false, given.about = "como ele ficou; sem isto, não muda";
