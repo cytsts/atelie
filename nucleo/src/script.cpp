@@ -8,7 +8,6 @@
 #include "atelie/save.h"
 
 namespace atelie {
-constexpr uintmax_t MostScript = 16u << 20;                 // um arquivo de script maior que isto é engano
 static std::string text(const Arguments& a, std::string_view name) { const auto i = a.find(name); const auto* t = i == a.end() ? nullptr : i->second.as<std::string>(); return t ? *t : ""; }
 
 std::vector<ScriptFunction> script_functions(Editor& editor, std::function<void(const std::string&)> said) {

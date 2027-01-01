@@ -156,11 +156,14 @@ std::vector<std::string> language_flaws(const std::string& folder) {
     // Quem pede uma chave: "@chave" nas telas e nos scripts, e texto("chave"). A que o script monta aos pedaços não dá para ver daqui.
     std::error_code none;
     std::vector<fs::path> users;
-    for (auto i = fs::recursive_directory_iterator(folder, fs::directory_options::skip_permission_denied, none); !none && i != fs::end(i); i.increment(none)) if (const std::string p = i->path().string(); p.ends_with(".lua") || p.ends_with(".tela.toml")) users.push_back(i->path());
+    for (auto i = fs::recursive_directory_iterator(folder, fs::directory_options::skip_permission_denied, none); !none && i != fs::end(i); i.increment(none)) if (const std::string p = i->path().string(); (p.ends_with(".lua") || p.ends_with(".tela.toml")) && !fs::is_directory(i->path())) users.push_back(i->path());
     std::sort(users.begin(), users.end());
     for (const fs::path& f : users) {
         std::string why;
-        const std::string text = read_safely(f.string(), why).value_or(""), name = fs::relative(f, folder, none).string();
+        const std::string name = fs::relative(f, folder, none).string();
+        const auto read = read_safely(f.string(), why, MostScript);
+        if (!read) { out.push_back(name + ": " + why); continue; }
+        const std::string& text = *read;
         int line = 1;
         for (size_t i = 0; i < text.size(); i++) {
             if (text[i] == '\n') { line++; continue; }

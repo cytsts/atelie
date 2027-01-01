@@ -22,6 +22,7 @@ struct Saved {                                              // o que há num esp
 // Grava tudo ou nada: se a máquina cai no meio, fica o arquivo de antes. Cria a pasta se ela falta.
 bool write_safely(const std::string& path, std::string_view text);
 // O texto de um arquivo que alguém pôs na pasta do projeto: só arquivo comum, e até `most` bytes. De um cano, a leitura não voltaria. Nada, e o motivo, se não serve.
+constexpr uintmax_t MostScript = uintmax_t(16) << 20;       // de um script: o que o jogo abre, e por isso o que toda conferência lê
 std::optional<std::string> read_safely(const std::string& path, std::string& why, uintmax_t most = uintmax_t(4) << 20);
 
 class Saves {

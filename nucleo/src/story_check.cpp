@@ -16,7 +16,8 @@
 namespace atelie {
 namespace fs = std::filesystem;
 using F = EventField;
-static std::string slurp(const fs::path& p) { std::string why; return read_safely(p.string(), why, uintmax_t(16) << 20).value_or(""); }  // o que não se lê, `check` diz
+constexpr uintmax_t MostScene = uintmax_t(64) << 20;
+static std::string slurp(const fs::path& p) { std::string why; return read_safely(p.string(), why, MostScene).value_or(""); }  // o que não se lê, `check` diz
 static std::vector<std::string> files(const std::string& folder, const std::string& under, std::string_view ending) {  // a partir da pasta do projeto, em ordem
     std::vector<std::string> out;
     std::error_code none;
@@ -127,7 +128,7 @@ static std::map<std::string, Scene> whole_scenes(const std::string& folder, Flaw
     for (const std::string& file : files(folder, "cenas", ".cena.toml")) {
         Flaws bad;
         std::string why;
-        const auto text = read_safely(folder + "/" + file, why, uintmax_t(64) << 20);
+        const auto text = read_safely(folder + "/" + file, why, MostScene);
         if (!text) { out.push_back({"", "", why, 0, file}); continue; }
         if (auto s = Scene::read(*text, bad)) scenes.emplace(file, library.whole(*s, file, bad)); else for (Flaw& f : bad) f.file = file, out.push_back(std::move(f));
     }
@@ -288,7 +289,7 @@ Flaws Tales::check() const {
     std::string scripts;
     for (const std::string& file : files(folder, "", ".lua")) {
         std::string why;
-        if (const auto text = read_safely(folder + "/" + file, why, uintmax_t(16) << 20)) scripts += *text; else out.push_back({"", "", why, 0, file});
+        if (const auto text = read_safely(folder + "/" + file, why, MostScript)) scripts += *text; else out.push_back({"", "", why, 0, file});
     }
     const auto all = uses(scenes, out);
     for (const EventUse& u : all) if (u.kind == "evento") { if (u.scene.empty()) called.insert(u.name); else with[u.name].insert(u.scene); }
