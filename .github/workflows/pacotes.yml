@@ -5,7 +5,7 @@ name: pacotes
 on:
   push:
     tags: ["v*"]
-    branches: ["feature/5.41-pacotes", "pre-release/**"]
+    branches: ["pre-release/**"]
     paths: [".github/workflows/pacotes.yml", "ferramentas/pacote.py", "ferramentas/empacotar.py"]  # não vale para etiqueta: nela, roda sempre
   workflow_dispatch:
 permissions:
