@@ -3,9 +3,29 @@
 O dominó brasileiro de quatro jogadores, em dupla ou cada um por si, contra a máquina. É uma das [onze demos](../../docs/demos.md), e prova
 informação escondida: a máquina não vê a mão de ninguém.
 
-**Por enquanto só as regras e a máquina.** Ainda não há tela, som nem menu: não dá para jogar com o mouse ou com o toque.
+![A mesa em curva, com a pedra escolhida servindo nas duas pontas](../../docs/imagens/domino.jpg)
 
-## Regras
+## Como jogar
+
+```
+build/jogador/jogador demos/domino
+```
+
+Antes de começar se escolhe em dupla, com Beto, ou cada um por si, e o nível da máquina. Você joga a mão de baixo.
+
+- **As pedras claras servem,** e ficam um pouco mais altas. As escuras não encaixam agora.
+- **Escolha uma pedra** com o dedo, o mouse, ou as setas e **Espaço**; no controle, o direcional e **A**. Se ela serve numa ponta só, vai sozinha.
+- **Se serve nas duas pontas,** aparecem dois sinais de mais na mesa: escolha um. Escolher de novo a mesma pedra, ou **Backspace**, desiste.
+- **Se nada serve,** a tela diz que números faltam, e só resta o botão de passar.
+- Em cima estão os outros três, com uma pedra virada para cada uma que têm na mão. O anel branco marca a vez; o aro amarelo é do seu lado, e o coral, do outro.
+- À esquerda fica escrito quem passou desde a sua última jogada, e em que números.
+- No fim da rodada as mãos se abrem, e a conta diz como acabou, o que sobrou em cada mão e quanto vale.
+
+**Esc**, **Start** ou o botão pausam em qualquer momento, também no passe e no fim da rodada.
+
+A partida é guardada a cada jogada. Não há desfazer: voltar atrás mostraria o que os outros têm.
+
+## As regras
 
 Não há uma regra oficial só: cada mesa combina a sua. Estas seguem as mais comuns, descritas na
 [Wikipédia](https://pt.wikipedia.org/wiki/Domin%C3%B3) (lida em 01/01/2027). O que ela deixa em aberto, e nós decidimos, está marcado com *nossa escolha*.
@@ -90,16 +110,56 @@ depois segue igual até o fim, desde que se guarde a semente que `decide` devolv
 |---|---|
 | `regras/rules.lua` | as regras; devolve a tabela `rules` |
 | `regras/machine.lua` | os três níveis; devolve uma função que recebe `rules` e devolve `machine` |
+| [scripts/jogo.lua](scripts/jogo.lua) | a tela: mostra a mesa e a mão, escuta a pessoa, chama a máquina, conta a rodada e guarda |
+| [scripts/caminho.lua](scripts/caminho.lua) | onde fica cada pedra da mesa, para a fila fazer curva e caber |
+| [arte/pintar.py](arte/pintar.py) | as 28 pedras e o resto da arte, pintados por programa |
+| `telas/`, `idiomas/` | os botões e os textos |
+| `comum/` | o menu, a pausa, a partida nova, a mesa e o pincel, iguais nas demos de mesa |
 
-## Testes
+### A mesa faz curva
+
+`caminho.lugares(mesa, esquerda)` recebe as pedras da mesa e quantas entraram pela esquerda, e devolve lugar e giro de cada uma. A primeira fica no meio; um braço sobe e o
+outro desce, e viram ao chegar na beira. Tudo cabe num espaço de 610 por 404 pontos, que aparece inteiro em pé e deitado. As pedras encolhem quando precisa: em mil rodadas, e com as 28
+na mesa, a menor teve 76 por 38.
+
+### O que a tela não mostra nem conta
+
+- A máquina recebe `rules.view` do jogador da vez, o nível e a semente dela: nunca o estado. Pensa [ao lado do jogo](../../docs/scripts.md), e a tela não para.
+- A pedra virada é uma imagem só, igual para todas, e a peça dela se chama pelo lugar. O número só entra na cena quando a pedra vai à mesa ou a rodada acaba.
+- O arquivo da partida guarda as quatro mãos, porque precisa delas para continuar. Quem o abrir vê.
+
+## Testar
 
 ```
 build/nucleo/testar demos/domino                  # as regras, duzentas partidas e a mão escondida, em 40 segundos
+python3 ferramentas/conferir.py demo demos/domino # também o percurso do menu ao fim, nos dois idiomas, e o pacote exportado
 build/nucleo/testar demos/domino --longos         # mil partidas, e cada nível contra o de baixo, em 40 segundos
 ```
 
 Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
 primeiros; os demorados são à mão, depois de mexer aqui.
+
+O percurso joga uma partida inteira em dupla, com dedo, mouse e teclas. No fim da primeira rodada e num passe ele pausa, segue, sai e volta.
+
+`testes/tela.lua` joga com `scripts/jogo.lua`, num motor de mentira: doze partidas ao acaso, em que se pausa, sai e reabre em qualquer passo. A cada mexida confere que a
+cena não tem pedra dos outros e que a máquina não recebeu a mão de ninguém e, de tempos em tempos, que cada pedra está no lugar.
+
+`testes/textos.lua` confere, nos dois idiomas, o que cada tela pode escrever de mais comprido, com a largura de cada letra que está em `testes/apoio/letra.lua`: nenhuma palavra se parte, nenhum texto de botão se corta, e nada curto sobra
+sozinho na última linha. E as caixas não chegam à mesa na janela em pé.
+
+## Exportar
+
+```
+python3 ferramentas/exportar.py build/jogador/jogador demos/domino
+```
+
+Sai um pacote que abre em outra máquina, sem instalar nada: [como exportar](../../docs/exportar.md).
+
+## O que falta
+
+- **Gente jogando:** se os níveis agradam e se o passo da máquina tem boa velocidade, só uma pessoa diz.
+- Quatro pessoas: aqui só uma joga, e as outras três são a máquina.
+- Rodar num celular de verdade. Em pé, só foi visto numa tela de 480 por 800 no Linux.
 
 ## O que a linguagem precisou
 
@@ -127,4 +187,5 @@ primeiros; os demorados são à mão, depois de mexer aqui.
 
 ## Créditos
 
-Regras e código escritos do zero para o Ateliê, com licença MIT. Não há arte, letra nem som ainda.
+Regras e código escritos do zero para o Ateliê, com licença MIT. Os nomes de quem está à mesa são inventados.
+A arte sai de [arte/pintar.py](arte/pintar.py), e os sons são os do Ateliê, todos em CC0. Cada arquivo tem a sua ficha em [fichas.toml](fichas.toml).

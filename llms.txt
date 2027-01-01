@@ -73,6 +73,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [demos/2048/README.md](demos/2048/README.md): o 2048 inteiro: gesto, peça que desliza, recorde, e sorteio que se desfaz
 - [demos/empurra-caixas/README.md](demos/empurra-caixas/README.md): o Empurra-caixas inteiro, e a fase em arquivo de texto: o formato, o que é recusado e como fazer uma nova
 - [demos/pong/README.md](demos/pong/README.md): o Pong, que se joga: as regras, a entrada de cada lado, os três níveis medidos e a gravação que se repete; o passo a passo está em COMO-FOI-FEITO.md
+- [demos/domino/README.md](demos/domino/README.md): o Dominó, que se joga: as regras, a máquina que não vê a mão de ninguém e a fila de pedras que faz curva
 - [demos/rpg-pequeno/README.md](demos/rpg-pequeno/README.md): a batalha por turno feita de fichas, com um inimigo e um golpe novos só em texto
 - [demos/damas/README.md](demos/damas/README.md): as damas brasileiras com a fonte de cada regra, a tomada passo a passo e o recado de por que um lance não vale; em COMO-FOI-FEITO.md, como refazer
 - [demos/xadrez/README.md](demos/xadrez/README.md): o xadrez completo, a máquina ao lado do jogo, FEN e PGN em fatias; em COMO-FOI-FEITO.md, como refazer
