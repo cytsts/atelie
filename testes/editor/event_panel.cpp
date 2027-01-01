@@ -14,6 +14,7 @@
 #include "atelie/event_panel.h"
 #include "atelie/save.h"
 #include "atelie/screen_script.h"
+#include "atelie/story.h"
 #include "atelie/text_keys.h"
 
 using namespace atelie;
@@ -291,6 +292,80 @@ static void names_at_the_end() {
     check(has(h.panel.keep(true), "precisa de um nome") && has(h.file("bau"), "quem=\"Novo\"") && has(h.panel.leftover(), "\n!\n"), "o campo recusado fica, e o que esperava se grava: " + h.panel.message);
     fresh();
 }
+// A prévia e o jogo: o jogo de verdade roda o evento, e a cada parada a prévia do mesmo comando mostra a mesma caixa.
+struct World : StoryWorld {
+    std::vector<StoryAsk> asked;
+    Arguments values;
+    const Story* story = nullptr;
+    std::string at;
+    void ask(const StoryAsk& a) override { asked.push_back(a), at = story->at(); }
+    void walk(const StoryRoute&) override {}
+    bool walking(const std::string&) override { return false; }
+    std::string go(const std::string&, const Value*, const std::string&) override { return ""; }
+    std::string call(const std::string&, const Arguments&) override { return ""; }
+    void tell(const std::string&, const std::vector<Value>&) override {}
+    std::string save(int) override { return ""; }
+    std::string load(int, bool& found) override { return found = false, ""; }
+    void trouble(const std::string& why) override { check(false, "o jogo se queixa: " + why); }
+    Arguments own(const std::string&) override { return values; }
+};
+static void same_as_the_game() {
+    const std::string choice = "escolha\nopcao \"Sim, {eu.dono}\"\n  fala \"Que bom.\"\nopcao \"Não\"\nfim\n";
+    for (const std::string& head : {std::string(), std::string("quem = \"Dona da casa\"\nrosto = \"arte/a.png\"\n"), std::string("quem = \"eu.dono\"\nrosto = \"eu.cara\"\n")})
+        for (const std::string& lines : std::vector<std::string>{choice, "fala \"Oi, visita.\"\n" + choice, "fala \"Oi.\" quem=\"Ana\"\n# uma nota\n" + choice, "fala \"Oi.\" quem=\"Ana\"\nligar \"porta\"\n" + choice, "fala \"eu.frase\" quem=\"eu.dono\" rosto=\"eu.cara\"\n",
+                                         std::string("numero \"Quantos, {eu.dono}?\" em=\"sorte\"\n"), std::string("fala \"Veja.\" quem=\"Rui\"\nnumero \"Quantos?\" em=\"sorte\"\n"), "fala \"A\" quem=\"Rui\"\nesperar 1\n" + choice, "se sem_chave=\"porta\"\n  fala \"Dentro.\"\nfim\nfala \"Fora.\"\n" + choice}) {
+            fresh(), write("cenas/a.cena.toml", std::string(Scene1) + "\n[dona]\nnome = \"Dona\"\nevento.nome = \"bau\"\nvalor.dono = \"Zeca\"\nvalor.cara = \"arte/z.png\"\nvalor.frase = \"Sou {eu.dono}.\"\n");
+            write("eventos/bau.evento.toml", "[evento]\nformato = 1\n" + head + "\n[pagina.sempre]\nfaz = '''\n" + lines + "'''\n");
+            Hand h;
+            const Tales& t = h.panel.desk.tales();
+            World world;
+            world.values = own_values(h.editor.scene().pieces.at("dona"));
+            Match match(1);
+            Story story(t, match, world);
+            world.story = &story, story.automatic = false, story.restart(), story.arrive("a", {{"dona", "bau"}});
+            check(story.start("dona"), "o evento começa: " + lines);
+            std::string who, face, text;                    // a caixa do jogo: uma fala a refaz; a escolha e o número entram nela, se ainda está aberta
+            bool there = false;
+            size_t seen = 0;
+            for (int i = 0; i < 40 && story.busy(); i++) {
+                if (!story.waits()) { story.step(seen ? 1 : 0); if (!story.waits()) { there = false; continue; } }
+                const StoryAsk a = world.asked.back();
+                const std::string at = world.at;
+                if (a.kind == StoryAsk::Say || !there) who = a.who, face = a.face, text = "";
+                if (a.kind == StoryAsk::Say || !a.text.empty()) text = a.text;
+                there = true, seen++;
+                const int file_line = atoi(at.c_str() + at.find("linha ") + 6);
+                const auto& all = t.events.at("bau").pages[0].lines;
+                int row = -1;
+                for (size_t k = 0; k < all.size(); k++) if (all[k].line == file_line) row = int(k);
+                check(row >= 0, "a linha do jogo: " + at);
+                if (row < 0) break;
+                h.panel.show("bau", "sempre", row), h.look();
+                const GameScreen* box = h.panel.talk_box();
+                const auto is = [&](const char* id, const char* field) { const auto v = box ? box->read(id, field) : std::nullopt; const auto* s = v ? v->as<std::string>() : nullptr; return s ? *s : std::string(); };
+                const auto seen_there = [&](const char* id) { const auto v = box ? box->read(id, "visivel") : std::nullopt; const bool* b = v ? v->as<bool>() : nullptr; return b && *b; };
+                const auto items = box ? box->read("opcoes", "itens") : std::nullopt;
+                const auto* shown = items ? items->as<Value::Texts>() : nullptr;
+                const std::string what = head + lines + all[size_t(row)].write() + ": ";
+                check(seen_there("quem") == !who.empty() && (who.empty() || is("quem", "texto") == who), what + "quem fala é \"" + who + "\", e a prévia diz \"" + (seen_there("quem") ? is("quem", "texto") : "") + "\"");
+                check(seen_there("rosto") == !face.empty() && (face.empty() || is("rosto", "figura") == face), what + "o rosto é \"" + face + "\", e a prévia diz \"" + is("rosto", "figura") + "\"");
+                std::string said = is("texto", "texto");
+                while (said.ends_with('\n')) said.pop_back();
+                check(said == text, what + "o texto é \"" + text + "\", e a prévia diz \"" + said + "\"");
+                if (a.kind != StoryAsk::Say) check(seen_there("opcoes") == (a.kind == StoryAsk::Choose) && seen_there("numero") == (a.kind == StoryAsk::Number), what + "a escolha, ou o número, aparece");
+                if (a.kind == StoryAsk::Choose) check(shown && *shown == a.options, what + "as respostas são as do jogo");
+                story.answer(a.kind == StoryAsk::Say ? Value(true) : Value(1.0)), story.step(0);
+                if (!story.waits()) there = false;
+            }
+            check(seen > 0, "o jogo falou: " + lines);
+        }
+    fresh(), write("eventos/bau.evento.toml", swap(Chest, "fala \"Um\"", "fala \"Um\" quem=\"Ana\""));
+    Hand h;                                                 // um comando pela metade já se vê onde vai entrar
+    h.tap("evento-bau"), h.tap("linha-1"), h.tap("por"), h.tap("por-numero");
+    const auto v = h.panel.talk_box() ? h.panel.talk_box()->read("quem", "texto") : std::nullopt;
+    check(v && v->as<std::string>() && *v->as<std::string>() == "Ana", "o número ainda sem variável aparece na caixa da fala de Ana");
+    fresh();
+}
 // Projetos ao acaso: escreve-se num campo qualquer, e vem um toque em qualquer coisa, outro programa, um desfazer, uma gravação que falha, ou o fim.
 // O que se escreveu está gravado, na cena, à espera aqui, ainda no campo ou guardado no rodapé.
 static void lottery(unsigned seed) {
@@ -385,7 +460,7 @@ int main(int argc, char** argv) {
     }
     from_nothing();
     using Part = void (*)();
-    for (const Part p : {parts, talk, names, defects, own_values_in_place, kept, fits, many, under_the_field, names_at_the_end, lotteries}) if (!errors) p();
+    for (const Part p : {parts, talk, names, defects, own_values_in_place, kept, fits, many, under_the_field, names_at_the_end, same_as_the_game, lotteries}) if (!errors) p();
     printf("%d conferências, %d erros\n", done, errors);
     return errors > 0;
 }

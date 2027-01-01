@@ -858,35 +858,53 @@ void EventPanel::paint_event() {
 
 // ---- a conversa, vista como no jogo ----
 bool EventPanel::talks() const { const EventLine* l = about_event || menu ? nullptr : picked(); return l && (l->name == "fala" || l->name == "numero" || l->name == "escolha" || l->name == "opcao"); }
-// O que a caixa mostra para o comando escolhido: a fala dele ou a de antes, as respostas que vêm junto, e se pede um número.
-EventPanel::Said EventPanel::said() const {
-    const EventPage& p = *sheet();
-    const EventLine& l = *picked();
-    const auto& lines = p.lines;
-    const EventLine *speech = &l, *number = l.name == "numero" ? &l : nullptr;
-    int choice = -1;
-    if (!drafting()) {
-        const auto deep = event_depths(lines);
-        if (l.name == "opcao") { for (int i = row - 1; i >= 0 && choice < 0; i--) if (lines[size_t(i)].name == "escolha" && deep[size_t(i)] == deep[size_t(row)]) choice = i; }
-        else if (l.name == "escolha") choice = row;
-        else if (l.name == "fala" && row + 1 < int(lines.size())) { if (lines[size_t(row) + 1].name == "escolha") choice = row + 1; else if (lines[size_t(row) + 1].name == "numero") number = &lines[size_t(row) + 1]; }
-        if (choice >= 0 && l.name != "fala") speech = choice > 0 && lines[size_t(choice) - 1].name == "fala" ? &lines[size_t(choice) - 1] : nullptr;
+// A linha de conversa que ainda está na caixa quando `at` começa: antes dela só há o que não espera nem troca de caixa. Nenhuma: −1.
+static int talk_before(const EventLines& lines, int at) {
+    static const std::set<std::string, std::less<>> Quick{"", "ligar", "desligar", "variavel", "dar", "tirar", "dinheiro"};
+    while (--at >= 0 && Quick.contains(lines[size_t(at)].name)) {}
+    return at >= 0 && (lines[size_t(at)].name == "fala" || lines[size_t(at)].name == "numero") ? at : -1;
+}
+// O que a caixa do jogo mostra no comando escolhido, com os valores da peça no lugar: o que ela já tinha, e o que ele põe. `story_talk` é o do jogo.
+EventPanel::Said EventPanel::said(const Arguments& own, const std::function<std::string(const std::string&)>& words) const {
+    EventLines lines = sheet()->lines;
+    const int here = drafting() ? draft->at : row;
+    if (drafting() && draft->fresh) lines.insert(lines.begin() + here, draft->lines.begin(), draft->lines.end());  // como se ele já tivesse entrado
+    else if (drafting()) lines[size_t(here)] = draft->lines[0];
+    const auto deep = event_depths(lines);
+    int at = here;
+    if (lines[size_t(at)].name == "opcao") for (int i = at; i-- > 0;) if (lines[size_t(i)].name == "escolha" && deep[size_t(i)] == deep[size_t(at)]) { at = i; break; }
+    const auto talk_at = [&](int i) {
+        EventLine l = lines[size_t(i)];
+        if (EventLine full = l; fill_own(full, own).empty()) l = std::move(full);  // sem o valor, o jogo pula a linha: aqui se vê o que falta
+        EventLines parts;
+        if (l.name == "escolha") for (size_t k = size_t(i) + 1, end = event_end(lines, size_t(i)); k < end; k++) if (lines[k].name == "opcao" && deep[k] == deep[size_t(i)]) parts.push_back(lines[k]);
+        return story_talk(desk.as_is(), now, l, parts, own, words, [](const std::string&) {});
+    };
+    const StoryAsk own_ask = talk_at(at);
+    Said o{own_ask.text, own_ask.who, own_ask.face, own_ask.options, own_ask.kind == StoryAsk::Number};
+    for (int i = at; own_ask.kind != StoryAsk::Say && (i = talk_before(lines, i)) >= 0;) {  // a escolha e o número entram na caixa da fala de antes
+        const StoryAsk was = talk_at(i);
+        if (o.text.empty()) o.text = was.text;
+        if (was.kind == StoryAsk::Say) { o.who = was.who, o.face = was.face; break; }
     }
-    const auto either = [&](const char* f) { const std::string own = speech ? text_of(speech->with, f) : ""; return own.empty() ? text_of(file()->fields, f) : own; };
-    Said o{speech ? text_of(speech->with, speech->name == "numero" ? "pergunta" : "texto") : "", either("quem"), either("rosto"), {}, number != nullptr};
-    if (choice >= 0) { const auto deep = event_depths(lines); const size_t end = event_end(lines, size_t(choice)); for (size_t i = size_t(choice) + 1; i < end; i++) if (lines[i].name == "opcao" && deep[i] == deep[size_t(choice)]) o.options.push_back(text_of(lines[i].with, "texto")); }
+    if (own_ask.kind != StoryAsk::Say) return o;
+    size_t next = size_t(at) + 1;                           // e a fala já mostra a escolha que vem logo depois
+    while (next < lines.size() && lines[next].name.empty()) next++;
+    if (next < lines.size() && lines[next].name == "escolha") o.options = talk_at(int(next)).options;
     return o;
 }
 void EventPanel::paint_talk(Rect r) {
     const Tales& t = desk.tales();
-    const auto& [text, who, face, options, number] = said();
     if (language.empty() || std::none_of(t.languages.all.begin(), t.languages.all.end(), [&](const Language& o) { return o.code == language; })) language = t.languages.base;
     Languages tongue = t.languages;
     tongue.use(language);
-    Arguments own;                                          // da primeira peça que tem este evento, para {eu.item}
-    for (const auto& [id, piece] : editor.scene().pieces) if (piece.text("evento.nome") == now && own.empty()) own = own_values(piece);
-    std::string key = language + "|" + text + "|" + who + "|" + face + "|" + std::to_string(desk.changes()) + "|" + std::to_string(int(r.w)) + (number ? "|n" : "");
-    for (const std::string& o : options) key += "|" + o;
+    Arguments own;                                          // da peça escolhida, ou da primeira que tem este evento
+    const auto& pieces = editor.scene().pieces;
+    if (const auto i = pieces.find(chosen); i != pieces.end() && i->second.text("evento.nome") == now) own = own_values(i->second);
+    for (const auto& [id, piece] : pieces) if (own.empty() && piece.text("evento.nome") == now) own = own_values(piece);
+    std::string key = language + "|" + now + "|" + leaf + "|" + std::to_string(drafting() ? draft->at : row) + "|" + (drafting() ? picked()->write() : "");
+    key += "|" + std::to_string(desk.changes()) + "|" + std::to_string(int(r.w));
+    for (const auto& [field, value] : own) key += "|" + field + "=" + value.write();
     const float keep = brush->scale, wide = brush->width, high = brush->height, k = std::min((r.w - 20) / 1440, 1.f);
     brush->scale = keep * k, brush->width = 1920, brush->height = 1080;  // a mesma tela do jogo, menor: as contas e as quebras são as dele
     talk.space = screen_space(*brush, {0, 0, 1920 * brush->scale, 1080 * brush->scale}, 3.78f * brush->scale);
@@ -898,21 +916,28 @@ void EventPanel::paint_talk(Rect r) {
         if (std::error_code no; std::filesystem::exists(mine, no)) own_screen = GameScreen::load(mine, none);
         talk.put(TalkScreen, own_screen ? std::move(*own_screen) : talk_screen()), talk.open(TalkScreen);
         GameScreen& s = *talk.find(TalkScreen);
-        const auto words_of = [&](const std::string& written) { return story_words(t, written, own, &tongue); };
-        s.change("quem", "texto", talk_plain(words_of(who))), s.change("quem", "visivel", !who.empty());
+        talk_said = said(own, [&](const std::string& written) { return story_words(t, written, own, &tongue); });
+        const auto& [text, who, face, options, number] = talk_said;
+        s.change("quem", "texto", talk_plain(who)), s.change("quem", "visivel", !who.empty());
         if (!face.empty()) s.change("rosto", "figura", face);
         s.change("rosto", "visivel", !face.empty());
-        talk_split = talk_pages(talk, words_of(text));
+        talk_split = talk_pages(talk, text);
         Value::Texts all;
-        for (const std::string& o : options) all.push_back(talk_plain(words_of(o)));
+        for (const std::string& o : options) all.push_back(talk_plain(o));
         s.change("opcoes", "quebra", true), s.change("opcoes", "itens", all);
     }
+    const bool options = !talk_said.options.empty(), number = talk_said.number;
     talk_page_at = std::clamp(talk_page_at, 0, std::max(0, int(talk_split.size()) - 1));
     const bool final_page = talk_page_at + 1 >= int(talk_split.size());
     GameScreen& s = *talk.find(TalkScreen);
     std::string page_text;
-    if (!talk_split.empty()) for (size_t i = 0; i < size_t(TalkLines); i++) { if (i >= talk_split[size_t(talk_page_at)].lines.size() && final_page && (!options.empty() || number)) break; page_text += (i ? "\n" : "") + (i < talk_split[size_t(talk_page_at)].lines.size() ? talk_split[size_t(talk_page_at)].lines[i] : ""); }
-    s.change("texto", "texto", talk_plain(page_text)), s.change("opcoes", "visivel", final_page && !options.empty()), s.change("numero", "visivel", final_page && number), s.change("certo", "visivel", final_page && number);
+    if (!talk_split.empty()) for (size_t i = 0; i < size_t(TalkLines); i++) {
+        const auto& said_lines = talk_split[size_t(talk_page_at)].lines;
+        if (i >= said_lines.size() && final_page && (options || number)) break;
+        page_text += (i ? "\n" : "") + (i < said_lines.size() ? said_lines[i] : "");
+    }
+    s.change("texto", "texto", talk_plain(page_text)), s.change("opcoes", "visivel", final_page && options);
+    s.change("numero", "visivel", final_page && number), s.change("certo", "visivel", final_page && number);
     talk.arrange();
     const size_t quads = brush->quads.size();
     draw_screens(*brush, talk);

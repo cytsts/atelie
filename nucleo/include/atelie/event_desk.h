@@ -20,6 +20,7 @@ public:
 
     const std::string folder, scene;
     const Tales& tales();                                   // como está agora, com as fichas e a cena que o editor tem na mão
+    const Tales& as_is() const { return book; }               // o mesmo, sem olhar se a cena ou as fichas mudaram depois do último `tales`
     bool begun() const;                                     // há eventos/estado.toml
     size_t changes() const { return version; }              // só cresce
 

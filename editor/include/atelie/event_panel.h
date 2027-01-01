@@ -60,6 +60,7 @@ public:
     // depois, e o nome que ela usa não troca: fica no campo, e `leftover` o conta.
     std::string keep(bool closing = false);
     std::string leftover();                                 // tudo o que a pessoa escreveu e não está no disco nem na cena, e a cena que ficou com nomes velhos, para quem fecha mesmo assim
+    const GameScreen* talk_box() { return talk.find("conversa"); }  // a caixa da prévia, como a do jogo
     const std::string& aside() const { return lost; }       // o que se escrevia num lugar que sumiu
     bool typing() const { return open.has_value(); }
 
@@ -107,7 +108,7 @@ private:
     void paint_commands(Rect), paint_tabs(Rect), paint_tools(Rect), paint_menu(), paint_line(), paint_page(), paint_event(), paint_piece();
     void paint_look(const EventPage&, const std::function<Give(const std::string&, const EventField&)>&);
     struct Said { std::string text, who, face; std::vector<std::string> options; bool number = false; };
-    Said said() const;
+    Said said(const Arguments& own, const std::function<std::string(const std::string&)>& words) const;
     void paint_talk(Rect), paint_talk_bar(Rect, bool last_page, bool short_of), paint_words(const std::string& id, const EventField&, const std::string& text, Give);
     bool talks() const;
     const EventFile* file() const;
@@ -164,6 +165,7 @@ private:
     Screens talk;
     std::string talk_of, language;
     std::vector<TalkPage> talk_split;
+    Said talk_said;
     int talk_page_at = 0;
     std::map<std::string, int> figures;
 };
