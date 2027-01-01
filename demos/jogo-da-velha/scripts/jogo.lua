@@ -6,16 +6,17 @@ local rules, machine = incluir("regras/rules.lua"), incluir("regras/machine.lua"
 
 local NIVEIS = {machine.levels.easy, machine.levels.medium, machine.levels.hard}
 local IMAGEM = {"arte/xis.png", "arte/bola.png"}
-local PASSO = 194                                            -- de uma casa à outra, como em arte/pintar.py
+local PASSO, CASA = 194, 180                                 -- de uma casa à outra, e o lado de cada uma: as medidas de arte/pintar.py
+local FORA = 1300                                            -- de onde a marca entra, longe do meio: fora da tela também numa janela de 32 por 9
 
 local partida                                                -- {jogo, acabou, escolhas, placar}: o que se guarda, como diz comum/menu.lua
 local jogo                                                   -- o estado, das regras
 
 local function contra_maquina() return partida.escolhas.adversario == 1 end
 local function vez_da_maquina() return contra_maquina() and jogo.turn == 2 end
-local function posso_desfazer() return not vez_da_maquina() and #jogo.moves > (contra_maquina() and 1 or 0) end  -- só com lance da pessoa na mesa
+local function posso_desfazer() return not rules.result(jogo) and not vez_da_maquina() and #jogo.moves > (contra_maquina() and 1 or 0) end  -- só com lance da pessoa na mesa
 local function lugar_da(casa) return {((casa - 1) % 3 - 1) * PASSO, ((casa - 1) // 3 - 1) * PASSO} end
-local function de_fora(quem) return {quem == 1 and -760 or 760, 0} end  -- de onde cada marca entra na tela
+local function de_fora(quem) return {quem == 1 and -FORA or FORA, 0} end
 local function quem_joga() return contra_maquina() and "maquina" or "pessoa" end
 
 local function peca(nome, imagem, em, ordem)
@@ -44,7 +45,7 @@ local function lugares()
   if not rules.result(jogo) then
     for casa = 1, 9 do
       local em = lugar_da(casa)
-      lista[casa] = {nome = "casa-" .. casa, x = em[1], y = em[2], largura = PASSO - 14, altura = PASSO - 14}
+      lista[casa] = {nome = "casa-" .. casa, x = em[1], y = em[2], largura = CASA, altura = CASA}
     end
   end
   mesa.lugares(lista)
@@ -62,6 +63,7 @@ local function mostra_fim(fim)
   abrir_tela("fim")
   mudar_na_tela("resultado", "texto", fim.winner == 0 and "@fim.velha" or "@fim." .. quem_joga() .. "_" .. fim.winner, "fim")
   mudar_na_tela("detalhe", "texto", pontos(), "fim")
+  mudar_na_tela("velhas", "texto", "@jogo.velhas|" .. partida.placar.draws, "fim")
 end
 
 local function acaba(fim)                                    -- a linha acende, as outras marcas se apagam, e só então vem a tela: ela para o jogo
@@ -100,7 +102,7 @@ function joga(casa)                                          -- a da pessoa e a 
   guarda()
   tocar("som/peca.wav")
   peca("marca-" .. casa, IMAGEM[quem], de_fora(quem), 2)
-  mesa.anda(deslizar, {peca = "marca-" .. casa, em = lugar_da(casa), segundos = 0.3})
+  mesa.anda(deslizar, {peca = "marca-" .. casa, em = lugar_da(casa), segundos = 0.4})
   mesa.depois(continua)
 end
 
@@ -114,7 +116,7 @@ local function desfaz()
   repeat                                                     -- contra a máquina, o lance dela e o seu
     local casa = jogo.moves[#jogo.moves]
     jogo = rules.undo(jogo)
-    mesa.anda(deslizar, {peca = "marca-" .. casa, em = de_fora(jogo.turn), segundos = 0.25, curva = "comeco-suave"}, "desfeita")
+    mesa.anda(deslizar, {peca = "marca-" .. casa, em = de_fora(jogo.turn), segundos = 0.35, curva = "comeco-suave"}, "desfeita")
   until not vez_da_maquina()
   guarda()
   tocar("som/voltar.wav")
