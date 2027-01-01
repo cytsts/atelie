@@ -3,6 +3,9 @@
 O passo a passo para refazer Barro e Brasa do zero, com o Ateliê compilado. Cada passo termina com algo que se confere antes de ir ao seguinte. As regras vêm antes da tela: até o
 passo 6 nada se vê, e tudo se prova com `build/nucleo/testar`.
 
+Leia antes o [README](README.md), que tem as regras, as letras das salas e o que cada bicho faz, e [docs/demos.md](../../docs/demos.md), que diz o que é de toda demo: os nomes de botão que `comum/` já atende,
+como se testa a tela sem janela, e o percurso noutro tamanho. Crie só `regras/`, `salas/`, `fichas/` e `testes/`: o `novo.py` vem no passo 6.
+
 Medidas em pontos da cena e tempos em segundos. Um azulejo tem 16 pontos; `x` cresce para a direita e `y`, para baixo. O lugar de quem anda é sempre o meio do **pé**.
 
 ## 1. O mapa e o caminho
@@ -44,7 +47,7 @@ Todas ficam no mesmo mundo, lado a lado. Por isso o lugar da Moringa não muda q
 
 | Campo | O que é |
 |---|---|
-| `version` | a do formato, `1`. `state.load(guardado)` devolve `nil` e o motivo se ela for outra |
+| `version` | a do formato, `3`. `state.load(guardado)` devolve `nil` e o motivo se ela for outra |
 | `room`, `x`, `y` | onde se acorda: o último forninho. Zero e zero é o `@` desenhado em b1 |
 | `life`, `top` | quantas brasas tem, e quantas cabem: começam em 4 |
 | `skills`, `doors`, `cracked`, `jugs`, `seen` | tabelas de nome → `true`: habilidades; portas abertas, `a` a `c`; salas do chão quebrado; do cântaro pego; e as já vistas |
@@ -113,7 +116,7 @@ O que se troca: `scripts/jogo.lua`, as duas cenas, as telas `menu`, `pausa`, `fi
 
 | Imagem | Tamanho de cada quadro | O que tem |
 |---|---|---|
-| `terreno.png` | 16 por 16 | 47 desenhos por área, um para cada jeito de ter vizinhos, como em [mapa de azulejos](../../docs/mapa-de-azulejos.md) |
+| `terreno.png` | 16 por 16 | 47 desenhos por área, um para cada jeito de ter vizinhos, na ordem de [mapa de azulejos](../../docs/mapa-de-azulejos.md) |
 | `fundo-barreiro.png`, `fundo-cisterna.png`, `fundo-fornalha.png` | 320 por 180 | o fundo, que se repete de lado |
 | `moringa.png` | 24 por 24 | 13 poses, viradas para a direita, com o pé embaixo no meio |
 | `bichos.png` | 24 por 24 | dez quadros dos quatro bichos |
@@ -128,7 +131,21 @@ Ele escreve também as folhas `.quadros.toml`. Faça primeiro a heroína, com a 
 
 `arte/toques.py` faz os 20 sons e as quatro músicas. Cada arquivo tem a sua ficha em `fichas.toml`.
 
-**Confere:** os seus olhos, com a imagem ampliada quatro vezes; e `python3 arte/toques.py conferir`.
+| Quando | Som |
+|---|---|
+| pulo, pulo no ar, pulo na parede, golpe | `pulo`, `vapor`, `parede`, `golpe` |
+| começa a cair com o peso, bate no chão, quebra o chão | `vapor`, `queda`, `racha` |
+| acerta bicho ou chefe; acaba com o bicho, ou quebra o jarro | `acerta`; `quebra` |
+| ela se fere, ou cai no perigo; a brasa se apaga | `fere`; `apaga` |
+| forninho, achado, alavanca | `salva`, `achado`, `alavanca` |
+| a fuligem cospe; o Fole avisa o sopro ou a chuva, e sopra | `cospe`; `puxa`, `sopra` |
+| o Fole avisa o salto, e a grade se fecha; ele salta; cai, muda de fase ou é vencido | `alavanca`; `salta`; `tomba` |
+| o Grande Forno acende; um botão | `vence`; `clique` |
+
+A música é a da área, e a do chefe desde que a grade se fecha. Cala-se quando a brasa se apaga e quando o Fole cai, e a do Barreiro volta com o fim.
+
+**Confere:** os seus olhos, com a imagem ampliada quatro vezes; `python3 arte/toques.py conferir`, que compara os sons; e `python3 arte/pintar.py conferir`, que compara as folhas `.quadros.toml`. As imagens quem compara é
+a conferência da demo.
 
 ## 8. As cenas
 
@@ -143,19 +160,30 @@ Ele escreve também as folhas `.quadros.toml`. Faça primeiro a heroína, com a 
 | `fundo`, `fundo-meio`, `fundo-alto` | o fundo, com paralaxe de 0,35 de lado; os dois de cima vão sem a parte de baixo da pintura |
 | `pausa` | o script `comum/pausa.lua`, igual em todas as demos |
 
-A largura de 200 é para a janela em pé: em 480 por 800, a imagem dobra em vez de quadruplicar, e cabem 240 pontos.
+A largura de 200 é para a janela em pé: em 480 por 800, a imagem dobra em vez de quadruplicar, e cabem 240 pontos. Na sala do Fole ela passa a 320, que é a sala inteira, com `camera.livre = true`: o zoom vira 1,5, e ele nunca fica de fora. Deitada, a janela
+mostra o mesmo de sempre.
 
 `cenas/menu.cena.toml` tem por script `comum/menu.lua`. A peça `forno` leva `scripts/menu.lua`: o que só esta demo tem.
 
 ## 9. O jogo
 
-`scripts/view.lua` cria as peças da sala como filhas de uma só, `sala`; apagá-la limpa tudo. `view.build(sala, estado)` devolve `{things, doors, cracked}`. A ordem, em `imagem.ordem`, de trás para a frente:
+`scripts/view.lua` cria as peças da sala como filhas de uma só, `sala`; apagá-la limpa tudo:
+
+| Função | O que faz |
+|---|---|
+| `view.build(sala, estado)` | apaga a sala de antes e monta esta. Devolve `{things, doors, cracked}`: as coisas do desenho, `{kind, letter, col, row, x, y}`; letra → peças da porta fechada; e as peças do chão rachado, ou nada |
+| `view.put(quadros, x, y, ordem, nome, folha)` | uma figura com o pé em `x`, `y`, e devolve a peça. Sem `nome`, ela se chama como os quadros; sem `folha`, é a de `coisas` |
+| `view.shut(sala)` | fecha a grade do chefe, as casas `x`, e devolve as peças dela |
+| `view.remove(peças)` | apaga essas |
+
+A parede tem um corpo só por retângulo de `rooms.boxes`, e passa da sala: 400 pontos de cada lado, 200 em cima e embaixo. É o que se vê na janela em pé. A ordem, em `imagem.ordem`, de trás para a frente:
 
 | 1 | 10 a 13 | 14 a 16 | 20 a 22 | 25 e 26 | 27 e 28 | 30 |
 |---|---|---|---|---|---|---|
 | Grande Forno | parede, beira, enfeite, tábua | porta, forninho, jarro, alavanca, achado | bicho, balsa, chefe | Moringa e golpe | tiro e aviso da chuva | água, brasa e espinho |
 
-`scripts/controls.lua` é o único que pergunta ao motor o que se apertou, e devolve o `quer` do passo 4. Tocar num bicho, jarro ou alavanca, de perto, é golpe; noutro lugar, é pulo.
+`scripts/controls.lua` é o único que pergunta ao motor o que se apertou, e é uma função só: `controls.read(perto)` devolve o `quer` do passo 4, e
+`jogo.lua` a chama uma vez por passo, menos na espera. `perto(x, y)` diz se há ali algo em que bater: `jogo.lua` a dá. Tocar num bicho, jarro ou alavanca, de perto, é golpe; noutro lugar, é pulo.
 
 `scripts/jogo.lua` liga tudo. A cada `passo`: lê o que a pessoa quer, move a balsa, a Moringa, o golpe, os bichos, o chefe e os tiros; vê o perigo, o que se encosta e se ela saiu da sala; e
 move a câmera. O que não se adivinha:
@@ -173,8 +201,31 @@ move a câmera. O que não se adivinha:
 - **Trocar de sala** monta a vizinha e devolve a velocidade que ela tinha. Quem sobe por um alçapão ganha um empurrão, 250 para cima, para não cair de volta.
 - **O último chão firme** tem parede sob o pé e a 12 pontos de cada lado, sem perigo.
 - **A câmera**, em `regras/camera.lua`, olha 26 pontos à frente e não sobe a cada pulo: só quando ela pisa em outra altura, ou cai. Quem a segura na beira da sala é o motor.
+  `camera.new(x, y, lado)` devolve a câmera, `{x, y, look, floor}`, já no lugar, e se chama a cada sala montada. `camera.step(câmera, x, y, lado, no chão, dt)` a move e devolve `x, y`, que vão para a peça `olho`. `lado` é
+  1 ou -1, e `x`, `y`, o pé dela. Ela fica 34 pontos acima do chão; do alvo, percorre por segundo 7 vezes a distância de lado e 5 a de altura, e o olhar à frente, 1,8. Pulo de mais de 68 a leva junto.
 - **O fim** corre num relógio dele, `ending`, desde que o Fole cai: aos 1,4 o forno acende, aos 4,2 vem a tela. A vitória se guarda na hora; quem fecha o jogo antes do fim o vê ao voltar. A
-  grade da sala só abre com ele.
+  grade da sala só abre com ele. Ela se fecha quando a Moringa passa de três casas e meia da entrada, e é aí que a luta começa.
+- **Mapa:** `chart.cells(mundo, vistas, x, y)` devolve uma lista, com uma entrada por tela de cada sala vista: `{house, piece, area, here, save}`. `house` é a casa da grade de 7 por 4, de 1 a 28, da esquerda para a direita e
+  de cima para baixo. `piece`, de 0 a 80, é o desenho em base três: cima vale 27, direita 9, baixo 3 e esquerda 1, vezes 0 para parede, 1 para passagem e 2 para a mesma sala. `area` vai de 1 a 3, e é a fileira de
+  `mapa.png`. `here` e `save` dizem se ela está ali, pelo `x`, `y` do pé, e se há forninho.
+
+`scripts/hud.lua` é o único que escreve nas telas. Só manda o que mudou:
+
+| Função | Quando `jogo.lua` a chama |
+|---|---|
+| `hud.open()` | ao começar: abre o placar |
+| `hud.life(estado)` | toda vez que `life` ou `top` muda |
+| `hud.boss(chefe)` | a cada passo da luta. Com `nil`, a vida dele some |
+| `hud.tip(chave, ação, ação...)` | na primeira visita a uma sala com dica: seis segundos embaixo, com o nome das teclas em `{1}`, `{2}` |
+| `hud.say(chave, segundos)` | porta aberta e partida guardada; 2,5 se não se diz |
+| `hud.unsaved()` | não deu para guardar |
+| `hud.step(dt)` | a cada passo, também na espera: apaga a linha de baixo na hora dela |
+| `hud.found(nome)` | habilidade ou `cantaro`: abre a tela `achado` |
+| `hud.again()` | na volta da pausa: escreve de novo a dica e o achado |
+| `hud.map(estado, mundo, x, y)` | quando se pausa: enche o mapa |
+| `hud.finish(estado, mundo)` | no fim: abre a tela `fim`, com a conta |
+
+As dicas são de b1, b2, b3, c2, c4 e f3, na tabela `TIPS`.
 
 **O que se guarda** é `{jogo = estado, acabou = estado.ended}`, no lugar que o menu comum lê. Guarda-se ao começar, ao encostar num forninho, ao vencer e ao ver o fim. Se não deu, a linha
 de baixo diz `guardar.titulo` e `guardar.porque`, que são textos do Ateliê, por oito segundos.
@@ -192,16 +243,30 @@ de baixo diz `guardar.titulo` e `guardar.porque`, que são textos do Ateliê, po
 | `fim` | sim | no lugar de **Jogar de novo**, `explorar`, que fecha a tela e deixa achar o que faltou |
 | `placar` | não | as brasas, o botão **Mapa**, que se chama `pausar`, e embaixo a dica e a vida do chefe |
 
+As peças que `hud.lua` e `scripts/menu.lua` mexem têm de ter estes nomes:
+
+| Tela | Peças |
+|---|---|
+| `placar` | `brasa1` a `brasa6`, na caixa `canto`; `chefe`, a caixa da vida dele, e nela `fole1` a `fole12`; `rodape`, a caixa da linha de baixo, e nela `dica` |
+| `achado` | `figura`, `nome`, `como` |
+| `pausa` | `mapa`, a grade, em que entram e saem as imagens `m1`, `m2`...; `tem_duplo`, `tem_garra`, `tem_peso`; `vistas` |
+| `fim` | `conta`, `achou` |
+| `menu` e `nova` | `guardada`, `continuar`; e `pergunta` |
+
+A caixa `canto` tem 440 de largura: seis brasas de 60 e os cinco vãos de 14 do motor pedem 430. Numa caixa estreita o motor as põe uma embaixo da outra.
+
+Os textos do molde que sobram nos dois idiomas, e saem: `fim.de_novo`, `fim.detalhe`, `fim.ganhou`, `fim.perdeu` e `jogo.placar`.
+
 `comum/pausa.lua` abre a pausa com **Esc**, **Start** ou o botão `pausar`, em qualquer momento, e fecha. O script da cena ouve cada aviso antes dele: por isso a função `pausa` de `jogo.lua` só enche o mapa, com
-`hud.map`. `regras/chart.lua` diz qual pedaço vai em cada casa.
+`hud.map`. O botão `pausar` não passa por `pausa()` nos outros scripts, só por `acionou`: `jogo.lua` ouve os dois. Ele atende também `explorar`, e `seguir` na tela `achado`, e fecha a tela ali mesmo, porque com ela aberta
+não há `passo`.
 
 O menu comum só deixa continuar o que não acabou. Aqui quem venceu também continua: `scripts/menu.lua`, que ouve depois dele, liga o botão outra vez. Partida estragada, ou de um jogo mais novo, não
 abre, e **Jogo novo** pergunta antes de gravar por cima dela.
 
 As dicas citam a tecla que a pessoa escolheu, por `opcao("teclas.pular")`, e se escrevem de novo na volta da pausa: as Opções podem ter mudado a tecla ou o idioma.
 
-O menu não pode começar escurecido: enquanto uma tela segura o jogo, os efeitos param, e ele ficaria preto.
-<!-- Depende do conserto que faz o escuro acabar também com uma tela aberta. Quando ele entrar no motor, tirar a linha de cima. -->
+O menu não começa escurecido: a tela dele segura o jogo, e com uma tela assim aberta o escuro fica parado onde está. Quem clareia a cena do jogo, na entrada, é `comum/pausa.lua`.
 
 **Confere:** `build/nucleo/idiomas demos/barro-e-brasa` diz se falta texto em algum idioma.
 
@@ -214,8 +279,27 @@ grava as ordens em `testes/percurso.txt`:
 python3 testes/jogador/barro.py build/testes/jogador/atelie_walk_test motor/fonts/NotoSans-Regular.ttf --refazer
 ```
 
-O que se aperta em cada tela está em `SCREENS`, no alto de `barro.py`. A conversa de quem joga se escreve de cima para baixo, com corrotina: `go(9)` anda até a coluna 9, `leap(21, 7)` pula para a 21, na
-fileira 7. Ele achou uma alavanca fora de alcance e um sopro em dobro que não deixava pousar entre um e outro.
+**Quem joga** é um script que devolve uma tabela com `read`, como `controls.lua`. O caminho se escreve de cima para baixo, numa corrotina; cada `read` a retoma uma vez, e ela para em
+`coroutine.yield(teclas)`, com as ações apertadas naquele passo: `{direita = true, pular = true}`. `read` faz três coisas com isso:
+
+- diz `TECLAS direita pular`, com `dizer`, também quando não há nenhuma: `TECLAS`. Os nomes são os das ações: `esquerda`, `direita`, `baixo`, `pular` e `agir`;
+- devolve o mesmo `quer` do passo 4: `way` é -1, 0 ou 1; `jump`, `strike` e `down` só valem no passo em que a tecla começa, e `held` é `pular` apertado;
+- na primeira vez, escolhe a parte do caminho pela partida guardada: sem a garra, com ela, ou com o peso. São três, porque a corrotina morre quando se volta do menu e quando o jogo se fecha.
+
+Ele vê o que a pessoa vê: o lugar e a velocidade da peça `heroi`, `no_chao`, `na_parede`, e as filhas de `sala`, pelo nome e pelos quadros. As suas funções: `go(9)` anda até a coluna 9 e bate em quem está na frente;
+`leap(21, 7)` pula para a coluna 21, em cima da fileira 7, e usa o segundo pulo se preciso; `leave("direita")` sai da sala; `climb` sobe entre duas paredes; `smash` quebra o chão; `save` espera no forninho;
+`fight` luta. Cada uma tem um limite de passos, e diz em que sala e casa parou.
+
+Duas linhas mais, para `barro.py`:
+
+- `TELA nome`: aqui entra o que `SCREENS`, no alto de `barro.py`, aperta nessa tela. `duplo`, `achado` e `fim` abrem sozinhas: o aviso vem antes, e as ordens entram no passo em que ele deixa de ser chamado. Uma troca de sala também o
+  cala: diga `TELA achado` já na sala do achado. `sair` e `pausa` abrem ali mesmo, com Esc, e `reabrir` fecha o programa.
+- `FOTO nome`: uma foto, seis quadros depois.
+
+**`barro.py --refazer`** joga do começo, com as ordens que já tem e mais doze mil quadros de espera. Vira em ordens as linhas `TECLAS` até a primeira `TELA` nova, acrescenta as da tela e joga outra vez, até `fim`. Depois de uma tela,
+quem joga precisa ficar parado uns dez passos, com `rest(10)`: enquanto ela se fecha, o que se aperta ainda não conta. Em `reabrir`, ele joga as ordens no jogo de verdade e compara as duas partidas guardadas.
+
+Nada no jogo se sorteia: a semente da conferência não muda o percurso. Ele passa pelas quinze salas, e pega tudo, para as fotos terem as seis brasas. Ele achou uma alavanca fora de alcance e um sopro em dobro que não deixava pousar entre um e outro.
 
 **Confere:** `python3 ferramentas/conferir.py demo demos/barro-e-brasa --fotos FOTOS`. Olhe as fotos, e de novo com `--tela 640x360` e `--tela 480x800`.
 
@@ -226,7 +310,11 @@ O mesmo `barro.py`, sem `--refazer`, prova o que a conferência comum não cobra
 - com todos os efeitos e sons desligados, o percurso acaba na mesma partida;
 - joga-se só com o dedo, e só com o controle;
 - o jogo pausa e volta também na troca de sala, na luta, com a brasa se apagando e entre a vitória e o fim;
-- o fim aparece para quem corre para a saída e para quem fecha o jogo antes dele;
+- o fim aparece para quem corre para a saída e para quem fecha o jogo antes dele, e a grade do Fole só se abre com ele;
 - partida estragada não some sem pergunta;
-- **entradas ao acaso**: quinze partidas, de cinco pontos do jogo, em que se aperta qualquer coisa e se fecha o programa num passo qualquer. `testes/apoio/watch.lua` vigia: ninguém fica preso, fora do mapa ou
-  sem comando, e o que se abre é o que se guardou. Outras sementes: `--acaso 100 50` joga cinquenta, a partir da cem.
+- **entradas ao acaso**: dezoito partidas, de nove pontos do jogo, em que se aperta qualquer coisa e se fecha o programa num passo qualquer. `testes/apoio/watch.lua` vigia: ninguém fica preso, fora do mapa ou
+  sem comando, e o que se abre é o que se guardou. Quatro desses pontos são b5, c1, c3 e c5, a que o acaso não chega: a partida guardada é posta lá. Outras sementes: `--acaso 100 50` joga cinquenta, a partir da cem.
+
+## 13. Os documentos
+
+Reescreva o README, com as seções que a conferência pede: as regras, como jogar, testar, o que a linguagem precisou e os créditos. Só o que o jogo faz. E este, com o que você decidiu de outro jeito.

@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT
--- A sala na cena: transforma o desenho em texto em paredes, chão, portas e enfeites. Só cria e apaga peças; quem decide é game.lua.
+-- A sala na cena: transforma o desenho em texto em paredes, chão, portas e enfeites. Só cria e apaga peças; quem decide é jogo.lua.
 local rooms = incluir("regras/rooms.lua")
 local view = {}
 local T, SHEET = rooms.tile, "arte/coisas.quadros.toml"

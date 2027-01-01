@@ -61,10 +61,11 @@ e que nenhuma habilidade é precisa antes de se poder pegá-la. O caminho que el
 
 As teclas de andar, pular e golpear se trocam em **Opções**, e as dicas do jogo mostram as escolhidas. Nas telas, **B** volta, como **Esc** e **Start**: fecha o mapa, na do achado o abre, e na do fim vai para o menu.
 
-A partida se guarda nos forninhos, e quando o Fole cai. Quem sai antes volta ao último guardado. Depois do fim, **Continuar** segue a mesma partida, para achar o que faltou.
+A partida se guarda ao começar, nos forninhos, quando o Fole cai e no fim. Quem sai antes volta ao último guardado. Depois do fim, **Continuar** segue a mesma partida, para achar o que faltou.
 
 Brasas são a vida. Jarro devolve uma; forninho devolve todas e guarda a partida. Cada cântaro, e há dois, aumenta uma para sempre. Espinho, água e brasa do
-chão tiram uma e devolvem a Moringa ao último chão firme. Apagou, ela acorda no último forninho com o que tinha lá.
+chão tiram uma e devolvem a Moringa ao último chão firme. Apagou, ela acorda no último forninho, e a partida volta à última guardada: a que
+se guardou ali ou, depois que o Fole cai, a da vitória, com as brasas daquela hora.
 
 | Bicho | O que faz |
 |---|---|
@@ -88,7 +89,7 @@ python3 testes/jogador/barro.py build/testes/jogador/atelie_walk_test motor/font
 python3 ferramentas/exportar.py build/jogador/jogador demos/barro-e-brasa
 ```
 
-[testes/percurso.txt](testes/percurso.txt) é uma partida inteira: as quinze salas, as três habilidades, as três portas, um cântaro, o chefe e o fim, com uma ida ao menu e uma saída no meio. Dura três minutos, porque
+[testes/percurso.txt](testes/percurso.txt) é uma partida inteira: as quinze salas, as três habilidades, as três portas, os dois cântaros, o chefe e o fim, com uma ida ao menu e uma saída no meio. Dura três minutos, porque
 quem a joga sabe o caminho. Mudou o jogo de propósito? `--refazer` no fim do comando do `barro.py` joga de novo e grava outra. Se um pulo deixa de caber, ele diz em que sala parou.
 
 ## Mexer no jogo
@@ -122,7 +123,7 @@ O exemplo é `b6`, à esquerda do Mirante. As pastas são as desta demo.
 4. **A sala vizinha:** abra a mesma passagem na beira dela, nas mesmas fileiras. Em `b5.txt`, as fileiras 4 a 6, contando do zero, passam a começar com `.`.
 5. **`regras/route.lua`:** em `route.places`, o lugar, com uma casa vazia dele: `b6 = {at = {10, 6}},`. Em `route.links`, a ligação, com o que pede para ir e
    para voltar: `{"b5", "b6", "", ""},`. Uma parte que só se alcança com habilidade é outro lugar, como `b1.alto`. Cântaro a mais também
-   muda `most_jugs`, em `regras/state.lua`, e pede mais uma brasa em `telas/placar.tela.toml`.
+   muda `most_jugs`, em `regras/state.lua`, e pede mais uma brasa em `telas/placar.tela.toml`, com a caixa `canto` mais larga: o `testar` diz quanto.
 6. **Confira:** `build/nucleo/testar demos/barro-e-brasa`. Ele diz a sala, a linha e a coluna do que não casa. Depois o `barro.py`, dos comandos acima: a passagem nova
    pode ter mudado o percurso. E ande até lá, para saber se os pulos cabem.
 
