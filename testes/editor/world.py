@@ -119,6 +119,24 @@ with Screen() as t:
         chord("Control_L", "Shift_L", "z")
     p.expect(lambda: steps() == "9 2", "refaz até a volta")
 
+    # Desfazer enquanto se aponta a chegada tira a passagem, e o clique seguinte é um clique comum.
+    press("botão mapas"), click(spot(2, 6))
+    step(10, "outra passagem")
+    press("item chegada")
+    p.expect(lambda: p.last("mapa aviso ").startswith("mapa aviso Clique onde se chega."), "espera o lugar de chegada")
+    chord("Control_L", "z")
+    p.expect(lambda: steps() == "9 1", "Ctrl+Z tira a passagem que esperava")
+    click(spot(2, 6))
+    step(10, "e o clique cria outra, em vez de dizer a chegada da que não há")
+    chord("Control_L", "z"), click(spot(8, 0)), press("item chegada"), chord("Control_L", "y")
+    p.expect(lambda: steps() == "10 0", "Ctrl+Y, apontando a chegada da primeira, refaz a outra")
+    click(spot(4, 6))
+    step(11, "e também desiste de apontar")
+    p.expect(lambda: p.last("mapa item passagem-3 "), "o clique criou a terceira")
+    for left in (10, 9):
+        chord("Control_L", "z")
+    p.expect(lambda: steps() == "9 2", "e tudo se desfaz")
+
     press("botão regras")
     t.tap("g")                                             # a grade sai da foto
     p.expect(lambda: steps() == "10 0", "G desliga a grade")

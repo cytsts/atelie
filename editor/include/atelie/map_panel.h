@@ -47,6 +47,7 @@ private:
         std::string text;                                   // o arquivo como foi lido, ou gravado por último: é por ele que se sabe se outro o mudou
     };
     bool show_map(const std::string& file, std::string& why);  // a partir da pasta do projeto; o que já foi aberto volta como estava
+    void stop_arriving();                                   // desiste de apontar onde uma passagem chega
     MapTree all_maps();                                     // os do disco, e os abertos como estão agora
     void paint_tray(Brush&) const, paint_signs(Brush&, Rect canvas) const;
     std::filesystem::path root;                             // a pasta do projeto: por enquanto, a do primeiro mapa que se abriu

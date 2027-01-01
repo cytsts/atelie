@@ -121,10 +121,14 @@ void MapPanel::drag(bool held, Vec2 from, Vec2 at, bool move) {
 }
 void MapPanel::cancel() {
     if (desk) desk->drop();
+    stop_arriving();
+}
+void MapPanel::stop_arriving() {
     if (const std::string from = std::exchange(arriving, {}); !from.empty()) opened.at(from).desk->arriving = false;
 }
-void MapPanel::undo() { if (desk) desk->notice = desk->undo() ? "Desfeito." : "Não há o que desfazer."; }
-void MapPanel::redo() { if (desk) desk->notice = desk->redo() ? "Refeito." : "Não há o que refazer."; }
+// O passo que volta ou que vem pode tirar a passagem que esperava a chegada: quem desfaz desiste de apontar.
+void MapPanel::undo() { if (stop_arriving(); desk) desk->notice = desk->undo() ? "Desfeito." : "Não há o que desfazer."; }
+void MapPanel::redo() { if (stop_arriving(); desk) desk->notice = desk->redo() ? "Refeito." : "Não há o que refazer."; }
 void MapPanel::save() {
     if (!desk) return;
     std::string& text = opened.at(file).text;
