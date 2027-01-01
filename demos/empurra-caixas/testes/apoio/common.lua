@@ -8,10 +8,11 @@ local closed = setmetatable({}, {
   __index = function(_, name) return allowed[name] or error("as regras usaram '" .. name .. "', que não é delas", 2) end,
   __newindex = function(_, name) error("as regras criaram a variável global '" .. name .. "'", 2) end,
 })
+allowed.pcall, allowed.ler_texto = pcall, ler_texto
 allowed.incluir = function(file) return incluir(file, closed) end
 help.rules, help.reader, help.levels = allowed.incluir("regras/rules.lua"), allowed.incluir("regras/reader.lua"), allowed.incluir("regras/levels.lua")
 
--- O valor como texto, sempre na mesma ordem. load("return " .. texto) o traz de volta.
+-- O valor como texto, sempre na mesma ordem.
 function help.text(value)
   if type(value) ~= "table" then return string.format("%q", value) end
   local parts, names = {}, {}
@@ -26,9 +27,8 @@ function help.same(got, wanted, what)
   if a ~= b then error((what or "diferente") .. "\n  veio:     " .. a .. "\n  esperado: " .. b, 2) end
 end
 
--- Guarda e abre de novo: com o arquivo de verdade no comando `testar`, e por texto num Lua puro, que não tem `guardar`.
+-- Guarda no arquivo e abre de novo.
 function help.saved(value)
-  if not guardar then return load("return " .. help.text(value))() end
   local why = guardar(value)
   assert(not why, why)
   return recuperar()

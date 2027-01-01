@@ -3,8 +3,8 @@
 local help = incluir("testes/apoio/common.lua")
 local reader, same = help.reader, help.same
 
-local function refused(why, text, first)
-  local level, got = reader.read(text, first)
+local function refused(why, text)
+  local level, got = reader.read(text)
   assert(level == nil, "devia ser recusada: " .. why)
   same(got, why)
 end
@@ -90,8 +90,11 @@ teste("linha e texto compridos demais são recusados antes de ler", function()
   assert(reader.read("nome: X\n#####\n#@$.#" .. (" "):rep(195) .. "\n#####"))
 end)
 
-teste("a linha conta de onde o texto começa no arquivo", function()
-  refused("linha 5: a fase está aberta: andando, a pessoa sai do desenho por aqui", "nome: X\n#####\n#@$. \n#####", 3)
+teste("recado antes do desenho não conta, mas a linha dele sim; no desenho não pode", function()
+  local plain = assert(reader.read("nome: X\n#####\n#@$.#\n#####"))
+  same(reader.read("; licença\n\nnome: X\n; do lado esquerdo\n#####\n#@$.#\n#####"), plain)
+  refused("linha 5: a fase está aberta: andando, a pessoa sai do desenho por aqui", "; licença\n;\nnome: X\n#####\n#@$. \n#####")
+  refused("linha 3: coluna 1: só valem os sinais # $ . @ * + e o espaço", "nome: X\n#####\n; aqui\n#@$.#\n#####")
 end)
 
 teste("a maior fase se lê numa chamada só", function()

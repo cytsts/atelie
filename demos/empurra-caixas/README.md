@@ -25,7 +25,7 @@ O que nós decidimos:
 | [regras/rules.lua](regras/rules.lua) | `new_game`, `move`, `undo`, `steps`, `pushes`, `is_solved`, `stuck`, `restore` |
 | [regras/reader.lua](regras/reader.lua) | `read`: do texto à fase, ou o motivo de ela não servir |
 | [regras/levels.lua](regras/levels.lua) | `COUNT` e `open(número)` |
-| `fases/01.lua` a `fases/20.lua` | as fases, em texto |
+| `fases/01.txt` a `fases/20.txt` | as fases, em texto |
 
 ```lua
 local level = levels.open(1)                                 -- ou nil e o motivo, com o arquivo e a linha
@@ -60,17 +60,15 @@ pergunte a `rules.stuck`.
 ## O formato da fase
 
 ```
--- SPDX-License-Identifier: MIT
-return [[
+; SPDX-License-Identifier: MIT
 nome: O primeiro empurrão
 #######
 #@ $ .#
 #######
-]]
 ```
 
-O texto fica entre `return [[` e `]]` porque um script do Ateliê só abre arquivo por `incluir`, que lê `.lua`. Dentro dele, a primeira linha é o
-nome. O desenho usa os sinais comuns do gênero:
+É texto puro, que o jogo abre com [`ler_texto`](../../docs/scripts.md#vários-arquivos). Antes do desenho, linha que começa com `;` é recado, e a
+primeira diz a licença. Depois vem o nome. O desenho usa os sinais comuns do gênero:
 
 | Sinal | O que é | Sinal | O que é |
 |---|---|---|---|
@@ -82,7 +80,7 @@ nome. O desenho usa os sinais comuns do gênero:
 A fase errada é recusada, e o motivo diz o arquivo e a linha dele:
 
 ```
-fases/21.lua, linha 6: a fase está aberta: andando, a pessoa sai do desenho por aqui
+fases/21.txt, linha 6: a fase está aberta: andando, a pessoa sai do desenho por aqui
 ```
 
 É recusada a fase sem nome, sem desenho, sem pessoa ou com duas, sem caixa, com caixas e lugares em número diferente, aberta para fora, já
@@ -90,7 +88,7 @@ resolvida, com caixa ou lugar aonde a pessoa não chega, com outro sinal, com li
 
 ## Fazer uma fase nova
 
-1. Copie `fases/20.lua` para `fases/21.lua`, mude o nome e desenhe. Comece pelas paredes e pelos lugares, com o lado de fora todo fechado.
+1. Copie `fases/20.txt` para `fases/21.txt`, mude o nome e desenhe. Comece pelas paredes e pelos lugares, com o lado de fora todo fechado.
 2. Ponha as caixas pensando de trás para a frente: uma caixa no lugar só pode ter vindo de uma casa com chão livre atrás, para a pessoa caber.
 3. Em `regras/levels.lua`, aumente `COUNT` para 21.
 4. Rode os [testes](#testar). Eles caem de propósito, e dizem a solução mais curta, ou que não há nenhuma:
@@ -128,12 +126,10 @@ fim, e nada chega. Os empurrões são os dessa solução. Pode haver outra com m
 ## Testar
 
 ```
-build/nucleo/testar demos/empurra-caixas                     # no script do motor, com os tetos do jogo
-lua demos/empurra-caixas/testes/apoio/plain.lua              # os mesmos testes, num Lua 5.4 qualquer
+build/nucleo/testar demos/empurra-caixas                     # todos, em menos de um segundo
 ```
 
-O comando `testar` chega com a tarefa 5.3. O segundo roda na pasta do projeto, e para na chamada que passa de 800 mil instruções; o teto do motor é
-um milhão. Os dois levam menos de um segundo.
+Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` os roda.
 
 ## O que a linguagem precisou
 
@@ -141,12 +137,11 @@ um milhão. Os dois levam menos de um segundo.
 
 - A história da partida num texto só, uma letra por passo: guardar, contar e desfazer saem dele.
 - O inteiro de 64 bits, que guarda uma situação inteira: que casas têm caixa e onde está a pessoa.
-- O texto comprido entre `[[` e `]]`: a fase se escreve como se vê.
+- A fase em texto puro, que se escreve como se vê: `ler_texto` a abre, e os padrões do Lua separam as linhas.
 - Corrotina, para dividir a procura da solução em pedaços que cabem no teto de instruções.
 
 **Faltou**
 
-- **Ler um arquivo de texto do projeto.** `incluir` só abre `.lua`, e por isso a fase tem uma linha de código em cima e outra embaixo.
 - Saber que arquivos há numa pasta: o número de fases é escrito à mão em `regras/levels.lua`.
 - Valor que não muda. Só os testes garantem que as regras não mexem na partida que receberam.
 - Comparar e copiar tabelas: escritos à mão.

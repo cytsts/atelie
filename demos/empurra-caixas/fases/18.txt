@@ -1,5 +1,4 @@
--- SPDX-License-Identifier: MIT
-return [[
+; SPDX-License-Identifier: MIT
 nome: A estante
 ########
 #  #   #
@@ -9,4 +8,3 @@ nome: A estante
 #  $.$@#
 #  ##  #
 ########
-]]

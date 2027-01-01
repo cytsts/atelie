@@ -49,18 +49,31 @@ teste("o exemplo do README: sem partida guardada, com fase que não há e com a 
   same({reopen({fase = 2, partida = help.play(second, rules.new_game(second), "rR")})}, {second.name, "rR"})
 end)
 
+-- As fases com outra leitura de arquivo.
+local function levels_with(read)
+  local env = {string = string, math = math, pcall = pcall, ler_texto = read}
+  env.incluir = function(name) return incluir(name) end
+  return incluir("regras/levels.lua", env)
+end
+
 teste("a fase errada diz o arquivo e a linha dele", function()
-  local file = "-- licença\nreturn [[\nnome: Aberta\n#####\n#@$. \n#####\n]]\n"
-  local env = {string = string, math = math, type = type}
-  function env.incluir(name) return name:find("^fases/") and load(file)() or incluir(name) end
-  same({incluir("regras/levels.lua", env).open(7)}, {[2] = "fases/07.lua, linha 5: a fase está aberta: andando, a pessoa sai do desenho por aqui"})
+  local wrong = levels_with(function() return "; licença\n\nnome: Aberta\n#####\n#@$. \n#####\n" end)
+  same({wrong.open(7)}, {[2] = "fases/07.txt, linha 5: a fase está aberta: andando, a pessoa sai do desenho por aqui"})
+  same({levels_with(function() return "" end).open(7)}, {[2] = "fases/07.txt, linha 1: a fase está vazia"})
 end)
 
-teste("arquivo de fase que não devolve texto é recusado, com o nome dele", function()
-  for _, file in ipairs({"", "local fase = [[\nnome: X\n]]", "return {}", "return 12"}) do
-    local env = {string = string, math = math, type = type}
-    function env.incluir(name) if name:find("^fases/") then return load(file)() end return incluir(name) end
-    same({incluir("regras/levels.lua", env).open(7)}, {[2] = "fases/07.lua: não devolve o texto da fase: falta o return antes de [["})
+teste("arquivo de fase que não há, ou que não é texto, é recusado com o motivo", function()
+  local missing = levels_with(ler_texto)
+  missing.COUNT = 99
+  same({missing.open(99)}, {[2] = "a fase não abre: fases/99.txt: não há esse arquivo na pasta do projeto"})
+  local broken = levels_with(function(file) error("ler_texto: " .. file .. ": não é um texto em UTF-8", 0) end)
+  same({broken.open(7)}, {[2] = "a fase não abre: fases/07.txt: não é um texto em UTF-8"})
+end)
+
+teste("cada arquivo de fase diz a licença dele, na primeira linha", function()
+  for number = 1, levels.COUNT do
+    local file = string.format("fases/%02d.txt", number)
+    assert(ler_texto(file):find("^; SPDX%-License%-Identifier: MIT\n"), file .. ": falta a licença")
   end
 end)
 

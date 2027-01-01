@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT
--- Lê uma fase do texto: a linha do nome e o desenho. Fase errada é recusada, com a linha e o motivo.
+-- Lê uma fase do texto: a linha do nome e o desenho. Antes do desenho, linha que começa com ; é recado, e não conta. Fase errada é recusada, com a linha e o motivo.
 -- O que cada letra do desenho quer dizer está no README.
 local reader = {
   LARGEST = 32,                                                -- casas de cada lado: a fase inteira se lê numa chamada
@@ -13,16 +13,17 @@ local MEANS = {
 
 local function at(line, why) return nil, "linha " .. line .. ": " .. why end
 
--- As linhas do desenho e o nome. `first` é o número da primeira linha do texto no arquivo.
-local function split(text, first)
-  if #text > reader.LONGEST_TEXT then return at(first, "o texto da fase tem no máximo " .. reader.LONGEST_TEXT .. " letras") end
-  local rows, name, top, ended, number = {}, nil, nil, false, first - 1
+-- As linhas do desenho, o nome e em que linha o desenho começa.
+local function split(text)
+  if #text > reader.LONGEST_TEXT then return at(1, "o texto da fase tem no máximo " .. reader.LONGEST_TEXT .. " letras") end
+  local rows, name, top, ended, number = {}, nil, nil, false, 0
   for line in (text .. "\n"):gmatch("(.-)\n") do
     number = number + 1
     if #line > reader.LONGEST_LINE then return at(number, "a linha tem no máximo " .. reader.LONGEST_LINE .. " letras") end
     line = line:gsub("%s+$", "")
     if line == "" then
       ended = top ~= nil
+    elseif not top and line:sub(1, 1) == ";" then             -- um recado
     elseif not name then
       name = line:match("^nome:%s*(.+)")
       if not name then return at(number, "a fase começa com o nome dela, como 'nome: A ponte'") end
@@ -35,7 +36,7 @@ local function split(text, first)
       if #rows > reader.LARGEST then return at(number, "o desenho tem no máximo " .. reader.LARGEST .. " linhas") end
     end
   end
-  if not top then return at(math.max(first, number), name and "falta o desenho" or "a fase está vazia") end
+  if not top then return at(number, name and "falta o desenho" or "a fase está vazia") end
   return rows, name, top
 end
 
@@ -66,8 +67,8 @@ end
 --   goals     onde há um lugar de caixa
 --   corners   os cantos fora do lugar: caixa que entra num deles não sai mais
 -- Além delas: name, drawing (o desenho, como veio), width, height, player (a casa da pessoa) e boxes (as casas das caixas).
-function reader.read(text, first)
-  local rows, name, top = split(text, first or 1)
+function reader.read(text)
+  local rows, name, top = split(text)
   if not rows then return nil, name end
   local level = {name = name, drawing = table.concat(rows, "\n"), width = 0, height = #rows, walls = {}, inside = {}, goals = {}, corners = {}, boxes = {}}
   for _, row in ipairs(rows) do level.width = math.max(level.width, #row) end
