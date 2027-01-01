@@ -314,9 +314,11 @@ void Screens::lay(Shown& o) {
 }
 void Screens::arrange() { for (Shown& o : opened) lay(o); }
 
+// Na fileira, a carta que não atende também fica com o dedo: ela tapa o que está embaixo.
+static bool covers(const Screens::Shown& o, const Screens::Spot& p) { return p.holder >= 0 && o.spots[size_t(p.holder)].kind == Control::Row; }
 std::vector<Region> Screens::touch_areas() const {
     std::vector<Region> o;
-    for (const Shown& s : opened) if (const auto screen = known.find(s.name); screen != known.end()) for (const Spot& p : s.spots) if (const Control* c = screen->second.find(p.id); c && c->on() && p.seen.w > 0) o.push_back(p.seen);
+    for (const Shown& s : opened) if (const auto screen = known.find(s.name); screen != known.end()) for (const Spot& p : s.spots) if (const Control* c = screen->second.find(p.id); c && (c->on() || covers(s, p)) && p.seen.w > 0) o.push_back(p.seen);
     return o;
 }
 
@@ -440,14 +442,15 @@ void Screens::step(Shown& o, int x, int y, std::vector<ScreenEvent>& out) {
 Screens::Hit Screens::hit(Vec2 at) {
     for (size_t i = opened.size(); i-- > 0;) {
         Hit h{&opened[i]};
+        bool covered = false;
         const GameScreen& s = *find(opened[i].name);
         for (const Spot& p : opened[i].spots) {
             if (!has(p.seen, at)) continue;
             if (p.rolls()) h.roller = &p;                   // a lista vem depois da caixa: fica a de dentro
             if (s.find(p.id)->on()) h.spot = &p;
-            else if (p.holder >= 0 && opened[i].spots[size_t(p.holder)].kind == Control::Row) h.spot = nullptr;
+            else if (covers(opened[i], p)) h.spot = nullptr, covered = true;
         }
-        if (h.spot || h.roller || s.grabs) return h;
+        if (h.spot || h.roller || covered || s.grabs) return h;  // a carta que tapa também para aqui: o toque não cai na tela de baixo
     }
     return {};
 }

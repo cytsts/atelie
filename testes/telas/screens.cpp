@@ -676,6 +676,22 @@ static void boards() {
 }
 
 // O corte do pincel: o que passa da caixa some, e o que fica mostra o mesmo pedaço da folha.
+// O placar não prende a entrada, e por baixo dele há um botão. A carta desligada que fica por cima dos dois para o toque nela mesma.
+static void covered() {
+    Screens s;
+    GameScreen below, above;
+    check(below.add("c", "caixa", "", {{"largura", 1400}}).empty() && below.add("embaixo", "botao-figura", "c", {{"largura", 1300}, {"altura", 900}}).empty(), "a de baixo se monta");
+    check(above.change("tela", "prende", false).empty() && above.add("c", "caixa", "", {{"largura", 400}, {"moldura", false}}).empty() && above.add("mao", "fileira", "c").empty(), "a de cima se monta");
+    for (const char* id : {"um", "dois"}) check(above.add(id, "botao-figura", "mao", {{"largura", 300}, {"altura", 300}, {"ativo", std::string(id) == "um"}}).empty(), "a carta entra");
+    s.put("baixo", below), s.put("cima", above), fit(s, Desk), s.open("baixo"), s.open("cima"), s.update({}), s.update({});
+    const Region dead = s.shown()[1].find("dois")->all, live = s.shown()[1].find("um")->all;
+    const auto touch = [&](Vec2 at) { s.update({.finger = at}); std::string o; for (const auto& e : s.update({})) o += e.screen + " " + e.control; return o; };
+    check(touch({dead.x + dead.w / 2, dead.y + dead.h / 2}).empty(), "a carta desligada não deixa o toque cair na tela de baixo");
+    check(touch({live.x + 5, live.y + 5}) == "cima um" && touch({live.x + 5, live.y - 40}) == "baixo embaixo", "a ligada atende, e fora das duas o toque é da tela de baixo");
+    bool mine = false;
+    for (const Region& r : s.touch_areas()) mine = mine || (r.x == dead.x && r.w == dead.w);
+    check(mine, "e o dedo que encosta nela é da tela, e não do jogo");
+}
 static void cut() {
     brush.begin(1920, 1080);
     brush.rect(hex(0xFFFFFF), 0, 0, 50, 50), brush.rect(hex(0xFFFFFF), 80, 0, 100, 100), brush.rect(hex(0xFFFFFF), 300, 0, 10, 10), brush.symbol(Symbol::Disc, hex(0xFFFFFF), 90, 0, 40, 40), brush.box(hex(0xFFFFFF), 100, 0, 40, 40, 10, true);
@@ -708,7 +724,7 @@ static void cost(const std::string& folder) {
 
 int main(int, char** argv) {
     if (!brush.open({font = argv[1]})) return 1;
-    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), orders(), shrunk(), figures(), boards(), cut(), example(argv[2]), cost(argv[2]);
+    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), orders(), shrunk(), figures(), boards(), covered(), cut(), example(argv[2]), cost(argv[2]);
     check(stolen == 0, "os tipos de dentro das telas não se misturam com os de outro módulo: " + std::to_string(stolen) + " chamadas trocadas");
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;

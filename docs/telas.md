@@ -235,6 +235,7 @@ screens.figure = [&](const std::string& name) -> std::optional<Figure> {
 | trocar de aba | **Q**, **E** ou **Tab**; com o foco nelas, as setas | **L1** e **R1** | tocar na aba |
 | mudar o número | setas para os lados | o mesmo | arrastar, ou tocar no trilho |
 | rolar | o foco leva junto; sem foco para onde ir, as setas rolam | o mesmo | arrastar, ou a roda |
+  No `botao`, nos dois casos só o ícone some, e o texto fica.
 
 Direção segurada se repete depois de 0,4 segundo. Sair de cima antes de soltar desiste. Tecla e dedo que já estavam apertados quando a tela abriu não a
 acionam.
