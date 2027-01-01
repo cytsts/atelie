@@ -15,6 +15,12 @@ atelie_defaults(atelie_undo_test)
 target_link_libraries(atelie_undo_test PRIVATE atelie::arrange)
 add_test(NAME undo COMMAND atelie_undo_test "${CMAKE_CURRENT_BINARY_DIR}")
 
+# Jogar uma cópia da cena: scripts, física, começo pedido e erro, também só por contas.
+add_executable(atelie_play_test play.cpp)
+atelie_defaults(atelie_play_test)
+target_link_libraries(atelie_play_test PRIVATE atelie::arrange atelie::play)
+add_test(NAME play COMMAND atelie_play_test "${CMAKE_CURRENT_BINARY_DIR}")
+
 # A janela do editor, numa tela virtual (Xvfb): nada aparece nem mexe na tela de quem usa.
 add_executable(atelie_editor_window window.cpp)
 atelie_defaults(atelie_editor_window)
@@ -29,7 +35,6 @@ set_tests_properties(editor-assemble PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 
 # Cem passos nela, com o mouse e o teclado: criar, arrastar, duplicar e apagar; cem vezes Ctrl+Z, e o arquivo gravado volta igual, byte a byte.
 add_test(NAME editor-undo COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/undo.py" $<TARGET_FILE:atelie_editor_window> $<TARGET_FILE:atelie_compare> "${CMAKE_BINARY_DIR}")
 set_tests_properties(editor-undo PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
-
 # O mesmo na placa imitada pelo processador (lavapipe, do Mesa), onde ela está instalada.
 file(GLOB lavapipe /usr/share/vulkan/icd.d/lvp_icd*.json)
 if(lavapipe)

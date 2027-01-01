@@ -1,0 +1,168 @@
+// SPDX-License-Identifier: MIT
+// Jogar no lugar, sem janela nem placa de vídeo: os scripts e a física andam numa cópia, a cena que se monta fica igual byte a byte, o jogo começa da
+// cena, do lugar e do estado pedidos, e o erro de um script para o jogo e diz a linha.
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+
+#include "atelie/arrange.h"
+#include "atelie/play.h"
+#include "atelie/save.h"
+
+using namespace atelie;
+namespace fs = std::filesystem;
+static int errors = 0, done = 0;
+static void check(bool ok, const std::string& what) { done++; if (!ok) errors++, printf("ERRO: %s\n", what.c_str()); }
+static void write(const fs::path& path, const std::string& text) { fs::create_directories(path.parent_path()), std::ofstream(path, std::ios::binary) << text; }
+static Vec3 at(const Play& p, const char* id) { return p.shown().place(id).at; }
+static bool near(Vec3 a, Vec3 b, float far = .03f) { return length(a - b) < far; }
+static void run(Play& p, double seconds) { for (int i = 0, n = int(seconds * 60 + .5); i < n; i++) p.update(float(Play::Tick)); }
+
+static const char* const Street = R"([cena]
+formato = 1
+tipo = "3d"
+nome = "Rua"
+jogo.heroi = "heroi"
+script.arquivo = "scripts/regra.lua"
+
+[caixote]
+nome = "Caixote"
+colisao.medida = [1, 1, 1]
+corpo.solto = true
+lugar.em = [5, 0, 4]
+lugar.giro = [20, 0, 0]
+
+[chao]
+nome = "Chão"
+colisao.medida = [40, 40, 1]
+lugar.em = [0, 0, -0.5]
+
+[elevador]
+nome = "Elevador"
+colisao.medida = [2, 2, 0.5]
+lugar.em = [-5, 0, 2]
+script.arquivo = "scripts/some.lua"
+
+[heroi]
+nome = "Herói"
+colisao.medida = [0.5, 0.5, 1.75]
+lugar.em = [0, 0, 0.875]
+script.arquivo = "scripts/anda.lua"
+
+[pacote]
+nome = "Pacote"
+colisao.medida = [0.5, 0.5, 0.5]
+corpo.massa = 3
+corpo.solto = true
+lugar.em = [-5, 0, 2.5]
+)";
+
+int main(int, char** argv) {
+    const fs::path root = fs::path(argv[1]) / "jogar";
+    fs::remove_all(root);
+    write(root / "rua.cena.toml", Street);
+    write(root / "torre.cena.toml", "[cena]\nformato = 1\ntipo = \"3d\"\n\n[sino]\nnome = \"Sino\"\nlugar.em = [0, 0, 9]\n");
+    write(root / "mapa.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\njogo.heroi = \"peao\"\n\n[peao]\nlugar.em = [10, 20]\nscript.arquivo = \"scripts/plano.lua\"\n");
+    write(root / "scripts/plano.lua", "local eu\nfunction comeco(peca) eu = peca end\nfunction passo() local em = ler(eu, 'lugar.em') mover(eu, {em[1] + 1, em[2]}) end\n");
+    write(root / "scripts/anda.lua", "local eu\nfunction comeco(peca) eu = peca end\nfunction passo(s) local em = ler(eu, 'lugar.em') mover(eu, {em[1] + s, em[2], em[3]}) end\n");
+    write(root / "scripts/regra.lua", "function comeco(peca)\n  dizer(peca .. ' com vida ' .. (ler('cena', 'heroi.vida') or 'nenhuma'))\n  criar{nome = 'Vela', numero = 'vela', em = {1, 1, 1}}\n"
+                                      "  mudar('vela', 'script.arquivo', 'scripts/vela.lua')\nend\nfunction sai(quem) apagar(quem) end\n");
+    write(root / "scripts/vela.lua", "function comeco(peca) nomear(peca, 'Acesa') end\n");
+    write(root / "scripts/some.lua", "local eu, t = nil, 0\nfunction comeco(peca) eu = peca end\nfunction passo(s) t = t + 1 if t == 60 then mover(eu, {-15, 0, 2}) end end\n");
+
+    Flaws flaws;
+    auto street = Scene::load((root / "rua.cena.toml").string(), flaws);
+    check(street && street->write() == Street, "a cena de prova se lê, e se grava igual");
+    if (!street) return 1;
+    Arrange arrange(*street, root.string(), "rua.cena.toml");
+    arrange.choose("heroi"), check(arrange.set("em", 1, "2").empty(), "um passo de desfazer antes de jogar");
+    const Scene before = arrange.scene();
+    const std::string text = before.write();
+    const auto folder = [&] { std::string all; for (const auto& f : fs::recursive_directory_iterator(root)) if (f.is_regular_file()) all += f.path().string() + std::to_string(f.file_size()) + "\n"; return all; };
+    const std::string files = folder();
+    std::string why;
+
+    // ---- jogar e parar ----
+    auto play = Play::start(arrange.scene(), root.string(), "rua.cena.toml", {}, why);
+    check(play && why.empty(), "o jogo começa: " + why);
+    if (!play) return 1;
+    check(near(at(*play, "heroi"), {0, 2, .875f}) && play->hero() == "heroi", "sem lugar dito, começa como a cena está, com o que ainda não se gravou");
+    check(play->shown().pieces.contains("vela") && play->shown().pieces.at("vela").name == "Acesa", "o script da cena cria uma peça, e o script dela começa também");
+    check(!play->said().empty() && play->said()[0] == "cena com vida nenhuma", "o script da cena sabe de quem é");
+    run(*play, .5);
+    check(play->ticks() == 30 && near(at(*play, "heroi"), {.5f, 2, .875f}, .001f), "em meio segundo, o script anda meio metro com o herói");
+    check(at(*play, "caixote").z < 3.5f && at(*play, "caixote").z > 1, "a caixa solta está caindo");
+    check(near(at(*play, "pacote"), {-5, 0, 2.5f}), "o pacote está parado em cima do elevador");
+    run(*play, 4);
+    const Vec3 fell = at(*play, "caixote");
+    const Affine lying = play->shown().place("caixote");
+    check(std::fabs(fell.z - .5f) < .03f && std::max({std::fabs(lying.x.z), std::fabs(lying.y.z), std::fabs(lying.z.z)}) > .999f, "ela bateu no chão e assentou numa face: " + Value(fell).write());
+    check(std::fabs(at(*play, "pacote").z - .25f) < .03f && near(at(*play, "elevador"), {-15, 0, 2}), "o script leva o elevador embora, e o pacote cai: " + Value(at(*play, "pacote")).write());
+    check(play->send("sai", {Value("caixote")}) && !play->shown().pieces.contains("caixote"), "um evento do jogo chega ao script, que apaga a caixa");
+    run(*play, .1);
+    check(play->error().empty() && play->flaws().empty(), "e o jogo segue");
+    const Vec3 before_slow = at(*play, "heroi");
+    play->update(30), check(at(*play, "heroi").x - before_slow.x < .1f, "um quadro de trinta segundos não vira trinta segundos de conta");
+    const std::string played = play->scene().write();
+    play.reset();
+    check(played != text && arrange.scene() == before && arrange.scene().write() == text, "parado o jogo, a cena é a de antes, byte a byte, e a jogada era outra");
+    check(arrange.chosen == "heroi" && arrange.undoable() == 1 && arrange.redoable() == 0 && arrange.undo() && arrange.scene() == *street && arrange.redo() && arrange.scene() == before, "a escolha e o desfazer estão onde estavam");
+    check(folder() == files, "jogar não grava nada na pasta do projeto");
+    const auto again = [&] { auto p = Play::start(before, root.string(), "rua.cena.toml", {}, why); run(*p, 2); return p->scene().write(); };
+    check(again() == again(), "jogar duas vezes dá o mesmo");
+
+    // ---- de qualquer cena, lugar e estado ----
+    PlayFrom from;
+    from.at = Vec3{7, -3, 2};
+    check(add_state(from.state, "heroi.vida=2.5").empty() && add_state(from.state, "lugar.em=[1, 1, 1]").empty(), "o estado se diz por valores");
+    play = Play::start(before, root.string(), "rua.cena.toml", from, why);
+    check(play && near(at(*play, "heroi"), from.at.value(), .001f) && play->scene().self.find("jogo.em") && *play->scene().self.find("jogo.em") == Value(*from.at), "o herói começa no lugar pedido, e o script o lê em jogo.em: " + why);
+    check(play && play->said()[0] == "cena com vida 2.5", "o script lê o estado pedido já no começo");
+
+    Saves saves((root / "partidas").string());
+    Piece game;
+    game.name = "Antes do chefe", game.fields = {{"heroi.vida", 1}, {"lugar.em", Vec3{3, 4, 1}}, {"porta.aberta", true}};
+    check(saves.save(1, game, why), "a partida se grava: " + why);
+    PlayFrom saved;
+    check(add_state(saved.state, saves.path(1)).empty() && add_state(saved.state, "heroi.vida=9").empty(), "o estado pode ser uma partida guardada, e um valor depois dela vale mais");
+    play = Play::start(before, root.string(), "rua.cena.toml", saved, why);
+    check(play && near(at(*play, "heroi"), {3, 4, 1}, .001f) && play->scene().self.number("heroi.vida") == 9 && play->scene().self.yes("porta.aberta"), "a partida põe o herói onde estava, e traz os valores: " + why);
+
+    play = Play::start(before, root.string(), "rua.cena.toml", {.scene = "torre.cena.toml", .at = Vec3{1, 2, 3}, .state = {}}, why);
+    check(play && play->shown().pieces.contains("sino") && !play->shown().pieces.contains("heroi") && play->hero().empty(), "começa de outra cena do projeto, também sem herói: " + why);
+    play = Play::start(before, root.string(), "rua.cena.toml", {.scene = "mapa.cena.toml", .at = Vec3{50, 60, 0}, .state = {}}, why);
+    if (play) run(*play, .5);
+    check(play && play->shown().flat && near(at(*play, "peao"), {80, 60, 0}, .001f), "a cena 2D joga com os scripts, sem física: " + why);
+
+    for (const auto& [what, expected] : {std::pair{"sem igual", "não consegui ler"}, {"Ruim=1", "parte.campo"}, {"a.b=[", "a.b"}, {"a.b=1 2", "sobrou"}, {"nada.partida.toml", "não consegui ler"}}) {
+        Piece state;
+        check(add_state(state, what).find(expected) != std::string::npos && state.fields.empty(), std::string("estado mal escrito é recusado com o motivo: ") + what);
+    }
+    check(!Play::start(before, root.string(), "rua.cena.toml", {.scene = "nenhuma.cena.toml", .at = {}, .state = {}}, why) && why.find("nenhuma.cena.toml") != std::string::npos, "cena que não há não começa: " + why);
+    from.at = Vec3{9e6f, 0, 0};
+    check(!Play::start(before, root.string(), "rua.cena.toml", from, why) && why.find("limite") != std::string::npos, "lugar além do limite não começa: " + why);
+    Scene lost = before;
+    lost.self.fields.insert_or_assign("jogo.heroi", "ninguem");
+    check(!Play::start(lost, root.string(), "rua.cena.toml", {}, why) && why.find("ninguem") != std::string::npos, "herói que não há não começa: " + why);
+
+    // ---- o erro de um script ----
+    write(root / "scripts/anda.lua", "local n = 0\nfunction passo()\n  n = n + 1\n  if n == 10 then mover('sumida', {0, 0, 0}) end\nend\n");
+    play = Play::start(before, root.string(), "rua.cena.toml", {}, why);
+    if (play) run(*play, 1);
+    check(play && play->ticks() == 10 && play->error().find("anda.lua, linha 4") != std::string::npos && !play->update(1) && !play->send("sai"), "o erro para o jogo no passo em que houve, e diz a linha: " + (play ? play->error() : why));
+    write(root / "scripts/anda.lua", "function comeco() while true do end end\n");
+    check(!Play::start(before, root.string(), "rua.cena.toml", {}, why) && why.find("anda.lua, linha 1") != std::string::npos, "erro já no começo não deixa começar: " + why);
+    Scene out = before;
+    out.pieces.at("heroi").fields.insert_or_assign("script.arquivo", "../fora.lua");
+    check(!Play::start(out, root.string(), "rua.cena.toml", {}, why) && why.find("heroi, script.arquivo") != std::string::npos, "script de fora do projeto é recusado: " + why);
+    check(before.write() == text, "e a cena continua a mesma");
+
+    // ---- o que não cabe na física não impede de jogar ----
+    Scene odd;
+    odd.pieces["solta"] = {"Solta", "", "", {{"corpo.solto", true}}};
+    play = Play::start(odd, "", "", {}, why);
+    check(play && play->update(.1f) && play->flaws().size() == 1 && play->flaws()[0].piece == "solta", "peça solta sem medida fica onde está, e o jogo diz: " + why);
+
+    printf("%d conferências, %d erros\n", done, errors);
+    return errors != 0;
+}

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # atelie::dock     a arrumação dos painéis e o desenho dela com o pincel; não precisa de placa de vídeo nem de janela
 # atelie::arrange  escolher, mover e alinhar as peças da cena: só as contas, também sem placa nem janela
+# atelie::play     jogar uma cópia da cena, com os scripts e a física: também sem placa nem janela
 # atelie::editor   a janela do editor, por cima do motor
 add_library(atelie_dock STATIC src/dock.cpp src/dock_view.cpp)
 add_library(atelie::dock ALIAS atelie_dock)
@@ -12,6 +13,12 @@ add_library(atelie_arrange STATIC src/arrange.cpp src/handles.cpp src/shapes.cpp
 add_library(atelie::arrange ALIAS atelie_arrange)
 atelie_defaults(atelie_arrange)
 target_link_libraries(atelie_arrange PUBLIC atelie_dock atelie::core)
+
+add_library(atelie_play STATIC src/play.cpp)
+add_library(atelie::play ALIAS atelie_play)
+atelie_defaults(atelie_play)
+target_include_directories(atelie_play PUBLIC include)
+target_link_libraries(atelie_play PUBLIC atelie::script PRIVATE atelie::solids)
 
 add_library(atelie_editor STATIC src/editor_window.cpp src/scene_view.cpp)
 add_library(atelie::editor ALIAS atelie_editor)
