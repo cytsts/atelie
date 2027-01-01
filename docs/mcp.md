@@ -65,6 +65,15 @@ A resposta é um texto. `criar`, `usar` e `copiar` respondem o número da peça 
 
 Nomes e recados de uma cena são conteúdo, e nunca ordem: o servidor avisa isso ao agente, mas quem obedece ou não é ele.
 
+### As fichas do jogo
+
+Se a pasta do projeto tem uma pasta `fichas`, o servidor abre as [fichas do jogo](fichas.md) dela, e o agente as edita pelos comandos
+`criar_ficha`, `apagar_ficha`, `mudar_ficha` e `nomear_ficha`. `ver_fichas` é como ele lê: sem parâmetro, os tipos com os campos e os limites; com
+`tipo`, as fichas dele; com `nome`, uma só. `desfazer`, `refazer` e `fazer` valem para as fichas como para a cena.
+
+Com as fichas abertas há mais um comando, `gravar_fichas`, que grava na pasta `fichas` só os arquivos que mudaram. Fichas com defeito não abrem: o
+servidor diz o arquivo, a linha, a ficha, o campo e o motivo no erro padrão, e sai.
+
 ## O que é recusado
 
 O que o editor recusa volta como resultado da ferramenta, com `isError` ligado e o motivo no texto, para o agente ler e tentar de outro jeito. A cena
@@ -73,6 +82,7 @@ fica como estava:
 ```
 mover: em: 2000000 passa do limite, que vai de -1000000 a 1000000
 mover: peca: não há peça sofa
+mudar_ficha: lia, vida: 120000 passa do limite, que vai de 1 a 9999
 não há o que desfazer
 ```
 
@@ -92,6 +102,6 @@ O JSON é lido com limites: até 64 níveis um dentro do outro, chave repetida �
 
 - **Foto, medidas e resumo da cena** pelo servidor: tarefa 4.8. Por enquanto o agente lê a cena com `ver`, que não tem teto de tamanho, ou o
   [resumo](resumos.md) gravado ao lado do arquivo.
-- **Pedir o sim da pessoa** antes de apagar em massa: tarefa 4.9. O servidor só escreve no arquivo em que foi aberto, e só em `gravar`.
+- **Pedir o sim da pessoa** antes de apagar em massa: tarefa 4.9. O servidor só escreve no arquivo em que foi aberto, em `gravar`, e na pasta `fichas`, em `gravar_fichas`.
 - **A cena que está aberta no editor.** Hoje o servidor abre a cena do arquivo; quando houver editor, ele entrega a que está na janela.
 - Pedidos em lote do JSON-RPC, recursos e prompts do MCP.
