@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+# Um programa pequeno com uma biblioteca que o sistema não traz: o pacote, as recusas e os créditos, sem placa de vídeo. Roda em toda máquina.
+add_library(atelie_probe_lib SHARED probe_lib.cpp)
+add_executable(atelie_probe probe.cpp)
+atelie_defaults(atelie_probe_lib)
+atelie_defaults(atelie_probe)
+target_link_libraries(atelie_probe PRIVATE atelie_probe_lib)
+target_link_options(atelie_probe PRIVATE -Wl,--disable-new-dtags)
+set_target_properties(atelie_probe atelie_probe_lib PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/probe" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/probe/lib" BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "\$ORIGIN/lib")
+set(used "${CMAKE_SOURCE_DIR}/ferramentas/exportar.py" "${CMAKE_SOURCE_DIR}/ferramentas/conferir.py" "${CMAKE_SOURCE_DIR}/ferramentas/comum.py" "${CMAKE_SOURCE_DIR}/ferramentas/icone-do-jogo.svg"
+  "${CMAKE_SOURCE_DIR}/licencas.toml" "${CMAKE_CURRENT_SOURCE_DIR}/outside.py")
+add_test(NAME export COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/package.py" $<TARGET_FILE:atelie_probe> $<TARGET_FILE:colisao>)
+set_tests_properties(export PROPERTIES REQUIRED_FILES "${used}")
+
+# Um exemplo de verdade, aberto do pacote numa tela virtual, em janela e em tela cheia, sem ver a pasta do projeto.
+list(APPEND used "${CMAKE_SOURCE_DIR}/testes/motor/virtual_screen.py")
+add_test(NAME export_opens COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/opens.py" $<TARGET_FILE:imagens>)
+set_tests_properties(export_opens PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK imagens LABELS gpu REQUIRED_FILES "${used}")
+file(GLOB lavapipe /usr/share/vulkan/icd.d/lvp_icd*.json)
+if(lavapipe)
+  list(GET lavapipe 0 lavapipe)
+  add_test(NAME export_opens-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/opens.py" $<TARGET_FILE:imagens>)
+  set_tests_properties(export_opens-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK imagens LABELS software REQUIRED_FILES "${used}" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+endif()

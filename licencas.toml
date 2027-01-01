@@ -7,6 +7,11 @@
 #   entra = "texto"    documento ou parte dele
 #   situacao = "em uso" quando já está no repositório; sem a linha, é "planejado"
 #   pasta    = onde o código de fora está guardado como veio; só dentro de motor/forge/ ou motor/sistema/, e ali não se cobra o nosso aviso de licença
+#
+# Para o pacote de um jogo levar só os créditos do que vai nele (docs/exportar.md):
+#   texto    = o arquivo, ou a lista deles, com a licença; num cabeçalho de C, valem os comentários que falam dela
+#   simbolo  = o que procurar entre os nomes das funções do programa. O que se desfaz ao compilar usa o do The Forge, com quem sempre vem. Sem a linha, vai sempre
+#   arquivo  = a letra ou a biblioteca que é a peça: ela só conta se esse arquivo vai no pacote
 
 [[peca]]
 nome = "The Forge"
@@ -16,6 +21,8 @@ origem = "https://github.com/ConfettiFX/The-Forge"
 para = "motor de desenho e janela"
 situacao = "em uso"
 pasta = "motor/forge/Common_3"
+simbolo = 'initRenderer'
+texto = "motor/forge/LICENSE"
 
 [[peca]]
 nome = "flecs"
@@ -31,6 +38,8 @@ entra = "dentro"
 origem = "https://github.com/ocornut/imgui"
 para = "painéis do editor"
 situacao = "em uso"
+simbolo = 'ImGui::'
+texto = "motor/forge/Common_3/Application/ThirdParty/OpenSource/imgui/LICENSE.txt"
 
 [[peca]]
 nome = "ImGuizmo"
@@ -47,6 +56,8 @@ origem = "https://github.com/jrouwe/JoltPhysics"
 para = "colisão, pano e corpo mole"
 situacao = "em uso"
 pasta = "fisica/externos/jolt"
+simbolo = 'JPH::'
+texto = "fisica/externos/jolt/LICENSE"
 
 [[peca]]
 nome = "Box2D"
@@ -91,6 +102,8 @@ origem = "https://github.com/jkuhlmann/cgltf"
 para = "ler modelos glTF e GLB"
 situacao = "em uso"
 pasta = "nucleo/externos/cgltf"
+simbolo = '\bcgltf_'
+texto = "nucleo/externos/cgltf/LICENSE"
 
 [[peca]]
 nome = "meshoptimizer"
@@ -100,6 +113,8 @@ origem = "https://github.com/zeux/meshoptimizer"
 para = "malhas leves e versões de longe"
 situacao = "em uso"
 pasta = "motor/externos/meshoptimizer"
+simbolo = '\bmeshopt_'
+texto = "motor/externos/meshoptimizer/LICENSE.md"
 
 [[peca]]
 nome = "TressFX"
@@ -123,6 +138,8 @@ origem = "https://www.lua.org"
 para = "script dos jogos"
 situacao = "em uso"
 pasta = "nucleo/externos/lua"
+simbolo = '\blua_newstate'
+texto = "nucleo/externos/lua/LICENSE"
 
 [[peca]]
 nome = "Clay"
@@ -138,6 +155,8 @@ entra = "dentro"
 origem = "https://github.com/meta/zstd"
 para = "compressão"
 situacao = "em uso"
+simbolo = '\bZSTD_'
+texto = "motor/forge/Common_3/Utilities/ThirdParty/OpenSource/zstd/LICENSE"
 
 [[peca]]
 nome = "stb"
@@ -146,6 +165,8 @@ entra = "dentro"
 origem = "https://github.com/nothings/stb"
 para = "ler e gravar imagem, letras e listas"
 situacao = "em uso"
+simbolo = '\bstb(i|iw|tt|ds|rp)_'
+texto = "motor/forge/Common_3/Utilities/ThirdParty/OpenSource/Nothings/stb_image.h"
 
 [[peca]]
 nome = "Noto Sans"
@@ -154,6 +175,8 @@ entra = "letra"
 origem = "https://github.com/notofonts/latin-greek-cyrillic"
 para = "a letra das telas"
 situacao = "em uso"
+arquivo = "NotoSans-Regular.ttf"
+texto = "motor/fonts/NotoSans-OFL.txt"
 
 [[peca]]
 nome = "Fontstash"
@@ -162,6 +185,8 @@ entra = "dentro"
 origem = "https://github.com/memononen/fontstash"
 para = "letras guardadas na placa"
 situacao = "em uso"
+simbolo = '\bfonsCreateInternal'
+texto = "motor/forge/Common_3/Application/ThirdParty/OpenSource/Fontstash/src/fontstash.h"
 
 [[peca]]
 nome = "volk"
@@ -170,6 +195,8 @@ entra = "dentro"
 origem = "https://github.com/zeux/volk"
 para = "chegar às funções do Vulkan"
 situacao = "em uso"
+simbolo = '\bvolkInitialize'
+texto = "motor/forge/Common_3/Graphics/ThirdParty/OpenSource/volk/volk.h"
 
 [[peca]]
 nome = "Cabeçalhos do Vulkan"
@@ -178,6 +205,8 @@ entra = "dentro"
 origem = "https://github.com/KhronosGroup/Vulkan-Headers"
 para = "falar com a placa de vídeo"
 situacao = "em uso"
+simbolo = 'initRenderer'
+texto = "motor/forge/Common_3/Graphics/ThirdParty/OpenSource/VulkanSDK/LICENSE.txt"
 
 [[peca]]
 nome = "Vulkan Memory Allocator"
@@ -186,6 +215,8 @@ entra = "dentro"
 origem = "https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator"
 para = "memória da placa de vídeo"
 situacao = "em uso"
+simbolo = '\bvmaCreateAllocator'
+texto = "motor/forge/Common_3/Graphics/ThirdParty/OpenSource/VulkanMemoryAllocator/LICENSE.txt"
 
 [[peca]]
 nome = "tinyimageformat, tinyktx e tinydds"
@@ -194,6 +225,8 @@ entra = "dentro"
 origem = "https://github.com/DeanoC/tiny_imageformat"
 para = "formatos de textura"
 situacao = "em uso"
+simbolo = 'initRenderer'
+texto = "motor/forge/Common_3/Resources/ResourceLoader/ThirdParty/OpenSource/tinyktx/tinyktx.h"
 
 [[peca]]
 nome = "LZ4"
@@ -202,6 +235,8 @@ entra = "dentro"
 origem = "https://github.com/lz4/lz4"
 para = "compressão rápida"
 situacao = "em uso"
+simbolo = '\bLZ4_'
+texto = "motor/forge/Common_3/Utilities/ThirdParty/OpenSource/lz4/LICENSE"
 
 [[peca]]
 nome = "Better String Library"
@@ -210,6 +245,8 @@ entra = "dentro"
 origem = "https://github.com/websnarf/bstrlib"
 para = "textos em C"
 situacao = "em uso"
+simbolo = '\bbassign'
+texto = "motor/forge/Common_3/Utilities/ThirdParty/OpenSource/bstrlib/LICENSE"
 
 [[peca]]
 nome = "Vector Math, da Sony"
@@ -218,6 +255,8 @@ entra = "dentro"
 origem = "https://github.com/glampert/vectormath"
 para = "vetores e matrizes"
 situacao = "em uso"
+simbolo = 'initRenderer'
+texto = "motor/forge/Common_3/Utilities/ThirdParty/OpenSource/ModifiedSonyMath/LICENSE.txt"
 
 [[peca]]
 nome = "cpu_features"
@@ -226,6 +265,8 @@ entra = "dentro"
 origem = "https://github.com/google/cpu_features"
 para = "saber o que o processador faz"
 situacao = "em uso"
+simbolo = '\bGet(X86|Aarch64)Info'
+texto = "motor/forge/Common_3/OS/ThirdParty/OpenSource/cpu_features/LICENSE"
 
 [[peca]]
 nome = "MurmurHash3"
@@ -234,6 +275,7 @@ entra = "dentro"
 origem = "https://github.com/aappleby/smhasher"
 para = "achar coisas repetidas depressa"
 situacao = "em uso"
+simbolo = 'initRenderer'
 
 [[peca]]
 nome = "HIDAPI"
@@ -242,6 +284,8 @@ entra = "dentro"
 origem = "https://github.com/libusb/hidapi"
 para = "controle de jogo"
 situacao = "em uso"
+simbolo = '\bhid_init'
+texto = "motor/forge/LICENCA-hidapi.txt"
 
 [[peca]]
 nome = "Android Game Development Kit"
@@ -250,6 +294,8 @@ entra = "dentro"
 origem = "https://developer.android.com/games/agdk"
 para = "ritmo dos quadros e controle no Android; só os cabeçalhos"
 situacao = "em uso"
+simbolo = '\b(SwappyGL|SwappyVk|Paddleboat)_'
+texto = "motor/forge/Common_3/OS/ThirdParty/OpenSource/agdk/LICENSE"
 
 [[peca]]
 nome = "Cabeçalhos do X11"
@@ -259,6 +305,8 @@ origem = "https://gitlab.freedesktop.org/xorg/lib/libx11"
 para = "janela, teclado e mouse no Linux"
 situacao = "em uso"
 pasta = "motor/sistema/X11"
+simbolo = 'initRenderer'
+texto = ["motor/sistema/X11/Xlib.h", "motor/sistema/X11/extensions/XKB.h"]
 
 [[peca]]
 nome = "glslang"

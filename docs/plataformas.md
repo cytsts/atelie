@@ -15,7 +15,7 @@ Linux desktop é o computador comum, com janela, teclado e mouse. Onde os docume
 | Texturas | BC7 | ASTC |
 | Entrada | teclado, mouse e controle | toque e controle |
 | Tela | janela de qualquer tamanho e tela cheia | a tela toda, deitada ou em pé, como o jogo pedir |
-| Entrega | um pacote que abre sem instalar o Ateliê | um APK para instalar direto, e um AAB para a loja |
+| Entrega | [um pacote](exportar.md) que abre sem instalar o Ateliê | um APK para instalar direto, e um AAB para a loja |
 
 **Por que Android 10 e Vulkan 1.1.** É o [mínimo que o Google recomenda](https://developer.android.com/games/develop/vulkan/native-engine-support)
 para jogo com Vulkan. Na [última medida publicada](https://developer.android.com/about/dashboards), de novembro de 2025, 88,8% dos celulares e

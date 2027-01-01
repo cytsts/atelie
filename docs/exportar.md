@@ -1,0 +1,64 @@
+# Exportar um jogo
+
+Um comando faz o pacote que se entrega a outra pessoa. Por enquanto, só para Linux desktop; o APK é a outra metade da tarefa 2.7.
+
+```
+python3 ferramentas/exportar.py build/imagens/imagens --nome "Vila"               # um programa que já traz o jogo dentro
+python3 ferramentas/exportar.py PROGRAMA PASTA --nome "Meu jogo" --icone icone.png  # um programa que abre a pasta de um jogo
+```
+
+O programa já tem de estar compilado. Com `PASTA`, ela vai inteira no pacote, menos o que começa com ponto, e o programa a recebe como primeiro
+parâmetro. O pacote sai em `out/pacotes/`, ou onde `--para` disser.
+
+## O que vai dentro
+
+```
+vila-linux-x86_64.tar.gz
+  vila/
+    jogar              abre o jogo, de qualquer pasta; o que vier depois vai para o programa
+    por-no-menu.sh     põe o jogo no menu de aplicativos; rode de novo se mudar a pasta de lugar
+    vila.desktop  icone.svg
+    LEIA-ME.txt        o que o computador precisa ter
+    CREDITOS.txt  licencas/
+    programa/          o programa, as sombras compiladas, as letras e, em lib/, as bibliotecas que o sistema não traz
+    dados/             a PASTA do jogo
+```
+
+Quem recebe descompacta e abre `jogar`. Não instala nada, e a pasta pode mudar de lugar. Ela precisa aceitar escrita: o motor guarda registros e a memória
+das sombras ao lado do programa.
+
+**A mesma entrada dá o mesmo pacote, byte a byte:** datas, donos, permissões e ordem dos arquivos são fixos. Outra versão do Python ou da zlib pode
+comprimir diferente.
+
+## Créditos e licenças
+
+Saem de [licencas.toml](../licencas.toml), só com o que vai no pacote, e cada peça leva o texto da licença dela. Três linhas de lá mandam nisso:
+
+| Linha | Para quê |
+|---|---|
+| `texto` | o arquivo com a licença. Sem ele, peça de dentro e letra são recusadas |
+| `simbolo` | o que procurar entre as funções do programa: achou, a peça está nele. Sem a linha, a peça vai sempre |
+| `arquivo` | a letra ou a biblioteca que é a peça: ela vai se o arquivo for |
+
+A arte, o som e as letras **do jogo** se declaram num `licencas.toml` na pasta dele, no mesmo formato. Ali tudo conta como em uso, e os caminhos
+partem daquela pasta. Letra ou biblioteca que ninguém declarou é recusada. Arte e som sem declaração **não** são percebidos: confira você.
+
+Programa que passou por `strip` perde os nomes das funções. O comando avisa e põe os créditos de todas as peças.
+
+## Em que computador abre
+
+O comando lê o programa com `readelf` e diz a glibc mais velha que serve e o que ele pede ao sistema; o `LEIA-ME.txt` do pacote repete. **A glibc é a de
+onde se compilou:** quem compila num Linux novo faz um jogo que não abre num mais velho. Para alcançar mais gente, compile no mais velho que quiser
+atender.
+
+Do sistema saem X11, GTK 3, GLib, udev, a biblioteca do C++ e o Vulkan, que todo Linux desktop tem ou ganha com o driver. O Vulkan não aparece na lista porque o
+programa só o procura depois de aberto. Não levamos cópia dessas: o driver da placa precisa das dele. Qualquer outra vai junto, desde que o
+programa tenha sido ligado com `atelie_program`, que o faz procurar em `lib/`, e a licença dela esteja declarada.
+
+Se algum arquivo do pacote traz escrito um caminho da sua máquina, o comando avisa.
+
+## O que já foi testado
+
+Os testes `export` e `export_opens` abrem o pacote numa caixa que só tem o sistema e a pasta dele, com ambiente limpo e sem ver o projeto: em janela, em
+tela cheia com F11 e de volta. É uma tela virtual, com um gerente de janelas mínimo feito no teste. **Falta** abrir em outro computador, em
+outra distribuição e nos gerentes de janelas de verdade.

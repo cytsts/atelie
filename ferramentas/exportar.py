@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Faz o pacote de um jogo para Linux: um .tar.gz que abre em outro computador, sem o Ateliê.
+
+    exportar.py PROGRAMA [PASTA]     PROGRAMA já compilado, como build/imagens/imagens; PASTA é a do jogo, e o programa a recebe como primeiro parâmetro
+
+O mesmo programa e a mesma pasta dão o mesmo pacote, byte a byte. Como usar: docs/exportar.md
+"""
+import argparse
+import gzip
+import io
+import os
+import re
+import subprocess
+import sys
+import tarfile
+import unicodedata
+from pathlib import Path
+
+import conferir
+from comum import ROOT, Problem, read_toml
+
+# O que o motor procura ao lado do programa. Shaders/ fica de fora: é o texto das sombras, e o motor só lê as compiladas.
+BESIDE = ("CompiledShaders", "CompiledMaterials", "Textures", "Meshes", "Fonts", "Animation", "Audio", "GPUCfg", "Scripts", "gpu.data", "PathStatement.txt")
+WRITTEN = ("Debug", "Logs", "PipelineCaches")               # onde ele escreve: vão vazias
+# O que todo Linux de mesa já tem. Levar junto atrapalharia: o driver da placa precisa das dele, e não das nossas.
+SYSTEM = {"libc.so.6", "libm.so.6", "libdl.so.2", "libpthread.so.0", "librt.so.1", "ld-linux-x86-64.so.2", "libstdc++.so.6", "libgcc_s.so.1",
+          "libX11.so.6", "libXrandr.so.2", "libgtk-3.so.0", "libglib-2.0.so.0", "libudev.so.1", "libvulkan.so.1"}
+DATE = 315532800                                            # 01/01/1980: a data de dentro do pacote não pode mudar a cada vez
+NO_TEXT = ("domínio público", "CC0-1.0")                    # as que não pedem o texto da licença junto
+
+LAUNCHER = """#!/bin/sh
+# Abre o jogo, de qualquer pasta. O que vier depois do nome vai para o programa.
+here=$(dirname "$(readlink -f "$0")")
+exec "$here/programa/{program}"{folder} "$@"
+"""
+DESKTOP = """[Desktop Entry]
+Type=Application
+Name={name}
+Exec=sh -c "exec \\\\"\\\\$(dirname \\\\"\\\\$1\\\\")/jogar\\\\"" sh %k
+Icon={slug}
+Categories=Game;
+Terminal=false
+"""
+MENU = """#!/bin/sh
+# Põe o jogo no menu de aplicativos, apontando para esta pasta. Mudou a pasta de lugar? Rode de novo.
+here=$(dirname "$(readlink -f "$0")")
+case $here in *[\\"\\\\\\$\\`\\%\\|\\&]*) echo "mude a pasta para um caminho sem aspas, barra invertida, \\$, %, | nem &" >&2; exit 1 ;; esac
+menu=${{XDG_DATA_HOME:-$HOME/.local/share}}/applications
+mkdir -p "$menu"
+sed "s|^Exec=.*|Exec=\\"$here/jogar\\"|; s|^Icon=.*|Icon=$here/{icon}|" "$here/{slug}.desktop" > "$menu/{slug}.desktop"
+echo "no menu. Para tirar: rm '$menu/{slug}.desktop'"
+"""
+README = """{name}
+
+Para jogar, abra o arquivo "jogar". Para ter o jogo no menu, rode "por-no-menu.sh" uma vez.
+
+Precisa de Linux de 64 bits com glibc {glibc} ou mais nova, processador com AVX2 e placa de vídeo com Vulkan 1.1.
+Do sistema, o programa usa: {system}.
+
+De quem é cada peça: CREDITOS.txt. O texto de cada licença: pasta licencas.
+"""
+
+
+def slug(name):
+    plain = unicodedata.normalize("NFKD", name.casefold()).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", plain).strip("-")
+
+
+def tool(*command):
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, errors="replace", env={**os.environ, "LC_ALL": "C"})
+    except FileNotFoundError:
+        raise Problem(f"falta o comando {command[0]}") from None
+    if done.returncode:
+        raise Problem(f"{command[0]}: {done.stderr.strip() or done.stdout.strip()}")
+    return done.stdout
+
+
+def needs(path):
+    """As bibliotecas que um programa pede, as pastas em que ele as procura e a glibc mais velha em que ele abre."""
+    dynamic, versions = tool("readelf", "-dW", str(path)), tool("readelf", "-VW", str(path))
+    places = [place for found in re.findall(r"\((?:RPATH|RUNPATH)\).*\[(.*)\]", dynamic) for place in found.split(":") if place]
+    glibc = max((tuple(map(int, found.split("."))) for found in re.findall(r"\bGLIBC_(\d+(?:\.\d+)+)", versions)), default=(2, 0))
+    return re.findall(r"\(NEEDED\).*\[(.*)\]", dynamic), places, glibc
+
+
+def libraries(program):
+    """Nome -> arquivo das que não são do sistema, com as que elas pedem; as do sistema que alguém pede; e a glibc que serve a todos."""
+    found = dict(re.findall(r"^\s*(\S+) => (/.*) \(0x", tool("ldd", str(program)), re.M))
+    carried, system, glibc, queue = {}, set(), (0,), [program]
+    while queue:
+        wanted, places, version = needs(queue.pop())
+        glibc = max(glibc, version)
+        system |= SYSTEM & set(wanted)
+        for name in sorted(set(wanted) - SYSTEM - set(carried)):
+            if name not in found:
+                raise Problem(f"não achei a biblioteca {name}, que o programa pede")
+            carried[name] = Path(found[name])
+            queue.append(carried[name])
+    places = needs(program)[1]
+    if any(not place.startswith("$ORIGIN") for place in places):
+        raise Problem(f"o programa procura bibliotecas numa pasta desta máquina: {':'.join(places)}")
+    if carried and "$ORIGIN/lib" not in places:
+        raise Problem(f"{', '.join(carried)} não é do sistema, e o programa não a procura em $ORIGIN/lib: ligue-o com atelie_program, ou junte a biblioteca a ele")
+    return carried, sorted(system), ".".join(map(str, glibc))
+
+
+def notice(path):
+    """O texto de uma licença: o arquivo todo ou, num cabeçalho de C, os comentários que falam dela."""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    if path.suffix != ".h":
+        return text.strip()
+    comments = re.findall(r"/\*.*?\*/|(?:^[ \t]*//[^\n]*\n)+", text, re.S | re.M)
+    return "\n\n".join(part.strip() for part in comments if re.search("copyright", part, re.I) and re.search("permission|as.is", part, re.I))
+
+
+def pieces(program, names, game):
+    """As peças de fora que vão neste pacote, cada uma com o texto da licença. As nossas se reconhecem no programa; as do jogo, ele as declara."""
+    try:
+        symbols = tool("nm", "-C", str(program))
+    except Problem:
+        symbols = ""
+    if "no symbols" in symbols or not symbols.strip():
+        symbols = None
+        print("aviso: o programa veio sem os nomes das funções (strip), e não dá para saber que peças há nele: vão os créditos de todas")
+    chosen = []
+    for root in (ROOT, game):
+        if not root or not (root / "licencas.toml").is_file():
+            continue
+        if problems := conferir.check_pieces(root):
+            raise Problem("licencas.toml: " + "; ".join(problems))
+        for piece in read_toml(root / "licencas.toml")["peca"]:
+            state = piece.get("situacao", "planejado" if root == ROOT else "em uso")
+            if piece["entra"] == "ao lado" or state != "em uso":
+                continue
+            if "arquivo" in piece and piece["arquivo"] not in names:
+                continue
+            if "simbolo" in piece and symbols is not None and not re.search(piece["simbolo"], symbols):
+                continue
+            listed = piece.get("texto", [])
+            texts = [notice(root / name) for name in ([listed] if isinstance(listed, str) else listed)]
+            if not all(texts) or not texts and piece["entra"] in ("dentro", "letra") and piece["licenca"] not in NO_TEXT:
+                raise Problem(f"{piece['nome']}: falta 'texto', o arquivo com a licença, em licencas.toml")
+            chosen.append((piece, "\n\n".join(texts)))
+    return chosen
+
+
+def credits(name, chosen):
+    kinds = {"dentro": "Dentro do programa", "letra": "Letras", "arte": "Arte", "texto": "Textos"}
+    lines = [f"Créditos de {name}", "", "Feito com o Ateliê, editor e motor abertos, de licença MIT: https://github.com/cytsts/atelie"]
+    for kind, title in kinds.items():
+        some = [piece for piece, _text in chosen if piece["entra"] == kind]
+        lines += ["", title, ""] * bool(some) + [f"- {piece['nome']}: {piece['para']}. Licença {piece['licenca']}. {piece['origem']}" for piece in some]
+    return "\n".join(lines) + "\n"
+
+
+def tree(folder, inside):
+    """Os arquivos de uma pasta, com o nome que terão no pacote. O que começa com ponto fica de fora."""
+    found = {}
+    for path in sorted(folder.rglob("*")):
+        part = path.relative_to(folder)
+        if any(piece.startswith(".") or piece == "__pycache__" for piece in part.parts):
+            continue
+        if path.is_symlink():
+            raise Problem(f"{part} é um atalho: ponha o arquivo de verdade na pasta")
+        if path.is_file():
+            found[f"{inside}/{part.as_posix()}"] = path
+    return found
+
+
+def pack(target, folder, entries):
+    """Grava o .tar.gz. Ordem, data, dono e permissão são sempre os mesmos, venham os arquivos de onde vierem."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    unfinished = target.with_name(target.name + ".parte")
+    with open(unfinished, "wb") as raw, gzip.GzipFile("", "wb", 9, raw, mtime=0) as packed, tarfile.open(fileobj=packed, mode="w", format=tarfile.PAX_FORMAT) as tar:
+        for name, (data, runs) in sorted(entries.items()):
+            info = tarfile.TarInfo(f"{folder}/{name}")
+            info.mtime, info.mode = DATE, 0o755 if runs or data is None else 0o644
+            if data is None:
+                info.type = tarfile.DIRTYPE
+                tar.addfile(info)
+            else:
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+    unfinished.replace(target)
+
+
+def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
+    """Faz o pacote e devolve onde ele ficou."""
+    program, game = Path(program).resolve(), Path(game).resolve() if game else None
+    icon = Path(icon).resolve() if icon else ROOT / "ferramentas/icone-do-jogo.svg"
+    name = name or program.name
+    short = slug(name)
+    if not program.is_file():
+        raise Problem(f"não achei o programa {program.name}: compile antes")
+    if game and not game.is_dir():
+        raise Problem(f"não achei a pasta do jogo: {game.name}")
+    if not short or re.search(r"[\n\r\\]", name):
+        raise Problem("o nome do jogo precisa de ao menos uma letra ou número, numa linha só e sem barra invertida")
+    if icon.suffix not in (".svg", ".png") or not icon.is_file():
+        raise Problem("o ícone é um arquivo .png ou .svg")
+
+    carried, system, glibc = libraries(program)
+    inside = {f"programa/{program.name}": program, f"icone{icon.suffix}": icon}
+    for part in BESIDE:
+        path = program.parent / part
+        inside |= tree(path, f"programa/{part}") if path.is_dir() else {f"programa/{part}": path} if path.is_file() else {}
+    inside |= {f"programa/lib/{library}": path for library, path in carried.items()}
+    if game:
+        inside |= tree(game, "dados")
+
+    names = {Path(part).name for part in inside}
+    chosen = pieces(program, names, game)
+    declared = {piece.get("arquivo") for piece, _text in chosen}
+    for part in sorted(names):
+        if (part in carried or part.endswith((".ttf", ".otf"))) and part not in declared:
+            raise Problem(f"{part} vai no pacote e ninguém disse a licença: ponha em licencas.toml uma peça com arquivo = \"{part}\"")
+
+    entries = {part: (path.read_bytes(), part == f"programa/{program.name}") for part, path in inside.items()}
+    if (program.parent / "PathStatement.txt").is_file():
+        entries |= {f"programa/{part}": (None, False) for part in WRITTEN}
+    texts = {
+        "jogar": LAUNCHER.format(program=program.name, folder=' "$here/dados"' if game else ""),
+        "por-no-menu.sh": MENU.format(slug=short, icon=f"icone{icon.suffix}"),
+        f"{short}.desktop": DESKTOP.format(name=name, slug=short),
+        "LEIA-ME.txt": README.format(name=name, glibc=glibc, system=", ".join(system)),
+        "CREDITOS.txt": credits(name, chosen),
+        "licencas/atelie.txt": (ROOT / "LICENSE").read_text(encoding="utf-8"),
+    }
+    for piece, text in chosen:
+        if text:
+            texts[f"licencas/{slug(piece['nome'])}.txt"] = f"{piece['nome']}\n{piece['origem']}\n{piece['licenca']}\n\n{text}\n"
+    entries |= {part: (text.encode(), part in ("jogar", "por-no-menu.sh")) for part, text in texts.items()}
+
+    for part, (data, _runs) in sorted(entries.items()):
+        if data and any(str(place).encode() in data for place in (ROOT, Path.home()) if len(str(place)) > 1):
+            print(f"aviso: {part} traz escrito um caminho desta máquina")
+    target = Path(out).resolve() / f"{short}-linux-x86_64.tar.gz"
+    pack(target, short, entries)
+    print(f"{target}\n  {target.stat().st_size / 1e6:.1f} MB, {len(entries)} arquivos e pastas; {len(chosen)} peças de fora nos créditos")
+    print(f"  pede glibc {glibc} ou mais nova e, do sistema: {', '.join(system)}")
+    print(f"  leva junto: {', '.join(carried) or 'nenhuma biblioteca'}")
+    return target
+
+
+def main(args):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("programa")
+    parser.add_argument("pasta", nargs="?")
+    parser.add_argument("--nome", default="", help="o nome do jogo, como aparece no menu; sem ele, é o do programa")
+    parser.add_argument("--icone", help=".png ou .svg; sem ele, vai o do Ateliê")
+    parser.add_argument("--para", default=ROOT / "out/pacotes", help="onde pôr o pacote; sem ele, out/pacotes")
+    asked = parser.parse_args(args)
+    export(asked.programa, asked.pasta, asked.nome, asked.icone, asked.para)
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Problem as problem:
+        sys.exit(f"erro: {problem}")
