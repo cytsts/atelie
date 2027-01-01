@@ -5,6 +5,7 @@
 #include <charconv>
 
 #include "atelie/image.h"
+#include "atelie/model.h"
 
 namespace atelie {
 
@@ -241,11 +242,8 @@ static std::string of_scene(const std::string& file, const std::string& sum, Lib
     return j.text + "\n}\n";
 }
 
-static bool ends(std::string_view file, std::string_view how) {     // MESA.GLB também é modelo
-    return file.size() > how.size() && std::equal(how.rbegin(), how.rend(), file.rbegin(), [](char a, char b) { return a == (b >= 'A' && b <= 'Z' ? b + 32 : b); });
-}
 static bool is_scene(std::string_view file) { return file.ends_with(".cena.toml"); }
-bool has_summary(std::string_view file) { return is_scene(file) || ends(file, ".glb") || ends(file, ".gltf"); }
+bool has_summary(std::string_view file) { return is_scene(file) || is_model(file); }
 
 std::string summarize(const std::string& file, Library& library, std::string& why) {
     const auto bytes = load_file(library.path(file));

@@ -1,6 +1,6 @@
 # Arquitetura
 
-Desenho. Do que está aqui, já há código do motor, dos [modelos](modelos.md), da [animação](animacao.md), da cena em texto, dos comandos, da [janela do editor](paineis.md), do [servidor MCP](mcp.md) e do [Blender ao lado](programa-ao-lado.md), ainda sem a memória dividida. O que já foi medido está dito. Os alvos estão em [plataformas.md](plataformas.md), e a cena em [cenas.md](cenas.md).
+Desenho. Do que está aqui, já há código do motor, dos [modelos](modelos.md), da [animação](animacao.md), da cena em texto, dos comandos, dos [materiais](materiais.md), da [janela do editor](paineis.md), do [servidor MCP](mcp.md) e do [Blender ao lado](programa-ao-lado.md), ainda sem a memória dividida. O que já foi medido está dito. Os alvos estão em [plataformas.md](plataformas.md), e a cena em [cenas.md](cenas.md).
 
 ```
  pessoa ──► painéis ─┐                       ┌─► motor ──► tela
@@ -76,7 +76,7 @@ traz a dele no fim. Quem lê os três, e o `.png`, é o motor: [como usar](../mo
 |---|---|---|
 | `motor/` | desenho, janela, som e arquivos | MIT |
 | `editor/` | a janela e os painéis que se encaixam: [paineis.md](paineis.md); a vista 3D em que se escolhe, move e alinha: [montar.md](montar.md) | MIT |
-| `nucleo/` | cena, peça pronta, [mapa de azulejos](mapa-de-azulejos.md), comandos, desfazer, resumos para IA, [partida guardada](salvar.md), [scripts](scripts.md), com o Lua escondido num arquivo só, e o [programa ao lado](programa-ao-lado.md); roda sem placa de vídeo | MIT |
+| `nucleo/` | cena, peça pronta, [mapa de azulejos](mapa-de-azulejos.md), comandos, desfazer, [entrada de modelos e materiais](materiais.md), resumos para IA, [partida guardada](salvar.md), [scripts](scripts.md), com o Lua escondido num arquivo só, e o [programa ao lado](programa-ao-lado.md); roda sem placa de vídeo | MIT |
 | `fisica/` | colisão, raios e consultas, com o Jolt escondido dentro: [fisica.md](fisica.md); e achar caminho: [caminhos.md](caminhos.md) | MIT |
 | `animacao/` | ossos, movimentos, mistura e pé no chão; só conta, sem placa de vídeo: [animacao.md](animacao.md) | MIT |
 | `mcp/` | servidor para agentes | MIT |

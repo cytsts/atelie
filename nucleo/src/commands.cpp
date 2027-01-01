@@ -45,7 +45,7 @@ void Change::remove(const std::string& id) { for (auto& [gone, p] : live.remove(
 
 // ---- os que já vêm ----
 static std::string text(const Arguments& a, std::string_view name) { const auto i = a.find(name); const auto* t = i == a.end() ? nullptr : i->second.as<std::string>(); return t ? *t : ""; }
-static std::string create(Change& c, const Arguments& a) {
+std::string create_piece(Change& c, const Arguments& a) {
     const std::string id = a.contains("numero") ? text(a, "numero") : c.scene().new_id(text(a, "nome"));
     if (c.scene().pieces.contains(id)) return "numero: já há uma peça " + id;
     if (id == TheScene) return "numero: este é o da própria cena";
@@ -79,7 +79,7 @@ static std::string use(Change& c, const Arguments& a) {
     Arguments with = a;
     with.erase("arquivo");
     if (!a.contains("nome")) with.insert_or_assign("nome", name.substr(0, name.find('.')));
-    if (const std::string wrong = create(c, with); !wrong.empty()) return wrong;
+    if (const std::string wrong = create_piece(c, with); !wrong.empty()) return wrong;
     c.edit(c.made).fields.insert_or_assign("cena.arquivo", file);
     return "";
 }
@@ -99,7 +99,7 @@ Editor::Editor(Scene scene, Library* l, std::string f) : live(std::move(scene)),
     const Rule number{"numero", "o número fixo dela, se quiser escolher", Rule::Text, 0, 80, false}, parent{"pai", "a peça em que ela fica", Rule::OwnPiece, 0, 0, false}, at{"em", "", Rule::Any, 0, 0, false, "lugar.em"}, own{"peca", "a peça", Rule::OwnPiece};
     Rule nickname = name;
     nickname.needed = false;
-    teach(Command{"criar", "Cria uma peça e diz o número dela.", {name, number, parent, at}, create});
+    teach(Command{"criar", "Cria uma peça e diz o número dela.", {name, number, parent, at}, create_piece});
     teach(Command{"usar", "Põe uma cena dentro desta, como peça pronta, e diz o número dela.", {{"arquivo", "a cena, como \"pecas/porta.cena.toml\"", Rule::Text, 0, 1000}, nickname, number, parent, at}, use});
     teach(Command{"copiar", "Faz outra igual, com tudo o que está nela, e diz o número da nova.", {own, at}, copy});
     teach(Command{"apagar", "Tira a peça e tudo o que está nela.", {own}, [](Change& c, const Arguments& a) { c.remove(text(a, "peca")); return std::string(); }});
@@ -210,6 +210,7 @@ std::string Editor::apply(Change& change, std::string_view line) const {
 Answer Editor::finish(Change& change, std::string wrong, std::string what) {
     if (!wrong.empty()) {
         for (const auto& [id, p] : change.before) put(id, p);
+        for (auto back = change.outside.rbegin(); back != change.outside.rend(); ++back) (*back)();  // o último que entrou sai primeiro
         return {false, std::move(wrong)};
     }
     Step step{std::move(what), {}};

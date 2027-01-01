@@ -60,7 +60,8 @@ Com `cena.arquivo`, é o que a cena já entende. Campo que falta fica em zero, e
 | `lugar.giro` | graus; positivo gira de x para y | `[x, y, z]` em graus, nessa ordem, como o "XYZ" do Blender |
 | `lugar.escala` | um número, ou `[x, y]` | um número, ou `[x, y, z]` |
 
-Quem para quem anda se diz com `colisao.forma` e `colisao.medida`, em [fisica.md](fisica.md#a-cena-vira-colisão).
+Quem para quem anda se diz com `colisao.forma` e `colisao.medida`, em [fisica.md](fisica.md#a-cena-vira-colisão). O modelo que a peça mostra é `malha.arquivo`, e
+o material que ela escolheu, `material.arquivo`: [materiais.md](materiais.md).
 
 Tudo é medido a partir do pai. Uma cena 3D pode ter imagem, e uma 2D pode ter malha: o que muda é só como se mede.
 

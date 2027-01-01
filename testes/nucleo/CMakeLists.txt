@@ -52,3 +52,8 @@ add_test(NAME sidecar COMMAND atelie_sidecar_test "${CMAKE_SOURCE_DIR}/docs/prog
 add_test(NAME sidecar_blender COMMAND atelie_sidecar_test --blender "${CMAKE_SOURCE_DIR}/pontes/blender")
 set_tests_properties(sidecar_blender PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK blender)
 set_tests_properties(sidecar PROPERTIES TIMEOUT 120 REQUIRED_FILES "${CMAKE_SOURCE_DIR}/docs/programa-ao-lado.md")
+add_executable(atelie_import_test import.cpp)
+atelie_defaults(atelie_import_test)
+target_link_libraries(atelie_import_test PRIVATE atelie::summary)
+add_test(NAME import COMMAND atelie_import_test ${CMAKE_CURRENT_BINARY_DIR} "${CMAKE_SOURCE_DIR}/docs" $<TARGET_FILE:cena>)
+set_tests_properties(import PROPERTIES REQUIRED_FILES "${CMAKE_SOURCE_DIR}/docs/comandos.md;${CMAKE_SOURCE_DIR}/docs/materiais.md")

@@ -6,6 +6,7 @@
 #include <map>
 
 #include "atelie/model.h"
+#include "glb.h"
 
 using namespace atelie;
 static int errors = 0, done = 0;
@@ -87,28 +88,6 @@ static void far_away() {
     }
     for (uint32_t i : m.indices) if (i >= m.points.size()) return check(false, "índice fora da malha");
 }
-
-// Um .glb montado aqui: os números vão para o pedaço binário, e o resto é o JSON escrito no teste.
-struct Glb {
-    std::string bytes, views, lists;
-    int count = 0;
-    template <class T> int put(const std::vector<T>& v, int kind, const char* shape, size_t each) {
-        const std::string comma = count ? "," : "";
-        views += comma + "{\"buffer\":0,\"byteOffset\":" + std::to_string(bytes.size()) + ",\"byteLength\":" + std::to_string(v.size() * sizeof(T)) + "}";
-        if (shape) lists += (lists.empty() ? "" : ",") + ("{\"bufferView\":" + std::to_string(count)) + ",\"componentType\":" + std::to_string(kind) + ",\"type\":\"" + shape + "\",\"count\":" + std::to_string(v.size() / each) + "}";
-        bytes.append(reinterpret_cast<const char*>(v.data()), v.size() * sizeof(T)), bytes.resize((bytes.size() + 3) / 4 * 4);
-        return count++;
-    }
-    void save(const std::string& path, const std::string& rest) const {
-        std::string json = "{\"asset\":{\"version\":\"2.0\"},\"buffers\":[{\"byteLength\":" + std::to_string(bytes.size()) + "}],\"bufferViews\":[" + views + "],\"accessors\":[" + lists + "]," + rest + "}", out;
-        json.resize((json.size() + 3) / 4 * 4, ' ');
-        const auto word = [&](size_t n) { const uint32_t w = uint32_t(n); out.append(reinterpret_cast<const char*>(&w), 4); };
-        word(0x46546C67), word(2), word(28 + json.size() + bytes.size()), word(json.size()), word(0x4E4F534A), out += json, word(bytes.size()), word(0x004E4942), out += bytes;
-        save_file(path, out.data(), out.size());
-    }
-};
-static const std::vector<float> Corners = {0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0};  // no glTF: um metro para o lado e um para cima, visto de frente
-static const std::vector<uint16_t> Two = {0, 1, 2, 0, 2, 3};
 
 static std::string folder;
 static Mesh read(const Glb& g, const std::string& rest) {
@@ -221,15 +200,6 @@ static void figures() {
     check(!load_figure(folder + "/f.glb", why) && why.find("nenhuma face") != why.npos, "arquivo sem malha é recusado: " + why);
 }
 
-static std::string base64(const std::vector<uint8_t>& v) {
-    static const char* const abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    std::string out;
-    for (size_t i = 0; i < v.size(); i += 3) {
-        const uint32_t n = uint32_t(v[i] << 16) | uint32_t(i + 1 < v.size() ? v[i + 1] << 8 : 0) | uint32_t(i + 2 < v.size() ? v[i + 2] : 0);
-        for (int k = 0; k < 4; k++) out += k <= int(std::min<size_t>(v.size() - i, 3)) ? abc[n >> (18 - 6 * k) & 63] : '=';
-    }
-    return out;
-}
 static void looks() {
     Glb g;
     g.put(Corners, 5126, "VEC3", 3), g.put(Two, 5123, "SCALAR", 1), g.put(std::vector<float>{0, 1, 1, 1, 1, 0, 0, 0}, 5126, "VEC2", 2), g.put(std::vector<float>{1, .5f, 0, 1, .5f, 0, 1, .5f, 0, 1, .5f, 0}, 5126, "VEC3", 3);

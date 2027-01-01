@@ -270,6 +270,11 @@ std::optional<Model> measure(const std::string& path, std::string& why) {
     return out;
 }
 
+static bool ends(std::string_view file, std::string_view how) {  // MESA.GLB também é modelo
+    return file.size() > how.size() && std::equal(how.rbegin(), how.rend(), file.rbegin(), [](char a, char b) { return a == (b >= 'A' && b <= 'Z' ? b + 32 : b); });
+}
+bool is_model(std::string_view file) { return ends(file, ".glb") || ends(file, ".gltf"); }
+
 // ---- a malha para desenhar ----
 struct Packed { std::vector<uint8_t> own; const uint8_t* data = nullptr; size_t size = 0; };  // o PNG ou JPEG, ainda fechado; `own` vazio se ele está no .glb
 static Packed packed(const cgltf_image& i, const std::string& folder) {
@@ -355,8 +360,8 @@ static void add_piece(Pieces& to, const cgltf_data& data, const cgltf_primitive&
     if (p.type == cgltf_primitive_type_triangle_fan) for (size_t i = 1; i + 1 < count; i++) face(corner(0), corner(i), corner(i + 1));
 }
 
-// Fecha a malha: os materiais, um trecho para cada um, as imagens, e arruma. Falso, com o motivo, se não há o que desenhar.
-static bool wrap(Pieces& from, const cgltf_data& data, const std::string& path, std::string& why) {
+// Os materiais, e um trecho para cada um. Falso, com o motivo, se não há o que desenhar.
+static bool parts(Pieces& from, const cgltf_data& data, std::string& why) {
     Mesh& out = from.mesh;
     for (size_t i = 0; i < data.materials_count; i++) out.materials.push_back(material(data, data.materials[i]));
     out.levels.emplace_back();
@@ -365,7 +370,13 @@ static bool wrap(Pieces& from, const cgltf_data& data, const std::string& path, 
         out.levels[0].parts.push_back({which < 0 ? int(out.materials.size()) - 1 : which, uint32_t(out.indices.size()), uint32_t(list.size())});
         out.indices.insert(out.indices.end(), list.begin(), list.end());
     }
-    if (out.indices.empty()) return why = "o modelo não tem nenhuma face", false;
+    if (out.indices.empty()) why = "o modelo não tem nenhuma face";
+    return !out.indices.empty();
+}
+// Fecha a malha: os materiais, os trechos, as imagens, e arruma.
+static bool wrap(Pieces& from, const cgltf_data& data, const std::string& path, std::string& why) {
+    if (!parts(from, data, why)) return false;
+    Mesh& out = from.mesh;
     const size_t slash = path.rfind('/');
     std::vector<Packed> closed;
     size_t open = 0;
@@ -385,24 +396,58 @@ static std::string no_image(const cgltf_data& data) {       // o motivo, se o mo
     return {};
 }
 
-std::optional<Mesh> load_mesh(const std::string& path, std::string& why) {
-    const File file = open(path, why);
-    if (!file.data) return std::nullopt;
-    const cgltf_data& data = *file.data;
-    if (why = no_image(data); !why.empty()) return std::nullopt;
+// Os pontos e as faces de tudo o que aparece no arquivo, ainda sem materiais nem imagens. Falso, com o motivo, se algo não serve.
+static bool shape(Pieces& all, const cgltf_data& data, std::string& why) {
+    if (why = no_image(data); !why.empty()) return false;
     const auto all_seen = seen(data, why);
-    if (!why.empty()) return std::nullopt;
-    Pieces all;
+    if (!why.empty()) return false;
     for (const Seen& s : all_seen) for (size_t k = 0; k < s.node->mesh->primitives_count; k++) {
         const cgltf_primitive& p = s.node->mesh->primitives[k];
         const auto* at = find(p, cgltf_attribute_type_position);
         if (!at) continue;
         const auto here = placed(p, *at, s, why);
-        if (!why.empty()) return std::nullopt;
+        if (!why.empty()) return false;
         add_piece(all, data, p, here, s, nullptr);
     }
-    if (!wrap(all, data, path, why)) return std::nullopt;
+    return true;
+}
+
+std::optional<Mesh> load_mesh(const std::string& path, std::string& why) {
+    const File file = open(path, why);
+    Pieces all;
+    if (!file.data || !shape(all, *file.data, why) || !wrap(all, *file.data, path, why)) return std::nullopt;
     return std::move(all.mesh);
+}
+
+std::optional<std::vector<std::string>> model_parts(const std::string& path, std::string& why) {
+    const File file = open(path, why);
+    Pieces all;
+    if (!file.data || !shape(all, *file.data, why) || !parts(all, *file.data, why)) return std::nullopt;
+    std::vector<std::string> names;
+    for (const Material& m : all.mesh.materials) names.push_back(m.name);
+    return names;
+}
+
+std::optional<std::vector<std::string>> model_files(const std::string& path, std::string& why) {
+    const File file = open(path, why);
+    if (!file.data) return std::nullopt;
+    const cgltf_data& data = *file.data;
+    std::vector<std::string> files;
+    const auto outside = [](const char* uri) { const std::string_view u = uri ? uri : ""; return !u.empty() && !u.starts_with("data:"); };
+    for (size_t i = 0; i < data.buffers_count; i++) if (outside(data.buffers[i].uri)) files.push_back(beside(data.buffers[i].uri));  // já conferidos, em `unreadable`
+    for (size_t i = 0; i < data.images_count; i++) if (const cgltf_image& image = data.images[i]; !image.buffer_view && outside(image.uri)) {
+        if (const std::string name = beside(image.uri); !name.empty()) files.push_back(name);
+        else return why = "a imagem " + plain(image.uri).substr(0, 200) + " fica fora da pasta do modelo: ponha ao lado dele, com nome simples", std::nullopt;
+    }
+    Pieces all;
+    if (!shape(all, data, why) || !wrap(all, data, path, why)) return std::nullopt;
+    // Toda imagem que um material usa tem de abrir. A que só serve de outra versão, como a WebP ao lado da PNG, pode faltar.
+    for (size_t i = 0; i < data.textures_count; i++) if (const cgltf_image* image = data.textures[i].image; image && all.mesh.images[size_t(image - data.images)].data.empty()) {
+        const bool inner = image->buffer_view || !outside(image->uri);
+        return why = inner ? "a imagem número " + std::to_string(image - data.images + 1) + ", de dentro do arquivo, não é PNG nem JPEG" : "a imagem " + beside(image->uri) + " falta, ou não é PNG nem JPEG", std::nullopt;
+    }
+    std::sort(files.begin(), files.end()), files.erase(std::unique(files.begin(), files.end()), files.end());
+    return files;
 }
 
 // ---- o personagem: a malha parada, os ossos e os movimentos ----
