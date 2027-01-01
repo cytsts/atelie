@@ -208,7 +208,7 @@ static bool on_disk(const std::string& path, std::optional<std::string>& text) {
     fclose(f);
     return whole;
 }
-bool Cards::save(const std::string& folder, Flaws& out, bool tidy) const {
+bool Cards::save(const std::string& folder, Flaws& out, bool tidy, const Forbids& forbids) const {
     out = flaws();
     if (!out.empty()) return false;
     std::vector<std::pair<std::string, std::string>> changed;  // o tipo e o texto novo. Todos são conferidos antes de gravar o primeiro: uns apontam para os outros
@@ -216,8 +216,12 @@ bool Cards::save(const std::string& folder, Flaws& out, bool tidy) const {
         const Known& was = known[id];
         std::string text = write(id);
         if ((!was.file && !count(id)) || (tidy ? was.file == text : was.cards == text)) continue;
+        const std::string path = folder + "/" + id + CardsFile;
+        std::string wrong = forbids ? forbids(path) : "";
+        if (forbids && wrong.empty()) wrong = forbids(path + ".parte");  // o que se grava primeiro, e depois toma o lugar do outro
+        if (!wrong.empty()) { out.push_back({"", "", wrong, 0, id + CardsFile}); continue; }
         std::optional<std::string> now;
-        if (!on_disk(folder + "/" + id + CardsFile, now)) out.push_back({"", "", "existe, mas não consegui ler: nada foi gravado", 0, id + CardsFile});
+        if (!on_disk(path, now)) out.push_back({"", "", "existe, mas não consegui ler: nada foi gravado", 0, id + CardsFile});
         else if (now != was.file && now != text)
             out.push_back({"", "", std::string(!now ? "sumiu" : was.file ? "mudou" : "apareceu") + " por fora, e nada foi gravado: desfaça a mudança daqui, ou abra as fichas de novo", 0, id + CardsFile});
         changed.emplace_back(id, std::move(text));
@@ -465,13 +469,15 @@ std::optional<Cards> Cards::read(const std::vector<File>& files, Flaws& out) {
     if (out.size() > MostFlaws) { const size_t more = out.size() - MostFlaws; out.resize(MostFlaws), out.push_back({"", "", "e mais " + std::to_string(more)}); }
     return std::nullopt;
 }
-std::optional<Cards> Cards::load(const std::string& folder, Flaws& out) {
+std::optional<Cards> Cards::load(const std::string& folder, Flaws& out, const Forbids& forbids) {
     std::vector<File> files;
     Flaws unread;
+    if (const std::string wrong = forbids ? forbids(folder) : ""; !wrong.empty()) { out = {{"", "", folder + ": " + wrong}}; return std::nullopt; }
     std::error_code failed, ignored;
     for (std::filesystem::directory_iterator each(folder, failed), end; !failed && each != end; each.increment(failed)) {
         const std::string name = each->path().filename().string();
         if (!(name.ends_with(TypeFile) || name.ends_with(CardsFile)) || !each->is_regular_file(ignored)) continue;
+        if (std::string wrong = forbids ? forbids(each->path().string()) : ""; !wrong.empty()) { unread.push_back({"", "", std::move(wrong), 0, name}); continue; }
         std::optional<std::string> text;
         if (!on_disk(each->path().string(), text)) unread.push_back({"", "", "existe, mas não consegui ler", 0, name});
         else if (text) files.push_back({name, std::move(*text)});

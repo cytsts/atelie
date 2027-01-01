@@ -42,16 +42,20 @@ public:
     void same_changes(const std::string& from, const std::string& to);  // a peça pronta `to` fica com as mesmas diferenças de `from`
     Card& card(const std::string& type, const std::string& name);  // a ficha, para mudar; cria se não há. Depois do comando, ela é conferida
     void remove_card(const std::string& type, const std::string& name);
+    void rename_card(const std::string& type, const std::string& from, const std::string& to);  // a mesma ficha, com outro nome: não é perda
     bool together = false;                                  // veio com outros, que valem todos ou nenhum: o que não se desfaz, como gravar, recusa
     std::string made;                                       // o que o comando responde a quem o chamou: o número da peça que criou, ou o texto pedido
     // O que o comando fez fora da cena, como pôr um arquivo na pasta: se o pedido não valer, `take_back` o tira. Desfazer não o chama.
     void made_outside(std::function<void()> take_back) { outside.push_back(std::move(take_back)); }
     size_t lost() const { return gone.size(); }             // quantas peças que já havia foram tiradas, com as que estavam nelas; a pronta conta como uma
+    size_t lost_cards() const { return gone_cards.size(); } // e quantas fichas
+    Forbids forbids = [](const std::string&) { return std::string(); };  // o comando que lê ou grava arquivo pergunta antes, por cada um
 
 private:
     friend class Editor;
     void keep(const std::string& id);
     std::string trim();                                     // das que vieram inteiras, deixa só a diferença
+    using CardId = std::pair<std::string, std::string>;
     Scene& live;
     Library* library;
     std::map<std::string, std::optional<Piece>> before;
@@ -59,7 +63,9 @@ private:
     std::vector<std::function<void()>> outside;
     Cards spare;                                            // só para quem não tem fichas
     Cards& set;
-    std::map<std::pair<std::string, std::string>, std::optional<Card>> cards_before;  // pelo tipo e pelo nome
+    std::map<CardId, std::optional<Card>> cards_before;     // pelo tipo e pelo nome
+    std::map<CardId, std::string> first_names;              // das que trocaram de nome neste pedido, o que tinham antes dele
+    std::set<CardId> gone_cards;
 };
 constexpr size_t MostShown = 32 << 10;                      // em bytes; o que não cabe numa resposta de `ver_fichas` fica para a seguinte, que começa por `desde`
 // O que `criar` faz com nome, numero, pai e em, para o comando que também cria uma peça. Devolve por que não deu, ou nada; o número fica em `made`.
@@ -79,8 +85,9 @@ struct Answer {
 
 // Quem confere o que vem de um agente. Cada uma devolve por que não pode, ou nada; o que não pode não muda a cena. Desfazer e refazer não passam por aqui.
 struct Guard {
-    std::function<std::string(const Command&)> before;      // antes de um comando rodar
-    std::function<std::string(const Change&)> after;        // depois do pedido inteiro, e antes de ele valer
+    std::function<std::string(const Command&)> before = {}; // antes de um comando rodar
+    std::function<std::string(const Change&)> after = {};   // depois do pedido inteiro, e antes de ele valer
+    Forbids forbids = {};                                   // antes de um comando ler ou gravar um arquivo
 };
 
 class Editor {

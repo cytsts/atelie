@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // A cena: peças com nome, pai e campos, num texto que serve a 2D e a 3D. O formato está em docs/formato-da-cena.md.
 #pragma once
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -58,6 +59,8 @@ struct Flaw {                                               // o que está errad
     std::string say() const;
 };
 using Flaws = std::vector<Flaw>;
+// Por que o arquivo que está em `path` não pode ser lido nem gravado, ou nada. Quem atende um agente a preenche; sem ela, tudo vale.
+using Forbids = std::function<std::string(const std::string& path)>;
 
 // O lugar da peça a partir do pai, sem contar o dele. Giro de 90 em 90 graus sai exato: os eixos só trocam de lugar e de sinal.
 Affine own_place(const Piece&, bool flat);

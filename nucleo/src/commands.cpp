@@ -57,8 +57,21 @@ void Change::remove_card(const std::string& type, const std::string& name) {
     const Card* was = set.find(type, name);
     if (!was) return;
     cards_before.try_emplace({type, name}, *was);
+    const auto named = first_names.extract({type, name});   // trocar o nome antes de apagar não a tira da conta
+    if (const CardId first{type, named ? named.mapped() : name}; cards_before.at(first)) gone_cards.insert(first);  // a que nasceu neste mesmo pedido não é perda
     table->second.erase(name);
     if (table->second.empty()) set.cards.erase(table);       // o tipo sem ficha nenhuma não tem tabela
+}
+void Change::rename_card(const std::string& type, const std::string& from, const std::string& to) {
+    const Card* was = set.find(type, from);
+    if (!was || from == to) return;
+    Card moved = *was;
+    const auto named = first_names.find({type, from});
+    const std::string first = named == first_names.end() ? from : named->second;
+    const bool lost = gone_cards.contains({type, first});
+    remove_card(type, from), card(type, to) = std::move(moved);
+    if (!lost) gone_cards.erase({type, first});
+    first_names[{type, to}] = first;
 }
 
 // ---- os que já vêm ----
@@ -123,8 +136,7 @@ static std::string rename_card(Change& c, const Arguments& a) {
     if (const std::string wrong = card_refused(c.cards(), type, name, true); !wrong.empty()) return wrong;
     if (fresh == name) return "";
     if (const std::string wrong = card_refused(c.cards(), type, fresh, false, "novo"); !wrong.empty()) return wrong;
-    Card moved = *c.cards().find(type, name);
-    c.remove_card(type, name), c.card(type, fresh) = std::move(moved);
+    c.rename_card(type, name, fresh);
     for (const auto& [id, t] : c.cards().types) for (const CardField& f : t.fields) {  // quem apontava para ela passa a apontar para o nome novo
         std::vector<std::string> pointing;
         const auto table = c.cards().cards.find(id);
@@ -347,6 +359,7 @@ void Editor::take_back(const Change& change) {
 // inteiro, e ela segue para quem chamou: o que ele fez até ali não passou por conferência nenhuma.
 Answer Editor::attempt(Change& change, const std::string& what, const std::function<std::string()>& work) {
     std::string wrong;
+    if (guard.forbids) change.forbids = guard.forbids;
     try {
         wrong = work();
         if (wrong.empty() && guard.after) wrong = guard.after(change);

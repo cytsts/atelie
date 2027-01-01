@@ -389,6 +389,32 @@ def permissions(folder):
     check(agent.call("fazer", comandos=stones)[1] and agent.call("apagar", peca="mesa")[1] and agent.scene().keys() == {"cena"}, "com o sim de quem abriu, apaga as onze")
     check(agent.call("usar", arquivo="vizinho/porta.cena.toml")[1] and agent.close() == 0, "e usa a cena de fora")
 
+    # As fichas: a pasta, cada arquivo dela e o que se grava antes de trocar, também por atalho.
+    own, others, heroes = home / "fichas", away / "fichas", "heroi.fichas.toml"
+    shutil.copytree(CARDS, others)
+    opened = lambda *extra: subprocess.run([SERVER, "--pasta", str(home), *extra], input="", capture_output=True, text=True, timeout=20)
+    own.symlink_to(others, target_is_directory=True)
+    done = opened()
+    check(done.returncode == 1 and done.stderr.startswith("fichas: fica fora da pasta do projeto") and "--liberar fora-da-pasta" in done.stderr, f"a pasta de fichas que é atalho para fora não abre: {done.returncode} {done.stderr}")
+    check(opened("--liberar", "fora-da-pasta").returncode == 0, "e com o sim abre")
+    own.unlink(), shutil.copytree(CARDS, own)
+    (own / heroes).unlink(), (own / heroes).symlink_to(others / heroes)
+    done = opened()
+    check(done.returncode == 1 and done.stderr.startswith(f"fichas/{heroes}: fica fora da pasta do projeto"), f"nem o arquivo de fichas que é: {done.returncode} {done.stderr}")
+    (own / heroes).unlink(), shutil.copyfile(CARDS / heroes, own / heroes)
+    agent = Agent("--pasta", str(home))
+    check(agent.call("mudar_ficha", tipo="heroi", nome="lia", campo="vida", valor=77)[1], "a ficha muda na memória")
+    for trap, target in ((own / heroes, others / heroes), (own / (heroes + ".parte"), away / "roubada.toml")):
+        kept = trap.read_bytes() if trap.exists() else None
+        trap.unlink(missing_ok=True), trap.symlink_to(target)
+        said, good = agent.call("gravar_fichas")
+        check(not good and said.startswith(f"gravar_fichas: {heroes}: está fora da pasta do projeto") and yes in said and (others / heroes).read_bytes() == (CARDS / heroes).read_bytes() and not (away / "roubada.toml").exists(), f"{trap.name} virou atalho para fora, e nada é gravado: {said}")
+        trap.unlink()
+        if kept is not None:
+            trap.write_bytes(kept)
+    check(agent.call("gravar_fichas") == ("gravado em fichas", True) and "vida = 77" in (own / heroes).read_text(encoding="utf-8") and agent.close() == 0, "sem atalho, grava")
+    shutil.rmtree(own)
+
     (home / "atalho.cena.toml").symlink_to(away / "porta.cena.toml")
     for arguments, why in ((["atalho.cena.toml"], "fora da pasta do projeto"), ([str(away / "porta.cena.toml")], "fora da pasta do projeto"), (["--liberar", "tudo", "fase.cena.toml"], "não há o que liberar com o nome tudo"), (["--liberar"], "uso: mcp")):
         done = subprocess.run([SERVER, "--pasta", str(home), *arguments], input="", capture_output=True, text=True, timeout=20)

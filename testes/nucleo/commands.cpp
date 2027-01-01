@@ -291,6 +291,27 @@ static Cards heroes() {                                     // um tipo de ficha,
     Flaws f;
     return *Cards::read({{"heroi.tipo.toml", "[tipo]\nformato = 1\nnome = \"Heróis\"\n\n[campos.vida]\nnome = \"Vida\"\ntipo = \"inteiro\"\nde = 0\nate = 10\npadrao = 5\n"}}, f);
 }
+// A conta das fichas: a tirada conta uma vez, com o nome que tinha antes do pedido, e trocar de nome não é perda.
+static void lost_cards() {
+    Cards cards = heroes();
+    for (const char* name : {"ana", "bia", "caio"}) cards.cards["heroi"][name] = {};
+    Editor e({}, nullptr, "", cards);
+    size_t lost = 0;
+    e.watch({{}, [&](const Change& c) { lost = c.lost_cards(); return std::string(c.lost() || lost > 1 ? "é demais" : ""); }});
+    const auto rename = [](const std::string& from, const std::string& to) { return "nomear_ficha tipo=\"heroi\" nome=\"" + from + "\" novo=\"" + to + "\""; };
+    const auto erase = [](const std::string& name) { return "apagar_ficha tipo=\"heroi\" nome=\"" + name + "\""; };
+    const auto lose = [&](const std::vector<std::string>& lines, size_t many, const std::string& what) {
+        const bool ok = e.run(lines).ok;
+        check(lost == many && ok == (many < 2), what + ": perdeu " + std::to_string(lost));
+        if (ok) e.undo();
+        check(e.cards() == cards, what + ", e as fichas são as de antes");
+    };
+    lose({erase("ana"), erase("bia")}, 2, "duas apagadas passam da conta");
+    lose({rename("ana", "eva"), rename("bia", "rui"), rename("caio", "lia")}, 0, "trocar o nome de todas não conta");
+    lose({rename("ana", "eva"), rename("eva", "zoe"), erase("zoe"), erase("bia")}, 2, "trocar o nome antes de apagar não esconde a perda");
+    lose({rename("ana", "eva"), rename("eva", "ana"), erase("ana")}, 1, "nem voltar ao nome de antes a conta duas vezes");
+    lose({"criar_ficha tipo=\"heroi\" nome=\"nova\"", rename("nova", "outra"), erase("outra"), erase("ana")}, 1, "a que nasceu no mesmo pedido não é perda");
+}
 // O comando do jogo que apaga onze peças, muda uma ficha, põe um arquivo na pasta e lança exceção: volta tudo, sem virar passo, e ela chega a quem chamou.
 static void thrown() {
     Scene s;
@@ -321,7 +342,7 @@ int main(int argc, char** argv) {
     const std::string folder = argv[1];
     const auto yard = Scene::load(folder + "/patio.cena.toml", f), square = Scene::load(folder + "/praca.cena.toml", f);
     if (!yard || !square) return 2;
-    each(*yard), refusals(*yard), together(*yard), taught(*yard), clumsy(*yard), ceiling(*yard), watched(), thrown();
+    each(*yard), refusals(*yard), together(*yard), taught(*yard), clumsy(*yard), ceiling(*yard), watched(), lost_cards(), thrown();
     for (unsigned seed = 1; seed <= 20; seed++) hundred(seed % 2 ? *yard : *square, seed);
     hundred(Scene{}, 21), big(), tool(folder, argv[2]);
     printf("%d conferências, %d erros\n", done, errors);

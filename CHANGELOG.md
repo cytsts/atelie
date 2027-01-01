@@ -52,4 +52,4 @@ Arte e som de começo, em `arte/`: azulejos com borda, personagens, peças, bara
 A mesma partida se repete com a mesma semente, e a máquina que joga pensa ao lado, por número de contas, sem segurar a tela: `sortear`, `relogio` e `pensar` nos scripts. Veja `docs/sorteio-e-conta-longa.md`.
 Textura viva: salvar a imagem no Krita, no GIMP ou no PhotoCraft atualiza a cena em até um segundo, sem piscar. O material aceita `.kra`, `.ora` e `.psd`. Veja `docs/textura-viva.md`.
 Personagem 2D por partes: as camadas de um `.ora` viram partes que se trocam e mudam de cor, e `build/nucleo/personagem` monta a folha nas quatro direções, sem parte solta. Veja `docs/personagem-por-partes.md`.
-Pelo MCP, apagar mais de 10 peças num pedido, sair da pasta do projeto e rodar código livre pedem o sim de quem abre o servidor: `--liberar`.
+Pelo MCP, apagar mais de 10 peças e fichas num pedido, sair da pasta do projeto e rodar código livre pedem o sim de quem abre o servidor: `--liberar`.

@@ -62,10 +62,10 @@ public:
     std::string write(std::string_view type) const;         // o arquivo das fichas de um tipo
     // Lê os tipos e depois as fichas. Nada, se há defeito: cada um vem com o arquivo, a linha, a ficha, o campo e o que fazer.
     static std::optional<Cards> read(const std::vector<File>& files, Flaws& flaws);
-    static std::optional<Cards> load(const std::string& folder, Flaws& flaws);  // todos os NOME.tipo.toml e NOME.fichas.toml da pasta
+    static std::optional<Cards> load(const std::string& folder, Flaws& flaws, const Forbids& forbids = {});  // todos os NOME.tipo.toml e NOME.fichas.toml da pasta
     // Na pasta de onde vieram, só os tipos cujas fichas mudaram aqui desde a última leitura ou gravação. Se o arquivo de um deles já não é o que se leu,
     // outro o escreveu: nada é gravado, e o defeito diz qual. Com `tidy`, também os tipos que não mudaram mas estão escritos de outro jeito.
-    bool save(const std::string& folder, Flaws& flaws, bool tidy = false) const;
+    bool save(const std::string& folder, Flaws& flaws, bool tidy = false, const Forbids& forbids = {}) const;
 
 private:
     struct Known { std::optional<std::string> file; std::string cards; };  // o arquivo como foi lido ou gravado por último, nada se não havia; e o que `write` dava então

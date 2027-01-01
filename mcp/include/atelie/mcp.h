@@ -19,7 +19,7 @@ Photographer photographer(std::string program, std::string folder, int seconds =
 // O que uma pessoa liberou ao abrir o servidor. Sem liberar, cada um destes é recusado, e nada do que o agente manda muda isto.
 struct Permissions {
     bool code = false;                                      // rodar código livre
-    bool erase = false;                                     // apagar mais de `Mcp::MostErased` peças num pedido
+    bool erase = false;                                     // apagar mais de `Mcp::MostErased` peças e fichas num pedido
     bool leave = false;                                     // ler ou gravar arquivo que está fora da pasta do projeto
 };
 // Se `path` leva para fora de `folder`, pelo caminho de verdade: com `..` e com os atalhos seguidos, também o que aponta para o que ainda não há.
@@ -34,7 +34,7 @@ public:
     static constexpr int LeastSide = 64, MostSide = 1024;   // em pontos; cada lado da foto
     static constexpr size_t MostPhoto = 2 << 20;            // em bytes; o PNG maior que isto é recusado, e não cortado
 
-    static constexpr size_t MostErased = 10;                // peças num pedido, contando as que estão nelas e todos os comandos de `fazer`; mais que isto pede o sim
+    static constexpr size_t MostErased = 10;                // peças e fichas num pedido, contando as peças que estão nas outras e todos os comandos de `fazer`; mais que isto pede o sim
 
     // O editor vive mais que o servidor. `file` é onde `gravar` escreve; sem ele, a cena fica só na memória.
     // `library` é a do editor, de onde vêm as peças prontas e os modelos que o resumo e as medidas leem; sem ela, vale a pasta de `file`, se ele é um caminho inteiro, ou a

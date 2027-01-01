@@ -13,7 +13,7 @@ public:
     explicit Library(std::string folder) : root(std::move(folder)) {}  // a pasta do projeto: os caminhos contam a partir dela
     std::string path(const std::string& file) const { return root.empty() ? file : root + "/" + file; }  // onde ele está no disco
     const Scene* find(const std::string& file, std::string& why);      // lê do disco na primeira vez; nulo se não deu
-    std::function<std::string(const std::string& path)> forbids;       // por que o arquivo que está ali não pode ser lido, ou nada; quem atende um agente a preenche
+    Forbids forbids;                                                   // perguntada antes de cada leitura do disco
     void put(const std::string& file, Scene scene) { read.insert_or_assign(file, std::move(scene)); }  // a que está aberta vale mais que a do disco
     void forget(const std::string& file) { read.erase(file); }         // lê de novo na próxima vez
 

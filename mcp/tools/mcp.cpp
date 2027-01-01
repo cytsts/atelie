@@ -47,8 +47,8 @@ int main(int argc, char** argv) {
     const bool with_cards = fs::is_directory(CardsFolder);
     if (with_cards) {
         Flaws flaws;
-        auto read = Cards::load(CardsFolder, flaws);
-        for (const Flaw& flaw : flaws) fprintf(stderr, "%s/%s\n", CardsFolder, flaw.say().c_str());
+        auto read = Cards::load(CardsFolder, flaws, [&](const std::string& path) { return yes.leave || !outside(path, ".") ? "" : "fica fora da pasta do projeto. Para abrir assim mesmo, --liberar fora-da-pasta"; });
+        for (const Flaw& flaw : flaws) fprintf(stderr, "%s%s%s\n", flaw.file.empty() ? "" : CardsFolder, flaw.file.empty() ? "" : "/", flaw.say().c_str());
         if (!read) return 1;
         cards = std::move(*read);
     }
@@ -57,7 +57,7 @@ int main(int argc, char** argv) {
     if (with_cards) editor.teach(Command{"gravar_fichas", "Grava as fichas do jogo na pasta fichas do projeto. Não se desfaz: quem guarda a história é o git. Vai sozinho, e não junto de outros em `fazer`.", {}, [](Change& change, const Arguments&) {
         if (change.together) return std::string("não vai junto de outros comandos: se um deles fosse recusado, o arquivo ficaria com o que foi desfeito. Chame depois");
         Flaws flaws;
-        if (!change.cards().save(CardsFolder, flaws)) return flaws.at(0).say();
+        if (!change.cards().save(CardsFolder, flaws, false, change.forbids)) return flaws.at(0).say();
         change.made = std::string("gravado em ") + CardsFolder;
         return std::string();
     }});

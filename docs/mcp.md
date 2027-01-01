@@ -92,7 +92,7 @@ Um agente errado não pode estragar o trabalho. Cada coisa que ele pede cai num 
 |---|---|---|
 | ler a cena: `ver`, `resumo`, `medidas`, `foto` | livre | |
 | mudar a cena aberta, desfazer, refazer e `gravar` no arquivo dela | livre | |
-| apagar em massa: mais de 10 peças num pedido | recusado | `--liberar apagar-em-massa` |
+| apagar em massa: mais de 10 peças e fichas num pedido | recusado | `--liberar apagar-em-massa` |
 | ler ou gravar arquivo de fora da pasta do projeto | recusado | `--liberar fora-da-pasta` |
 | rodar código livre | recusado | `--liberar codigo` |
 
@@ -107,12 +107,12 @@ e nenhum parâmetro o dá. A recusa diz ao agente o que ia acontecer e o que a p
 apagar: apaga 11 peças num pedido, e sem o sim são até 10, e isso pede o sim de uma pessoa. O agente não pode dar esse sim: conte a ela o que quer fazer, e espere. Se ela concordar, grava o que quiser guardar, fecha este servidor e o abre de novo com --liberar apagar-em-massa
 ```
 
-- **Apagar em massa** conta as peças que já havia e que o pedido tira, com tudo o que está nelas. Em `fazer`, soma todos os comandos da lista. Uma
-  [peça pronta](pecas-prontas.md) conta como uma. O comando do jogo que apaga entra na mesma conta. Desfazer e refazer não contam. Vários pedidos
+- **Apagar em massa** conta as peças que já havia e que o pedido tira, com tudo o que está nelas, mais as [fichas](fichas.md) que `apagar_ficha` tira.
+  Em `fazer`, soma todos os comandos da lista. Uma [peça pronta](pecas-prontas.md) conta como uma, e `nomear_ficha` não conta. O comando do jogo que apaga entra na mesma conta. Desfazer e refazer não contam. Vários pedidos
   pequenos, um depois do outro, não se somam: cada um é um passo que `desfazer` devolve, até o servidor fechar.
 - **Sair da pasta** se confere pelo caminho de verdade, com `..` e atalhos simbólicos seguidos, a cada leitura e a cada gravação. A cena de fora é
   recusada em `usar` e ao abrir o servidor; o modelo de fora, na `foto`. No `resumo` e nas `medidas` ele não é lido, aparece em `faltam` com o
-  motivo, e o resto é medido. Mesmo com o sim, o caminho escrito dentro de uma cena conta da pasta do projeto, sem `..` nem barra no começo: o sim
+  motivo, e o resto é medido. Das fichas se confere a pasta, cada arquivo ao abrir e, em `gravar_fichas`, o que é gravado e o `.parte` de ao lado. Mesmo com o sim, o caminho escrito dentro de uma cena conta da pasta do projeto, sem `..` nem barra no começo: o sim
   vale para o atalho e para a cena dada na linha de comando.
 - **Código livre** ainda não tem ferramenta. A trava já existe e está provada com uma de mentira: o comando do jogo que roda código se declara com
   `code = true` em `atelie::Command`, e passa a pedir o sim, sozinho ou dentro de `fazer`.

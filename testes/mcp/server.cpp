@@ -659,6 +659,25 @@ static void mass() {
     said = call(server, "limpar");
     check(refused(said, "limpar: apaga 31 peças num pedido", "apagar-em-massa") && editor.scene() == s, "o comando do jogo que apaga também pede: " + said.text);
 
+    // As fichas entram na mesma conta, junto com as peças; trocar o nome delas, não.
+    Flaws flaws;
+    Cards cards = *Cards::read({{"heroi.tipo.toml", "[tipo]\nformato = 1\nnome = \"Heróis\"\n\n[campos.vida]\nnome = \"Vida\"\ntipo = \"inteiro\"\nde = 0\nate = 10\npadrao = 5\n"}}, flaws);
+    std::string eleven, renamed, mixed = "\"apagar peca=\\\"pedra-21\\\"\",\"apagar peca=\\\"pedra-11\\\"\"";
+    for (int i = 0; i < 11; i++) {
+        const std::string name = "h" + std::to_string(i), which = " tipo=\\\"heroi\\\" nome=\\\"" + name + "\\\"", comma = i ? "," : "";
+        cards.cards["heroi"][name] = {};
+        eleven += comma + "\"apagar_ficha" + which + "\"", renamed += comma + "\"nomear_ficha" + which + " novo=\\\"n" + name + "\\\"\"";
+        if (i < 9) mixed += ",\"apagar_ficha" + which + "\"";
+    }
+    Editor both(s, nullptr, "", cards);
+    Mcp table(both);
+    said = call(table, "fazer", "{\"comandos\":[" + eleven + "]}");
+    check(refused(said, "fazer: apaga 11 fichas num pedido, e sem o sim são até 10", "apagar-em-massa") && both.cards() == cards, "onze fichas também são em massa: " + said.text);
+    said = call(table, "fazer", "{\"comandos\":[" + mixed + "]}");
+    check(refused(said, "fazer: apaga 2 peças e 9 fichas num pedido", "apagar-em-massa") && both.cards() == cards && both.scene() == s, "e somam com as peças: " + said.text);
+    said = call(table, "fazer", "{\"comandos\":[" + renamed + "]}");
+    check(said.ok && both.cards().count("heroi") == 11 && both.cards().find("heroi", "nh0"), "trocar o nome de onze é livre: " + said.text);
+
     // O que apaga onze e estoura não fica com elas apagadas: nem sozinho, nem dentro de `fazer`.
     editor.teach(Command{"estourar", "Apaga onze e dá errado.", {}, [](Change& change, const Arguments&) -> std::string { change.remove("pedra-0"); throw std::runtime_error("bum"); }});
     check(failed(ask(server, "tools/call", "{\"name\":\"estourar\",\"arguments\":{}}")) == "-32603 o servidor tropeçou: bum" && editor.scene() == s && !editor.undoable(), "o comando que apaga onze e estoura não muda a cena");
