@@ -185,6 +185,22 @@ tests["as sementes: a das cartas decide só as cartas, a da máquina não muda n
   for _, count in ipairs(times) do assert(count > 850 and count < 1150, "sorteio torto: " .. count) end
 end
 
+tests["quem dá as cartas roda a cada mão, e abre o seguinte"] = function()
+  for _, variant in ipairs(common.variants) do
+    local state = common.new(variant, 3)
+    local dealer = state.dealer
+    for hand = 1, 5 do
+      equal(state.dealer, dealer, variant.name .. ": quem dá a mão " .. hand)
+      equal(state.first, dealer % 4 + 1, "quem abre")
+      equal(state.turn, state.first, "a vez")
+      act(variant, state, "raise")
+      act(variant, state, "run")
+      assert(rules.next_hand(variant, state))
+      dealer = dealer % 4 + 1
+    end
+  end
+end
+
 tests["pedido recusado diz por quê"] = function()
   local function refused(state, wanted)
     local before = common.text(state)
