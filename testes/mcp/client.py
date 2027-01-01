@@ -215,6 +215,17 @@ def cards(folder):
     said, good = agent.call("gravar_fichas")
     saved = tomllib.loads((kept / "heroi.fichas.toml").read_text(encoding="utf-8"))
     check(good and said == "gravado em fichas" and saved == changed and "[rui]" not in before and (kept / "item.fichas.toml").read_bytes() == (CARDS / "item.fichas.toml").read_bytes(), f"nada vai para o disco antes de gravar_fichas, e ele grava só o que mudou: {said}")
+
+    # O que outro caminho escreve na pasta com o servidor aberto: o de outro tipo fica, e o do mesmo tipo é recusado.
+    heroes_file, items_file = kept / "heroi.fichas.toml", kept / "item.fichas.toml"
+    saved_text, items = heroes_file.read_text(encoding="utf-8"), items_file.read_text(encoding="utf-8") + "\n[de-fora]\n"
+    items_file.write_text(items, encoding="utf-8")
+    life = lambda value: agent.call("mudar_ficha", tipo="heroi", nome="lia", campo="vida", valor=value)[1]
+    check(life(90) and agent.call("gravar_fichas")[1] and items_file.read_text(encoding="utf-8") == items and "vida = 90\n" in heroes_file.read_text(encoding="utf-8"), "gravar_fichas não mexe no arquivo de outro tipo, mudado por fora")
+    heroes_file.write_text(saved_text, encoding="utf-8")
+    check(life(91), "a ficha muda na memória")
+    said, good = agent.call("gravar_fichas")
+    check(not good and said.startswith("gravar_fichas: heroi.fichas.toml: mudou por fora, e nada foi gravado") and heroes_file.read_text(encoding="utf-8") == saved_text, f"o do mesmo tipo é recusado com o motivo, e fica intacto: {said}")
     check(agent.close() == 0, "fechada a entrada, o servidor sai sem erro")
     again = Agent("--pasta", str(folder))
     check(tomllib.loads(again.call("ver_fichas", tipo="heroi")[0].split("\n\n", 1)[1]) == changed and again.call("ver_fichas", tipo="heroi", nome="rui")[0].startswith('[rui]\nnome = ""  # o padrão\noficio = "ferreira"  # o padrão\nvida = 64\n'), "aberto de novo, as fichas são as gravadas")

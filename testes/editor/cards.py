@@ -170,6 +170,25 @@ with Screen() as t:
     hand = Hand(t, p)
     hand.click(kind(p, "heroi")[0])
     p.expect(lambda: shows(p, "lia", "vida") == "95" and shows(p, "lia", "nome") == wanted, "as fichas reabertas são as que foram mudadas")
+
+    # O que outro programa escreve com a janela aberta não se perde.
+    outside = text("heroi").replace("ataque = 14", "ataque = 15")
+    assert outside != text("heroi")
+    (cards / "heroi.fichas.toml").write_text(outside, encoding="utf-8")
+    hand.click(kind(p, "item")[0])
+    p.expect(lambda: kind(p, "item")[1] and cell(p, "pocao-pequena", "gasta"), "outro tipo")
+    hand.click(cell(p, "pocao-pequena", "gasta")[0])
+    p.expect(lambda: "gasta = true" in text("item"), "mudar outro tipo grava o arquivo dele")
+    assert text("heroi") == outside and note(p) == "", "gravar um tipo desfez o que foi escrito por fora no de outro"
+    t.key("Control_L", True), t.tap("z"), t.key("Control_L", False)
+    p.expect(lambda: "gasta = false" in text("item"), "e desfazer o devolve")
+    hand.click(kind(p, "heroi")[0])
+    p.expect(lambda: kind(p, "heroi")[1] and cell(p, "lia", "vida"), "de volta aos heróis")
+    hand.click(cell(p, "lia", "vida")[0])
+    p.expect(lambda: p.last("escreve ") == "escreve 95", "a célula abre")
+    hand.type("BackSpace", "Return")
+    p.expect(lambda: note(p).startswith("recusa heroi.fichas.toml: mudou por fora, e nada foi gravado"), "no mesmo tipo, a recusa aparece no rodapé")
+    assert text("heroi") == outside, "recusado, e o arquivo mudou"
     t.tap("F10")
     p.ends_well()
 

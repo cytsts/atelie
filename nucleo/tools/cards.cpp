@@ -23,7 +23,7 @@ int main(int argc, char** argv) {
         if (!a.said.empty()) printf("%s\n", a.said.c_str());
         cards = editor.cards();
     }
-    if (cards && (tidy || make)) cards->save(folder, flaws);
+    if (cards && (tidy || make)) cards->save(folder, flaws, tidy);
     for (const Flaw& f : flaws) printf("%s: %s\n", folder.c_str(), f.say().c_str());
     if (!cards || !flaws.empty()) return 1;
     for (const auto& [id, type] : cards->types) {

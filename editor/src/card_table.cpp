@@ -129,6 +129,12 @@ void CardTable::redo() {
     open_card.clear(), refused = what.empty(), message = what.empty() ? "não há o que refazer" : "refeito: " + what, changes += !what.empty();
     place(area);
 }
+bool CardTable::save(const std::string& folder) {
+    Flaws flaws;
+    if (editor.cards().save(folder, flaws)) return true;
+    refused = true, message = flaws.at(0).say();
+    return false;
+}
 
 bool CardTable::tap(float x, float y) {
     if (!area.has(x, y)) return false;

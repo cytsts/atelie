@@ -330,6 +330,46 @@ static void ceiling(const Files& files) {
     fs::remove_all(folder);
 }
 
+// O que outro caminho escreveu no disco não se perde: o tipo que não mudou aqui não é gravado, e o que mudou dos dois lados é recusado.
+static void outside(const Files& files) {
+    const fs::path folder = fs::temp_directory_path() / ("atelie-fichas-por-fora-" + std::to_string(std::random_device{}()));
+    fs::create_directories(folder);
+    const auto put = [&](const std::string& name, const std::string& text) { std::ofstream(folder / name, std::ios::binary) << text; };
+    const auto text = [&](const char* name) { const auto b = load_file((folder / name).string()); return std::string(b.begin(), b.end()); };
+    for (const auto& [name, t] : files) put(name, t);
+    Flaws flaws;
+    Editor e({}, nullptr, {}, *Cards::load(folder.string(), flaws));
+    const auto life = [&](int v) { return e.run("mudar_ficha", {{"tipo", "heroi"}, {"nome", "lia"}, {"campo", "vida"}, {"valor", v}}).ok; };
+    const auto saves = [&] { return e.cards().save(folder.string(), flaws) && flaws.empty(); };
+    const auto refuses = [&](const std::string& why) {
+        const bool refused = !e.cards().save(folder.string(), flaws) && flaws.size() == 1 && flaws[0].say().starts_with(why);
+        if (!refused) printf("  veio: %s\n", flaws.empty() ? "gravado" : flaws[0].say().c_str());
+        return refused;
+    };
+    const std::string items = "# de outra mão\n" + files.at("item.fichas.toml") + "\n\n[anel]\n", heroes = "# de outra mão\n" + files.at("heroi.fichas.toml");
+    put("item.fichas.toml", items);
+    check(life(90) && saves() && text("item.fichas.toml") == items && has(text("heroi.fichas.toml"), "vida = 90"), "o arquivo de outro tipo, mudado por fora, continua como está");
+    check(life(91) && saves() && has(text("heroi.fichas.toml"), "vida = 91"), "e o que foi gravado daqui não conta como mudado por fora");
+
+    put("heroi.fichas.toml", heroes);
+    check(life(92) && refuses("heroi.fichas.toml: mudou por fora, e nada foi gravado") && text("heroi.fichas.toml") == heroes, "o do mesmo tipo, mudado por fora, é recusado e fica intacto");
+    check(e.run("criar_ficha tipo=\"inimigo\" nome=\"sapo\"").ok && refuses("heroi.fichas.toml: mudou") && text("inimigo.fichas.toml") == files.at("inimigo.fichas.toml"), "com um recusado, nenhum é gravado");
+    check(!e.undo().empty() && !e.undo().empty() && saves() && text("heroi.fichas.toml") == heroes, "desfeita a mudança daqui, não há o que gravar, e a de fora fica");
+    fs::remove(folder / "heroi.fichas.toml");
+    check(life(93) && refuses("heroi.fichas.toml: sumiu por fora, e nada foi gravado") && !fs::exists(folder / "heroi.fichas.toml"), "o arquivo que sumiu não volta calado");
+    put("heroi.fichas.toml", e.cards().write("heroi"));
+    check(saves() && life(94) && saves() && has(text("heroi.fichas.toml"), "vida = 94"), "se o de fora é igual ao que se ia gravar, não há briga");
+
+    for (const char* name : {"heroi.fichas.toml", "inimigo.fichas.toml"}) fs::remove(folder / name);
+    put("item.fichas.toml", files.at("item.fichas.toml"));
+    e = Editor({}, nullptr, {}, *Cards::load(folder.string(), flaws));
+    put("heroi.fichas.toml", heroes);
+    check(e.run("criar_ficha tipo=\"heroi\" nome=\"rui\"").ok && refuses("heroi.fichas.toml: apareceu por fora, e nada foi gravado") && text("heroi.fichas.toml") == heroes, "o arquivo que apareceu por fora é recusado e fica intacto");
+    fs::remove(folder / "heroi.fichas.toml");
+    check(saves() && has(text("heroi.fichas.toml"), "[rui]") && !fs::exists(folder / "inimigo.fichas.toml"), "o tipo sem arquivo ganha um ao ter ficha, e o vazio continua sem");
+    fs::remove_all(folder);
+}
+
 // O programa de linha de comando, e o guia.
 static void tool(const std::string& folder, const std::string& program, const Files& files) {
     const fs::path copy = fs::temp_directory_path() / ("atelie-fichas-programa-" + std::to_string(std::random_device{}()));
@@ -365,7 +405,7 @@ int main(int argc, char** argv) {
     if (cards.types.empty()) return 1;
     refusals(files), commands(cards);
     for (unsigned seed = 1; seed <= 10; seed++) hundred(cards, seed);
-    ceiling(files), tool(folder, argv[2], files);
+    ceiling(files), outside(files), tool(folder, argv[2], files);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

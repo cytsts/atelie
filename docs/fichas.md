@@ -207,6 +207,14 @@ linha e cada campo é uma coluna; a primeira coluna é o nome fixo.
 Cada célula chama o mesmo comando da tabela acima. Se ele é recusado, o motivo aparece no rodapé e a célula continua aberta, com o que você
 escreveu, para consertar. Cada mudança aceita é gravada na hora, e só o arquivo que mudou.
 
+Com a janela aberta, as fichas também podem mudar por fora: num editor de texto, ou por um agente. O que outro escreveu não se perde:
+
+- o arquivo de um tipo que você não mexeu aqui fica como está;
+- o de um tipo que mudou dos dois lados é recusado, e o motivo aparece no rodapé: `heroi.fichas.toml: mudou por fora, e nada foi gravado`. Nenhum
+  arquivo é tocado. Desfaça a mudança daqui, ou abra as fichas de novo para partir do que está lá. Arquivo que sumiu ou apareceu também conta.
+
+A janela não relê a pasta sozinha: o que mudou por fora só aparece ao abrir de novo. Por MCP e em `fichas --fazer` a regra é a mesma.
+
 Não é uma planilha: não há copiar e colar, ordenar, filtrar, procurar, nem editar o tipo. O tipo se edita no arquivo dele.
 
 ## Por MCP
@@ -235,8 +243,8 @@ ocupam menos de 64 MB**. O teste `cards` gera essas fichas e confere os dois nú
 
 | O que | Medido | Teto |
 |---|---|---|
-| ler e conferir as oito mil fichas, 0,9 MB de texto | 12,5 ms | meio segundo |
-| memória a mais com elas abertas | 7,4 MB | 64 MB |
+| ler e conferir as oito mil fichas, 0,9 MB de texto | 17,3 ms | meio segundo |
+| memória a mais com elas abertas | 9,3 MB | 64 MB |
 | mil mudanças de campo, cada uma conferida | 3,8 ms | um segundo |
 | montar e desenhar a tabela de duas mil fichas, por quadro | 0,15 ms | 4 ms |
 
@@ -257,16 +265,16 @@ auto cards = Cards::load("fichas", flaws);                  // nada, se houver d
 Editor editor({}, nullptr, {}, std::move(*cards));
 Answer a = editor.run("mudar_ficha", {{"tipo", "heroi"}, {"nome", "lia"}, {"campo", "vida"}, {"valor", 150}});
 const Value* life = editor.cards().value("heroi", "lia", "vida");
-editor.cards().save("fichas", flaws);                       // só os arquivos que mudaram
+editor.cards().save("fichas", flaws);                       // só os tipos que mudaram; recusa se outro escreveu no arquivo deles
 ```
 
 ## Testes
 
 | Teste | O que confere | Precisa de |
 |---|---|---|
-| `cards` | o exemplo, dezenas de recusas com arquivo e linha, os comandos e o desfazer, cem comandos ao acaso, o teto, o programa `fichas` e este guia | nada |
-| `card_table` | a tabela sem janela: escolher, abrir célula, escrever, recusa, criar, apagar, rolar, e que só as linhas que aparecem vão para o pincel | nada |
-| `mcp_client` | por MCP, de ponta a ponta: criar, mudar, campo errado recusado com o motivo, desfazer, gravar e reabrir | Python |
+| `cards` | o exemplo, dezenas de recusas com arquivo e linha, os comandos e o desfazer, cem comandos ao acaso, o arquivo mudado por fora, o teto, o programa `fichas` e este guia | nada |
+| `card_table` | a tabela sem janela: escolher, abrir célula, escrever, recusa, criar, apagar, rolar, a recusa de gravar, e que só as linhas que aparecem vão para o pincel | nada |
+| `mcp_client` | por MCP, de ponta a ponta: criar, mudar, campo errado recusado com o motivo, desfazer, gravar, arquivo mudado por fora e reabrir | Python |
 | `editor_cards` | na janela, com mouse e teclado: o mesmo caminho, o arquivo no disco a cada mudança, e a roda em duas mil fichas | placa de vídeo e `Xvfb` |
 
 Sem placa, o último roda como `editor_cards-no-card`, na imitada pelo processador.
@@ -277,4 +285,5 @@ Sem placa, o último roda como `editor_cards-no-card`, na imitada pelo processad
 - Escolher numa lista ao editar uma `escolha` ou uma `ficha`: hoje se escreve o texto.
 - Copiar e colar, ordenar, filtrar e procurar na tabela.
 - Uma pasta por projeto: o servidor MCP usa `fichas`, e a janela a que você disser.
+- Reler a pasta com a janela ou o servidor abertos, e juntar o que mudou dos dois lados.
 - O jogo pronto lê as fichas pelo script; ainda não há um jeito de empacotá-las com ele.

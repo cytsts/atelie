@@ -3,7 +3,9 @@
 
 #include <algorithm>
 #include <array>
+#include <cerrno>
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include <set>
 
@@ -195,14 +197,37 @@ std::string Cards::write(std::string_view type) const {
     }
     return s;
 }
-bool Cards::save(const std::string& folder, Flaws& out) const {
+// O que há no arquivo; nada se ele não existe. Falso se existe e não se consegue ler.
+static bool on_disk(const std::string& path, std::optional<std::string>& text) {
+    text.reset();
+    FILE* f = fopen(path.c_str(), "rb");
+    if (!f) return errno == ENOENT;
+    text.emplace();
+    char part[16384];
+    for (size_t n; (n = fread(part, 1, sizeof part, f)) > 0;) text->append(part, n);
+    const bool whole = !ferror(f);
+    fclose(f);
+    return whole;
+}
+bool Cards::save(const std::string& folder, Flaws& out, bool tidy) const {
     out = flaws();
     if (!out.empty()) return false;
+    std::vector<std::pair<std::string, std::string>> changed;  // o tipo e o texto novo. Todos são conferidos antes de gravar o primeiro: uns apontam para os outros
     for (const auto& [id, type] : types) {
-        const std::string path = folder + "/" + id + CardsFile, text = write(id);
-        const std::vector<uint8_t> was = load_file(path);
-        if ((was.empty() && !count(id)) || std::string_view(reinterpret_cast<const char*>(was.data()), was.size()) == text) continue;  // o arquivo que não mudou fica como está
-        if (!save_file(path, text.data(), text.size())) out.push_back({"", "", "não consegui gravar " + path});
+        const Known& was = known[id];
+        std::string text = write(id);
+        if ((!was.file && !count(id)) || (tidy ? was.file == text : was.cards == text)) continue;
+        std::optional<std::string> now;
+        if (!on_disk(folder + "/" + id + CardsFile, now)) out.push_back({"", "", "existe, mas não consegui ler: nada foi gravado", 0, id + CardsFile});
+        else if (now != was.file && now != text)
+            out.push_back({"", "", std::string(!now ? "sumiu" : was.file ? "mudou" : "apareceu") + " por fora, e nada foi gravado: desfaça a mudança daqui, ou abra as fichas de novo", 0, id + CardsFile});
+        changed.emplace_back(id, std::move(text));
+    }
+    if (!out.empty()) return false;
+    for (auto& [id, text] : changed) {
+        const std::string path = folder + "/" + id + CardsFile;
+        if (save_file(path, text.data(), text.size())) known[id] = {text, text};
+        else out.push_back({"", "", "não consegui gravar " + path});
     }
     return out.empty();
 }
@@ -433,7 +458,11 @@ std::optional<Cards> Cards::read(const std::vector<File>& files, Flaws& out) {
         else if (const auto gone = p.rule ? missing(all, *p.rule, *p.value) : std::nullopt) out.push_back({p.block, p.field, "não há a ficha " + *gone + " em " + p.type, p.line, p.file});
     }
     std::stable_sort(out.begin(), out.end(), [](const Flaw& a, const Flaw& b) { return a.file != b.file ? a.file < b.file : a.line < b.line; });
-    if (out.empty()) return all;
+    if (out.empty()) {
+        for (const auto& [id, type] : all.types) all.known[id].cards = all.write(id);
+        for (const File& file : files) if (file.name.ends_with(CardsFile)) all.known[stem(file, CardsFile)].file = file.text;
+        return all;
+    }
     if (out.size() > MostFlaws) { const size_t more = out.size() - MostFlaws; out.resize(MostFlaws), out.push_back({"", "", "e mais " + std::to_string(more)}); }
     return std::nullopt;
 }

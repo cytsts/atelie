@@ -3,8 +3,12 @@
 // linha, e rolar duas mil fichas montando e desenhando só as que aparecem.
 #include <chrono>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <random>
 
 #include "atelie/card_table.h"
+#include "atelie/image.h"
 
 using namespace atelie;
 static int errors = 0, done = 0;
@@ -142,6 +146,27 @@ static void big(const Cards& start, const std::string& font) {
     check(each < 4, "montar e desenhar a tabela cabe num quarto de quadro");
 }
 
+// A janela grava por aqui a cada mudança: a recusa de gravar também aparece no rodapé.
+static void saving(const std::string& sample) {
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / ("atelie-tabela-" + std::to_string(std::random_device{}()));
+    fs::copy(sample, folder);
+    const auto read = [&](const char* name) { const auto b = load_file((folder / name).string()); return std::string(b.begin(), b.end()); };
+    const auto add = [&](const char* name) { std::ofstream(folder / name, std::ios::binary | std::ios::app) << "\n[de-fora]\n"; return read(name); };
+    Flaws flaws;
+    Editor e({}, nullptr, {}, *Cards::load(folder.string(), flaws));
+    CardTable t(e);
+    t.place(Body), t.choose("heroi");
+    const auto life = [&](std::u32string_view typed) { tap(t, "lia", "vida"), t.write(letters(U"\b\b\b\b")), t.write(letters(typed)), t.press(CardTable::Key::Enter); return t.save(folder.string()); };
+    const std::string items = add("item.fichas.toml");
+    check(life(U"90") && !t.refused && t.message.empty() && read("item.fichas.toml") == items && read("heroi.fichas.toml").find("vida = 90\n") != std::string::npos, "gravar um tipo não desfaz o que outro caminho escreveu no de outro");
+    const std::string heroes = add("heroi.fichas.toml");
+    check(!life(U"91") && t.refused && t.message.starts_with("heroi.fichas.toml: mudou por fora, e nada foi gravado") && read("heroi.fichas.toml") == heroes && text(t, "lia", "vida") == "91", "no do mesmo tipo, a recusa aparece no rodapé e o arquivo fica intacto: " + t.message);
+    t.undo();
+    check(t.save(folder.string()) && !t.refused && t.message == "desfeito: mudar_ficha" && read("heroi.fichas.toml") == heroes, "desfeita a mudança, não há mais o que recusar: " + t.message);
+    fs::remove_all(folder);
+}
+
 static void edges(const std::string& font) {
     Editor e;
     CardTable t(e);
@@ -159,7 +184,7 @@ int main(int argc, char** argv) {
     const auto cards = Cards::load(argv[1], flaws);
     for (const Flaw& f : flaws) printf("%s\n", f.say().c_str());
     if (!cards) return 2;
-    small(*cards), big(*cards, argv[2]), edges(argv[2]);
+    small(*cards), saving(argv[1]), big(*cards, argv[2]), edges(argv[2]);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

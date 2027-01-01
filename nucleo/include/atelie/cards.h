@@ -56,13 +56,19 @@ public:
     std::string flaw(std::string_view type, std::string_view name) const;  // por que esta ficha não pode ficar como está, ou nada
     std::string pointed(std::string_view type, std::string_view name) const;  // quem aponta para ela, em palavras; nada se ninguém
     Flaws flaws() const;                                    // vazio quando tudo pode ser gravado
-    bool operator==(const Cards&) const = default;
+    bool operator==(const Cards& o) const { return types == o.types && cards == o.cards; }  // as mesmas fichas, venham do disco ou não
 
     std::string write(std::string_view type) const;         // o arquivo das fichas de um tipo
     // Lê os tipos e depois as fichas. Nada, se há defeito: cada um vem com o arquivo, a linha, a ficha, o campo e o que fazer.
     static std::optional<Cards> read(const std::vector<File>& files, Flaws& flaws);
     static std::optional<Cards> load(const std::string& folder, Flaws& flaws);  // todos os NOME.tipo.toml e NOME.fichas.toml da pasta
-    bool save(const std::string& folder, Flaws& flaws) const;  // só os arquivos de fichas que mudaram; com defeito, nenhum
+    // Na pasta de onde vieram, só os tipos cujas fichas mudaram aqui desde a última leitura ou gravação. Se o arquivo de um deles já não é o que se leu,
+    // outro o escreveu: nada é gravado, e o defeito diz qual. Com `tidy`, também os tipos que não mudaram mas estão escritos de outro jeito.
+    bool save(const std::string& folder, Flaws& flaws, bool tidy = false) const;
+
+private:
+    struct Known { std::optional<std::string> file; std::string cards; };  // o arquivo como foi lido ou gravado por último, nada se não havia; e o que `write` dava então
+    mutable std::map<std::string, Known, std::less<>> known;  // de cada tipo; gravar não muda as fichas, só isto
 };
 
 bool good_card_name(std::string_view name);                 // minúsculas sem acento, algarismos, - e _, começado por letra; "fichas" é do arquivo

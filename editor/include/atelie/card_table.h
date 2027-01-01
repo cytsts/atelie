@@ -58,6 +58,7 @@ public:
     bool open(const std::string& card, const std::string& field);  // abre a célula para escrever; no campo de sim ou não, troca direto
     bool commit();                                          // falso se o comando foi recusado: a célula continua aberta, e o motivo está em `message`
     void undo(), redo();
+    bool save(const std::string& folder);                   // as fichas que mudaram; falso se foi recusado, com o motivo em `message`
 
 private:
     bool run(const std::string& command, const Arguments& with);

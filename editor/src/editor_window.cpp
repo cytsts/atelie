@@ -63,8 +63,8 @@ void EditorWindow::use_cards(float s) {
     if (control && keyboard.pressed(K_Z)) cards.undo();
     if (control && keyboard.pressed(K_Y)) cards.redo();
     if (cards.changes == before || cards_folder.empty()) return;
-    Flaws flaws;                                            // como a arrumação: gravado a cada mudança, e só o arquivo que mudou
-    if (!editor.cards().save(cards_folder.string(), flaws)) fprintf(stderr, "Não deu para gravar as fichas em %s: %s\n", cards_folder.string().c_str(), flaws.at(0).say().c_str());
+    // Como a arrumação: gravado a cada mudança, e só o arquivo que mudou. A recusa aparece no rodapé da tabela.
+    if (!cards.save(cards_folder.string())) fprintf(stderr, "Não deu para gravar as fichas em %s: %s\n", cards_folder.string().c_str(), cards.message.c_str());
 }
 RenderTarget* EditorWindow::draw(Cmd* cmd, int frame) {
     brush.begin(width(), height());
