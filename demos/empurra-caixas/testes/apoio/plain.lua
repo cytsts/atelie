@@ -3,7 +3,7 @@
 --   lua demos/empurra-caixas/testes/apoio/plain.lua
 -- Faz o papel do comando `testar`: dá `teste` e `incluir`, e carrega o arquivo de novo para cada teste. Conta as instruções de cada chamada se o
 -- Lua tem a biblioteca `debug`, e para na que passa do teto. Não faz o de `repetir`, e as partidas não vão ao disco.
-local FOLDER, FILES, MOST = "demos/empurra-caixas/", {"testes/rules.lua", "testes/reader.lua"}, 800000
+local FOLDER, FILES, MOST = "demos/empurra-caixas/", {"testes/rules.lua", "testes/reader.lua", "testes/levels.lua"}, 800000
 
 -- Um mundo por teste: cada arquivo roda uma vez por ambiente.
 local function world()

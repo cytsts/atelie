@@ -9,7 +9,7 @@ local closed = setmetatable({}, {
   __newindex = function(_, name) error("as regras criaram a variável global '" .. name .. "'", 2) end,
 })
 allowed.incluir = function(file) return incluir(file, closed) end
-help.rules, help.reader = allowed.incluir("regras/rules.lua"), allowed.incluir("regras/reader.lua")
+help.rules, help.reader, help.levels = allowed.incluir("regras/rules.lua"), allowed.incluir("regras/reader.lua"), allowed.incluir("regras/levels.lua")
 
 -- O valor como texto, sempre na mesma ordem. load("return " .. texto) o traz de volta.
 function help.text(value)
