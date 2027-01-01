@@ -192,6 +192,15 @@ static void fails() {
     check(bool(sound.play(la)), "quando um acaba, cabe outro");
 }
 
+static void stop_twice() {
+    Sound sound(Output::Memory);
+    const Voice v = sound.play(file("duas.wav", tone(440, 1, 48000), 48000), {.repeat = true});
+    sound.stop(v), sound.mix(.1);
+    check(!sound.playing(v), "parou");
+    sound.stop(v, 3);
+    check(!sound.playing(v) && peak(sound.mix(.1), 0, .1) == 0 && sound.size() == 0, "parar de novo não o traz de volta");
+}
+
 // O que está na memória não se lê de novo: por isso, apagado o arquivo, só acha o outro nome quem souber que é o mesmo.
 static void one_name() {
     Sound sound(Output::Memory);
@@ -227,7 +236,7 @@ int main(int argc, char** argv) {
     if (argc != 3) return 2;
     folder = fs::path(argv[2]) / "sons";
     fs::remove_all(folder), fs::create_directories(folder);
-    plays(), repeats(), has_place(), long_music(), volumes(), changes_music(), formats(argv[1]), fails(), one_name(), no_card(), writes();
+    plays(), repeats(), has_place(), long_music(), volumes(), changes_music(), formats(argv[1]), fails(), stop_twice(), one_name(), no_card(), writes();
     fs::remove_all(folder);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;

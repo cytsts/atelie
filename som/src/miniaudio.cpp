@@ -179,7 +179,7 @@ Voice Sound::play(const std::string& path, const Play& how) {
     return {inner->last};
 }
 
-void Sound::stop(Voice v, float seconds) { if (Playing* p = inner->find(v)) ma_sound_stop_with_fade_in_milliseconds(&p->sound, milliseconds(seconds)); }
+void Sound::stop(Voice v, float seconds) { if (Playing* p = inner->find(v); p && Inner::alive(*p)) ma_sound_stop_with_fade_in_milliseconds(&p->sound, milliseconds(seconds)); }
 bool Sound::playing(Voice v) const { const Playing* p = inner->find(v); return p && Inner::alive(*p); }
 size_t Sound::size() const { inner->sweep(); return inner->voices.size(); }
 void Sound::volume(Voice v, float volume) { if (Playing* p = inner->find(v)) ma_sound_set_volume(&p->sound, between(volume, 0, 4)); }
