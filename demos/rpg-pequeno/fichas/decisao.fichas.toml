@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: MIT
+
+[fichas]
+formato = 1
+
+[apaga]
+golpe = "apagar"
+mira = "menos vida"
+peso = 20
+
+[apaga-qualquer]
+golpe = "apagar"
+peso = 15
+
+[baba-alguem]
+golpe = "baba"
+quando = "alvo sem estado"
+peso = 15
+
+[canta]
+golpe = "canto-do-fundo"
+quando = "alvo sem estado"
+peso = 12
+
+[cura-os-seus]
+golpe = "seiva"
+quando = "aliado ferido"
+valor = 50
+peso = 40
+
+[da-o-bote]
+golpe = "bote"
+peso = 10
+
+[desespera]
+golpe = "bote"
+quando = "vida ate"
+valor = 40
+peso = 30
+
+[fecha-a-noite]
+golpe = "noite-fechada"
+quando = "de tantas em tantas rodadas"
+valor = 3
+peso = 40
+
+[morde]
+golpe = "mordida"
+mira = "qualquer"
+peso = 20
+
+[morde-o-fraco]
+golpe = "mordida"
+mira = "menos vida"
+peso = 10
+
+[noite-toda-hora]
+golpe = "noite-fechada"
+peso = 20
+
+[pia]
+golpe = "pio"
+quando = "alvo sem estado"
+peso = 15
+
+[pia-sozinho]
+golpe = "pio"
+quando = "sozinho"
+peso = 20
+
+[pica]
+golpe = "picada"
+quando = "alvo sem estado"
+peso = 25
+
+[queima]
+golpe = "queimadura"
+peso = 15
+
+[solta-faisca]
+golpe = "faisca"
+peso = 15
+
+[sopra]
+golpe = "sopro-frio"
+peso = 20
+
+[usa-a-picareta]
+golpe = "picareta"
+mira = "mais vida"
+peso = 15

@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: MIT
+[tipo]
+formato = 1
+nome = "Fases"
+sobre = "O que muda num inimigo quando a vida dele baixa."
+
+[campos.nome]
+nome = "Nome"
+tipo = "texto"
+ate = 40
+padrao = ""
+
+[campos.aviso]
+nome = "Aviso"
+sobre = "o que se lê quando ela começa"
+tipo = "texto"
+ate = 160
+padrao = ""
+
+[campos.vida_ate]
+nome = "Começa com a vida em"
+sobre = "em porcento"
+tipo = "inteiro"
+de = 1
+ate = 99
+padrao = 50
+
+[campos.decisoes]
+nome = "Decisões"
+sobre = "entram no lugar das de antes"
+tipo = "fichas"
+aponta = "decisao"
+ate = 12
+
+[campos.ataque]
+nome = "Ataque"
+sobre = "por quanto multiplica"
+tipo = "numero"
+de = 0
+ate = 5
+padrao = 1
+
+[campos.defesa]
+nome = "Defesa"
+sobre = "por quanto multiplica"
+tipo = "numero"
+de = 0
+ate = 5
+padrao = 1
+
+[campos.espirito]
+nome = "Espírito"
+sobre = "por quanto multiplica"
+tipo = "numero"
+de = 0
+ate = 5
+padrao = 1
+
+[campos.agilidade]
+nome = "Agilidade"
+sobre = "por quanto multiplica"
+tipo = "numero"
+de = 0
+ate = 5
+padrao = 1
+
+[campos.elemento]
+nome = "Elemento"
+sobre = "vazio fica com o de antes"
+tipo = "ficha"
+aponta = "elemento"
+
+[campos.depois]
+nome = "Depois"
+sobre = "a fase seguinte, com menos vida"
+tipo = "ficha"
+aponta = "fase"

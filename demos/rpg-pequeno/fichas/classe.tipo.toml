@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: MIT
+[tipo]
+formato = 1
+nome = "Classes"
+sobre = "O que um ofício tem no nível 1, quanto cresce por nível e o que aprende."
+
+[campos.nome]
+nome = "Nome"
+tipo = "texto"
+ate = 40
+padrao = ""
+
+[campos.vida]
+nome = "Vida"
+sobre = "no nível 1"
+tipo = "inteiro"
+de = 1
+ate = 9999
+padrao = 30
+
+[campos.vida_cresce]
+nome = "Vida por nível"
+tipo = "numero"
+de = 0
+ate = 999
+padrao = 6
+
+[campos.folego]
+nome = "Fôlego"
+sobre = "no nível 1"
+tipo = "inteiro"
+de = 0
+ate = 9999
+padrao = 8
+
+[campos.folego_cresce]
+nome = "Fôlego por nível"
+tipo = "numero"
+de = 0
+ate = 999
+padrao = 2
+
+[campos.ataque]
+nome = "Ataque"
+sobre = "no nível 1"
+tipo = "inteiro"
+de = 1
+ate = 9999
+padrao = 8
+
+[campos.ataque_cresce]
+nome = "Ataque por nível"
+tipo = "numero"
+de = 0
+ate = 999
+padrao = 2
+
+[campos.defesa]
+nome = "Defesa"
+sobre = "no nível 1"
+tipo = "inteiro"
+de = 1
+ate = 9999
+padrao = 6
+
+[campos.defesa_cresce]
+nome = "Defesa por nível"
+tipo = "numero"
+de = 0
+ate = 999
+padrao = 1.5
+
+[campos.espirito]
+nome = "Espírito"
+sobre = "no nível 1"
+tipo = "inteiro"
+de = 1
+ate = 9999
+padrao = 6
+
+[campos.espirito_cresce]
+nome = "Espírito por nível"
+tipo = "numero"
+de = 0
+ate = 999
+padrao = 1.5
+
+[campos.agilidade]
+nome = "Agilidade"
+sobre = "no nível 1"
+tipo = "inteiro"
+de = 1
+ate = 9999
+padrao = 8
+
+[campos.agilidade_cresce]
+nome = "Agilidade por nível"
+tipo = "numero"
+de = 0
+ate = 999
+padrao = 1
+
+[campos.xp]
+nome = "Experiência"
+sobre = "quanta leva do nível 1 ao 2"
+tipo = "inteiro"
+de = 1
+ate = 99999
+padrao = 50
+
+[campos.xp_cresce]
+nome = "Experiência por nível"
+sobre = "quanto a mais a cada nível"
+tipo = "inteiro"
+de = 0
+ate = 99999
+padrao = 50
+
+[campos.golpes]
+nome = "Golpes"
+sobre = "cada um se aprende no nível que ele diz"
+tipo = "fichas"
+aponta = "golpe"
+ate = 12
