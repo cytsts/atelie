@@ -16,7 +16,7 @@ struct Workpiece {
 };
 
 enum class DefectRule { Size, Point, Triangle, Hole, Flipped, Uv, Normal, Grid };
-std::string_view rule_name(DefectRule);                           // como o guia a chama: "tamanho", "ponto", "triângulo", "furo", "face virada", "uv", "normal" e "grade"
+std::string_view rule_name(DefectRule);                     // como o guia a chama: "tamanho", "ponto", "triângulo", "furo", "face virada", "uv", "normal" e "grade"
 
 // Um defeito: de que regra, quantos são e onde está o primeiro.
 struct Defect {

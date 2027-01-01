@@ -220,8 +220,10 @@ Answer Editor::finish(Change& change, std::string wrong, std::string what) {
         auto after = id == TheScene ? std::optional(live.self) : i == live.pieces.end() ? std::nullopt : std::optional(i->second);
         if (after != p) step.pieces.emplace(id, std::pair{std::move(p), std::move(after)});
     }
-    if (!step.pieces.empty()) steps.resize(now), steps.push_back(std::move(step)), now++;  // o que não mudou nada não vira passo
-    while (steps.size() > keep) steps.pop_front(), now--;   // além do teto, o passo mais antigo sai
+    if (!step.pieces.empty()) {                             // o que não mudou nada não vira passo, e não mexe nos que há
+        steps.resize(now), steps.push_back(std::move(step)), now++;
+        while (steps.size() > keep) steps.pop_front(), now--;  // além do teto, o passo mais antigo sai
+    }
     return {true, change.made};
 }
 Answer Editor::run(std::string_view name, const Arguments& with) { Change c(live, library); std::string wrong = apply(c, name, with); return finish(c, std::move(wrong), std::string(name)); }

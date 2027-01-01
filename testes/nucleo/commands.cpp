@@ -219,6 +219,10 @@ static void ceiling(const Scene& yard) {
     e.undo(), e.undo();
     e.run("mover", {{"peca", "mesa"}, {"em", Vec3{9, 0, 0}}}), e.run("mover", {{"peca", "mesa"}, {"em", Vec3{8, 0, 0}}}), e.run("mover", {{"peca", "mesa"}, {"em", Vec3{7, 0, 0}}});
     check(e.undoable() == 3 && e.redoable() == 0 && !e.undo().empty() && !e.undo().empty() && !e.undo().empty() && e.scene() == seen[3] && e.undo().empty(), "o teto vale também depois de desfazer e seguir por outro rumo");
+    e.keep = 1;                                             // baixado com três passos desfeitos: o que não vira passo não corta nenhum
+    check(e.run("mover", {{"peca", "mesa"}, {"em", Vec3{3, 0, 0}}}).ok && e.undoable() == 0 && e.redoable() == 3 && e.undo().empty(), "o comando que não muda nada não mexe nos passos guardados, mesmo com mais deles do que o teto");
+    check(!e.redo().empty() && e.undoable() == 1 && e.redoable() == 2, "e os desfeitos continuam lá para refazer");
+    check(e.run("mover", {{"peca", "mesa"}, {"em", Vec3{6, 0, 0}}}).ok && e.undoable() == 1 && e.redoable() == 0, "o próximo que vira passo corta até o teto novo");
 }
 
 static void big() {
