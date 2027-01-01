@@ -379,6 +379,17 @@ static void halts() {                                      // a chegada acaba co
     p.frame(200), check(p.at().x == 0 && p.at().y == 100 && p.at("q").x == 0 && p.at("q").y == 300 && p.state().on("b"), "e continua lá, como a outra peça que viajou, e quem esperava a rota segue: " + std::to_string(p.at().x) + ", " + std::to_string(p.at("q").x));
     check(p.g->troubles.empty(), all(p.g->troubles));
 }
+static void curtain() {                                    // o escuro do guia, quando a cena troca: a nova já aparece coberta, e clareia
+    Person p(field({{"a.cena.toml", scene(piece("p", "leva", "[-100, -100]"))}, {"b.cena.toml", scene("")}, {"eventos/leva.evento.toml", event("efeito \"escurecer\" quanto=1 segundos=0.3 espera=true\nir \"b.cena.toml\"\nefeito \"escurecer\" quanto=1 segundos=0\nefeito \"escurecer\" quanto=0 segundos=0.5", "gatilho = \"sozinho\"\nsem_chave = \"a\"\n")}}));
+    const auto cover = [&] { p.g->show(1280, 720); float a = 0; for (const Sprite& one : p.g->sprites.list) if (one.size.x >= 300) a = std::max(a, one.color.a); return a; };
+    for (int i = 0; i < 100 && p.g->playing() != "b.cena.toml"; i++) p.frame();
+    p.state().turn("a", true);
+    const float first = cover();
+    p.frame(15);
+    const float half = cover();
+    p.frame(30), check(first > .9f && half > .2f && half < .8f && cover() < .02f, "a cena nova aparece coberta, e clareia aos poucos: " + std::to_string(first) + ", " + std::to_string(half) + ", " + std::to_string(cover()));
+    check(p.g->troubles.empty(), all(p.g->troubles));
+}
 static void rules() {                                       // o que o mapa diz vale para quem anda por evento: lado fechado, balcão e região
     const std::string tiles = "[azulejo.3]\nfecha = [\"direita\"]\n\n[azulejo.4]\nbalcao = true\nfecha = [\"cima\", \"direita\", \"baixo\", \"esquerda\"]\n\n[azulejo.5]\nfecha = [\"baixo\"]\n\n";
     Person p(field({{"folha.png", sheet()}, {"a.cena.toml", scene(piece("p", "vai", "[70, 50]", "[16, 16]") + piece("loja", "vende", "[70, 110]", "[10, 10]") + holds("a.mapa.toml"))},
@@ -591,7 +602,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[2]}), "a letra abre");
-    talks(), nothing_lost(), triggers(), routes(), travels(), halts(), beside(), dark(), rules(), fights(), real_fight(argv[5]), others(), broken(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
+    talks(), nothing_lost(), triggers(), routes(), travels(), curtain(), halts(), beside(), dark(), rules(), fights(), real_fight(argv[5]), others(), broken(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }
