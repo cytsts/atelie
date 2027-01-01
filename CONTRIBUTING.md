@@ -49,6 +49,7 @@ Regras para o próprio agente: [AGENTS.md](AGENTS.md).
 
 - Sua contribuição entra com a licença do arquivo: MIT, ou GPL 3.0 ou mais nova em `pontes/blender/`. Você continua dono do que fez.
 - Peça de fora só entra com uma linha em [licencas.toml](licencas.toml). O `gate` recusa licença que não pode.
+- Imagem, som, letra ou modelo, nosso ou de fora, só entra com a [ficha](arte/LEIA-ME.md#ficha-de-cada-arquivo): autor, origem e licença.
 
 | Como entra | Licenças aceitas |
 |---|---|
