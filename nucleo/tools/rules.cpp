@@ -64,12 +64,13 @@ struct Runner {
     int ran = 0, fell = 0, recorded = 0;
 
     std::string place(const std::string& name) const { return "testes/partidas/" + name + ".partida.toml"; }
-    // A partida como está no arquivo: o mesmo que `guardar` faz.
-    std::optional<Data> fetch(const std::string& name, std::string& why) const {
+    // A partida como está no arquivo, que é o que `guardar` faz. `game` fica com o resto dele: o nome e os sorteios.
+    std::optional<Data> fetch(const std::string& name, Piece& game, std::string& why) const {
         const auto text = project_files(folder)(place(name), why);
-        const auto game = text ? read_game(*text, why) : std::nullopt;
-        const Value* table = game ? game->find(GameTable) : nullptr;
-        if (game && (!table || !table->as<std::string>())) why = "não foi guardada por um script";
+        auto read = text ? read_game(*text, why) : std::nullopt;
+        if (read) game = std::move(*read);
+        const Value* table = read ? game.find(GameTable) : nullptr;
+        if (read && (!table || !table->as<std::string>())) why = "não foi guardada por um script";
         return table && table->as<std::string>() ? read_data(*table->as<std::string>(), why) : std::nullopt;
     }
 
@@ -77,7 +78,8 @@ struct Runner {
     bool one(const std::string& file, const std::string& text, int number, bool& loaded) {
         std::string name;
         bool there = false, chosen = false;
-        std::map<std::string, Data> games;                  // as que este teste repete, sem o fim
+        struct Played { Piece file; Data table; };
+        std::map<std::string, Played> games;                // as que este teste repete: o arquivo, e a tabela sem o fim
         Editor editor;
         Match match;
         std::string temporary = (fs::temp_directory_path() / "atelie-testar-XXXXXX").string();
@@ -98,22 +100,23 @@ struct Runner {
                             std::string why;
                             std::error_code none;
                             const bool absent = fs::symlink_status(folder + "/" + place(game), none).type() == fs::file_type::not_found;
-                            auto data = record && absent && !start.empty() ? read_data(start, why) : fetch(game, why);
+                            Piece piece;
+                            piece.name = game;
+                            auto data = record && absent && !start.empty() ? read_data(start, why) : fetch(game, piece, why);
                             if (!data) return {std::nullopt, place(game) + ": " + why + (absent ? ". Para gravar, dê o começo a repetir e rode com --gravar" : "")};
                             if (!record && !data->find("fim")) return {std::nullopt, place(game) + ": a partida não tem o campo fim"};
                             const std::string whole = write_data(*data, game, why);
                             for (size_t i = 0; i < data->pairs.size(); i += 2) if (data->find("fim") == &data->pairs[i + 1]) { data->pairs.erase(data->pairs.begin() + long(i), data->pairs.begin() + long(i) + 2); break; }
-                            games.insert_or_assign(game, std::move(*data));
+                            games.insert_or_assign(game, Played{std::move(piece), std::move(*data)});
                             return {Value(whole), ""};
                         }, "inicio", true});
         list.push_back({"gravar_fim", "Com --gravar, guarda como a partida acabou.", {called, {"fim", "como ela acabou", Rule::Text, 0, double(Data::MostText)}}, "se gravou", [&](const Arguments& with) -> ScriptReply {
                             if (!record) return {Value(false), ""};
                             const std::string game = word(with, "nome"), file_name = folder + "/" + place(game);
                             std::string why;
-                            Data& data = games.at(game);
+                            auto& [piece, data] = games.at(game);
                             data.put("fim", read_data(word(with, "fim"), why).value_or(Data{}));
-                            Piece piece;
-                            piece.name = game, piece.fields.insert_or_assign(GameTable, write_data(data, "partida", why));
+                            piece.fields.insert_or_assign(GameTable, write_data(data, "partida", why));
                             const std::string written = write_game(piece);
                             std::error_code none;
                             fs::create_directories(fs::path(file_name).parent_path(), none);

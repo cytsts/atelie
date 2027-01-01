@@ -4,6 +4,7 @@ Uso: testar.py <testar>"""
 import subprocess
 import sys
 import tempfile
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -92,6 +93,14 @@ with tempfile.TemporaryDirectory() as folder:
     assert recording.read_bytes() == kept + b"x", "--gravar regravou o arquivo estragado"
     recording.write_bytes(kept)
     tests.write_text(TESTS, encoding="utf-8")
+
+    # A partida jogada de verdade tem nome e sorteios, que ficam.
+    body = kept.decode().split("\n", 1)[1].replace('nome = "curta"', 'nome = "de sexta"').replace("jogo.tabela = ", 'jogo.sorteios = "{}"\njogo.tabela = ')
+    real = f'soma = "{zlib.crc32(body.encode()):08x}"\n{body}'
+    recording.write_text(real, encoding="utf-8")
+    has(run(0, game, "--gravar"), "1 partida gravada")
+    assert recording.read_text(encoding="utf-8") == real, recording.read_text(encoding="utf-8")
+    recording.write_bytes(kept)
 
     # Erro dentro da regra diz a linha dela; e o que não carrega, o laço sem fim e a partida estragada também reprovam.
     rules.write_text(RULES.replace("n > 3", "n > 2"), encoding="utf-8")
