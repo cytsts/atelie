@@ -2,6 +2,9 @@
 #include "atelie/game.h"
 
 #include <cstdlib>
+#include <utility>
+
+#include "atelie/sound_script.h"
 
 namespace atelie {
 // A partida: sortear e os outros, o relógio, e guardar e recuperar, na pasta de dados da pessoa.
@@ -22,11 +25,48 @@ struct MatchModule : Module {
     void before(Game&, float seconds) override { match.clock.step(double(seconds)); }
 };
 
-// Cada módulo entra aqui com uma linha, como `list.push_back(std::make_unique<Sound>());`, e com a biblioteca dele no CMakeLists.txt desta pasta.
+// O som: tocar e os outros, com o lugar em pontos da cena, e quem ouve no meio da câmera. Na troca de cena a música continua, e o resto se cala.
+struct SoundModule : Module {
+    static constexpr float Away = 5;                        // quantos metros para fora da tela fica quem ouve: o que passa pelo meio não pula de um lado para o outro
+    Sound& sound;
+    bool begun = false;
+    explicit SoundModule(Sound& s) : sound(s) {}
+    ~SoundModule() override { sound.stop_all(); }
+    void offer(Game& game, std::vector<ScriptFunction>& list) override {
+        if (const auto v = game.project.fields.find("som.volume"); !std::exchange(begun, true) && v != game.project.fields.end()) {
+            const double* n = v->second.as<double>();
+            if (n && *n >= 0 && *n <= 4) sound.volume(Bus::All, float(*n)); else game.trouble("projeto.toml: som.volume: é um número de 0 a 4");
+        }
+        for (ScriptFunction f : sound_functions(game.editor(), sound, game.path("."))) {
+            if (f.name == "tocar") f.run = [&game, run = f.run](const Arguments& with) {
+                const auto at = with.find("em");
+                const auto* points = at == with.end() ? nullptr : at->second.as<Value::Numbers>();
+                if (!points || points->size() < 2) return run(with);
+                Value::Numbers metres = *points;
+                for (double& n : metres) n /= double(game.project.points_per_metre);
+                metres[1] = -metres[1];                     // na cena, y cresce para baixo; no som, para cima
+                Arguments placed = with;
+                placed.insert_or_assign("em", Value(std::move(metres)));
+                return run(placed);
+            };
+            list.push_back(std::move(f));
+        }
+    }
+    void step(Game& game, float seconds) override {
+        const Vec2 at = game.camera.at;
+        const float metre = game.project.points_per_metre;
+        sound.listen({at.x / metre, -at.y / metre, Away}, {0, 0, -1}, {0, 1, 0});
+        sound.mix(double(seconds));                         // só faz alguma coisa na memória: sem placa de som, é o passo que anda o tempo
+    }
+    void close(Game&) override { sound.stop_all(.02f, false); }
+};
+
+// Cada módulo entra aqui com uma linha, como `list.push_back(std::make_unique<Pause>());`, e com a biblioteca dele no CMakeLists.txt desta pasta.
 // A ordem é a dos passos e a do desenho: o de baixo anda depois, pinta por cima e recebe a entrada antes.
-std::vector<std::unique_ptr<Module>> modules() {
+std::vector<std::unique_ptr<Module>> modules(Sound& sound) {
     std::vector<std::unique_ptr<Module>> list;
     list.push_back(std::make_unique<MatchModule>());
+    list.push_back(std::make_unique<SoundModule>(sound));
     return list;
 }
 }  // namespace atelie

@@ -21,6 +21,7 @@
 
 namespace atelie {
 class Game;
+class Sound;
 
 struct GameView { int width = 0, height = 0; Area safe; };   // a tela, em pontos dela. `safe`: a parte sem recorte de câmera nem borda de gesto; sem largura, é toda
 // O que chegou num quadro. Passa por todos os módulos antes de chegar ao jogo.
@@ -46,7 +47,7 @@ public:
     virtual void paint(Game&, Brush&, const GameView&) {}   // a cada quadro, por cima da cena
     virtual void close(Game&) {}                            // a cena vai sair, ou o jogo vai fechar: os scripts já saíram, e a cena ainda está lá. O último a abrir fecha primeiro
 };
-std::vector<std::unique_ptr<Module>> modules();             // os que o jogador usa
+std::vector<std::unique_ptr<Module>> modules(Sound&);       // os que o jogador usa. O som vive mais que eles; com Output::Memory, não se ouve nada e tudo segue igual
 
 class Game {
 public:

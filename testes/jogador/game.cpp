@@ -9,8 +9,10 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <numbers>
 
 #include "atelie/image.h"
+#include "atelie/sound.h"
 
 using namespace atelie;
 static int errors = 0;
@@ -694,7 +696,8 @@ static void plays_a_match() {
                            "function passo() dizer(recuperar().vez .. ' ' .. math.floor(relogio() * 60 + .5)) pcall(sortear) sortear(2, 1) end");
     std::vector<std::string> said;
     const auto play = [&](std::optional<uint64_t> seed) {
-        Game g(modules());
+        Sound quiet(Output::Memory);
+        Game g(modules(quiet));
         std::string why;
         said.clear(), g.says = [&](const std::string& line) { said.push_back(line); };
         if (seed) g.seed = *seed;
@@ -713,7 +716,8 @@ static void plays_a_match() {
     write("b.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"scripts/b.lua\"\n");
     write("scripts/a.lua", "function comeco() dizer(sortear(1, 1000000000)) end\nfunction passo() if relogio() > .04 then abrir('b.cena.toml') end end");
     write("scripts/b.lua", "function comeco() dizer(sortear(1, 1000000000)) dizer(math.floor(relogio() * 60 + .5)) end");
-    Game g(modules());
+    Sound quiet(Output::Memory);
+    Game g(modules(quiet));
     std::string why, heard;
     g.seed = 18446744073709551615u, g.says = [&](const std::string& line) { heard += line + " "; };
     check(g.open(root, why), why);
@@ -723,8 +727,49 @@ static void plays_a_match() {
     check(heard == first + " " + second + " 3 " && g.troubles.empty(), "duas cenas, uma partida só: " + heard + all(g.troubles));
 }
 
+// Quanto de um tom há de um lado do que se ouviu. Só vale com um número inteiro de ondas: trechos de um décimo de segundo.
+static double loud(const std::vector<float>& s, double pitch, size_t side = 0) {
+    double a = 0, b = 0;
+    for (size_t i = 0; i < s.size() / 2; i++) { const double at = 2 * std::numbers::pi * pitch * double(i) / Sound::Rate, v = double(s[i * 2 + side]); a += v * std::cos(at), b += v * std::sin(at); }
+    return std::hypot(a, b) * 4 / double(s.size());
+}
+static void plays_sounds() {
+    const auto tone = [](const std::string& name, double pitch) {
+        std::vector<float> s(Sound::Rate);
+        for (size_t i = 0; i < s.size(); i++) s[i] = .2f * float(std::sin(2 * std::numbers::pi * pitch * double(i) / Sound::Rate));
+        const auto bytes = wav(s, Sound::Rate, 1);
+        write(name, {bytes.begin(), bytes.end()});
+    };
+    tone("tema.wav", 300), tone("grilo.wav", 500), tone("sino.wav", 700), tone("longe.wav", 900);
+    write("projeto.toml", "[projeto]\nformato = 1\nnome = \"Som\"\ncena = \"a.cena.toml\"\npontos_por_metro = 16\nsom.volume = 0.5\n");
+    write("a.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"scripts/a.lua\"\n\n[camera]\ncamera.segue = \"eu\"\n\n[eu]\nlugar.em = [1600, 800]\n");
+    write("b.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"scripts/b.lua\"\n");
+    write("scripts/a.lua", "function comeco() musica('tema.wav', 0) tocar{arquivo = 'grilo.wav', repetir = true} end\n"
+                           "function passo() if apertou('agir') then tocar{arquivo = 'sino.wav', em = {1760, 800}, repetir = true} tocar{arquivo = 'longe.wav', em = {0, 800}, repetir = true} end if apertou('pular') then abrir('b.cena.toml') end end");
+    write("scripts/b.lua", "function comeco() musica('tema.wav') end\nfunction passo() tocar('../fora.wav') end");
+    Sound sound(Output::Memory);
+    {
+        Game g(modules(sound));
+        std::string why;
+        check(g.open(root, why) && g.troubles.empty(), "abre: " + why + all(g.troubles));
+        g.show(320, 180), g.step();
+        auto s = sound.mix(.1);
+        check(sound.size() == 2 && near(loud(s, 300), .1, .005) && near(loud(s, 500), .1, .005), "a música e o grilo tocam, na metade do volume, que é o do projeto: " + std::to_string(loud(s, 300)) + " " + std::to_string(loud(s, 500)));
+        g.hold("agir", 1), g.step(), g.step(), s = sound.mix(.1);
+        check(loud(s, 700, 1) > 2 * loud(s, 700, 0) && loud(s, 700, 1) > .02 && loud(s, 900) + loud(s, 900, 1) < .001, "o sino toca dez metros à direita da câmera, e o que está a cem metros não se ouve: " + std::to_string(loud(s, 700, 0)) + " " + std::to_string(loud(s, 700, 1)) + " " + std::to_string(loud(s, 900)));
+        g.hold("pular", 1), g.step(), sound.mix(.1), s = sound.mix(.1);
+        check(sound.size() == 1 && near(loud(s, 300), .1, .005) && loud(s, 500) < .001 && loud(s, 700, 1) < .001, "na cena seguinte a música continua, e o resto se cala: " + std::to_string(sound.size()));
+        g.step();
+        check(g.troubles.size() == 1 && g.troubles[0].starts_with("scripts/b.lua, linha 2: tocar: arquivo: ../fora.wav não serve"), "o script não sai da pasta do projeto: " + all(g.troubles));
+        for (int i = 0; i < 30; i++) g.step();
+    }
+    sound.mix(.1);
+    check(sound.size() == 0, "fechado o jogo, nada mais toca");
+}
+
 static void fresh_project() {
-    Game g(modules());
+    Sound quiet(Output::Memory);
+    Game g(modules(quiet));
     std::string why;
     if (!g.open(root, why) || !g.troubles.empty()) return check(false, "o projeto novo abre sem defeito: " + why + all(g.troubles));
     check(g.project.points_per_metre > 0 && g.grounds().size() == 1, "ele diz quantos pontos valem um metro, e tem chão de azulejos");
@@ -748,7 +793,7 @@ int main(int argc, char** argv) {
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

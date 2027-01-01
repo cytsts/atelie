@@ -4,6 +4,7 @@
 //   jogador PASTA --semente NÚMERO                            a mesma partida toda vez, para teste; sem isto, outra a cada vez
 //   jogador PASTA --sem-janela [O QUE FAZER...]               na ordem: --segura AÇÃO, --solta AÇÃO, --passos QUANTOS e --foto ARQUIVO.png
 //   jogador PASTA --ensaio ARQUIVO.png [O QUE FAZER...]       faz o mesmo na janela, guarda como ela aparece e fecha
+#include <algorithm>
 #include <charconv>
 #include <cstdio>
 #include <set>
@@ -13,6 +14,7 @@
 #include "atelie/brush_renderer.h"
 #include "atelie/game.h"
 #include "atelie/program.h"
+#include "atelie/sound.h"
 #include "atelie/sprite_renderer.h"
 
 using namespace atelie;
@@ -22,7 +24,9 @@ static bool input(std::string_view name) { for (const char* one : Game::Inputs) 
 
 class Player : public Program {
 public:
-    Game game{modules()};
+    explicit Player(Output output) : sound(output) {}
+    Sound sound;                                            // antes do jogo, e acaba depois dele
+    Game game{modules(sound)};
     std::vector<Order> orders;
     std::string rehearsal;
 
@@ -119,9 +123,10 @@ int usage(const std::string& why) {
 
 int main(int argc, char** argv) {
     Options first, options;
-    static Player player;
     std::string folder;
     const auto rest = read_options(argc, argv, first);
+    const bool quiet = first.headless || std::find(rest.begin(), rest.end(), "--ensaio") != rest.end();  // é teste: nada se ouve, e duas voltas dão o mesmo
+    static Player player(quiet ? Output::Memory : Output::Speaker);
     for (size_t i = 0; i < rest.size(); i++) {
         const std::string& a = rest[i];
         if (!a.starts_with("--")) { if (!folder.empty()) return usage("só cabe uma pasta: " + folder + " ou " + a); folder = a; continue; }
@@ -140,7 +145,7 @@ int main(int argc, char** argv) {
     }
     if (folder.empty()) return usage("falta a pasta do projeto");
     if (!first.headless && player.rehearsal.empty() && !player.orders.empty()) return usage(player.orders[0].what + " só vale com --sem-janela ou --ensaio");
-    player.game.limits.wait = first.headless || !player.rehearsal.empty();  // a conta ao lado chega sempre no passo seguinte: duas voltas dão o mesmo
+    player.game.limits.wait = quiet;                 // a conta ao lado chega sempre no passo seguinte
     std::string why;
     if (!player.game.open(std::filesystem::absolute(folder).string(), why)) return fprintf(stderr, "%s\n", why.c_str()), 1;
     options = first, options.name = player.game.project.name, options.width = player.game.project.width, options.height = player.game.project.height;

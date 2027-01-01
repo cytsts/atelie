@@ -4,7 +4,7 @@ add_library(atelie_game STATIC src/game.cpp src/modules.cpp src/show.cpp)
 add_library(atelie::game ALIAS atelie_game)
 atelie_defaults(atelie_game)
 target_include_directories(atelie_game PUBLIC include)
-target_link_libraries(atelie_game PUBLIC atelie::script atelie::engine)
+target_link_libraries(atelie_game PUBLIC atelie::script atelie::engine atelie::sound PRIVATE atelie::sound_script)
 
 # O jogador: o programa que mostra o jogo, com janela ou sem ela.
 add_executable(jogador src/main.cpp)
