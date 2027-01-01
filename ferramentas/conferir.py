@@ -31,7 +31,7 @@ ALLOWED = {
     "letra": {"OFL-1.1", "CC0-1.0"},
     "texto": {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"} | OPEN,
 }
-FOREIGN = ("motor/forge/", "motor/sistema/", "motor/externos/", "nucleo/externos/", "fisica/externos/")
+FOREIGN = ("motor/forge/", "motor/sistema/", "motor/externos/", "nucleo/externos/", "fisica/externos/", "som/externos/")
 BEHIND = "/externos/"                                       # o que está em MODULO/externos fica atrás da nossa interface: só MODULO/src o inclui
 # Imagem, som, letra e modelo: cada um precisa de ficha. As fotos da documentação são nossas e ficam com a licença do projeto.
 MEDIA = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tga", ".svg", ".psd", ".kra", ".ora", ".xcf", ".ktx", ".dds", ".exr", ".hdr", ".ktx2", ".tif", ".tiff", ".ico", ".avif", ".aseprite",

@@ -47,6 +47,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/salvar.md](docs/salvar.md): guardar a partida de um jogo: espaços, salvamento automático, cópia de segurança e o formato do arquivo
 - [docs/exportar.md](docs/exportar.md): fazer o pacote de um jogo para Linux com um comando, o que vai nele, os créditos e em que computador abre
 - [docs/fisica.md](docs/fisica.md): corpos, colisão, raios e consultas, e como trocar a biblioteca de física
+- [docs/som.md](docs/som.md): tocar, repetir, som num lugar, volumes, troca de música e as funções do script
 - [docs/caminhos.md](docs/caminhos.md): achar caminho pelo chão do mundo, avisar de uma parede nova, o que a grade não vê e quanto custa
 - [docs/paineis.md](docs/paineis.md): a janela do editor, com painéis que se encaixam, e o arquivo que guarda a arrumação
 - [docs/animacao.md](docs/animacao.md): personagem com ossos: tocar e misturar movimentos, e assentar os pés no chão

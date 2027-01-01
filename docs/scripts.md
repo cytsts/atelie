@@ -75,6 +75,8 @@ mover{peca = caixa, em = {1, 2, 0}}
 local vaso = criar{nome = "Vaso", pai = mesa}                -- pelo nome dá para pular o que pode faltar
 ```
 
+O som tem as dele, que entram na lista se o jogo quiser: [som.md](som.md#no-script).
+
 `criar`, `usar` e `copiar` devolvem o número da peça nova. Um valor é sim ou não, número, texto, ou uma lista só de números ou só de textos, como
 num campo da [cena](formato-da-cena.md). Tabela com nome dentro, como `{x = 1}` ou `{1, 2, x = 3}`, não é lista, e é recusada com erro. Como tudo
 passa pelos comandos, o que o script fez se desfaz como o que uma pessoa fez.
