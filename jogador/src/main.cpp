@@ -87,7 +87,7 @@ public:
     }
 
 private:
-    enum { Fullscreen = int(std::size(Game::Inputs)), Quit };
+    enum { Fullscreen = Game::Tap + 1, Quit };
     GameView view() const { return {width(), height(), {0, 0, float(width()), float(height())}}; }
     void follow(const Order& o) {
         if (o.what == "--segura") down.insert(o.with), game.hold(o.with, 1);

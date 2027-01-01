@@ -3,6 +3,7 @@
 // placa de vídeo nem janela: quem mostra é o programa `jogador`. Guia em docs/projeto.md.
 #pragma once
 #include <functional>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <string>
@@ -54,6 +55,7 @@ public:
     struct Picture { std::string file; Filter filter; int width, height; };  // `width` zero: não abriu
     struct Ground { std::string piece; const TileMap* map; Vec2 at; Cells bounds; };  // um mapa de azulejos da cena, e onde fica o lugar 0 0 dele
 
+    static constexpr int Tap = int(std::size(Inputs));      // a ação do toque que vai para as peças
     static constexpr int FirstFree = 100;                   // as ações antes desta são do jogador
     static const std::vector<Source>& sources(size_t input);  // de onde vem cada uma das `Inputs`, na ordem. A primeira é uma tecla
 
@@ -68,6 +70,7 @@ public:
     void advance(float seconds);                            // o tempo que passou de verdade: dá os passos inteiros que cabem nele, até `MostSteps`
     void step();                                            // um passo
     void send(const std::string& piece, std::string_view event, const std::vector<Value>& with = {});  // ao script daquela peça, se ela tem um
+    void tell(std::string_view event, const std::vector<Value>& with = {});  // a todos os scripts, o da cena também
     void show(int width, int height);                       // enche `sprites` e põe a câmera no lugar, para uma tela deste tamanho
 
     void paint(Brush& brush, const GameView& view) { for (const auto& part : parts) part->paint(*this, brush, view); }  // o que os módulos desenham por cima, a cada quadro
@@ -99,6 +102,7 @@ private:
     bool enter(const std::string& scene);                   // troca já, e joga fora os scripts: nunca de dentro de um
     void leave();                                           // os scripts e os módulos largam a cena
     void feed(const GameFrame&);
+    void touch(Vec2 pixel, const GameView&);                // avisa o script da imagem da frente, com o lugar na cena
     void arrive() { if (!next.empty()) enter(std::exchange(next, {})); }
     void check(const Scene&);
     void refresh();
@@ -128,6 +132,8 @@ private:
     std::map<std::string, std::unique_ptr<FrameSheet>> sheets;  // nulo: não abriu
     std::map<std::string, std::unique_ptr<Chart>> maps;
     std::vector<Ground> floors;
+    struct Drawn { std::string piece; size_t first, end; };
+    std::vector<Drawn> touchable;                           // as imagens de `sprites.list` que são de peça com script
     float left = 0;
 };
 }  // namespace atelie

@@ -13,7 +13,7 @@
 
 namespace atelie {
 // Os campos que o jogo entende, com os limites. `list`: quantos números tem a lista, se for uma. Campo destas partes que não está aqui é engano.
-struct Field { Rule rule; size_t list = 0; };
+namespace { struct Field { Rule rule; size_t list = 0; }; }
 static const std::vector<Field>& fields() {
     static const std::vector<Field> all = {
         {{"imagem.arquivo", "a imagem, a partir da pasta do projeto", Rule::Text, 0, 1000}},
@@ -230,7 +230,10 @@ const std::vector<Source>& Game::sources(size_t input) {
     static_assert(std::size(all) == std::size(Inputs));
     return all[input];
 }
-void Game::bind(Actions& actions) const { for (size_t i = 0; i < std::size(Inputs); i++) actions.bind(int(i), sources(i)); }
+void Game::bind(Actions& actions) const {
+    for (size_t i = 0; i < std::size(Inputs); i++) actions.bind(int(i), sources(i));
+    actions.bind(Tap, {Source::tap()});
+}
 void Game::feed(const GameFrame& f) {
     for (size_t i = 0; i < std::size(Inputs); i++) {
         Input& in = inputs.find(Inputs[i])->second;
@@ -245,13 +248,20 @@ void Game::feed(const GameFrame& f) {
 }
 void Game::update(GameFrame& f) {
     for (auto part = parts.rbegin(); part != parts.rend(); ++part) (*part)->input(*this, f);
-    feed(f), arrive();
+    feed(f);
+    if (const auto at = f.actions.place(Tap); at && f.actions.pressed(Tap) && !f.taken && !f.held) touch(*at, f.view);
+    arrive();
     if (!f.held) advance(f.seconds);
 }
 void Game::send(const std::string& piece, std::string_view event, const std::vector<Value>& with) {
     const auto i = brains.find(piece);
     if (i == brains.end() || i->second.script->error() || !has_script(piece, i->second.file)) return;
     if (!i->second.script->send(event, with) && i->second.script->error()) trouble(i->second.script->error()->say());
+}
+void Game::tell(std::string_view event, const std::vector<Value>& with) {
+    std::vector<std::string> ids;
+    for (const auto& [id, b] : brains) ids.push_back(id);
+    for (const std::string& id : ids) send(id, event, with);
 }
 void Game::lay_floors(const Scene& view) {
     floors.clear();
@@ -308,9 +318,7 @@ void Game::animate(float seconds) {
 void Game::step() {
     for (const auto& part : parts) part->before(*this, Step);
     refresh();
-    std::vector<std::string> ids;
-    for (const auto& [id, b] : brains) ids.push_back(id);
-    for (const std::string& id : ids) send(id, Script::Step, {Step});
+    tell(Script::Step, {Step});
     for (const auto& part : parts) part->step(*this, Step);
     animate(Step);
     for (auto& [name, i] : inputs) i.pressed = false;

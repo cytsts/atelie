@@ -65,12 +65,13 @@ quadrado rosa. Parte que o jogador não conhece, como `vida.maxima`, é do jogo,
 
 ## O que o script ganha
 
-Cada peça com `script.arquivo` tem um script só dela, que não vê as variáveis dos outros. Ele atende a três eventos:
+Cada peça com `script.arquivo` tem um script só dela, que não vê as variáveis dos outros. Ele atende a quatro eventos:
 
 | Evento | Quando |
 |---|---|
 | `comeco(eu)` | uma vez; `eu` é o número da peça, para usar em `ler` e `mudar` |
 | `passo(segundos)` | 60 vezes por segundo |
+| `toque(x, y)` | um toque ou um clique na imagem da peça, com o lugar em pontos da cena. De várias no mesmo lugar, só a da frente, entre as que têm script |
 | `aviso(nome)` | a animação da peça chegou a um quadro marcado, como `"passo"` |
 
 Além dos [comandos e perguntas](scripts.md#o-que-o-script-chama) de sempre:
@@ -84,7 +85,7 @@ Além dos [comandos e perguntas](scripts.md#o-que-o-script-chama) de sempre:
 | `abrir(cena)` | nada; troca de cena no fim do passo |
 
 As ações são `esquerda`, `direita`, `cima`, `baixo`, `pular` (espaço), `agir` (E ou Enter) e `voltar` (Backspace), e respondem também ao controle. Com o
-dedo ou o mouse, arrastar e segurar anda para aquele lado, e um toque pula. `agir` e `voltar` não têm gesto: num jogo de dedo, são botões na tela.
+dedo ou o mouse, arrastar e segurar anda para aquele lado, e um toque pula, e também chega à peça tocada. `agir` e `voltar` não têm gesto: num jogo de dedo, são botões na tela.
 
 A peça criada no meio do jogo, com `criar` ou `usar`, ganha o script dela no passo seguinte. Se não se escolhe o número, ele vem em sequência, como
 `bala-00001`, e o mesmo jogo dá sempre os mesmos. A peça apagada no meio do passo não recebe mais nada. Jogando, nada se guarda para desfazer.
@@ -152,7 +153,8 @@ destrutor.
 
 Um botão só numa parte da tela não precisa de `taken`: a ação ligada a `Source::touch(area)` fica com o dedo que encostar ali, e os outros dedos são do jogo.
 
-**Falar com o jogo.** `game.send("heroi", "bateu", {"parede"})` avisa o script de uma peça. `game.go("cenas/fim.cena.toml")` troca de cena no fim do passo,
+**Falar com o jogo.** `game.send("heroi", "bateu", {"parede"})` avisa o script de uma peça, e `game.tell("acionou", {"jogar"})` avisa todos. `game.scene().pieces.contains("heroi")` diz se a
+peça ainda está na cena: a que um script apagou já não aparece no `step` do mesmo passo. `game.go("cenas/fim.cena.toml")` troca de cena no fim do passo,
 e se pode chamar de qualquer lugar. `game.over = true` fecha o jogo. `game.trouble` avisa um defeito. `game.project.fields` tem o que é do módulo no
 `projeto.toml`, `game.seed` é a semente da partida, e `game.inside(arquivo)` diz se um caminho fica na pasta do projeto: pergunte antes de abrir `game.path(arquivo)`.
 

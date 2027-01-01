@@ -448,6 +448,34 @@ static void shares_input() {
     check(!after.taken && jumps() == 2, "solto e apertado de novo, pula");
     check(g.troubles.empty(), all(g.troubles));
 }
+// Um módulo que avisa um script ou todos, e percebe a peça que sumiu; e o toque numa imagem, que chega à peça da frente.
+static void talks() {
+    struct Bell : Module {
+        std::string gone;
+        void step(Game& g, float) override {
+            if (gone.empty() && !g.scene().pieces.contains("b")) gone = "b sumiu", g.send("b", "sino", {"ninguém"}), g.send("a", "sino", {"só a"}), g.tell("sino", {"todos"});
+        }
+    };
+    write("pequeno/fala.lua", "local eu\nfunction comeco(quem) eu = quem end\nfunction sino(v) dizer(eu .. \": \" .. v) end\nfunction toque(x, y) dizer(eu .. \" em \" .. math.floor(x) .. \" \" .. math.floor(y)) end\n");
+    write("pequeno/tira.lua", "function passo() if achar(\"Alvo\") then apagar(\"b\") end end\n");
+    auto made = std::make_unique<Bell>();
+    std::vector<std::unique_ptr<Module>> list;
+    list.push_back(std::move(made));
+    Game g(std::move(list));
+    std::string said;
+    g.says = [&](const std::string& line) { said += line + "; "; };
+    const auto image = [](const std::string& more) { return "imagem.arquivo = \"folha.png\"\nscript.arquivo = \"fala.lua\"\n" + more; };
+    if (!small(g, "\n[a]\n" + image("lugar.em = [0, 0]\nimagem.ordem = 1\n") + "\n[b]\nnome = \"Alvo\"\n" + image("") + "\n[camera]\ncamera.altura = 200\n\n[frente]\nimagem.arquivo = \"folha.png\"\nimagem.ordem = 9\n\n[perto]\ncamada.ordem = 2\ncamada.paralaxe = [0, 0]\n\n[tira]\nscript.arquivo = \"tira.lua\"\n\n[virada]\n" + image("imagem.camada = \"perto\"\nlugar.em = [100, 0]\nlugar.giro = 90\n"))) return;
+    g.step();
+    check(said == "a: só a; a: todos; virada: todos; " && g.troubles.empty(), "o aviso vai à peça do número ou a todas, e a apagada não recebe: " + said + all(g.troubles));
+    Hands h(g);
+    const auto tapped = [&](float x, float y) { said.clear(), g.show(400, 200), h.tap(x, y); return said; };  // a câmera olha para 0 0, no meio de uma tela de 400 por 200
+    check(tapped(205, 103) == "a em 5 3; ", "o toque chega à peça da imagem, com o lugar na cena: " + said);
+    check(tapped(217, 103).empty() && tapped(205, 110).empty(), "fora da imagem, não chega a ninguém: " + said);
+    check(tapped(303, 114) == "virada em 103 14; " && tapped(314, 103).empty(), "na girada, vale o retângulo girado: " + said);
+    g.editor().run("mudar", {{"peca", "virada"}, {"campo", "lugar.em"}, {"valor", Value(Value::Numbers{0, 0})}});
+    check(tapped(205, 103) == "virada em 5 3; ", "uma por cima da outra, é a da frente: " + said);
+}
 static void closes_in_order() {
     struct Part : Module {
         std::vector<std::string>* log;
@@ -524,7 +552,7 @@ int main(int argc, char** argv) {
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), survives_big_numbers(), complains();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), survives_big_numbers(), complains();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

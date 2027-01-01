@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <tuple>
 
 namespace atelie {
 static bool has_part(const Piece& p, std::string_view part) { const auto i = p.fields.lower_bound(part); return i != p.fields.end() && i->first.starts_with(part); }
@@ -11,10 +12,31 @@ static Vec2 flat(Vec3 v) { return {v.x, v.y}; }
 
 void Game::show(int width, int height) {
     const Scene& view = look();
-    sprites.list.clear();
+    sprites.list.clear(), touchable.clear();
     arrange_layers(view), aim(view, width, height);
     for (const Ground& g : floors) atelie::show(*g.map, sprites, camera, width, height, picture(g.map->tiles.file, Filter::Point), g.at);
-    for (const auto& [id, p] : view.pieces) put(view, id, p, width);
+    for (const auto& [id, p] : view.pieces) {
+        const size_t first = sprites.list.size();
+        put(view, id, p, width);
+        if (sprites.list.size() > first && brains.contains(id)) touchable.push_back({id, first, sprites.list.size()});
+    }
+}
+// O que se toca é o retângulo da imagem, girado e no lugar em que o último quadro a mostrou.
+void Game::touch(Vec2 pixel, const GameView& screen) {
+    const Drawn* front = nullptr;
+    const Sprite* best = nullptr;
+    Vec2 where;
+    const auto rank = [&](const Sprite& s) { return std::tuple(sprites.layers[size_t(s.layer)].order, s.layer, s.order, s.image, &s - sprites.list.data()); };  // a mesma ordem do desenho
+    for (const Drawn& d : touchable) for (size_t i = d.first; i < d.end; i++) {
+        const Sprite& s = sprites.list[i];
+        const Layer& l = sprites.layers[size_t(s.layer)];
+        const Vec2 at = camera.to_scene(pixel, l, screen.width, screen.height);
+        const float turn = -s.turn * 3.14159265f / 180, x = at.x - s.at.x, y = at.y - s.at.y;
+        const float u = (x * std::cos(turn) - y * std::sin(turn)) / s.size.x + s.anchor.x, v = (x * std::sin(turn) + y * std::cos(turn)) / s.size.y + s.anchor.y;
+        if (!l.visible || !(s.color.a * l.opacity > 0) || !(u >= 0 && u < 1 && v >= 0 && v < 1) || (best && rank(s) < rank(*best))) continue;
+        front = &d, best = &s, where = at;
+    }
+    if (front) send(std::string(front->piece), "toque", {double(where.x), double(where.y)});
 }
 void Game::arrange_layers(const Scene& view) {
     for (const auto& [id, p] : view.pieces) {
