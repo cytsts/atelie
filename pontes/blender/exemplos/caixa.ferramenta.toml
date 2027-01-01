@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# A menor ferramenta que usa o Blender: serve de exemplo, e o teste do programa ao lado a roda.
+
+[ferramenta]
+formato = 1
+nome = "Caixa"
+faz = "Faz uma caixa com a largura, o fundo e a altura pedidos, apoiada no chão."
+script = "caixa.py"
+
+[medidas.largura]
+tipo = "metros"
+de = 0.1
+ate = 50
+padrao = 1
+
+[medidas.fundo]
+tipo = "metros"
+de = 0.1
+ate = 50
+padrao = 1
+
+[medidas.altura]
+tipo = "metros"
+de = 0.1
+ate = 50
+padrao = 0.5
+
+[medidas.nome]
+nome = "Nome"
+tipo = "escolha"
+opcoes = ["caixa", "caixote", "baú"]
+padrao = "caixa"
