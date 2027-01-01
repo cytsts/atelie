@@ -1,0 +1,123 @@
+# Um começo contra a máquina, com desfazer e o tabuleiro virado; depois, uma partida inteira entre duas pessoas, saindo no meio. Joga-se com o dedo, tocando e
+# arrastando, o mouse, o teclado e o controle. Na tela de 1280 por 720, a casa a1 está em 360 640, e cada casa tem 80. As ordens estão em ferramentas/demo.py.
+espera 30
+foto menu
+aperta pular                 # Jogar
+espera 5
+foto nova
+aperta pular                 # contra a máquina, no médio, e você começa
+espera 60
+foto comeco
+toca 520 480                 # c3
+espera 10
+foto escolhida
+toca 600 400                 # d4
+espera 150
+foto maquina                 # ela já respondeu
+aperta voltar                # desfaz o lance dela e o seu
+espera 60
+botao GPAD_START
+espera 10
+foto pausa
+aperta baixo pular           # virar o tabuleiro
+espera 30
+foto virado
+aperta pausa baixo baixo baixo pular   # para o menu
+espera 30
+aperta baixo pular           # Jogar
+espera 5
+aperta cima cima cima cima baixo pular # duas pessoas
+foto duas
+aperta baixo baixo baixo pular
+espera 60
+toca 680 480                 # e3
+toca 760 400                 # f4
+espera 50
+aperta esquerda esquerda esquerda esquerda cima cima pular   # b6, com o teclado
+aperta esquerda baixo pular  # a5
+espera 50
+clica 520 480                # c3
+clica 600 400                # d4
+espera 50
+botao GPAD_RIGHT GPAD_RIGHT GPAD_UP GPAD_UP GPAD_A           # f6, com o controle
+botao GPAD_LEFT GPAD_DOWN GPAD_A                             # e5
+espera 50
+toca 600 400                 # d4
+toca 760 240                 # f6: d4:f6
+espera 80
+foto obrigatoria
+toca 840 160                 # g7: esta toma uma, e há quem tome duas
+espera 10
+foto maioria
+toca 680 160                 # e7
+toca 840 320                 # g5: e7:g5:e3, e ela segue sozinha
+espera 20
+foto em-serie
+espera 90
+toca 600 560                 # d2
+toca 760 400                 # f4: d2:f4
+espera 80
+toca 600 80                  # d8
+toca 680 160                 # e7
+espera 50
+toca 440 560                 # b2
+toca 520 480                 # c3
+espera 50
+arrasta 600 240 520 320     # d6 até c5, arrastando
+espera 50
+arrasta 520 480 440 400     # c3 até b4
+espera 50
+reabrir
+espera 30
+aperta pular                 # Continuar
+espera 40
+foto continuou
+toca 360 320                 # a5
+toca 520 480                 # c3: a5:c3
+espera 80
+toca 520 640                 # c1
+toca 440 560                 # b2
+espera 50
+toca 680 160                 # e7
+toca 760 240                 # f6
+espera 50
+toca 440 560                 # b2
+toca 600 400                 # d4: b2:d4:b6:d8, e vira dama
+espera 66
+foto coroa
+espera 90
+foto dama
+toca 440 80                  # b8
+toca 520 160                 # c7
+espera 50
+toca 600 80                  # d8
+toca 920 400                 # h4: d8:h4: a dama toma de longe
+espera 80
+toca 760 80                  # f8
+toca 680 160                 # e7
+espera 50
+toca 920 400                 # h4
+toca 600 80                  # d8: h4:d8, e dali há dois caminhos
+espera 60
+foto caminhos
+toca 360 320                 # a5
+espera 80
+toca 920 240                 # h6
+toca 840 320                 # g5
+espera 50
+toca 760 400                 # f4
+toca 920 240                 # h6: f4:h6:f8
+espera 130
+toca 360 160                 # a7
+toca 440 240                 # b6
+espera 50
+toca 360 320                 # a5
+toca 520 160                 # c7
+espera 80
+toca 920 80                  # h8
+toca 840 160                 # g7
+espera 50
+toca 760 80                  # f8
+toca 920 240                 # h6: a última: as pretas ficam sem peças
+espera 120
+foto fim

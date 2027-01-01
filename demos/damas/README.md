@@ -1,7 +1,9 @@
 # Damas
 
-Damas brasileiras, contra a máquina, em três níveis, ou contra outra pessoa. **Por enquanto só há as regras e a máquina que joga**, com os testes:
-ainda não há tela, som, menu nem como salvar pelo jogo.
+Damas brasileiras, do menu ao fim: contra a máquina, em três níveis, ou contra outra pessoa no mesmo aparelho, com desfazer, placar, partida guardada e dois
+idiomas. Quem tenta um lance que não vale fica sabendo na hora se é a captura obrigatória ou a lei da maioria.
+
+![Uma tomada de duas pedras, com a próxima parada marcada](../../docs/imagens/damas.png)
 
 ## As regras
 
@@ -42,7 +44,7 @@ O regulamento deixa dúvida em quatro pontos, e escolhemos assim:
 - **Quem ganha no último lance da conta ganha.** A ressalva "se não há posição ganha", dos artigos 8.6 e 8.7, pede um juiz, e ficou de fora.
 - **As contas de final** (8.3, 8.6 e 8.7) começam no lance que deixou aquelas peças. Fazer dama sem mudar de caso não as recomeça. A da diagonal
   grande para quando a dama sozinha sai dela, e recomeça se ela volta.
-- **Empate combinado e desistência** (7.1.1 e 7.2.1) são da tela, que ainda não existe.
+- **Empate combinado e desistência** (7.1.1 e 7.2.1) ficaram de fora: quem desiste sai para o menu e começa outra.
 
 Dois artigos ficaram de fora: o 8.1, empate quando nenhum dos dois consegue ganhar, que pede um juiz; e o 8.8, que dá o empate sem jogar certos
 finais quando o relógio não acrescenta segundos por lance, porque a demo não tem relógio.
@@ -52,6 +54,39 @@ da confederação brasileira para tirar a dúvida, e seguimos o da FMJD inteiro,
 `KINGS_ONLY` em `regras/rules.lua`.
 
 ## Como jogar
+
+```
+build/jogador/jogador demos/damas
+```
+
+| Para | Toque ou mouse | Teclado | Controle |
+|---|---|---|---|
+| escolher a peça, e depois a casa | nela, ou arrastando a peça até a casa | setas, e **espaço** ou **Enter** | direcional, e **A** |
+| soltar a peça escolhida | nela de novo | **Backspace** | **B** |
+| desfazer | no botão | **Backspace** | **B** |
+| pausar, virar o tabuleiro, opções | no botão | **Esc** | **Start** |
+
+- As peças com a beira verde são as que podem jogar. A escolhida fica com a beira amarela, e cada bolinha é uma casa para onde ela vai.
+- **Tomada em série:** a peça anda parada por parada, e a tomada se apaga, mas só sai da mesa no fim, como na regra. Enquanto há um caminho só, ela segue sozinha; se
+  há mais de um, para e espera a escolha. Até o fim do lance, **Backspace** volta tudo.
+- **Lance que não vale:** o recado diz por quê: tomar é obrigatório, ou há um lance que toma mais, e quantas.
+- Quem começa joga de brancas. Se não é você, o tabuleiro já vem virado, com as suas peças embaixo. Em **Jogar de novo**, quem começa se alterna.
+- Contra a máquina, desfazer tira o lance dela e o seu. Quem toca enquanto uma peça anda a vê chegar logo.
+- A partida é guardada a cada lance: saia quando quiser, e volte em **Continuar**.
+
+## Como está feito
+
+| Arquivo | O que oferece |
+|---|---|
+| [regras/rules.lua](regras/rules.lua) | os lances, jogar, desfazer, como acabou, gravar e abrir |
+| [regras/machine.lua](regras/machine.lua) | a máquina |
+| [regras/caminhos.lua](regras/caminhos.lua) | por onde passa uma tomada, parada por parada, e por que um lance não vale: é o que a tela mostra |
+| [scripts/jogo.lua](scripts/jogo.lua) | a tela: escolhe, anima, explica, chama a máquina ao lado, guarda e diz como acabou |
+| [scripts/tabuleiro.lua](scripts/tabuleiro.lua) | o tabuleiro de oito por oito: peças que andam, marcas, virar e arrastar. Igual no [xadrez](../xadrez/README.md) |
+| [arte/pintar.py](arte/pintar.py), [arte/tabuleiro.py](arte/tabuleiro.py) | as pedras, as damas, o tabuleiro e as marcas, pintados por programa. O segundo é igual no xadrez |
+| `comum/` | o menu, a pausa, a mesa e o pincel, iguais em todas as demos |
+
+## As regras no seu script
 
 O lance se escreve com a casa de onde a peça sai e a de onde ela para: `c3-d4`. A tomada leva todas as paradas: `c3:e5:g7`. Uma posição se
 escreve `W:Wa1,Kc3:Bb6`: a vez, as brancas e as pretas, com K na dama.
@@ -109,16 +144,21 @@ escondido.
 
 A máquina não sabe das contas de empate: ganhando, ela pode deixar os lances acabarem.
 
-## Testes
+## Testar
 
 ```
 build/nucleo/testar demos/damas                   # as regras, as contagens, gravar e abrir, em meio minuto
 build/nucleo/testar demos/damas --longos          # as partidas entre os níveis, em um minuto e meio
+python3 ferramentas/conferir.py demo demos/damas  # tudo: também o percurso do menu ao fim, nos dois idiomas, e o pacote exportado
 ```
 
-Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
+Os das regras rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
 primeiros; os demorados são à mão, depois de mexer aqui. Entre os níveis são 40 partidas de cada vez; as cem levam dois minutos e meio: ponha
 `GAMES = 100` em [testes/longos/maquina.lua](testes/longos/maquina.lua), e rode assim ao mexer na máquina.
+
+O percurso joga com o dedo, tocando e arrastando, o mouse, o teclado e o controle; tenta um lance que a lei da maioria não deixa, sai no meio e volta.
+
+**As voltas da tomada**, que a tela mostra, são tantas quantas o segundo gerador acha, em 400 posições sorteadas.
 
 **Contar sequências de lances.** Da posição inicial, sem repetir a tomada que tem dois caminhos:
 
@@ -155,3 +195,18 @@ Ficou feio:
 - **Lista que começa em 1.** Achar a fileira e a coluna de uma casa vira `(at - 1) // 4`.
 - **O lado como 1 e -1**, para a conta ser rápida. Uma enumeração diria melhor, e cobraria os dois casos.
 - **Fazer e desfazer o lance no mesmo tabuleiro**, porque copiar 32 casas a cada conta custa caro.
+- **A função que pensa ao lado** tem de ser global, e se chama pelo nome, entre aspas.
+- **Dois nomes para a mesma casa.** A regra usa números de 1 a 32, e a tela, "c3": a conversão aparece em toda parte.
+
+## Exportar
+
+```
+python3 ferramentas/exportar.py build/jogador/jogador demos/damas
+```
+
+Sai um pacote que abre em outra máquina, sem instalar nada: [como exportar](../../docs/exportar.md).
+
+## Créditos
+
+Código do Ateliê, com licença MIT. A arte sai de [arte/pintar.py](arte/pintar.py), e os sons são os do Ateliê, todos em CC0. Cada arquivo tem a sua ficha em
+[fichas.toml](fichas.toml).
