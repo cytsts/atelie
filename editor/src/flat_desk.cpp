@@ -199,6 +199,7 @@ bool FlatDesk::tap(Vec2 at) {
     return arrange.choose(hit ? arrange.owner(hit->piece) : "");
 }
 bool FlatDesk::drag(bool held, Vec2 from, Vec2 at, bool move, bool loose) {
+    if (carrying() && carried != arrange.chosen) cancel();   // no meio do arrasto, ela foi apagada, ou a escolha é outra
     if (!held) {
         const bool changed = carrying() && moved && drop();
         mode = Idle;
@@ -209,7 +210,7 @@ bool FlatDesk::drag(bool held, Vec2 from, Vec2 at, bool move, bool loose) {
         const auto k = knob();
         mode = move ? Panning : k && std::hypot(k->x - from.x, k->y - from.y) <= KnobReach * unit ? Turning : over_chosen(from) ? Moving : Panning;
         moved = false, last = from, arrange.refused.clear();
-        if (carrying()) moving = arrange.shown(), at_before = arrange.numbers("em"), turn_before = arrange.numbers("giro");
+        if (carrying()) carried = arrange.chosen, moving = arrange.shown(), at_before = arrange.numbers("em"), turn_before = arrange.numbers("giro");
     }
     if (!moved && std::hypot(at.x - from.x, at.y - from.y) < Slop * unit) return false;
     moved = true;

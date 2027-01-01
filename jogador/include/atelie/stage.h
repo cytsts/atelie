@@ -35,6 +35,7 @@ public:
     struct Drawn { std::string piece; size_t first, end; bool tiles = false; };  // de quem são as imagens de `sprites.list`, de `first` até antes de `end`; `tiles`: são os azulejos do mapa dela
 
     void home(const std::string& where, const std::string& scene) { folder = where, file = scene; }  // a pasta do projeto e o caminho da cena a partir dela, para os avisos
+    void forget_maps();                                     // só os mapas, com as queixas deles: um foi regravado, e se lê de novo
     void dress(const Scene&);                               // o que a cena tem mudou: lê os mapas e as folhas de quadros, e põe cada animação no quadro em que está
     void arrange_layers(const Scene&);                      // as camadas da cena e as dos mapas
     void aim(const Scene&, int width, int height);          // a câmera que a cena diz, numa tela deste tamanho

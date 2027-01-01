@@ -74,6 +74,7 @@ private:
     Camera2D game;                                          // a do jogo, na janela dele
     Scene moving;                                           // a cena com a peça no lugar em que o arrasto a deixou, enquanto ele não acaba
     enum { Idle, Panning, Moving, Turning, Ignored } mode = Idle;
+    std::string carried;                                    // a que o arrasto leva
     bool moved = false;
     Vec2 last;
     std::array<double, 3> at_before{}, turn_before{};

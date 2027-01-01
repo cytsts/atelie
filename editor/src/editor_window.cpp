@@ -59,6 +59,7 @@ bool EditorWindow::open() {
     }
     cards = std::make_unique<CardTable>(arrange->commands()), cards_kept = 0;
     on_gpu.open(renderer, brush), view.open(renderer, queue), flat.open(renderer, queue);
+    map.saved = [this] { if (flat.desk) flat.desk->stage.forget_maps(); };  // a vista mostra o mapa como ficou
     if (std::string why; !map.open(renderer, queue, why)) return fail(why);
     actions.bind(Choose, {Source::tap()}), actions.bind(Cancel, {K_ESCAPE}), actions.bind(Fullscreen, {K_F11});
     actions.quick_tap = 3600;                               // com o mouse, um clique demorado ainda é um clique
@@ -174,10 +175,12 @@ void EditorWindow::look_around(Viewpoint& sight, float seconds) {
     sight.walk((held(K_W, K_UPARROW) - held(K_S, K_DOWNARROW)) * pace, (held(K_D, K_RIGHTARROW) - held(K_A, K_LEFTARROW)) * pace, (held(K_E, K_PGUP) - held(K_Q, K_PGDN)) * pace);
 }
 void EditorWindow::copy_chosen() {
+    if (flat.desk) flat.desk->cancel();
     const std::string why = arrange->duplicate();
     notice = why.empty() ? arrange->label(arrange->chosen) + " é a cópia, já escolhida." : why;
 }
 void EditorWindow::erase_chosen() {
+    if (flat.desk) flat.desk->cancel();
     const std::string name = arrange->label(arrange->chosen), why = arrange->erase();
     notice = why.empty() ? name + " apagada, com o que estava nela. Ctrl+Z a traz de volta." : why;
 }
@@ -185,7 +188,7 @@ void EditorWindow::erase_chosen() {
 bool EditorWindow::tap_pieces(float x, float y) {
     for (size_t i = 0; i < list.offers.size(); i++) if (list.offers[i].has(x, y)) {
         placing = placing == int(i) ? -1 : int(i);          // outro clique no mesmo desiste
-        notice = placing < 0 ? "" : "Clique no chão, na vista, para pôr: " + arrange->offers()[i].label + ". Esc desiste.";
+        notice = placing < 0 ? "" : std::string(flat.desk ? "Clique na vista" : "Clique no chão, na vista,") + " para pôr: " + arrange->offers()[i].label + ". Esc desiste.";
         return true;
     }
     if (list.copy.has(x, y)) return copy_chosen(), true;

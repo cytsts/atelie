@@ -145,6 +145,10 @@ void Stage::dress(const Scene& view) {
     }
 }
 void Stage::forget() { bodies.clear(), sheets.clear(), maps.clear(), floors.clear(), older = pictures.size(); }
+void Stage::forget_maps() {
+    for (const auto& [name, read] : maps) std::erase_if(troubles, [&](const std::string& t) { return t.starts_with(name + ":"); });
+    maps.clear(), floors.clear();
+}
 
 // ---- o que se vê ----
 static bool has_part(const Piece& p, std::string_view part) { const auto i = p.fields.lower_bound(part); return i != p.fields.end() && i->first.starts_with(part); }

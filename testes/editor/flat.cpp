@@ -146,12 +146,36 @@ static void moves() {
     while (t.arrange.undoable()) t.arrange.undo();
     check(t.arrange.scene().write() == begin, "desfeito tudo, a cena volta igual");
 }
+// Delete e Ctrl+D com o botão do mouse ainda apertado: o arrasto acaba ali, e nada mais se mexe.
+static void changes_while_moving() {
+    for (const bool erases : {true, false}) {
+        Table t(Street);
+        t.desk.tap(t.middle("baixo") - Vec2{12, 0});
+        const Vec2 from = t.middle("baixo");
+        t.desk.drag(true, from, from), t.desk.drag(true, from, from + Vec2{50, 0}), t.desk.show();
+        check(t.desk.carrying() && (erases ? t.arrange.erase() : t.arrange.duplicate()).empty(), "no meio do arrasto, apaga e duplica");
+        const std::string now = t.arrange.scene().write();
+        t.desk.show();
+        t.desk.drag(true, from, from + Vec2{80, 0}), t.desk.show();
+        check(!t.desk.carrying() && !t.desk.drag(false, from, from + Vec2{80, 0}) && t.arrange.scene().write() == now && t.arrange.undoable() == 1, "e o arrasto acaba sem mexer em nada");
+    }
+}
+static void reads_the_map_again() {
+    const auto ground = [](const std::string& wide) { return "[mapa]\nformato = 1\nfolha.arquivo = \"arte/meia.png\"\nfolha.azulejo = [16, 16]\nfolha.colunas = 2\nfolha.beira = 0\nfolha.espaco = 0\n\n[camada.chao]\nordem = 0\ny0.x0 = [" + wide + "]\n"; };
+    write("chao.mapa.toml", ground("0"));
+    Table t("[cena]\nformato = 1\ntipo = \"2d\"\n\n[camera]\ncamera.altura = 200\n\n[chao]\nmapa.arquivo = \"chao.mapa.toml\"\n");
+    check(t.desk.stage.troubles.empty() && t.arrange.grid.step == 8, "com mapa, a grade é de meio azulejo");
+    const auto wide = [&] { t.desk.show(); const auto all = t.desk.outlines("chao"); return all.empty() ? 0.f : (all[0][1].x - all[0][0].x) / t.desk.stage.camera.zoom; };
+    const float before = wide();
+    write("chao.mapa.toml", ground("0, 0, 0")), t.desk.stage.forget_maps();
+    check(before == 16 && wide() == 48, "o mapa regravado aparece como ficou");
+}
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
     root = std::string(argv[1]) + "/plana";
     std::filesystem::remove_all(root), std::filesystem::create_directories(root + "/arte");
     write("projeto.toml", "[projeto]\nformato = 1\nnome = \"Prova\"\ncena = \"rua.cena.toml\"\npontos_por_metro = 100\njanela = [400, 200]\n"), half_image("arte/meia.png");
-    sees(), chooses(), moves();
+    sees(), chooses(), moves(), changes_while_moving(), reads_the_map_again();
     if (!errors) puts("tudo certo");
     return errors != 0;
 }

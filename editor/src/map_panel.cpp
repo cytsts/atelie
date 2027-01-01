@@ -132,6 +132,7 @@ void MapPanel::save() {
     Flaws why;
     if (!desk->map().save(path.string(), why)) { desk->notice = "Não gravou: " + (why.empty() ? std::string("não sei por quê") : why[0].say()); return; }
     text = desk->map().write(), desk->kept(), desk->notice = "Gravado em " + file + ".";
+    if (saved) saved();
 }
 static std::string utf8(const std::vector<char32_t>& letters) {  // com o apagar, que é o 8; as outras teclas sem letra não contam
     std::string now;
