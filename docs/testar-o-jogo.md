@@ -58,6 +58,7 @@ testes/palitos.lua, linha 27: a partida acabou diferente da gravada: fim.vez: ve
 ```
 
 - **Gravar:** dê o começo no terceiro argumento e rode com `--gravar`. Mudou uma regra de propósito? Rode com `--gravar` de novo, e veja no git o que mudou.
+  O começo do código só vale enquanto o arquivo não existe: depois, `--gravar` só troca o `fim`. Para mudar o começo, apague o arquivo.
 - **Uma partida jogada de verdade** também serve. O arquivo é o de [`guardar`](salvar.md#do-script): se o jogo guardar uma tabela com os lances e o campo `fim`, copie o
   arquivo para `testes/partidas/`, com o nome dela.
 - O sorteio se repete se a semente estiver na partida, e a regra sortear só a partir dela.

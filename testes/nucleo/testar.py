@@ -82,6 +82,17 @@ with tempfile.TemporaryDirectory() as folder:
     has(run(0, game, "--so", "partida"), "1 teste, 0 caíram")
     recording.write_bytes(kept)
 
+    # O começo que está no código só vale enquanto não há arquivo: a partida que a pessoa pôs ali fica, e a estragada reprova sem ser regravada.
+    rules.write_text(RULES, encoding="utf-8")
+    tests.write_text(TESTS.replace("palitos = 7, lances = {3, 1, 2}", "palitos = 9, lances = {1}"), encoding="utf-8")
+    has(run(0, game, "--gravar"), "1 partida gravada")
+    assert recording.read_bytes() == kept, "--gravar trocou a partida pelo começo do código"
+    recording.write_bytes(kept + b"x")
+    has(run(1, game, "--gravar"), "CAIU  partida curta", "a soma não bate")
+    assert recording.read_bytes() == kept + b"x", "--gravar regravou o arquivo estragado"
+    recording.write_bytes(kept)
+    tests.write_text(TESTS, encoding="utf-8")
+
     # Erro dentro da regra diz a linha dela; e o que não carrega, o laço sem fim e a partida estragada também reprovam.
     rules.write_text(RULES.replace("n > 3", "n > 2"), encoding="utf-8")
     has(run(1, game), "CAIU  partida curta\n        regras/palitos.lua, linha 5: não pode tirar 3")

@@ -96,8 +96,10 @@ struct Runner {
                             const std::string game = word(with, "nome"), start = word(with, "inicio");
                             if (game.empty() || game.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789-_") != game.npos) return {std::nullopt, "repetir: o nome da partida é de " + called.about};
                             std::string why;
-                            auto data = record && !start.empty() ? read_data(start, why) : fetch(game, why);
-                            if (!data) return {std::nullopt, place(game) + ": " + why + (record || fs::exists(folder + "/" + place(game)) ? "" : ". Para gravar, dê o começo a repetir e rode com --gravar")};
+                            std::error_code none;
+                            const bool absent = fs::symlink_status(folder + "/" + place(game), none).type() == fs::file_type::not_found;
+                            auto data = record && absent && !start.empty() ? read_data(start, why) : fetch(game, why);
+                            if (!data) return {std::nullopt, place(game) + ": " + why + (absent ? ". Para gravar, dê o começo a repetir e rode com --gravar" : "")};
                             if (!record && !data->find("fim")) return {std::nullopt, place(game) + ": a partida não tem o campo fim"};
                             const std::string whole = write_data(*data, game, why);
                             for (size_t i = 0; i < data->pairs.size(); i += 2) if (data->find("fim") == &data->pairs[i + 1]) { data->pairs.erase(data->pairs.begin() + long(i), data->pairs.begin() + long(i) + 2); break; }
