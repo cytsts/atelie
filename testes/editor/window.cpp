@@ -121,6 +121,7 @@ private:
             say(std::string("alça ") + Names[3 + k] + " ", on_screen(h->arc(k, a.sight.eye())[6]) + " fim " + on_screen(h->arc(k, a.sight.eye())[10]));
             if (!k) snprintf(line, sizeof line, "%.2f", double(a.sight.per_metre(h->origin, view) * s)), say("metro ", line);  // quantos pontos da janela vale um metro, ali
         }
+        if (flat.desk) tell_flat();
         // O jogo: se anda, onde está cada peça da cópia, onde fica cada botão e por que parou.
         say("jogando ", play ? "sim" : "não");
         if (play) for (const Target& t : stage) {
@@ -150,6 +151,23 @@ private:
         say("câmera ", line);
         say("aviso ", notice.empty() ? "-" : notice);
         say("mudanças ", std::to_string(a.changes));
+    }
+    // A cena 2D: o quanto se aproxima, o retângulo da câmera do jogo, o meio de cada peça que se vê, de cada marca e do botão de girar.
+    void tell_flat() {
+        const FlatDesk& d = *flat.desk;
+        const Rect c = flat.canvas_pixels();
+        char line[200];
+        const auto at = [&](Vec2 p) { snprintf(line, sizeof line, "%.0f %.0f", double(c.x + p.x), double(c.y + p.y)); return std::string(line); };
+        snprintf(line, sizeof line, "%.5f", double(d.stage.camera.zoom));
+        say("plana zoom ", line);
+        const auto frame = d.game_frame();
+        const std::string low = at(frame[0]);
+        say("plana quadro ", low + " " + at(frame[1]));
+        for (const auto& [id, p] : arrange->shown().pieces) if (const auto all = d.outlines(id); !all.empty()) say("plana peça " + id + " ", at({(all[0][0].x + all[0][2].x) / 2, (all[0][0].y + all[0][2].y) / 2}));
+        for (const FlatDesk::Mark& m : d.marks()) say("plana marca " + m.id + " ", at({m.box.x + m.box.w / 2, m.box.y + m.box.h / 2}));
+        const auto k = d.knob();
+        say("plana girar ", k ? at(*k) : "-"), say("plana lugar ", at(d.pivot()));
+        say("plana defeitos ", d.stage.troubles.empty() ? "-" : d.stage.troubles[0]);
     }
     void say(const std::string& what, const std::string& now) { if (std::string& before = said[what]; before != now || !told.count(what)) before = now, told[what] = true, printf("%s%s\n", what.c_str(), now.c_str()); }
     std::map<std::string, std::string> said;

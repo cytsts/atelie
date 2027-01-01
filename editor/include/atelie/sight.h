@@ -48,4 +48,6 @@ struct Picked { int target = -1; float far = 0; };         // qual, e a quantos 
 std::optional<float> hit_box(const Ray&, const Affine& place, Vec3 low, Vec3 high);
 std::optional<float> hit_mesh(const Ray&, const Affine& place, const Mesh&);
 std::optional<Picked> pick(const Ray&, const std::vector<Target>&);  // a mais perto da câmera
+// Corta um traço na beira da vista: o pincel não corta sozinho, e a alça de uma peça no canto passaria por cima do painel vizinho. Falso se ele fica todo de fora.
+bool clip(Rect, Vec2& a, Vec2& b);
 }  // namespace atelie

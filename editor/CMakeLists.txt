@@ -26,11 +26,17 @@ atelie_defaults(atelie_play)
 target_include_directories(atelie_play PUBLIC include)
 target_link_libraries(atelie_play PUBLIC atelie::script PRIVATE atelie::solids)
 
-add_library(atelie_editor STATIC src/editor_window.cpp src/map_panel.cpp src/scene_view.cpp)
+# atelie::flat   a cena 2D na vista: as contas de mostrar, escolher, levar e girar, por cima do que o jogador mostra; também sem placa nem janela
+add_library(atelie_flat STATIC src/flat_desk.cpp)
+add_library(atelie::flat ALIAS atelie_flat)
+atelie_defaults(atelie_flat)
+target_link_libraries(atelie_flat PUBLIC atelie_arrange atelie::stage)
+
+add_library(atelie_editor STATIC src/editor_window.cpp src/flat_view.cpp src/map_panel.cpp src/scene_view.cpp)
 add_library(atelie::editor ALIAS atelie_editor)
 atelie_defaults(atelie_editor)
 target_include_directories(atelie_editor PRIVATE .)
-target_link_libraries(atelie_editor PUBLIC atelie_arrange atelie_card_table atelie_play atelie::engine atelie::live PRIVATE atelie::summary)
+target_link_libraries(atelie_editor PUBLIC atelie_arrange atelie_flat atelie_card_table atelie_play atelie::engine atelie::live PRIVATE atelie::summary)
 
 # Todo programa que abre a janela do editor leva as sombras dela: atelie_program(... SHADERS "${ATELIE_EDITOR_SHADERS}").
 set(ATELIE_EDITOR_SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/editor.list" CACHE INTERNAL "")

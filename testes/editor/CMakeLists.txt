@@ -15,6 +15,12 @@ atelie_defaults(atelie_undo_test)
 target_link_libraries(atelie_undo_test PRIVATE atelie::arrange)
 add_test(NAME undo COMMAND atelie_undo_test "${CMAKE_CURRENT_BINARY_DIR}")
 
+# A cena 2D na vista: o que aparece e onde, escolher, levar, girar e desfazer. Só contas.
+add_executable(atelie_flat_test flat.cpp)
+atelie_defaults(atelie_flat_test)
+target_link_libraries(atelie_flat_test PRIVATE atelie::flat)
+add_test(NAME flat COMMAND atelie_flat_test "${CMAKE_CURRENT_BINARY_DIR}")
+
 add_executable(atelie_card_table_test card_table.cpp)
 atelie_defaults(atelie_card_table_test)
 target_link_libraries(atelie_card_table_test PRIVATE atelie::card_table)
@@ -75,6 +81,14 @@ set_tests_properties(editor-world PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LAB
 add_test(NAME editor-root COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/root.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}")
 set_tests_properties(editor-root PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
 
+# A cena 2D nela: escolher, levar, girar, duplicar, criar, apagar e andar com a vista; desfeito tudo, o arquivo volta igual, byte a byte.
+add_test(NAME editor-flat COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/flat.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}")
+set_tests_properties(editor-flat PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
+# E a vista contra a foto do jogador, na mesma câmera, com as cenas das demos.
+set(flat_games "${CMAKE_SOURCE_DIR}/demos/damas" "${CMAKE_SOURCE_DIR}/demos/xadrez" "${CMAKE_SOURCE_DIR}/demos/jogo-da-velha" "${CMAKE_SOURCE_DIR}/demos/domino" "${CMAKE_SOURCE_DIR}/demos/barro-e-brasa")
+add_test(NAME editor-flat-photos COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/flat_photos.py" $<TARGET_FILE:atelie_editor_window> $<TARGET_FILE:jogador> "${CMAKE_BINARY_DIR}" ${flat_games})
+set_tests_properties(editor-flat-photos PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;jogador")
+
 # O mesmo na placa imitada pelo processador (lavapipe, do Mesa), onde ela está instalada.
 file(GLOB lavapipe /usr/share/vulkan/icd.d/lvp_icd*.json)
 if(lavapipe)
@@ -99,4 +113,8 @@ if(lavapipe)
   set_tests_properties(editor-world-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
   add_test(NAME editor-root-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/root.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa")
   set_tests_properties(editor-root-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+  add_test(NAME editor-flat-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/flat.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa")
+  set_tests_properties(editor-flat-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+  add_test(NAME editor-flat-photos-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/flat_photos.py" $<TARGET_FILE:atelie_editor_window> $<TARGET_FILE:jogador> "${CMAKE_BINARY_DIR}/sem-placa" ${flat_games})
+  set_tests_properties(editor-flat-photos-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;jogador" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
 endif()
