@@ -17,6 +17,7 @@ constexpr const char* Kinds[] = {"parado", "levado", "solto", "personagem"};
 constexpr const char* Forms[] = {"caixa", "bola", "capsula", "rampa"};
 enum Form { Box, Ball, Capsule, Ramp };
 constexpr float Jump = 2;                                   // em metros: o levado que muda para mais longe que isto num passo só aparece lá, sem empurrar ninguém pelo caminho
+constexpr float Edge = 1e6f;                                // em pontos: o alcance da cena, para cada lado
 constexpr float Near = .02f;                                // em metros: a esta distância, o personagem encosta
 
 struct Known { Rule rule; int where; };                     // um campo, e em que tipos ele vale
@@ -151,6 +152,7 @@ Vec2 turned(Vec2 v, float degrees) {
     return {v.x * c - v.y * s, v.x * s + v.y * c};
 }
 std::optional<Vec2> two(const Value& v) { const auto* n = v.as<Value::Numbers>(); return n && n->size() == 2 ? std::optional(Vec2{float((*n)[0]), float((*n)[1])}) : std::nullopt; }
+bool within(Vec2 points) { return std::fabs(points.x) <= Edge && std::fabs(points.y) <= Edge; }  // falso também para o que não é número
 bool has_part(const Piece& p, std::string_view part) { const auto i = p.fields.lower_bound(part); return i != p.fields.end() && i->first.starts_with(part); }
 
 class Physics : public Module {
@@ -215,6 +217,9 @@ void Physics::lay(Game& game) {
         if (p == game.scene().pieces.end()) continue;
         const Fields f{game, g.piece, p->second};
         f.check(Map);
+        const Cells& b = g.bounds;
+        const auto w = float(g.map->tiles.width), h = float(g.map->tiles.height);
+        if (!b.empty() && (!within({g.at.x + float(b.x0) * w, g.at.y + float(b.y0) * h}) || !within({g.at.x + float(b.x1 + 1) * w, g.at.y + float(b.y1 + 1) * h}))) { f.wrong("lugar.em", "o mapa passa de um milhão de pontos do começo da cena, e não segura ninguém"); continue; }
         Ground one{g.piece, p->second.text("script.arquivo"), g.map, g.at, {.kind = Map}, {f.terrains("corpo.um_lado", *g.map), f.terrains("corpo.rampa", *g.map), f.terrains("corpo.rampa_esquerda", *g.map)}};
         one.want.friction = f.number("corpo.atrito", .5f), one.want.bounce = f.number("corpo.quique", 0), one.want.group = int(f.number("corpo.grupo", 0));
         one.want.meets = f.meets();
@@ -265,6 +270,7 @@ std::optional<Want> Physics::wanted(const Fields& f, Vec2 times, bool mirror, Ve
     if (const Value* v = f.find("corpo.medida")) { if (const auto given = two(*v)) size = *given; else f.wrong("corpo.medida", "é uma lista de 2 números, [largura, altura]"); }
     if (!(size.x > 0) || !(size.y > 0)) return f.wrong("corpo.medida", "falta: sem imagem, não há de onde tirar o tamanho"), std::nullopt;
     w.w = size.x * times.x / metre, w.h = size.y * times.y / metre;
+    if (!within({w.w * metre, w.h * metre})) return f.wrong("corpo.medida", "com a escala, passa de um milhão de pontos"), std::nullopt;
     w.left = w.form == Ramp && mirror != f.p.yes("imagem.espelhada");  // como a imagem aparece
     w.group = int(f.number("corpo.grupo", 0)), w.meets = f.meets();
     if (w.kind == Hero) return w;
@@ -314,6 +320,7 @@ void Physics::sync(Game& game) {
         Vec2 anchor;
         auto want = wanted(f, times, mirror, anchor);
         const auto old = ones.find(id);
+        if (want && !within({at.at.x, at.at.y})) { f.wrong("lugar.em", "fica a mais de um milhão de pontos do começo da cena, e a peça fica sem corpo"), want.reset(); }
         if (!want) { if (old != ones.end()) remove(old->second), ones.erase(old); continue; }
         carried |= !p.parent.empty();
         One& o = old == ones.end() ? ones[id] : old->second;
@@ -402,7 +409,7 @@ void Physics::write(Game& game) {
         bool fine = game.editor().run("mover", {{"peca", *m.id}, {"em", em}}).ok;
         m.one->em = em;
         if (m.turns) fine = fine && game.editor().run("girar", {{"peca", *m.id}, {"giro", m.turn}}).ok;
-        if (!fine) remove(*m.one);                          // caiu para fora do alcance da cena: fica onde está, sem corpo
+        if (!fine) remove(*m.one), Fields{game, *m.id, scene.pieces.at(*m.id)}.wrong("lugar.em", "ela saiu do alcance da cena, que é de um milhão de pontos, e ficou sem corpo");
     }
     const Scene& after = game.scene();
     for (const Move& m : moves) m.one->seen = after.place(*m.id);

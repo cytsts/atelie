@@ -504,9 +504,23 @@ static void lets_go() {
     const double end = p.at("so").y;
     p.steps(10);
     check(end > 999990 && end <= 1e6 && p.at("so").y == end, "quem cai para fora do alcance da cena para na beira dele: " + num(end));
+    check(p.g.troubles.size() == 1 && p.g.troubles[0].starts_with("b.cena.toml: so, lugar.em: ela saiu do alcance da cena"), "com um aviso só: " + all(p.g.troubles));
     p.g.editor().run("mover peca=\"so\" em=[0, 0]"), p.steps(30);
     check(p.at("so").y > 10, "e trazida de volta, cai outra vez");
-    p.clean("fora do alcance");
+}
+// O que a cena escreve fora do alcance, ou de um tamanho sem sentido, não entra no mundo: uma peça dessas estragaria a conta das outras.
+static void refuses() {
+    build();
+    const auto one = [](const char* id, const char* more) { return "[" + std::string(id) + "]\ncorpo.tipo = \"solto\"\n" + more + "\n"; };
+    scene("[chao]\nlugar.em = [999990, 0]\nmapa.arquivo = \"chao.mapa.toml\"\n\n" + one("longe", "corpo.medida = [8, 8]\nlugar.em = [1e7, 0]\n") + one("imensa", "corpo.medida = [1000, 1000]\nlugar.escala = 5000\n") + one("infinita", "corpo.medida = [8, 8]\nlugar.em = [1e300, 1e300]\n")
+          + one("nada", "corpo.medida = [8, 8]\nlugar.escala = 0\n") + "[pai]\nlugar.em = [900000, 0]\n\n" + one("filha", "pai = \"pai\"\ncorpo.medida = [8, 8]\nlugar.em = [900000, 0]\n") + one("boa", "corpo.medida = [8, 8]\nlugar.em = [7, 8]\n"));
+    Played p(false);
+    p.steps(30);
+    const std::string said = all(p.g.troubles);
+    for (const char* why : {"chao, lugar.em: o mapa passa de um milhão de pontos", "longe, lugar.em: fica a mais de um milhão", "imensa, corpo.medida: com a escala, passa de um milhão", "infinita, lugar.em: fica a mais de um milhão", "nada, corpo.tipo: não deu para fazer o corpo", "filha, lugar.em: fica a mais de um milhão"})
+        check(said.find(why) != said.npos, std::string("avisa \"") + why + "\", e não:\n" + said);
+    check(p.g.troubles.size() == 6, "um aviso de cada: " + said);
+    check(p.at("boa").y > 20 && p.number("imensa", "lugar.em") == -1, "e a boa cai como sempre: " + num(p.at("boa").y));
 }
 
 // A mesma entrada dá o mesmo fim: tudo o que se mexe, escrito inteiro, duas vezes.
@@ -646,7 +660,7 @@ int main(int argc, char** argv) {
     else if (how == "--guia" && argc == 4) guide(argv[2]);
     else if (how == "--medir") measure();
     else if (argc != 2) return 2;
-    else falls(), walks(), rides_and_pushes(), tells(), asks(), carries(), hears(), keeps_going(), adjusts(), complains(), lets_go(), repeats();
+    else falls(), walks(), rides_and_pushes(), tells(), asks(), carries(), hears(), keeps_going(), adjusts(), complains(), refuses(), lets_go(), repeats();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }
