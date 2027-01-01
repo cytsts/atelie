@@ -180,7 +180,7 @@ este, com 34 passos em vez de cem, porque ali cada quadro demora muito mais.
 - A peça nova nasce sempre solta na cena, e não dentro da escolhida. Criar com medida escolhida, ou com modelo, também falta.
 - O desfazer não devolve a escolha: a peça que volta não fica escolhida. A câmera e a arrumação dos painéis não são passos.
 - Os passos se perdem ao fechar, e o teto conta passos, e não memória: um passo que apaga uma cena enorme guarda todas as peças dela.
-- Cena 2D: a vista ainda não a mostra, e o encaixe em 2D só existe na conta (`join`).
+- Cena 2D: a vista ainda não a mostra; o que já se pinta é o [mapa de azulejos](montar-2d.md), e o encaixe em 2D só existe na conta (`join`).
 - Grudar inclinando a peça: hoje ela só vira em torno do eixo de pé. Um ponto que aponta para cima só gruda num que aponta para baixo.
 - Mover no plano, ou livre na tela, e mudar a escala pela alça. Escolher várias peças.
 - O número se escreve só com algarismos: não há conta nem unidade no campo. O que se escreve num campo não entra nas gravações de `--gravar`.

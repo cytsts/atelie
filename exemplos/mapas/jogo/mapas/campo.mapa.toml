@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: MIT
+[mapa]
+formato = 1
+nome = "Campo"
+folha.arquivo = "arte/azulejos.png"
+folha.azulejo = [16, 16]
+folha.colunas = 13
+folha.beira = 0
+folha.espaco = 0
+area = [0, 0, 39, 11]
+
+[terreno.grama]
+nome = "Grama"
+regra = "um"
+primeiro = 0
+solido = true
+
+[terreno.pedra]
+nome = "Pedra"
+regra = "um"
+primeiro = 2
+solido = true
+
+[terreno.terra]
+nome = "Terra"
+regra = "um"
+primeiro = 1
+solido = true
+
+[azulejo.6]
+marca = "porta"
+
+[azulejo.7]
+fecha = ["cima"]
+
+[passagem.beira]
+em = [39, 0]
+ate = [39, 9]
+para = "mapas/gruta.mapa.toml"
+chega = [2, 6]
+olha = "direita"
+
+[passagem.porta]
+em = [10, 8]
+ate = [10, 9]
+para = "mapas/casa.mapa.toml"
+chega = [5, 6]
+olha = "cima"
+
+[camada.chao]
+nome = "Chão"
+ordem = -1
+y0.x0 = [2]
+y1.x0 = [2]
+y2.x0 = [2]
+y3.x0 = [2]
+y4.x0 = [2]
+y5.x0 = [2]
+y6.x0 = [2]
+y7.x0 = [2]
+y7.x16 = [-1, -1, 7, 7, 7, 7]
+y8.x0 = [2, -1, -1, -1, -1, -1, -1, -1, -1, -1, 6]
+y9.x0 = [2, -1, -1, -1, -1, -1, -1, 3, -1, -1, 6]
+y9.x16 = [5, -1, -1, -1, -1, -1, -1, -1, 4, -1, -1, -1, -1, 2]
+y9.x32 = [-1, 5]
+y10.x0 = [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+y10.x16 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+y10.x32 = [0, 0, 0, 0, 0, 0, 0, 0]
+y11.x0 = [2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+y11.x16 = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+y11.x32 = [1, 1, 1, 1, 1, 1, 1, 1]

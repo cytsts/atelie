@@ -71,7 +71,7 @@ bool Game::open(const std::string& where, std::string& why) {
     leave();
     if (projects++ && seed == sown) seed = fresh_seed();    // ninguém pôs outra: a do jogo anterior não serve a este
     sown = seed, project = std::move(*read), dealt = std::move(cards);
-    sheets.clear(), maps.clear(), older = pictures.size(), troubles.clear(), notices.clear(), next.clear(), over = false, left = 0;
+    sheets.clear(), maps.clear(), older = pictures.size(), still = false, troubles.clear(), notices.clear(), next.clear(), over = false, left = 0;
     if (enter(project.scene)) return true;
     for (const std::string& t : troubles) why += (why.empty() ? "" : "\n") + t;
     return false;
@@ -189,7 +189,7 @@ std::vector<ScriptFunction> Game::functions() {
     const auto ask = [this, word](auto gives) {
         return [this, word, gives](const Arguments& with) {
             const auto i = inputs.find(word(with, "nome"));
-            return i == inputs.end() ? ScriptReply{std::nullopt, "não há a ação " + word(with, "nome")} : ScriptReply{gives(i->second), ""};
+            return i == inputs.end() ? ScriptReply{std::nullopt, "não há a ação " + word(with, "nome")} : ScriptReply{gives(still ? Input{} : i->second), ""};
         };
     };
     ours.push_back({"acao", "Diz quanto uma ação do jogador está apertada.", {input}, "de 0 a 1", ask([](const Input& i) { return Value(i.value); })});
@@ -267,7 +267,7 @@ void Game::bind(Actions& actions) const {
     for (size_t i = 0; i < std::size(Inputs); i++) actions.bind(int(i), origins[i]);
     actions.bind(Tap, {Source::tap()}), actions.bind(Pause, {K_ESCAPE, GPAD_START});
 }
-std::optional<Vec2> Game::finger(size_t number) const { const auto& p = points[number]; return p && !p->stale ? std::optional(in_scene(p->at)) : std::nullopt; }
+std::optional<Vec2> Game::finger(size_t number) const { const auto& p = points[number]; return p && !p->stale && !still ? std::optional(in_scene(p->at)) : std::nullopt; }
 void Game::feed(const GameFrame& f) {
     const bool kept = f.taken || f.held || f.actions.lost;  // um módulo ficou com a entrada, ou outra janela
     if (kept) lifted = {};

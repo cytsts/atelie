@@ -216,7 +216,7 @@ private:
 };
 
 // ---- da cena para os corpos ----
-// O chão. O terreno `solido` segura por todos os lados; os que a peça diz, só por cima ou em rampa.
+// O chão. Segura por todos os lados o lugar fechado dos quatro, como o de `solido`; só por cima, o que só fecha em cima; e, como a peça diz, os terrenos dela. O fundo de paralaxe não segura.
 void Physics::lay(Game& game) {
     std::vector<Ground> now;
     for (const Game::Ground& g : game.grounds()) {
@@ -237,21 +237,27 @@ void Physics::lay(Game& game) {
     ground.clear(), grounds = std::move(now);
     size_t ramps = 0;
     for (const Ground& g : grounds) {
-        TileMap map = *g.map;                               // uma cópia, para dizer a cada volta que terrenos contam
+        const TileMap& map = *g.map;
         const Vec2 origin{g.at.x / metre, g.at.y / metre};
         const float w = float(map.tiles.width) / metre, h = float(map.tiles.height) / metre;
-        const auto listed = [&](size_t list, const std::string& id) { return std::find(g.terrains[list].begin(), g.terrains[list].end(), id) != g.terrains[list].end(); };
+        constexpr unsigned Listed = 16;                     // além dos quatro lados de `TileRules::shut`
+        const auto list_of = [&](int tile) {                // em qual das listas da peça está o terreno dele; 3 se em nenhuma
+            const Terrain* t = map.terrain_of(tile);
+            size_t list = 0;
+            while (list < 3 && !std::any_of(g.terrains[list].begin(), g.terrains[list].end(), [&](const std::string& id) { return &map.terrains.at(id) == t; })) list++;
+            return list;
+        };
+        const auto says = [&](int tile) { const size_t list = list_of(tile); return list == 3 ? unsigned(map.rules_of(tile).shut) : list == 0 ? Listed : 0u; };
         const auto keep = [&](const std::vector<Body>& all, bool one_way) { for (const Body b : all) ground.push_back(b), tags[b] = {g.piece, g.want.group, g.want.meets, one_way, false}; };
         try {
             Put2D like = g.want.put({});
-            for (auto& [id, t] : map.terrains) t.solid = t.solid && !listed(0, id) && !listed(1, id) && !listed(2, id);
-            keep(add_solids(*world, map, metre, origin, like), false);
-            for (size_t list = 0; list < 3; list++) {
+            keep(add_blocks(*world, map.blocks(says, [](unsigned v) { return (v & 15) == 15; }), map.tiles, metre, origin, like), false);
+            like.one_way = true;                            // só o lado de cima fechado é uma plataforma, como o terreno que a peça diz
+            keep(add_blocks(*world, map.blocks(says, [](unsigned v) { return v == 1 || (v & Listed && (v & 15) != 15); }), map.tiles, metre, origin, like), true);
+            like.one_way = false;
+            for (const size_t list : {1, 2}) {
                 if (g.terrains[list].empty()) continue;
-                for (auto& [id, t] : map.terrains) t.solid = listed(list, id);
-                like.one_way = list == 0;
-                if (list == 0) { keep(add_solids(*world, map, metre, origin, like), true); continue; }
-                for (const Cells& c : map.solid_blocks()) for (int y = c.y0; y <= c.y1; y++) for (int x = c.x0; x <= c.x1; x++) {
+                for (const Cells& c : map.blocks([&](int tile) { return list_of(tile) == list ? 1u : 0u; }, [](unsigned v) { return v == 1; })) for (int y = c.y0; y <= c.y1; y++) for (int x = c.x0; x <= c.x1; x++) {
                     if (++ramps > MostRamps) { game.trouble(game.playing() + ": " + g.piece + ", mapa.arquivo: passou de " + std::to_string(MostRamps) + " azulejos de rampa, e os outros não seguram ninguém"); break; }
                     like.at = {{origin.x + (float(x) + .5f) * w, origin.y + (float(y) + .5f) * h}};
                     keep({world->add(Shape2D::ramp({w, h}, list == 2), like)}, false);
