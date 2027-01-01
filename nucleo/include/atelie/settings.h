@@ -26,7 +26,7 @@ public:
     // O arquivo. O que ninguém ofereceu fica guardado como está: pode ser de um módulo que ainda vai abrir.
     bool read(std::string_view text, Flaws&);               // com defeito, nada muda
     std::string write() const;
-    std::vector<std::string> mend();                        // tira o que não cabe no que foi oferecido, e diz o que tirou
+    std::vector<std::string> mend(std::string_view spared = {});  // tira o que não cabe no que foi oferecido, e diz o que tirou. `spared`: o campo que fica guardado assim mesmo, valendo o padrão
 
 private:
     std::string wrong(const Option&, const Value&) const;

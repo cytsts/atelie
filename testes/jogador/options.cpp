@@ -424,6 +424,19 @@ end
     check(p.g->troubles.size() == 1 && has(p.g->troubles[0], "idiomas/fr_FR.idioma.toml: o arquivo tem o código do idioma"), "o nome de arquivo que não é um código: " + all(p.g->troubles));
 }
 
+// Uma atualização do jogo traz o arquivo de um idioma com defeito, e a seguinte o conserta: a escolha da pessoa continua lá.
+static void keeps_language() {
+    speaks("pt_BR.UTF-8");
+    const fs::path game = field("idioma"), file = persons("idioma");
+    const std::string english = "[idioma]\nformato = 1\nnome = \"E\"\na.b = \"one\"\n";
+    write(game / "idiomas/pt-BR.idioma.toml", "[idioma]\nformato = 1\nnome = \"P\"\na.b = \"um\"\n"), write(game / "idiomas/en.idioma.toml", english + "torto\n");
+    write(file, "[opcoes]\nformato = 1\nidioma.atual = \"en\"\nteclas.pular = \"K_NADA\"\n");
+    { Person p(game); check(p.g->languages.text("a.b") == "um", "sem o arquivo do idioma escolhido, vale o padrão"); }
+    check(has(slurp(file), "idioma.atual = \"en\"") && !has(slurp(file), "K_NADA"), "e a escolha não se apaga, mesmo quando o arquivo é regravado: " + slurp(file));
+    write(game / "idiomas/en.idioma.toml", english);
+    Person p(game);
+    check(p.g->languages.text("a.b") == "one", "consertado, ela volta a valer");
+}
 // ---- o guia ----
 static void guide(const std::string& path) {
     const std::string text = slurp(path);
@@ -465,7 +478,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1);
     check(brush.open({argv[2]}), "a letra abre");
-    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), guide(argv[3]), letters();
+    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), guide(argv[3]), letters();
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

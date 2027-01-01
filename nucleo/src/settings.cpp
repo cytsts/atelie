@@ -51,10 +51,10 @@ std::string Settings::write() const {
     for (const auto& [field, v] : chosen) o += field + " = " + v.write() + "\n";
     return o;
 }
-std::vector<std::string> Settings::mend() {
+std::vector<std::string> Settings::mend(std::string_view spared) {
     std::vector<std::string> out;
-    for (const auto& [field, v] : chosen) if (const Option* o = find(field)) if (const std::string why = wrong(*o, v); !why.empty()) out.push_back(field + ": " + why);
-    if (std::erase_if(chosen, [&](const auto& c) { const Option* o = find(c.first); return o && !wrong(*o, c.second).empty(); })) changed++;
+    for (const auto& [field, v] : chosen) if (const Option* o = find(field); o && field != spared) if (const std::string why = wrong(*o, v); !why.empty()) out.push_back(field + ": " + why);
+    if (std::erase_if(chosen, [&](const auto& c) { const Option* o = find(c.first); return o && c.first != spared && !wrong(*o, c.second).empty(); })) changed++;
     return out;
 }
 }  // namespace atelie

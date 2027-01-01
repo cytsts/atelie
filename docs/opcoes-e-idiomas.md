@@ -288,6 +288,7 @@ teclas.pular = "K_J"
 
 Grava-se um segundo depois da última mudança e ao fechar, num arquivo ao lado que só então toma o lugar do outro: se a luz cai no meio, fica o de antes.
 Arquivo estragado, ou de um Ateliê mais novo, vira `opcoes.toml.antes`, e o jogo abre no padrão, com aviso. Se só um valor não serve, só ele volta ao padrão.
+O idioma cujo arquivo falta ou veio com defeito continua escolhido: o jogo usa o do computador até ele voltar.
 
 `--sem-janela` e `--ensaio` também leem este arquivo e o idioma do computador. Num teste, diga os dois: `XDG_DATA_HOME=pasta-vazia LC_ALL=pt_BR.UTF-8`.
 
