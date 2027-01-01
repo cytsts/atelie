@@ -458,6 +458,19 @@ static void shrunk() {
     const uint32_t dot = b.sheet[size_t(q.on_sheet[1] + 10) * Brush::SheetSide + size_t(q.on_sheet[0] + 10)];
     check(dot == (128u << 24 | 50u << 16 | 100u << 8 | 200u), "a figura diminuída fica com a mesma cor e a mesma transparência: " + std::to_string(dot >> 24) + " " + std::to_string(dot & 255));
     std::filesystem::remove_all(folder);
+    // Dada pela memória, e só um pedaço dela: metade vermelha e metade azul.
+    const auto half = [](bool swapped) { std::vector<uint8_t> o; for (int i = 0; i < 32 * 16; i++) { const bool red = (i % 32 < 16) != swapped; for (const int c : {red ? 255 : 0, 0, red ? 0 : 255, 255}) o.push_back(uint8_t(c)); } return o; };
+    const auto shows = [&](Brush::Cut cut) {                // todos os pontos do pedaço, da mesma cor: a beira não puxa a do vizinho
+        b.quads.clear(), b.picture(9, 0, 0, 20, 20, false, 1, cut);
+        const auto& k = b.quads.at(0);
+        uint32_t same = b.sheet[size_t(k.on_sheet[1]) * Brush::SheetSide + size_t(k.on_sheet[0])];
+        for (int y = 0; y < 20; y++) for (int x = 0; x < 20; x++) if (b.sheet[size_t(k.on_sheet[1] + float(y)) * Brush::SheetSide + size_t(k.on_sheet[0] + float(x))] != same) same = 0;
+        return same;
+    };
+    b.set_picture(9, 32, 16, half(false));
+    check(b.has_picture(9) && shows({0, 0, 16, 16}) == 0xFF0000FF && shows({16, 0, 16, 16}) == 0xFFFF0000, "o pedaço da figura mostra só o que é dele");
+    check(shows({16, 0, 900, 900}) == 0xFFFF0000, "o pedaço que passa da beira para nela");
+    b.set_picture(9, 32, 16, half(true)), check(shows({0, 0, 16, 16}) == 0xFFFF0000, "a figura trocada aparece na hora");
 }
 
 // O corte do pincel: o que passa da caixa some, e o que fica mostra o mesmo pedaço da folha.

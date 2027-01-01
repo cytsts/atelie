@@ -68,8 +68,10 @@ public:
     void bar(Color, float x, float y, float w, float h, float part, float ceiling = 1);
     void cut(size_t from, float x, float y, float w, float h);  // do que foi desenhado desde `quads[from]`, só fica o que está dentro. O que está girado sai inteiro ou fica inteiro
 
+    struct Cut { int x, y, w, h; };                         // um pedaço da figura, em pontos dela; sem largura, ela inteira
+    void set_picture(int item, int width, int height, std::vector<uint8_t> rgba);  // a figura que não vem da pasta; a deste número é trocada
     bool has_picture(int item);
-    void picture(int item, float x, float y, float w, float h, bool turned, float alpha = 1);
+    void picture(int item, float x, float y, float w, float h, bool turned, float alpha = 1, Cut cut = {});
     void picture_in_frame(int item, float x, float y, float side, float alpha = 1);
 
 private:
@@ -84,12 +86,12 @@ private:
     Place find_symbol(Symbol, int w, int h, int radius);
     const Glyph& glyph(Face, int size, int code);
     const Picture* open_picture(int item);
-    Place find_picture(int item, int w, int h, bool turned);
+    Place find_picture(int item, int w, int h, bool turned, Cut cut);
     static std::vector<Piece> split(const std::string&);
     std::unique_ptr<Font[]> loaded;
     std::map<std::tuple<int, int, int, int>, Place> symbols;
     std::map<std::tuple<int, int, int>, Glyph> glyphs;
-    std::map<std::tuple<int, int, int, bool>, Place> sized;
+    std::map<std::tuple<int, int, int, bool, int, int, int, int>, Place> sized;
     std::map<int, Picture> pictures;
     std::string folder;
     int px = 1, py = 1, row = 0;                            // onde a folha está livre
