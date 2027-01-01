@@ -1,25 +1,29 @@
 -- SPDX-License-Identifier: MIT
--- A tela sem janela: o jogador é de mentira, e o que anda chega em oito passos, ou no seguinte, se apressado. Confere o que se faz com o dedo e com as teclas.
+-- A tela sem janela: o jogador é de mentira, e o que anda chega em `demora` passos, oito, ou no seguinte, se apressado. Confere o que se faz com o dedo e com as teclas.
 local help = incluir("testes/apoio/comum.lua")
 local rules, same = help.rules, help.same
 
 -- A tela aberta numa partida guardada. `mundo` tem o dedo, as teclas, os textos e as telas abertas.
 local function abre(partida)
-  local mundo = {relogio = 0, abertas = {}, textos = {}, teclas = {}, avisos = {}, pecas = {}, conta = 0}
+  local mundo = {relogio = 0, abertas = {}, textos = {}, teclas = {}, avisos = {}, pecas = {}, conta = 0, demora = 8}
   local nada = function() end
   local env = {math = math, table = table, ipairs = ipairs, pairs = pairs, tostring = tostring, error = error, sortear = function() return 5 end}
   env._G = env
   env.incluir = function(arquivo) return incluir(arquivo, env) end
   env.criar = function(como) mundo.conta = mundo.conta + 1 mundo.pecas[mundo.conta] = {em = como.em} return mundo.conta end
   env.mudar = function(peca, campo, valor) assert(mundo.pecas[peca], "peça apagada")[campo] = valor end
-  env.apagar = function(peca) assert(mundo.pecas[peca], "peça apagada duas vezes") mundo.pecas[peca] = nil end
+  env.apagar = function(peca)
+    assert(mundo.pecas[peca], "peça apagada duas vezes")
+    for _, aviso in ipairs(mundo.avisos) do assert(aviso.peca ~= peca, "peça apagada andando") end
+    mundo.pecas[peca] = nil
+  end
   env.girar, env.tocar, env.cancelar, env.dizer = nada, nada, nada, error
-  local function avisa(nome) mundo.avisos[#mundo.avisos + 1] = {nome = nome, quando = mundo.relogio + 8} end
+  local function avisa(como) mundo.avisos[#mundo.avisos + 1] = {peca = como.peca, nome = como.aviso, quando = mundo.relogio + mundo.demora} end
   env.apressar_movimento = function()
     for _, aviso in ipairs(mundo.avisos) do aviso.quando = 0 end
   end
-  env.deslizar = function(como) mundo.pecas[como.peca].em = como.em avisa(como.aviso) end
-  env.crescer = function(como) assert(mundo.pecas[como.peca]) avisa(como.aviso) end
+  env.deslizar = function(como) mundo.pecas[como.peca].em = como.em avisa(como) end
+  env.crescer = function(como) assert(mundo.pecas[como.peca]) avisa(como) end
   env.abrir_tela = function(nome) mundo.abertas[nome] = true end
   env.fechar_tela = function(nome) mundo.abertas[nome] = nil end
   env.mudar_na_tela = function(nome, campo, valor, tela) mundo.textos[tela .. "." .. nome .. "." .. campo] = valor end
@@ -28,11 +32,14 @@ local function abre(partida)
   env.dedo = function() return mundo.dedo end
   env.soltou = function() return mundo.soltou or false end
   env.cursor = nada
+  env.abrir = function(cena) mundo.foi = cena end
   env.guardar = guardar
   env.recuperar = recuperar
   assert(not guardar(partida))
   incluir("scripts/jogo.lua", env)
   env.comeco()
+  local pausa = setmetatable({escurecer = function() return 1 end, abrir_opcoes = nada}, {__index = env})
+  incluir("comum/pausa.lua", pausa)
 
   local function parado()                                     -- com uma tela que prende aberta, o jogador não dá passo nem move nada
     for nome in pairs(mundo.abertas) do
@@ -41,7 +48,10 @@ local function abre(partida)
   end
   function mundo.passos(quantos)
     for _ = 1, quantos do
-      if parado() then return end
+      if parado() then                                        -- e esquece o dedo e as teclas que estavam ali
+        mundo.dedo, mundo.soltou, mundo.teclas = nil, false, {}
+        return
+      end
       local avisos = mundo.avisos
       mundo.avisos, mundo.relogio = {}, mundo.relogio + 1
       for _, aviso in ipairs(avisos) do
@@ -57,7 +67,17 @@ local function abre(partida)
     mundo.dedo, mundo.soltou = nil, true
     mundo.passos(1)
   end
-  function mundo.aciona(nome, tela) env.acionou(nome, true, tela) mundo.passos(20) end
+  mundo.parado = parado
+  function mundo.botao(nome, tela)                           -- um botão, como o jogador avisa: a todos os scripts
+    if parado() then mundo.passos(1) end                     -- a tela já estava ali, e o que havia no dedo e nas teclas se foi
+    env.acionou(nome, true, tela)
+    pausa.acionou(nome, true, tela)
+  end
+  function mundo.aciona(nome, tela) mundo.botao(nome, tela) mundo.passos(20) end
+  function mundo.esc()                                       -- Esc ou Start, com nenhuma tela que prende
+    env.pausa()
+    pausa.pausa()
+  end
   -- O que se vê na mesa: a imagem que está em cada casa.
   function mundo.mesa()
     local casas = {}
@@ -194,4 +214,119 @@ teste("a mesa cheia acaba, e desfazer ali volta ao jogo", function()
   mundo.tecla("esquerda")
   mundo.passos(20)
   same({recuperar().acabou, mundo.abertas}, {true, {fim = true}}, "depois de desfazer, não seguiu")
+end)
+
+teste("desfazer logo depois de ganhar, antes da tela, desfaz, e a tela não vem", function()
+  local ganha = {1024, 1024, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+  local mundo = abre(guardada(ganha))
+  mundo.tecla("esquerda")
+  mundo.tecla("voltar")
+  mundo.passos(40)
+  same({recuperar().jogo.cells, recuperar().venceu, mundo.abertas}, {ganha, false, {placar = true}})
+  mundo = abre(guardada(ganha))
+  mundo.tecla("esquerda")
+  mundo.tecla("baixo")                                       -- já um lance a mais não esconde que ganhou
+  mundo.passos(40)
+  same({#recuperar().jogo.past, mundo.abertas}, {1, {placar = true, venceu = true}})
+end)
+
+teste("a pausa larga o que se pediu e ainda não aconteceu", function()
+  local mundo = abre(guardada(DUAS))
+  mundo.tecla("esquerda")
+  mundo.tecla("baixo")
+  mundo.esc()
+  mundo.aciona("seguir", "pausa")
+  mundo.passos(40)
+  same(recuperar().jogo, (rules.slide(help.at(DUAS), "left")))
+end)
+
+-- Entradas ao acaso, em qualquer passo. Cada semente joga `vezes` vezes, e a mesma joga sempre igual.
+local function sorteia(semente, vezes)
+  local primeira, vistos = semente, {}
+  local function tira(n) semente = semente * 1103515245 + 12345 & 0x7fffffff return (semente >> 12) % n + 1 end
+  local teclas = {"esquerda", "direita", "cima", "baixo"}
+  local comecos = {DUAS, {1024, 1024, 2, 4, 2, 4, 8, 16, 0, 0, 0, 0, 0, 0, 0, 0}, {2, 4, 8, 16, 4, 8, 16, 32, 8, 16, 32, 64, 0, 128, 256, 512}, {1024, 1024, 4, 8, 4, 8, 16, 32, 8, 16, 32, 64, 2, 4, 8, 16}}
+  local mundo, onde
+
+  local function calma()                                     -- sem ninguém mexer: para, e o que se vê, o que se joga e o que se guardou são o mesmo
+    if mundo.dedo then mundo.dedo, mundo.soltou = nil, true end
+    mundo.passos(120)
+    local salvo = recuperar()
+    mundo.passos(30)
+    same(recuperar(), salvo, onde .. ": continuou a andar sozinha")
+    same(mundo.mesa(), salvo.jogo.cells, onde .. ": o que se vê")
+    same(salvo.acabou, rules.is_over(salvo.jogo), onde)
+    same(mundo.abertas, salvo.venceu and {placar = true, venceu = true} or salvo.acabou and {fim = true} or {placar = true}, onde)
+    if mundo.abertas.placar then same(mundo.textos["placar.pontos.texto"], tostring(salvo.jogo.score), onde) end
+    return salvo
+  end
+  local function outra(sempre)
+    local demora = mundo and mundo.demora
+    mundo = abre({jogo = help.at(comecos[tira(#comecos)], 0, sempre and sempre.recorde or 0), sempre = sempre})
+    mundo.demora = demora or 8
+  end
+
+  outra()
+  for vez = 1, vezes do
+    onde = "semente " .. primeira .. ", vez " .. vez
+    if mundo.parado() then
+      local tela = mundo.abertas.pausa and "pausa" or mundo.abertas.venceu and "venceu" or "fim"
+      local nomes = ({pausa = {"seguir", "menu"}, venceu = {"continuar", "pausar"}, fim = {"de-novo", "desfazer", "menu"}})[tela]
+      local nome = nomes[tira(#nomes)]
+      local salvo = recuperar()
+      onde = onde .. ", " .. tela .. ", " .. nome
+      vistos[tela .. "." .. nome] = true
+      mundo.botao(nome, tela)
+      if nome == "menu" or nome == "de-novo" then
+        same(mundo.foi, nome == "menu" and "cenas/menu.cena.toml" or "cenas/jogo.cena.toml", onde)
+        same(recuperar(), nome == "menu" and salvo or {sempre = salvo.sempre}, onde)
+        if nome == "menu" and not salvo.acabou then mundo = abre(salvo) else outra(salvo.sempre) end
+      elseif nome == "pausar" then
+        assert(mundo.abertas.pausa, onde)
+      else
+        local agora = calma()
+        local certo = nome == "desfazer" and rules.undo(salvo.jogo) or salvo.jogo
+        same({agora.jogo, agora.venceu or false}, {certo, nome ~= "continuar" and salvo.venceu or false}, onde)
+      end
+    else
+      local que = tira(20)
+      if que <= 7 then
+        mundo.teclas[teclas[tira(4)]] = true
+      elseif que == 8 then
+        mundo.teclas.voltar = true
+      elseif que == 9 then
+        mundo.botao("desfazer", "placar")
+      elseif que <= 13 then                                  -- o dedo encosta, anda ou solta, e o arrasto chega também como seta
+        mundo.dedo = {tira(600) - 300, tira(600) - 300}
+        if tira(2) == 1 then mundo.teclas[teclas[tira(4)]] = true end
+      elseif que <= 16 and mundo.dedo then
+        mundo.dedo, mundo.soltou = nil, true
+        if tira(2) == 1 then mundo.teclas[teclas[tira(4)]] = true end
+      elseif que == 17 then
+        if tira(2) == 1 then mundo.esc() else mundo.botao("pausar", "placar") end
+      elseif que == 18 then                                  -- a partida anda: com tudo parado, o lado que pode vale um lance
+        local salvo = calma()
+        local lado = not mundo.parado() and rules.legal_moves(salvo.jogo)[1]
+        if lado then
+          mundo.teclas[({left = "esquerda", right = "direita", up = "cima", down = "baixo"})[lado]] = true
+          same(calma().jogo, (rules.slide(salvo.jogo, lado)), onde .. ", anda")
+        end
+      elseif que == 19 then
+        mundo.demora = tira(12)
+      end
+      mundo.passos(tira(6) - 1)
+    end
+    coroutine.yield()
+  end
+  return vistos
+end
+
+teste("com entradas ao acaso, em qualquer passo, cada botão faz só o que pede, e o que se vê é o que se guardou", function()
+  local vistos = {}
+  for semente = 1, 8 do
+    for nome in pairs(sorteia(semente, 400)) do vistos[nome] = true end
+  end
+  for _, nome in ipairs({"fim.de-novo", "fim.desfazer", "fim.menu", "venceu.continuar", "venceu.pausar", "pausa.seguir", "pausa.menu"}) do
+    assert(vistos[nome], "o sorteio nunca apertou " .. nome)
+  end
 end)

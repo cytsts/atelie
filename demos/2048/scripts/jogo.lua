@@ -58,15 +58,17 @@ local function guarda()
   if motivo then dizer("não guardou: " .. motivo) end
 end
 
-local function mostra_fim()                                  -- ganhou ou acabou. A tela para o jogo: só se abre com tudo parado
+local function larga()                                       -- o que se pediu e ainda não aconteceu. O dedo, o jogador já esquece quando uma tela prende
+  pedidos = {}
+end
+
+local function mostra_fim()                                  -- ganhou ou acabou. A tela para o jogo: só se abre com tudo parado, e sem pedido na fila
+  larga()
   if partida.venceu then
-    pedidos = {}
     tocar("som/vitoria.wav")
     abrir_tela("venceu")
     return
   end
-  if not partida.acabou then return end
-  pedidos = {}
   tocar("som/derrota.wav")
   fechar_tela("placar")
   abrir_tela("fim")
@@ -83,10 +85,10 @@ local function chegaram(movimento)                           -- as peças encost
   cresce(movimento.born.at, 0.3)
   if #movimento.merges > 0 then tocar{arquivo = "som/acerto.wav", volume = 0.5} end
   textos()
-  mesa.depois(mostra_fim)
 end
 
 local function desliza(direcao)
+  if partida.venceu then return end                          -- a tela de quem ganhou está para abrir, e não se perde
   local depois, movimento = rules.slide(jogo, direcao)
   if not depois then return end                              -- nada anda para esse lado
   jogo = depois
@@ -108,7 +110,7 @@ end
 local function desfaz()
   local antes, volta = jogo.cells, rules.undo(jogo)
   if not volta then return end
-  jogo = volta
+  jogo, partida.venceu = volta, false
   guarda()
   tocar("som/voltar.wav")
   textos()
@@ -163,8 +165,9 @@ function comeco()
   abrir_tela("placar")
   mudar_na_tela("dica", "visivel", #jogo.past == 0, "placar")
   textos()
-  mesa.depois(mostra_fim)
 end
+
+function pausa() larga() end                                 -- a tela quem abre é comum/pausa.lua
 
 function passo(segundos)
   if not pelo_gesto() then pelas_teclas() end                -- arrastar também chega como seta, até o passo em que o dedo solta, e o gesto já foi contado
@@ -173,21 +176,24 @@ function passo(segundos)
     if pedidos[1] then apressar_movimento() end              -- a cada passo: depois de andar, as peças ainda crescem
   elseif pedidos[1] then
     table.remove(pedidos, 1)()
+  elseif partida.venceu or partida.acabou then
+    mostra_fim()
   end
 end
 
 function acionou(nome, _, tela)
-  if nome == "desfazer" then
-    if tela == "fim" then
-      fechar_tela("fim")
-      abrir_tela("placar")
-    end
+  if nome == "pausar" then
+    larga()
+  elseif nome == "desfazer" and tela == "fim" then           -- com ela aberta não há passo, e está tudo parado: vale já
+    fechar_tela("fim")
+    abrir_tela("placar")
+    desfaz()
+  elseif nome == "desfazer" then
     pede(desfaz)
   elseif nome == "continuar" and tela == "venceu" then       -- ganhou, e segue na mesma mesa
     tocar("som/clique.wav")
     fechar_tela("venceu")
     partida.venceu = false
     guarda()
-    mostra_fim()
   end
 end

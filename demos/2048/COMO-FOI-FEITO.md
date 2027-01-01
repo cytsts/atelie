@@ -54,7 +54,7 @@ Em `cenas/menu.cena.toml`, atrás do menu, ponha a mesa com uma partida adiantad
 - `telas/fim.tela.toml`: a do molde, com **Desfazer** a mais, e em duas caixas: o aviso em cima e os botões embaixo, para a mesa aparecer inteira em pé.
 - `telas/venceu.tela.toml`: nova, com **Seguir jogando** e **Pausa**.
 
-Em `venceu`, `volta = "pausar"`: **Esc** e **Start** pausam ali também, e nunca decidem nada. Em `fim`, como no molde, eles vão para o menu.
+Em `venceu`, `volta = "pausar"`: **Esc** e **Start** pausam ali também, e nunca decidem nada. Em `fim`, como no molde, eles e o **B** vão para o menu.
 
 Em `idiomas/`, ficam os textos de `menu.`, `jogo.`, `pausa.`, `venceu.` e `fim.`, em português e em inglês.
 
@@ -68,10 +68,11 @@ Em `scripts/jogo.lua`. De `comum/mesa.lua` só se usa o que anda (`mesa.anda`) e
 2. `pelo_gesto` guarda onde o dedo encostou. Quando ele anda 40 pontos, o lance vale, para o lado em que andou mais; o resto daquele gesto não conta. Solto antes,
    valem 16 pontos. O mouse apertado também é um dedo.
 3. `pelas_teclas` lê as quatro setas. O jogador manda o arrasto também como seta, até o passo em que o dedo solta: ali elas não contam, e no passo seguinte já contam.
-4. `pede` põe o lance numa fila de três. Enquanto há algum, `apressar_movimento` leva ao fim o que anda, e eles vêm em ordem.
+4. `pede` põe o lance numa fila de três. Enquanto há algum, `apressar_movimento` leva ao fim o que anda, e eles vêm em ordem. `larga`
+   esvazia a fila, na pausa e quando uma tela se abre: nada do que se pediu antes acontece depois dela.
 5. `desliza` aplica a regra, **guarda** e manda cada peça para onde o movimento diz. Quando todas chegam, `chegaram` apaga a segunda de cada par, troca a imagem da
    primeira, que cresce um instante, e faz nascer a peça sorteada.
-6. Depois disso, e só então, abre a tela `venceu` ou a `fim`: tela que prende para o jogo, e uma peça ficaria no meio do caminho.
+6. Com tudo parado e a fila vazia, e só então, `passo` abre a tela `venceu` ou a `fim`: tela que prende para o jogo, e uma peça ficaria no meio do caminho.
    Quem ganhou e fechou o jogo ali, sem seguir, encontra a mesma tela ao voltar: é o campo `venceu` da partida guardada.
 7. `desfaz` volta a partida e refaz a mesa do estado. Vale também na tela do fim, no botão dela, que antes fecha a tela: com ela aberta não há passo.
 
@@ -93,6 +94,7 @@ Os do molde, menos `escolher.wav`, e mais `acerto.wav`, copiado de `arte/sons`, 
 
 ## 7. As provas
 
-`testes/tela.lua` roda o script da tela com um jogador de mentira. `testes/percurso.txt` joga uma partida curta até a mesa encher: com o dedo, o mouse, o teclado e o controle,
+`testes/tela.lua` roda o script da tela com um jogador de mentira, que não dá passo com uma tela que prende aberta. O último teste dele sorteia teclas, gestos e botões em qualquer passo, e
+confere que cada botão fez só o que pede, e que o que se vê é o que se guardou. `testes/percurso.txt` joga uma partida curta até a mesa encher: com o dedo, o mouse, o teclado e o controle,
 desfazendo, pausando, **saindo** e voltando. Os lances do fim dele são os que enchem a mesa mais cedo com a semente 7, achados por programa; mudou a ordem dos sorteios ou o
 começo do percurso? Procure outros. Rode `python3 ferramentas/conferir.py demo demos/2048 --fotos FOTOS`, olhe as fotos, e de novo com `--tela 480x800`.
