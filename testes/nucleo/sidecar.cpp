@@ -244,6 +244,7 @@ static void pieces() {
     check(r.what == SidecarReply::Failed && r.why == "a peça 1 chegou estragada: o que chegou não é um bloco de memória", "o que não é memória também é recusado: " + r.why);
     check(beside.run("pecas 2", "a.py").pieces.size() == 2 && beside.pid() == pid && beside.starts() == 1, "e depois da peça recusada é o mesmo programa que atende");
     for (int i = 0; i < 100; i++) r = beside.run("pecas 2", "a.py"), check(r.ok() && r.pieces.size() == 2, "cem pedidos de duas peças");
+    check(beside.run("oi", "a.py").ok() && beside.pid() == pid, "pelo mesmo programa");  // respondeu: o que ele tinha a fechar do pedido anterior já fechou
     check(open_files(getpid()) == mine && open_files(pid) == theirs && !blocks_held(getpid()) && !blocks_held(pid), "depois de cem pedidos, nenhum descritor a mais e nenhum bloco de memória preso, nem aqui nem lá: " + std::to_string(open_files(getpid())) + " e " + std::to_string(open_files(pid)));
 
     // Bloco a mais, a menos, ou onde não cabe: a conversa saiu do formato, e o programa é derrubado. Os blocos que chegaram são fechados.
