@@ -1,7 +1,8 @@
 # Animação
 
 Personagem com ossos: tocar os movimentos que vieram no modelo, misturar dois ou mais, passar de um para outro sem tranco e assentar os pés no
-chão. A conta mora em `atelie/animation.h` e não precisa de placa de vídeo nem de física. Quem dobra a pele é a placa.
+chão. A conta mora em `atelie/animation.h` e não precisa de placa de vídeo nem de física. Quem dobra a pele é a placa. O personagem 2D, de folha
+de quadros, é outra conta, com os mesmos nomes: [animação em quadros](animacao-em-quadros.md).
 
 ```cpp
 #include "atelie/model.h"                                      // traz atelie/animation.h

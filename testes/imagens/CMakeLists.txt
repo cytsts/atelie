@@ -5,6 +5,13 @@ atelie_defaults(atelie_sprites_math)
 target_link_libraries(atelie_sprites_math PRIVATE atelie::common)
 add_test(NAME sprites COMMAND atelie_sprites_math)
 
+# A animação em quadros, só com números, e o arquivo dela em texto.
+add_executable(atelie_frames_test frames.cpp)
+atelie_defaults(atelie_frames_test)
+target_link_libraries(atelie_frames_test PRIVATE atelie::core)
+add_test(NAME frames COMMAND atelie_frames_test "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}")
+set_tests_properties(frames PROPERTIES REQUIRED_FILES "${CMAKE_CURRENT_SOURCE_DIR}/heroi.quadros.toml")
+
 # O que chega à tela, conferido na foto, sem janela.
 add_executable(atelie_sprites drawn.cpp)
 atelie_defaults(atelie_sprites)

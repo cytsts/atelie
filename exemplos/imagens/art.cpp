@@ -24,11 +24,13 @@ struct Canvas {
 void earth(Canvas& c, int seed) {
     for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) { const float k = chance(x + y * 16, seed); c.dot(x, y, k > .88f ? 0x8E5B36 : k < .1f ? 0x66401F : 0x7A4B2A); }
 }
-void hero(Canvas& c, bool walking) {
+void hero(Canvas& c, Tile pose) {
+    const uint32_t eyes = pose == HeroBlinks ? 0xC89870 : 0x2A1E16;                             // piscando, só a pálpebra
     c.box(5, 1, 6, 2, 0xB03A2E), c.box(4, 3, 8, 1, 0xB03A2E);                                   // o chapéu
-    c.box(5, 4, 6, 4, 0xF0C8A0), c.dot(7, 5, 0x2A1E16), c.dot(10, 5, 0x2A1E16);                 // o rosto
+    c.box(5, 4, 6, 4, 0xF0C8A0), c.dot(7, 5, eyes), c.dot(10, 5, eyes);                         // o rosto
     c.box(4, 8, 8, 5, 0x2E6FB0), c.box(3, 9, 1, 3, 0xF0C8A0), c.box(12, 9, 1, 3, 0xF0C8A0);     // a túnica e as mãos
-    if (walking) c.box(4, 13, 3, 3, 0x3A2A1A), c.box(9, 13, 3, 2, 0x3A2A1A);
+    if (pose == HeroWalks) c.box(4, 13, 3, 3, 0x3A2A1A), c.box(9, 13, 3, 2, 0x3A2A1A);          // um pé no chão e o outro no ar
+    else if (pose == HeroStrides) c.box(4, 13, 3, 2, 0x3A2A1A), c.box(9, 13, 3, 3, 0x3A2A1A);   // e o contrário
     else c.box(5, 13, 2, 3, 0x3A2A1A), c.box(9, 13, 2, 3, 0x3A2A1A);
 }
 }  // namespace
@@ -45,8 +47,7 @@ Pixels paint_sheet() {
     c.frame(Leaf);
     for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) if (std::abs(x - 8) + std::abs(y - 8) * 2 < 7) c.dot(x, y, x < 8 ? 0xE08A3C : 0xD9742B);
     c.frame(Star), c.box(7, 5, 2, 6, 0xFFF6D0), c.box(5, 7, 6, 2, 0xFFF6D0);
-    c.frame(HeroStands), hero(c, false);
-    c.frame(HeroWalks), hero(c, true);
+    for (const Tile pose : {HeroStands, HeroWalks, HeroStrides, HeroBlinks}) c.frame(pose), hero(c, pose);
     c.left = int(Pine.x), c.top = int(Pine.y), c.box(14, 38, 4, 10, 0x4A3320);
     for (int k = 0; k < 3; k++) for (int y = 0; y < 16; y++) {                                    // três saias, a de baixo mais larga
         const int half = (y + 2) * (5 + k) / 8, row = 2 + k * 11 + y;
