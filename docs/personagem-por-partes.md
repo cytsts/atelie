@@ -95,7 +95,7 @@ cabelo = "#f1c40f"
 
 | Campo | Onde | O que é |
 |---|---|---|
-| `formato` | personagem | a versão do formato: hoje, 1. Receita de versão mais nova é recusada, dizendo isso |
+| `formato` | personagem | a [versão do formato](formatos.md): hoje, 1. Receita de versão mais nova é recusada, dizendo isso |
 | `arquivo` | personagem | o arquivo de pintura, a partir da pasta da receita e sem sair dela |
 | `anda.tempo` | personagem | os segundos de cada quadro de quem anda: maior que zero, até 10. Sem ele, 0,15 |
 | `anda.passo` | personagem | os quadros em que o pé bate no chão, contados do 1: neles a animação dá o aviso `passo`. Sem ele, os pares; `[]`, nenhum |

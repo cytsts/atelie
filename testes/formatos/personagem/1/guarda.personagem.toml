@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+# Exemplo do formato 1 da receita de personagem, com todos os campos e vários limites na beira. O arquivo de pintura não existe: aqui só se lê o texto. Não mude.
+[personagem]
+formato = 1
+arquivo = "pintura/boneco.ora"
+anda.tempo = 10
+anda.passo = [1, 16, 3]   # contados do 1
+
+[partes]
+corpo = "largo"
+roupa = "colete"
+cabelo = "moicano_2"
+abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb9 = "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb9"
+
+[cores]
+roupa = "#6C3483"
+cabelo = "#f1c40f"
+chapeu = "#000000"   # cor de parte que não entra no personagem também se lê

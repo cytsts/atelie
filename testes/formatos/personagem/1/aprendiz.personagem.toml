@@ -1,0 +1,7 @@
+# Exemplo do formato 1 da receita de personagem: só o que é obrigatório; o resto é o padrão. Não mude.
+[personagem]
+formato = 1
+arquivo = "boneco.ora"
+
+[partes]
+corpo = "magro"

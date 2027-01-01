@@ -11,14 +11,11 @@
 
 namespace atelie {
 using namespace toml;
-constexpr int Format = 1;
 constexpr size_t MostFlaws = 20;
 constexpr int Reach = 3;                                    // até quantos pontos de deslocamento a mensagem sabe dizer para que lado foi
 constexpr int Left = int(Facing::Left), Right = int(Facing::Right);
 constexpr const char* Named = "tem só minúsculas sem acento, algarismos, - e _, e começa por letra";
 
-// A mesma regra do nome de uma animação.
-static bool is_id(std::string_view s) { return !s.empty() && s.size() <= 80 && lower(s[0]) && std::all_of(s.begin(), s.end(), [](char c) { return lower(c) || digit(c) || c == '-' || c == '_'; }); }
 // O que veio do arquivo e vai para uma mensagem: sem letra de controle, nem as de U+0080 a U+009F, e curto, sem cortar uma letra ao meio.
 static std::string shown(std::string_view s) {
     size_t end = std::min<size_t>(s.size(), 120);
@@ -155,7 +152,7 @@ std::optional<PartSet> read_parts(Layered file, Flaws& out) {
         const auto facing = std::find(facing_names.begin(), facing_names.end(), names[2]) - facing_names.begin();
         int frame = 0;
         const bool numbered = std::all_of(names[3].begin(), names[3].end(), digit) && std::from_chars(names[3].data(), names[3].data() + names[3].size(), frame).ec == std::errc() && frame >= 1 && frame <= character_frames;
-        if (!is_id(names[0]) || !is_id(option)) { wrong(shown(l.name), "", std::string("o nome da parte e o da opção ") + Named + "; a âncora é @ e o nome da parte que segura, como @corpo"); continue; }
+        if (!good_id(names[0]) || !good_id(option)) { wrong(shown(l.name), "", std::string("o nome da parte e o da opção ") + Named + "; a âncora é @ e o nome da parte que segura, como @corpo"); continue; }
         if (facing == 4) { wrong(shown(l.name), "", "a direção é baixo, esquerda, direita ou cima, e veio \"" + shown(names[2]) + "\""); continue; }
         if (!numbered) { wrong(shown(l.name), "", "o quadro é um número de 1 a " + std::to_string(character_frames) + ", e veio \"" + shown(names[3]) + "\""); continue; }
         if (!l.blend.empty()) { wrong(shown(l.name), "", "usa a mistura " + shown(l.blend) + ", e só a normal é montada: troque a mistura da camada"); continue; }
@@ -453,11 +450,11 @@ std::optional<CharacterRecipe> read_recipe(std::string_view text, Flaws& out) {
     const Field* format = top == tables.end() ? nullptr : top->second.fields.contains("formato") ? &top->second.fields.at("formato") : nullptr;
     const double* version = format ? format->value.as<double>() : nullptr;
     id = top == tables.end() ? "" : "personagem", n = format ? format->line : top == tables.end() ? 0 : top->second.line;
-    if (top == tables.end()) wrong("", "falta a linha [personagem], com formato = " + std::to_string(Format));
-    else if (!version || *version != Format) {
-        const bool newer = version && *version > Format && *version == std::floor(*version);
+    if (top == tables.end()) wrong("", "falta a linha [personagem], com formato = " + std::to_string(CharacterRecipe::Format));
+    else if (!version || *version != CharacterRecipe::Format) {
+        const bool newer = version && *version > CharacterRecipe::Format && *version == std::floor(*version);
         if (newer) out.clear();                             // o resto pode ser novidade, e não defeito
-        wrong("formato", newer ? "foi escrita para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Format) : "falta formato = " + std::to_string(Format));
+        wrong("formato", newer ? "foi escrita para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(CharacterRecipe::Format) : "falta formato = " + std::to_string(CharacterRecipe::Format));
     } else if (written) {
         bool filed = false;
         for (const auto& [field, entry] : top->second.fields) {
@@ -487,8 +484,8 @@ std::optional<CharacterRecipe> read_recipe(std::string_view text, Flaws& out) {
         else for (const auto& [field, entry] : chosen->second.fields) {
             n = entry.line;
             const auto* t = entry.value.as<std::string>();
-            if (!is_id(field)) wrong(field, std::string("o nome da parte ") + Named);
-            else if (t && is_id(*t)) recipe.options[field] = *t;
+            if (!good_id(field)) wrong(field, std::string("o nome da parte ") + Named);
+            else if (t && good_id(*t)) recipe.options[field] = *t;
             else wrong(field, std::string("é o nome da opção, entre aspas, como \"curto\"; ele ") + Named);
         }
         id = "cores";
@@ -496,7 +493,7 @@ std::optional<CharacterRecipe> read_recipe(std::string_view text, Flaws& out) {
             n = entry.line;
             const auto* t = entry.value.as<std::string>();
             uint32_t color = 0;
-            if (!is_id(field)) wrong(field, std::string("o nome da parte ") + Named);
+            if (!good_id(field)) wrong(field, std::string("o nome da parte ") + Named);
             else if (t && t->size() == 7 && (*t)[0] == '#' && std::from_chars(t->data() + 1, t->data() + 7, color, 16).ptr == t->data() + 7) recipe.colors[field] = {uint8_t(color >> 16), uint8_t(color >> 8), uint8_t(color)};
             else wrong(field, "é a cor para onde a parte vai, como \"#6b3f1d\": # e seis algarismos de 0 a f");
         }

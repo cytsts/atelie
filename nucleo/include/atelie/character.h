@@ -70,6 +70,7 @@ std::optional<PartSet> load_parts(const std::string& path, Flaws&);  // hoje, s�
 
 // A receita de um personagem: que opção de cada parte, e a cor das que mudam de cor.
 struct CharacterRecipe {
+    static constexpr int Format = 1;                        // a versão do arquivo, em `formato`; a mais nova do que esta é recusada
     std::string file;                                       // o arquivo de pintura, a partir da pasta da receita
     std::map<std::string, std::string> options;             // parte → opção; a parte que não está aqui não entra no personagem
     std::map<std::string, Rgb> colors;                      // parte → a cor para onde a cor de base dela vai

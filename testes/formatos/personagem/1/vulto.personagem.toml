@@ -1,0 +1,8 @@
+# Exemplo do formato 1 da receita de personagem: sem aviso nenhum de passo, que é a lista vazia. Não mude.
+[personagem]
+formato = 1
+arquivo = "boneco.ora"
+anda.passo = []
+
+[partes]
+corpo = "magro"

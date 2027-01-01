@@ -12,6 +12,7 @@
 #include <sstream>
 
 #include "atelie/cards.h"
+#include "atelie/character.h"
 #include "atelie/frames_file.h"
 #include "atelie/image.h"
 #include "atelie/json.h"
@@ -156,6 +157,16 @@ static std::string said(const FrameSheet& sheet) {
             s += "  " + (frame.cell < 0 ? "pedaço" : "quadro " + std::to_string(frame.cell)) + " em [" + number(r.x) + ", " + number(r.y) + "], de " + number(r.w) + " x " + number(r.h) + ", por " + number(frame.seconds) + " s" + (frame.cue.empty() ? "" : ", avisa " + frame.cue) + "\n";
         }
     }
+    return s;
+}
+static std::string said(const CharacterRecipe& r) {
+    std::string s = "personagem de " + Value(r.file).write() + "\n  cada quadro de quem anda: " + number(r.walk_seconds) + " s\n  o pé bate no chão: ";
+    if (!r.steps) s += "nos quadros pares";
+    else if (r.steps->empty()) s += "nunca avisa";
+    else for (size_t i = 0; i < r.steps->size(); i++) s += (i ? ", " : "no quadro ") + std::to_string((*r.steps)[i]);
+    s += "\n";
+    for (const auto& [part, option] : r.options) s += "parte " + part + ": " + option + "\n";
+    for (const auto& [part, c] : r.colors) s += "cor de " + part + ": " + std::to_string(c.r) + ", " + std::to_string(c.g) + ", " + std::to_string(c.b) + "\n";
     return s;
 }
 static std::string said(const CardType& type) {
@@ -372,6 +383,7 @@ static void files(const fs::path& folder, const fs::path& tmp, const std::string
                           {"material", MaterialFile::Format, "MaterialFile::Format (nucleo/include/atelie/material.h)", text_file<MaterialFile::read>},
                           {"mapa", TileMap::Format, "TileMap::Format (nucleo/include/atelie/tilemap.h)", text_file<TileMap::read>},
                           {"quadros", FramesFormat, "FramesFormat (nucleo/include/atelie/frames_file.h)", text_file<read_frames>},
+                          {"personagem", CharacterRecipe::Format, "CharacterRecipe::Format (nucleo/include/atelie/character.h)", text_file<read_recipe>},
                           {"tipo", Cards::Format, "Cards::Format (nucleo/include/atelie/cards.h)", [](const std::string& text, std::string& why) { const auto read = hero_files(text, nullptr, why); return read ? said(read->types.at("heroi")) : ""; }},
                           {"fichas", Cards::Format, "Cards::Format (nucleo/include/atelie/cards.h)", [&](const std::string& text, std::string& why) { const auto read = hero_files(heroes, &text, why); return read ? said(*read, "heroi") : ""; }},
                           {"mcp", Mcp::Tools, "Mcp::Tools (mcp/include/atelie/mcp.h)", [&](const std::string& calls, std::string& why) { return talk(calls, why, (tmp / "conversa.cena.toml").string()); }, "o servidor"}};
@@ -402,6 +414,9 @@ static void files(const fs::path& folder, const fs::path& tmp, const std::string
     const bool frames = !read_frames("[folha]\nformato = " + std::to_string(FramesFormat + 1) + "\n" + novelty, flaws);
     const std::string of_frames = only("linha 2, folha, formato: foi gravada por um Ateliê mais novo do que este, que lê até o formato " + std::to_string(FramesFormat));
     check(frames && of_frames.empty(), "a folha de quadros" + of_frames);
+    const bool recipe = !read_recipe("[personagem]\nformato = " + std::to_string(CharacterRecipe::Format + 1) + "\n" + novelty, flaws);
+    const std::string of_recipe = only("linha 2, personagem, formato: foi escrita para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(CharacterRecipe::Format));
+    check(recipe && of_recipe.empty(), "a receita de personagem" + of_recipe);
     const std::string newer = "formato = " + std::to_string(Cards::Format + 1) + "\n" + novelty, both = "foi escrito para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Cards::Format), strange = "[fichas]\n" + newer;
     check(!hero_files("[tipo]\n" + newer, nullptr, why) && why == "heroi.tipo.toml: linha 2, tipo, formato: " + both, "o tipo de ficha; disse: " + why);
     check(!hero_files(heroes, &strange, why) && why == "heroi.fichas.toml: linha 2, fichas, formato: " + both, "as fichas; disse: " + why);
