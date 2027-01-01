@@ -69,7 +69,8 @@ void Change::rename_card(const std::string& type, const std::string& from, const
     const auto named = first_names.find({type, from});
     const std::string first = named == first_names.end() ? from : named->second;
     const bool lost = gone_cards.contains({type, first});
-    remove_card(type, from), card(type, to) = std::move(moved);
+    remove_card(type, from), remove_card(type, to);          // a que já tinha esse nome sai do lugar, e conta como perda
+    card(type, to) = std::move(moved);
     if (!lost) gone_cards.erase({type, first});
     first_names[{type, to}] = first;
 }

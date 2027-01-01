@@ -296,6 +296,8 @@ static void lost_cards() {
     Cards cards = heroes();
     for (const char* name : {"ana", "bia", "caio"}) cards.cards["heroi"][name] = {};
     Editor e({}, nullptr, "", cards);
+    e.teach(Command{"tomar_nome", "Troca o nome sem perguntar se ele já é de outra.", {{"nome", "de quem", Rule::Text, 0, 80}, {"novo", "o nome", Rule::Text, 0, 80}},
+                    [](Change& c, const Arguments& a) { return c.rename_card("heroi", *a.at("nome").as<std::string>(), *a.at("novo").as<std::string>()), std::string(); }});
     size_t lost = 0;
     e.watch({{}, [&](const Change& c) { lost = c.lost_cards(); return std::string(c.lost() || lost > 1 ? "é demais" : ""); }});
     const auto rename = [](const std::string& from, const std::string& to) { return "nomear_ficha tipo=\"heroi\" nome=\"" + from + "\" novo=\"" + to + "\""; };
@@ -311,6 +313,10 @@ static void lost_cards() {
     lose({rename("ana", "eva"), rename("eva", "zoe"), erase("zoe"), erase("bia")}, 2, "trocar o nome antes de apagar não esconde a perda");
     lose({rename("ana", "eva"), rename("eva", "ana"), erase("ana")}, 1, "nem voltar ao nome de antes a conta duas vezes");
     lose({"criar_ficha tipo=\"heroi\" nome=\"nova\"", rename("nova", "outra"), erase("outra"), erase("ana")}, 1, "a que nasceu no mesmo pedido não é perda");
+    const auto take = [](const std::string& from, const std::string& to) { return "tomar_nome nome=\"" + from + "\" novo=\"" + to + "\""; };
+    lose({take("ana", "bia")}, 1, "tomar o nome de outra a apaga, e conta");
+    lose({take("ana", "bia"), take("bia", "caio")}, 2, "tomar o nome de duas conta as duas");
+    lose({rename("ana", "eva"), "criar_ficha tipo=\"heroi\" nome=\"ana\"", take("eva", "ana")}, 0, "voltar por cima da que nasceu no mesmo pedido não é perda");
 }
 // O comando do jogo que apaga onze peças, muda uma ficha, põe um arquivo na pasta e lança exceção: volta tudo, sem virar passo, e ela chega a quem chamou.
 static void thrown() {
