@@ -109,7 +109,7 @@ void GameMaps::arrive(Game& g) {
     if (const Game::Ground* at = ground(); !t.map.empty()) {
         if (!at) wrong("a cena não tem peça com mapa.arquivo");
         else if (const std::string piece = at->piece; file() != t.map) {
-            if (!g.tilemap(t.map)) return wrong("não deu para abrir " + t.map + ", e tudo fica como estava");  // o motivo já está nos avisos
+            if (!g.tilemap(t.map)) return wrong("não deu para abrir " + t.map + (t.scene.empty() ? ", e tudo fica como estava" : ", e a cena fica com o mapa dela"));  // o motivo já está nos avisos
             else if (const Answer a = g.editor().run("mudar", {{"peca", piece}, {"campo", "mapa.arquivo"}, {"valor", t.map}}); !a.ok) wrong(a.said);
             g.lay_floors(), looked = false;
         }

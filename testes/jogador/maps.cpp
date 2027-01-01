@@ -250,6 +250,14 @@ static void keeps_the_map() {                               // mapa com defeito:
     p.tap(K_E), p.frames(60);
     check(p.map() == "a.mapa.toml" && near(p.at().x, 40) && p.told().empty() && !p.g->still && all(p.g->troubles).find("não deu para abrir b.mapa.toml") != std::string::npos, "mapa com defeito não leva a lugar nenhum: " + std::to_string(p.at().x) + all(p.g->troubles));
 }
+static void keeps_the_scenes_map() {                        // e, quando a cena já trocou, o aviso não diz que nada mudou
+    build("");
+    write("a.mapa.toml", room()), write("b.mapa.toml", "[mapa]\nformato = 1\nvolta = 3\n"), scene("a.cena.toml", Hero), scene("b.cena.toml", holds("a.mapa.toml") + Hero);
+    Person p;
+    p.maps->go({.scene = "b.cena.toml", .map = "b.mapa.toml", .seconds = 0}), p.frames(3);
+    const std::string said = all(p.g->troubles);
+    check(p.g->playing() == "b.cena.toml" && p.map() == "a.mapa.toml" && said.find("a cena fica com o mapa dela") != std::string::npos && said.find("como estava") == std::string::npos, "o mapa com defeito numa cena nova: " + said);
+}
 static void yields() {                                      // um script que troca de cena no mesmo passo ganha, e o lugar da viagem não serve a ela
     build("function passo()\n  if not feito then feito = true ir{em = {9, 9}, cena = \"b.cena.toml\", segundos = 0} end\nend\n");
     scene("a.cena.toml", Hero), scene("b.cena.toml", Hero), scene("c.cena.toml", Hero);
@@ -436,7 +444,7 @@ int main(int argc, char** argv) {
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);  // as opções e as partidas de quem usa esta máquina não entram no teste
     if (how == "--percurso") route(fs::absolute(argv[2]), argv[3]);
     else if (how == "--refazer") { const std::string tape = story(fs::absolute(argv[2])); if (!errors) check(save_file(argv[3], tape.data(), tape.size()), "gravar o percurso"); }
-    else asks(), picks_the_map(), meets(), crosses_rooms(), crosses_scenes(), follows_over(), inside_others(), serves_others(), keeps_the_map(), yields(), remembers(), refuses(), holds_up(), goes_round();
+    else asks(), picks_the_map(), meets(), crosses_rooms(), crosses_scenes(), follows_over(), inside_others(), serves_others(), keeps_the_map(), keeps_the_scenes_map(), yields(), remembers(), refuses(), holds_up(), goes_round();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }
