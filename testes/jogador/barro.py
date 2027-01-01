@@ -43,7 +43,7 @@ ALONE = ("achado", "fim")
 def run(program, game, font, route, home, extra=()):
     env = os.environ | {"XDG_DATA_HOME": str(home), "LC_ALL": "pt_BR.UTF-8"}
     done = subprocess.run([program, game, font, route, *extra], env=env, capture_output=True, text=True, timeout=300)
-    assert "DEFEITO" not in done.stdout and done.returncode == 0, "\n".join(line for line in done.stdout.splitlines() if "TECLAS" not in line)[-int(os.environ.get("FIM", "1500")):] + done.stderr[-500:]
+    assert "DEFEITO" not in done.stdout and done.returncode == 0, "\n".join(line for line in done.stdout.splitlines() if "TECLAS" not in line)[-1500:] + done.stderr[-500:]
     return done.stdout, done.stderr
 
 
@@ -86,7 +86,7 @@ def record(program, font, place, longest=60 * 60 * 12):
         pressed = {int(n): names.split() for n, names in re.findall(r"^(\d+) .*?TECLAS ?(.*)$", out, re.M)}
         screens = re.findall(r"^(\d+) .*?TELA (\w+)$", out, re.M)
         if len(screens) == handled:
-            assert "fechou o jogo" in out, "parou no meio: " + "\n".join(line for line in out.splitlines() if "TECLAS" not in line)[-int(os.environ.get("FIM", "600")):]
+            assert "fechou o jogo" in out, "parou no meio: " + "\n".join(line for line in out.splitlines() if "TECLAS" not in line)[-1500:]
             marks |= {name: int(n) + 6 for n, name in re.findall(r"^(\d+) .*?FOTO ([\w-]+)$", out, re.M)}
             MARKS.write_text("".join(f"{name} {n}\n" for name, n in sorted(marks.items(), key=lambda m: m[1])))
             total = int(re.search(r"^fim: (\d+) de", out, re.M)[1])
