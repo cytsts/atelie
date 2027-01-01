@@ -515,6 +515,24 @@ Serve para `chave`, `variavel`, `item`, `heroi`, `evento`, `cena`, `peca`, `tela
 
 **Laço sem espera não prende o jogo.** Um evento faz até 1000 comandos por passo. Passou disso, ele continua no passo seguinte, com um aviso que diz onde está.
 
+## Mudar o estado com o jogo aberto
+
+Com `build/jogador/jogador PASTA` na janela, **F9** para o jogo e abre a tela de provas: para ver a porta aberta não é preciso jogar até a chave dela.
+
+| Tecla | O que faz |
+|---|---|
+| letras e números | procura, no nome e na frase de `estado.toml`. Maiúscula, acento e a ordem das palavras não importam |
+| **Tab** | passa de chaves a variáveis e a eventos |
+| **Enter** | liga ou desliga a chave; escolhe a variável, e aí se escreve o número; volta ao jogo e começa o evento |
+| **Esc** ou **F9** | volta ao jogo |
+
+Também com o mouse. As chaves próprias das peças desta cena estão na lista, como `bau-1 · aberto`. O evento começa pela primeira peça da cena que o tem, na página que serve agora, e não
+começa se outro já prende o jogo. Ao voltar, as páginas se conferem, como se um comando tivesse mudado a chave.
+
+A tela não grava nada. Mas o que se mudou é do jogo, e vai na partida se ele a guardar depois. Com `--gravar`, o tempo dela aberta fica fora do percurso, e a mudança também: o percurso repetido
+não a tem. Ela não abre sem janela, nem em projeto sem `eventos/`, nem quando a pessoa deu o F9 a uma ação do jogo. **No pacote exportado ela não existe:** o jogador só a abre com o
+`provas.txt` que a compilação deixa ao lado dele, e o [exportar](exportar.md) não o leva.
+
 ## Para programas
 
 Tudo o que se edita passa por comandos com desfazer, como no [mapa](mapa-de-azulejos.md). É por aqui que a janela e os agentes vão entrar.
@@ -635,6 +653,7 @@ Uma página só é conferida de novo quando uma chave, uma variável ou o grupo 
 | [eventos.py](../testes/nucleo/eventos.py) | os arquivos e as respostas do terminal deste guia são os do exemplo, e os comandos, os do programa |
 | [events.cpp](../testes/jogador/events.cpp), do jogador | a conversa pelo teclado, pelo controle e pelo dedo, a loja, rota, gatilho e partida; a batalha do [RPG pequeno](demos.md), na vitória, na derrota e na fuga, com o grupo de volta; e a vila inteira, nos dois idiomas, cujo [percurso gravado](../testes/jogador/percursos) termina igual |
 | [events.py](../testes/jogador/events.py) | as fotos da conversa e da loja, com a placa imitada |
+| [trial.py](../testes/jogador/trial.py) | a tela de provas na janela, pelo teclado, e que no pacote exportado F9 não faz nada |
 
 ## O que ainda não faz
 

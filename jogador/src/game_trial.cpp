@@ -115,6 +115,7 @@ void GameTrial::turn_to(Part p) {
 void GameTrial::watch(const Actions& a) {
     const bool asked = has(a.held, K_F9) && !has(before, K_F9);
     before = a.held;
+    for (const auto& keys : game.origins) for (const Source& s : keys) if (s.kind == Source::Key && s.input == K_F9) return;  // a pessoa deu o F9 a uma ação do jogo
     if (asked && events.tales.any && a.fingers().empty() && !has(a.held, MOUSE_1)) stage = Open, wanted.clear();  // com um dedo no meio de um gesto, o jogo ficaria sem saber que ele soltou
 }
 void GameTrial::begin() { gather(), build(), turn_to(part); }
