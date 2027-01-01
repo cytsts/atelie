@@ -279,8 +279,8 @@ Medido em 01/01/2027, num Ryzen 7 5700G, com outros programas abertos, com `atel
 | O quê | Por passo |
 |---|---|
 | mil peças paradas na cena, sem corpo, e um personagem | 0,02 ms |
-| mil peças soltas, caindo e se empilhando | 2,3 ms na média, 4,3 ms no pior |
-| o mesmo, com um script que muda a cena a cada passo | 2,8 ms na média, 4,5 ms no pior |
+| mil peças soltas, caindo e se empilhando | de 2,3 a 2,4 ms na média, de 4 a 5 ms no pior |
+| o mesmo, com um script que muda a cena a cada passo | de 2,8 a 3 ms na média, de 4 a 6 ms no pior |
 
 Quase todo esse tempo é escrever o lugar das que se mexem na cena. A que dorme, parada, não custa isso. O passo inteiro tem 16 ms: fique nas centenas.
 
