@@ -727,6 +727,34 @@ static void plays_a_match() {
     check(heard == first + " " + second + " 3 " && g.troubles.empty(), "duas cenas, uma partida só: " + heard + all(g.troubles));
 }
 
+static void deals_cards() {
+    write("projeto.toml", "[projeto]\nformato = 1\nnome = \"Fichas\"\ncena = \"a.cena.toml\"\npontos_por_metro = 16\n");
+    write("fichas/heroi.tipo.toml", "[tipo]\nformato = 1\nnome = \"Herói\"\n\n[campos.nome]\nnome = \"Nome\"\ntipo = \"texto\"\nate = 40\npadrao = \"\"\n\n[campos.vida]\nnome = \"Vida\"\ntipo = \"inteiro\"\nde = 1\nate = 999\npadrao = 10\n");
+    write("fichas/heroi.fichas.toml", "[fichas]\nformato = 1\n\n[ana]\nnome = \"Ana\"\nvida = 30\n\n[rui]\nnome = \"Rui\"\n");
+    write("a.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"scripts/a.lua\"\n");
+    write("b.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"scripts/b.lua\"\n");
+    const std::string tell = "dizer(table.concat(fichas('heroi'), ',') .. ' ' .. ficha('heroi', 'ana', 'vida') .. ' ' .. ficha('heroi', 'rui', 'vida'))";
+    write("scripts/a.lua", "function comeco() " + tell + " mudar_ficha('heroi', 'ana', 'vida', 7) abrir('b.cena.toml') end");
+    write("scripts/b.lua", "function comeco() " + tell + " end");
+    Sound quiet(Output::Memory);
+    Game g(modules(quiet));
+    std::string why, heard;
+    g.says = [&](const std::string& line) { heard += line + "; "; };
+    check(g.open(root, why), "abre: " + why);
+    g.step(), g.step();
+    check(heard == "ana,rui 30 10; ana,rui 7 10; " && g.troubles.empty(), "o script lê as fichas do projeto, e elas passam para a cena seguinte como estão: " + heard + all(g.troubles));
+    heard.clear();
+    check(g.open(root, why) && heard == "ana,rui 30 10; ", "aberto de novo, valem as da pasta: " + heard);
+    write("fichas/heroi.fichas.toml", "[fichas]\nformato = 1\n\n[ana]\nvida = 5000\n");
+    Game bad(modules(quiet));
+    check(!bad.open(root, why) && why == "fichas/heroi.fichas.toml: linha 5, ana, vida: 5000 passa do limite, que vai de 1 a 999", "ficha com defeito não abre o jogo, e diz qual: " + why);
+    std::filesystem::remove_all(root + "/fichas"), std::filesystem::create_directory_symlink(root + "/..", root + "/fichas");
+    Game away(modules(quiet));
+    why.clear();
+    check(!away.open(root, why) && why.find("fica fora da pasta do projeto") != why.npos, "a pasta das fichas também não sai do projeto: " + why);
+    std::filesystem::remove(root + "/fichas");
+}
+
 // Quanto de um tom há de um lado do que se ouviu. Só vale com um número inteiro de ondas: trechos de um décimo de segundo.
 static double loud(const std::vector<float>& s, double pitch, size_t side = 0) {
     double a = 0, b = 0;
@@ -793,7 +821,7 @@ int main(int argc, char** argv) {
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds(), deals_cards();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

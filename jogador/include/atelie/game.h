@@ -131,6 +131,7 @@ private:
 
     std::string folder, file, next;                         // `file`: a cena de agora; `next`: a que alguém pediu
     std::vector<std::unique_ptr<Module>> parts;
+    std::optional<Cards> dealt;                             // as fichas da pasta do projeto, até a primeira cena as receber. Daí em diante são as do editor, e passam de uma cena para a outra
     std::unique_ptr<Library> library;
     std::unique_ptr<Editor> live;
     Scene whole;                                            // a cena com as peças prontas abertas; só é usada se há alguma

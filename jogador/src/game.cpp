@@ -58,7 +58,11 @@ bool Game::open(const std::string& where, std::string& why) {
     Flaws flaws;
     auto read = Project::load(folder, flaws);
     if (!read) { for (const Flaw& f : flaws) why += (why.empty() ? "projeto.toml: " : "\nprojeto.toml: ") + f.say(); return false; }
-    project = std::move(*read);
+    project = std::move(*read), dealt = Cards();
+    if (std::error_code none; std::filesystem::is_directory(path("fichas"), none)) {  // com defeito, não abrem pela metade
+        dealt = Cards::load(path("fichas"), flaws, [this](const std::string& f) { return within(f) ? "" : "fica fora da pasta do projeto"; });
+        if (!dealt) { for (const Flaw& f : flaws) why += (why.empty() ? "fichas/" : "\nfichas/") + f.say(); return false; }
+    }
     if (enter(project.scene)) return true;
     for (const std::string& t : troubles) why += (why.empty() ? "" : "\n") + t;
     return false;
@@ -95,9 +99,10 @@ bool Game::enter(const std::string& scene) {
     for (const Flaw& f : flaws) trouble(scene + ": " + f.say());
     if (read && !read->flat) trouble(scene + ": esta cena é 3D, e o jogador só roda as 2D"), read.reset();
     if (!read) return false;
+    Cards cards = dealt ? *std::exchange(dealt, {}) : live->cards();  // o que um script mudou nelas vale na cena seguinte
     leave();
     file = scene, library = std::make_unique<Library>(folder), library->allows = [this](const std::string& f) { return within(f); };
-    live = std::make_unique<Editor>(std::move(*read), library.get(), file), live->counted = 0, live->keep = 0;  // jogando, nada se guarda para desfazer
+    live = std::make_unique<Editor>(std::move(*read), library.get(), file, std::move(cards)), live->counted = 0, live->keep = 0;  // jogando, nada se guarda para desfazer
     for (const Field& f : fields()) live->teach(f.rule);
     seen.reset(), settled.reset(), started.reset(), sprites = Sprites(), touchable.clear(), offered = functions(), asked = 0;
     for (auto& [name, i] : inputs) i.pressed = false;       // a batida foi da cena que saiu
