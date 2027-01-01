@@ -229,6 +229,9 @@ static void doll(const std::string& folder) {
     const Pixels read = decode_image(load_file(folder + "/uma/ruiva.png").data(), load_file(folder + "/uma/ruiva.png").size(), 4);
     check(read.width == 128 && read.data == first->image.data, "o PNG gravado tem os mesmos pontos da folha montada na memória");
     check(!save_character(*first, folder + "/uma/ruiva.jpg", flaws) && said(flaws).find("acaba em .png") != std::string::npos, "a folha só é gravada em PNG");
+    const std::string unnamed = folder + "/uma/com\x1b-controle.png";  // um nome que o .quadros.toml não aceita
+    std::filesystem::remove(unnamed);
+    check(!save_character(*first, unnamed, flaws) && said(flaws).find("sem letra de controle") != std::string::npos && !std::filesystem::exists(unnamed), "a folha recusada não deixa o PNG para trás");
 
     // Todas as combinações: duas de corpo, duas de cabeça, e a roupa e o cabelo com as opções deles e também sem nada. Nenhuma se solta, pela conta
     // do módulo e pela dos grupos de pontos.

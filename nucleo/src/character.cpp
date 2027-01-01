@@ -391,6 +391,7 @@ bool save_character(CharacterSheet sheet, const std::string& png, Flaws& out) {
     std::filesystem::path beside(png);
     if (beside.extension() != ".png") { out.push_back({"", "", "a folha é gravada em PNG: o nome dela acaba em .png, e veio " + png}); return false; }
     sheet.frames.image = beside.filename().string();
+    if (!(out = frame_flaws(sheet.frames)).empty()) return false;  // antes do PNG: a folha recusada não deixa nada gravado
     const std::vector<uint8_t> bytes = encode_png(sheet.image.data.data(), sheet.image.width, sheet.image.height, sheet.image.channels);
     if (bytes.empty() || !save_file(png, bytes.data(), bytes.size())) { out.push_back({"", "", "não consegui gravar " + png}); return false; }
     return save_frames(sheet.frames, beside.replace_extension(".quadros.toml").string(), out);
