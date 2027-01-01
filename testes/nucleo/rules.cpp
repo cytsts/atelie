@@ -201,6 +201,15 @@ static void pieces() {
     check(!g.script->send("cai") && g.wrong() == "jogo.lua, linha 9: sem linha", "o erro dentro do pedaço diz a linha: " + g.wrong());
     check(g.load() && !g.script->send("laco") && has(g.wrong(), "linha 12: passou de 20000"), "o teto vale em cada pedaço: " + g.wrong());
     check(g.load() && !g.script->send("enche") && has(g.wrong(), "passou do teto de memória, de 4 MB"), "o de memória também: " + g.wrong());
+    // incluir com ambiente: o arquivo só vê o que está nele, e roda uma vez em cada um.
+    const std::string closed = "local function fecha(mais) local a = setmetatable({pairs = pairs}, {__index = function(_, k) error('usa de fora: ' .. k, 2) end}) a.incluir = function(f) return incluir(f, a) end return a end\n"
+                               "local a, b = fecha(), fecha()\nlocal um = incluir('boa.lua', a)\nassert(um == incluir('boa.lua', a) and um ~= incluir('boa.lua', b) and um ~= incluir('boa.lua') and um.dentro.ok)\n";
+    const std::map<std::string, std::string> files{{"boa.lua", "return {dentro = incluir('dentro.lua'), anda = pairs}"}, {"dentro.lua", "return {ok = true}"}, {"ruim.lua", "return {\n sorteia = sortear(1, 6)}"}, {"solta.lua", "\nsolta = 1"}};
+    const auto with = [&](const std::string& last, ScriptLimits l) { auto all = files; all["jogo.lua"] = closed + last; Game g({all}, l); g.load(); return g.wrong(); };
+    check(with("", limits).empty(), "cada ambiente tem os arquivos dele: " + with("", limits));
+    check(with("incluir('ruim.lua', a)", limits) == "ruim.lua, linha 2: usa de fora: sortear", "a regra que usa algo de fora cai, na linha dela: " + with("incluir('ruim.lua', a)", limits));
+    check(with("incluir('solta.lua', a) assert(rawget(a, 'solta') == 1 and solta == nil)", limits).empty(), "o global que ela cria fica no ambiente");
+    check(has(with("incluir('boa.lua', 3)", limits), "só vem o ambiente") && has(with("", {}), "jogo.lua, linha 3: incluir: boa.lua: recebe só o caminho"), "fora do teste não há ambiente, e o que sobra é recusado: " + with("", {}));
     Game real({{"jogo.lua", text}}, {.steps = 20'000});
     check(real.load() && !real.script->send("longe"), "e num jogo isto não existe: o evento não para no meio");
 }

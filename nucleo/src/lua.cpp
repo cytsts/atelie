@@ -392,6 +392,7 @@ int cancel_aside(lua_State* L) {
     return 1;
 }
 // incluir(arquivo): roda outro .lua do projeto, uma vez só por script, e dá o que ele devolveu. Quem lê é o motor.
+// Em teste há incluir(arquivo, ambiente): ele só vê o que está nessa tabela, e roda uma vez por ambiente.
 int include(lua_State* L) {
     Machine& self = machine(L);
     size_t size = 0;
@@ -399,21 +400,29 @@ int include(lua_State* L) {
     const std::string file(text, size);
     const auto refuse = [&](const std::string& why) { return luaL_error(L, "incluir: %s: %s", file.c_str(), why.c_str()); };
     if (size > LongestPath || !toml::inside(file) || !file.ends_with(".lua")) return refuse("é o caminho de um .lua a partir da pasta do projeto, e sem sair dela, como regras/mesa.lua");
+    const bool sealed = self.limits.pieces && lua_istable(L, 2);
+    if (!sealed && !lua_isnoneornil(L, 2)) return refuse(self.limits.pieces ? "depois do caminho só vem o ambiente, que é uma tabela" : "recebe só o caminho: para dar algo ao arquivo, ele devolve uma função");
     if (file == self.loaded) return refuse("é o script que já está rodando");
     if (const auto again = std::find(self.including.begin(), self.including.end(), file); again != self.including.end()) {
         std::string ring;
         for (auto i = again; i != self.including.end(); ++i) ring += *i + " inclui ";
         return refuse("os arquivos dão a volta: " + ring + file);
     }
-    lua_settop(L, 1), luaL_getsubtable(L, LUA_REGISTRYINDEX, Included);
-    if (lua_getfield(L, 2, file.c_str()) == LUA_TTABLE) return lua_rawgeti(L, -1, 1), 1;
+    lua_settop(L, 2), luaL_getsubtable(L, LUA_REGISTRYINDEX, Included);
+    if (sealed) {                                           // o que já rodou neste ambiente fica à parte
+        lua_pushvalue(L, 2);
+        if (lua_rawget(L, 3) != LUA_TTABLE) lua_newtable(L), lua_pushvalue(L, 2), lua_pushvalue(L, -2), lua_rawset(L, 3);
+        lua_replace(L, 3), lua_settop(L, 3);
+    }
+    if (lua_getfield(L, 3, file.c_str()) == LUA_TTABLE) return lua_rawgeti(L, -1, 1), 1;
     std::string why;
     const std::string* source = self.shelf->take(file, why);
     if (!source) return refuse(why);
     if (luaL_loadbufferx(L, source->data(), source->size(), ("@" + file).c_str(), "t") != LUA_OK) return lua_error(L);
+    if (sealed) lua_pushvalue(L, 2), lua_setupvalue(L, -2, 1);  // o primeiro de um arquivo é sempre o ambiente dele
     struct Turn { std::vector<std::string>& line; ~Turn() { line.pop_back(); } };
     { self.including.push_back(file); const Turn turn{self.including}; lua_call(L, 0, 1); }
-    lua_createtable(L, 1, 0), lua_pushvalue(L, -2), lua_rawseti(L, -2, 1), lua_setfield(L, 2, file.c_str());  // numa caixa: o que devolveu nada também já rodou
+    lua_createtable(L, 1, 0), lua_pushvalue(L, -2), lua_rawseti(L, -2, 1), lua_setfield(L, 3, file.c_str());  // numa caixa: o que devolveu nada também já rodou
     return 1;
 }
 // restam(): quantas instruções ainda cabem nesta chamada, de mil em mil. Não depende da máquina.

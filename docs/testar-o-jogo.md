@@ -41,6 +41,22 @@ end)
 - O teste tem as funções do motor, com uma cena vazia: `sortear`, que começa sempre da semente zero, `semear`, `dizer`, e `guardar` e `recuperar`, numa
   pasta que some no fim. As do jogador, como `acao`, não há: dê as suas à regra.
 
+### Regras que não usam nada de fora
+
+Só em teste, `incluir` aceita uma tabela com tudo o que o arquivo pode ver. Com ela se prova que as regras não tocam na cena nem no sorteio do motor:
+
+```lua
+teste("as regras não usam nada de fora", function()
+  local fechado = {ipairs = ipairs, error = error, table = table}
+  fechado.incluir = function(arquivo) return incluir(arquivo, fechado) end   -- se um arquivo das regras inclui outro
+  setmetatable(fechado, {__index = function(_, nome) error("usa de fora: " .. nome, 2) end})
+  local regras = incluir("regras/palitos.lua", fechado)
+  regras.tirar(regras.nova(5), 2)
+end)
+```
+
+O erro sai na linha da regra que usou. Cada ambiente roda os arquivos de novo, sem mexer nos que o teste já incluiu.
+
 ## Partida gravada
 
 ```lua

@@ -102,6 +102,8 @@ local mesa = incluir("regras/mesa.lua")
 
 - O caminho conta a partir da pasta do projeto, sem `.` nem `..`. O que sai dela, também por um atalho do disco, é recusado.
 - **Cada arquivo roda uma vez por script.** Incluído de novo, por qualquer outro, dá a mesma tabela. Dois scripts não dividem nada.
+- O arquivo não recebe argumentos, e `...` é vazio ali: ele roda uma vez só, para todos. Precisa de algo de quem o inclui? Devolva uma função que receba isso.
+- Em [teste](testar-o-jogo.md#regras-que-não-usam-nada-de-fora), `incluir` aceita também o ambiente em que o arquivo roda.
 - O erro diz o arquivo e a linha em que aconteceu, com o caminho inteiro: `regras/mesa.lua, linha 2: ...`.
 - Dois arquivos que se incluem um ao outro são recusados, com a volta que deram.
 - Os tetos são os do script inteiro: o que roda ao incluir conta nas instruções daquela chamada, e tudo cabe na mesma memória.
