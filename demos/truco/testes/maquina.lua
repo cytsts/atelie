@@ -90,6 +90,7 @@ teste("gravar no meio, abrir e jogar até o fim dá no mesmo, nos três níveis"
 end)
 
 -- A vez inteira, com a visão, a decisão e a jogada na mesma chamada. O teto do Ateliê é de um milhão, e sobra um quinto para a tela.
+-- Mede-se em `after`, o último argumento de common.match: a jogada, ou a mão nova, já foi feita, e o teto ainda não recomeçou.
 teste("a vez inteira gasta no máximo 800 mil instruções, nos três níveis", function()
   for _, level in ipairs(machine.order) do
     local most = 0
