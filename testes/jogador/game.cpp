@@ -278,6 +278,25 @@ static void counts() {
         first = order;
     }
 }
+// A máquina que travou não faz o jogo correr atrás do tempo, e peça demais com script não leva a memória toda.
+static void has_ceilings() {
+    write("pequeno/conta.lua", "local n = 0\nfunction passo() n = n + 1; mudar(\"cena\", \"conta.passos\", n) end\n");
+    Game g;
+    if (!small(g, "\n[a]\nscript.arquivo = \"conta.lua\"\n")) return;
+    g.advance(20), g.advance(-3);
+    check(g.scene().self.number("conta.passos") == 5, "vinte segundos parados dão cinco passos, e não " + std::to_string(g.scene().self.number("conta.passos")));
+    g.advance(Game::Step);
+    check(g.scene().self.number("conta.passos") == 6, "e o resto não fica devendo: " + std::to_string(g.scene().self.number("conta.passos")));
+    std::string many;
+    for (int i = 0; i < 1003; i++) many += "\n[p" + std::to_string(10000 + i) + "]\nscript.arquivo = \"marca.lua\"\n";
+    write("pequeno/marca.lua", "function comeco(quem) mudar(quem, \"conta.viva\", true) end\n");
+    Game full;
+    if (!small(full, many)) return;
+    full.step();
+    size_t alive = 0;
+    for (const auto& [id, p] : full.scene().pieces) alive += p.yes("conta.viva");
+    check(alive == 1000 && full.troubles.size() == 1 && full.troubles[0].find("passou de 1000 peças com script") != full.troubles[0].npos, "mil scripts rodam, e o aviso vem uma vez: " + std::to_string(alive) + " " + all(full.troubles));
+}
 
 static void fresh_project() {
     Game g(modules());
@@ -303,7 +322,7 @@ int main(int argc, char** argv) {
     if (argc != 2 && how != "--novo") return 2;
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), complains();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), complains();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

@@ -225,6 +225,7 @@ void Game::refresh() {
     for (const auto& [id, s] : wanted) if (!brains.contains(id)) born.emplace_back(id, s);
     for (const auto& [id, s] : born) {
         if (!has_script(id, s)) continue;
+        if (brains.size() >= MostScripts) { trouble(file + ": passou de " + std::to_string(MostScripts) + " peças com script, e as outras ficam sem"); break; }
         Brain& b = brains[id];
         b.file = s, b.script = lua_script(offered);
         if (inside(s) && !b.script->open(path(s))) trouble(b.script->error()->say());
@@ -259,6 +260,8 @@ void Game::step() {
 }
 void Game::advance(float seconds) {
     if (std::fabs(seconds - Step) < .002f) seconds = Step;  // numa tela de 60 quadros por segundo, um passo por quadro, sem soluço
-    for (left += seconds; left >= Step; left -= Step) step();
+    left += std::max(0.f, seconds);
+    for (int i = 0; i < MostSteps && left >= Step; i++) left -= Step, step();
+    if (left >= Step) left = 0;                             // o que não coube não fica devendo
 }
 }  // namespace atelie
