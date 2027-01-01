@@ -91,6 +91,7 @@ Além dos [comandos e perguntas](scripts.md#o-que-o-script-chama) de sempre:
 | `apertou(nome)` | se ela começou neste passo |
 | `dedo(numero)` | onde um dedo, ou o mouse apertado, está na cena, `{x, y}`, ou `nil` se ele não encosta. Sem número, o primeiro; com 2, o segundo |
 | `soltou(numero)` | se esse dedo, ou o botão do mouse, soltou neste passo |
+| `janela()` | `{largura, altura}` da janela, em pontos da tela: para arrumar a cena de outro jeito quando ela está em pé |
 | `cursor()` | onde o mouse está na cena, também sem apertar; numa tela de dedo, o mesmo que `dedo()` |
 | `pontos(metros)` | os pontos da cena que valem esses metros |
 | `solido(x, y)` | se há ali um lugar do mapa fechado dos quatro lados, como o de terreno `solido` |

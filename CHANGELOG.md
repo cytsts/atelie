@@ -90,3 +90,4 @@ Eventos sem código: baú, porta trancada, missão com escolha e loja em comando
 Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a pasta `fichas/`, e diz a linha se há defeito nelas.
 Demo do RPG pequeno, do menu ao fim: vila, serra, mina, conversa com escolha, loja, equipamento, batalha por turno e chefe, feitos de fichas, mapas e eventos. Só a batalha tem script. Veja `demos/rpg-pequeno/README.md`.
 O evento sem código fecha o jogo com `fechar`, e a função `texto` lê os idiomas também nos testes sem janela.
+O evento sem código sabe se há partida guardada, com `se partida=true`, e o script sabe o tamanho da janela, com `janela()`.

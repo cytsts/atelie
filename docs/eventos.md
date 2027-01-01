@@ -344,6 +344,9 @@ Servem na página, em `se` e no `espera` dos testes. Várias na mesma linha têm
 | `sem_heroi` | este herói não está no grupo |
 | `dinheiro` | o grupo tem isto ou mais |
 | `ate_dinheiro` | o grupo tem isto ou menos |
+| `partida` | true: há partida guardada no espaço automático; false: não há |
+
+O menu do começo usa `se partida=true` para só oferecer "Continuar" a quem tem o que continuar.
 
 ### O caminho de uma peça
 

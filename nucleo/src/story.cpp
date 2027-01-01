@@ -204,6 +204,7 @@ bool Story::serves(const Arguments& with, const std::string& home, std::string* 
         else if (f == "sem_item") { if (const long long n = count(*v.as<std::string>())) return no([&] { return "sem_item: o grupo tem " + std::to_string(n) + " de " + *v.as<std::string>(); }); }
         else if (f == "heroi" || f == "sem_heroi") { const std::string& h = *v.as<std::string>(); const bool in = const_cast<GameState&>(state).hero(h); if (in != (f == "heroi")) return no([&] { return f + ": " + h + (in ? " está no grupo" : " não está no grupo"); }); }
         else if (f == "dinheiro") { if (double(state.money) < amount(&v, 0)) return no([&] { return "dinheiro: o grupo tem " + std::to_string(state.money) + ", e era para ter ao menos " + show(amount(&v, 0)); }); }
+        else if (f == "partida") { if (const bool kept = world.kept(); kept != *v.as<bool>()) return no([&] { return kept ? "partida: há uma guardada" : "partida: não há nenhuma guardada"; }); }
         else if (f == "ate_dinheiro") { if (double(state.money) > amount(&v, 0)) return no([&] { return "ate_dinheiro: o grupo tem " + std::to_string(state.money) + ", e era para ter no máximo " + show(amount(&v, 0)); }); }
     }
     if (variable) {

@@ -32,6 +32,7 @@ const std::vector<EventField>& event_conditions() {
         one("sem_item", "o grupo não tem nenhum deste item", Rule::Text, 1, 200, F::Item),
         one("heroi", "este herói está no grupo", Rule::Text, 1, 200, F::Hero), one("sem_heroi", "este herói não está no grupo", Rule::Text, 1, 200, F::Hero),
         amount("dinheiro", "o grupo tem isto ou mais", 0, Big), amount("ate_dinheiro", "o grupo tem isto ou menos", 0, Big),
+        one("partida", "true: há partida guardada no espaço automático; false: não há", Rule::Yes, 0, 0),
     };
     return all;
 }

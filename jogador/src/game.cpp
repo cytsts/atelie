@@ -200,6 +200,8 @@ std::vector<ScriptFunction> Game::functions() {
                     [this, number](const Arguments& with) { return ScriptReply{Value(bool(lifted[with.contains("numero") ? size_t(number(with, "numero")) - 1 : 0])), ""}; }});
     ours.push_back({"cursor", "Diz onde o mouse está na cena, também sem apertar; numa tela de dedo, onde está o primeiro dedo.", {}, "{x, y}, ou nada",
                     [this](const Arguments&) { const auto at = mouse ? std::optional(in_scene(*mouse)) : finger(0); return at ? ScriptReply{Value(Value::Numbers{double(at->x), double(at->y)}), ""} : ScriptReply{}; }});
+    ours.push_back({"janela", "Diz o tamanho da janela, para quem arruma a cena de um jeito deitada e de outro em pé.", {}, "{largura, altura}, em pontos da tela",
+                    [this](const Arguments&) { return ScriptReply{Value(Value::Numbers{double(screen.width), double(screen.height)}), ""}; }});
     ours.push_back({"pontos", "Converte metros em pontos da cena, pela medida do projeto.", {{"metros", "quantos metros", Rule::Number}}, "os pontos",
                     [this, number](const Arguments& with) { return ScriptReply{Value(number(with, "metros") * double(project.points_per_metre)), ""}; }});
     ours.push_back({"solido", "Diz se há um azulejo sólido num ponto da cena.", {{"x", "em pontos", Rule::Number}, {"y", "em pontos", Rule::Number}}, "sim ou não",

@@ -34,6 +34,7 @@ private:
     void tell(const std::string& function, const std::vector<Value>&) override;
     std::string save(int slot) override;
     std::string load(int slot, bool& found) override;
+    bool kept() override;
     void trouble(const std::string&) override;
     Arguments own(const std::string& piece) override;
 

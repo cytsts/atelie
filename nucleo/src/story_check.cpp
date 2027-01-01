@@ -72,6 +72,7 @@ struct Notes : StoryWorld {                                 // o que há em volt
     void tell(const std::string&, const std::vector<Value>&) override {}
     std::string save(int slot) override { std::string why; saved[slot] = story->state.write(why); return why; }
     std::string load(int slot, bool& found) override { const auto i = saved.find(slot); found = i != saved.end(); return found ? story->state.read(i->second) : ""; }
+    bool kept() override { return saved.contains(0); }
     void trouble(const std::string& t) override { troubles.push_back(t); }
     std::map<std::string, Scene> scenes;                    // de onde vêm os valores das peças
     Arguments mine;                                         // os da última que agiu

@@ -534,7 +534,7 @@ static void points() {
         bool on = false;
         void input(Game&, GameFrame& f) override { f.actions.bind(Game::FirstFree, {Source::touch({0, 0, 50, 50})}), f.taken |= on; }
     };
-    write("pequeno/dedos.lua", "local function diz(v) return v and math.floor(v[1] + .5) .. \",\" .. math.floor(v[2] + .5) or \"-\" end\nfunction passo() dizer(diz(dedo()) .. \" \" .. diz(dedo(2)) .. \" \" .. diz(dedo(3)) .. \" \" .. diz(cursor())); for n = 1, 10 do if soltou(n) then dizer(\"solta \" .. n) end end end\n");
+    write("pequeno/dedos.lua", "local function diz(v) return v and math.floor(v[1] + .5) .. \",\" .. math.floor(v[2] + .5) or \"-\" end\nfunction passo() assert(janela()[1] == 400 and janela()[2] == 200, \"a janela\") dizer(diz(dedo()) .. \" \" .. diz(dedo(2)) .. \" \" .. diz(dedo(3)) .. \" \" .. diz(cursor())); for n = 1, 10 do if soltou(n) then dizer(\"solta \" .. n) end end end\n");
     auto made = std::make_unique<Corner>();
     Corner& corner = *made;
     std::vector<std::unique_ptr<Module>> list;
