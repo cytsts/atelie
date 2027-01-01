@@ -50,7 +50,7 @@ end
 
 -- ---- O que cada lado manda: um inteiro só, para se gravar e repetir.
 --   0              nada: a raquete fica onde está
---   1 a 201        tecla ou alavanca: 101 mais a força, de -100, para cima, a 100, para baixo; 101 não se usa, é o mesmo que 0
+--   1 a 201        tecla ou alavanca: 101 mais a força, de -100, para cima, a 100, para baixo. Força zero é a ordem 0: 101 não existe, e é recusada
 --   300 a 2100     dedo: 300 mais o lugar, em décimos de ponto
 local KEY, FINGER = 101, 300
 local TENTH = rules.POINT // 10
