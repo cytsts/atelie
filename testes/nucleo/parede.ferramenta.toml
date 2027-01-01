@@ -54,3 +54,12 @@ tipo = "inteiro"
 de = 0
 ate = 999999
 padrao = 1
+
+[medidas.desgaste]
+nome = "Desgaste"
+sobre = "de 0, pedra recém-cortada, a 1, pedra bem gasta"
+tipo = "numero"
+de = 0
+ate = 1
+padrao = 0.2
+passo = 0.05

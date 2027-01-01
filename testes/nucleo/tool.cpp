@@ -43,11 +43,13 @@ static std::optional<Tool> sample(const std::string& folder) {
     check(tool->name == "Parede com porta" && tool->script == "parede.py" && tool->about.starts_with("Levanta uma parede"), "a ferramenta diz o nome, o que faz e o script");
     std::string order;
     for (const Measure& m : tool->measures) order += m.id + " ";
-    check(order == "largura altura fiadas porta inclinacao material semente ", "as medidas vêm na ordem do arquivo, que é a dos controles");
+    check(order == "largura altura fiadas porta inclinacao material semente desgaste ", "as medidas vêm na ordem do arquivo, que é a dos controles");
     const Measure& wide = tool->measures[0], & stuff = tool->measures[5];
     check(wide.kind == Measure::Meters && wide.kind_name() == "metros" && wide.least == 1 && wide.most == 12 && wide.step == .25 && wide.otherwise == Value(4) && wide.name == "Largura", "a medida traz tipo, limites, padrão e passo");
     check(stuff.kind == Measure::Choice && stuff.options == Value::Texts{"pedra", "tijolo", "taipa"} && stuff.otherwise == Value("pedra"), "o limite da escolha é a lista");
     check(tool->find("porta")->kind == Measure::Yes && tool->find("fiadas")->kind == Measure::Whole && tool->find("inclinacao")->kind == Measure::Degrees && tool->find("inclinacao")->least == -15, "cada tipo é lido");
+    const Measure* worn = tool->find("desgaste");
+    check(worn && worn->kind == Measure::Number && worn->kind_name() == "numero" && worn->least == 0 && worn->most == 1 && worn->otherwise == Value(.2) && worn->step == .05, "o número sem unidade também");
     check(tool->find("semente")->name == "semente" && tool->find("semente")->step == 0 && tool->find("fiadas")->about.starts_with("quantas fileiras") && !tool->find("espessura"), "sem nome, vale o da tabela; sem passo, zero");
     check(!Tool::load(folder + "/patio.cena.toml", f) && f.size() == 1 && f[0].what.find(".ferramenta.toml") != std::string::npos, "arquivo com outro nome não é contrato");
     check(!Tool::load(folder + "/nao-ha.ferramenta.toml", f) && f.size() == 1, "nem o que não existe");
@@ -57,14 +59,14 @@ static std::optional<Tool> sample(const std::string& folder) {
 static void fill(const Tool& tool) {
     Flaws f;
     const auto plain = tool.fill({}, f);
-    check(plain && f.empty() && plain->size() == 7 && plain->at("largura") == Value(4) && plain->at("altura") == Value(2.8) && plain->at("porta") == Value(true) && plain->at("material") == Value("pedra"), "sem nada dito, cada medida fica com o padrão");
-    const auto some = tool.fill({{"largura", 12}, {"fiadas", 4}, {"porta", false}, {"material", "taipa"}, {"inclinacao", -15}}, f);
-    check(some && some->at("largura") == Value(12) && some->at("fiadas") == Value(4) && some->at("porta") == Value(false) && some->at("material") == Value("taipa") && some->at("inclinacao") == Value(-15) && some->at("altura") == Value(2.8),
+    check(plain && f.empty() && plain->size() == 8 && plain->at("largura") == Value(4) && plain->at("altura") == Value(2.8) && plain->at("porta") == Value(true) && plain->at("material") == Value("pedra"), "sem nada dito, cada medida fica com o padrão");
+    const auto some = tool.fill({{"largura", 12}, {"fiadas", 4}, {"porta", false}, {"material", "taipa"}, {"inclinacao", -15}, {"desgaste", .35}}, f);
+    check(some && some->at("largura") == Value(12) && some->at("fiadas") == Value(4) && some->at("porta") == Value(false) && some->at("material") == Value("taipa") && some->at("inclinacao") == Value(-15) && some->at("desgaste") == Value(.35) && some->at("altura") == Value(2.8),
           "o que foi dito vale, até em cima do limite, e o resto fica com o padrão");
     struct Bad { const char* id; Value value; const char* says; };
     for (const Bad& b : {Bad{"largura", 12.01, "12.01 passa do limite, que vai de 1 a 12"}, Bad{"largura", .99, "passa do limite"}, Bad{"fiadas", 4.5, "4.5 não é inteiro"}, Bad{"fiadas", 41, "passa do limite, que vai de 4 a 40"},
                          Bad{"porta", 1, "true ou false"}, Bad{"largura", "4", "é um número"}, Bad{"largura", true, "é um número"}, Bad{"largura", double(NAN), "é um número"}, Bad{"material", "gelo", "\"gelo\" não está nas opções"},
-                         Bad{"material", 2, "é uma das opções"}, Bad{"inclinacao", Value::Numbers{1, 2}, "é um número"}, Bad{"espessura", 1, "não tem esta medida"}}) {
+                         Bad{"material", 2, "é uma das opções"}, Bad{"inclinacao", Value::Numbers{1, 2}, "é um número"}, Bad{"espessura", 1, "não tem esta medida"}, Bad{"desgaste", 1.5, "1.5 passa do limite, que vai de 0 a 1"}}) {
         const auto got = tool.fill({{"altura", 3}, {b.id, b.value}}, f);
         check(!got && f.size() == 1 && f[0].piece == b.id && f[0].what.find(b.says) != std::string::npos, std::string(b.id) + " = " + b.value.write() + " é recusado, e a resposta diz por quê");
     }
@@ -92,6 +94,8 @@ static void content(const std::string& text) {
              Case{"padrao = 4\n", "padrao = 12.5\n", "medidas.largura", "padrao", "12.5 passa do limite, que vai de 1 a 12", "padrao = 12.5"},
              Case{"ate = 12\n", "ate = 1\n", "medidas.largura", "ate", "é maior que de", "ate = 1\n"},
              Case{"ate = 12\n", "ate = 1e9\n", "medidas.largura", "ate", "é um número de -1000000 a 1000000", "ate = 1e9"},
+             Case{"de = 1\n", "de = -1e300\n", "medidas.largura", "de", "é um número de -1000000 a 1000000", "de = -1e300"},
+             Case{"de = 1\n", "de = -1000000.5\n", "medidas.largura", "de", "é um número de -1000000 a 1000000", "de = -1000000.5"},
              Case{"de = 1\n", "de = \"1\"\n", "medidas.largura", "de", "é um número", "de = \"1\""},
              Case{"passo = 0.25\n", "passo = 0\n", "medidas.largura", "passo", "é maior que zero", "passo = 0\n"},
              Case{"passo = 0.25\n", "passo = 20\n", "medidas.largura", "passo", "cabe entre de e ate", "passo = 20"},
@@ -99,7 +103,13 @@ static void content(const std::string& text) {
              Case{"de = 4\n", "de = 4.5\n", "medidas.fiadas", "de", "é inteiro, como a medida", "de = 4.5"},
              Case{"padrao = true\n", "padrao = 1\n", "medidas.porta", "padrao", "é true ou false", "padrao = 1\n"},
              Case{"padrao = true\n", "padrao = true\nde = 0\n", "medidas.porta", "de", "não vale no tipo sim", "de = 0\n"},
+             Case{"padrao = true\n", "padrao = true\nate = 7\n", "medidas.porta", "ate", "não vale no tipo sim", "ate = 7\n"},
+             Case{"padrao = true\n", "padrao = true\npasso = 7\n", "medidas.porta", "passo", "não vale no tipo sim", "passo = 7\n"},
+             Case{"padrao = \"pedra\"", "padrao = \"pedra\"\nde = 7", "medidas.material", "de", "não vale no tipo escolha", "de = 7"},
+             Case{"padrao = \"pedra\"", "padrao = \"pedra\"\nate = 7", "medidas.material", "ate", "não vale no tipo escolha", "ate = 7"},
+             Case{"padrao = \"pedra\"", "padrao = \"pedra\"\npasso = 7", "medidas.material", "passo", "não vale no tipo escolha", "passo = 7"},
              Case{"\"tijolo\", \"taipa\"]", "\"pedra\"]", "medidas.material", "opcoes", "sem vazio nem repetido", "opcoes = "},
+             Case{"\"tijolo\", \"taipa\"]", "\"\"]", "medidas.material", "opcoes", "sem vazio nem repetido", "opcoes = "},
              Case{"[\"pedra\", \"tijolo\", \"taipa\"]", "[1, 2]", "medidas.material", "opcoes", "é uma lista de textos", "opcoes = "},
              Case{"padrao = \"pedra\"", "padrao = \"gelo\"", "medidas.material", "padrao", "\"gelo\" não está nas opções", "padrao = \"gelo\""},
              Case{"tipo = \"escolha\"", "tipo = \"metros\"", "medidas.material", "opcoes", "só vale no tipo escolha", "opcoes = "},
@@ -140,12 +150,14 @@ static void writing(const std::string& text) {
     std::string windows = text;
     for (size_t at = 0; (at = windows.find('\n', at)) != windows.npos; at += 2) windows.insert(at, "\r");
     check(Tool::read(windows, f) && f.empty(), "fim de linha do Windows não atrapalha");
+    const auto wide = Tool::read(swapped(swapped(text, "de = -15", "de = -1000000"), "ate = 15", "ate = 1000000"), f);
+    check(wide && wide->find("inclinacao")->least == -1e6 && wide->find("inclinacao")->most == 1e6, "o limite pode chegar a um milhão, para cima e para baixo");
     const std::string head = text.substr(0, text.find("\n[medidas."));
     const auto bare = Tool::read(head, f);
     check(bare && bare->measures.empty() && bare->fill({}, f) && !bare->fill({{"largura", 1}}, f), "ferramenta sem medida nenhuma vale, e não aceita valor");
     const size_t cut = text.find("[ferramenta]"), end = text.find("[medidas.largura]");
     const auto late = Tool::read(text.substr(0, cut) + text.substr(end) + "\n" + text.substr(cut, end - cut), f);
-    check(late && late->measures.size() == 7 && late->name == "Parede com porta", "a ordem das tabelas é livre");
+    check(late && late->measures.size() == 8 && late->name == "Parede com porta", "a ordem das tabelas é livre");
 
     check(!Tool::read(swapped(text, "formato = 1\n", "formato = 2\nnovidade = [\n") + "isto não é linha\n", f) && f.size() == 1 && f[0].field == "formato" && f[0].line == 4 && f[0].what.find("mais novo") != std::string::npos,
           "contrato de um Ateliê mais novo é recusado com um motivo só, e não com cada novidade");
@@ -156,7 +168,7 @@ static void writing(const std::string& text) {
     check(!Tool::read("# só um comentário\n[medidas.a]\ntipo = \"sim\"\npadrao = true\n", f) && f.size() == 1 && f[0].what.starts_with("falta a linha [ferramenta]"), "nem o que só tem medidas");
     std::string many = text;
     for (int i = 0; i < 30; i++) many += "isto não é linha\n";
-    check(!Tool::read(many, f) && f.size() == 21 && f[0].line == 57 && f.back().what == "e mais 10", "arquivo muito estragado não enche a tela");
+    check(!Tool::read(many, f) && f.size() == 21 && f[0].line == 66 && f.back().what == "e mais 10", "arquivo muito estragado não enche a tela");
 }
 
 int main(int argc, char** argv) {

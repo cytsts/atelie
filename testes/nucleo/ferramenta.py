@@ -35,10 +35,10 @@ def understood(said):
 def commands():
     code, said = run(SAMPLE)
     first = said.splitlines()[0] if said else ""
-    check(code == 0 and first == f'{SAMPLE}: certa, "Parede com porta", roda "parede.py", 7 medidas', f"o exemplo é aceito, e a primeira linha diz o que ele é: {said}")
+    check(code == 0 and first == f'{SAMPLE}: certa, "Parede com porta", roda "parede.py", 8 medidas', f"o exemplo é aceito, e a primeira linha diz o que ele é: {said}")
     check("largura = 4  # metros, de 1 a 12, de 0.25 em 0.25" in said and 'material = "pedra"  # escolha, uma de ["pedra", "tijolo", "taipa"]' in said and "porta = true  # sim" in said, f"cada medida sai com o limite dela: {said}")
     code, said = run(SAMPLE, "largura=5.5", "porta=false", 'material="taipa"')
-    check(code == 0 and understood(said) == {"largura": 5.5, "altura": 2.8, "fiadas": 12, "porta": False, "inclinacao": 0, "material": "taipa", "semente": 1}, f"com valores, diz com quais ela rodaria: {said}")
+    check(code == 0 and understood(said) == {"largura": 5.5, "altura": 2.8, "fiadas": 12, "porta": False, "inclinacao": 0, "material": "taipa", "semente": 1, "desgaste": 0.2}, f"com valores, diz com quais ela rodaria: {said}")
     for args, says in ((["largura=20"], "largura: 20 passa do limite, que vai de 1 a 12"), (["fiadas=4.5"], "fiadas: 4.5 não é inteiro"), (["espessura=1"], "espessura: a ferramenta não tem esta medida"),
                        (["material=taipa"], "material: "), (["largura"], "largura: escreva medida=valor"), (["largura=5", "largura=6"], "largura: veio duas vezes"), (["largura=5 6"], "largura: sobrou algo")):
         code, said = run(SAMPLE, *args)
