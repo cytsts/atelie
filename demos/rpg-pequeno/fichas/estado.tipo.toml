@@ -88,3 +88,10 @@ tipo = "inteiro"
 de = -100
 ate = 100
 padrao = 0
+
+[campos.passa]
+nome = "Ao passar"
+sobre = "o que se lê quando ele acaba, depois do nome de quem o tinha"
+tipo = "texto"
+ate = 80
+padrao = ""

@@ -11,7 +11,7 @@ local defaults = {
     nome = "", forte = {}, fraco = {},
   },
   estado = {
-    nome = "", pega = "", turnos_de = 3, turnos_ate = 3, vida = 0, perde_vez = false, acorda = false, ataque = 1, defesa = 1,
+    nome = "", pega = "", passa = "", turnos_de = 3, turnos_ate = 3, vida = 0, perde_vez = false, acorda = false, ataque = 1, defesa = 1,
     espirito = 1, agilidade = 1, acerto = 0,
   },
   golpe = {
@@ -36,14 +36,14 @@ local defaults = {
     golpe = "", quando = "sempre", valor = 0, mira = "qualquer", peso = 10,
   },
   fase = {
-    nome = "", aviso = "", vida_ate = 50, decisoes = {}, ataque = 1, defesa = 1, espirito = 1, agilidade = 1, elemento = "", depois = "",
+    nome = "", aviso = "", vida_ate = 50, decisoes = {}, ataque = 1, defesa = 1, espirito = 1, agilidade = 1, elemento = "", depois = "", desenho = "",
   },
   inimigo = {
     nome = "", sobre = "", vida = 30, folego = 0, ataque = 8, defesa = 6, espirito = 6, agilidade = 8, elemento = "", resiste = {}, decisoes = {},
-    fase = "", xp = 5, dinheiro = 3, deixa = "", chance = 20,
+    fase = "", xp = 5, dinheiro = 3, deixa = "", chance = 20, desenho = "", folha = "", tamanho = 140,
   },
   grupo = {
-    nome = "", inimigos = {}, nivel = 1, foge = true,
+    nome = "", inimigos = {}, nivel = 1, foge = true, fundo = "",
   },
 }
 local cards = {
@@ -58,11 +58,11 @@ local cards = {
     raiz = {nome = "Raiz", forte = {"agua"}, fraco = {"brasa"}},
   },
   estado = {
-    alento = {nome = "Alento", pega = "respira melhor", turnos_de = 3, turnos_ate = 3, vida = 8},
-    cegueira = {nome = "Cegueira", pega = "não enxerga direito", turnos_de = 2, turnos_ate = 4, acerto = -35},
-    firmeza = {nome = "Firmeza", pega = "fincou o pé", turnos_de = 3, turnos_ate = 3, defesa = 1.6},
-    sono = {nome = "Sono", pega = "pegou no sono", turnos_de = 1, turnos_ate = 3, perde_vez = true, acorda = true},
-    veneno = {nome = "Veneno", pega = "está com veneno", turnos_de = 3, turnos_ate = 5, vida = -6},
+    alento = {nome = "Alento", pega = "respira melhor", passa = "já respira como antes", turnos_de = 3, turnos_ate = 3, vida = 8},
+    cegueira = {nome = "Cegueira", pega = "não enxerga direito", passa = "voltou a enxergar direito", turnos_de = 2, turnos_ate = 4, acerto = -35},
+    firmeza = {nome = "Firmeza", pega = "fincou o pé", passa = "soltou o pé", turnos_de = 3, turnos_ate = 3, defesa = 1.6},
+    sono = {nome = "Sono", pega = "pegou no sono", passa = "acordou", turnos_de = 1, turnos_ate = 3, perde_vez = true, acorda = true},
+    veneno = {nome = "Veneno", pega = "está com veneno", passa = "se livrou do veneno", turnos_de = 3, turnos_ate = 5, vida = -6},
   },
   golpe = {
     apagar = {nome = "Apagar", usa = "espirito", forca = 1.9, acerto = 90, elemento = "breu"},

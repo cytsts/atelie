@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "A casa da Dalva"
+script.arquivo = "batalha/menu.lua"
+
+[cama]
+nome = "A cama da Dalva"
+evento.nome = "cama"
+evento.tamanho = [60, 120]
+lugar.em = [96, 192]
+
+[camera]
+nome = "Câmera"
+camera.altura = 512
+camera.limite = "mapa"
+camera.livre = true
+camera.segue = "heroi"
+
+[comeco]
+nome = "O começo da história"
+evento.nome = "acorda"
+
+[heroi]
+nome = "Dalva, que é quem joga"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 20
+lugar.em = [224, 314]
+quadros.arquivo = "arte/dalva.quadros.toml"
+quadros.toca = "para-baixo"
+
+[mapa]
+nome = "O chão"
+mapa.arquivo = "mapas/casa-dalva.mapa.toml"
+
+[musica]
+nome = "A música daqui"
+evento.nome = "musica"
+valor.musica = "som/passeio.wav"
+
+[saida]
+nome = "Saída"
+evento.nome = "passagem"
+evento.tamanho = [128, 44]
+lugar.em = [384, 492.8]
+valor.lugar = [5, 7]
+valor.mapa = "mapas/vila.mapa.toml"

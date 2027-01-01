@@ -383,6 +383,18 @@ std::string GameEvents::save(int slot) {
     const ScriptReply r = f->second.run({{"partida", "{}"}, {"espaco", slot}});
     return !r.wrong.empty() ? r.wrong : r.gives && r.gives->as<std::string>() ? *r.gives->as<std::string>() : "";
 }
+bool GameEvents::kept() {
+    const auto f = known.find("espacos");
+    if (f == known.end()) return false;
+    const ScriptReply r = f->second.run({});
+    std::string why;
+    auto all = r.gives && r.gives->as<std::string>() ? read_data(*r.gives->as<std::string>(), why) : std::nullopt;
+    if (all) for (size_t i = 1; i < all->pairs.size(); i += 2) {
+        const Data *slot = all->pairs[i].find("espaco"), *state = all->pairs[i].find("estado");
+        if (slot && state && slot->one == Data::One(0LL) && state->one != Data::One(std::string("estragada"))) return true;
+    }
+    return false;
+}
 std::string GameEvents::load(int slot, bool& found) {
     const auto f = known.find("recuperar");
     if (f == known.end()) return "este jogo não guarda partida";

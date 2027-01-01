@@ -473,3 +473,24 @@ teste("grupo que não serve não começa luta", function()
   equal(select(2, party.new(all, {"dalva", "dalva"}, 1)), "dalva está duas vezes no grupo", "repetido")
   equal(select(2, party.new(all, {"zeca"}, 1)), "não há o herói zeca", "herói")
 end)
+
+teste("item fora da luta: a mesma conta, em um ou em todos, e o que não muda nada não se gasta", function()
+  local all = calm({
+    ["golpe beber-caldo forca"] = 2, ["golpe beber-caldo soma"] = 1, ["golpe beber-caldo usa"] = "espirito",
+    ["golpe rodada"] = "beber-caldo", ["golpe rodada alvo"] = "todos os aliados", ["golpe rodada soma"] = 0, ["golpe rodada forca"] = 1, ["golpe rodada usa"] = "espirito", ["item panela"] = "caldo", ["item panela golpe"] = "rodada",
+  })
+  local function group(hp) local g = common.group(all, 3, nil, {caldo = 2, panela = 1, ["sal-grosso"] = 1, cafe = 1}) for i, h in ipairs(g.heroes) do h.hp = hp[i] end return g end
+  local one = group({5, 5, 5})
+  local spirit = party.stats(all, one.heroes[2]).spirit
+  local after, notices = rules.use(all, one, "caldo", 2)
+  equal(after.heroes[2].hp, math.min(party.stats(all, one.heroes[2]).hp, 5 + math.floor(spirit * 2) + 1), "a força entra na conta")
+  equal(one.heroes[2].hp, 5, "o grupo de fora não muda") equal(after.bag.caldo, 1, "gasta um") equal(notices[1].what, "heal", "aviso")
+  after = rules.use(all, group({5, 0, 5}), "panela", 1)
+  assert(after.heroes[1].hp > 5 and after.heroes[3].hp > 5, "pega todos") equal(after.heroes[2].hp, 0, "menos o caído") equal(after.bag.panela, nil, "a última some")
+  after = rules.use(all, group({5, 0, 5}), "sal-grosso", 2)
+  assert(after.heroes[2].hp > 0, "levanta")
+  equal(select(2, rules.use(all, group({5, 0, 5}), "sal-grosso", 1)), "não muda nada", "de pé não se levanta")
+  equal(select(2, rules.use(all, group({5, 0, 5}), "caldo", 2)), "não muda nada", "o caído não bebe")
+  equal(select(2, rules.use(all, group({5, 5, 5}), "cafe", 1)), "não muda nada", "fôlego cheio")
+  equal(select(2, rules.use(all, group({5, 5, 5}), "folha-amarga", 1)), "não há este item na bolsa", "sem ele")
+end)

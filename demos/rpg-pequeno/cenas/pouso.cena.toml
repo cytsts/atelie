@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "O pouso da Celeste"
+script.arquivo = "batalha/menu.lua"
+
+[camera]
+nome = "Câmera"
+camera.altura = 576
+camera.limite = "mapa"
+camera.livre = true
+camera.segue = "heroi"
+
+[celeste]
+nome = "Celeste"
+evento.alcance = 1.6
+evento.nome = "celeste"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 10
+lugar.em = [672, 250]
+quadros.arquivo = "arte/celeste.quadros.toml"
+quadros.toca = "para-baixo"
+
+[heroi]
+nome = "Dalva, que é quem joga"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 20
+lugar.em = [416, 506]
+quadros.arquivo = "arte/dalva.quadros.toml"
+quadros.toca = "para-cima"
+
+[lanterna]
+nome = "A lanterna na janela"
+evento.nome = "lanterna-na-janela"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/lanterna.png"
+imagem.lisa = true
+imagem.ordem = 14
+imagem.pedaco = [48, 0, 48, 48]
+lugar.em = [736, 313.6]
+
+[mapa]
+nome = "O chão"
+mapa.arquivo = "mapas/pouso.mapa.toml"
+
+[musica]
+nome = "A música daqui"
+evento.nome = "musica"
+valor.musica = "som/passeio.wav"
+
+[saida]
+nome = "Saída"
+evento.nome = "passagem"
+evento.tamanho = [128, 44]
+lugar.em = [448, 556.8]
+valor.lugar = [5, 20]
+valor.mapa = "mapas/vila.mapa.toml"

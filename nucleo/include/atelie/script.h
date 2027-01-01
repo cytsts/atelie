@@ -28,6 +28,8 @@ std::vector<ScriptFunction> script_functions(Editor& editor, std::function<void(
 
 // As perguntas que um script faz ao mapa de azulejos: se dá para passar, o que há num lugar, que região é e aonde a passagem leva. Junte-as à lista
 // de cima. O mapa vive mais que ela; quando o jogo troca de mapa, use a segunda, ou ponha o novo no lugar do antigo, na mesma variável.
+class Languages;
+ScriptFunction text_function(const Languages& languages);    // `texto`: um texto do jogo, no idioma de agora
 std::vector<ScriptFunction> map_questions(const TileMap& map);
 std::vector<ScriptFunction> map_questions(std::function<const TileMap*()> which);  // o mesmo, com o mapa perguntado a cada vez; nulo: a cena não tem um, e o script recebe o erro
 

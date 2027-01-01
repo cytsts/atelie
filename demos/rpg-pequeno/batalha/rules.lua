@@ -441,6 +441,35 @@ function rules.advance(all, fight)
   return notices
 end
 
+-- ---- fora da luta ----
+-- O item serve fora dela? Serve o que cura, levanta ou dá fôlego aos do grupo. Estado só existe na luta.
+function rules.useful(all, item)
+  local skill = all.golpe[all.item[item].golpe]
+  return cards.friendly(skill) and (skill.tipo == "cura" or skill.folego > 0)
+end
+-- Pega o grupo todo de uma vez? Então não se pergunta em quem.
+function rules.whole(all, item) return all.golpe[all.item[item].golpe].alvo == "todos os aliados" end
+-- Usa um item da bolsa, com a conta da luta. `i` é o herói que o recebe, e é a força dele que conta; no que pega todos, é quem o usa. O grupo que se dá
+-- não muda: devolve outro, e os avisos. Se não serve ou não mudaria nada, devolve nada e o motivo, e o item não se gasta.
+function rules.use(all, group, item, i)
+  if not group.bag[item] then return nil, "não há este item na bolsa" end
+  if not rules.useful(all, item) then return nil, "este item só serve na luta" end
+  if not group.heroes[i] then return nil, "não há este herói" end
+  local fight = {party = copy(group), foes = {}, status = {}, seed = 0}
+  for at = 1, #group.heroes do fight.status[at] = {states = {}, guard = false} end
+  local skill = copy(all.golpe[all.item[item].golpe])
+  skill.estado = ""
+  local targets, whole = rules.targets(fight, i, skill)
+  if skill.alvo == "quem usa" and fighter(fight, i).hp == 0 then targets = {} end
+  if not whole then targets = has(targets, i) and {i} or {} end
+  local notices, tell = teller()
+  perform(all, fight, i, skill, targets, "", tell)
+  if #notices == 0 then return nil, "não muda nada" end
+  local bag = fight.party.bag
+  bag[item] = bag[item] > 1 and bag[item] - 1 or nil
+  return fight.party, notices
+end
+
 -- ---- a luta que veio de fora ----
 local STAGES = {"choose", "auto", "won", "lost", "fled"}
 

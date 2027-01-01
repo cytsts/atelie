@@ -609,6 +609,11 @@ static void broken() {                                      // o que some, falha
         const float y = p.at("p").y;
         p.frame(20), check(!p.talks() && !p.events->story.busy() && !p.state().on("a") && !p.state().on("b") && p.at("p").y == y && p.g->troubles.empty(), "recuperar acaba com ele, com a caixa e com quem andava: " + all(p.g->troubles));
     }
+    {                                                       // o menu sabe se há o que continuar: nada, e uma guardada
+        const fs::path game = field({{"a.cena.toml", scene(piece("p", "liga", "[0, -25]"))}, {"eventos/liga.evento.toml", event("se partida=true\nligar \"a\"\nfim\nse partida=false\nligar \"b\"\nfim\nguardar")}});
+        { Person p(game); p.frame(3), p.tap(K_UPARROW), p.tap(K_E), p.frame(3), check(!p.state().on("a") && p.state().on("b") && p.g->troubles.empty(), "sem partida: " + all(p.g->troubles)); }
+        { Person p(game); p.frame(3), p.tap(K_UPARROW), p.tap(K_E), p.frame(3), check(p.state().on("a") && !p.state().on("b"), "com uma guardada"); }
+    }
     {                                                       // a partida de antes de o jogo ter eventos
         const std::string lua = "function passo() if apertou('agir') then guardar({x = 1}) end if apertou('pular') then recuperar() end end\n";
         const fs::path game = field({{"a.cena.toml", scene(piece("p", "liga", "[0, -25]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"s.lua", lua}, {"eventos/liga.evento.toml", event("ligar \"a\"\ncontinuar\nligar \"b\"")}});

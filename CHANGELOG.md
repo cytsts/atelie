@@ -81,7 +81,6 @@ De um mapa a outro numa linha do script: `atravessar("heroi")` segue a passagem 
 Na física da cena, o azulejo fechado dos quatro lados segura, mesmo fora de terreno, e o que fecha em cima e deixa algum lado aberto é plataforma. Camada de fundo, com paralaxe, não segura mais ninguém. O mapa que dá a volta segura em todas as voltas.
 Eventos sem código: baú, porta trancada, missão com escolha e loja em comandos em português, sem script, com páginas, valores que cada peça dá ao seu, chaves, variáveis, grupo e bolsa guardados na partida, conversa com nome e rosto, teste em texto e conferência com arquivo e linha. `python3 exemplos/vila/criar.py PASTA` cria uma vila assim. Quem anda por evento respeita o lado fechado e fala por cima do balcão, e a região do mapa começa a batalha dela. Veja `docs/eventos.md`.
 Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a pasta `fichas/`, e diz a linha se há defeito nelas.
-Demo do RPG pequeno, só a batalha por turno: heróis, golpes, inimigos e chefe são fichas, e quem troca a ficha muda o jogo. Veja `demos/rpg-pequeno/README.md`.
 Barro e Brasa, o minimetroidvania das demos, do menu ao fim: quinze salas em três áreas, três habilidades, mapa, um chefe e pontos de salvar. Veja `demos/barro-e-brasa/README.md`.
 Um percurso gravado se repete em qualquer projeto sem placa de vídeo, com `atelie_walk_test`, e diz como acabou.
 Demo do truco, do menu ao fim: paulista e mineiro, em dupla, com balão de fala, mão de onze e uma tela para passar o aparelho. Baralho nosso, pintado por script. Veja `demos/truco/README.md`.
@@ -97,3 +96,6 @@ O percurso de uma demo também arrasta o dedo, com `arrasta X Y X Y`.
 Demo do pôquer, do menu ao fim: Texas hold'em de dois a seis, com potes divididos, aumento fácil de escolher e a mão dita em palavras. As fichas não valem nada. Veja `demos/poquer/README.md`.
 Num projeto 2D, o jogo cria ações com as teclas dele, no `projeto.toml`: `acoes.sobe_esquerda = ["K_W"]`. Assim duas pessoas dividem o teclado.
 O Pong se joga: contra a máquina, com dedo, mouse, teclado ou controle, ou dois no mesmo teclado, até 3, 7 ou 11 pontos. Abra com `build/jogador/jogador demos/pong`.
+Demo do RPG pequeno, do menu ao fim: vila, serra, mina, conversa com escolha, loja, equipamento, batalha por turno e chefe, feitos de fichas, mapas e eventos. Só a batalha tem script. Veja `demos/rpg-pequeno/README.md`.
+O evento sem código fecha o jogo com `fechar`, e a função `texto` lê os idiomas também nos testes sem janela.
+O evento sem código sabe se há partida guardada, com `se partida=true`, e o script sabe o tamanho da janela, com `janela()`, e ouve `virou(largura, altura)` quando ele muda, também com uma tela que prende. Depois de uma derrota, `continuar outra_sorte=true` não repete a mesma luta.

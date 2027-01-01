@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <filesystem>
 
+#include "atelie/language.h"
 #include "atelie/save.h"
 
 #include "map_words.h"
@@ -139,6 +140,25 @@ std::vector<ScriptFunction> map_questions(std::function<const TileMap*()> which)
         return ScriptReply{p->facing < 0 ? Gives() : Gives(std::string(SideNames[p->facing])), ""};
     });
     return list;
+}
+
+ScriptFunction text_function(const Languages& languages) {
+    static constexpr const char* Places[] = {"um", "dois", "tres", "quatro"};
+    std::vector<Rule> rules{{"chave", "a do arquivo do idioma, como jogo.total", Rule::Text, 1, 200}};
+    for (const char* place : Places) rules.push_back({place, "o texto ou o número que entra no lugar", Rule::Any, -1e300, 1e300, false});
+    return {"texto", "Dá um texto do jogo no idioma de agora.", rules, "o texto", [&languages](const Arguments& with) {
+                const std::string key = *with.find("chave")->second.as<std::string>();
+                if (!languages.has(key)) return ScriptReply{std::nullopt, "não há o texto " + key};
+                std::vector<std::string> in;
+                for (const char* place : Places) {
+                    const auto v = with.find(place);
+                    if (v == with.end()) break;
+                    const auto* words = v->second.as<std::string>();
+                    const auto* number = v->second.as<double>();
+                    in.push_back(words ? *words : number ? languages.number(*number) : v->second.write());
+                }
+                return ScriptReply{Value(languages.text(key, in)), ""};
+            }};
 }
 
 std::string ScriptError::say() const { return (file.empty() ? "script" : file) + (line ? ", linha " + std::to_string(line) : "") + ": " + what; }

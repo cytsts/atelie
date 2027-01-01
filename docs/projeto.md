@@ -76,13 +76,14 @@ quadrado rosa. Parte que o jogador não conhece, como `vida.maxima`, é do jogo,
 
 ## O que o script ganha
 
-Cada peça com `script.arquivo` tem um script só dela, que não vê as variáveis dos outros. Ele atende a quatro eventos:
+Cada peça com `script.arquivo` tem um script só dela, que não vê as variáveis dos outros. Ele atende a estes eventos:
 
 | Evento | Quando |
 |---|---|
 | `comeco(eu)` | uma vez; `eu` é o número da peça, para usar em `ler` e `mudar` |
 | `passo(segundos)` | 60 vezes por segundo |
 | `pausa()` | **Esc**, ou o **Start** do controle, com nenhuma tela por cima. Vai a todos os scripts; se nenhum tem essa função, o jogo fecha |
+| `virou(largura, altura)` | a janela mudou de tamanho, como ao virar o telefone. Chega também com uma tela que prende, quando `passo` não vem. Ao nascer, olhe `janela()` |
 | `toque(x, y)` | um toque ou um clique na imagem da peça, com o lugar em pontos da cena. De várias no mesmo lugar, só a da frente, entre as que têm script |
 | `aviso(nome)` | a animação da peça chegou a um quadro marcado, como `"passo"` |
 
@@ -94,6 +95,7 @@ Além dos [comandos e perguntas](scripts.md#o-que-o-script-chama) de sempre:
 | `apertou(nome)` | se ela começou neste passo |
 | `dedo(numero)` | onde um dedo, ou o mouse apertado, está na cena, `{x, y}`, ou `nil` se ele não encosta. Sem número, o primeiro; com 2, o segundo |
 | `soltou(numero)` | se esse dedo, ou o botão do mouse, soltou neste passo |
+| `janela()` | `{largura, altura}` da janela, em pontos da tela: para arrumar a cena de outro jeito quando ela está em pé |
 | `cursor()` | onde o mouse está na cena, também sem apertar; numa tela de dedo, o mesmo que `dedo()` |
 | `pontos(metros)` | os pontos da cena que valem esses metros |
 | `solido(x, y)` | se há ali um lugar do mapa fechado dos quatro lados, como o de terreno `solido` |

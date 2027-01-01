@@ -123,6 +123,7 @@ public:
     virtual void tell(const std::string& function, const std::vector<Value>&) = 0;
     virtual std::string save(int slot) = 0;
     virtual std::string load(int slot, bool& found) = 0;    // traz o estado e vai para a cena
+    virtual bool kept() { return false; }                   // há partida no espaço automático
     virtual void trouble(const std::string&) = 0;
     virtual Arguments own(const std::string& /*peça*/) { return {}; }  // os valores que ela dá ao evento, sem o "valor."
 };

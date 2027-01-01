@@ -5,6 +5,7 @@ O percurso está em testes/percurso.txt, uma ordem por linha; o que vem depois d
 
     aperta pular baixo      cada ação, apertada e solta: esquerda, direita, cima, baixo, pular, agir, voltar, pausa
     segura direita          fica apertada até `solta direita`
+    arrasta 400 430 580 430 60  o dedo encosta no primeiro lugar, vai ao segundo e fica lá 60 passos: é andar com o dedo
     espera 40               passos de jogo; um segundo tem 60
     toca 640 360            com o dedo, em pontos de uma tela de 1280 por 720
     clica 640 360           com o mouse
@@ -33,8 +34,10 @@ from comum import ROOT, Problem
 KEYS = {"esquerda": "K_A", "direita": "K_D", "cima": "K_W", "baixo": "K_S", "pular": "K_SPACE", "agir": "K_E", "voltar": "K_BACKSPACE", "pausa": "K_ESCAPE"}
 NEEDS = ("projeto.toml", "README.md", "COMO-FOI-FEITO.md", "fichas.toml", "cenas/menu.cena.toml", "cenas/jogo.cena.toml", "scripts/jogo.lua", "telas/menu.tela.toml", "telas/pausa.tela.toml", "telas/fim.tela.toml",
          "idiomas/pt-BR.idioma.toml", "idiomas/en.idioma.toml", "arte/pintar.py", "testes/percurso.txt")
+STORY = ("projeto.toml", "README.md", "COMO-FOI-FEITO.md", "fichas.toml", "eventos/estado.toml", "idiomas/pt-BR.idioma.toml", "idiomas/en.idioma.toml", "arte/pintar.py", "testes/percurso.txt")  # a feita de eventos, que não tem o menu nem a tela do molde
 PARTS = {"README.md": ("## As regras", "## Como jogar", "## Testar", "## O que a linguagem precisou", "## Créditos"), "COMO-FOI-FEITO.md": ("## 1.",)}
 BACK = {"menu": None, "nova": "voltar", "pausa": "seguir", "fim": "menu"}  # o que Esc faz nas telas do molde; em toda outra que prende, pausa
+STORY_BACK = BACK | {"grupo": "fechar"}                      # na de eventos, o menu do grupo é a pausa de quem anda
 OPEN_ART = ("CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0")
 STEP = "0.016666668"
 SIZE, SEED = "1280x720", "7"
@@ -63,8 +66,9 @@ def toml(file):
 
 def check_papers(folder):
     """Os defeitos de arquivo, documento, ficha e parte comum."""
-    wrong = [f"falta {name}" for name in NEEDS if not (folder / name).is_file()]
-    wrong += [f"falta {what}" for what, pattern in (("uma regra em regras/", "regras/*.lua"), ("um teste das regras em testes/", "testes/*.lua")) if not list(folder.glob(pattern))]
+    story = (folder / "eventos").is_dir()
+    wrong = [f"falta {name}" for name in (STORY if story else NEEDS) if not (folder / name).is_file()]
+    wrong += [f"falta {what}" for what, pattern in (("um evento em eventos/", "eventos/*.evento.toml") if story else ("uma regra em regras/", "regras/*.lua"), ("um teste das regras em testes/", "testes/*.lua")) if not list(folder.glob(pattern))]
     if wrong:
         return wrong
     for name, parts in PARTS.items():
@@ -80,11 +84,13 @@ def check_papers(folder):
             if (folder / name).read_text(encoding="utf-8") == novo.written(mold / name, project, True):
                 wrong.append(f"{name}: ainda é o do molde, que fala de outro jogo")
     for target, source in novo.shared(folder).items():
+        if story and not target.exists():                    # desta, só o que ela usa
+            continue
         if not target.exists() or novo.body(target) != novo.body(source):
             state = "é igual em todas as demos, e este é outro" if target.exists() else "falta"
             wrong.append(f"{target.relative_to(folder)}: {state}. Ponha o do molde com: python3 ferramentas/novo.py --comum {folder}")
     wrong += [f"{file.relative_to(folder)}: é o anterior, que novo.py --comum guardou. Veja se havia nele algo seu, e apague" for file in sorted(folder.glob(f"comum/*{novo.BEFORE}*"))]
-    wrong += check_screens(folder)
+    wrong += check_screens(folder, STORY_BACK if story else BACK)
     cards = {card.get("nome"): card for card in toml(folder / "fichas.toml").get("arquivo", [])}
     for file in sorted(path for path in folder.rglob("*") if path.suffix in novo.MEDIA):
         name = file.relative_to(folder).as_posix()
@@ -97,13 +103,13 @@ def check_papers(folder):
     return wrong + check_art(folder)
 
 
-def check_screens(folder):
+def check_screens(folder, back=BACK):
     """Esc não joga pela pessoa: numa tela que prende, ele pausa."""
     wrong = []
     for file in sorted((folder / "telas").glob("*.tela.toml")):
         parts = toml(file)
         screen = parts.get("tela", {})
-        right = BACK.get(file.name.removesuffix(".tela.toml"), "pausar")
+        right = back.get(file.name.removesuffix(".tela.toml"), "pausar")
         if screen.get("prende", True) and screen.get("volta") != right:
             wrong.append(f"telas/{file.name}: prende, e Esc e Start " + (f'fazem outra coisa: ponha volta = "{right}"' if right else "não têm para onde voltar: tire a volta")
                          + (", e um botão `pausar` nela" if right == "pausar" else ""))
@@ -152,10 +158,10 @@ def read_route(file, size=SIZE):
                 for name in rest:
                     tap(f" tecla {KEYS[name]}")
             elif order == "segura" and rest:
-                held += [KEYS[name] for name in rest]
+                held += [KEYS.get(name, name) for name in rest]  # também um botão do controle, como GPAD_LEFT
             elif order == "solta" and rest:
                 for name in rest:
-                    held.remove(KEYS[name])
+                    held.remove(KEYS.get(name, name))
             elif order == "espera" and len(rest) == 1:
                 steps(int(rest[0]))
             elif order in ("toca", "clica") and len(rest) == 2:
@@ -171,6 +177,9 @@ def read_route(file, size=SIZE):
                 for here in places:
                     steps(1, f" dedo 1 {here}" if order == "arrasta" else f" dedo -1 {here} cursor {here}")
                 steps(TAP, "" if order == "arrasta" else f" cursor {places[-1]}")
+            elif order == "arrasta" and len(rest) == 5:      # de um lugar a outro, e fica lá tantos passos: é andar com o dedo
+                (x, y), (to_x, to_y) = spot(*rest[:2]), spot(*rest[2:4])
+                steps(1, f" dedo 1 {x:g} {y:g}"), steps(int(rest[4]), f" dedo 1 {to_x:g} {to_y:g}"), steps(TAP)
             elif order == "botao" and rest:
                 for name in rest:
                     tap(f" tecla {name}")
@@ -195,9 +204,12 @@ def saved(person):
 
 
 def match_of(person):
-    """A tabela que o jogo guardou, como em comum/menu.lua: jogo, acabou, escolhas, placar."""
+    """A tabela que o jogo guardou, como em comum/menu.lua: jogo, acabou, escolhas, placar. Na demo de eventos, `acabou` é a chave de eventos/estado.toml."""
     for path in person.rglob("automatico.partida.toml"):
-        return json.loads(tomllib.loads(path.read_text(encoding="utf-8"))["dados"]["jogo"]["tabela"]) or {}  # a tabela vazia vem como lista
+        kept = tomllib.loads(path.read_text(encoding="utf-8"))["dados"]["jogo"]
+        if "eventos" in kept:
+            return {"jogo": True, "historia": True, "acabou": '"acabou"' in kept["eventos"]}
+        return json.loads(kept["tabela"]) or {}  # a tabela vazia vem como lista
     return {}
 
 
@@ -227,7 +239,8 @@ class Runner:
             said += done.stdout
             match = match_of(person)
             if life < len(self.lives) - 1:
-                if not match.get("jogo") or match.get("acabou"):
+                # Depois de acabar, só se reabre uma história, e só se já se reabriu no meio: a mesa acabada não tem o que continuar.
+                if not match.get("jogo") or match.get("acabou") and not (life and match.get("historia")):
                     raise Problem(f"{what}: no `reabrir` do percurso não há partida guardada no meio: {match}")
             elif match.get("acabou") is not True:
                 raise Problem(f"{what}: o percurso terminou sem a partida acabar: {match}")

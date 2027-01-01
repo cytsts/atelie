@@ -4,42 +4,43 @@
 formato = 1
 
 [chamine]
-nome = "A chaminé"
+nome = "@grupo.chamine"
 inimigos = ["aranha-de-fuligem", "aranha-de-fuligem"]
 nivel = 3
 
 [escoras]
-nome = "As escoras"
+nome = "@grupo.escoras"
 inimigos = ["toco-andante", "aranha-de-fuligem", "toco-andante"]
 nivel = 4
 
 [farol-de-dentro]
-nome = "O farol de dentro"
+nome = "@grupo.farol_de_dentro"
 inimigos = ["apaga-luz"]
 nivel = 6
 foge = false
+fundo = "farol"
 
 [fogao-velho]
-nome = "O fogão velho"
+nome = "@grupo.fogao_velho"
 inimigos = ["brasa-solta", "brasa-solta"]
 nivel = 4
 
 [poco]
-nome = "O poço"
+nome = "@grupo.poco"
 inimigos = ["limo-de-poco", "morcego-cego"]
 nivel = 2
 
 [ratos]
-nome = "Ratos na entrada"
+nome = "@grupo.ratos"
 inimigos = ["rato-de-sal", "rato-de-sal"]
 nivel = 1
 
 [ratos-e-morcego]
-nome = "Ratos e um morcego"
+nome = "@grupo.ratos_e_morcego"
 inimigos = ["rato-de-sal", "morcego-cego", "rato-de-sal"]
 nivel = 1
 
 [turno-da-noite]
-nome = "O turno da noite"
+nome = "@grupo.turno_da_noite"
 inimigos = ["mineiro-oco", "morcego-cego", "brasa-solta"]
 nivel = 5

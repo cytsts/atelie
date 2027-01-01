@@ -204,6 +204,7 @@ bool Story::serves(const Arguments& with, const std::string& home, std::string* 
         else if (f == "sem_item") { if (const long long n = count(*v.as<std::string>())) return no([&] { return "sem_item: o grupo tem " + std::to_string(n) + " de " + *v.as<std::string>(); }); }
         else if (f == "heroi" || f == "sem_heroi") { const std::string& h = *v.as<std::string>(); const bool in = const_cast<GameState&>(state).hero(h); if (in != (f == "heroi")) return no([&] { return f + ": " + h + (in ? " está no grupo" : " não está no grupo"); }); }
         else if (f == "dinheiro") { if (double(state.money) < amount(&v, 0)) return no([&] { return "dinheiro: o grupo tem " + std::to_string(state.money) + ", e era para ter ao menos " + show(amount(&v, 0)); }); }
+        else if (f == "partida") { if (const bool kept = world.kept(); kept != *v.as<bool>()) return no([&] { return kept ? "partida: há uma guardada" : "partida: não há nenhuma guardada"; }); }
         else if (f == "ate_dinheiro") { if (double(state.money) > amount(&v, 0)) return no([&] { return "ate_dinheiro: o grupo tem " + std::to_string(state.money) + ", e era para ter no máximo " + show(amount(&v, 0)); }); }
     }
     if (variable) {
@@ -536,10 +537,13 @@ bool Story::one(Run& r) {
         if (!yes("espera")) return next();
         return r.wait = amount(find(l, "segundos"), .5), wait(Run::Time);
     }
+    case Fechar: if (const std::string why = world.call("fechar_jogo", {}); !why.empty()) hurt(why); return r.stack.clear(), true;
     case Guardar: { if (const std::string why = world.save(slot()); !why.empty()) hurt(why); return next(); }
     case Continuar: {
         bool found = false;
+        const uint64_t luck = yes("outra_sorte") ? uint64_t(match.dice("eventos").between(1, 1'000'000'000'000)) : 0;  // tirada da partida de agora: o percurso gravado continua igual
         if (const std::string why = world.load(slot(), found); !why.empty()) hurt(why);
+        if (found && luck) match.sow(luck);
         if (!found) return next();
         return r.stack.clear(), r.on = Run::Free, false;
     }

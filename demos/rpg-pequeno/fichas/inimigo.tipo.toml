@@ -108,3 +108,25 @@ tipo = "inteiro"
 de = 0
 ate = 100
 padrao = 20
+
+[campos.desenho]
+nome = "Desenho"
+sobre = "o nome dele na folha; vazio, ou se ela não o tem, aparece uma sombra"
+tipo = "texto"
+ate = 60
+padrao = ""
+
+[campos.folha]
+nome = "Folha"
+sobre = "o arquivo de quadros em que o desenho está"
+tipo = "texto"
+ate = 120
+padrao = "arte/inimigos.quadros.toml"
+
+[campos.tamanho]
+nome = "Tamanho"
+sobre = "na tela da luta, em pontos"
+tipo = "inteiro"
+de = 40
+ate = 400
+padrao = 140

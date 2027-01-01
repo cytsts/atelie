@@ -29,3 +29,10 @@ padrao = 1
 nome = "Dá para fugir"
 tipo = "sim"
 padrao = true
+
+[campos.fundo]
+nome = "Fundo da luta"
+sobre = "campo, mina ou farol; vazio, o do lugar em que se está"
+tipo = "texto"
+ate = 40
+padrao = ""

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# A última loja, na sala do chefe: quem chega de bolsa vazia ainda pode gastar o que juntou.
+[evento]
+formato = 1
+quem = "@zeca.nome"
+rosto = "arte/rosto-zeca.png"
+
+[pagina.vende]
+faz = '''
+fala "@zeca.farol"
+chamar "zeca-vende"
+'''
+
+[pagina.fim]
+chave = "farol-aceso"
+imagem.visivel = false
+passa = true

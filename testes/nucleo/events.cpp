@@ -163,7 +163,7 @@ struct World : StoryWorld {
     std::deque<Value> replies;
     bool leaving = false;
     std::function<void()> gone;                             // o que acontece ao mudar de lugar
-    std::map<int, std::string> kept;
+    std::map<int, std::string> parties;
     Arguments mine;                                         // os valores da peça p
     Arguments own(const std::string& p) override { return p == "p" ? mine : Arguments{}; }
     void ask(const StoryAsk& a) override { asked.push_back(a); if (!replies.empty()) { story->answer(replies.front()); replies.pop_front(); } }
@@ -173,8 +173,9 @@ struct World : StoryWorld {
     bool going() override { return leaving; }
     std::string call(const std::string& f, const Arguments& with) override { std::string line = f; for (const auto& [k, v] : with) line += " " + k + "=" + v.write(); log.push_back(line); return f == "tremer" ? "não deu" : ""; }
     void tell(const std::string& f, const std::vector<Value>& with) override { std::string line = "avisa " + f; for (const Value& v : with) line += " " + v.write(); log.push_back(line); if (gone) gone(); }
-    std::string save(int slot) override { std::string why; kept[slot] = story->state.write(why); return why; }
-    std::string load(int slot, bool& found) override { found = kept.contains(slot); return found ? story->state.read(kept[slot]) : ""; }
+    std::string save(int slot) override { std::string why; parties[slot] = story->state.write(why); return why; }
+    bool kept() override { return parties.contains(0); }
+    std::string load(int slot, bool& found) override { found = parties.contains(slot); return found ? story->state.read(parties[slot]) : ""; }
     void trouble(const std::string& t) override { log.push_back("! " + t); }
 };
 static Cards cards() {
@@ -251,7 +252,21 @@ static void commands() {
         check(!EventFile::read(body(line), bad) && has(all(bad), why), std::string(line) + " é recusado: " + all(bad));
     }
     s.run("guardar espaco=3\nligar \"depois\"\ncontinuar espaco=4\nligar \"vazio\"\ncontinuar espaco=3\nligar \"nunca\"");
+    {                                                       // continuar volta à mesma sorte; com outra_sorte, não
+        s.run("guardar espaco=5");
+        const auto luck = [&](const char* more) { s.run(std::string("continuar espaco=5") + more); return s.match.dice("prova").between(1, 1'000'000'000); };
+        s.match.sow(7);
+        const auto first = luck("");
+        check(first == Match{7}.dice("prova").between(1, 1'000'000'000), "continuar sozinho não mexe na sorte");
+        s.match.sow(7);
+        const auto other = luck(" outra_sorte=true"), third = luck(" outra_sorte=true");
+        check(other != first && third != other && third != first, "outra_sorte muda os sorteios, e cada vez para outros");
+        s.world.parties.clear();
+    }
+    s.run("se partida=true\nligar \"havia\"\nfim\nse partida=false\nligar \"faltava\"\nfim\nguardar\nse partida=true\nligar \"ha\"\nfim\nse partida=false\nligar \"falta\"\nfim");
+    check(!st.on("havia") && st.on("faltava") && st.on("ha") && !st.on("falta"), "a condição partida olha o espaço automático, antes e depois de guardar");
     check(!st.on("depois") && !st.on("vazio") && !st.on("nunca") && !s.story->busy(), "guardar e continuar: o que veio depois some, e o evento não segue");
+    s.run("ligar \"a\"\nfechar\nligar \"nunca\""), check(s.world.log.back() == "fechar_jogo" && st.on("a") && !st.on("nunca") && !s.story->busy(), "fechar pede ao jogo, e o evento acaba");
     s.run("ligar \"a\"\nrecomecar"), check(!st.on("a") && st.money == 50, "recomeçar");
 }
 static void pages() {

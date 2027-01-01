@@ -1,0 +1,179 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Cinzal"
+script.arquivo = "batalha/menu.lua"
+
+[amalia]
+nome = "Dona Amália"
+evento.nome = "amalia"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 10
+lugar.em = [1120, 890]
+quadros.arquivo = "arte/amalia.quadros.toml"
+quadros.toca = "para-baixo"
+
+[bau]
+nome = "Baú"
+evento.nome = "bau"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/bau.png"
+imagem.lisa = true
+imagem.ordem = 5
+imagem.pedaco = [0, 0, 56, 50]
+lugar.em = [1888, 320]
+valor.item = "caldo"
+valor.quantos = 1
+
+[camera]
+nome = "Câmera"
+camera.altura = 720
+camera.limite = "mapa"
+camera.livre = true
+camera.segue = "heroi"
+
+[casa-1]
+nome = "Casa da Dalva"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/casa-1.png"
+imagem.lisa = true
+imagem.ordem = 6
+lugar.em = [352, 448]
+
+[casa-2]
+nome = "Pouso da Celeste"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/casa-2.png"
+imagem.lisa = true
+imagem.ordem = 6
+lugar.em = [352, 1280]
+
+[casa-3]
+nome = "Venda do Bento"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/casa-3.png"
+imagem.lisa = true
+imagem.ordem = 6
+lugar.em = [1440, 1408]
+
+[casa-4]
+nome = "Casa do Tião"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/casa-4.png"
+imagem.lisa = true
+imagem.ordem = 6
+lugar.em = [1632, 448]
+
+[chegada]
+nome = "O que acontece ao sair de casa"
+evento.nome = "chegada"
+
+[heroi]
+nome = "Dalva, que é quem joga"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 20
+lugar.em = [352, 506]
+quadros.arquivo = "arte/dalva.quadros.toml"
+quadros.toca = "para-baixo"
+
+[manha]
+nome = "A manhã depois do farol"
+evento.nome = "manha"
+
+[mapa]
+nome = "O chão"
+mapa.arquivo = "mapas/vila.mapa.toml"
+
+[musica]
+nome = "A música daqui"
+evento.nome = "musica"
+valor.musica = "som/passeio.wav"
+
+[nara]
+nome = "Nara"
+evento.nome = "nara"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 10
+lugar.em = [1632, 1274]
+quadros.arquivo = "arte/nara.quadros.toml"
+quadros.toca = "para-baixo"
+
+[placa]
+nome = "Placa"
+evento.nome = "placa"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/placa.png"
+imagem.lisa = true
+imagem.ordem = 5
+lugar.em = [1248, 256]
+valor.texto = "@placa.serra"
+
+[poco]
+nome = "Poço"
+evento.nome = "placa"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/poco.png"
+imagem.lisa = true
+imagem.ordem = 6
+lugar.em = [960, 889.6]
+valor.texto = "@poco.fundo"
+
+[porta-1]
+nome = "Porta da Dalva"
+evento.nome = "passagem"
+evento.tamanho = [56, 44]
+lugar.em = [352, 422.4]
+valor.lugar = [5, 6]
+valor.mapa = "mapas/casa-dalva.mapa.toml"
+
+[porta-2]
+nome = "Porta do pouso"
+evento.nome = "passagem"
+evento.tamanho = [56, 44]
+lugar.em = [352, 1254.4]
+valor.lugar = [6, 7]
+valor.mapa = "mapas/pouso.mapa.toml"
+
+[porta-3]
+nome = "Porta da venda"
+evento.nome = "passagem"
+evento.tamanho = [56, 44]
+lugar.em = [1440, 1382.4]
+valor.lugar = [5, 6]
+valor.mapa = "mapas/venda.mapa.toml"
+
+[porta-4]
+nome = "Porta do Tião"
+evento.nome = "passagem"
+evento.tamanho = [56, 44]
+lugar.em = [1632, 422.4]
+valor.lugar = [5, 6]
+valor.mapa = "mapas/casa-tiao.mapa.toml"
+
+[portao]
+nome = "O portão da serra"
+evento.nome = "portao"
+evento.tamanho = [192, 40]
+lugar.em = [1056, 160]
+
+[saida]
+nome = "Caminho da serra"
+evento.nome = "passagem"
+evento.tamanho = [192, 44]
+lugar.em = [1056, 25.6]
+valor.lugar = [20, 251]
+valor.mapa = "mapas/serra.mapa.toml"
+
+[zeca]
+nome = "Zeca"
+evento.nome = "zeca"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 10
+lugar.em = [928, 314]
+quadros.arquivo = "arte/zeca.quadros.toml"
+quadros.toca = "para-baixo"

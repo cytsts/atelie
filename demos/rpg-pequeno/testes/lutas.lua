@@ -129,7 +129,7 @@ teste("todo aviso se escreve em português, e as contas dos avisos batem com a v
       common.fight(all, all.grupo[foes].nivel, foes, seed, function(fight, notices)
         for _, notice in ipairs(notices) do
           seen[notice.what] = true
-          local said = words.say(all, fight, notice)
+          local said = words.say(all, fight, notice, texto)
           assert(said and not said:find("[{}]") and not said:find("nil") or notice.what == "turn" or notice.what == "round", notice.what .. ": " .. tostring(said))
           local i, change = notice.target, ({hit = -1, hurt = -1, heal = 1})[notice.what]
           if change and hp[i] then hp[i] = math.max(0, hp[i] + change * notice.amount) end
@@ -152,8 +152,8 @@ teste("todo aviso se escreve em português, e as contas dos avisos batem com a v
     {{what = "fled", who = 3}, "O grupo foge."},
     {{what = "energy", target = 1, amount = 12}, "Dalva ganha 12 de fôlego."},
     {{what = "learned", who = 1, name = "labareda"}, "Dalva aprende: Labareda."},
-  }) do equal(words.say(all, fight, case[1]), case[2], case[1].what) end
-  equal(words.say(all, fight, {what = "hit", target = 5, amount = 7, affinity = "strong", critical = true}), "Em cheio! Rato de sal B perde 7 de vida. Pegou muito bem.", "texto")
+  }) do equal(words.say(all, fight, case[1], texto), case[2], case[1].what) end
+  equal(words.say(all, fight, {what = "hit", target = 5, amount = 7, affinity = "strong", critical = true}, texto), "Em cheio! Rato de sal B perde 7 de vida. Pegou muito bem.", "texto")
 end)
 
 teste("equilíbrio, numa conta curta: no nível esperado, os comuns caem quase sempre e o chefe em parte", function()

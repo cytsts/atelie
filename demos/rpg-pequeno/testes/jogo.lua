@@ -14,7 +14,7 @@ local function finish(all, fight, seed)
   common.finish(all, fight, common.random(seed), function(_, notices, spent)
     assert(spent < 800000, "instruções: " .. spent)
     for _, notice in ipairs(notices) do
-      local said = words.say(all, fight, notice) or ""
+      local said = words.say(all, fight, notice, texto) or ""
       assert(not said:find("[{}]"), notice.what .. ": " .. said)
     end
     common.equal(rules.flaw(all, fight), nil, "a luta, depois de um pedido")

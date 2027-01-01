@@ -1,0 +1,414 @@
+# De quem é cada imagem e cada som: vai nos créditos do pacote exportado.
+
+[[arquivo]]
+nome = "arte/amalia.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/apaga-luz.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "o chefe"
+
+[[arquivo]]
+nome = "arte/bau.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/bento.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/boca.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/branco.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "as barras de vida e de fôlego"
+
+[[arquivo]]
+nome = "arte/campo.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "os azulejos da vila e da serra"
+
+[[arquivo]]
+nome = "arte/capa.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "a capa da tela do começo"
+
+[[arquivo]]
+nome = "arte/casa-1.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/casa-2.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/casa-3.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/casa-4.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/celeste.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/dalva.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/dentro.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "os azulejos das casas e da mina"
+
+[[arquivo]]
+nome = "arte/farol.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/fogueira.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/golpes.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "os efeitos dos golpes"
+
+[[arquivo]]
+nome = "arte/grade.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/inimigos.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "os inimigos"
+
+[[arquivo]]
+nome = "arte/lampiao.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/lanterna.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/letras.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "as letras dos inimigos"
+
+[[arquivo]]
+nome = "arte/luta-campo.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "fundo da luta"
+
+[[arquivo]]
+nome = "arte/luta-farol.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "fundo da luta"
+
+[[arquivo]]
+nome = "arte/luta-mina.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "fundo da luta"
+
+[[arquivo]]
+nome = "arte/lutam.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "os heróis na luta"
+
+[[arquivo]]
+nome = "arte/nara.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/numeros.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "os números do dano"
+
+[[arquivo]]
+nome = "arte/placa.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/poco.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/rosto-amalia.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "o rosto na conversa"
+
+[[arquivo]]
+nome = "arte/rosto-bento.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "o rosto na conversa"
+
+[[arquivo]]
+nome = "arte/rosto-celeste.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "o rosto na conversa"
+
+[[arquivo]]
+nome = "arte/rosto-dalva.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "o rosto na conversa"
+
+[[arquivo]]
+nome = "arte/rosto-nara.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "o rosto na conversa"
+
+[[arquivo]]
+nome = "arte/rosto-tiao.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "o rosto na conversa"
+
+[[arquivo]]
+nome = "arte/rosto-zeca.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "o rosto na conversa"
+
+[[arquivo]]
+nome = "arte/terrenos.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "os terrenos, para pintar mapas"
+
+[[arquivo]]
+nome = "arte/tiao.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/zeca.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/rpg-pequeno/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "som/aventura.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "a música da mina"
+
+[[arquivo]]
+nome = "som/aviso.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "um aviso"
+
+[[arquivo]]
+nome = "som/carta.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "abrir o menu do grupo"
+
+[[arquivo]]
+nome = "som/derrota.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "perder a luta"
+
+[[arquivo]]
+nome = "som/erro.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "o que não dá"
+
+[[arquivo]]
+nome = "som/escolher.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "andar na lista"
+
+[[arquivo]]
+nome = "som/explosao.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "um golpe de fogo ou de luz"
+
+[[arquivo]]
+nome = "som/golpe.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "um golpe que pega"
+
+[[arquivo]]
+nome = "som/machuca.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "um herói ferido"
+
+[[arquivo]]
+nome = "som/moeda.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "comprar e achar dinheiro"
+
+[[arquivo]]
+nome = "som/pancada.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "um golpe pesado"
+
+[[arquivo]]
+nome = "som/passeio.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "a música da vila e da serra"
+
+[[arquivo]]
+nome = "som/passo-1.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "passar por uma porta"
+
+[[arquivo]]
+nome = "som/pedra.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "a grade e as pedras"
+
+[[arquivo]]
+nome = "som/poder.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "cura e força"
+
+[[arquivo]]
+nome = "som/porta.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "abrir uma porta ou um baú"
+
+[[arquivo]]
+nome = "som/salvar.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "guardar a partida"
+
+[[arquivo]]
+nome = "som/vitoria.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "vencer a luta"

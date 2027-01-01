@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: MIT
+[folha]
+formato = 1
+imagem = "arte/celeste.png"
+grade.quadro = [64, 80]
+grade.colunas = 6
+
+[para-baixo]
+quadros = [0, 1]
+tempo = [2.6, 0.14]
+repete = true
+
+[anda-baixo]
+quadros = [2, 3, 4, 5]
+tempo = 0.12
+repete = true
+
+[para-cima]
+quadros = [6, 7]
+tempo = [2.6, 0.14]
+repete = true
+
+[anda-cima]
+quadros = [8, 9, 10, 11]
+tempo = 0.12
+repete = true
+
+[para-esquerda]
+quadros = [12, 13]
+tempo = [2.6, 0.14]
+repete = true
+
+[anda-esquerda]
+quadros = [14, 15, 16, 17]
+tempo = 0.12
+repete = true
+
+[para-direita]
+quadros = [18, 19]
+tempo = [2.6, 0.14]
+repete = true
+
+[anda-direita]
+quadros = [20, 21, 22, 23]
+tempo = 0.12
+repete = true

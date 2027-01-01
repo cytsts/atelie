@@ -320,7 +320,8 @@ Na lista, o campo entre colchetes pode faltar; e o que não tem `=` é o valor p
 | `derrota` | O que fazer se ele perde. |  |
 | `fuga` | O que fazer se ele foge. |  |
 | `guardar` | Guarda a partida. Ponha por último: ao abrir, o evento não continua. | `[espaco=]`: de 1 a 99; sem isto, o automático |
-| `continuar` | Abre a partida guardada, na cena em que ela estava. Se o espaço está vazio, o evento segue. | `[espaco=]`: de 1 a 99; sem isto, o automático |
+| `continuar` | Abre a partida guardada, na cena em que ela estava. Se o espaço está vazio, o evento segue. | `[espaco=]`: de 1 a 99; sem isto, o automático; `[outra_sorte=]`: true: os sorteios mudam, e o que vem não se repete igual; é para depois de uma derrota |
+| `fechar` | Fecha o jogo, como o botão Sair de um menu. |  |
 | `script` | Avisa os scripts da cena, pelo nome de uma função deles. | `funcao`: o nome da função; `[com=]`: uma lista de números ou de textos |
 
 **Som**
@@ -359,6 +360,9 @@ Servem na página, em `se` e no `espera` dos testes. Várias na mesma linha têm
 | `sem_heroi` | este herói não está no grupo |
 | `dinheiro` | o grupo tem isto ou mais |
 | `ate_dinheiro` | o grupo tem isto ou menos |
+| `partida` | true: há partida guardada no espaço automático; false: não há |
+
+O menu do começo usa `se partida=true` para só oferecer "Continuar" a quem tem o que continuar.
 
 ### O caminho de uma peça
 

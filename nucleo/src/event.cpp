@@ -32,6 +32,7 @@ const std::vector<EventField>& event_conditions() {
         one("sem_item", "o grupo não tem nenhum deste item", Rule::Text, 1, 200, F::Item),
         one("heroi", "este herói está no grupo", Rule::Text, 1, 200, F::Hero), one("sem_heroi", "este herói não está no grupo", Rule::Text, 1, 200, F::Hero),
         amount("dinheiro", "o grupo tem isto ou mais", 0, Big), amount("ate_dinheiro", "o grupo tem isto ou menos", 0, Big),
+        one("partida", "true: há partida guardada no espaço automático; false: não há", Rule::Yes, 0, 0),
     };
     return all;
 }
@@ -82,7 +83,8 @@ const std::vector<EventCommand>& event_commands() {
             {O::Batalha, true, "batalha", "Começa uma batalha. Dentro, `vitoria`, `derrota` e `fuga`, cada uma com o que fazer.", "cena", {name_of("grupo", "o nome da ficha dos inimigos", F::Battle)}, {"vitoria", "derrota", "fuga"}, true},
             {O::Part, false, "vitoria", "O que fazer se o grupo vence.", "cena", {}}, {O::Part, false, "derrota", "O que fazer se ele perde.", "cena", {}}, {O::Part, false, "fuga", "O que fazer se ele foge.", "cena", {}},
             {O::Guardar, false, "guardar", "Guarda a partida. Ponha por último: ao abrir, o evento não continua.", "cena", {slot}},
-            {O::Continuar, true, "continuar", "Abre a partida guardada, na cena em que ela estava. Se o espaço está vazio, o evento segue.", "cena", {slot}},
+            {O::Continuar, true, "continuar", "Abre a partida guardada, na cena em que ela estava. Se o espaço está vazio, o evento segue.", "cena", {slot, one("outra_sorte", "true: os sorteios mudam, e o que vem não se repete igual; é para depois de uma derrota", Rule::Yes, 0, 0)}},
+            {O::Fechar, true, "fechar", "Fecha o jogo, como o botão Sair de um menu.", "cena", {}},
             {O::Avisar, true, "script", "Avisa os scripts da cena, pelo nome de uma função deles.", "cena", {one("funcao", "o nome da função", Rule::Text, 1, 80, F::Nothing, true, true), one("com", "uma lista de números ou de textos", Rule::Any, -1e300, 1e300)}},
             {O::Som, false, "som", "Toca um som.", "som", {name_of("arquivo", "a partir da pasta do projeto", F::Sound), one("volume", "1 é como está no arquivo", Rule::Number, 0, 4)}},
             {O::Musica, false, "musica", "Troca a música; com \"\", ela para.", "som", {one("arquivo", "a partir da pasta do projeto", Rule::Text, 0, 1000, F::Sound, true, true), one("segundos", "em quanto tempo; sem isto, 2", Rule::Number, 0, 60)}},

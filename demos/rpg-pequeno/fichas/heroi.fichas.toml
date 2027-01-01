@@ -4,22 +4,22 @@
 formato = 1
 
 [dalva]
-nome = "Dalva"
-sobre = "Cuida das lanternas de Cinzal. Foi a primeira a ver a luz falhar."
+nome = "@heroi.dalva"
+sobre = "@heroi.dalva_sobre"
 classe = "lanterneira"
 arma = "vara-de-acender"
 roupa = "casaco-de-la"
 
 [nara]
-nome = "Nara"
-sobre = "Sabe que raiz cura e que raiz mata."
+nome = "@heroi.nara"
+sobre = "@heroi.nara_sobre"
 classe = "raizeira"
 arma = "foice-curta"
 roupa = "casaco-de-la"
 
 [tiao]
-nome = "Tião"
-sobre = "Escora as galerias. Não gosta de descer, e desce."
+nome = "@heroi.tiao"
+sobre = "@heroi.tiao_sobre"
 classe = "lenhador"
 arma = "machado-de-lenha"
 roupa = "casaco-de-la"

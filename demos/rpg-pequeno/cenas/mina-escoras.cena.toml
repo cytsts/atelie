@@ -1,0 +1,150 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "As escoras"
+script.arquivo = "batalha/menu.lua"
+
+[bau-1]
+nome = "Baú"
+evento.nome = "bau"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/bau.png"
+imagem.lisa = true
+imagem.ordem = 5
+imagem.pedaco = [0, 0, 56, 50]
+lugar.em = [416, 640]
+valor.item = "machado-de-rachar"
+valor.quantos = 1
+
+[bau-2]
+nome = "Baú"
+evento.nome = "bau"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/bau.png"
+imagem.lisa = true
+imagem.ordem = 5
+imagem.pedaco = [0, 0, 56, 50]
+lugar.em = [1568, 1152]
+valor.item = "caldo"
+valor.quantos = 2
+
+[bau-3]
+nome = "Baú"
+evento.nome = "bau-de-moedas"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/bau.png"
+imagem.lisa = true
+imagem.ordem = 5
+imagem.pedaco = [0, 0, 56, 50]
+lugar.em = [416, 1152]
+valor.moedas = 90
+
+[brasas]
+nome = "Brasas soltas"
+evento.nome = "inimigo"
+evento.tamanho = [110, 64]
+imagem.apoio = [0.5, 0.92]
+imagem.lisa = true
+imagem.ordem = 12
+imagem.tamanho = [116, 116]
+lugar.em = [1600, 696]
+quadros.arquivo = "arte/inimigos.quadros.toml"
+quadros.toca = "brasa-solta"
+valor.grupo = "fogao-velho"
+
+[camera]
+nome = "Câmera"
+camera.altura = 720
+camera.limite = "mapa"
+camera.livre = true
+camera.segue = "heroi"
+
+[desce]
+nome = "Para a galeria"
+evento.nome = "passagem"
+evento.tamanho = [128, 44]
+lugar.em = [1088, 1388.8]
+valor.lugar = [14, 1]
+valor.mapa = "mapas/mina-galeria.mapa.toml"
+
+[grade]
+nome = "A grade"
+evento.nome = "grade"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/grade.png"
+imagem.lisa = true
+imagem.ordem = 8
+lugar.em = [1088, 140.8]
+
+[heroi]
+nome = "Dalva, que é quem joga"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 20
+lugar.em = [1056, 1338]
+quadros.arquivo = "arte/dalva.quadros.toml"
+quadros.toca = "para-cima"
+
+[lampiao]
+nome = "Lampião da mina"
+evento.nome = "lampiao"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/lampiao.png"
+imagem.lisa = true
+imagem.ordem = 8
+imagem.pedaco = [0, 0, 64, 94]
+lugar.em = [800, 1152]
+
+[lanterna]
+nome = "A lanterna do Anselmo"
+evento.nome = "lanterna"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/lanterna.png"
+imagem.lisa = true
+imagem.ordem = 5
+imagem.pedaco = [0, 0, 48, 48]
+lugar.em = [1824, 704]
+
+[mapa]
+nome = "O chão"
+mapa.arquivo = "mapas/mina-escoras.mapa.toml"
+
+[musica]
+nome = "A música daqui"
+evento.nome = "musica"
+valor.musica = "som/aventura.wav"
+
+[sobe]
+nome = "Para o fogão"
+evento.nome = "passagem"
+evento.tamanho = [128, 44]
+lugar.em = [1088, 19.2]
+valor.lugar = [16, 19]
+valor.mapa = "mapas/mina-fogao.mapa.toml"
+
+[tocos-1]
+nome = "Tocos andantes"
+evento.nome = "inimigo"
+evento.tamanho = [140, 64]
+imagem.apoio = [0.5, 0.92]
+imagem.lisa = true
+imagem.ordem = 12
+imagem.tamanho = [116, 116]
+lugar.em = [1088, 504]
+quadros.arquivo = "arte/inimigos.quadros.toml"
+quadros.toca = "toco-andante"
+valor.grupo = "escoras"
+
+[tocos-2]
+nome = "Tocos andantes"
+evento.nome = "inimigo"
+evento.tamanho = [110, 64]
+imagem.apoio = [0.5, 0.92]
+imagem.lisa = true
+imagem.ordem = 12
+imagem.tamanho = [116, 116]
+lugar.em = [576, 696]
+quadros.arquivo = "arte/inimigos.quadros.toml"
+quadros.toca = "toco-andante"
+valor.grupo = "escoras"

@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: MIT
+# O menu do começo. Só oferece continuar a quem tem partida guardada.
+[evento]
+formato = 1
+
+[pagina.sempre]
+gatilho = "sozinho"
+faz = '''
+repetir
+  fala "@menu.convite" quem="@menu.nome"
+  se partida=true
+    escolha
+    opcao "@menu.continuar"
+      continuar
+      fala "@menu.nada"
+    opcao "@menu.novo"
+      fala "@menu.apaga"
+      escolha
+      opcao "@menu.apaga_nao"
+        esperar 0
+      opcao "@menu.apaga_sim"
+        chamar "comecar"
+        parar
+      fim
+    opcao "@menu.opcoes"
+      tela "opcoes"
+    opcao "@menu.sair"
+      fechar
+    fim
+  senao
+    escolha
+    opcao "@menu.novo"
+      chamar "comecar"
+      parar
+    opcao "@menu.opcoes"
+      tela "opcoes"
+    opcao "@menu.sair"
+      fechar
+    fim
+  fim
+fim
+'''

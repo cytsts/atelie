@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: MIT
+# A história, sem janela: quem entra no grupo, a missão da Celeste com os dois jeitos de acabar, a grade e a chave.
+[teste]
+formato = 1
+
+[caso.o-grupo-se-junta]
+faz = '''
+agir "tiao"
+espera sem_heroi="tiao" fala="@tiao.antes"
+agir "amalia"
+espera chave="amalia-pediu" item="caldo" quantos=3 dinheiro=30
+agir "amalia"
+espera fala="@amalia.falta_tiao"
+espera sem_chave="grupo-completo"
+responde [1]
+agir "tiao"
+espera heroi="tiao" sem_chave="grupo-completo" fala="@tiao.luz"
+agir "nara"
+espera heroi="nara" chave="grupo-completo"
+agir "amalia"
+espera chave="amalia-benzeu" item=["sal-grosso", "cafe"]
+agir "amalia"
+espera fala="@amalia.sorte"
+'''
+
+[caso.a-ordem-nao-importa]
+faz = '''
+ligar "amalia-pediu"
+agir "nara"
+espera heroi="nara" sem_chave="grupo-completo"
+responde [2]
+agir "tiao"
+espera chave="grupo-completo" fala="@tiao.escora"
+'''
+
+[caso.a-chama-volta-para-casa]
+faz = '''
+responde [1, 2]
+agir "celeste"
+espera chave="lanterna-pedida" fala="@celeste.sim"
+agir "lanterna"
+espera chave="lanterna-achada" fala="@lanterna.anselmo"
+agir "celeste"
+espera chave=["lanterna-entregue", "chama-na-janela"] item="figa" fala="@celeste.acesa"
+responde [1]
+agir "celeste"
+espera fala="@pouso.de_graca" ate_dinheiro=0
+'''
+
+[caso.o-oleo-vai-para-o-farol]
+faz = '''
+ligar ["lanterna-achada", "oleo-usado"]
+agir "celeste"
+espera chave="lanterna-entregue" sem_chave="chama-na-janela" fala="@celeste.apagada"
+'''
+
+[caso.a-noite-custa-dez]
+faz = '''
+responde [2, 1]
+agir "celeste"
+espera fala="@pouso.falta"
+dinheiro 12
+ligar "lanterna-pedida"
+responde [1]
+agir "celeste"
+espera fala="@pouso.bom_dia" ate_dinheiro=2
+'''
+
+[caso.a-grade-pede-a-chave]
+faz = '''
+agir "grade"
+espera sem_chave="grade-aberta" fala="@grade.trancada"
+agir "bau-da-chave" peca="bau-chave"
+agir "grade"
+espera chave="grade-aberta" fala="@grade.abre"
+'''
+
+[caso.os-baus-dao-uma-vez]
+faz = '''
+agir "bau-de-moedas" peca="bau-alto"
+agir "bau-de-moedas" peca="bau-alto"
+espera ate_dinheiro=120 dinheiro=120
+'''
+
+[caso.o-fim-olha-a-escolha]
+faz = '''
+ligar ["farol-aceso", "chama-na-janela", "lanterna-entregue"]
+agir "amalia"
+espera fala="@amalia.fim_chama" cena="cenas/fim.cena.toml"
+agir "fim"
+espera chave="acabou" fala="@fim.chama"
+'''
