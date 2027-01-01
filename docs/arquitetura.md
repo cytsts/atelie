@@ -73,7 +73,7 @@ Para mostrar um `.kra` na cena não é preciso nenhum deles: o arquivo é um zip
 | Pasta | O que tem | Licença |
 |---|---|---|
 | `motor/` | desenho, janela, som e arquivos | MIT |
-| `editor/` | a janela e os painéis que se encaixam: [paineis.md](paineis.md) | MIT |
+| `editor/` | a janela e os painéis que se encaixam: [paineis.md](paineis.md); a vista 3D em que se escolhe, move e alinha: [montar.md](montar.md) | MIT |
 | `nucleo/` | cena, peça pronta, comandos, desfazer e resumos para IA; roda sem placa de vídeo | MIT |
 | `fisica/` | colisão, raios e consultas, com o Jolt escondido dentro: [fisica.md](fisica.md); e achar caminho: [caminhos.md](caminhos.md) | MIT |
 | `mcp/` | servidor para agentes | MIT |

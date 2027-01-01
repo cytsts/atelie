@@ -61,6 +61,19 @@ Quem para quem anda se diz com `colisao.forma` e `colisao.medida`, em [fisica.md
 
 Tudo é medido a partir do pai. Uma cena 3D pode ter imagem, e uma 2D pode ter malha: o que muda é só como se mede.
 
+Giro de 90 em 90 graus sai exato: os eixos só trocam de lugar e de sinal, sem seno nem cosseno. É o que deixa dois módulos encostados sem fresta.
+
+## Grade e pontos de encaixe
+
+| Campo | Onde | O que é |
+|---|---|---|
+| `grade.passo` | em `[cena]` | de quanto em quanto a peça para ao ser arrastada, em metros (em 2D, em pontos). Sem ele, 0,5 m em 3D e solta em 2D; 0 solta |
+| `grade.giro` | em `[cena]` | o passo do giro, em graus. Sem ele, 15; 0 solta |
+| `encaixe.<nome>` | numa peça | um ponto por onde ela se liga às outras: `[x, y, z, dx, dy, dz]`, o lugar e para onde aponta, a partir da peça. Em 2D, `[x, y, dx, dy]` |
+
+São campos como os outros: o arquivo os guarda e devolve iguais, e a versão do formato não mudou por eles. Quem os lê é o editor, ao
+[montar a cena](montar.md): ponto com a lista errada, ou que não aponta para lugar nenhum, não gruda, e o resto vale.
+
 ## O que o programa garante
 
 - **Gravar, ler e gravar de novo dá o mesmo arquivo.** As peças vão em ordem de número, os campos em ordem de letra e os números na forma mais curta.
@@ -90,4 +103,5 @@ Tabela dentro de tabela, lista dentro de lista, data, texto entre aspas simples 
 
 ## O que ainda não faz
 
-O arquivo aceita qualquer campo; o limite de cada um vale nos [comandos](comandos.md). Desenhar a cena é da tarefa 3.5 em diante.
+O arquivo aceita qualquer campo; o limite de cada um vale nos [comandos](comandos.md). Desenhar a cena é da tarefa 3.5 em diante; o editor já mostra
+as 3D, para [montar](montar.md).
