@@ -12,6 +12,7 @@ static Region common(const Region& a, const Region& b) {
     const float x = std::max(a.x, b.x), y = std::max(a.y, b.y), w = std::min(a.x + a.w, b.x + b.w) - x, h = std::min(a.y + a.h, b.y + b.h) - y;
     return w > 0 && h > 0 ? Region{x, y, w, h} : Region{};
 }
+static bool on_track(const Region& track, Vec2 p, float u) { return p.x >= track.x - 24 * u && p.x <= track.x + track.w + 24 * u; }  // com folga para o dedo; no nome e no número, não
 static Region shrink(const Region& r, float by) { return {r.x + by, r.y + by, std::max(r.w - 2 * by, 0.f), std::max(r.h - 2 * by, 0.f)}; }
 
 // ---- as telas guardadas e as abertas ----
@@ -283,7 +284,7 @@ void Screens::act(Shown& o, const std::string& id, std::optional<Vec2> at, std::
         int was = 0, to = -1;
         for (size_t i = 0; i < spot->tabs.size(); i++) { if (front && spot->tabs[i].first == front->id) was = int(i); if (has(spot->tabs[i].second, *at)) to = int(i); }
         if (to >= 0) turn_tab(o, id, to - was, out);
-    } else if (c->kind == Control::Slider && at) {
+    } else if (c->kind == Control::Slider && at && on_track(track(spot->all), press.from, unit())) {
         const Region t = track(spot->all);
         const double from = c->number("de", 0), to = c->number("ate", 100);
         slide(o, *spot, from + (to - from) * double(std::clamp((at->x - t.x) / t.w, 0.f, 1.f)), out);
@@ -356,7 +357,7 @@ void Screens::touch(const ScreenInput& in, std::vector<ScreenEvent>& out) {
         const Vec2 far{in.finger->x - press.from.x, in.finger->y - press.from.y};
         press.inside = spot && has(spot->seen, *in.finger);
         if (!press.rolling && !press.sliding && std::hypot(far.x, far.y) > SlopMm * space.mm) {
-            if (spot && spot->kind == Control::Slider && (std::fabs(far.x) >= std::fabs(far.y) || !roller)) press.sliding = true;
+            if (spot && spot->kind == Control::Slider && on_track(track(spot->all), press.from, unit()) && (std::fabs(far.x) >= std::fabs(far.y) || !roller)) press.sliding = true;
             else if (roller && std::fabs(far.y) > std::fabs(far.x)) press.rolling = true;
         }
         if (press.rolling && roller) roll(*o, *roller, press.at.y - in.finger->y);

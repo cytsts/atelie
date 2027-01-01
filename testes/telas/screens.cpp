@@ -250,6 +250,15 @@ static void used() {
         p.finger(p.middle("volume"), p.middle("volume")), p.said();
         p.finger({k.x + k.w * .1f, k.y}, {k.x + k.w * 1.4f, k.y + 3}, 10), check(*p.s.find("t")->read("volume", "valor") == Value(1.) && has(p.said(), "volume=0.5 "), "arrastar o controle deslizante passa pelos valores e para no fim");
     }
+    {   // no nome e no número do controle deslizante o dedo só dá o foco, também arrastando
+        Person p;
+        p.tap(K_E), p.said();
+        const Region a = p.s.shown()[0].find("volume")->all, k = p.s.track(a);
+        const float y = a.y + a.h / 2;
+        for (const auto& [from, to] : {std::pair{a.x + 30, a.x + 30}, std::pair{a.x + a.w - 20, a.x + a.w - 20}, std::pair{a.x + 30, a.x + 250}}) p.finger({from, y}, {to, y}, 10);
+        check(p.said().empty() && p.focus() == "volume", "tocar ou arrastar no nome e no número do controle deslizante só dá o foco");
+        p.finger({k.x - 10, y}, {k.x - 10, y}), check(p.said() == "volume=0 ", "a folga na ponta do trilho ainda vale");
+    }
     {   // o dedo que desiste, o que segura muito e o que sai com a janela
         Person p;
         const Vec2 a = p.middle("iniciar");
