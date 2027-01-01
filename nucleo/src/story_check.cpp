@@ -366,7 +366,7 @@ Flaws Tales::check() const {
             if (!lacks.empty() && !(found && u.scene.empty())) wrong(u, "não há a peça " + n + " em " + lacks);
         }
     }
-    // O lugar a que `ir` leva, se é parede em todos os mapas em que ele pode cair.
+    // O lugar a que `ir` leva, se é parede no mapa, ou na cena, que a linha diz. Só com o lugar não se sabe: um `ir` de antes pode ter trocado o mapa.
     std::map<std::string, std::optional<TileMap>> maps;
     const auto map_of = [&](const std::string& scene) -> std::string {  // o que responde no jogo: o de camera.limite ou, sem ele, o da primeira peça
         const auto s = scenes.find(scene);
@@ -381,14 +381,10 @@ Flaws Tales::check() const {
         const auto cell = l.with.find("lugar");
         const auto* at = l.name != "ir" || cell == l.with.end() ? nullptr : cell->second.as<Value::Numbers>();
         if (!at || at->size() != 2) continue;
-        std::set<std::string> where;
-        if (const std::string map = only(l.with, "mapa"), to = only(l.with, "cena"); !map.empty()) where = {map}; else if (!to.empty()) where = {map_of(to)}; else if (const auto w = with.find(name); w != with.end() && !called.contains(name)) for (const std::string& scene : w->second) where.insert(map_of(scene));
-        const auto wall = [&](const std::string& file) {
-            const auto [i, fresh] = maps.try_emplace(file);
-            if (Flaws none; fresh && there(file)) if (auto read = TileMap::load((fs::path(folder) / file).string(), none)) i->second = std::move(*read);
-            return i->second && i->second->solid(int((*at)[0]), int((*at)[1]));
-        };
-        if (!where.empty() && std::all_of(where.begin(), where.end(), wall)) out.push_back({p.name, "ir", "lugar: " + cell->second.write() + " é fechado dos quatro lados em " + *where.begin(), l.line, file_of(name)});
+        const std::string map = only(l.with, "mapa"), to = only(l.with, "cena"), file = map.empty() ? map_of(to) : map;
+        const auto [read, fresh] = maps.try_emplace(file);
+        if (Flaws none; fresh && there(file)) if (auto one = TileMap::load((fs::path(folder) / file).string(), none)) read->second = std::move(*one);
+        if (read->second && read->second->solid(int((*at)[0]), int((*at)[1]))) out.push_back({p.name, "ir", "lugar: " + cell->second.write() + " é fechado dos quatro lados em " + file, l.line, file_of(name)});
     }
     for (const auto& [name, e] : events) for (size_t i = 0; i < e.pages.size(); i++) {
         const EventPage& p = e.pages[i];

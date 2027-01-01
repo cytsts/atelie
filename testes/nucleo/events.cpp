@@ -539,10 +539,10 @@ static void folder(const fs::path& root) {
         put("eventos/entra.evento.toml", body("ir mapa=\"mapas/b.mapa.toml\" lugar=[2, 1]\nir mapa=\"mapas/b.mapa.toml\" lugar=[3, 1]\nir \"cenas/b.cena.toml\" lugar=[2, 1]\nir lugar=[2, 1]\nir lugar=[2, 2]\nir \"cenas/a.cena.toml\" lugar=[2, 1]"));
         Flaws first;
         const std::string said = all(Tales::load(root.string(), first).check());
-        for (const int line : {6, 8, 9}) check(has(said, "entra.evento.toml: linha " + std::to_string(line) + ", uma, ir: lugar: [2, 1] é fechado dos quatro lados em mapas/b.mapa.toml"), "a parede é dita, na linha " + std::to_string(line) + ":" + said);
+        for (const int line : {6, 8}) check(has(said, "entra.evento.toml: linha " + std::to_string(line) + ", uma, ir: lugar: [2, 1] é fechado dos quatro lados em mapas/b.mapa.toml"), "a parede é dita, na linha " + std::to_string(line) + ":" + said);
         size_t many = 0;
         for (size_t i = said.find("fechado dos quatro"); i != said.npos; i = said.find("fechado dos quatro", i + 1)) many++;
-        check(many == 3, "e só ela:" + said);
+        check(many == 2, "e só ela: a linha que só diz o lugar fica de fora, porque um ir de antes pode ter trocado o mapa:" + said);
         write(root / "cenas/b.cena.toml", std::string(was.begin(), was.end())), fs::remove(root / "eventos/entra.evento.toml"), put("mapas/b.mapa.toml", "");
     }
     // Cano e arquivo enorme no lugar de um texto: diz, e não para à espera.
