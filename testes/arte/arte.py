@@ -84,6 +84,7 @@ class Promised(unittest.TestCase):
         self.assertEqual(font.missing(), [])
         for letter, bare in zip("áàâãéêíóôõúüç", "aaaaeeiooouuc"):
             self.assertGreater(len(font.glyph(font.codes[ord(letter)])), len(font.glyph(font.codes[ord(bare)])) - (bare in "ci"), letter)
+            self.assertNotEqual(font.glyph(font.codes[ord(letter)]), font.glyph(font.codes[ord(bare)]), letter)
         self.assertEqual(font.missing("a\ue000b"), ["\ue000"])
 
 

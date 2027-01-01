@@ -29,10 +29,10 @@ def walker(who, facing, pose):
     c.fill(oval(32, 73, 16, 4.5), "ink", .25)
     # pernas
     if side:
-        for swing, color in ((-step, "ink"), (step, trousers)):
+        for swing in (-step, step):
             foot = (32 + swing * 8, 71 - (2 if swing < 0 else 0))
             c.fill(X(line([(32, 58), foot], 13)), "ink")
-            c.fill(X(line([(32, 58), (foot[0], foot[1] - 3)], 7.5)), trousers if color != "ink" else trousers)
+            c.fill(X(line([(32, 58), (foot[0], foot[1] - 3)], 7.5)), trousers)
             c.fill(X(line([(foot[0] - 1, foot[1]), (foot[0] + 3, foot[1])], 6.5)), "earth0")
     else:
         for sign in (-1, 1):
