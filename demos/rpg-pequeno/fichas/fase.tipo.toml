@@ -75,3 +75,10 @@ nome = "Depois"
 sobre = "a fase seguinte, com menos vida"
 tipo = "ficha"
 aponta = "fase"
+
+[campos.desenho]
+nome = "Desenho"
+sobre = "o que ele passa a mostrar, na mesma folha; vazio, não muda"
+tipo = "texto"
+ate = 60
+padrao = ""

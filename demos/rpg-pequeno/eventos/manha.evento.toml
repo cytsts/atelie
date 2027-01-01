@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+
+[pagina.chega]
+gatilho = "sozinho"
+chave = "farol-aceso"
+sem_chave = "viu-a-manha"
+faz = '''
+esperar 0.5
+fala "@manha.sol"
+fala "@manha.vila"
+ligar "viu-a-manha"
+guardar
+'''

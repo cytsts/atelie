@@ -9,6 +9,8 @@
 #include <fstream>
 #include <thread>
 
+#include <unistd.h>
+
 #include "atelie/image.h"
 #include "atelie/gpu.h"
 
@@ -28,6 +30,13 @@ extern uint32_t gMonitorCount;
 extern bool gCaptureCursorOnMouseDown;
 extern "C" bool initMemAlloc(const char*);
 extern "C" void exitMemAlloc(void);
+#ifdef __ANDROID__                                          // lá quem atende a janela é o sistema
+static void platformUpdateLastInputState() {}
+static bool handleMessages(WindowDesc*) { return false; }
+#else
+void platformUpdateLastInputState();
+bool handleMessages(WindowDesc*);
+#endif
 
 namespace atelie {
 using Clock = std::chrono::steady_clock;
@@ -108,7 +117,7 @@ public:
         started = true, before = t, p.spent.loop += double(seconds) * 1000;
         p.keyboard.read(pWindow->handle.display, mSettings.mFocused), p.mouse.read(pWindow, mSettings.mWidth, mSettings.mHeight, p.keyboard.focused);
         const Moment m = moment(seconds);
-        if (recording.is_open()) recording << write_moment(m, last) << std::flush, last = m;  // sem guardar para depois: se o jogo cair, a gravação mostra como
+        if (recording.is_open() && !p.off_record) recording << write_moment(m, last) << std::flush, last = m;  // sem guardar para depois: se o jogo cair, a gravação mostra como
         p.actions.read(m), p.update(m.step()), p.spent.update += since(t);
     }
     // O que chegou neste quadro. O mouse com o botão da esquerda, quando não está preso, é um dedo.
@@ -182,6 +191,19 @@ public:
         t = Clock::now();                                   // a espera fica no fim: o próximo quadro começa lendo o que acabou de chegar
         std::this_thread::sleep_for(std::chrono::duration<double>(p.quality.rest(std::chrono::duration<double>(t.time_since_epoch()).count())));
         p.spent.rest += since(t);
+    }
+    bool breathe() {
+        const int w = mSettings.mWidth, h = mSettings.mHeight;
+        platformUpdateLastInputState();
+        if (handleMessages(p.window)) return requestShutdown(), false;
+        before = Clock::now();
+        if (w != mSettings.mWidth || h != mSettings.mHeight) {  // o motor só refaria as telas no fim do quadro, e até lá não haveria onde desenhar
+            ReloadDesc d = {};
+            d.mType = RELOAD_TYPE_RESIZE, Unload(&d), Load(&d), shown = {};
+        }
+        if (p.window->minimized || !loaded || before - shown < std::chrono::milliseconds(100)) return true;
+        Draw(), shown = before = Clock::now();
+        return true;
     }
     void change(Level to) {
         if (to == wanted) return;
@@ -267,7 +289,7 @@ private:
     SwapChain* swapchain = nullptr;
     int frame = 0;
     std::ofstream recording;
-    Clock::time_point before;
+    Clock::time_point before, shown;                        // `shown`: a última vez que se desenhou no meio de um quadro
     bool started = false;
     Moment last;
 };
@@ -287,6 +309,7 @@ bool Program::replay(const std::string& file) {
     for (const Moment& m : list) keyboard.repeat(m.held), mouse.moved_x = m.look.x, mouse.moved_y = m.look.y, actions.read(m), update(m.step());
     return true;
 }
+bool Program::breathe() { return !window || shell->breathe(); }
 void Program::quit() { if (window) requestShutdown(); }
 void Program::toggle_fullscreen() { if (window) toggleFullscreen(window); }
 bool Program::fullscreen() const { return window && window->fullScreen; }
@@ -322,8 +345,31 @@ std::vector<std::string> read_options(int argc, char** argv, Options& o) {
     }
     return rest;
 }
+// Onde o motor escreve. Ao lado do programa, se ali há Logs/ e ela aceita escrita: é o de quem compila e o do jogo descompactado. Senão, na pasta da pessoa,
+// com uma parte só deste programa: o caminho dele, com + no lugar de cada barra. Assim dois jogos instalados, que usam o mesmo jogador, não se misturam.
+static void choose_written_folders() {
+    namespace fs = std::filesystem;
+    if (access("Logs", W_OK) == 0) return;
+    std::string part;
+    for (const char c : program_folder().relative_path().string())
+        if (c == '/') part += '+'; else if (c == '+' || c == '%') part += c == '+' ? "%2B" : "%25"; else part += c;
+    const char* home = getenv("HOME");
+    const auto set = [&](const char* given, const char* usual, const char* name, std::initializer_list<ResourceDirectory> which) {
+        const char* base = getenv(given);
+        fs::path folder = base && *base == '/' ? fs::path(base) : home && *home == '/' ? fs::path(home) / usual : fs::path();
+        if (folder.empty()) return;
+        folder = folder / "atelie" / part / name;
+        const std::string text = folder.string() + "/";
+        std::error_code failed;                             // sem a pasta, o motor abre igual, e só não guarda
+        fs::create_directories(folder, failed);
+        if (text.size() + 64 < FS_MAX_PATH) for (const ResourceDirectory one : which) fsSetPathForResourceDir(pSystemFileIO, one, text.c_str());  // 64: o nome do arquivo, que o motor junta
+    };
+    set("XDG_CACHE_HOME", ".cache", "sombras", {RD_PIPELINE_CACHE});  // ainda ninguém guarda; quando guardar, já é ali
+    set("XDG_STATE_HOME", ".local/state", "registros", {RD_LOG, RD_DEBUG, RD_SCREENSHOTS});
+}
 int run(int argc, char** argv, Program& p, const Options& o, const std::vector<std::string>& requests) {
     std::filesystem::current_path(program_folder());        // o motor procura as pastas dele a partir daqui
+    choose_written_folders();
     IApp::argc = argc, IApp::argv = const_cast<const char**>(argv);
     gCaptureCursorOnMouseDown = false;                      // aqui o clique prende o cursor até o programa soltar, e não só enquanto o botão está apertado
     static Shell shell(p, o);

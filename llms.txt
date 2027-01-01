@@ -20,6 +20,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [mapa.json](mapa.json): cada módulo do código, um por linha: para que serve, o que oferece, o que usa e que teste passa por ele
 - [motor/LEIA-ME.md](motor/LEIA-ME.md): partes do motor e como fazer um programa com ele
 - [exemplos/moedas/LEIA-ME.md](exemplos/moedas/LEIA-ME.md): um jogo 2D inteiro, só com texto, para copiar: menu, pausa, opções, física, som, guardar e continuar, dois idiomas, e um percurso gravado que se repete
+- [exemplos/mapas/LEIA-ME.md](exemplos/mapas/LEIA-ME.md): três mapas ligados, só com texto, para copiar: de lado com física, de cima com balcão, e uma gruta de 256 por 256; passagens, partida guardada com o lugar e encontros sorteados
 - [exemplos/cenas/LEIA-ME.md](exemplos/cenas/LEIA-ME.md): as duas cenas de prova em 3D, com as teclas e onde está cada coisa
 - [docs/modelos.md](docs/modelos.md): ler um modelo, fazer as versões de longe e desenhar milhares de cópias, com os tempos medidos
 - [docs/materiais.md](docs/materiais.md): trazer um glTF de fora para o projeto por comando, o arquivo de material com os limites, dar material a uma peça ou a uma parte, e o que é recusado
@@ -30,7 +31,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/personagem-por-partes.md](docs/personagem-por-partes.md): personagem 2D por partes: as camadas de um `.ora` viram partes que se trocam e mudam de cor, a receita em texto, a folha nas quatro direções e a conferência de que nenhuma parte se solta
 - [docs/movimentos-e-efeitos.md](docs/movimentos-e-efeitos.md): deslizar, virar, escurecer, tremer, tom, chuva, poeira e golpe chamados do script; sequência, aviso, ligar e desligar cada um, e quanto custa
 - [docs/mapa-de-azulejos.md](docs/mapa-de-azulejos.md): o mapa de azulejos: pintar, preencher, a borda que se acerta sozinha, o arquivo feito para o git e quanto custa
-- [docs/mapa-para-o-jogo.md](docs/mapa-para-o-jogo.md): passagem por lado, dano, balcão, escada, regiões com encontros, fundo, mapa que dá a volta, passagens e a árvore dos mapas, e o que o jogo e o script perguntam
+- [docs/mapa-para-o-jogo.md](docs/mapa-para-o-jogo.md): passagem por lado, dano, balcão, escada, regiões com encontros, fundo, mapa que dá a volta, passagens e a árvore dos mapas, o que o jogo e o script perguntam, e como o script vai de um mapa a outro
 - [arte/LEIA-ME.md](arte/LEIA-ME.md): azulejos, personagens, peças, baralho, dominó, ícones, sons e músicas prontos para um jogo, e a ficha que toda arte precisa ter
 - [docs/qualidade.md](docs/qualidade.md): os três níveis, o teto de quadros, a cena menor e como um efeito diz onde cabe
 - [docs/projeto.md](docs/projeto.md): criar um jogo 2D com um comando, o que a cena diz ao jogador, o que o script ganha, testar sem janela e ligar um módulo
@@ -38,7 +39,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/formato-da-cena.md](docs/formato-da-cena.md): como uma cena se escreve, em 2D e 3D, e como conferir uma
 - [docs/formatos.md](docs/formatos.md): a versão de cada arquivo e das ferramentas do MCP, o que quebra, o conversor que se exige e o teste que cobra
 - [docs/comandos.md](docs/comandos.md): os comandos que mudam uma cena, os limites, o desfazer e como fazer um novo
-- [docs/scripts.md](docs/scripts.md): dar comportamento às peças com um script em Lua, em um arquivo ou vários, os eventos, os tetos e a lista do que o motor oferece
+- [docs/scripts.md](docs/scripts.md): dar comportamento às peças com um script em Lua, em um arquivo ou vários, os eventos, os tetos, o depurador e a lista do que o motor oferece
 - [docs/telas.md](docs/telas.md): menu, opções, placar, tabuleiro e cartas: o arquivo da tela, as funções do script, as teclas e como ela se ajeita em qualquer janela
 - [docs/eventos.md](docs/eventos.md): eventos sem código, em comandos em português: baú, porta, loja, missão e conversa; chaves, variáveis, grupo e bolsa, o contrato com o script e a batalha, o teste em texto; montar pela janela do editor e a conferência
 - [docs/opcoes-e-idiomas.md](docs/opcoes-e-idiomas.md): a tela de Opções pronta ou a do jogo, os textos num arquivo por idioma, a conferência de tradução, as opções de um módulo e o que a letra cobre
@@ -65,10 +66,19 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/jogar.md](docs/jogar.md): jogar uma cópia da cena dentro do editor e parar sem mudar nada; começar de outra cena, lugar ou partida, e o script de cada peça
 - [docs/montar-2d.md](docs/montar-2d.md): pintar o mapa de azulejos na janela do editor: pincel, borracha, balde, camadas e grade, e as regras, regiões e passagens, com desfazer, e o que é um passo
 - [docs/cenas.md](docs/cenas.md): cenas em 2D e 3D e os jeitos de criar
-- [docs/demos.md](docs/demos.md): os onze jogos do marco 0.5 e o que cada um prova
-- [demos/empurra-caixas/README.md](demos/empurra-caixas/README.md): fase em arquivo de texto: o formato, o que é recusado e como fazer uma nova
-- [demos/pong/README.md](demos/pong/README.md): as regras do Pong, a entrada de cada lado, os três níveis medidos e a gravação que se repete
-- [demos/rpg-pequeno/README.md](demos/rpg-pequeno/README.md): a batalha por turno feita de fichas, com um inimigo e um golpe novos só em texto
+- [docs/demos.md](docs/demos.md): os onze jogos do marco 0.5, como nasce uma demo com um comando, o que cada arquivo faz e como se confere
+- [demos/jogo-da-velha/COMO-FOI-FEITO.md](demos/jogo-da-velha/COMO-FOI-FEITO.md): uma demo de mesa inteira, passo a passo: regras, máquina, tela, som, dois idiomas e percurso
+- [demos/barro-e-brasa/README.md](demos/barro-e-brasa/README.md): o minimetroidvania: o mapa das salas, a sala em texto, as fichas, e as receitas de sala e de inimigo
+- [demos/barro-e-brasa/COMO-FOI-FEITO.md](demos/barro-e-brasa/COMO-FOI-FEITO.md): uma demo de ação inteira, passo a passo: caminho, salas, física, chefe, telas, percurso gravado e entradas ao acaso
+- [demos/2048/README.md](demos/2048/README.md): o 2048 inteiro: gesto, peça que desliza, recorde, e sorteio que se desfaz
+- [demos/empurra-caixas/README.md](demos/empurra-caixas/README.md): o Empurra-caixas inteiro, e a fase em arquivo de texto: o formato, o que é recusado e como fazer uma nova
+- [demos/pong/README.md](demos/pong/README.md): o Pong, que se joga: as regras, a entrada de cada lado, os três níveis medidos e a gravação que se repete; o passo a passo está em COMO-FOI-FEITO.md
+- [demos/domino/README.md](demos/domino/README.md): o Dominó, que se joga: as regras, a máquina que não vê a mão de ninguém e a fila de pedras que faz curva
+- [demos/rpg-pequeno/README.md](demos/rpg-pequeno/README.md): um RPG inteiro feito de fichas, mapas e eventos, com script só na batalha
+- [demos/damas/README.md](demos/damas/README.md): as damas brasileiras com a fonte de cada regra, a tomada passo a passo e o recado de por que um lance não vale; em COMO-FOI-FEITO.md, como refazer
+- [demos/xadrez/README.md](demos/xadrez/README.md): o xadrez completo, a máquina ao lado do jogo, FEN e PGN em fatias; em COMO-FOI-FEITO.md, como refazer
+- [demos/poquer/README.md](demos/poquer/README.md): o pôquer inteiro: apostas e potes divididos, a escolha do aumento por dedo e controle, e quem ganhou, em palavras
+- [demos/truco/README.md](demos/truco/README.md): o truco inteiro: as duas variantes em tabelas, a tela que só mostra o que se pode ver, e o baralho pintado por script
 - [docs/comparacao-rpg-maker.md](docs/comparacao-rpg-maker.md): o que ele oferece e onde o plano cobre
 - [docs/seriema.md](docs/seriema.md): o que a linguagem Seriema precisa ter para servir ao projeto; nada dela entra ainda
 - [docs/versao-final.md](docs/versao-final.md): assinatura e proteção do jogo pronto

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Os eventos sem código de um projeto: confere, procura onde cada coisa é usada, e muda um arquivo por comandos.
 //   eventos PASTA                                  confere tudo; sai com 1 se há defeito
-//   eventos PASTA --onde chave NOME                onde ela é usada: também variavel, item, heroi, batalha, evento, cena, peca, tela, som, imagem, texto e valor
+//   eventos PASTA --onde chave NOME                onde ela é usada: também variavel, item, heroi, batalha, evento, cena, mapa, peca, tela, som, imagem, texto e valor
 //   eventos PASTA --testar [TEXTO]                 só os testes dos eventos; `testar PASTA` roda estes e os das regras
 //   eventos --comandos                             a lista dos comandos e das condições, como está no guia
 //   eventos --fazer ARQUIVO COMANDO...             todos ou nenhum, e grava; o arquivo de evento que não há é criado
@@ -49,7 +49,7 @@ static int edit(const std::string& path, const std::vector<std::string>& lines) 
     if (!path.ends_with(EventFile::Ending)) return fprintf(stderr, "%s: o arquivo se chama NOME.evento.toml, ou estado.toml\n", path.c_str()), 2;
     return change<EventEditor>(path, lines, fs::exists(path, none) ? EventFile::load(path, flaws) : lines.empty() ? std::nullopt : std::optional(EventFile{}), flaws);
 }
-static int usage() { return fprintf(stderr, "uso: eventos PASTA [--testar [TEXTO]]\n     eventos PASTA --onde chave|variavel|item|heroi|batalha|evento|cena|peca|tela|som|imagem|texto|valor NOME\n     eventos --comandos\n     eventos --fazer ARQUIVO COMANDO...\n     eventos --arrumar ARQUIVO\n"), 2; }
+static int usage() { return fprintf(stderr, "uso: eventos PASTA [--testar [TEXTO]]\n     eventos PASTA --onde chave|variavel|item|heroi|batalha|evento|cena|mapa|peca|tela|som|imagem|texto|valor NOME\n     eventos --comandos\n     eventos --fazer ARQUIVO COMANDO...\n     eventos --arrumar ARQUIVO\n"), 2; }
 
 int main(int argc, char** argv) {
     const std::vector<std::string> a(argv + 1, argv + argc);

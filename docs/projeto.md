@@ -10,7 +10,7 @@ build/jogador/jogador ~/jogos/meu-jogo                       # e joga
 ```
 
 **A** e **D**, ou as setas, andam, **espaço** pula, **F11** enche a tela e **Esc** sai. Mude `personagem.velocidade` em `cenas/inicio.cena.toml`, rode de novo
-e veja. Toda a arte do molde é feita por código, e o projeto criado é seu, sem precisar dar crédito.
+e veja. Para um jogo já com menu, pausa, fim e partida guardada, troque `--2d` por `--demo mesa` ou `--demo acao`: [como nasce uma demo](demos.md#como-nasce-uma-demo). Toda a arte do molde é feita por código, e o projeto criado é seu, sem precisar dar crédito.
 
 ## A pasta
 
@@ -66,7 +66,9 @@ São campos como os outros do [arquivo de cena](formato-da-cena.md), e o script 
 | `script.arquivo` | o [script](scripts.md) da peça. Em `[cena]`, o da cena inteira |
 | `camada.ordem`, `camada.paralaxe`, `camada.opacidade`, `camada.visivel` | fazem da peça uma camada, e o número dela é o nome que vai em `imagem.camada`. As do mapa também são camadas, com a ordem e a paralaxe dele. Se dois mapas têm uma de mesmo nome e números diferentes, cada um fica com a sua, e o nome vale para a do primeiro |
 | `camera.segue`, `camera.desvio` | o número da peça que a câmera segue, e quantos pontos a mais, `[x, y]` |
-| `camera.altura` | quantos pontos da cena cabem na altura da tela; sem ela, 180. O zoom é sempre inteiro, para nada borrar |
+| `camera.altura` | quantos pontos da cena cabem na altura da tela; sem ela, 180. O zoom é inteiro, para nada borrar |
+| `camera.largura` | quantos têm de caber na largura: numa janela em pé, é ela que manda |
+| `camera.livre` | `true` deixa o zoom ser qualquer um. É para arte alisada, com `imagem.lisa`; pixel art borra |
 | `camera.limite` | o número da peça com o mapa de que a câmera não sai: o tamanho dito no mapa ou, sem ele, o que foi pintado. Num mapa menor que a tela, ela fica no meio; no sentido em que ele [dá a volta](mapa-para-o-jogo.md#o-mapa-que-dá-a-volta), não há limite |
 
 Campo escrito errado nestas partes, arquivo que falta e valor fora do limite aparecem na tela e no terminal, e o jogo segue: uma imagem que falta vira um
@@ -74,12 +76,14 @@ quadrado rosa. Parte que o jogador não conhece, como `vida.maxima`, é do jogo,
 
 ## O que o script ganha
 
-Cada peça com `script.arquivo` tem um script só dela, que não vê as variáveis dos outros. Ele atende a quatro eventos:
+Cada peça com `script.arquivo` tem um script só dela, que não vê as variáveis dos outros. Ele atende a estes eventos:
 
 | Evento | Quando |
 |---|---|
 | `comeco(eu)` | uma vez; `eu` é o número da peça, para usar em `ler` e `mudar` |
 | `passo(segundos)` | 60 vezes por segundo |
+| `pausa()` | **Esc**, ou o **Start** do controle, com nenhuma tela por cima. Vai a todos os scripts; se nenhum tem essa função, o jogo fecha |
+| `virou(largura, altura)` | a janela mudou de tamanho, como ao virar o telefone. Chega também com uma tela que prende, quando `passo` não vem. Ao nascer, olhe `janela()` |
 | `toque(x, y)` | um toque ou um clique na imagem da peça, com o lugar em pontos da cena. De várias no mesmo lugar, só a da frente, entre as que têm script |
 | `aviso(nome)` | a animação da peça chegou a um quadro marcado, como `"passo"` |
 
@@ -91,9 +95,10 @@ Além dos [comandos e perguntas](scripts.md#o-que-o-script-chama) de sempre:
 | `apertou(nome)` | se ela começou neste passo |
 | `dedo(numero)` | onde um dedo, ou o mouse apertado, está na cena, `{x, y}`, ou `nil` se ele não encosta. Sem número, o primeiro; com 2, o segundo |
 | `soltou(numero)` | se esse dedo, ou o botão do mouse, soltou neste passo |
+| `janela()` | `{largura, altura}` da janela, em pontos da tela: para arrumar a cena de outro jeito quando ela está em pé |
 | `cursor()` | onde o mouse está na cena, também sem apertar; numa tela de dedo, o mesmo que `dedo()` |
 | `pontos(metros)` | os pontos da cena que valem esses metros |
-| `solido(x, y)` | se há ali um azulejo de terreno `solido` |
+| `solido(x, y)` | se há ali um lugar do mapa fechado dos quatro lados, como o de terreno `solido` |
 | `abrir(cena)` | nada; troca de cena no fim do passo |
 | `fechar_jogo()` | nada; fecha o jogo no fim do passo, como o botão **Sair** de um menu |
 
@@ -107,9 +112,10 @@ E o que vem dos módulos e da pasta do projeto, sem configurar nada:
 | [`tocar`, `parar`, `tocando`, `musica`, `volume`](som.md#no-script) | o som | na troca de cena a música continua, e o resto se cala. `em` é em pontos da cena, como `lugar.em`, e quem ouve é a câmera |
 | [`andar`, `pular`, `raio` e as outras](fisica-na-cena.md#o-que-o-script-ganha) | a física | anda depois dos scripts, e avisa com `encostou`, `largou`, `entrou` e `saiu` |
 | [`deslizar`, `virar`, `escurecer`, `tremer` e os outros](movimentos-e-efeitos.md#as-funções) | os efeitos | andam com os passos do jogo; os avisos vão a todos os scripts da cena. Na troca de cena tudo para, e só o escuro fica, até o primeiro passo |
+| [`ir`, `atravessar`, `onde`, `posso_ir`, `encontrar` e as outras](mapa-para-o-jogo.md#no-jogador) | o mapa da cena | responde pelo mapa de agora, e leva a pessoa a outro, com a tela escura; quem chega, os scripts ouvem em `chegou(quem, olha, mapa)` |
 | [`ficha`, `fichas`](fichas.md) | a pasta `fichas`, se há uma | lê ao abrir. O que um script muda vale até o jogo fechar, também nas outras cenas, e não vai para o disco. Com defeito, o jogo não abre, e diz a linha |
 
-Um jogo inteiro com quase tudo isso, para copiar, está em [exemplos/moedas](../exemplos/moedas/LEIA-ME.md). E aqui, um exemplo curto, o script da cena. Falta só dizer qual é, em `[cena]`, com `script.arquivo = "scripts/cena.lua"`, e pôr os sons e as fichas na pasta:
+Um jogo inteiro com quase tudo isso, para copiar, está em [exemplos/moedas](../exemplos/moedas/LEIA-ME.md); com mapas ligados, em [exemplos/mapas](../exemplos/mapas/LEIA-ME.md). E aqui, um exemplo curto, o script da cena. Falta só dizer qual é, em `[cena]`, com `script.arquivo = "scripts/cena.lua"`, e pôr os sons e as fichas na pasta:
 
 ```lua
 local partida
@@ -138,6 +144,17 @@ dedo ou o mouse, arrastar e segurar anda para aquele lado, e um toque pula, e ta
 Sem script nenhum, a pasta `eventos/` faz baú, porta, conversa, missão e loja, e move o personagem: está em [eventos sem código](eventos.md). O script também lê e muda as
 chaves, as variáveis e o grupo deles.
 
+**Ações do projeto.** Precisa de outra, como duas pessoas no mesmo teclado? Diga-a no `projeto.toml`, com as teclas e os botões dela, e pergunte por ela como pelas
+sete, com `acao` e `apertou`:
+
+```toml
+acoes.sobe_esquerda = ["K_W"]
+acoes.sobe_direita = ["K_UPARROW", "GPAD_UP", "GPAD_LY+"]
+```
+
+O nome segue as regras de um campo: minúsculas sem acento, números e `_`. No eixo de uma alavanca, `+` ou `-` no fim diz o lado. Cabem 32. **Esc**, **F11** e **Start** não
+entram, e as sete de sempre continuam com as teclas delas: **W** também é `cima`. A tela de Opções ainda não as troca.
+
 Para [telas](telas.md#no-script), há `abrir_tela` e as outras; para [opções e textos](opcoes-e-idiomas.md), `abrir_opcoes`, `opcao`, `mudar_opcao` e `texto`. Uma tela ou um
 botão avisa todos os scripts da cena com `acionou(nome, valor, tela)`. A pessoa troca a tecla de cada ação na tela de Opções.
 
@@ -164,6 +181,7 @@ O que fazer vai na ordem. É assim que se testa um jogo:
 
 ```
 build/jogador/jogador meu-jogo --sem-janela --tela 640x360 --foto antes.png --segura direita --passos 120 --solta direita --foto depois.png
+build/jogador/jogador meu-jogo --sem-janela --segura pausa --passos 1 --solta pausa --passos 5 --foto pausa.png      # Esc
 build/jogador/jogador meu-jogo --ensaio janela.png --segura direita --passos 120     # o mesmo, na janela: fotografa e fecha
 ```
 
@@ -219,7 +237,7 @@ destrutor.
 
 **A entrada.** `input` recebe as [ações](../motor/LEIA-ME.md) já lidas, o tamanho da tela, o cursor e os segundos, e devolve duas respostas:
 
-- `taken`: a entrada deste quadro é do módulo. O jogo não a vê, e Esc não fecha. A tecla que ficou apertada só vale para o jogo depois de solta.
+- `taken`: a entrada deste quadro é do módulo. O jogo não a vê, e Esc não pausa nem fecha. A tecla que ficou apertada só vale para o jogo depois de solta.
 - `held`: o jogo espera. Não há entrada nem passo, e o resto continua: `input`, `paint` e o som. O que um aviso mudar na cena aparece logo, mas a
   peça nova só começa o script no próximo passo, e é nele que a animação avisa.
 
@@ -239,7 +257,8 @@ Cabem dez mil desses num passo; os outros se perdem, com aviso: é o que acontec
 
 ## O que ainda não faz
 
-- **Ação nova.** A pessoa troca as teclas, mas as ações são só as sete.
+- **Trocar a tecla de uma ação do projeto.** Na tela de Opções só estão as sete.
+- **Dois controles.** Só o primeiro é lido.
 - **Script mandar evento a outro.** Por enquanto, um escreve num campo e o outro lê.
 - **Recarregar sozinho.** Mudou um arquivo, abra o jogo de novo.
 - **Deslizar entre passos.** Numa tela de mais de 60 quadros por segundo, o movimento continua em 60.

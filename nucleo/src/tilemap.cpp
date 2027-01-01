@@ -68,25 +68,40 @@ const Terrain* TileMap::terrain_of(int tile) const {
     if (tile != NoTile) for (const auto& [id, t] : terrains) if (t.has(tile)) return &t;
     return nullptr;
 }
-std::vector<Cells> TileMap::solid_blocks() const {
-    std::vector<std::pair<int, int>> places;                // y e x, para a ordem ser a de quem lê
-    for (const auto& [id, layer] : layers) for (const auto& [key, chunk] : layer.chunks()) for (int i = 0; i < Span * Span; i++)
-        if (const Terrain* t = terrain_of(chunk.tiles[size_t(i)]); t && t->solid) places.emplace_back(TileLayer::chunk_y(key) * Span + i / Span, TileLayer::chunk_x(key) * Span + i % Span);
-    std::sort(places.begin(), places.end());
-    places.erase(std::unique(places.begin(), places.end()), places.end());  // sólido em duas camadas é um lugar só
+std::vector<Cells> TileMap::solid_blocks() const { return blocks([this](int tile) { return unsigned(rules_of(tile).shut); }, [](unsigned shut) { return shut == 15; }); }
+std::vector<Cells> TileMap::blocks(const std::function<unsigned(int)>& says, const std::function<bool(unsigned)>& want) const {
+    struct Place { int y, x; unsigned bits; };              // y antes, para a ordem ser a de quem lê
+    std::vector<Place> places;
+    std::unordered_map<int, unsigned> known;                // cada azulejo se pergunta uma vez, e não a cada lugar em que aparece
+    const bool held = !area.empty();
+    for (const auto& [id, layer] : layers) if (layer.in_world()) for (const auto& [key, chunk] : layer.chunks()) for (int i = 0; i < Span * Span; i++) {
+        const int tile = chunk.tiles[size_t(i)], x = TileLayer::chunk_x(key) * Span + i % Span, y = TileLayer::chunk_y(key) * Span + i / Span;
+        if (tile == NoTile || (held && loops_x && (x < area.x0 || x > area.x1)) || (held && loops_y && (y < area.y0 || y > area.y1))) continue;  // no mapa que dá a volta, só responde o que está em `area`
+        const auto [it, fresh] = known.try_emplace(tile, 0);
+        if (fresh) it->second = says(tile);
+        if (it->second) places.push_back({y, x, it->second});
+    }
+    std::sort(places.begin(), places.end(), [](const Place& a, const Place& b) { return a.y != b.y ? a.y < b.y : a.x < b.x; });
+    size_t kept = 0;
+    for (size_t i = 0; i < places.size();) {                // as camadas se somam, e cada lugar entra uma vez só
+        Place one = places[i];
+        while (++i < places.size() && places[i].y == one.y && places[i].x == one.x) one.bits |= places[i].bits;
+        if (want(one.bits)) places[kept++] = one;
+    }
+    places.resize(kept);
 
-    std::vector<Cells> blocks;
+    std::vector<Cells> all;
     std::map<std::pair<int, int>, size_t> above;            // pelo começo e fim da fileira, o último retângulo com essa largura
     for (size_t i = 0; i < places.size();) {
-        const auto [y, x0] = places[i];
+        const int y = places[i].y, x0 = places[i].x;
         int x1 = x0;
-        while (++i < places.size() && places[i].first == y && places[i].second == x1 + 1) x1++;
-        const auto [it, fresh] = above.try_emplace({x0, x1}, blocks.size());
-        if (!fresh && blocks[it->second].y1 == y - 1) { blocks[it->second].y1 = y; continue; }
-        it->second = blocks.size();
-        blocks.push_back({x0, y, x1, y});
+        while (++i < places.size() && places[i].y == y && places[i].x == x1 + 1) x1++;
+        const auto [it, fresh] = above.try_emplace({x0, x1}, all.size());
+        if (!fresh && all[it->second].y1 == y - 1) { all[it->second].y1 = y; continue; }
+        it->second = all.size();
+        all.push_back({x0, y, x1, y});
     }
-    return blocks;
+    return all;
 }
 Cells TileMap::bounds() const {
     Cells b{INT_MAX, INT_MAX, INT_MIN, INT_MIN};

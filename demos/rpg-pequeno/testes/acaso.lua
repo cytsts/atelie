@@ -23,7 +23,7 @@ local function invent(draw)
   for i = 1, 3 do all.elemento["e" .. i] = {nome = "E", forte = {"e" .. i % 3 + 1}, fraco = some("e", i % 3, 1)[1] and {"e" .. (i + 1) % 3 + 1} or {}} end
   for i = 1, 5 do
     local least = pick(1, 2, 20)
-    all.estado["s" .. i] = {nome = "S", pega = "tem", turnos_de = least, turnos_ate = pick(least, 20), vida = pick(-100, -10, -1, 0, 0, 8, 100), perde_vez = draw(3) == 1,
+    all.estado["s" .. i] = {nome = "S", pega = "tem", passa = "perdeu", turnos_de = least, turnos_ate = pick(least, 20), vida = pick(-100, -10, -1, 0, 0, 8, 100), perde_vez = draw(3) == 1,
       acorda = yes(), ataque = times(), defesa = times(), espirito = times(), agilidade = times(), acerto = pick(-100, 0, 0, 100)}
   end
   local function skill(kind, free)
@@ -138,7 +138,7 @@ teste("com fichas sorteadas, nenhuma luta dá erro, se estraga ou fica sem fim",
         for _, notice in ipairs(notices) do
           seen[notice.what] = true
           assert(right(notice), at .. ": " .. notice.what .. " depois do fim")
-          assert(not (words.say(all, fight, notice) or ""):find("[{}]"), at .. ": " .. notice.what)
+          assert(not (words.say(all, fight, notice, texto) or ""):find("[{}]"), at .. ": " .. notice.what)
         end
       end, play)
       ends[fight.stage], count = ends[fight.stage] + 1, count + 1

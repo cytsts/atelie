@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+
+[pagina.espera]
+gatilho = "encostar"
+faz = '''
+se chave="viu-o-apaga-luz"
+  fala "@farol.de_novo"
+senao
+  fala "@farol.sopro"
+  fala "@tiao.farol" quem="@tiao.nome" rosto="arte/rosto-tiao.png"
+  ligar "viu-o-apaga-luz"
+fim
+se chave="lanterna-achada" sem_chave=["lanterna-entregue", "oleo-usado", "chama-guardada"]
+  fala "@farol.oleo" quem="@nara.nome" rosto="arte/rosto-nara.png"
+  escolha
+  opcao "@farol.opcao_derramar"
+    ligar "oleo-usado"
+    cura
+    dar "lampiao" quantos=3
+    efeito "tom" cor=[1, 0.9, 0.6] segundos=0.5
+    som "som/poder.wav"
+    fala "@farol.derramou"
+    efeito "tom" cor=[1, 1, 1] segundos=0.5
+  opcao "@farol.opcao_guardar"
+    ligar "chama-guardada"
+    fala "@farol.guardou"
+  fim
+fim
+batalha "farol-de-dentro"
+vitoria
+  ligar "farol-aceso"
+  cura
+  guardar
+derrota
+  chamar "derrota"
+fim
+'''
+
+[pagina.vencido]
+chave = "farol-aceso"
+imagem.visivel = false
+passa = true

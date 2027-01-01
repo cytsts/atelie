@@ -272,7 +272,7 @@ std::vector<EventPanel::Choice> EventPanel::choices(const F& f) {
     };
     if (f.points != F::Words) owns();                       // num texto, primeiro as chaves
     switch (f.points) {
-    case F::Nothing: break;
+    case F::Cell: case F::Nothing: break;
     case F::Switch: {
         std::set<std::string> own{"eu.aberto"};
         if (const EventFile* e = file()) for (const EventPage& p : e->pages) { for (const EventLine& l : p.lines) for (const auto& [n, v] : l.with) if (const auto* s = v.as<std::string>(); s && s->starts_with("eu.") && (n == "chave" || n == "sem_chave")) own.insert(*s); }
@@ -286,6 +286,7 @@ std::vector<EventPanel::Choice> EventPanel::choices(const F& f) {
     case F::Battle: cards(t.state.text("batalhas", "grupo")); break;
     case F::Event: for (const auto& [n, e] : t.events) all.push_back({n, n, text_of(e.fields, "nome")}); break;
     case F::SceneFile: files({".cena.toml"}, "cenas"); break;
+    case F::MapFile: files({".mapa.toml"}, "mapas"); break;
     case F::OfPiece: case F::Spot: all.push_back({"eu", "esta peça", "a do evento"}), all.push_back({"quem_joga", "quem joga", ""}), pieces(); break;
     case F::ScreenName: for (const std::string& n : desk.files({".tela.toml"}, "telas")) { const std::string s = n.substr(6, n.size() - 16); all.push_back({s, s, ""}); } all.push_back({"opcoes", "opcoes", "a das opções do jogo"}); break;
     case F::Sound: files({".ogg", ".wav", ".mp3", ".flac"}); break;

@@ -4,7 +4,7 @@
 formato = 1
 
 [lanterneira]
-nome = "Lanterneira"
+nome = "@classe.lanterneira"
 vida = 26
 vida_cresce = 5
 folego = 12
@@ -20,7 +20,7 @@ agilidade_cresce = 1.2
 golpes = ["fagulha", "labareda", "clarao", "sol-de-bolso"]
 
 [lenhador]
-nome = "Lenhador"
+nome = "@classe.lenhador"
 vida = 40
 vida_cresce = 8
 folego = 6
@@ -36,7 +36,7 @@ agilidade_cresce = 0.8
 golpes = ["machadada", "fincar-o-pe", "derrubada"]
 
 [raizeira]
-nome = "Raizeira"
+nome = "@classe.raizeira"
 vida = 32
 vida_cresce = 6
 folego = 10

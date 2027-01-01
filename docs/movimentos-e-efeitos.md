@@ -125,6 +125,10 @@ end
 O que se pede já, com zero segundos, está na tela desde o primeiro quadro, mesmo que um menu segure o jogo. Entre uma cena e outra, o escuro fica até o
 primeiro passo. Não há um clarão em nenhum dos dois casos. As telas do projeto se desenham por cima do escuro.
 
+**Um menu não abre aos poucos.** A tela que prende para também os efeitos: o que leva tempo espera. Quem pede `escurecer(1, 0)` e depois clareia fica com o preto atrás
+do menu. Na cena de um menu, não peça o escuro no começo. O escuro e o tom que vêm da cena anterior saem sozinhos, mesmo com a tela aberta, e o pedido com
+zero segundos vale já.
+
 - **O tom** só multiplica: escurece e colore. Ele não clareia nem deixa em preto e branco. Para clarear, `escurecer{quanto = 0.3, cor = {1, 1, 1}}`.
 - **O que treme** é a câmera. Camada com paralaxe 0, como o céu, fica parada. Na beira do mapa pode aparecer o que há além dele, também com `camera.limite`.
 - **As camadas** dos efeitos se chamam `#efeitos` e `#escuro`, e ficam na frente de todas. O `#` é reservado: nem peça nem camada de mapa o tem.
@@ -257,7 +261,7 @@ Effects effects;                                                  // ou Effects(
 effects.strips = [&](const std::string& file) { return Effects::Strip{&sheet_of(file), image_of(file)}; };  // as folhas dos golpes
 int art = on_gpu.add(Effects::picture(), Filter::Linear);         // em open()
 
-effects.start(editor);                                            // a cada cena que abre
+effects.start(editor);                                            // a cada cena que abre; se é de outro jogo, effects.forget() antes
 auto list = script_functions(editor);
 effects.offer(list);                                              // as funções desta página
 auto script = lua_script(list);
@@ -265,6 +269,7 @@ auto script = lua_script(list);
 for (const auto& n : effects.before(1 / 60.f)) script->send(n.event, n.with);  // a cada passo do jogo: antes dos scripts
 script->send(Script::Step, {1 / 60.f});
 effects.after(1 / 60.f);                                          // e depois deles
+// no quadro em que o jogo espera, em vez dos três: effects.idle(1 / 60.f);
 
 effects.aim(camera);                                              // a cada quadro: treme a câmera, antes de montar a lista
 effects.draw(sprites, camera, width(), height(), art);            // com a lista montada, antes de sprites.arrange

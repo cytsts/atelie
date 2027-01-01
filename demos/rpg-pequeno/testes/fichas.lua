@@ -71,7 +71,7 @@ teste("a batalha não usa nada de fora: nem a cena, nem as fichas do motor, nem 
   local draw = common.random(9)
   while fight.stage == "choose" or fight.stage == "auto" do
     coroutine.yield()
-    for _, notice in ipairs(notices) do words.say(all, fight, notice) end
+    for _, notice in ipairs(notices) do words.say(all, fight, notice, texto) end
     notices = fight.stage == "auto" and rules.advance(all, fight) or assert(rules.act(all, fight, common.play(all, fight, draw)))
   end
 end)

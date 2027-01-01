@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: MIT
+# O menu de fora da luta: quem é o grupo, a bolsa, o que cada um veste, e guardar.
+[tela]
+formato = 1
+comeca = "partes"
+volta = "fechar"
+
+[quadro]
+tipo = "caixa"
+largura = 1300
+
+[partes]
+tipo = "abas"
+em = "quadro"
+
+[grupo]
+tipo = "aba"
+em = "partes"
+texto = "@grupo.aba"
+
+[heroi1]
+tipo = "texto"
+em = "grupo"
+tamanho = "pequeno"
+
+[heroi2]
+tipo = "texto"
+em = "grupo"
+tamanho = "pequeno"
+
+[heroi3]
+tipo = "texto"
+em = "grupo"
+tamanho = "pequeno"
+
+[bolsa]
+tipo = "aba"
+em = "partes"
+texto = "@grupo.bolsa"
+
+[dinheiro]
+tipo = "texto"
+em = "bolsa"
+
+[itens]
+tipo = "lista"
+em = "bolsa"
+linhas = 6
+
+[sobre_item]
+tipo = "texto"
+em = "bolsa"
+tamanho = "pequeno"
+
+[vestir]
+tipo = "aba"
+em = "partes"
+texto = "@grupo.vestir"
+
+[roupas]
+tipo = "lista"
+em = "vestir"
+linhas = 9
+
+[sobre_roupa]
+tipo = "texto"
+em = "vestir"
+tamanho = "pequeno"
+
+[partida]
+tipo = "aba"
+em = "partes"
+texto = "@grupo.partida"
+
+[guardar]
+tipo = "botao"
+em = "partida"
+texto = "@grupo.guardar"
+
+[opcoes]
+tipo = "botao"
+em = "partida"
+texto = "@grupo.opcoes"
+
+[sair]
+tipo = "botao"
+em = "partida"
+texto = "@grupo.sair"
+
+[recado]
+tipo = "texto"
+em = "partida"
+tamanho = "pequeno"
+
+[voltar]
+tipo = "botao"
+em = "quadro"
+texto = "@grupo.voltar"
+visivel = false
+
+[fechar]
+tipo = "botao"
+em = "quadro"
+texto = "@grupo.fechar"

@@ -189,11 +189,18 @@ capsula ou rampa, e não quadrada`. Um número fora do limite vale como se falta
 `fisica.gravidade`, em `projeto.toml`, é quanto a queda acelera, em pontos por segundo ao quadrado. Sem ela, é a da Terra: 157, com 16 pontos por metro.
 Em `[cena]`, vale só naquela cena. As duas são lidas quando a cena abre.
 
-**Num jogo visto de cima**, é `0`. Quem anda ali é uma peça solta, com `corpo.amortecimento` e `lancar`: o personagem é só para quem vê de lado.
+**Num jogo visto de cima**, é `0`. Quem anda ali é uma peça solta, com `corpo.amortecimento` e `lancar`: o personagem é para quem vê de lado, mas também serve, com
+`voar` a cada passo, como na casa de [exemplos/mapas](../exemplos/mapas/LEIA-ME.md).
 
 ## O mapa
 
-Todo terreno `solido` do [mapa](mapa-de-azulejos.md) segura por todos os lados. Mais três coisas se dizem na peça que tem o mapa, pelo nome do terreno:
+Segura por todos os lados o que as [regras do mapa](mapa-para-o-jogo.md#no-jogador) fecham dos quatro: o terreno `solido` e o azulejo com `fecha` inteiro. O que
+fecha em cima e deixa algum lado aberto é plataforma, como a de `corpo.um_lado`; os outros lados soltos não seguram, e camada com `paralaxe` diferente de 1 também não.
+
+O mapa que dá a volta segura em todas as voltas: o chão, a parede, a plataforma e a rampa se repetem a até 4 metros de cada peça `solto` ou `personagem`, por mais
+longe que ela vá, e um pouco além para a muito rápida. Num mapa com menos de 4 metros, repetem-se a até uma largura dele, e nunca a menos de 1 metro. `raio` e as outras perguntas só acham o chão repetido perto delas.
+
+Mais três coisas se dizem na peça que tem o mapa, pelo nome do terreno:
 
 | Campo | O que são os azulejos desse terreno |
 |---|---|
@@ -202,7 +209,7 @@ Todo terreno `solido` do [mapa](mapa-de-azulejos.md) segura por todos os lados. 
 | `corpo.rampa_esquerda = ["descida"]` | a que sobe para a esquerda |
 
 `corpo.atrito`, `corpo.quique`, `corpo.grupo` e `corpo.encontra` também valem nessa peça, para o mapa inteiro. `solido(x, y)`, do script, só responde pelo
-terreno `solido`: para a ponte e a rampa, use `raio`.
+lugar fechado dos quatro lados: para a ponte e a rampa, use `raio`.
 
 Cada azulejo de rampa é um corpo, e cabem cinco mil deles nos mapas de uma cena. Os que passam disso não seguram, com aviso.
 

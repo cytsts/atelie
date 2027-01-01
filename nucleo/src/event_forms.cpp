@@ -43,6 +43,7 @@ std::string event_title(const EventCommand& c) {
     case EventCommand::Batalha: return "Começar uma batalha";
     case EventCommand::Guardar: return "Guardar a partida";
     case EventCommand::Continuar: return "Abrir a partida guardada";
+    case EventCommand::Fechar: return "Fechar o jogo";
     case EventCommand::Avisar: return "Avisar os scripts";
     case EventCommand::Som: return "Tocar um som";
     case EventCommand::Musica: return "Trocar a música";
@@ -64,7 +65,7 @@ std::string event_group(std::string_view group) {
 std::string event_label(std::string_view field) {
     static const std::map<std::string, std::string, std::less<>> All{
         {"ao_menos", "No mínimo"}, {"ate", "No máximo"}, {"igual", "Igual a"}, {"chave", "Chave ligada"}, {"sem_chave", "Chave desligada"}, {"variavel", "Variável"}, {"item", "Item"}, {"sem_item", "Não tem o item"}, {"heroi", "Herói"}, {"preco", "Preço"},
-        {"quem", "Quem fala"}, {"em", "Em"}, {"de", "De"}, {"poe", "Passa a valer"}, {"sorteia", "Sorteia, de e até"}, {"soma", "Soma"}, {"vezes", "Vezes"}, {"vende", "Compra do grupo"}, {"nivel", "Nível"}, {"folego", "Fôlego"}, {"peca", "Peça"},
+        {"quem", "Quem fala"}, {"em", "Em"}, {"mapa", "Mapa"}, {"lugar", "Lugar na grade: x, y"}, {"partida", "Há partida guardada"}, {"outra_sorte", "Mudar os sorteios"}, {"de", "De"}, {"poe", "Passa a valer"}, {"sorteia", "Sorteia, de e até"}, {"soma", "Soma"}, {"vezes", "Vezes"}, {"vende", "Compra do grupo"}, {"nivel", "Nível"}, {"folego", "Fôlego"}, {"peca", "Peça"},
         {"espera", "Espera acabar"}, {"espaco", "Espaço"}, {"forca", "Força"}, {"funcao", "Função"}, {"gatilho", "Começa quando"}, {"passa", "Dá para passar por cima"}, {"atravessa", "Atravessa as outras"}, {"olha", "Fica virado para"}};
     return from(All, field);
 }
@@ -193,7 +194,7 @@ std::string say_line(const EventLine& l, const Tales& tales) {
             return "Muda " + who + ":" + (s.has("vida") ? " vida " + s.raw("vida") : "") + (s.has("folego") ? std::string(s.has("vida") ? "," : "") + " fôlego " + s.raw("folego") : "");
         }
         case EventCommand::Mover: return "Move " + s.piece("peca") + ": " + s.raw("caminho") + wait;
-        case EventCommand::Ir: return "Vai para " + (s.has("cena") ? s.raw("cena") : std::string("outro lugar")) + (s.has("em") ? ", em " + s.piece("em") : "") + (s.has("olha") ? ", virado para " + s.raw("olha") : "");
+        case EventCommand::Ir: return "Vai para " + (s.has("mapa") ? s.raw("mapa") : s.has("cena") ? s.raw("cena") : std::string("outro lugar")) + (s.has("lugar") ? ", em " + s.raw("lugar") + " da grade" : "") + (s.has("em") ? ", em " + s.piece("em") : "") + (s.has("olha") ? ", virado para " + s.raw("olha") : "");
         case EventCommand::Tela: return "Abre a tela " + s.raw("nome");
         case EventCommand::Efeito: {
             std::string o = "Efeito " + s.raw("nome");
@@ -203,6 +204,7 @@ std::string say_line(const EventLine& l, const Tales& tales) {
         case EventCommand::Batalha: return "Batalha contra " + s.raw("grupo") + ":";
         case EventCommand::Guardar: return "Guarda a partida" + (s.has("espaco") ? " no espaço " + s.raw("espaco") : "");
         case EventCommand::Continuar: return "Abre a partida guardada" + (s.has("espaco") ? " no espaço " + s.raw("espaco") : "");
+        case EventCommand::Fechar: return "Fecha o jogo";
         case EventCommand::Avisar: return "Avisa os scripts: " + s.raw("funcao") + (s.has("com") ? " com " + s.raw("com") : "");
         case EventCommand::Som: return "Toca " + s.raw("arquivo");
         case EventCommand::Musica: return only(l.with, "arquivo").empty() ? "Para a música" : "Troca a música para " + s.raw("arquivo");
@@ -247,7 +249,7 @@ Value read_value(const F& f, std::string_view typed) {
         for (const std::string& s : split(typed.find(';') == typed.npos ? ',' : ';')) { const auto n = number(s); if (!n) return std::nullopt; out.push_back(*n); }
         return out.empty() ? std::nullopt : std::optional(out);
     };
-    if (f.points == F::Spot || f.name == "sorteia" || f.name == "cor") { const auto n = numbers(); return n ? Value(*n) : Value(text); }
+    if (f.points == F::Spot || f.points == F::Cell || f.name == "sorteia" || f.name == "cor") { const auto n = numbers(); return n ? Value(*n) : Value(text); }
     if (f.points == F::Nothing && f.name == "com") { const auto n = numbers(); return n ? Value(*n) : Value(split(',')); }
     if (const auto n = number(text)) return *n;             // um campo da peça, que cabe de tudo
     return text == "sim" ? Value(true) : text == "não" ? Value(false) : Value(text);

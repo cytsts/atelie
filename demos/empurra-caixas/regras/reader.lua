@@ -16,6 +16,7 @@ local function at(line, why) return nil, "linha " .. line .. ": " .. why end
 -- As linhas do desenho, o nome e em que linha o desenho começa.
 local function split(text)
   if #text > reader.LONGEST_TEXT then return at(1, "o texto da fase tem no máximo " .. reader.LONGEST_TEXT .. " letras") end
+  text = text:gsub("^\u{FEFF}", "")                           -- a marca que alguns editores põem no começo do arquivo, e não se vê
   local rows, name, top, ended, number = {}, nil, nil, false, 0
   for line in (text .. "\n"):gmatch("(.-)\n") do
     number = number + 1

@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Uma beira que não se vê, de um lado a outro do caminho.
+[evento]
+formato = 1
+quem = "@zeca.nome"
+rosto = "arte/rosto-zeca.png"
+
+[pagina.fechado]
+gatilho = "encostar"
+faz = '''
+fala "@zeca.portao"
+'''
+
+[pagina.aberto]
+chave = "grupo-completo"
+passa = true

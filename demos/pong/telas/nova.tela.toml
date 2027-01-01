@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+fundo = 0.3
+comeca = "comecar"
+volta = "voltar"
+
+[quadro]
+tipo = "caixa"
+largura = 680
+
+[adversario]
+tipo = "lista"
+em = "quadro"
+itens = ["@nova.maquina", "@nova.pessoa"]
+escolhido = 1
+linhas = 2
+
+[nome-nivel]
+tipo = "texto"
+em = "quadro"
+texto = "@nova.nivel"
+
+[nivel]
+tipo = "lista"
+em = "quadro"
+itens = ["@nova.facil", "@nova.medio", "@nova.dificil"]
+escolhido = 1
+linhas = 3
+
+[nome-pontos]
+tipo = "texto"
+em = "quadro"
+texto = "@nova.pontos"
+
+# A linha 1 vale 3 pontos, e assim por diante: a conta está em scripts/jogo.lua.
+[pontos]
+tipo = "lista"
+em = "quadro"
+itens = ["3", "7", "11"]
+escolhido = 2
+linhas = 3
+
+[comecar]
+tipo = "botao"
+em = "quadro"
+texto = "@menu.jogar"
+
+[voltar]
+tipo = "botao"
+em = "quadro"
+texto = "@opcoes.voltar"

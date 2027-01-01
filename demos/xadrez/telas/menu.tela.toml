@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+fundo = 0.15
+comeca = "continuar"
+
+[quadro]
+tipo = "caixa"
+largura = 600
+
+[nome]
+tipo = "texto"
+em = "quadro"
+texto = "@menu.nome"
+tamanho = "titulo"
+lado = "centro"
+
+[continuar]
+tipo = "botao"
+em = "quadro"
+texto = "@menu.continuar"
+
+[jogar]
+tipo = "botao"
+em = "quadro"
+texto = "@menu.jogar"
+
+[opcoes]
+tipo = "botao"
+em = "quadro"
+texto = "@opcoes.titulo"
+
+[sair]
+tipo = "botao"
+em = "quadro"
+texto = "@menu.sair"

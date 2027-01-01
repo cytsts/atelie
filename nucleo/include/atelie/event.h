@@ -15,15 +15,15 @@ namespace atelie {
 
 // Um campo de um comando, ou uma condição: o que cabe nele, e para o que ele aponta.
 struct EventField : Rule {
-    // Nothing: só o valor. Amount: um número, ou o nome de uma variável. Words: um texto, direto ou pela chave do idioma. Spot: uma peça, ou [x, y].
-    enum Points { Nothing, Amount, Switch, Variable, Item, Hero, Battle, Event, SceneFile, OfPiece, Spot, ScreenName, Sound, Picture, Words };
+    // Nothing: só o valor. Amount: um número, ou o nome de uma variável. Words: um texto, direto ou pela chave do idioma. Spot: uma peça, ou [x, y] em pontos. Cell: [x, y], um lugar na grade do mapa.
+    enum Points { Nothing, Amount, Switch, Variable, Item, Hero, Battle, Event, SceneFile, MapFile, Cell, OfPiece, Spot, ScreenName, Sound, Picture, Words };
     Points points = Nothing;
     bool main = false;                                      // vem sem o nome, logo depois do comando, na ordem em que estão aqui
     std::vector<std::string> options = {};                  // se só vale um destes
 };
 struct EventCommand {
     // O que ele faz, para quem roda. Part: a linha de dentro de um bloco, como senao. Test: só nos casos de teste. Um novo entra aqui e na lista, e o compilador cobra o resto.
-    enum Order { None, Fala, Escolha, Part, Numero, Se, Repetir, Sair, Parar, Esperar, Chamar, Fim, Ligar, Desligar, Variavel, Recomecar, Dar, Tirar, Comprar, Vender, Dinheiro, Loja, Entra, Sai, Cura, Mover, Ir, Tela, Efeito, Batalha, Guardar, Continuar, Avisar, Som, Musica, Test };
+    enum Order { None, Fala, Escolha, Part, Numero, Se, Repetir, Sair, Parar, Esperar, Chamar, Fim, Ligar, Desligar, Variavel, Recomecar, Dar, Tirar, Comprar, Vender, Dinheiro, Loja, Entra, Sai, Cura, Mover, Ir, Tela, Efeito, Batalha, Guardar, Continuar, Avisar, Som, Musica, Fechar, Test };
     Order order;
     bool changes;                                           // pode mudar o estado do jogo, ou a cena: só uma página com um destes deixa de valer
     std::string name, about, group;                         // o grupo é o do menu: fala, caminho, estado, bolsa, cena, som, teste

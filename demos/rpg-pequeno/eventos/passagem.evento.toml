@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+# Porta, beira de mapa e boca de mina: a peça diz o mapa e o lugar.
+[evento]
+formato = 1
+
+[pagina.sempre]
+gatilho = "encostar"
+passa = true
+faz = '''
+efeito "escurecer" quanto=1 segundos=0.15 espera=true
+ir mapa="eu.mapa" lugar="eu.lugar"
+efeito "escurecer" quanto=0 segundos=0.2
+'''

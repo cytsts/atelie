@@ -27,13 +27,19 @@ struct ScriptFunction {
 std::vector<ScriptFunction> script_functions(Editor& editor, std::function<void(const std::string&)> said = {});
 
 // As perguntas que um script faz ao mapa de azulejos: se dá para passar, o que há num lugar, que região é e aonde a passagem leva. Junte-as à lista
-// de cima. O mapa vive mais que ela; quando o jogo troca de mapa, ponha o novo no lugar do antigo, na mesma variável.
+// de cima. O mapa vive mais que ela; quando o jogo troca de mapa, use a segunda, ou ponha o novo no lugar do antigo, na mesma variável.
+class Languages;
+ScriptFunction text_function(const Languages& languages);    // `texto`: um texto do jogo, no idioma de agora
 std::vector<ScriptFunction> map_questions(const TileMap& map);
+std::vector<ScriptFunction> map_questions(std::function<const TileMap*()> which);  // o mesmo, com o mapa perguntado a cada vez; nulo: a cena não tem um, e o script recebe o erro
 
 // Quem lê os arquivos que o script pede, com `incluir` e `ler_texto`: recebe o caminho a partir da pasta do projeto, e dá o texto ou o motivo.
 // Com a conta ao lado, é chamada também da thread dela, uma vez por arquivo.
 using ScriptFiles = std::function<std::optional<std::string>(const std::string& file, std::string& why)>;
 ScriptFiles project_files(const std::string& folder);       // os da pasta do projeto; o que sai dela, também por atalho, é recusado
+
+struct ScriptPlace { std::string file; int line = 0; };     // zero quando não se sabe
+class ScriptDebugger;                                       // em atelie/script_debug.h
 
 struct ScriptError {
     std::string file, what;
@@ -66,6 +72,8 @@ public:
     virtual bool send(std::string_view event, const std::vector<Value>& with = {}) = 0;
     virtual bool hears(std::string_view event) = 0;         // tem uma função com este nome; falso também se parou, ou no meio de uma chamada dele
     const std::optional<ScriptError>& error() const { return stopped; }  // por que parou; vazio enquanto está rodando
+    virtual ScriptPlace at() const { return {}; }           // onde ele está: só responde a uma função do motor, enquanto o script a chama
+    virtual void debug(ScriptDebugger*) {}                  // quem o depura, que vive mais que ele. Diga antes de carregar; sem isto, nada é vigiado
     bool open(const std::string& path, const std::string& name = {});  // load() com o que está no arquivo. Sem `name`, o erro diz só o nome dele, sem a pasta
 
 protected:

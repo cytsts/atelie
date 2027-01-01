@@ -283,6 +283,20 @@ static void moves_bodies() {
 }
 
 // Abrir outro projeto com os mesmos módulos é começar do zero; e um caminho relativo vale como o inteiro.
+// Quanto do escuro cobre a tela, e se a cena está com outro tom.
+static float darkness(Person& p) {
+    p.g->show(1280, 720);
+    const int layer = p.g->sprites.find_layer("#escuro");
+    for (const Sprite& s : p.g->sprites.list) if (s.layer == layer) return s.color.a;
+    return 0;
+}
+static bool tinted(Person& p) {
+    p.g->show(1280, 720);
+    const int layer = p.g->sprites.find_layer("#escuro");
+    for (const Sprite& s : p.g->sprites.list) if (s.layer != layer && s.color.r < .9f) return true;
+    return false;
+}
+
 static void opens_another() {
     const fs::path first = field("primeiro"), second = root / "outro";
     fs::remove_all(second), fs::create_directories(second);
@@ -326,6 +340,20 @@ static void opens_another() {
     fs::remove(second / "fichas/heroi.fichas.toml"), fs::create_symlink(root / "fora.fichas.toml", second / "fichas/heroi.fichas.toml"), why.clear();
     const bool link = p.g->open("outro", why);
     check(!link && why.find("fica fora da pasta do projeto") != why.npos, "e o atalho que leva para fora é recusado também assim: " + why);
+
+    // o escuro e o tom de um não ficam por cima do menu do outro, que segura o jogo e não deixa vir o primeiro passo
+    fs::remove_all(second / "fichas"), fs::create_directories(second / "telas");
+    const std::string seen = "mudar(criar{nome = 'Figura', em = {0, 0}}, 'imagem.arquivo', 'figura.png')";  // em que o tom aparece
+    write(second / "telas/menu.tela.toml", "[tela]\nformato = 1\n\n[ir]\ntipo = \"botao\"\ntexto = \"Ir\"\n");
+    write(second / "cena.lua", "function comeco() " + seen + " abrir_tela('menu') end");
+    write(first / "cena.lua", "function comeco() " + seen + " escurecer(1, 0) tom({.2, .2, .2}, 0) end"), why.clear();
+    Person night(first);
+    for (int i = 0; i < 5; i++) night.frame();
+    check(darkness(night) == 1 && tinted(night), "o primeiro está escuro");
+    const bool menu = night.g->open("outro", why);
+    check(menu && darkness(night) == 0 && !tinted(night), "e o segundo abre claro, já no primeiro quadro: " + why + std::to_string(darkness(night)));
+    night.frame();
+    check(darkness(night) == 0 && !tinted(night), "e continua claro, com o menu aberto");
 }
 
 // O que o script pede já, no começo, está na tela antes do primeiro passo.
@@ -333,13 +361,69 @@ static void opens_dark() {
     const fs::path game = field("escuro");
     write(game / "cena.lua", "function comeco() local f = escurecer(1, 0) escurecer{quanto = 0, segundos = .5, depois = f} abrir_tela('menu') end");
     Person p(game);
-    const auto dark = [&] { p.g->show(1280, 720); const int layer = p.g->sprites.find_layer("#escuro"); for (const Sprite& s : p.g->sprites.list) if (s.layer == layer) return s.color.a; return 0.f; };
+    const auto dark = [&] { return darkness(p); };
     check(dark() == 1, "a cena que abre escurecida não aparece clara antes do primeiro passo: " + std::to_string(dark()));
     p.frame(), p.frame();
     check(dark() == 1, "nem enquanto um menu segura o jogo: " + std::to_string(dark()));
     p.screens->screens.close("menu");
     for (int i = 0; i < 40; i++) p.frame();
     check(dark() == 0, "e depois clareia: " + std::to_string(dark()));
+
+    // a cena que saiu no escuro leva a um menu que não pede escuro: ele clareia com o relógio do quadro, sem dar passo
+    const auto bytes = load_file((game / "a.cena.toml").string());
+    std::string other(bytes.begin(), bytes.end());
+    other.replace(other.find("cena.lua"), 8, "menu.lua"), write(game / "b.cena.toml", other);
+    write(game / "menu.lua", "function comeco() abrir_tela('menu') end");
+    write(game / "cena.lua", "local n = 0 function comeco() escurecer(1, 0) end function passo() n = n + 1 if n == 5 then abrir('b.cena.toml') end end");
+    Person out(game);
+    for (int i = 0; i < 6; i++) out.frame();
+    check(out.g->playing() == "b.cena.toml" && darkness(out) > .5f, "a troca para o menu não dá clarão: " + out.g->playing() + std::to_string(darkness(out)));
+    const std::string still = out.g->scene().write();
+    for (int i = 0; i < 20; i++) out.frame();
+    check(darkness(out) == 0, "e o menu não fica preto: " + std::to_string(darkness(out)));
+    check(out.g->scene().write() == still, "sem que a cena ande");
+}
+// O tom da figura, no canal vermelho.
+static float shade(Person& p) {
+    p.g->show(1280, 720);
+    const int layer = p.g->sprites.find_layer("#escuro");
+    for (const Sprite& s : p.g->sprites.list) if (s.layer != layer) return s.color.r;
+    return -1;
+}
+// Todo par de escuro e tom pedidos no começo de uma cena, venha ela de onde vier, com uma tela que prende e sem ela. Um canal não mexe no outro.
+static void opens_every_way() {
+    struct Ask { const char* lua; float held, free; };      // o pedido; o que se vê com a tela aberta; e o que se vê depois
+    const Ask veils[] = {{"", 0, 0}, {"escurecer(0, 0)", 0, 0}, {"escurecer(1, 0)", 1, 1}, {"escurecer(0, .3)", 0, 0}, {"escurecer(1, .3)", 0, 1}};
+    const Ask tones[] = {{"", 1, 1}, {"tom({1, 1, 1}, 0)", 1, 1}, {"tom({.4, 1, 1}, 0)", .4f, .4f}, {"tom({1, 1, 1}, .3)", 1, 1}, {"tom({.4, 1, 1}, .3)", 1, .4f}};
+    const fs::path game = field("pares"), other = root / "outro";
+    const std::string figure = "mudar(criar{nome = 'Figura', em = {0, 0}}, 'imagem.arquivo', 'figura.png') ";
+    const auto bytes = load_file((game / "a.cena.toml").string());
+    std::string next(bytes.begin(), bytes.end());
+    next.replace(next.find("cena.lua"), 8, "b.lua"), write(game / "b.cena.toml", next);
+    fs::remove_all(other), fs::copy(game, other, fs::copy_options::recursive);
+    write(other / "projeto.toml", "[projeto]\nformato = 1\nnome = \"outro\"\ncena = \"b.cena.toml\"\npontos_por_metro = 16\n");
+    enum { First, Calm, Hurried, Project };                 // a primeira; troca com a tela calma; troca logo depois de outra; e outro projeto
+    const char* ways[] = {"a primeira cena", "a troca de cena", "a troca logo depois de outra", "outro projeto"};
+    for (const int way : {First, Calm, Hurried, Project}) for (const Ask& v : veils) for (const Ask& t : tones) for (const bool held : {true, false}) {
+        const std::string begins = "function comeco() " + figure + v.lua + " " + t.lua + (held ? " abrir_tela('menu')" : "") + " end";
+        write(game / "b.lua", begins), write(other / "b.lua", begins);
+        write(game / "cena.lua", way == First ? begins : "local n = 0 function comeco() " + figure + "escurecer(1, 0) tom({.2, 1, 1}, 0) end function passo() n = n + 1 if n == " +
+            std::string(way == Calm ? "60" : way == Hurried ? "2" : "0") + " then abrir('b.cena.toml') end end");
+        Person p(game);
+        const std::string what = std::string(ways[way]) + ", '" + v.lua + "' e '" + t.lua + (held ? "', com a tela que prende" : "', sem tela") + ": ";
+        if (way != First) for (int i = 0; i < (way == Calm ? 61 : 3); i++) p.frame();
+        std::string why;
+        if (way == Project) check(darkness(p) == 1 && p.g->open("outro", why), what + "o outro abre: " + why);
+        const auto sees = [&](float dark, float tone, const char* when) {
+            check(near(darkness(p), double(dark), .01) && near(shade(p), double(tone), .01), what + when + ", escuro " + std::to_string(darkness(p)) + " e tom " + std::to_string(shade(p)));
+        };
+        for (int i = 0; i < 40; i++) p.frame();
+        if (held) {
+            sees(v.held, t.held, "com ela aberta"), p.screens->screens.close("menu");
+            for (int i = 0; i < 40; i++) p.frame();
+        }
+        sees(v.free, t.free, "no fim");
+    }
 }
 
 // O jogo de exemplos/moedas, do menu ao fim.
@@ -380,7 +464,7 @@ int main(int argc, char** argv) {
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[play ? 3 : 2]}), "a letra abre");
     if (play) return route(fs::absolute(argv[2]), argv[4]), printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors), errors != 0;
-    hears_the_person(), keeps_one_folder(), shares_the_finger(), waits(), keeps_the_order(), moves_bodies(), opens_another(), opens_dark();
+    hears_the_person(), keeps_one_folder(), shares_the_finger(), waits(), keeps_the_order(), moves_bodies(), opens_another(), opens_dark(), opens_every_way();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

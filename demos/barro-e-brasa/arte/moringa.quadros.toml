@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: MIT
+# Feito por arte/pintar.py: não edite.
+[folha]
+formato = 1
+imagem = "arte/moringa.png"
+
+[anda]
+pedacos = [72, 0, 24, 24, 96, 0, 24, 24, 120, 0, 24, 24, 144, 0, 24, 24]
+tempo = 0.085
+repete = true
+
+[cai]
+pedacos = [192, 0, 24, 24]
+tempo = 1.0
+repete = true
+
+[fere]
+pedacos = [288, 0, 24, 24]
+tempo = 1.0
+repete = true
+
+[golpe]
+pedacos = [216, 0, 24, 24]
+tempo = 1.0
+repete = true
+
+[para]
+pedacos = [0, 0, 24, 24, 24, 0, 24, 24, 0, 0, 24, 24, 24, 0, 24, 24, 0, 0, 24, 24, 48, 0, 24, 24]
+tempo = 0.22
+repete = true
+
+[parede]
+pedacos = [240, 0, 24, 24]
+tempo = 1.0
+repete = true
+
+[peso]
+pedacos = [264, 0, 24, 24]
+tempo = 1.0
+repete = true
+
+[pula]
+pedacos = [168, 0, 24, 24]
+tempo = 1.0
+repete = true

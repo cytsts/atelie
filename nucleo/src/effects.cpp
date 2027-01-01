@@ -35,6 +35,7 @@ float Effects::chance() {                                   // splitmix64: o mes
     z = (z ^ z >> 30) * 0xBF58476D1CE4E5B9u, z = (z ^ z >> 27) * 0x94D049BB133111EBu;
     return float((z ^ z >> 31) >> 40) / float(1 << 24);
 }
+void Effects::forget() { seen_veil = {0, 0, 0, 0}, seen_tone = {1, 1, 1}, calm = 1; }
 void Effects::start(Editor& e) {
     editor = &e, moves.clear(), newest.clear(), cards.clear(), motes.clear(), drops.clear(), luck = seed;
     veil = {0, 0, 0, 0}, tone = {1, 1, 1}, shaking = {}, rain = raining = 0, fresh = true;
@@ -205,13 +206,25 @@ std::vector<Effects::Notice> Effects::before(float seconds) {
     if (moves.empty()) newest.clear();
     return notices;
 }
+void Effects::chase(double most, const Numbers& to_veil, const Numbers& to_tone) {
+    const auto follow = [&](Numbers& seen, const Numbers& wanted) { for (size_t i = 0; i < seen.size(); i++) seen[i] += std::clamp(wanted[i] - seen[i], -most, most); };
+    if (seen_veil[3] <= 0) std::copy_n(to_veil.begin(), 3, seen_veil.begin());  // o que não se vê pode mudar de cor de uma vez
+    follow(seen_veil, to_veil), follow(seen_tone, to_tone);
+}
+void Effects::idle(float seconds) {
+    Numbers to_veil = veil, to_tone = tone;
+    for (const Move& m : moves) {                           // o de zero segundo já conta; o que leva tempo espera onde está, e não prende o que a outra cena deixou
+        if (m.after || m.lost || (plays(m.kind) && m.seconds > 0)) continue;
+        if (m.kind == Tone) to_tone = m.to;
+        if (m.kind == Veil) std::copy(m.to.begin() + (m.to[3] == 0 ? 3 : 0), m.to.end(), to_veil.begin() + (m.to[3] == 0 ? 3 : 0));  // clareia sem mudar de cor no caminho
+    }
+    chase(double(Swing * seconds), to_veil, to_tone);
+}
 void Effects::after(float seconds) {
     const bool jump = fresh && calm >= .5;                  // cenas abertas uma atrás da outra também não piscam
     const double most = jump ? 1 : double(Swing * seconds);
     calm = jump ? 0 : calm + double(seconds);
-    const auto follow = [&](Numbers& seen, const Numbers& wanted) { for (size_t i = 0; i < seen.size(); i++) seen[i] += std::clamp(wanted[i] - seen[i], -most, most); };
-    if (seen_veil[3] <= 0) std::copy_n(veil.begin(), 3, seen_veil.begin());  // o que não se vê pode mudar de cor de uma vez
-    follow(seen_veil, veil), follow(seen_tone, tone), fresh = false;
+    chase(most, veil, tone), fresh = false;
     if (rain > 0) raining += double(seconds);
     if (!plays(Dust)) motes.clear();
     for (Mote& m : motes) {

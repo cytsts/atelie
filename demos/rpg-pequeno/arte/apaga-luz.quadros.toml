@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+[folha]
+formato = 1
+imagem = "arte/apaga-luz.png"
+grade.quadro = [320, 320]
+grade.colunas = 2
+
+[inteiro]
+quadros = [0, 1]
+tempo = 0.7
+repete = true
+
+[rachado]
+quadros = [2, 3]
+tempo = 0.45
+repete = true

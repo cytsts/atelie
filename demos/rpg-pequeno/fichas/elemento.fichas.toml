@@ -4,26 +4,26 @@
 formato = 1
 
 [agua]
-nome = "Água"
+nome = "@elemento.agua"
 forte = ["brasa"]
 fraco = ["raiz"]
 
 [brasa]
-nome = "Brasa"
+nome = "@elemento.brasa"
 forte = ["raiz"]
 fraco = ["agua"]
 
 [breu]
-nome = "Breu"
+nome = "@elemento.breu"
 forte = ["luz"]
 fraco = ["breu"]
 
 [luz]
-nome = "Luz"
+nome = "@elemento.luz"
 forte = ["breu"]
 fraco = ["luz"]
 
 [raiz]
-nome = "Raiz"
+nome = "@elemento.raiz"
 forte = ["agua"]
 fraco = ["brasa"]

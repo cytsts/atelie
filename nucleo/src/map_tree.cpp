@@ -7,6 +7,11 @@
 #include <set>
 
 namespace atelie {
+std::string scene_of_map(const std::string& map) {
+    static const std::string From = "mapas/", End = ".mapa.toml";
+    if (!map.starts_with(From) || !map.ends_with(End) || map.size() <= From.size() + End.size()) return "";
+    return "cenas/" + map.substr(From.size(), map.size() - From.size() - End.size()) + ".cena.toml";
+}
 namespace fs = std::filesystem;
 bool stays_in(const fs::path& file, const fs::path& folder) {
     std::error_code bad, worse;

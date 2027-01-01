@@ -383,7 +383,7 @@ struct World : StoryWorld {
     void ask(const StoryAsk& a) override { asked.push_back(a), at = story->at(); }
     void walk(const StoryRoute&) override {}
     bool walking(const std::string&) override { return false; }
-    std::string go(const std::string&, const Value*, const std::string&) override { return ""; }
+    std::string go(const StoryTrip&) override { return ""; }
     std::string call(const std::string&, const Arguments&) override { return ""; }
     void tell(const std::string&, const std::vector<Value>&) override {}
     std::string save(int) override { return ""; }

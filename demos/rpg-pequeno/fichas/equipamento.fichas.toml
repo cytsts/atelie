@@ -4,7 +4,7 @@
 formato = 1
 
 [capa-encerada]
-nome = "Capa encerada"
+nome = "@equipamento.capa_encerada"
 preco = 180
 lugar = "roupa"
 nivel = 5
@@ -14,14 +14,14 @@ espirito = 6
 protege = ["breu"]
 
 [casaco-de-la]
-nome = "Casaco de lã"
+nome = "@equipamento.casaco_de_la"
 preco = 25
 lugar = "roupa"
 defesa = 2
 espirito = 1
 
 [couro-de-mina]
-nome = "Couro de mina"
+nome = "@equipamento.couro_de_mina"
 preco = 90
 lugar = "roupa"
 nivel = 3
@@ -30,19 +30,19 @@ defesa = 5
 espirito = 3
 
 [dente-de-alho]
-nome = "Dente de alho"
+nome = "@equipamento.dente_de_alho"
 preco = 40
 lugar = "amuleto"
 resiste = ["veneno"]
 
 [figa]
-nome = "Figa"
+nome = "@equipamento.figa"
 preco = 40
 lugar = "amuleto"
 resiste = ["sono"]
 
 [foice-curta]
-nome = "Foice curta"
+nome = "@equipamento.foice_curta"
 preco = 30
 lugar = "arma"
 classes = ["raizeira"]
@@ -50,7 +50,7 @@ ataque = 3
 espirito = 2
 
 [foice-de-prata]
-nome = "Foice de prata"
+nome = "@equipamento.foice_de_prata"
 preco = 140
 lugar = "arma"
 nivel = 4
@@ -60,14 +60,14 @@ espirito = 6
 elemento = "raiz"
 
 [machado-de-lenha]
-nome = "Machado de lenha"
+nome = "@equipamento.machado_de_lenha"
 preco = 30
 lugar = "arma"
 classes = ["lenhador"]
 ataque = 4
 
 [machado-de-rachar]
-nome = "Machado de rachar pedra"
+nome = "@equipamento.machado_de_rachar"
 preco = 150
 lugar = "arma"
 nivel = 4
@@ -75,7 +75,7 @@ classes = ["lenhador"]
 ataque = 10
 
 [vara-de-acender]
-nome = "Vara de acender"
+nome = "@equipamento.vara_de_acender"
 preco = 30
 lugar = "arma"
 classes = ["lanterneira"]
@@ -83,7 +83,7 @@ ataque = 2
 espirito = 3
 
 [vara-de-cobre]
-nome = "Vara de cobre"
+nome = "@equipamento.vara_de_cobre"
 preco = 140
 lugar = "arma"
 nivel = 4

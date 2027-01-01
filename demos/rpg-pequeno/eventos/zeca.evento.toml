@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+quem = "@zeca.nome"
+rosto = "arte/rosto-zeca.png"
+
+[pagina.guarda]
+faz = '''
+fala "@zeca.guarda"
+'''
+
+[pagina.completo]
+chave = "grupo-completo"
+faz = '''
+fala "@zeca.completo"
+'''
+
+[pagina.subiu]
+chave = "zeca-subiu"
+imagem.visivel = false
+passa = true
+
+[pagina.fim]
+chave = "farol-aceso"
+faz = '''
+fala "@zeca.fim"
+'''

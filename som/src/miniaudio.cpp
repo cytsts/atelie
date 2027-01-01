@@ -200,6 +200,7 @@ struct Sound::Inner {
 Sound::Sound(Output output, size_t most) : inner(std::make_unique<Inner>(output, most)) {}
 Sound::~Sound() = default;
 
+void Sound::hold(bool on) { if (inner->output == Output::Memory) return; if (on) ma_engine_stop(&inner->engine); else ma_engine_start(&inner->engine); }
 bool Sound::silent() const { const ma_device* d = ma_engine_get_device(&inner->engine); return d && d->pContext->backend == ma_backend_null; }
 const std::string& Sound::error() const { return inner->wrong; }
 

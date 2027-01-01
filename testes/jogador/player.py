@@ -87,3 +87,8 @@ function passo() passos = passos + 1 end
         screen.key(key, False)
     screen.tap("Escape")
     open_game.ends_well()
+
+    # O script que fecha o jogo já no começo da primeira cena fecha a janela também.
+    (thinking / "scripts" / "pensa.lua").write_text("function comeco() fechar_jogo() end\n")
+    done = subprocess.run([player, thinking, "--tela", "640x360"], env=screen.environment, capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0, f"fechar_jogo() no começo: {done.stdout[-600:]}{done.stderr[-600:]}"

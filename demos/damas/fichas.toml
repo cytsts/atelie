@@ -1,0 +1,147 @@
+# De quem é cada imagem e cada som: vai nos créditos do pacote exportado.
+[[arquivo]]
+nome = "arte/dama-branca.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/damas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/dama-preta.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/damas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/destino.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/damas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/escolhida.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/damas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/foco.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/damas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/fundo.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/damas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/pedra-branca.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/damas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/pedra-preta.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/damas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/pode.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/damas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/tabuleiro-virado.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/damas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/tabuleiro.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/damas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/ultimo.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/damas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "som/captura.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "tomar uma peça"
+
+[[arquivo]]
+nome = "som/clique.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "apertar um botão"
+
+[[arquivo]]
+nome = "som/derrota.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "perder a partida ou a vida"
+
+[[arquivo]]
+nome = "som/erro.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "jogada que não vale"
+
+[[arquivo]]
+nome = "som/escolher.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "passar de um botão para outro"
+
+[[arquivo]]
+nome = "som/peca.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "mover uma peça no tabuleiro"
+
+[[arquivo]]
+nome = "som/poder.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "a pedra que vira dama"
+
+[[arquivo]]
+nome = "som/vitoria.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "ganhar a partida ou a fase"
+
+[[arquivo]]
+nome = "som/voltar.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "fechar uma tela"

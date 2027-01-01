@@ -39,11 +39,17 @@ public:
     std::function<Strip(const std::string&)> strips;        // quem acha a folha que o script pediu em `golpe`; sem folha, o script recebe o erro
     void offer(std::vector<ScriptFunction>&);               // pode ser antes de `start`
     void start(Editor&);                                    // cena nova: tudo para. O que escurecia a tela só sai dela no primeiro passo, para não clarear entre duas cenas; e o escuro e o tom pedidos já, com zero segundos, aparecem antes dele
+    void forget();                                          // outro jogo: o escuro e o tom que o anterior deixou na tela saem já. Antes de `start`
+    void idle(float seconds);                               // um quadro em que o jogo espera: o escuro e o tom vão, cada um por si, para o que vale na cena, e o que a anterior deixou sai da tela. O pedido de zero segundo já vale; o que leva tempo espera, e nenhum aviso sai
     std::vector<Notice> before(float seconds);              // anda os movimentos e diz o que acabou, na ordem; mande tudo aos scripts
     void after(float seconds);                              // anda o que só se vê: chuva, poeira e o escuro da tela
     void aim(Camera2D&) const;                              // treme a câmera
     void draw(Sprites&, const Camera2D&, int width, int height, int art);  // muda o tom do que está na lista e põe o resto por cima; `art` é o número de `picture()`
     static Pixels picture();                                // a imagem da chuva, da poeira e do escuro: suba uma vez, com `Filter::Linear`
+
+    // ---- o escuro, para quem troca de cena ----
+    const Value::Numbers& cover() const { return veil; }    // vermelho, verde, azul, e quanto da tela o script tem coberto agora
+    bool veil_moving() const { for (const Move& m : moves) if (m.kind == Veil && !m.lost) return true; return false; }  // há um `escurecer` em andamento, ou à espera da vez: o de cima ainda vai mudar
 
     // ---- para conferir ----
     size_t moving() const { return moves.size(); }
@@ -83,6 +89,7 @@ private:
     std::vector<Move*> chain(int id);                       // este e os que esperam por ele; zero: todos
     void cancel(int id), hurry(int id, double times);
     void raise(Vec2 at, int count, Color);
+    void chase(double most, const Numbers& to_veil, const Numbers& to_tone);                                // o que se vê segue o que se pediu, no máximo este tanto
     void at_once(const Move&, Numbers& seen) const;         // pedido para já, antes do primeiro passo de uma cena: a tela abre com ele
     float chance();                                         // de 0 a 1, do sorteio daqui: não mexe no do jogo
 

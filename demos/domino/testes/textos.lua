@@ -1,0 +1,80 @@
+-- SPDX-License-Identifier: MIT
+-- Cada texto que o dominó mostra, nos dois idiomas, com o que de mais comprido pode entrar nele: nenhuma palavra se parte, nada fica sozinho numa linha, e as caixas não chegam à mesa.
+local motor, letra = incluir("testes/apoio/motor.lua"), incluir("testes/apoio/letra.lua")
+local rules = incluir("regras/rules.lua")
+local MAIS_ALTA = 337                                        -- numa janela de 480 por 800, a caixa mais alta que isto cobre o disco da Ana, em cima, ou a mão, embaixo
+local MODOS = {pairs = 1, single = 2}
+
+local function confere_tela(nome, idioma, caso)
+  local certo, erro = pcall(function()
+    local alturas = letra.tela(nome, function(qual, campo, do_arquivo)
+      local valor = motor.campo(qual, campo, nome)
+      if valor == nil and do_arquivo == "false" then return false end
+      return valor
+    end, idioma.diz)
+    for caixa, alto in pairs(alturas) do
+      if alto > MAIS_ALTA and caixa ~= "quadro" then error(nome .. ": a caixa " .. caixa .. " tem " .. math.ceil(alto) .. " de altura, e chega à mesa", 0) end
+    end
+  end)
+  if not certo then error(caso .. ": " .. erro, 0) end
+end
+
+local function abre(state, passes)
+  motor.abre{escolhas = {modo = MODOS[state.mode], nivel = 1}, jogo = {estado = state, esquerda = 0, passes = passes or {}}}
+end
+
+-- Uma rodada que acabou assim. A conta é a mais comprida: ninguém passa de três algarismos.
+local function acabada(mode, phase, kind, player)
+  local state = rules.new(mode, 5, 9)
+  state.line, state.phase = {66}, phase
+  state.result = {kind = kind, player = player, side = player and rules.side_of(mode, player), points = rules.POINTS[kind], pips = {58, 59, 58, 59}}
+  state.winner = phase == "match_over" and state.result.side or nil
+  return state
+end
+
+for _, codigo in ipairs({"pt-BR", "en"}) do
+  teste("os textos em " .. codigo .. ", no caso mais comprido de cada tela", function()
+    local idioma = letra.idioma(codigo)
+    motor.idioma = idioma
+    for _, nome in ipairs({"menu", "nova", "pausa"}) do letra.tela(nome, function() end, idioma.diz) end
+
+    for mode in pairs(MODOS) do
+      for kind in pairs(rules.POINTS) do
+        for player = 1, rules.PLAYERS do
+          for _, phase in ipairs({"round_over", "match_over"}) do
+            if kind ~= "tie" or phase == "round_over" then
+              abre(acabada(mode, phase, kind, kind ~= "tie" and player or nil))
+              motor.passos(60)
+              local tela = phase == "round_over" and "rodada" or "fim"
+              assert(motor.presa() == tela, "não abriu " .. tela)
+              confere_tela(tela, idioma, mode .. ", " .. kind .. ", " .. player)
+            end
+          end
+        end
+        coroutine.yield()
+      end
+
+      for turn = 1, rules.PLAYERS do                         -- durante a rodada: a vez de cada um, com os três tendo passado
+        local state = rules.new(mode, 5, 9)
+        state.turn, state.line, state.hands[1] = turn, {65}, turn == 1 and {64, 44} or {44}
+        abre(state, {{quem = 2, pontas = {6, 5}}, {quem = 3, pontas = {6, 5}}, {quem = 4, pontas = {6, 5}}})
+        confere_tela("placar", idioma, mode .. ", vez de " .. turn)
+      end
+      for _, caso in ipairs({{line = {}, round = 1, hand = {66}}, {line = {}, round = 2, hand = {66}}, {line = {65}, round = 30, hand = {44}}, {line = {55}, round = 30, hand = {44}}, {line = {65}, round = 30, hand = {65}}}) do
+        local state = rules.new(mode, 5, 9)
+        state.turn, state.line, state.round, state.hands[1] = 1, caso.line, caso.round, caso.hand
+        abre(state, {{quem = 1, pontas = {6, 5}}})
+        motor.passos(60)
+        if caso.hand[1] == 65 then motor.aperta("pular") motor.passos(20) end
+        confere_tela("placar", idioma, mode .. ", sua vez")
+        if caso.hand[1] == 44 then
+          assert(motor.presa() == "passe", "não abriu passe")
+          confere_tela("passe", idioma, mode)
+        end
+        coroutine.yield()
+      end
+    end
+    motor.idioma = nil
+    assert(idioma.falta() == "", "nenhuma tela mostrou: " .. idioma.falta())
+  end)
+end

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # atelie::mcp   os comandos do editor, o resumo, as medidas e a foto da cena para um agente, em JSON-RPC 2.0; como o núcleo, não precisa de placa de vídeo nem de
 #               janela: a foto é o programa `foto`, do motor, que o servidor abre a cada pedido
-add_library(atelie_mcp STATIC src/json.cpp src/mcp.cpp src/photographer.cpp)
+add_library(atelie_mcp STATIC src/mcp.cpp src/photographer.cpp)
 add_library(atelie::mcp ALIAS atelie_mcp)
 atelie_defaults(atelie_mcp)
 target_include_directories(atelie_mcp PUBLIC include)

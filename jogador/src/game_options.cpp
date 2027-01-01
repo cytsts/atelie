@@ -113,21 +113,7 @@ void GameOptions::offer(Game& game, std::vector<ScriptFunction>& list) {
                         return s.find(field) ? ScriptReply{s.value(field), ""} : ScriptReply{std::nullopt, "não há a opção " + field};
                     }});
     list.push_back({"mudar_opcao", "Muda uma opção, como se a pessoa a tivesse escolhido.", {name, {"valor", "o valor novo", Rule::Any, -1e300, 1e300}}, "", [&s, text](const Arguments& with) { return ScriptReply{std::nullopt, s.set(text(with, "nome"), with.find("valor")->second)}; }});
-    std::vector<Rule> rules{{"chave", "a do arquivo do idioma, como jogo.total", Rule::Text, 1, 200}};
-    for (const char* place : {"um", "dois", "tres", "quatro"}) rules.push_back({place, "o texto ou o número que entra no lugar", Rule::Any, -1e300, 1e300, false});
-    list.push_back({"texto", "Dá um texto do jogo no idioma de agora.", rules, "o texto", [&game, text](const Arguments& with) {
-                        const std::string key = text(with, "chave");
-                        if (!game.languages.has(key)) return ScriptReply{std::nullopt, "não há o texto " + key};
-                        std::vector<std::string> in;
-                        for (const char* place : {"um", "dois", "tres", "quatro"}) {
-                            const auto v = with.find(place);
-                            if (v == with.end()) break;
-                            const auto* words = v->second.as<std::string>();
-                            const auto* number = v->second.as<double>();
-                            in.push_back(words ? *words : number ? game.languages.number(*number) : v->second.write());
-                        }
-                        return ScriptReply{Value(game.languages.text(key, in)), ""};
-                    }});
+    list.push_back(text_function(game.languages));
 }
 // Só agora todos os módulos já ofereceram as deles.
 void GameOptions::open(Game& game) {

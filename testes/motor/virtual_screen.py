@@ -13,7 +13,7 @@ class Screen:
         if not shutil.which("Xvfb"):
             print("pulado: não há Xvfb"), sys.exit(SKIP)
         reading, writing = os.pipe()                       # o próprio Xvfb escolhe um número livre e o escreve aqui
-        self.x = subprocess.Popen(["Xvfb", "-displayfd", str(writing), "-screen", "0", "1280x800x24", "-noreset"], pass_fds=[writing], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.x = subprocess.Popen(["Xvfb", "-displayfd", str(writing), "-screen", "0", "1280x800x24", "-noreset", "-r"], pass_fds=[writing], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # -r: com a máquina cheia, uma tecla demora a soltar e se repetiria
         os.close(writing)
         with os.fdopen(reading) as f:
             number = f.readline().strip()

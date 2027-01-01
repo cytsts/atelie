@@ -50,6 +50,7 @@ public:
     void render();                                          // um quadro, já; é assim que `check` anda
     bool replay(const std::string& file);                   // em `check`: chama `update` com cada momento gravado, no tempo em que veio; falso, com aviso, se não der
     void quit();
+    bool breathe();                                         // no meio de um `update` que demora, como o do jogo parado pelo depurador: a janela atende, e mostra de novo o que `draw` der. O tempo até aqui não conta para o próximo quadro. Falso: quem usa a fechou
     void toggle_fullscreen();                               // entra e sai dela
     bool fullscreen() const;
     void set_vsync(bool);                                   // um quadro por vez que a tela mostra; vale a partir do próximo quadro
@@ -63,6 +64,8 @@ public:
     int width() const, height() const;                      // a tela, onde ficam o mouse, os dedos e os botões
     int scene_width() const, scene_height() const;          // a cena, no nível de agora
     Area safe_area() const;                                 // a parte da tela sem o recorte da câmera nem as bordas de gesto: é a plataforma que diz. No Linux é a janela inteira, menos o que `Options` tirar
+
+    bool off_record = false;                                // o próximo momento não vai para a gravação: quem o recebe não é o jogo. Mude em `update`
 
     Renderer* renderer = nullptr;
     Queue* queue = nullptr;

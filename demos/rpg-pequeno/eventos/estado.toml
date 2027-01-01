@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+# As chaves da história, e com o que se começa.
+[estado]
+formato = 1
+grupo = ["dalva"]
+bolsa = ["caldo"]
+dinheiro = 0
+itens = ["item", "equipamento"]
+passo = 5
+encontro = "encontro"
+encontro_a_cada = 50
+regras = "batalha/grupo.lua"
+batalha = "batalha/tela.lua"
+
+[chaves]
+acabou = "A história acabou"
+acordou = "Dalva acordou, e o jogo começou"
+amalia-benzeu = "Amália deu o sal e o café"
+amalia-pediu = "Amália pediu que se suba ao farol"
+chama-guardada = "A chama da lanterna ficou guardada para a Celeste"
+chama-na-janela = "A chama do Anselmo está na janela do pouso"
+chave-da-grade = "O grupo tem a chave da grade"
+farol-aceso = "O Apaga-luz foi vencido, e o farol acendeu"
+grade-aberta = "A grade das escoras está aberta"
+grupo-completo = "Os três estão juntos, e o portão da serra abre"
+lanterna-achada = "A lanterna do Anselmo foi achada"
+lanterna-entregue = "Celeste recebeu a lanterna"
+lanterna-pedida = "Celeste pediu a lanterna do pai"
+nara-veio = "Nara entrou no grupo"
+oleo-usado = "O óleo da lanterna foi derramado no farol"
+tiao-veio = "Tião entrou no grupo"
+viu-a-manha = "O grupo voltou à vila"
+viu-a-mina = "O grupo entrou na mina"
+viu-a-vila = "Dalva viu o farol piscar"
+viu-o-apaga-luz = "O grupo já viu o Apaga-luz"
+zeca-contou = "Zeca já explicou o que faz na serra"
+zeca-subiu = "Zeca foi atrás deles, pela serra"

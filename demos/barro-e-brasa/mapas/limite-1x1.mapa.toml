@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+# Dois azulejos que não se veem, nos cantos de uma sala de 20 por 11: é por eles que a câmera sabe onde parar.
+[mapa]
+formato = 1
+folha.arquivo = "arte/vazio.png"
+folha.azulejo = [16, 16]
+folha.colunas = 1
+folha.beira = 0
+folha.espaco = 0
+
+[camada.limite]
+ordem = -9
+y0.x0 = [0]
+y10.x16 = [-1, -1, -1, 0]

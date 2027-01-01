@@ -1,0 +1,284 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Menu"
+menu.escolhas = ["adversario", "nivel", "comeca"]
+script.arquivo = "comum/menu.lua"
+
+[camera]
+nome = "Câmera"
+camera.altura = 720
+camera.largura = 720
+camera.livre = true
+
+[fundo]
+nome = "Mesa"
+camada.ordem = -10
+camada.paralaxe = [0, 0]
+imagem.arquivo = "arte/fundo.png"
+imagem.camada = "fundo"
+imagem.lisa = true
+imagem.tamanho = [3000, 3000]
+
+[tabuleiro]
+nome = "Tabuleiro"
+imagem.arquivo = "arte/tabuleiro.png"
+imagem.lisa = true
+imagem.tamanho = [688, 688]
+
+[a1]
+nome = "a1"
+lugar.em = [-280, 280]
+imagem.arquivo = "arte/torre-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[b1]
+nome = "b1"
+lugar.em = [-200, 280]
+imagem.arquivo = "arte/cavalo-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[c1]
+nome = "c1"
+lugar.em = [-120, 280]
+imagem.arquivo = "arte/bispo-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[d1]
+nome = "d1"
+lugar.em = [-40, 280]
+imagem.arquivo = "arte/dama-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[e1]
+nome = "e1"
+lugar.em = [40, 280]
+imagem.arquivo = "arte/rei-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[f1]
+nome = "f1"
+lugar.em = [120, 280]
+imagem.arquivo = "arte/bispo-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[g1]
+nome = "g1"
+lugar.em = [200, 280]
+imagem.arquivo = "arte/cavalo-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[h1]
+nome = "h1"
+lugar.em = [280, 280]
+imagem.arquivo = "arte/torre-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[a2]
+nome = "a2"
+lugar.em = [-280, 200]
+imagem.arquivo = "arte/peao-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[b2]
+nome = "b2"
+lugar.em = [-200, 200]
+imagem.arquivo = "arte/peao-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[c2]
+nome = "c2"
+lugar.em = [-120, 200]
+imagem.arquivo = "arte/peao-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[d2]
+nome = "d2"
+lugar.em = [-40, 200]
+imagem.arquivo = "arte/peao-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[e2]
+nome = "e2"
+lugar.em = [40, 200]
+imagem.arquivo = "arte/peao-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[f2]
+nome = "f2"
+lugar.em = [120, 200]
+imagem.arquivo = "arte/peao-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[g2]
+nome = "g2"
+lugar.em = [200, 200]
+imagem.arquivo = "arte/peao-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[h2]
+nome = "h2"
+lugar.em = [280, 200]
+imagem.arquivo = "arte/peao-branco.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[a7]
+nome = "a7"
+lugar.em = [-280, -200]
+imagem.arquivo = "arte/peao-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[b7]
+nome = "b7"
+lugar.em = [-200, -200]
+imagem.arquivo = "arte/peao-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[c7]
+nome = "c7"
+lugar.em = [-120, -200]
+imagem.arquivo = "arte/peao-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[d7]
+nome = "d7"
+lugar.em = [-40, -200]
+imagem.arquivo = "arte/peao-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[e7]
+nome = "e7"
+lugar.em = [40, -200]
+imagem.arquivo = "arte/peao-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[f7]
+nome = "f7"
+lugar.em = [120, -200]
+imagem.arquivo = "arte/peao-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[g7]
+nome = "g7"
+lugar.em = [200, -200]
+imagem.arquivo = "arte/peao-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[h7]
+nome = "h7"
+lugar.em = [280, -200]
+imagem.arquivo = "arte/peao-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[a8]
+nome = "a8"
+lugar.em = [-280, -280]
+imagem.arquivo = "arte/torre-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[b8]
+nome = "b8"
+lugar.em = [-200, -280]
+imagem.arquivo = "arte/cavalo-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[c8]
+nome = "c8"
+lugar.em = [-120, -280]
+imagem.arquivo = "arte/bispo-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[d8]
+nome = "d8"
+lugar.em = [-40, -280]
+imagem.arquivo = "arte/dama-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[e8]
+nome = "e8"
+lugar.em = [40, -280]
+imagem.arquivo = "arte/rei-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[f8]
+nome = "f8"
+lugar.em = [120, -280]
+imagem.arquivo = "arte/bispo-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[g8]
+nome = "g8"
+lugar.em = [200, -280]
+imagem.arquivo = "arte/cavalo-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[h8]
+nome = "h8"
+lugar.em = [280, -280]
+imagem.arquivo = "arte/torre-preto.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]

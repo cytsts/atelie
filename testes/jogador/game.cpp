@@ -232,6 +232,18 @@ static bool small(Game& g, const std::string& scene) {
     check(ok, "o mundo pequeno abre: " + why);
     return ok;
 }
+// O zoom que faz caber a altura e a largura: inteiro, ou qualquer um, para arte alisada.
+static void fits() {
+    const auto zoom = [](const std::string& more, int w, int h) {
+        Game g;
+        if (!small(g, "\n[camera]\ncamera.altura = 200\n" + more)) return 0.f;
+        return g.show(w, h), g.camera.zoom;
+    };
+    const std::string wide = "camera.largura = 200\n", loose = "camera.livre = true\n";
+    check(zoom("", 300, 700) == 3, "sem largura pedida, só a altura manda");
+    check(zoom(wide, 700, 700) == 3 && zoom(wide, 500, 700) == 2, "com ela, na janela em pé é a largura");
+    check(near(zoom(wide + loose, 300, 700), 1.5f, .001f) && near(zoom(wide + loose, 700, 100), .5f, .001f), "livre, o zoom é o exato, também menor que um");
+}
 // Uma peça apagada no meio do passo não recebe mais nada: nem o passo, nem o começo, nem o aviso da animação.
 static void removes() {
     write("pequeno/apaga.lua", "function comeco() apagar(\"c\") end\nfunction passo() if ler(\"b\", \"lugar.em\") then apagar(\"b\") end end\n");
@@ -500,6 +512,65 @@ static void shares_input() {
     check(covered.taken && covered.held && jumps() == 2 && log == std::vector<std::string>{"anda"}, "a pausa fechada não solta o que a tela de cima prendeu: " + all(log));
     check(g.troubles.empty(), all(g.troubles));
 }
+// Esc e Start: a pausa de quem tem uma, e o fim de quem não tem. Uma tela que ficou com a entrada fica também com eles.
+static void pauses() {
+    struct Above : Module {
+        bool on = false;
+        void input(Game&, GameFrame& f) override { f.taken |= on; }
+    };
+    for (const InputEnum key : {K_ESCAPE, GPAD_START}) for (const bool has : {true, false}) {
+        write("pequeno/fala.lua", has ? "function pausa() dizer(\"pausa\") end\n" : "local pausa = 1\nfunction passo() end\n");
+        auto made = std::make_unique<Above>();
+        Above& above = *made;
+        std::vector<std::unique_ptr<Module>> list;
+        list.push_back(std::move(made));
+        Game g(std::move(list));
+        int said = 0;
+        g.says = [&](const std::string&) { said++; };
+        if (!small(g, "\n[a]\nscript.arquivo = \"fala.lua\"\n")) return;
+        Hands h(g);
+        const std::string who = std::string(key == K_ESCAPE ? "Esc" : "Start") + (has ? ", com pausa" : ", sem pausa");
+        above.on = true, h.frame(), h.keys = {key}, h.frame(), h.keys = {}, h.frame();
+        check(!said && !g.over, who + ": a tela que ficou com a entrada fica com ele");
+        above.on = false, h.frame(), h.keys = {key}, h.frame(), h.frame(), h.keys = {}, h.frame();
+        check(said == int(has) && g.over == !has, who + ": avisa uma vez quem atende, ou fecha: " + std::to_string(said));
+        check(g.troubles.empty(), all(g.troubles));
+    }
+}
+// As ações do projeto: cada uma com as suas teclas, ao lado das sete.
+static void own_actions() {
+    const std::string project = "[projeto]\nformato = 1\nnome = \"Dois\"\ncena = \"dois.cena.toml\"\npontos_por_metro = 16\n", kept = root;
+    root += "/acoes";
+    write("dois.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"dois.lua\"\n\n[conta]\nlugar.em = [0, 0]\n");
+    write("dois.lua", "local batidas = 0\nfunction passo()\n  if apertou('sobe_um') then batidas = batidas + 1 end\n  mover('conta', {acao('sobe_um') * 10 + acao('sobe_dois') * 100 + acao('cima') * 1000, batidas})\nend\n");
+    write("projeto.toml", project + "acoes.sobe_um = [\"K_W\"]\nacoes.sobe_dois = [\"K_UPARROW\", \"GPAD_LY+\"]\n");
+    Game g;
+    std::string why;
+    check(g.open(root, why) && g.troubles.empty(), "as ações do projeto abrem: " + why + all(g.troubles));
+    Actions actions;
+    g.bind(actions);
+    const auto after = [&](std::vector<InputEnum> keys, std::vector<Moment::Stick> sticks, bool taken = false) {
+        Moment m;
+        m.seconds = Game::Step, m.width = 640, m.height = 360, m.held = std::move(keys), m.sticks = std::move(sticks);
+        actions.read(m);
+        GameFrame f{actions, {640, 360}, Game::Step};
+        f.taken = taken, g.update(f);
+        return g.scene().place("conta").at;
+    };
+    check(after({K_W}, {}).x == 1010, "a tecla de um lado vale só para ele, e para a ação de sempre");
+    check(after({K_W, K_UPARROW}, {}).x == 1110, "as duas ao mesmo tempo, cada uma na sua");
+    check(near(after({}, {{GPAD_LY, .5f}}).x, 550) && near(after({}, {{GPAD_LY, -.5f}}).x, 0), "a alavanca pela metade vale metade, e só para o lado do sinal");
+    check(after({K_W}, {}).y == 2 && after({K_W}, {}).y == 2, "a batida conta uma vez");
+    check(after({K_W}, {}, true).x == 0 && after({K_W}, {}).x == 0, "a tecla que foi de uma tela só vale depois de solta");
+
+    write("projeto.toml", project + "acoes.cima = [\"K_I\"]\nacoes.nada = []\nacoes.errada = [\"K_J\", \"K_NADA\", \"GPAD_LY\", \"K_W+\", \"K_ESCAPE\"]\n");
+    check(g.open(root, why), "ação com defeito não impede o jogo: " + why);
+    const std::string said = all(g.troubles);
+    for (const char* part : {"acoes.cima: esta ação já existe", "acoes.nada: é a lista", "\"K_NADA\" não serve", "\"GPAD_LY\" não serve", "\"K_W+\" não serve", "\"K_ESCAPE\" não serve", "não há a ação sobe_um"})
+        check((g.step(), all(g.troubles)).find(part) != std::string::npos, std::string("avisa \"") + part + "\": " + said);
+    check(said.find("K_J") == said.npos, "a tecla boa da mesma lista fica");
+    root = kept;
+}
 // Um módulo que avisa um script ou todos, e percebe a peça que sumiu; e o toque numa imagem, que chega à peça da frente.
 static void talks() {
     struct Bell : Module {
@@ -528,13 +599,46 @@ static void talks() {
     g.editor().run("mudar", {{"peca", "virada"}, {"campo", "lugar.em"}, {"valor", Value(Value::Numbers{0, 0})}});
     check(tapped(205, 103) == "virada em 5 3; ", "uma por cima da outra, é a da frente: " + said);
 }
+// A janela muda de tamanho: todos os scripts ouvem, uma vez, também com uma tela que prende.
+static void turns() {
+    struct Wall : Module { bool on = false; bool holds() const override { return on; } };
+    write("pequeno/vira.lua", "function virou(w, h) assert(janela()[1] == w and janela()[2] == h) dizer(w .. ' por ' .. h) end\nfunction passo() dizer('passo') assert(janela()[1] > 0) end\n");
+    auto made = std::make_unique<Wall>();
+    Wall& wall = *made;
+    std::vector<std::unique_ptr<Module>> list;
+    list.push_back(std::move(made));
+    Game g(std::move(list));
+    std::string said;
+    g.says = [&](const std::string& line) { said += line + "; "; };
+    if (!small(g, "script.arquivo = \"vira.lua\"\n")) return;
+    Actions actions;
+    g.bind(actions);
+    const auto frame = [&](int w, int h) {
+        Moment m;
+        m.seconds = Game::Step, m.width = w, m.height = h, actions.read(m);
+        GameFrame f{actions, {w, h, {}}, Game::Step, {}};
+        return said.clear(), g.update(f), said;
+    };
+    const auto is = [&](const std::string& got, const std::string& right, const char* what) { check(got == right, std::string(what) + ": " + got); };
+    is(frame(400, 200), "passo; ", "o primeiro tamanho não é mudança");
+    is(frame(200, 400), "200 por 400; passo; ", "virou, e antes do passo");
+    is(frame(200, 400), "passo; ", "só uma vez");
+    wall.on = true;
+    is(frame(400, 200), "400 por 200; ", "com uma tela que prende não há passo, e mesmo assim virou");
+    is(frame(0, 0), "", "minimizada, não");
+    wall.on = false;
+    is(frame(0, 0), "passo; ", "e, minimizada, `janela` diz o tamanho de antes");
+    wall.on = true;
+    is(frame(400, 200), "", "e de volta ao mesmo tamanho, também não");
+    is(frame(401, 200), "401 por 200; ", "um ponto só já é mudança");
+}
 // O dedo e o mouse em qualquer lugar da cena, por número.
 static void points() {
     struct Corner : Module {                                // um botão na tela, e uma tela por cima
         bool on = false;
         void input(Game&, GameFrame& f) override { f.actions.bind(Game::FirstFree, {Source::touch({0, 0, 50, 50})}), f.taken |= on; }
     };
-    write("pequeno/dedos.lua", "local function diz(v) return v and math.floor(v[1] + .5) .. \",\" .. math.floor(v[2] + .5) or \"-\" end\nfunction passo() dizer(diz(dedo()) .. \" \" .. diz(dedo(2)) .. \" \" .. diz(dedo(3)) .. \" \" .. diz(cursor())); for n = 1, 10 do if soltou(n) then dizer(\"solta \" .. n) end end end\n");
+    write("pequeno/dedos.lua", "local function diz(v) return v and math.floor(v[1] + .5) .. \",\" .. math.floor(v[2] + .5) or \"-\" end\nfunction passo() assert(janela()[1] == 400 and janela()[2] == 200, \"a janela\") dizer(diz(dedo()) .. \" \" .. diz(dedo(2)) .. \" \" .. diz(dedo(3)) .. \" \" .. diz(cursor())); for n = 1, 10 do if soltou(n) then dizer(\"solta \" .. n) end end end\n");
     auto made = std::make_unique<Corner>();
     Corner& corner = *made;
     std::vector<std::unique_ptr<Module>> list;
@@ -965,7 +1069,7 @@ int main(int argc, char** argv) {
     if (how == "--novo") fresh_project();
     else if (how == "--guia") guide();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), map_layers(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), points(), swaps_forever(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds(), deals_cards();
+    else projects(), build(), plays(), keeps_time(), fits(), shows(), removes(), map_layers(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), pauses(), own_actions(), closes_in_order(), serves_match(), talks(), turns(), points(), swaps_forever(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds(), deals_cards();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

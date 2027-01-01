@@ -4,18 +4,19 @@
 formato = 1
 
 [chamas-apagadas]
-nome = "Chamas apagadas"
-aviso = "As lanternas da parede morrem uma por uma."
+nome = "@fase.chamas_apagadas"
+aviso = "@fase.chamas_apagadas_aviso"
 vida_ate = 65
 decisoes = ["sopra", "fecha-a-noite", "canta", "apaga-qualquer"]
 agilidade = 1.2
 depois = "so-o-oco"
 
 [so-o-oco]
-nome = "Só o oco"
-aviso = "O casco racha. O que há dentro é mais escuro."
+nome = "@fase.so_o_oco"
+aviso = "@fase.so_o_oco_aviso"
 vida_ate = 30
 decisoes = ["sopra", "noite-toda-hora", "apaga"]
 defesa = 0.7
 espirito = 1.2
 agilidade = 1.4
+desenho = "rachado"

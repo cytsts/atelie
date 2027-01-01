@@ -363,6 +363,13 @@ static void stack() {
     p.now.held.clear(), p.now.fingers.clear(), p.frame(), check(p.said().empty(), "nem quando soltam"), p.tap(K_ENTER), check(p.said() == "sim=true ", "a batida seguinte, sim");
     p.tap(K_ESCAPE), check(p.s.top() == "t" && p.said().empty(), "sem dizer quem volta, Esc fecha a de cima e fica a de baixo");
     p.tap(K_ESCAPE), check(p.said() == "sair=true " && p.s.top() == "t", "e a última não se fecha sozinha");
+    for (int i = 0; i < 10; i++) p.tap(K_UPARROW);
+    const std::string before = p.focus();
+    p.s.find("t")->change("tela", "comeca", "fases"), p.frame(), check(before != "fases" && p.focus() == "fases", "mudar quem começa leva o foco, também na tela já aberta: " + before + ", " + p.focus());
+    for (int i = 0; i < 10; i++) p.tap(K_UPARROW);
+    check(p.focus() == before, "e uma vez só: depois, ele anda: " + p.focus());
+    p.s.find("t")->change("tela", "comeca", "iniciar"), p.frame();
+    p.s.open("pergunta"), p.frame(), p.tap(GPAD_START), check(p.s.top() == "t", "o Start também volta: o que abriu a pausa a fecha"), p.got.clear();
     check(p.s.open("nada") == "não há uma tela chamada nada" && !p.s.close("nada"), "tela que não existe não abre nem fecha");
 
     p.s.close(), p.s.open("placar"), p.frame(), p.frame(), check(!p.s.grabs(), "o placar não prende");

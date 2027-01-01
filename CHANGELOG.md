@@ -72,19 +72,34 @@ Opções prontas em todo jogo: imagem, som, teclas e idioma, aplicados na hora e
 Movimentos e efeitos em 2D: a peça desliza, a carta vira, a tela escurece, treme e muda de tom, chove, sobe poeira e o golpe passa por cima, tudo numa linha do script; cada um se desliga sem mudar o jogo. Veja com `build/efeitos/efeitos`. Todo projeto 2D já os tem, e `python3 exemplos/efeitos/criar.py PASTA` cria um jogo pequeno com eles. Cada um tem uma chave na tela de Opções, com **Menos movimento**.
 Um jogo inteiro para copiar, só com arquivos de texto: menu, pausa, opções, física, som, guardar e continuar, em dois idiomas. Veja `exemplos/moedas/LEIA-ME.md`.
 O jogador repete uma partida gravada, com `--repetir`, e o script fecha o jogo com `fechar_jogo()`.
-Empurra-caixas, ainda sem tela: as regras e vinte fases nossas em texto, cada uma com a solução mais curta provada, e o passo a passo para fazer mais. Veja `demos/empurra-caixas/README.md`.
-Regras da demo Pong: a bola que não atravessa a raquete, dedo e tecla dos dois lados, máquina em três níveis e a gravação que dá o mesmo jogo. Ainda sem tela. Veja `demos/pong/README.md`.
-Eventos sem código: baú, porta trancada, missão com escolha e loja em comandos em português, sem script, com páginas, valores que cada peça dá ao seu, chaves, variáveis, grupo e bolsa guardados na partida, conversa com nome e rosto, teste em texto e conferência com arquivo e linha. `python3 exemplos/vila/criar.py PASTA` cria uma vila assim. Veja `docs/eventos.md`.
-Eventos e conversas se montam na janela do editor, no painel **Eventos**, sem escrever o arquivo: comandos em português, escolhas prontas, a fala vista como no jogo, chaves, defeitos com clique e testes. Um agente faz o mesmo pelas ferramentas `eventos_*` do servidor MCP. `build/atelie/atelie meu-jogo` abre a pasta do jogo. Veja `docs/eventos.md`.
-Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a pasta `fichas/`, e diz a linha se há defeito nelas.
-Demo do RPG pequeno, só a batalha por turno: heróis, golpes, inimigos e chefe são fichas, e quem troca a ficha muda o jogo. Veja `demos/rpg-pequeno/README.md`.
+Demo Empurra-caixas: vinte fases nossas em texto, com a solução mais curta provada, numa grade que guarda o seu recorde de cada uma; joga-se por setas, controle, botão ou toque no chão, e se desfaz até o começo. Veja `demos/empurra-caixas/README.md`.
+Regras da demo Pong: a bola que não atravessa a raquete, dedo e tecla dos dois lados, máquina em três níveis e a gravação que dá o mesmo jogo. Veja `demos/pong/README.md`.
 Pintar o mapa na janela: `build/atelie/atelie fase.mapa.toml` abre o painel Mapa, com pincel, borracha, balde, camadas e grade, e cada traço é um passo do desfazer. Veja `docs/montar-2d.md`.
-As regras de sete das onze demos, em Lua, com testes. Ainda sem tela, menu nem som: não dá para jogar com a mão. Cada uma diz como rodar, em `demos/`.
-Jogo da velha: as regras, o placar e a máquina que joga.
-2048: as regras, com o sorteio que se repete pela semente.
-Damas: a regra brasileira inteira e a máquina em três níveis.
-Xadrez: a regra completa, a máquina em três níveis, e a partida lida e gravada em texto.
-Dominó: quatro jogadores, em dupla ou cada um por si, com a máquina que não vê a mão de ninguém.
-Truco: paulista e mineiro no mesmo código, com pedido, aumento, mão de onze e a máquina que blefa.
-Pôquer: Texas hold'em sem limite, de dois a dez lugares, com fichas que não valem nada, e o adversário.
-Mapa que o jogo entende: lado fechado, dano, balcão, escada, regiões com encontros, fundo, mapa que dá a volta, passagens e árvore de mapas, pintados na janela e perguntados por quem faz o jogo em C++. Os scripts do jogador ainda não perguntam. Na árvore, `*` é mapa por gravar. Veja `docs/mapa-para-o-jogo.md`.
+O Dominó se joga: em dupla ou cada um por si, com a máquina nos outros lugares, em três níveis. Abra com `build/jogador/jogador demos/domino`.
+Mapa que o jogo entende: lado fechado, dano, balcão, escada, regiões com encontros, fundo, mapa que dá a volta, passagens e árvore de mapas, pintados na janela e perguntados pelo script do jogo. Na árvore, `*` é mapa por gravar. Veja `docs/mapa-para-o-jogo.md`.
+De um mapa a outro numa linha do script: `atravessar("heroi")` segue a passagem do mapa, e `ir(mapa, lugar, olha)` vai de qualquer lugar, com a tela que escurece e clareia. O evento sem código faz o mesmo com `ir mapa="mapas/vila.mapa.toml" lugar=[12, 7]`. Quem sai com a tela coberta chega com ela coberta, e clareia quando quiser. `onde()` guarda na partida o mapa e o lugar, e `encontrar(regiao)` sorteia quem aparece. Veja com `python3 exemplos/mapas/criar.py PASTA`.
+Na física da cena, o azulejo fechado dos quatro lados segura, mesmo fora de terreno, e o que fecha em cima e deixa algum lado aberto é plataforma. Camada de fundo, com paralaxe, não segura mais ninguém. O mapa que dá a volta segura em todas as voltas.
+Eventos sem código: baú, porta trancada, missão com escolha e loja em comandos em português, sem script, com páginas, valores que cada peça dá ao seu, chaves, variáveis, grupo e bolsa guardados na partida, conversa com nome e rosto, teste em texto e conferência com arquivo e linha. `python3 exemplos/vila/criar.py PASTA` cria uma vila assim. Quem anda por evento respeita o lado fechado e fala por cima do balcão, e a região do mapa começa a batalha dela. Veja `docs/eventos.md`.
+Tela de provas: com o jogo aberto da pasta, **F9** o para, acha chave, variável e evento pelo nome, liga, muda o número ou começa o evento. No pacote exportado ela não existe. Veja `docs/eventos.md`.
+Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a pasta `fichas/`, e diz a linha se há defeito nelas.
+Barro e Brasa, o minimetroidvania das demos, do menu ao fim: quinze salas em três áreas, três habilidades, mapa, um chefe e pontos de salvar. Veja `demos/barro-e-brasa/README.md`.
+Um percurso gravado se repete em qualquer projeto sem placa de vídeo, com `atelie_walk_test`, e diz como acabou.
+Demo do truco, do menu ao fim: paulista e mineiro, em dupla, com balão de fala, mão de onze e uma tela para passar o aparelho. Baralho nosso, pintado por script. Veja `demos/truco/README.md`.
+Molde das demos: `python3 ferramentas/novo.py "Nome" --demo mesa` ou `--demo acao` cria um jogo inteiro, com menu, continuar, opções, pausa, fim, salvar, dois idiomas, testes e documentos, e `python3 ferramentas/conferir.py demo PASTA` o joga do menu ao fim e recusa o que falta, com o motivo. Veja `docs/demos.md`.
+Jogo da velha, a primeira demo que se joga inteira: três níveis, duas pessoas, placar e desfazer, por dedo, mouse, teclado e controle. Veja com `build/jogador/jogador demos/jogo-da-velha`.
+Barro e Brasa passa na mesma conferência das outras demos: **Esc** e **Start** pausam em qualquer momento, também na luta, na troca de sala e quando a brasa se apaga; numa janela em pé veem-se 240 pontos da sala; e quem venceu continua explorando.
+**Esc** e o **Start** do controle agora pausam, com `pausa()` no script, e só fecham o jogo que não a tem. Numa tela, **Start** também volta.
+Mudar `comeca` de uma tela aberta leva o foco na hora. A câmera 2D aceita `camera.largura`, para a janela em pé, e `camera.livre`, para arte alisada.
+Demo 2048: desliza-se com o dedo, o mouse, as setas ou o controle, com recorde que fica e desfazer que devolve também o sorteio. Veja `demos/2048/README.md`.
+Damas, do menu ao fim: três níveis ou duas pessoas, tocando ou arrastando a peça, a captura obrigatória e a lei da maioria explicadas quando se tenta outro lance, e a tomada em série passo a passo. Veja com `build/jogador/jogador demos/damas`.
+Xadrez, do menu ao fim: três níveis ou duas pessoas, lista dos lances, promoção com escolha, cada fim com o motivo, e a partida guardada e aberta em FEN e PGN. Veja com `build/jogador/jogador demos/xadrez`.
+O percurso de uma demo também arrasta o dedo, com `arrasta X Y X Y`.
+Demo do pôquer, do menu ao fim: Texas hold'em de dois a seis, com potes divididos, aumento fácil de escolher e a mão dita em palavras. As fichas não valem nada. Veja `demos/poquer/README.md`.
+Num projeto 2D, o jogo cria ações com as teclas dele, no `projeto.toml`: `acoes.sobe_esquerda = ["K_W"]`. Assim duas pessoas dividem o teclado.
+O Pong se joga: contra a máquina, com dedo, mouse, teclado ou controle, ou dois no mesmo teclado, até 3, 7 ou 11 pontos. Abra com `build/jogador/jogador demos/pong`.
+Demo do RPG pequeno, do menu ao fim: vila, serra, mina, conversa com escolha, loja, equipamento, batalha por turno e chefe, feitos de fichas, mapas e eventos. Só a batalha tem script. Veja `demos/rpg-pequeno/README.md`.
+O evento sem código fecha o jogo com `fechar`, e a função `texto` lê os idiomas também nos testes sem janela.
+O evento sem código sabe se há partida guardada, com `se partida=true`, e o script sabe o tamanho da janela, com `janela()`, e ouve `virou(largura, altura)` quando ele muda, também com uma tela que prende. Depois de uma derrota, `continuar outra_sorte=true` não repete a mesma luta.
+Pacotes que se instalam: `ferramentas/exportar.py PASTA --tipo deb` ou `rpm` põe o jogo no menu, e `ferramentas/empacotar.py` faz o do próprio Ateliê. O programa instalado não grava na pasta do sistema: registros e memória das sombras vão para a da pessoa. Veja `docs/exportar.md`.
+Depurador dos scripts: `jogador PASTA --depurar PORTA` para na linha que você marcar, mostra e muda as variáveis, e fala com o VS Code. Veja `docs/scripts.md`.
+Eventos e conversas se montam na janela do editor, no painel **Eventos**, sem escrever o arquivo: comandos em português, escolhas prontas, a fala vista como no jogo, chaves, defeitos com clique e testes. Um agente faz o mesmo pelas ferramentas `eventos_*` do servidor MCP. `build/atelie/atelie meu-jogo` abre a pasta do jogo. Veja `docs/eventos.md`.

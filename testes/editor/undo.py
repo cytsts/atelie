@@ -103,6 +103,7 @@ with Screen() as t:
 
     def pull(handle, metres):
         """Arrasta a seta da peça escolhida por tantos metros, e solta."""
+        p.expect(lambda: where(f"alça {handle} ") != where(f"alça {handle} ", "ponta"), f"a alça {handle} está desenhada")
         grab, tip = where(f"alça {handle} "), where(f"alça {handle} ", "ponta")
         hand.carry(grab, along(grab, tip, metres * float(p.last("metro ").split()[1])), steps=3)
 

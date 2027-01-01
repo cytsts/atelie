@@ -55,13 +55,19 @@ Lua. Atendem igual a dedo, mouse, teclado e controle, e se ajeitam em janela de 
 [Como funciona](docs/opcoes-e-idiomas.md).
 
 `python3 exemplos/moedas/criar.py ~/moedas` cria um jogo inteiro, pequeno, para copiar: menu, pausa, opções, física, som, partida guardada e dois idiomas, só com
-arquivos de texto. [O que há nele](exemplos/moedas/LEIA-ME.md).
+arquivos de texto. [O que há nele](exemplos/moedas/LEIA-ME.md). [Outro](exemplos/mapas/LEIA-ME.md) mostra três mapas ligados.
 
 `python3 exemplos/vila/criar.py ~/vila` cria uma vila com baú, porta trancada, missão e loja, em dois idiomas e sem nenhum script: cada um é um arquivo curto de
 comandos em português. `build/jogador/jogador ~/vila` a abre. [Como funciona](docs/eventos.md).
 
 `build/efeitos/efeitos` mostra os movimentos e efeitos 2D que um script chama numa linha: a peça desliza, a carta vira, a tela escurece e treme, chove e sobe
 poeira. Cada um se desliga sem mudar o jogo. [Como funciona](docs/movimentos-e-efeitos.md).
+
+`build/jogador/jogador demos/jogo-da-velha` é a primeira das [onze demos](docs/demos.md) que se joga inteira: contra a máquina ou outra pessoa, por dedo, mouse,
+teclado ou controle. `python3 ferramentas/novo.py "Meu jogo" --demo mesa` cria outra, que já roda.
+
+`python3 ferramentas/exportar.py PASTA --tipo deb` faz do jogo um pacote que se instala, no Debian e no Ubuntu; há também `rpm` e `tar`. O próprio Ateliê
+vira pacote com `ferramentas/empacotar.py`. [Como funciona](docs/exportar.md).
 
 ## A ideia
 
@@ -71,7 +77,7 @@ Quem faz um jogo sozinho ou em grupo pequeno vive pulando entre programas que n�
 - **Pintura onde você gosta.** Krita, GIMP ou PhotoCraft: salvou a textura, a cena atualiza.
 - **Agentes de verdade.** Claude, Codex, DeepSeek e outros trabalham na mesma cena que você. Tudo o que fazem dá para desfazer.
 - **Motor próprio e leve,** sobre o The Forge. O editor é só para Linux; os jogos vão sair para Linux desktop e Android.
-- **Onze jogos para estudar,** ainda no plano. Do jogo da velha a um RPG pequeno, com o passo a passo em português. São a [prova do marco 0.5](docs/demos.md).
+- **Onze jogos para estudar,** três prontos: jogo da velha, [damas](demos/damas/README.md) e [xadrez](demos/xadrez/README.md). Do jogo da velha a um RPG pequeno, com o passo a passo em português. São a [prova do marco 0.5](docs/demos.md).
 
 ## Como é por dentro
 

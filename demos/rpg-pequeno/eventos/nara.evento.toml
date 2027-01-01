@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+quem = "@nara.nome"
+rosto = "arte/rosto-nara.png"
+
+[pagina.antes]
+faz = '''
+fala "@nara.antes"
+'''
+
+[pagina.chama]
+chave = "amalia-pediu"
+faz = '''
+fala "@nara.raiz"
+fala "@nara.vou"
+entra "nara"
+som "som/vitoria.wav"
+fala "@grupo.entrou_nara" quem="" rosto=""
+se heroi="tiao"
+  ligar "grupo-completo"
+fim
+ligar "nara-veio"
+'''
+
+[pagina.foi]
+chave = "nara-veio"
+imagem.visivel = false
+passa = true
