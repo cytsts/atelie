@@ -82,7 +82,7 @@ with Screen() as t:
     step(6, "a passagem")
     press("item chegada"), press("item casa.mapa.toml")
     p.expect(lambda: page() == "mapas casa.mapa.toml", "a árvore abre o outro mapa")
-    click(spot(4, 6))
+    hand.carry(spot(4, 6), spot(5, 6), steps=2), hand.drop()  # de mouse tremido: vale como clique, e não cria passagem aqui
     p.expect(lambda: page() == "mapas fase.mapa.toml", "o clique diz onde se chega, e volta ao primeiro")
     step(7, "aonde a passagem leva")
     press("item olha")

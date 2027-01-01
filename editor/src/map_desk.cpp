@@ -301,10 +301,15 @@ bool MapDesk::tap(Vec2 at) {
     return begin(), reach(at), finish();
 }
 bool MapDesk::drag(bool held, Vec2 from, Vec2 at, bool move) {
-    if (!held) return ignoring = moving = false, box ? boxed() : stroke && finish();
+    if (!held) {
+        if (shaky) pointed = std::exchange(shaky, {});
+        ignoring = moving = false;
+        return box ? boxed() : stroke && finish();
+    }
     if (ignoring) return false;
     if (!moving && !stroke && !box) {                           // começou agora
         if (move) moving = true, was = from;
+        else if (expecting && !framing) return ignoring = true, shaky = from, false;
         else if (open == Maps) {
             const auto s = spot_at(from);
             if (!s) return ignoring = true, false;
@@ -324,7 +329,7 @@ bool MapDesk::drag(bool held, Vec2 from, Vec2 at, bool move) {
 }
 void MapDesk::cancel() {
     if (stroke || moving || box) ignoring = true;
-    stroke.reset(), box.reset(), moving = false;
+    stroke.reset(), box.reset(), shaky.reset(), moving = false;
 }
 
 // ---- a vista ----
@@ -466,7 +471,7 @@ bool MapDesk::press(const std::string& id) {
     for (size_t i = 0; i < std::size(look::Traits); i++) if (open == Rules && id == look::Traits[i]) return cancel(), trait = Trait(i), tool = tool == Eraser ? Pencil : tool, notice.clear(), true;
     if (id == "fundo") return deepen(), true;
     if (id == "volta-x" || id == "volta-y") return loop(id == "volta-x"), true;
-    if (id == "tamanho") return framing = !framing, notice = framing ? "Arraste um retângulo do tamanho do mapa." : "", true;
+    if (id == "tamanho") return arriving = false, framing = !framing, notice = framing ? "Arraste um retângulo do tamanho do mapa." : "", true;
     if (id == "dentro") return hanging = !hanging, notice = hanging ? "Clique na árvore: este mapa fica dentro do que você escolher. Nele mesmo, fica solto." : "", true;
     if (id == "chegada") return arriving = !arriving, notice = arriving ? "Clique onde se chega. Se for em outro mapa, abra-o antes na árvore." : "", true;
     if (id == "olha") {

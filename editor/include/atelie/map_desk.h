@@ -83,6 +83,8 @@ public:
     // A cada quadro, com o arrasto como vem de `Actions::drag`. Com `move`, no começo, anda com a vista em vez de pintar. Verdadeiro quando o traço
     // foi solto e mudou o mapa.
     bool drag(bool held, Vec2 from, Vec2 at, bool move = false);
+    bool expecting = false;                                 // o próximo clique é a chegada de uma passagem, deste mapa ou de outro: o arrasto, que é o clique de mouse tremido, não cria nada
+    std::optional<Vec2> pointed;                            // onde esse arrasto apertou, depois de solto: o painel o atende como clique
     void cancel();                                          // larga o traço: nada dele fica, e o resto do arrasto não conta
     std::optional<Spot> spot_at(Vec2 at) const;             // vazio fora da tela, ou fora do alcance do mapa
 
@@ -156,6 +158,7 @@ private:
     Spot box_from{};
     bool ignoring = false, moving = false;
     Vec2 was;
+    std::optional<Vec2> shaky;                              // onde apertou o arrasto que vale como clique, enquanto não é solto
     int on_sheet = 0;
     enum List { OfLayers, OfLands, OfTiles, OfZones, OfDoors, OfFiles, Lists };
     std::array<size_t, Lists> first{};                      // o que a roda já passou em cada lista; nos azulejos, em fileiras

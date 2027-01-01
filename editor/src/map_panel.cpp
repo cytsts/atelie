@@ -103,7 +103,12 @@ void MapPanel::tap(Vec2 p) {
     }
     if (!said.empty() && desk->notice.empty()) desk->notice = said;
 }
-void MapPanel::drag(bool held, Vec2 from, Vec2 at, bool move) { if (desk) desk->drag(held, {from.x - canvas.x, from.y - canvas.y}, {at.x - canvas.x, at.y - canvas.y}, move); }
+void MapPanel::drag(bool held, Vec2 from, Vec2 at, bool move) {
+    if (!desk) return;
+    desk->expecting = !arriving.empty();
+    desk->drag(held, {from.x - canvas.x, from.y - canvas.y}, {at.x - canvas.x, at.y - canvas.y}, move);
+    if (const auto p = std::exchange(desk->pointed, {})) tap({p->x + canvas.x, p->y + canvas.y});
+}
 void MapPanel::cancel() {
     if (desk) desk->drop();
     if (const std::string from = std::exchange(arriving, {}); !from.empty()) opened.at(from).desk->arriving = false;

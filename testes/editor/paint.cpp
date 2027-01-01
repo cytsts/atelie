@@ -281,6 +281,23 @@ static void seam() {
     d.resize(4000, 4000), d.turn_to(MapDesk::Maps), d.camera.zoom = .25f;
     check(d.signs().size() > 1000 && d.signs().size() < 5000, "a passagem que se repete tem teto: " + std::to_string(d.signs().size()));
 }
+// Esperando o clique de chegada, a mão que treme faz um arrasto: ele vale como clique, e não cria passagem nem pinta.
+static void shaky() {
+    MapDesk d = desk();
+    d.turn_to(MapDesk::Maps), d.expecting = true;
+    const Vec2 from = over(d, 8, 5);
+    carry(d, from, over(d, 9, 5));
+    check(!d.pointed && !d.drag(false, {}, {}) && d.map().passages.empty() && d.pointed && d.pointed->x == from.x && d.pointed->y == from.y, "o clique tremido não cria passagem, e diz onde apertou");
+    d.pointed.reset(), d.drag(false, {}, {});
+    check(!d.pointed, "uma vez só");
+    carry(d, from, over(d, 9, 5)), d.cancel(), d.drag(false, {}, {});
+    check(!d.pointed && d.map().passages.empty(), "Esc no meio desiste dele");
+    const float x = d.camera.at.x;
+    for (const float by : {0.f, 32.f}) d.drag(true, from, {from.x + by, from.y}, true);
+    d.drag(false, {}, {}), check(d.camera.at.x != x && !d.pointed, "com Shift, a vista continua andando");
+    d.expecting = false, carry(d, from, over(d, 9, 5));
+    check(d.drag(false, {}, {}) && d.map().passages.size() == 1, "e, sem esperar nada, o arrasto volta a criar");
+}
 // Quem recebe o teclado: a mesa do último painel tocado, enquanto ele estiver à frente.
 static void keyboard() {
     Dock dock({{"pecas", "P"}, {"vista", "V"}, {"mapa", "M"}, {"conversa", "C"}}, "atelie-paineis 1\nlado 0.2\nabas 0 pecas conversa\nabas 0 vista mapa\n");
@@ -303,7 +320,7 @@ static void keyboard() {
 }
 
 int main() {
-    strokes(), bucket(), layers_and_grid(), view(), column(), meaning(), circle(), seam(), keyboard();
+    strokes(), bucket(), layers_and_grid(), view(), column(), meaning(), circle(), seam(), shaky(), keyboard();
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

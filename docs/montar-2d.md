@@ -45,7 +45,7 @@ que já está dito, e cada clique ou arrasto é um passo.
 | **Regiões** | criar, e dizer quem aparece | **+ Região nova**, e os campos: os nomes se separam com vírgula |
 | | pintar, apagar e encher | as mesmas ferramentas dos azulejos |
 | **Mapas** | criar uma passagem | arraste no mapa, ou clique num lugar. Clicar numa que há a escolhe; com **Apagar**, a tira |
-| | dizer aonde ela leva | **Chegada**, e clique no lugar. Se é em outro mapa, abra-o antes na árvore: depois do clique, a janela volta |
+| | dizer aonde ela leva | **Chegada**, e clique no lugar. Se é em outro mapa, abra-o antes na árvore: depois do clique, a janela volta. Se a mão treme e o clique vira arrasto, vale onde apertou |
 | | dizer para que lado se chega olhando | **Chega olhando**, até aparecer o lado |
 | | dizer o tamanho do mapa | **Tamanho**, e arraste o retângulo |
 | | fazer o mapa dar a volta | **Volta lados** e **Volta alto** |
