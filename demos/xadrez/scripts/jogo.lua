@@ -26,7 +26,7 @@ local function contra_maquina() return partida.escolhas.adversario == 1 end
 local function pessoa(lado) return (lado == 1) == (partida.jogo.brancas == 1) and 1 or 2 end
 local function vez_da_maquina() return contra_maquina() and pessoa(jogo.turn) == 2 end
 local function posso_desfazer()                              -- contra a máquina, só se há lance da pessoa na mesa
-  return jogo.count > 1 or jogo.count == 1 and (not contra_maquina() or pessoa(-jogo.turn) == 1)
+  return not partida.acabou and (jogo.count > 1 or jogo.count == 1 and (not contra_maquina() or pessoa(-jogo.turn) == 1))
 end
 local function quem_joga() return contra_maquina() and "maquina" or "pessoa" end
 local function imagem(peca) return peca ~= 0 and ("arte/%s-%s.png"):format(PECAS[math.abs(peca)], peca > 0 and "branco" or "preto") or nil end

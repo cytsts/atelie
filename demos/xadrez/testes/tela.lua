@@ -159,6 +159,7 @@ teste("o botão que pausa no fim, e virar dali", function()
   for _, lance in ipairs{"f2f3", "e7e5", "g2g4", "d8h4"} do joga(lance) end
   motor.passos(60)
   confere(motor.presa() == "fim" and motor.guardada().acabou, "não acabou")
+  confere(motor.campo("desfazer", "ativo") == false, "a partida que acabou ainda se desfaz")
   motor.botao("pausar", "fim")
   motor.botao("virar", "pausa")
   motor.passos(20)

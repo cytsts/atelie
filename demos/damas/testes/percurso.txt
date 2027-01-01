@@ -72,7 +72,7 @@ toca 520 480                 # c3
 espera 50
 arrasta 600 240 520 320     # d6 até c5, arrastando
 espera 50
-arrasta 520 480 440 400     # c3 até b4
+puxa 520 480 440 400        # c3 até b4, com o mouse
 espera 50
 reabrir
 espera 30

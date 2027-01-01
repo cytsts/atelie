@@ -22,7 +22,7 @@ local pontinhos = 0
 local function contra_maquina() return partida.escolhas.adversario == 1 end
 local function pessoa(lado) return (lado == 1) == (partida.jogo.brancas == 1) and 1 or 2 end
 local function vez_da_maquina() return contra_maquina() and pessoa(jogo.turn) == 2 end
-local function posso_desfazer() return #jogo.log > (contra_maquina() and partida.jogo.brancas == 2 and 1 or 0) end  -- só com lance da pessoa na mesa
+local function posso_desfazer() return not partida.acabou and #jogo.log > (contra_maquina() and partida.jogo.brancas == 2 and 1 or 0) end  -- só com lance da pessoa na mesa
 local function quem_joga() return contra_maquina() and "maquina" or "pessoa" end
 
 -- ---- mostrar ----

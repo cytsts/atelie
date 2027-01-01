@@ -135,7 +135,7 @@ foto xeque
 toca 360 240                 # a6: não tira o rei do xeque
 espera 10
 foto recusa
-arrasta 360 80 600 80      # a8 até d8
+puxa 360 80 600 80         # a8 até d8, com o mouse
 espera 60
 toca 840 640                 # g1
 toca 760 480                 # f3

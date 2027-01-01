@@ -88,7 +88,7 @@ build/jogador/jogador demos/damas
 | [scripts/jogo.lua](scripts/jogo.lua) | a tela: escolhe, anima, explica, chama a máquina ao lado, guarda e diz como acabou |
 | [scripts/tabuleiro.lua](scripts/tabuleiro.lua) | o tabuleiro de oito por oito: peças que andam, marcas, virar e arrastar. Igual no [xadrez](../xadrez/README.md) |
 | [arte/pintar.py](arte/pintar.py), [arte/tabuleiro.py](arte/tabuleiro.py) | as pedras, as damas, o tabuleiro e as marcas, pintados por programa. O segundo é igual no xadrez |
-| `comum/` | o menu, a pausa, a mesa e o pincel, iguais em todas as demos |
+| `comum/` | o menu, a pausa, a partida nova, a mesa e o pincel, iguais em todas as demos |
 
 ## As regras no seu script
 

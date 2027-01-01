@@ -61,7 +61,7 @@ O arquivo que falta, passa de 1 MB, não é UTF-8 ou tem defeito é recusado com
 | [scripts/jogo.lua](scripts/jogo.lua) | a tela: escolhe, anima, pergunta a promoção, escreve os lances, chama a máquina ao lado e diz como acabou |
 | [scripts/tabuleiro.lua](scripts/tabuleiro.lua) | o tabuleiro de oito por oito: peças que andam, marcas, virar e arrastar. Igual nas [damas](../damas/README.md) |
 | [arte/pintar.py](arte/pintar.py), [arte/tabuleiro.py](arte/tabuleiro.py) | as peças, o tabuleiro e as marcas, pintados por programa. O segundo é igual nas damas |
-| `comum/` | o menu, a pausa, a mesa e o pincel, iguais em todas as demos |
+| `comum/` | o menu, a pausa, a partida nova, a mesa e o pincel, iguais em todas as demos |
 | `testes/` | um teste por regra e as contagens de sequências; em `longos/`, as contagens cheias e as partidas entre os níveis |
 
 ## As regras no seu script
