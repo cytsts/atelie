@@ -273,7 +273,8 @@ static int next_tag(std::string_view& s, Tag& t) {
 static bool whole(const Tag& t, std::string_view key, int64_t least, int64_t most, int64_t otherwise, int64_t& out) {
     const std::string* v = t.find(key);
     if (!v) return out = otherwise, true;
-    return std::from_chars(v->data(), v->data() + v->size(), out).ptr == v->data() + v->size() && !v->empty() && out >= least && out <= most;
+    const auto [stop, bad] = std::from_chars(v->data(), v->data() + v->size(), out);  // o número que não cabe em `out` também anda até o fim, e só `bad` diz
+    return bad == std::errc() && stop == v->data() + v->size() && out >= least && out <= most;
 }
 
 Layered decode_layers(const uint8_t* f, size_t n, std::string& why) {
@@ -322,8 +323,10 @@ Layered decode_layers(const uint8_t* f, size_t n, std::string& why) {
         std::string name = path;
         if (layer || level.stack) {
             double opacity = 1;
-            if (const std::string* v = t.find("opacity"); v && (std::from_chars(v->data(), v->data() + v->size(), opacity).ptr != v->data() + v->size() || !(opacity >= 0 && opacity <= 1)))
-                return no("uma camada diz uma opacidade que não é número de 0 a 1");
+            if (const std::string* v = t.find("opacity")) {
+                const auto [stop, bad] = std::from_chars(v->data(), v->data() + v->size(), opacity);
+                if (bad != std::errc() || stop != v->data() + v->size() || !(opacity >= 0 && opacity <= 1)) return no("uma camada diz uma opacidade que não é número de 0 a 1");
+            }
             const std::string* seen = t.find("visibility");
             level.opacity *= opacity, level.visible = level.visible && !(seen && *seen == "hidden");
             // A mistura do grupo vale para as camadas de dentro: quem não sabe fazê-la tem de saber que ela existe. O nome é curto, porque cada camada leva o seu.

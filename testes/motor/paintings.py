@@ -290,6 +290,8 @@ with tempfile.TemporaryDirectory() as folder:
         (layered(files=(("data/a.png", png()), ("data/b.png", png()[:40]), ("data/c.png", png()))), "a camada data/b.png: o PNG está estragado"),
         (layered(files=(("data/a.png", png()), ("data/b.png", png(says=(60000, 5))), ("data/c.png", png()))), "a camada data/b.png: a imagem diz 60000 x 5"),
         (layered(files=(("data/a.png", png()), ("data/b.png", tiny_bomb), ("data/c.png", png()))), "a camada data/b.png: o PNG está estragado"),
+        (layered(STACK.replace('x="3"', 'x="99999999999999999999"')), "lugar que não é número inteiro"), (layered(STACK.replace('w="9"', 'w="99999999999999999999"')), "stack.xml) está estragada"),
+        (layered(STACK.replace('opacity="0.4"', 'opacity="1e999"')), "opacidade que não é número"),
         (layered(f'<image w="9" h="5"><stack>{many}</stack></image>'), "mais de 4096 camadas"),
         (layered(STACK.replace("svg:multiply", "m" * 5000)), "mistura com nome de mais de 80 letras"),
         # Um ponto só e 8 MB de zeros atrás, em poucos milhares de bytes, citado 4096 vezes: seriam 32 GB desdobrados. Recusa antes de passar de 256 MB.
