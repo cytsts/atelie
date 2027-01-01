@@ -19,7 +19,7 @@ local LUGARES = {false, {x = -230, y = -312}, {x = 8, y = -312}, {x = 246, y = -
 local partida                                                -- {jogo, acabou, escolhas}: o que se guarda, como diz comum/menu.lua
 local jogo, esquerda                                         -- o estado das regras, e quantas pedras da mesa entraram pela esquerda
 local escolhida                                              -- a pedra da mão que espera a ponta
-local passe                                                  -- o último passe, para o placar dizer: {quem, um, dois}
+local passes = {}                                            -- quem passou desde a sua última jogada, para o placar dizer: {quem, pontas}
 
 local function em_dupla() return jogo.mode == "pairs" end
 local function carroca(pedra) return regras.is_double(pedra) end
@@ -75,7 +75,12 @@ local function jogaveis()                                    -- as da sua mão q
   return serve
 end
 
-local function x_da_mao(i, quantas) return (i - (quantas + 1) / 2) * 96 end
+local function da_rodada() return jogo.phase ~= "playing" end
+-- Na vez de jogar, a mão fica no meio. No fim da rodada vai para a esquerda, e encolhe se for grande: a conta abre à direita, em pé por cima da faixa da mão.
+local function x_da_mao(i, quantas)
+  if da_rodada() then return -364 + (i - 0.5) * math.min(96, 288 / quantas) end
+  return (i - (quantas + 1) / 2) * 96
+end
 
 -- Do estado, onde está cada pedra. Com `segundos`, anda até lá.
 local function arruma(segundos)
@@ -93,13 +98,13 @@ local function arruma(segundos)
   for i, pedra in ipairs(mao) do
     local x, y = x_da_mao(i, #mao), MAO_Y - (serve[pedra] and 12 or 0) - (pedra == escolhida and 14 or 0)
     local peca = pedra_em(pedra, x, y, 90)
-    veste(peca, pedra, CURTO, true)
+    veste(peca, pedra, da_rodada() and math.min(CURTO, 288 / #mao - 8) or CURTO, true)
     mudar(peca, "imagem.cor", minha_vez and not serve[pedra] and {0.5, 0.56, 0.54} or {1, 1, 1})
     vai(peca, x, y, 90, segundos)
   end
   for quem = 2, regras.PLAYERS do                            -- dos outros, só o verso, e quantas são; no fim da rodada, abertas
     local aqui, sobram = LUGARES[quem], #jogo.hands[quem]
-    local aberta = jogo.phase ~= "playing"
+    local aberta = da_rodada()
     local salto = aberta and math.min(33, 160 / math.max(1, sobram - 1)) or 23
     for i = 1, regras.HAND do
       local peca = "verso-" .. quem .. "-" .. i
@@ -119,10 +124,10 @@ local function nome_do_lado(lado)
   if not em_dupla() then return nome(lado) end
   return texto("jogo.dupla", nome(lado), nome(lado + 2))
 end
-local function pontos()                                      -- "Você e Beto 2, Ana e Caio 1"
+local function pontos()                                      -- "Você e Beto 2", e embaixo "Ana e Caio 1"; cada um por si, dois em cada linha
   local partes = {}
   for lado, quanto in ipairs(jogo.score) do partes[lado] = nome_do_lado(lado) .. " " .. quanto end
-  return table.concat(partes, em_dupla() and "\n" or ", ")
+  return em_dupla() and table.concat(partes, "\n") or partes[1] .. ", " .. partes[2] .. "\n" .. partes[3] .. ", " .. partes[4]
 end
 local function numeros(lista)                                -- "3", ou "3 nem 5"
   return #lista == 1 and tostring(lista[1]) or texto("jogo.nem", lista[1], lista[2])
@@ -133,10 +138,16 @@ local function pontas()
 end
 
 local function textos()
-  local vez = jogo.turn == EU and (escolhida and "@jogo.escolha" or #jogo.line == 0 and (jogo.round == 1 and "@jogo.saia_seis" or "@jogo.saia") or "@jogo.sua_vez") or "@jogo.vez|" .. NOMES[jogo.turn]
+  local vez = "@jogo.vez|" .. NOMES[jogo.turn]
+  if jogo.turn == EU then
+    vez = escolhida and "@jogo.escolha" or not next(jogaveis()) and "@jogo.nada_serve" or "@jogo.sua_vez"
+    if #jogo.line == 0 then vez = jogo.round == 1 and "@jogo.saia_seis" or "@jogo.saia" end
+  end
   mudar_na_tela("vez", "texto", vez, "placar")
-  mudar_na_tela("aviso", "visivel", passe ~= nil, "placar")
-  if passe then mudar_na_tela("aviso", "texto", texto(passe.quem == EU and "jogo.passei" or "jogo.passou", nome(passe.quem), numeros(passe.pontas)), "placar") end
+  local avisos = {}
+  for i, um in ipairs(passes) do avisos[i] = texto("jogo.passou", nome(um.quem), #um.pontas == 1 and um.pontas[1] or texto("jogo.e", um.pontas[1], um.pontas[2])) end
+  mudar_na_tela("aviso", "visivel", #avisos > 0, "placar")
+  mudar_na_tela("aviso", "texto", table.concat(avisos, "\n"), "placar")
   mudar_na_tela("pontos", "texto", pontos(), "placar")
   mudar_na_tela("meta", "texto", "@jogo.meta|" .. jogo.round .. "|" .. jogo.target, "placar")
 end
@@ -169,7 +180,7 @@ end
 
 -- ---- jogar ----
 local function guarda()
-  partida.jogo = {estado = jogo, esquerda = esquerda, passe = passe}
+  partida.jogo = {estado = jogo, esquerda = esquerda, passes = passes}
   local motivo = guardar(partida)
   if motivo then dizer("não guardou: " .. motivo) end
 end
@@ -220,7 +231,8 @@ end
 local function joga(lance)
   local quem = jogo.turn
   local antes = not lance.pass and quem ~= EU and ler("verso-" .. quem .. "-" .. #jogo.hands[quem], "lugar.em")
-  passe = lance.pass and {quem = quem, pontas = pontas()} or passe and passe.quem ~= quem and passe or nil
+  if quem == EU then passes = {} end
+  if lance.pass then passes[#passes + 1] = {quem = quem, pontas = pontas()} end
   assert(regras.play(jogo, lance))
   escolhida = nil
   if lance.side == "left" then esquerda = esquerda + 1 end
@@ -273,7 +285,7 @@ end
 
 function comeco()
   partida = recuperar()
-  if partida.jogo then jogo, esquerda, passe = partida.jogo.estado, partida.jogo.esquerda, partida.jogo.passe end
+  if partida.jogo then jogo, esquerda, passes = partida.jogo.estado, partida.jogo.esquerda, partida.jogo.passes end
   if not jogo then jogo, esquerda = nova(), 0 end
   for quem = 2, regras.PLAYERS do
     for i = 1, regras.HAND do
@@ -323,7 +335,7 @@ function acionou(nome_do_botao, _, tela)
   elseif tela == "rodada" and nome_do_botao == "proxima" then
     tocar("som/clique.wav")
     assert(regras.next_round(jogo))
-    esquerda, passe = 0, nil
+    esquerda, passes = 0, {}
     guarda()
     abrir("cenas/jogo.cena.toml")
   elseif nome_do_botao == "seguir" and jogo.phase == "playing" then

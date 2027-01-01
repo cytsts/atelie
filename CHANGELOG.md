@@ -78,3 +78,4 @@ Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a past
 Demo do RPG pequeno, só a batalha por turno: heróis, golpes, inimigos e chefe são fichas, e quem troca a ficha muda o jogo. Veja `demos/rpg-pequeno/README.md`.
 Num projeto 2D, o jogo cria ações com as teclas dele, no `projeto.toml`: `acoes.sobe_esquerda = ["K_W"]`. Assim duas pessoas dividem o teclado.
 O Pong se joga: contra a máquina, com dedo, mouse, teclado ou controle, ou dois no mesmo teclado, até 3, 7 ou 11 pontos. Abra com `build/jogador/jogador demos/pong`.
+O Dominó se joga: em dupla ou cada um por si, com a máquina nos outros lugares, em três níveis. Abra com `build/jogador/jogador demos/domino`.

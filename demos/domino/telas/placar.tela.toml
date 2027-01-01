@@ -6,7 +6,7 @@ prende = false
 
 [placar]
 tipo = "caixa"
-largura = 340
+largura = 350
 ancora = "cima-esquerda"
 
 [vez]
@@ -23,7 +23,7 @@ tamanho = "pequeno"
 
 [partida]
 tipo = "caixa"
-largura = 340
+largura = 350
 ancora = "cima-direita"
 
 [pontos]
@@ -39,7 +39,7 @@ tamanho = "pequeno"
 
 [botoes]
 tipo = "caixa"
-largura = 340
+largura = 350
 ancora = "baixo-direita"
 
 [pausar]

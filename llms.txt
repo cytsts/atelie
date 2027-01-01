@@ -65,6 +65,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/demos.md](docs/demos.md): os onze jogos do marco 0.5 e o que cada um prova
 - [demos/empurra-caixas/README.md](demos/empurra-caixas/README.md): fase em arquivo de texto: o formato, o que é recusado e como fazer uma nova
 - [demos/pong/README.md](demos/pong/README.md): o Pong, que se joga: as regras, a entrada de cada lado, os três níveis medidos e a gravação que se repete; o passo a passo está em COMO-FOI-FEITO.md
+- [demos/domino/README.md](demos/domino/README.md): o Dominó, que se joga: as regras, a máquina que não vê a mão de ninguém e a fila de pedras que faz curva
 - [demos/rpg-pequeno/README.md](demos/rpg-pequeno/README.md): a batalha por turno feita de fichas, com um inimigo e um golpe novos só em texto
 - [docs/comparacao-rpg-maker.md](docs/comparacao-rpg-maker.md): o que ele oferece e onde o plano cobre
 - [docs/seriema.md](docs/seriema.md): o que a linguagem Seriema precisa ter para servir ao projeto; nada dela entra ainda

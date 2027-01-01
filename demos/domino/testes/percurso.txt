@@ -1,4 +1,5 @@
-# Uma partida inteira em dupla, no nível médio, só com a tecla de agir: o foco já cai na primeira pedra que serve. As ordens estão em ferramentas/demo.py.
+# Uma partida inteira em dupla, no nível médio, com o dedo, o mouse e as teclas. Sai no meio e volta. As ordens estão em ferramentas/demo.py.
+# A tecla de agir basta: o foco já cai na primeira pedra que serve, em Passar e em Próxima rodada. Entre uma e outra, as três máquinas jogam.
 espera 30
 foto menu
 aperta pular
@@ -8,6 +9,13 @@ aperta pular
 espera 60
 foto comeco
 espera 120
+toca 352 610               # o dedo na pedra
+espera 330
+clica 784 610               # o mouse em outra
+espera 330
+aperta pular
+espera 330
+foto mesa
 aperta pular
 espera 330
 aperta pular
@@ -20,6 +28,7 @@ aperta pular
 espera 330
 aperta pular
 espera 330
+foto rodada
 aperta pular
 espera 330
 aperta pular
@@ -28,12 +37,24 @@ aperta pular
 espera 330
 reabrir
 espera 40
+foto continuar
 aperta pular
 espera 60
 aperta pular
 espera 330
 aperta pular
 espera 330
+aperta voltar               # desiste, e escolhe de novo
+espera 20
+aperta pular
+espera 20
+foto ponta
+toca 688 214                # o dedo na ponta de cima
+espera 330
+foto passe
+aperta pular
+espera 330
+foto fechado
 aperta pular
 espera 330
 aperta pular
@@ -70,64 +91,7 @@ aperta pular
 espera 330
 aperta pular
 espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
-aperta pular
-espera 330
+foto meio
 aperta pular
 espera 330
 aperta pular
