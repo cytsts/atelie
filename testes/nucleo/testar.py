@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """O comando que testa as regras de um jogo sem tela: passa no projeto novo, repete a partida gravada, e a regra errada de propósito reprova.
 Uso: testar.py <testar>"""
+import os
 import subprocess
 import sys
 import tempfile
@@ -49,8 +50,8 @@ repetir("curta", jogar, {palitos = 7, lances = {3, 1, 2}})
 """
 
 
-def run(code, *options):
-    done = subprocess.run([sys.argv[1], *map(str, options)], capture_output=True, text=True, timeout=60)
+def run(code, *options, **more):
+    done = subprocess.run([sys.argv[1], *map(str, options)], capture_output=True, text=True, timeout=60, **more)
     assert done.returncode == code, f"{options}: saiu com {done.returncode}, e era {code}:\n{done.stdout}{done.stderr}"
     return done.stdout + done.stderr
 
@@ -121,6 +122,13 @@ with tempfile.TemporaryDirectory() as folder:
     assert [p.name for p in outside.iterdir()] == ["alvo"] and (outside / "alvo").read_text(encoding="utf-8") == "meu", "gravou fora da pasta"
     recording.parent.mkdir()
     recording.write_bytes(kept)
+
+    # Sem pasta temporária não há onde guardar: reprova, e a pasta atual fica limpa.
+    here = Path(folder, "aqui")
+    here.mkdir()
+    for place in ("/proc", "/dev/null"):
+        has(run(1, game, cwd=here, env={**os.environ, "TMPDIR": place}), "não consegui criar a pasta temporária")
+    assert not list(here.iterdir()), "gravou na pasta atual"
 
     # Erro dentro da regra diz a linha dela; e o que não carrega, o laço sem fim e a partida estragada também reprovam.
     rules.write_text(RULES.replace("n > 3", "n > 2"), encoding="utf-8")

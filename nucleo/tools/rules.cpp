@@ -90,9 +90,10 @@ struct Runner {
         std::map<std::string, Played> games;                // as que este teste repete: o arquivo, e a tabela sem o fim
         Editor editor;
         Match match;
-        std::string temporary = (fs::temp_directory_path() / "atelie-testar-XXXXXX").string();
-        const char* made = mkdtemp(temporary.data());       // as partidas que o teste guarda somem com ele
-        Saves saves(made ? made : "");
+        std::error_code none;
+        std::string temporary = (fs::temp_directory_path(none) / "atelie-testar-XXXXXX").string();  // as partidas que o teste guarda somem com ele
+        if (none || !mkdtemp(temporary.data())) return printf("  CAIU  não consegui criar a pasta temporária em que os testes guardam partidas\n"), fell++, false;
+        Saves saves(temporary);
         auto list = script_functions(editor, [](const std::string& line) { printf("        %s\n", line.c_str()); });
         for (ScriptFunction& f : match_functions(match)) list.push_back(std::move(f));
         for (ScriptFunction& f : save_functions(saves, match)) list.push_back(std::move(f));
@@ -137,7 +138,7 @@ struct Runner {
         const auto script = lua_script(list, {.wait = true, .pieces = true}, project_files(folder));
         loaded = script->load(ahead + text, file);
         const bool ok = loaded && script->send("rodar_teste", {number});
-        if (made) { std::error_code none; fs::remove_all(made, none); }
+        fs::remove_all(temporary, none);
         if (!loaded) name = "não carregou";
         if (ok && !there && number == 1) printf("  CAIU  nenhum teste\n        %s: não chama teste nem repetir. O que só serve de apoio fica numa pasta, como testes/apoio/\n", file.c_str()), fell++;
         if (ok && !chosen) return there;
