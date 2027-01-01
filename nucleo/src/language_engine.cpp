@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Os textos do próprio Ateliê, os da tela de Opções, no mesmo formato dos do jogo. O jogo troca qualquer um, dizendo a mesma chave no arquivo dele.
+// Os textos do próprio Ateliê, os da tela de Opções e os do aviso de que não guardou, no mesmo formato dos do jogo. O jogo troca qualquer um, dizendo a mesma chave no arquivo dele.
 #include "atelie/language.h"
 
 namespace atelie {
@@ -121,6 +121,8 @@ provas.dica_numero = "Escreva o número e aperte Enter, ou use os botões. Esc d
 provas.ocupado = "Já há um evento no meio: volte ao jogo e acabe com ele antes."
 provas.sem_peca = "Este evento fala da peça dele, e ela não está nesta cena."
 provas.sem_pagina = "Nenhuma página deste evento serve agora: veja as condições dele."
+guardar.titulo = "A partida não foi guardada"
+guardar.porque = "O disco está cheio, ou a pasta das partidas não deixa gravar. Resolva isso e tente de novo."
 )";
 static constexpr const char* English = R"([idioma]
 formato = 1
@@ -240,6 +242,8 @@ provas.dica_numero = "Type the number and press Enter, or use the buttons. Esc g
 provas.ocupado = "An event is already running: go back to the game and finish it first."
 provas.sem_peca = "This event talks about its own piece, which is not in this scene."
 provas.sem_pagina = "No page of this event fits now: check its conditions."
+guardar.titulo = "The game was not saved"
+guardar.porque = "The disk is full, or the save folder cannot be written to. Fix that and try again."
 )";
 
 const std::vector<Language>& engine_languages() {

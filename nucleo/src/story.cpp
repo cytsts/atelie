@@ -167,7 +167,8 @@ bool Story::sell(const std::string& item, long long n, std::optional<long long> 
     if (n < 1 || count(item) < n) return false;
     return give(item, -n), state.money = std::min(GameState::MostMoney, state.money + std::max(0LL, price.value_or(sale_price(item))) * n), state.changes++, true;
 }
-std::string Story::words(const std::string& written, const Arguments& own, int deep) const {
+std::string Story::words(const std::string& written, const Arguments& own) const { int left = MostPlaces; return words(written, own, 0, left); }
+std::string Story::words(const std::string& written, const Arguments& own, int deep, int& left) const {
     const Languages& l = languages ? *languages : tales.languages;
     const std::string text = l.say(written);
     std::string o;
@@ -175,8 +176,10 @@ std::string Story::words(const std::string& written, const Arguments& own, int d
         const size_t end = text[i] == '{' ? text.find('}', i) : text.npos;
         if (end == text.npos) { o += text[i++]; continue; }
         const std::string place = text.substr(i + 1, end - i - 1), short_name = place.substr(place.find('.') + 1), name = short_name.starts_with("eu.") ? only(own, short_name.substr(3)) : short_name;
-        if (const auto v = place.starts_with("eu.") ? own.find(short_name) : own.end(); v != own.end() && deep < MostWords) { const auto* t = v->second.as<std::string>(); const auto* n = v->second.as<double>(); o += t ? words(*t, own, deep + 1) : n ? l.number(*n) : v->second.write(); }
-        else if (place == "dinheiro") o += l.number(double(state.money));
+        if (const auto v = place.starts_with("eu.") ? own.find(short_name) : own.end(); v != own.end() && deep < MostWords && left > 0) {
+            left--;
+            const auto* t = v->second.as<std::string>(); const auto* n = v->second.as<double>(); o += t ? words(*t, own, deep + 1, left) : n ? l.number(*n) : v->second.write();
+        } else if (place == "dinheiro") o += l.number(double(state.money));
         else if (place.starts_with("v.")) o += l.number(state.number(name));
         else if (place.starts_with("item.")) o += l.number(double(count(name)));
         else if (place.starts_with("nome.")) o += l.say(tales.card_name(name));
@@ -229,7 +232,17 @@ void Story::restart() {
     }
 }
 void Story::arrive(const std::string& s, const std::vector<Place>& all) {
-    scene = s, side.clear(), seats.clear();
+    scene = s;
+    seats.clear();
+    std::vector<decltype(side)::node_type> travelling;      // o paralelo que pediu a viagem segue nesta; os outros acabam
+    for (auto i = side.begin(); i != side.end();) { const auto r = i++; if (!r->second.dead && (r->second.on == Run::Scene || now == &r->second)) travelling.push_back(side.extract(r)); }
+    side.clear();
+    for (auto& node : travelling) {                         // fora da cena dele, tem outro nome: aqui pode haver uma peça com o mesmo número e o mesmo evento
+        Run& r = node.mapped();
+        r.away = !r.piece.empty() && r.home != home(r.piece);
+        node.key() = (r.away ? r.home : r.piece) + "|" + r.stack.front().code->event;
+        side.insert(std::move(node));
+    }
     if (asking && (!main || main->number != *asking)) asking.reset(), answered.reset();
     if (asking && !answered) asking.reset(), main->on = Run::Free;  // a caixa saiu com a cena de antes: a mesma linha pergunta de novo nesta
     place(all);
@@ -240,7 +253,7 @@ void Story::place(const std::vector<Place>& all) {
         const auto old = std::find_if(seats.begin(), seats.end(), [&](const Seat& s) { return s.piece == p.piece && s.event == p.event; });
         now_all.push_back(old != seats.end() ? *old : Seat{p.piece, p.event, home(p.piece)});
     }
-    for (auto& [key, r] : side) if (std::none_of(now_all.begin(), now_all.end(), [&](const Seat& s) { return s.piece + "|" + s.event == key; })) {
+    for (auto& [key, r] : side) if (!r.away && std::none_of(now_all.begin(), now_all.end(), [&](const Seat& s) { return s.piece + "|" + s.event == key; })) {
         r.dead = true;                                      // só sai da lista quando nenhum roda: quem chamou isto pode ser um comando dela
         if (asking == r.number) asking.reset(), answered.reset();  // ninguém mais espera a resposta, e a caixa fica livre
     }
@@ -255,11 +268,16 @@ int Story::choose(const std::string& event, const std::string& where) const {
 void Story::look() {
     if (seen == state.changes) return;
     seen = state.changes;
+    for (auto& [key, r] : side) if (r.away && !r.stack.empty()) {  // quem corre fora da cena dele também deixa de repetir quando a página já não vale
+        const Tales::Code* code = r.stack.front().code;
+        const int page = choose(code->event, r.home);
+        r.old |= page < 0 || code != &tales.code(code->event, size_t(page));
+    }
     for (Seat& s : seats) {
         const int page = choose(s.event, s.home), was = s.page;
         if (page == was) continue;
         s.page = page;
-        if (const auto r = side.find(s.piece + "|" + s.event); r != side.end()) r->second.old = true;
+        if (const auto r = side.find(s.piece + "|" + s.event); r != side.end() && !r->second.stack.empty()) r->second.old |= page < 0 || r->second.stack.front().code != &tales.code(s.event, size_t(page));  // o que chegou de viagem ainda está na dele
         const auto e = tales.events.find(s.event);
         if (turned && e != tales.events.end()) turned(s.piece, was < 0 ? nullptr : &e->second.pages[size_t(was)], page < 0 ? nullptr : &e->second.pages[size_t(page)]);
     }
@@ -291,10 +309,11 @@ bool Story::start(const std::string& piece) {
     for (const Seat& s : seats) if (s.piece == piece && s.page >= 0 && !tales.code(s.event, size_t(s.page)).lines->empty()) return main = fresh(s), true;
     return false;
 }
-bool Story::call(const std::string& event, const std::string& piece) {
+bool Story::call(const std::string& event, const std::string& piece, std::optional<Arguments> own) {
     if (main) return false;
     const Seat s{piece, event, home(piece), choose(event, home(piece))};
     if (s.page >= 0) main = fresh(s);
+    if (main && own) main->own = std::move(*own);
     return s.page >= 0;
 }
 bool Story::call(const Tales::Code& code, const std::string& piece) {
@@ -316,7 +335,7 @@ void Story::step(double seconds) {
     if (!side.empty()) {                                    // cada passo começa por outro: se o teto de todos acaba, não é sempre o mesmo que fica sem vez
         std::vector<std::string> keys;
         for (const auto& [key, r] : side) keys.push_back(key);
-        for (size_t i = 0, first = turn++ % keys.size(); i < keys.size(); i++) if (const auto r = side.find(keys[(first + i) % keys.size()]); r != side.end()) { go(r->second, seconds, all); if (r->second.stack.empty() && r->second.on == Run::Free) r->second.dead = true; }
+        for (size_t i = 0, first = turn++ % keys.size(); i < keys.size(); i++) if (const auto r = side.find(keys[(first + i) % keys.size()]); r != side.end()) { Run& one = r->second; go(one, seconds, all); if (one.stack.empty() && one.on == Run::Free) one.dead = true; }
         bury();
     }
     look();
@@ -506,9 +525,10 @@ bool Story::one(Run& r) {
         return r.what = route.piece, wait(Run::Walk);
     }
     case Ir: {
-        const Value* spot = find(l, "em");
-        const std::optional<Value> named = spot && spot->as<std::string>() ? std::optional(Value(piece(*spot->as<std::string>()))) : std::nullopt;
-        if (const std::string why = world.go(only(l.with, "cena"), named ? &*named : spot, only(l.with, "olha")); !why.empty()) return hurt(why), next();
+        StoryTrip to{only(l.with, "cena"), only(l.with, "mapa"), {}, {}, only(l.with, "olha")};
+        if (const Value* cell = find(l, "lugar")) { const auto& n = *cell->as<Value::Numbers>(); to.cell = std::array{int(n[0]), int(n[1])}; }
+        if (const Value* spot = find(l, "em")) to.place = spot->as<std::string>() ? Value(piece(*spot->as<std::string>())) : *spot;
+        if (const std::string why = world.go(to); !why.empty()) return hurt(why), next();
         return wait(Run::Scene);
     }
     case Tela: {

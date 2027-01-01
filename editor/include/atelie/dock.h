@@ -38,7 +38,8 @@ public:
     // As medidas, na unidade de quem chama `place`. O mínimo é de cada lugar, sem contar a faixa das abas.
     float bar = 34, gap = 6, grip = 4, edge = 16, tab_width = 190, min_width = 160, min_height = 120;
 
-    // `standard` é a arrumação padrão, escrita como o arquivo. Painel que faltar nela entra como aba do primeiro lugar.
+    // `standard` é a arrumação padrão, escrita como o arquivo. Painel que faltar nela entra como aba do primeiro lugar;
+    // o que faltar num arquivo lido, junto de quem divide o lugar com ele na padrão.
     Dock(std::vector<Panel> panels, std::string standard);
     ~Dock();
 
@@ -76,6 +77,7 @@ public:
 private:
     struct Node;
     struct Size { float w, h; };
+    static std::unique_ptr<Node> tree(const std::string& text);  // o arquivo inteiro; nulo se não se entende
     static std::unique_ptr<Node> parse(const std::vector<std::vector<std::string>>& lines, size_t& at, int depth);
     static void emit(const Node&, int depth, std::string& out);
     static Node* find(Node* top, const std::string& panel);  // o lugar onde o painel mora

@@ -9,6 +9,8 @@
 #include <cstdlib>
 #include <filesystem>
 
+#include "atelie/game_events.h"
+#include "atelie/game_maps.h"
 #include "atelie/game_trial.h"
 #include "atelie/image.h"
 #include "atelie/sound.h"
@@ -28,6 +30,7 @@ struct Person {
     Sound sound{Output::Memory};
     GameScreens* screens = nullptr;
     GameEvents* events = nullptr;
+    GameMaps* maps = nullptr;
     std::unique_ptr<Game> g;
     std::optional<GameTrial> trial;                         // a tela de provas, ligada como o programa a liga
     Actions actions;
@@ -42,7 +45,7 @@ struct Person {
     bool typed = true;                                      // letra a letra
     explicit Person(const fs::path& folder, bool letters = true) : typed(letters) {
         auto list = modules(sound);
-        for (auto& m : list) { if (auto* s = dynamic_cast<GameScreens*>(m.get())) screens = s; if (auto* e = dynamic_cast<GameEvents*>(m.get())) events = e; }
+        for (auto& m : list) { if (auto* s = dynamic_cast<GameScreens*>(m.get())) screens = s; if (auto* e = dynamic_cast<GameEvents*>(m.get())) events = e; if (auto* e = dynamic_cast<GameMaps*>(m.get())) maps = e; }
         g = std::make_unique<Game>(std::move(list)), g->says = [this](const std::string& s) { said.push_back(s); }, g->seed = 7;  // a mesma sorte toda vez
         std::string why;
         check(g->open(folder.string(), why), "o jogo abre: " + why);
@@ -309,6 +312,172 @@ static void routes() {
     p.frame(120), check(!p.state().on("b") || p.at("p").x < 50, "o muro barra");
     p.frame(200), check(p.state().on("b") && p.state().on("c") && p.at("p").x > 60, "quem espera desiste do passo barrado em um segundo, e atravessar passa: " + std::to_string(p.at("p").x));
     check(p.g->troubles.empty(), all(p.g->troubles));
+}
+// ---- o mapa ----
+static std::string map(const std::string& more = "", const std::string& rows = "", const std::string& head = "") {  // azulejos de 20, um metro; o 0 é fechado dos quatro lados
+    return "[mapa]\nformato = 1\n" + head + "folha.arquivo = \"folha.png\"\nfolha.azulejo = [20, 20]\nfolha.colunas = 8\n\n[azulejo.0]\nfecha = [\"cima\", \"direita\", \"baixo\", \"esquerda\"]\n\n" + more + "\n[camada.chao]\nordem = 0\n" + (rows.empty() ? "y9.x0 = [0]\n" : rows);
+}
+static std::string holds(const char* file) { return std::string("\n[chao]\nmapa.arquivo = \"") + file + "\"\n"; }
+static std::string sheet() { const std::vector<uint8_t> gray(size_t(160 * 20 * 4), 128); const auto png = encode_png(gray.data(), 160, 20, 4); return {png.begin(), png.end()}; }
+static void travels() {                                     // o evento que leva a outro mapa segue do outro lado, e a partida guarda o mapa
+    const fs::path game = field({{"folha.png", sheet()}, {"a.cena.toml", scene(piece("p", "leva", "[0, -25]") + holds("mapas/a.mapa.toml"))}, {"cenas/b.cena.toml", scene(piece("volta", "conta", "[130, 55]") + holds("mapas/b.mapa.toml"))},
+        {"mapas/a.mapa.toml", map()}, {"mapas/b.mapa.toml", map()}, {"mapas/c.mapa.toml", map()}, {"eventos/conta.evento.toml", event("variavel \"n\" soma=1", "gatilho = \"encostar\"\npassa = true\n")},
+        {"eventos/leva.evento.toml", event("ir mapa=\"mapas/b.mapa.toml\" lugar=[3, 4] olha=\"esquerda\"\nligar \"a\"\nesperar 0.5\nir mapa=\"mapas/c.mapa.toml\" lugar=[6, 2] olha=\"cima\"\nligar \"b\"\nguardar espaco=2\nir lugar=[1, 1]\nligar \"c\"")}});
+    Person p(game);
+    p.frame(3), p.tap(K_UPARROW), p.tap(K_E), p.frame(6);
+    check(p.g->playing() == "cenas/b.cena.toml" && p.maps->file() == "mapas/b.mapa.toml" && std::fabs(p.at().x - 70) < .1f && std::fabs(p.at().y - 95) < .1f && p.events->side() == "esquerda", "só com o mapa, abre-se a cena dele, com os pés no lugar: " + p.g->playing() + " " + std::to_string(p.at().x) + ", " + std::to_string(p.at().y));
+    check(p.state().on("a") && p.events->story.busy(), "e o evento segue do outro lado, prendendo quem joga");
+    p.frame(40);
+    check(p.g->playing() == "cenas/b.cena.toml" && p.maps->file() == "mapas/c.mapa.toml" && p.state().on("b") && p.state().on("c") && std::fabs(p.at().x - 30) < .1f && std::fabs(p.at().y - 35) < .1f && p.events->side() == "cima", "o mapa sem cena entra na de agora, e o lugar sozinho é no mesmo: " + p.maps->file() + " " + std::to_string(p.at().x) + ", " + std::to_string(p.at().y));
+    check(p.state().number("n") == 0 && p.g->troubles.empty(), "quem chega em cima de uma porta não a abre: " + all(p.g->troubles));
+
+    Person q(game);
+    bool found = false;
+    q.frame(3);
+    std::string why = q.events->resume_from(2, found);
+    q.frame(5);
+    check(found && why.empty() && q.g->playing() == "cenas/b.cena.toml" && q.maps->file() == "mapas/c.mapa.toml" && std::fabs(q.at().x - 130) < .1f && std::fabs(q.at().y - 55) < .1f && q.events->side() == "cima" && q.state().on("b") && !q.state().on("c"), "a partida volta ao mapa em que estava, e não ao da cena: " + why + " " + q.maps->file());
+    q.keys = {K_LEFTARROW}, q.frame(3), q.keys = {}, check(q.at().x < 130 && q.state().number("n") == 0, "e a porta em que ela o deixou só vale depois que se sai dela");
+    fs::remove(game / "mapas/c.mapa.toml");
+    Person r(game);
+    r.frame(3), r.state().turn("c", true), why = r.events->resume_from(2, found = false), r.frame(5);
+    check(!found && has(why, "mapas/c.mapa.toml") && r.g->playing() == "a.cena.toml" && r.state().on("c") && !r.state().on("b"), "a de um mapa que o jogo não tem mais não abre, e o de agora fica: " + why);
+
+    Person s(field({{"folha.png", sheet()}, {"a.cena.toml", scene(piece("p", "puxa", "[0, -60]") + holds("mapas/a.mapa.toml") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"mapas/a.mapa.toml", map()}, {"s.lua", "local n = 0\nfunction passo() n = n + 1 if n == 5 then ir{lugar = {2, 2}, quem = 'heroi'} end end\n"},
+        {"eventos/puxa.evento.toml", event("esperar 0.15\nir em=[40, 60]\nligar \"a\"\nesperar 100", "gatilho = \"paralelo\"\n")}}));
+    s.frame(90), s.g->show(1280, 720);
+    check(s.state().on("a") && s.at().x == 40 && s.at().y == 60 && std::none_of(s.g->sprites.list.begin(), s.g->sprites.list.end(), [](const Sprite& one) { return one.size.x >= 300 && one.color.a > .02f; }), "o evento que muda o destino de uma viagem do script chega ao lugar dele, e a tela clareia: " + std::to_string(s.at().x));
+    check(s.g->troubles.empty(), all(s.g->troubles));
+}
+static void dark() {                                       // na viagem de um script, com a tela escura, quem joga não anda, não encosta, nem na porta que vem até ele, e não age
+    const auto game = [](const char* trip) {
+        return field({{"a.cena.toml", scene(piece("porta", "porta", "[40, 0]") + piece("gente", "gente", "[0, 22]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"b.cena.toml", scene("")},
+            {"eventos/porta.evento.toml", event("variavel \"n\" soma=1\nir em=[500, 0]", "gatilho = \"encostar\"\npassa = true\n")}, {"eventos/gente.evento.toml", event("variavel \"m\" soma=1")},
+            {"s.lua", std::string("local n = 0\nfunction passo() n = n + 1 if n == 5 then ir{") + trip + ", quem = 'heroi', segundos = 1} end if n == 20 then mover('porta', {8, 0}) end end\n"}});
+    };
+    const auto spot = [](Person& who) { return who.g->camera.to_screen(who.at("gente"), {}, 1280, 720); };
+    Person p(game("cena = 'b.cena.toml', em = {7, 9}"));
+    p.frame(8), check(p.maps->going(), "a viagem começa");
+    p.tap(K_E), p.touch(spot(p)), p.keys = {K_RIGHTARROW}, p.frame(40);
+    check(p.maps->going() && p.at().x == 0 && p.state().number("n") == 0 && p.state().number("m") == 0, "no escuro, quem joga espera: " + std::to_string(p.at().x) + ", " + Value(p.state().number("n")).write() + ", " + Value(p.state().number("m")).write());
+    p.keys = {}, p.frame(40), check(p.g->playing() == "b.cena.toml" && p.at().x == 7 && p.at().y == 9, "e chega aonde o script disse: " + p.g->playing() + " " + std::to_string(p.at().x));
+    p.keys = {K_RIGHTARROW}, p.frame(10), check(p.at().x > 15, "e volta a andar: " + std::to_string(p.at().x));
+    Person q(game("em = {0, 0}"));
+    q.frame(8), q.touch(spot(q)), q.frame(80), check(!q.maps->going() && q.state().number("m") == 0, "o toque dado no escuro não vale na chegada");
+    q.touch(spot(q)), check(q.state().number("m") == 1, "e o de depois vale");
+    Person r(field({{"a.cena.toml", scene(piece("porta", "porta", "[40, 0]") + piece("outra", "porta", "[0, 200]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"eventos/porta.evento.toml", event("variavel \"n\" soma=1", "gatilho = \"encostar\"\npassa = true\n")},
+        {"s.lua", "local n = 0\nfunction passo() n = n + 1 ir{em = {n, 200}, quem = 'outra', segundos = 0} end\n"}}));
+    r.frame(3), r.keys = {K_RIGHTARROW}, r.frame(20), check(r.at().x > 20 && r.at("outra").x > 20 && r.state().number("n") == 1, "a viagem de outra peça, sem escuro, não o prende: " + std::to_string(r.at().x) + ", " + std::to_string(r.at("outra").x));
+    Person s(field({{"a.cena.toml", scene(piece("outra", "nada", "[0, 200]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"eventos/nada.evento.toml", event("parar")}, {"s.lua", "local n = 0\nfunction passo() n = n + 1 if n == 5 then ir{em = {9, 200}, quem = 'outra', segundos = 0.5} end end\n"}}));
+    s.frame(8), s.keys = {K_RIGHTARROW}, s.frame(20), check(s.maps->going() && s.at().x == 0, "mas com a tela escurecendo ele espera: " + std::to_string(s.at().x));
+    check(p.g->troubles.empty() && q.g->troubles.empty() && r.g->troubles.empty(), all(p.g->troubles) + all(q.g->troubles) + all(r.g->troubles));
+}
+static void beside() {                                     // o paralelo que pede a viagem segue do outro lado, como o que prende
+    const std::string Side = "gatilho = \"paralelo\"\n";
+    Person p(field({{"a.cena.toml", scene(piece("p", "leva", "[100, 0]"))}, {"b.cena.toml", scene("")}, {"eventos/leva.evento.toml", event("variavel \"n\" soma=1\nir \"b.cena.toml\" em=[10, 20]\nesperar 0.2\nvariavel \"m\" soma=1", Side)}}));
+    p.frame(60), check(p.g->playing() == "b.cena.toml" && p.at().y == 20 && p.state().number("n") == 1 && p.state().number("m") == 1, "o de uma peça acaba na outra cena, uma vez só: " + Value(p.state().number("n")).write() + ", " + Value(p.state().number("m")).write());
+    const std::string state = "[estado]\nformato = 1\nem_toda_cena = [\"leva\"]\n\n[chaves]\na = \"\"\n\n[variaveis]\nn = \"\"\nm = \"\"\n";
+    Person q(field({{"a.cena.toml", scene("")}, {"b.cena.toml", scene("")}, {"eventos/estado.toml", state}, {"eventos/leva.evento.toml", event("variavel \"n\" soma=1\nir \"b.cena.toml\"\nesperar 0.2\nvariavel \"m\" soma=1\nligar \"a\"", Side + "sem_chave = \"a\"\n")}}));
+    q.frame(90), check(q.g->playing() == "b.cena.toml" && q.state().number("n") == 1 && q.state().number("m") == 1 && q.state().on("a"), "o de toda cena também, e não viaja sem fim: " + Value(q.state().number("n")).write() + ", " + Value(q.state().number("m")).write());
+    Person r(field({{"a.cena.toml", scene(piece("p", "leva", "[100, 0]"))}, {"b.cena.toml", scene("")}, {"eventos/leva.evento.toml", event("variavel \"n\" soma=1\nrepetir\nir \"b.cena.toml\"\nesperar 0.1\nir \"a.cena.toml\"\nesperar 0.1\nvariavel \"m\" soma=1\nfim", Side)}}));
+    r.frame(120), check(r.state().number("m") >= 3 && r.state().number("n") == 1, "e o que volta à cena dele é o mesmo, e não mais um: " + Value(r.state().number("n")).write() + ", " + Value(r.state().number("m")).write());
+    check(p.g->troubles.empty() && q.g->troubles.empty() && r.g->troubles.empty(), all(p.g->troubles) + all(q.g->troubles) + all(r.g->troubles));
+}
+static void halts() {                                      // a chegada acaba com a rota de quem viajou: ela não o leva de volta
+    Person p(field({{"a.cena.toml", scene(piece("p", "leva", "[-100, -100]") + piece("q", "anda", "[0, 200]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"eventos/leva.evento.toml", event("ligar \"a\"\nmover \"quem_joga\" [\"direita 5\"]\nesperar 0.2\nir em=[0, 100]", "gatilho = \"sozinho\"\nsem_chave = \"a\"\n")},
+        {"eventos/anda.evento.toml", event("mover \"eu\" [\"direita 5\"] espera=true\nligar \"b\"\nesperar 100", "gatilho = \"paralelo\"\n")}, {"s.lua", "local n = 0\nfunction passo() n = n + 1 if n == 40 then ir{em = {0, 300}, quem = 'q', segundos = 0} end end\n"}}));
+    p.frame(10), check(p.at().x > 0, "a rota leva quem joga"), p.frame(20);
+    check(p.at().x == 0 && p.at().y == 100, "quem joga fica onde chegou: " + std::to_string(p.at().x) + ", " + std::to_string(p.at().y));
+    p.frame(200), check(p.at().x == 0 && p.at().y == 100 && p.at("q").x == 0 && p.at("q").y == 300 && p.state().on("b"), "e continua lá, como a outra peça que viajou, e quem esperava a rota segue: " + std::to_string(p.at().x) + ", " + std::to_string(p.at("q").x));
+    check(p.g->troubles.empty(), all(p.g->troubles));
+}
+static void curtain() {                                    // quem sai com a tela coberta chega com ela coberta, e assim fica até alguém clarear
+    const std::string Once = "gatilho = \"sozinho\"\nsem_chave = \"a\"\n", Dark = "ligar \"a\"\nesperar 0.8\nefeito \"escurecer\" quanto=1 segundos=0.3 espera=true\n", Clear = "\nefeito \"escurecer\" quanto=0 segundos=0.3";
+    const auto play = [&](const std::string& commands, const std::string& script, const std::string& there, int frames, int shade = 0) {  // quanto da tela está coberto a cada quadro, e em que quadro se chega
+        std::map<std::string, std::string> files{{"folha.png", sheet()}, {"mapas/a.mapa.toml", map()}, {"mapas/c.mapa.toml", map()}, {"a.cena.toml", scene(holds("mapas/a.mapa.toml") + (commands.empty() ? "" : piece("p", "leva", "[-100, -100]")) + (script.empty() ? "" : "\n[s]\nscript.arquivo = \"s.lua\"\n"))},
+            {"b.cena.toml", scene(holds("mapas/c.mapa.toml") + (there.empty() ? "" : "\n[t]\nscript.arquivo = \"t.lua\"\n"))}, {"s.lua", "local n = 0\n" + script}, {"t.lua", "local n = 0\n" + there}};
+        if (!commands.empty()) files["eventos/leva.evento.toml"] = event(commands, Once);
+        Person p(field(files));
+        std::pair<std::vector<float>, size_t> seen{{}, 0};
+        bool tinted = true;
+        for (int i = 0; i < frames; i++) {
+            p.frame(), p.g->show(1280, 720);
+            float a = 0;
+            for (const Sprite& one : p.g->sprites.list) if (one.size.x >= 300) { a = std::max(a, one.color.a); if (one.color.r != float(shade)) tinted = false; }
+            seen.first.push_back(a);
+            if (!seen.second && p.maps->file() == "mapas/c.mapa.toml") seen.second = seen.first.size() - 1;
+        }
+        check(tinted && seen.second, "a cor é a de quem escureceu, e se chega");
+        check(p.g->troubles.empty(), all(p.g->troubles));
+        return seen;
+    };
+    const auto smooth = [](const char* what, const std::pair<std::vector<float>, size_t>& seen, size_t least, size_t most) {  // escurece, fica, e só então clareia, sem voltar atrás nem de uma vez; `least` e `most`: quantos quadros fica coberta depois de chegar
+        const auto& [a, arrived] = seen;
+        size_t first = 0, last = 0;
+        for (size_t i = 0; i < a.size(); i++) if (a[i] >= .999f) { if (!first) first = i; last = i; }
+        bool good = first > 0 && arrived >= first && arrived <= last && a.back() == 0;
+        for (size_t i = 1; i < a.size(); i++) good = good && (i <= first ? a[i] >= a[i - 1] : i <= last ? a[i] >= .999f : a[i] <= a[i - 1] && a[i] > a[i - 1] - .2f);
+        std::string told;
+        for (size_t i = arrived > 3 ? arrived - 3 : 0; i < std::min(a.size(), arrived + 6); i++) told += " " + std::to_string(a[i]);
+        check(good && last - arrived >= least && last - arrived <= most, std::string(what) + ": coberta do quadro " + std::to_string(first) + " ao " + std::to_string(last) + ", e chegou no " + std::to_string(arrived) + ":" + told);
+    };
+    for (const auto& [where, to] : {std::pair{"ir \"b.cena.toml\"", "cena = 'b.cena.toml'"}, std::pair{"ir mapa=\"mapas/c.mapa.toml\"", "mapa = 'mapas/c.mapa.toml'"}}) {
+        const bool other = std::string(to).starts_with("cena");
+        const std::string leaves = std::string("function passo() n = n + 1 if n == 50 then escurecer(1, 0.3) end if n == 75 then ir{") + to + ", segundos = 0} end", opens = "function comeco() escurecer(0, 0.3) end";
+        smooth(where, play(Dark + where + Clear, "", "", 150), 0, 3);
+        smooth("a viagem logo depois de o jogo abrir", play(std::string(Dark).replace(Dark.find("0.8"), 3, "0.1") + where + Clear, "", "", 110), 0, 3);
+        smooth(to, play("", leaves + (other ? " end" : " if n == 76 then escurecer(0, 0.3) end end"), other ? opens : "", 150), 0, 3);
+        smooth("o evento que espera no escuro", play(Dark + where + "\nesperar 2" + Clear, "", "", 300), 115, 125);
+        smooth("o evento que não clareia", play(Dark + where, "", "", 200), 55, 65);
+        smooth("o script que não clareia", play("", leaves + " end", "", 200), 55, 65);
+        smooth("o script que pede o escuro de novo", play("", leaves + (other ? " end" : " if n == 76 then escurecer(1, 0) end if n == 196 then escurecer(0, 0.3) end end"), other ? "function passo() n = n + 1 if n == 1 then escurecer(1, 0) end if n == 121 then escurecer(0, 0.3) end end" : "", 300), 115, 125);
+        smooth("o escuro pedido de novo fica quanto se quer", play(Dark + where + "\nefeito \"escurecer\" quanto=1 segundos=0\nesperar 2" + Clear, "", "", 300), 115, 125);
+    }
+    const std::string white = std::string(Dark).replace(Dark.find("quanto=1"), 8, "quanto=1 cor=[1, 1, 1]");
+    smooth("o branco continua branco", play(white + "ir \"b.cena.toml\"" + Clear, "", "", 150, 1), 0, 3);
+    const auto half = play(std::string(Dark).replace(Dark.find("quanto=1"), 8, "quanto=0.5") + "ir \"b.cena.toml\"", "", "", 120);
+    check(std::fabs(half.first[half.second - 1] - .5f) < .02f && half.first[half.second + 2] == 0, "e a meia luz não passa para a outra cena");
+}
+static void rules() {                                       // o que o mapa diz vale para quem anda por evento: lado fechado, balcão e região
+    const std::string tiles = "[azulejo.3]\nfecha = [\"direita\"]\n\n[azulejo.4]\nbalcao = true\nfecha = [\"cima\", \"direita\", \"baixo\", \"esquerda\"]\n\n[azulejo.5]\nfecha = [\"baixo\"]\n\n";
+    Person p(field({{"folha.png", sheet()}, {"a.cena.toml", scene(piece("p", "vai", "[70, 50]", "[16, 16]") + piece("loja", "vende", "[70, 110]", "[10, 10]") + holds("a.mapa.toml"))},
+        {"a.mapa.toml", map(tiles, "y0.x0 = [-1, -1, -1, 3]\ny2.x0 = [-1, -1, -1, 3]\ny3.x0 = [-1, -1, -1, -1, -1, -1, 5, 5, 5]\ny6.x0 = [-1, -1, -1, 4]\n")},
+        {"eventos/vende.evento.toml", event("variavel \"n\" soma=1")}, {"eventos/vai.evento.toml", event("esperar 0.5\nmover \"eu\" [\"direita 3\"] espera=true\nligar \"a\"\nmover \"eu\" [\"direita 3\"] atravessa=true espera=true\nligar \"b\"\nesperar 1000", "gatilho = \"paralelo\"\n")}}));
+    const auto put = [&](float x, float y) { p.g->editor().run("mudar", {{"peca", "heroi"}, {"campo", "lugar.em"}, {"valor", Value::Numbers{double(x), double(y)}}}), p.frame(2); };
+    const auto push = [&](InputEnum key, int frames = 40) { p.keys = {key}, p.frame(frames), p.keys = {}, p.frame(); };
+    put(70, 10), push(K_RIGHTARROW), check(p.at().x <= 75.1f && p.at().x > 73, "o lado fechado segura quem sai: " + std::to_string(p.at().x));
+    put(100, 10), push(K_LEFTARROW), check(p.at().x >= 84.9f && p.at().x < 87, "e quem entra: " + std::to_string(p.at().x));
+    put(70, -20), push(K_DOWNARROW, 20), check(p.at().y > 5, "pelos outros lados se passa: " + std::to_string(p.at().y));
+    put(100, 80), push(K_RIGHTARROW), check(p.at().x <= 115.1f && p.at().x > 113, "com um pé de cada lado de uma beira fechada não se entra: " + std::to_string(p.at().x));
+    put(100, 90), push(K_RIGHTARROW), p.keys = {K_UPARROW}, p.frame(40), p.keys = {}, check(p.at().x > 130 && p.at().y >= 84.9f && p.at().y < 87, "e por baixo dela se anda, sem subir: " + std::to_string(p.at().x) + ", " + std::to_string(p.at().y));
+    check(p.state().on("a") && p.at("p").x > 100 && p.state().on("b"), "a rota também para na beira, e atravessa=true passa: " + std::to_string(p.at("p").x));
+    put(70, 155), p.keys = {K_UPARROW}, p.frame(20), p.keys = {}, p.tap(K_E), p.frame(3);
+    check(p.at().y > 144 && p.state().number("n") == 1, "por cima do balcão se fala, sem dizer o alcance: " + std::to_string(p.at().y) + ", " + Value(p.state().number("n")).write());
+    put(70, 180), p.tap(K_E), p.frame(3), check(p.state().number("n") == 1, "mas de longe dele, não");
+    check(p.g->troubles.empty(), all(p.g->troubles));
+
+    const auto state = [](const char* more) { return std::string("[estado]\nformato = 1\npasso = 10\nbatalha = \"luta.lua\"\nencontro = \"acha\"\n") + more + "\n[chaves]\na = \"\"\n\n[variaveis]\nn = \"\"\n"; };
+    const auto ones = [](int n) { std::string row = "[1"; while (--n) row += ", 1"; return row + "]\n"; };
+    const std::string woods = map("", "y9.x0 = [0]\n", "area = [0, 0, 39, 9]\nvolta = [\"x\"]\n") + "\n[regiao.1]\nnome = \"Mata\"\nencontros = [\"ratos\"]\n\n[regioes]\ny0.x16 = " + ones(16) + "y0.x32 = " + ones(8);
+    const auto walks = [&](const char* more, const std::string& commands, int frames) {  // para a direita, por um mapa que dá a volta, com a mata de 16 a 39
+        auto q = std::make_unique<Person>(field({{"folha.png", sheet()}, {"a.cena.toml", scene(holds("a.mapa.toml"))}, {"a.mapa.toml", woods}, {"eventos/estado.toml", state(more)}, {"eventos/acha.evento.toml", event(commands, "sem_chave = \"a\"\n")}}));
+        q->g->editor().run("mudar", {{"peca", "heroi"}, {"campo", "lugar.em"}, {"valor", Value::Numbers{10, 10}}}), q->keys = {K_RIGHTARROW}, q->frame(frames), q->keys = {};
+        return q;
+    };
+    auto q = walks("encontro_a_cada = 1\n", "variavel \"n\" soma=1", 90);
+    check(q->at().x > 300 && q->at().x < 320 && q->state().number("n") == 0, "fora da região não há encontro: " + std::to_string(q->at().x));
+    q->keys = {K_RIGHTARROW}, q->frame(30), q->keys = {};
+    const double met = q->state().number("n"), cells = std::floor(q->at().x / 20) - 15;
+    check(met == cells && met > 3, "com um, cada lugar novo dela é um: " + Value(met).write() + " em " + Value(cells).write());
+    q->frame(60), check(q->state().number("n") == met, "e parado não conta");
+    q->state().turn("a", true), q->keys = {K_RIGHTARROW}, q->frame(30), q->keys = {}, check(q->state().number("n") == met, "a página que não serve deixa passar");
+    check(q->g->troubles.empty(), all(q->g->troubles));
+    q = walks("encontro_a_cada = 10\n", "variavel \"n\" soma=1", 2400 * 2);
+    const double many = q->state().number("n"), walked = (q->at().x - 10) / 20 * 24 / 40;
+    check(std::fabs(many - walked / 10) < walked / 40, "em média, um a cada dez lugares: " + Value(many).write() + " em " + Value(walked).write());
+    auto one = walks("encontro_a_cada = 5\n", "batalha \"eu.encontro\"\nderrota\nvariavel \"n\" soma=1\nfim", 300), two = walks("encontro_a_cada = 5\n", "batalha \"eu.encontro\"\nderrota\nvariavel \"n\" soma=1\nfim", 300);
+    check(!one->said.empty() && one->said[0] == "ratos integer" && one->state().number("n") >= 1, "o nome da região é o da batalha: " + all(one->said) + all(one->g->troubles));
+    check(one->at().x == two->at().x && one->state().number("n") == two->state().number("n"), "e a mesma semente dá os mesmos encontros");
 }
 static void fights() {
     Person p(field({{"a.cena.toml", scene(piece("p", "luta", "[0, -25]"))}, {"eventos/luta.evento.toml", event("batalha \"ratos\"\nvitoria\nligar \"a\"\nderrota\nligar \"b\"\nfuga\nligar \"c\"\nfim\nvariavel \"n\" poe=1")}}));
@@ -670,7 +839,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[2]}), "a letra abre");
-    talks(), nothing_lost(), triggers(), routes(), fights(), real_fight(argv[5]), others(), by_script(), broken(), trials(), trials_by_pad(), trials_in_between(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
+    talks(), nothing_lost(), triggers(), routes(), travels(), curtain(), halts(), beside(), dark(), rules(), fights(), real_fight(argv[5]), others(), by_script(), broken(), trials(), trials_by_pad(), trials_in_between(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

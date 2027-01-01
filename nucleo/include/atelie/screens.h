@@ -93,7 +93,7 @@ public:
     struct Shown {
         std::string name;
         std::vector<Spot> spots;                            // a caixa antes do que está nela
-        std::string focus;
+        std::string focus, first;                           // `first`: o `comeca` que já se seguiu. Mudou com a tela aberta, o foco vai para ele
         std::map<std::string, float, std::less<>> rolled;   // quanto cada caixa e cada lista andou
         std::map<std::string, int, std::less<>> rows;       // em que linha o foco está, em cada lista
         std::map<std::string, int, std::less<>> chosen;     // a linha escolhida da última conta: mudou por fora, a lista vai até ela

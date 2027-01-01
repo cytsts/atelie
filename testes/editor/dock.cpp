@@ -190,6 +190,8 @@ static void files(const std::filesystem::path& folder) {
     Dock tolerant(Panels, Usual);
     check(tolerant.read("atelie-paineis 1\r\nlado 0.5\r\nabas 0 vista fantasma\r\nabas 1 pecas arquivos conversa\r\n") && tolerant.write() == "atelie-paineis 1\nlado 0.5\n  abas 0 vista propriedades\n  abas 1 pecas arquivos conversa\n",
           "painel que o programa não tem sai, e o que o arquivo não conhecia entra como aba do primeiro lugar");
+    check(tolerant.read("atelie-paineis 1\nlado 0.2\nabas 0 pecas\nlado 0.7\nabas 1 vista arquivos\nabas 0 propriedades\n") && tolerant.write() == "atelie-paineis 1\nlado 0.2\n  abas 0 pecas\n  lado 0.7\n    abas 1 vista arquivos conversa\n    abas 0 propriedades\n",
+          "painel novo que divide o lugar com outro na arrumação padrão vai para junto dele, sem tomar a frente");
     check(tolerant.read("atelie-paineis 1\n\nlado 0.5\n   abas 1 fantasma vista\n\nlado 0.5\nabas 0 sumido\nabas 0 pecas propriedades arquivos conversa\n") && tolerant.write() == "atelie-paineis 1\nlado 0.5\n  abas 0 vista\n  abas 0 pecas propriedades arquivos conversa\n",
           "lugar que fica vazio some, e linha em branco e recuo não contam");
 }
@@ -270,10 +272,10 @@ static void view(const std::string& font) {
     check(paint() == still && !covers(target), "largado, o desenho volta ao de antes");
     // O miolo sem fundo: para o que a placa de vídeo desenhou por baixo aparecer, como a cena 3D da vista.
     brush.begin(1920, 1080), bodies.clear();
-    draw_dock(brush, d, [&](const std::string& panel, Rect body) { bodies.push_back({panel, body}); }, "vista");
+    draw_dock(brush, d, [&](const std::string& panel, Rect body) { bodies.push_back({panel, body}); }, {"vista"});
     check(brush.quads.size() == still - 1 && !covers(d.pane("vista")->body) && covers(d.pane("vista")->bar) && covers(d.pane("pecas")->body) && bodies.size() == 4 && bodies[1].first == "vista", "o painel dito fica sem o fundo do miolo, e o resto igual");
     const Dock::Pane& shared = *d.pane("arquivos");         // o lugar com duas abas
-    brush.begin(1920, 1080), draw_dock(brush, d, {}, shared.tabs[size_t(1 - shared.active)]);
+    brush.begin(1920, 1080), draw_dock(brush, d, {}, {shared.tabs[size_t(1 - shared.active)]});
     check(shared.tabs.size() == 2 && brush.quads.size() == still && covers(shared.body), "atrás de outra aba, ele não tira o fundo de quem está à frente");
     d.place({0, 0, 0, 0});
     check(paint() < still && bodies.empty(), "sem tamanho nenhum, nada de miolo");

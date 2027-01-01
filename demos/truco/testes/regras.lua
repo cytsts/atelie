@@ -76,12 +76,35 @@ teste("quem abre depois do empate muda com a variante, e parceiros não empatam 
     local state = table_with(case[1], hands, case[2])
     play(case[1], state, "5P KC KO 5O")
     equal(state.tricks[1].winner, 0, "empate")
+    equal(state.tricks[1].best, 2, "a maior carta do empate, a primeira")
     equal(state.turn, case[3], case[1].name .. ": quem abre")
   end
   local state = table_with(paulista, {"KP QP 6P", "5O QC 6C", "KO 4E 4C", "5C 5E 7C"}, "2O")
   play(paulista, state, "KP 5O KO 5C")
   equal(state.tricks[1].winner, 1, "iguais na mesma dupla")
+  equal(state.tricks[1].best, 1, "a maior carta, a primeira das iguais")
   equal(state.turn, 1, "abre quem jogou primeiro")
+end)
+
+teste("trick.best é quem jogou a maior carta da vaza, o primeiro se há iguais", function()
+  for _, variant in ipairs({paulista, mineiro}) do
+    for seed = 1, 60 do
+      local state = common.new(variant, seed)
+      local random = common.random(seed)
+      while state.stage == "play" or state.stage == "last" do
+        local trick = state.tricks[#state.tricks]
+        local list = rules.actions(variant, state)
+        assert(rules.apply(variant, state, state.stage == "last" and {kind = "accept"} or list[random(#state.hands[state.turn])]))
+        if trick.winner then
+          local strength, best = rules.strengths(variant, state.vira), nil
+          for _, play in ipairs(trick.plays) do if not best or strength[play.card] > strength[best.card] then best = play end end
+          equal(trick.best, best.player, "quem jogou a maior")
+          if trick.winner > 0 then equal(trick.winner, rules.team(trick.best), "a dupla dele ganhou") end
+        end
+      end
+      coroutine.yield()
+    end
+  end
 end)
 
 teste("pedido, aumento e fuga, com os valores de cada variante", function()

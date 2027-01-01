@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: MIT
-# O jogo inteiro é esta cena: scripts/game.lua monta nela a sala em que a Moringa está.
+# O jogo inteiro é esta cena: scripts/jogo.lua monta nela a sala em que a Moringa está.
 [cena]
 formato = 1
 tipo = "2d"
 nome = "Jogo"
-script.arquivo = "scripts/game.lua"
+script.arquivo = "scripts/jogo.lua"
 
 [camera]
 nome = "Câmera"
 camera.altura = 176
+camera.largura = 200
 camera.limite = "limite"
 camera.segue = "olho"
 
@@ -58,3 +59,7 @@ mapa.arquivo = "mapas/limite-1x1.mapa.toml"
 
 [olho]
 nome = "Para onde a câmera olha"
+
+[pausa]
+nome = "A pausa e o fim"
+script.arquivo = "comum/pausa.lua"

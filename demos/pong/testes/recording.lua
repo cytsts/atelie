@@ -133,6 +133,18 @@ teste("gravação estragada é recusada, com o motivo", function()
 end)
 
 -- A partida inteira no disco do repositório: se uma conta mudar, ou uma máquina fizer conta diferente, o fim não é este.
+-- A partida que testes/percurso.txt joga na tela, com teclas, dedo e mouse, como o jogo a guardou. Mudou o percurso? Copie de novo o arquivo dela.
+repetir("percurso", function(saved)
+  local run = assert(recording.replay(saved.jogo.fita))
+  repeat
+    coroutine.yield()
+    local done = recording.advance(run, 1000)
+    assert(done ~= nil, "a gravação estragou")
+  until done
+  common.same(run.game, saved.jogo.partida, "a tela e a gravação acabaram diferentes")
+  return run.game.score
+end)
+
 repetir("simples-contra-medio", function(saved)
   local checks, count = {}, 0
   local game = replay(saved, function(now)

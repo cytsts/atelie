@@ -1,6 +1,10 @@
 -- SPDX-License-Identifier: MIT
 -- A partida: tudo o que se guarda. Não conhece tela, tecla nem cena.
-local state = {version = 2, start_life = 4, most_jugs = 2}   -- `most_jugs`: quantos cântaros há nas salas. O placar tem lugar para todos
+local state = {
+  version = 3,                                               -- a do formato do que se guarda, e não a do jogo
+  start_life = 4,
+  most_jugs = 2,                                             -- quantos cântaros há nas salas. O placar tem lugar para todos
+}
 
 function state.new()
   return {
@@ -13,21 +17,11 @@ function state.new()
   }
 end
 
--- De cada versão para a seguinte. Mudou o que se guarda? Some um a `version` e escreva aqui como a de antes passa a ser a nova.
-local convert = {
-  [1] = function(game) game.ended, game.heard = false, nil end,   -- a 1 não sabia se o fim foi visto: quem venceu o vê, nem que seja de novo
-}
-
--- A partida que `recuperar` devolveu, na versão de hoje. Nada, com o motivo, se não há ou se é de um jogo mais novo.
+-- O estado que se guardou, pronto para jogar. Nada, com o motivo, se não há ou se é de um jogo mais novo.
+-- Mudou o que se guarda? Some um a `version`, e converta aqui a partida de antes: a pessoa não pode perder a dela porque o jogo mudou.
 function state.load(saved)
   if not saved then return nil, "vazia" end
-  local version = math.tointeger(saved.version)
-  if not version or version < 1 or version > state.version then return nil, "versão" end
-  while version < state.version do
-    convert[version](saved)
-    version = version + 1
-    saved.version = version
-  end
+  if saved.version ~= state.version then return nil, "versão" end
   return saved
 end
 

@@ -9,6 +9,8 @@
 
 namespace atelie {
 class TileMap;
+struct Tileset;
+struct Cells;
 
 struct Place2D { Vec2 at; float turn = 0; };                // onde está, e quantos graus girou
 
@@ -91,6 +93,7 @@ private:
 // metros, é onde fica o canto do lugar 0 0. `like` diz atrito, grupo e o resto. Mudou o mapa: tire os que vieram e peça outra vez.
 // No CMake: atelie::physics2d_tiles.
 std::vector<Body> add_solids(World2D& world, const TileMap& map, float points_per_metre, Vec2 origin = {}, Put2D like = {});
+std::vector<Body> add_blocks(World2D& world, const std::vector<Cells>& blocks, const Tileset& tiles, float points_per_metre, Vec2 origin = {}, Put2D like = {});  // os que `TileMap::blocks` escolheu
 
 struct Skills {                                             // como o personagem se mexe, em metros e segundos
     float speed = 6;                                        // o mais que ele anda

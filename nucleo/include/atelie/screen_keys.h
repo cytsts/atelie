@@ -18,7 +18,7 @@ public:
         };
         bind(Up, {K_UPARROW, K_W, GPAD_UP, Source::stick(GPAD_LY, 1)}), bind(Down, {K_DOWNARROW, K_S, GPAD_DOWN, Source::stick(GPAD_LY, -1)});
         bind(Left, {K_LEFTARROW, K_A, GPAD_LEFT, Source::stick(GPAD_LX, -1)}), bind(Right, {K_RIGHTARROW, K_D, GPAD_RIGHT, Source::stick(GPAD_LX, 1)});
-        bind(Confirm, {K_ENTER, K_KP_ENTER, K_SPACE, GPAD_A}), bind(Back, {K_ESCAPE, GPAD_B});
+        bind(Confirm, {K_ENTER, K_KP_ENTER, K_SPACE, GPAD_A}), bind(Back, {K_ESCAPE, GPAD_B, GPAD_START});  // Start abre a pausa, e fecha
         bind(Previous, {K_Q, GPAD_L1}), bind(Next, {K_E, K_TAB, GPAD_R1});
         bind(WheelUp, {MOUSE_WHEEL_UP}), bind(WheelDown, {MOUSE_WHEEL_DOWN});
     }

@@ -54,7 +54,8 @@ with Screen() as t:
     p = Program(program, t, "--tela", "1200x700", "--arrumacao", kept, "--fichas", cards)
     p.expect(lambda: "PRONTO" in p.said() and p.last("tipo heroi "), "o editor abriu com a vista e a tabela à frente", 20)
     hand = Hand(t, p)
-    assert p.last("teclado ") == "teclado cena", "com a vista à frente, o teclado começa na cena"
+    assert p.last("painel mapa ").split()[2:6] == p.last("painel vista ").split()[2:6] != p.last("painel pecas ").split()[2:6], "o mapa, que esta arrumação guardada não conhecia, devia vir junto da vista, e não na coluna das peças"
+    assert p.last("teclado ") == "teclado vista", "com a vista à frente, o teclado começa na cena"
     click("linha parede-1 ")
     p.expect(lambda: p.last("escolhida ") == "escolhida parede-1", "a peça escolhida na lista")
     chord("Control_L", "d")
@@ -94,7 +95,7 @@ with Screen() as t:
     p.expect(lambda: p.last("digita ") == "digita 125", "a célula abre")
     t.tap("BackSpace"), t.tap("6")
     click("linha parede-1 ")
-    p.expect(lambda: p.last("teclado ") == "teclado cena" and p.last("digita ") == "digita -" and "vida = 126" in heroes(), "um clique na lista das peças fecha a célula e manda o que estava escrito")
+    p.expect(lambda: p.last("teclado ") == "teclado vista" and p.last("digita ") == "digita -" and "vida = 126" in heroes(), "um clique na lista das peças fecha a célula e manda o que estava escrito")
     t.tap("7"), t.tap("Delete")
     p.expect(lambda: "parede-1" not in p.last("lista ") and steps(p) == (5, 0), "e agora Delete apaga a peça")
     assert p.last("digita ") == "digita -" and "vida = 126" in heroes(), "com a cena em uso, uma tecla chegou à tabela"
@@ -137,5 +138,16 @@ with Screen() as t:
     assert heroes() == file and life(p) == "127" and p.last("digita ") == "digita -" and steps(p) == (0, 0), "parar não devolveu as fichas, ou o clique em Parar chegou à tabela"
     t.tap("F5"), p.expect(lambda: p.last("jogando ") == "jogando sim", "joga outra vez")
     t.tap("F5"), p.expect(lambda: p.last("jogando ") == "jogando não", "e F5 para")
+
+    # Com a tabela na frente da vista, o motivo de o jogo não começar espera a pessoa chegar à vista para ler.
+    tab = lambda panel: tuple(int(v) for v in p.last(f"painel {panel} ").split()[7:9])
+    click("celula 0 vida "), t.tap("9"), t.tap("9"), t.tap("F5")
+    p.expect(lambda: p.last("parou ").startswith("parou O jogo não começou. "), "com a célula que não serve, F5 não joga")
+    hand.to(*tab("vista")), t.button(1)
+    p.expect(lambda: p.last("painel vista ").endswith(" frente") and p.last("teclado ") == "teclado vista", "um clique na aba traz a vista")
+    assert p.last("parou ").startswith("parou O jogo não começou. "), "o clique que trouxe a vista apagou o motivo antes de dar para ler"
+    place = [int(v) for v in p.last("painel vista ").split()[2:6]]
+    hand.to(place[0] + place[2] / 2, place[1] + place[3] * .8), t.button(1)
+    p.expect(lambda: p.last("parou ") == "parou -", "e o clique seguinte o apaga")
     t.tap("F10")
     p.ends_well()

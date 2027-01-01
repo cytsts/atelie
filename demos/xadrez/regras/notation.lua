@@ -3,7 +3,7 @@
 --
 -- Quem lê devolve nil e o motivo quando o texto está errado. As letras das peças são as do inglês, como os dois formatos pedem.
 --
--- Uma partida inteira em PGN não cabe numa chamada do motor. Chess.write_game e Chess.read_game só começam o trabalho, e ele anda em fatias:
+-- Uma partida inteira em PGN não cabe numa chamada do motor. Chess.write_game, Chess.write_moves e Chess.read_game só começam o trabalho, e ele anda em fatias:
 --
 --   local writing = Chess.write_game(game, tags)
 --   local text, why = Chess.continue(writing, 20)          -- a cada quadro: nil enquanto trabalha; no fim, o texto, ou false e o motivo
@@ -237,6 +237,20 @@ function Chess.write_game(s, tags, result)
   local saved = Chess.save(s)
   result = result or Chess.result(s)
   return start(function(job) return write(job, saved, tags or {}, result) end)
+end
+
+-- Começa a escrever cada lance da partida, como ele se escreve; Chess.continue devolve a lista. Ela pode mudar enquanto isso.
+function Chess.write_moves(s)
+  local saved = Chess.save(s)
+  return start(function(job)
+    local replay, list = Chess.read_position(saved.start), {}
+    for i, move in ipairs(saved.moves) do
+      step(job)
+      list[i] = Chess.write_move(replay, move)
+      Chess.make(replay, move)
+    end
+    return list
+  end)
 end
 
 local function read(job, text)

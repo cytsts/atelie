@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: MIT
+[mapa]
+formato = 1
+nome = "Gruta"
+folha.arquivo = "arte/azulejos.png"
+folha.azulejo = [16, 16]
+folha.colunas = 13
+folha.beira = 0
+folha.espaco = 0
+area = [0, 0, 255, 255]
+
+[terreno.pedra]
+nome = "Pedra"
+regra = "um"
+primeiro = 2
+solido = true
+
+[azulejo.7]
+fecha = ["cima"]
+
+[azulejo.8]
+marca = "cristal"
+
+[regiao.1]
+nome = "Galerias"
+encontros = ["morcego", "morcego", "aranha"]
+
+[passagem.boca]
+em = [0, 3]
+ate = [0, 6]
+para = "mapas/campo.mapa.toml"
+chega = [37, 9]
+olha = "esquerda"

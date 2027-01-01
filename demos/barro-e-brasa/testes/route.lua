@@ -37,15 +37,18 @@ teste("a porta do chefe é precisa, e as outras duas são atalho", function()
   assert(ends("a") and ends("c") and ends("cantaro1") and ends("cantaro2"))
 end)
 
-teste("as passagens desenhadas são as do caminho", function()
+-- Conta as aberturas: uma segunda, entre duas salas que já se ligam, também é caminho novo.
+teste("cada passagem desenhada é uma ligação do caminho, e cada ligação entre salas, uma passagem", function()
   local drawn, told = {}, {}
-  for _, p in ipairs(rooms.passages(world)) do drawn[p.from .. ">" .. p.to] = true end
+  local function add(to, a, b) if a ~= b then to[a .. ">" .. b] = (to[a .. ">" .. b] or 0) + 1 end end
+  for _, p in ipairs(rooms.passages(world)) do add(drawn, p.from, p.to) end
   for _, link in ipairs(route.links) do
     local from, to = route.room(link[1]), route.room(link[2])
-    if from ~= to then told[from .. ">" .. to], told[to .. ">" .. from] = true, true end
+    add(told, from, to)
+    add(told, to, from)
   end
-  for name in pairs(drawn) do assert(told[name], "as salas têm a passagem " .. name .. ", e o caminho não") end
-  for name in pairs(told) do assert(drawn[name], "o caminho tem a passagem " .. name .. ", e as salas não") end
+  for name, n in pairs(drawn) do assert(n == told[name], ("passagem %s: as salas desenham %d, e route.links tem %d. Falta a ligação dela em regras/route.lua?"):format(name, n, told[name] or 0)) end
+  for name in pairs(told) do assert(drawn[name], "route.links tem a passagem " .. name .. ", e as salas não") end
 end)
 
 teste("o que cada sala traz é o que o caminho diz", function()

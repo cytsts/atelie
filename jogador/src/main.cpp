@@ -23,7 +23,7 @@
 using namespace atelie;
 namespace {
 struct Order { std::string what, with; };                   // um item de O QUE FAZER
-static bool input(std::string_view name) { for (const char* one : Game::Inputs) if (name == one) return true; return false; }
+static bool input(std::string_view name) { for (const char* one : Game::Inputs) if (name == one) return true; return name == "pausa"; }  // que não é das que o script lê: é o Esc
 
 class Player : public Program {
 public:
@@ -39,7 +39,7 @@ public:
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
         on_gpu.open(renderer, queue), words.open(renderer, brush);
-        game.bind(actions), actions.bind(Fullscreen, {K_F11}), actions.bind(Quit, {K_ESCAPE, GPAD_START});
+        game.bind(actions), actions.bind(Fullscreen, {K_F11});
         if (std::error_code none; has_window() && rehearsal.empty() && events && std::filesystem::is_regular_file(program_folder() / GameTrial::Permit, none)) trial.emplace(game, *events);
         return true;
     }
@@ -64,7 +64,7 @@ public:
         GameFrame now{actions, view(), dt, actions.cursor};
         game.update(now), obey(), prepare();
         if (trial) trial->watch(actions), off_record = trial->open();
-        if (game.over || (actions.pressed(Quit) && !now.taken)) quit();
+        if (game.over) quit();
     }
     // Monta o quadro e sobe as imagens que ele pede. Fora do desenho: é onde a placa aceita imagem nova.
     void prepare() {
@@ -107,7 +107,7 @@ public:
 
 private:
     std::vector<std::unique_ptr<Module>> with_events(std::vector<std::unique_ptr<Module>> list) { for (const auto& m : list) if (auto* e = dynamic_cast<GameEvents*>(m.get())) events = e; return list; }
-    enum { Fullscreen = Game::Tap + 1, Quit };
+    enum { Fullscreen = Game::Pause + 1 };
     GameView view() { return {width(), height(), safe_area(), rehearsal.empty() ? actions.mm : Moment{}.mm, &brush, quality.level}; }  // o ensaio tem a medida de quando não há janela, para a foto sair igual em qualquer monitor
     void obey() {                                           // a imagem que a pessoa escolheu nas opções, sem reabrir
         if (game.settings.yes("video.cheia") != fullscreen()) toggle_fullscreen();
@@ -121,6 +121,7 @@ private:
             Moment m;
             m.seconds = Game::Step, m.width = width(), m.height = height();
             for (size_t k = 0; k < std::size(Game::Inputs); k++) if (down.contains(Game::Inputs[k])) m.held.push_back(game.origins[k][0].input);
+            if (down.contains("pausa")) m.held.push_back(K_ESCAPE);
             if (tape.is_open()) tape << write_moment(m, last), last = m;
             actions.read(m);
             GameFrame now{actions, view(), Game::Step};
@@ -141,7 +142,7 @@ private:
 int usage(const std::string& why) {
     fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA] [--nivel celular|medio|alto] [--recorte ESQUERDA,CIMA,DIREITA,BAIXO] [--semente NÚMERO]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] [--repetir PERCURSO] ... [--gravar PERCURSO]\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());
     for (const char* name : Game::Inputs) fprintf(stderr, " %s", name);
-    return fprintf(stderr, "\n"), 2;
+    return fprintf(stderr, " pausa\n"), 2;
 }
 }  // namespace
 

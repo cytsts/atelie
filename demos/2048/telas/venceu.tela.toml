@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# Apareceu a peça do objetivo: dá para seguir na mesma mesa.
+[tela]
+formato = 1
+fundo = 0
+comeca = "continuar"
+volta = "pausar"
+
+[quadro]
+tipo = "caixa"
+largura = 320
+ancora = "baixo-direita"
+
+[resultado]
+tipo = "texto"
+em = "quadro"
+texto = "@venceu.titulo"
+tamanho = "titulo"
+lado = "centro"
+
+[continuar]
+tipo = "botao"
+em = "quadro"
+texto = "@venceu.seguir"
+
+[pausar]
+tipo = "botao"
+em = "quadro"
+texto = "@jogo.pausar"

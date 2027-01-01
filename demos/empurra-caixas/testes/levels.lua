@@ -73,7 +73,7 @@ end)
 teste("cada arquivo de fase diz a licença dele, na primeira linha", function()
   for number = 1, levels.COUNT do
     local file = string.format("fases/%02d.txt", number)
-    assert(ler_texto(file):find("^; SPDX%-License%-Identifier: MIT\n"), file .. ": falta a licença")
+    assert(ler_texto(file):find("^; SPDX%-License%-Identifier: MIT\r?\n"), file .. ": falta a licença")
   end
 end)
 

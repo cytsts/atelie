@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+comeca = "seguir"
+volta = "seguir"
+
+[quadro]
+tipo = "caixa"
+largura = 560
+
+[titulo]
+tipo = "texto"
+em = "quadro"
+texto = "@pausa.titulo"
+tamanho = "titulo"
+lado = "centro"
+
+[seguir]
+tipo = "botao"
+em = "quadro"
+texto = "@pausa.seguir"
+
+[virar]
+tipo = "botao"
+em = "quadro"
+texto = "@pausa.virar"
+
+[opcoes]
+tipo = "botao"
+em = "quadro"
+texto = "@opcoes.titulo"
+
+[menu]
+tipo = "botao"
+em = "quadro"
+texto = "@pausa.menu"

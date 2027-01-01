@@ -9,6 +9,8 @@
     conferir.py commits BASE FIM    título no padrão e assinatura de quem usou IA
     conferir.py pr CORPO.md RECIBO  parecer favorável, de outro agente e outro modelo, para este hash exato
     conferir.py versao              VERSAO e CHANGELOG.md falam da mesma versão
+    conferir.py demo PASTA          uma demo inteira: documentos, fichas, testes e o percurso do menu ao fim, em dois idiomas e exportada. Precisa do projeto compilado
+                                    com --fotos PASTA, guarda as fotos do percurso; com --tela 480x720, só joga o percurso e fotografa, nesse tamanho
 """
 import ast
 import json
@@ -355,6 +357,10 @@ def main(args):
         wanted, base, commit = read_receipt(args[2])
         text = Path(args[1]).read_text(encoding="utf-8")
         return report("pr", check_pull_request(text, wanted, trailers("Implementado-por", base, commit)))
+    if len(args) in (2, 4, 6) and args[0] == "demo" and all(word in ("--fotos", "--tela") for word in args[2::2]):
+        import demo
+        more = dict(zip(args[2::2], args[3::2]))
+        return report("demo", demo.check_demo(args[1], demo.build_folder(), more.get("--fotos"), more.get("--tela")))
     print(__doc__)
     return 2
 

@@ -1,0 +1,177 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Menu"
+menu.escolhas = ["jogadores", "pessoas", "nivel", "fichas"]
+script.arquivo = "comum/menu.lua"
+
+[camera]
+nome = "Câmera"
+camera.altura = 720
+camera.largura = 720
+camera.livre = true
+
+[fundo]
+nome = "Mesa"
+camada.ordem = -10
+camada.paralaxe = [0, 0]
+imagem.arquivo = "arte/fundo.png"
+imagem.camada = "fundo"
+imagem.lisa = true
+imagem.tamanho = [3000, 3000]
+
+[pano]
+nome = "Pano"
+imagem.arquivo = "arte/pano.png"
+imagem.lisa = true
+
+[carta-1]
+nome = "Carta"
+lugar.em = [-192, -242]
+lugar.giro = -14
+lugar.escala = 0.9
+imagem.arquivo = "arte/baralho.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.pedaco = [1056, 552, 132, 184]
+
+[carta-2]
+nome = "Carta"
+lugar.em = [-96, -257]
+lugar.giro = -7
+lugar.escala = 0.9
+imagem.arquivo = "arte/baralho.png"
+imagem.lisa = true
+imagem.ordem = 2
+imagem.pedaco = [1188, 552, 132, 184]
+
+[carta-3]
+nome = "Carta"
+lugar.em = [0, -262]
+lugar.giro = 0
+lugar.escala = 0.9
+imagem.arquivo = "arte/baralho.png"
+imagem.lisa = true
+imagem.ordem = 3
+imagem.pedaco = [1320, 552, 132, 184]
+
+[carta-4]
+nome = "Carta"
+lugar.em = [96, -257]
+lugar.giro = 7
+lugar.escala = 0.9
+imagem.arquivo = "arte/baralho.png"
+imagem.lisa = true
+imagem.ordem = 4
+imagem.pedaco = [1452, 552, 132, 184]
+
+[carta-5]
+nome = "Carta"
+lugar.em = [192, -242]
+lugar.giro = 14
+lugar.escala = 0.9
+imagem.arquivo = "arte/baralho.png"
+imagem.lisa = true
+imagem.ordem = 5
+imagem.pedaco = [1584, 552, 132, 184]
+
+[ficha-1]
+nome = "Ficha"
+lugar.em = [-150, 282]
+lugar.escala = 1.6
+imagem.arquivo = "arte/ficha.png"
+imagem.lisa = true
+imagem.ordem = 1
+
+[ficha-2]
+nome = "Ficha"
+lugar.em = [-150, 270]
+lugar.escala = 1.6
+imagem.arquivo = "arte/ficha.png"
+imagem.lisa = true
+imagem.ordem = 2
+
+[ficha-3]
+nome = "Ficha"
+lugar.em = [-150, 258]
+lugar.escala = 1.6
+imagem.arquivo = "arte/ficha.png"
+imagem.lisa = true
+imagem.ordem = 3
+
+[ficha-4]
+nome = "Ficha"
+lugar.em = [-110, 290]
+lugar.escala = 1.6
+imagem.arquivo = "arte/ficha.png"
+imagem.lisa = true
+imagem.ordem = 4
+
+[ficha-5]
+nome = "Ficha"
+lugar.em = [-110, 278]
+lugar.escala = 1.6
+imagem.arquivo = "arte/ficha.png"
+imagem.lisa = true
+imagem.ordem = 5
+
+[ficha-6]
+nome = "Ficha"
+lugar.em = [110, 290]
+lugar.escala = 1.6
+imagem.arquivo = "arte/ficha.png"
+imagem.lisa = true
+imagem.ordem = 6
+
+[ficha-7]
+nome = "Ficha"
+lugar.em = [110, 278]
+lugar.escala = 1.6
+imagem.arquivo = "arte/ficha.png"
+imagem.lisa = true
+imagem.ordem = 7
+
+[ficha-8]
+nome = "Ficha"
+lugar.em = [110, 266]
+lugar.escala = 1.6
+imagem.arquivo = "arte/ficha.png"
+imagem.lisa = true
+imagem.ordem = 8
+
+[ficha-9]
+nome = "Ficha"
+lugar.em = [150, 286]
+lugar.escala = 1.6
+imagem.arquivo = "arte/ficha.png"
+imagem.lisa = true
+imagem.ordem = 9
+
+[ficha-10]
+nome = "Ficha"
+lugar.em = [150, 274]
+lugar.escala = 1.6
+imagem.arquivo = "arte/ficha.png"
+imagem.lisa = true
+imagem.ordem = 10
+
+[verso-1]
+nome = "Carta"
+lugar.em = [-38, 258]
+lugar.giro = -8
+lugar.escala = 0.9
+imagem.arquivo = "arte/baralho.png"
+imagem.lisa = true
+imagem.ordem = 20
+imagem.pedaco = [0, 736, 132, 184]
+
+[verso-2]
+nome = "Carta"
+lugar.em = [38, 258]
+lugar.giro = 8
+lugar.escala = 0.9
+imagem.arquivo = "arte/baralho.png"
+imagem.lisa = true
+imagem.ordem = 21
+imagem.pedaco = [0, 736, 132, 184]

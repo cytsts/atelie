@@ -132,23 +132,22 @@ function rooms.boxes(room, wanted, over)
   return list
 end
 
--- As passagens entre duas salas vizinhas: {de, para, lado}, uma vez para cada sentido.
+-- As passagens entre duas salas vizinhas: {de, para, lado}, uma vez para cada sentido. Duas aberturas separadas por parede são duas passagens.
 function rooms.passages(world)
-  local list, seen = {}, {}
+  local list = {}
   local function open(letter) return rooms.legend[letter] ~= "wall" end
   for _, id in ipairs(world.order) do
-    local r = world.rooms[id]
+    local r, last = world.rooms[id], {}                      -- `last`: em cada lado, a sala a que dava a casa de antes
     local function try(col, row, side, x, y)
+      local before = last[side]
+      last[side] = nil
       if not open(rooms.letter(r, col, row)) then return end
       local other = rooms.at(world, x, y)
       if not other then error("salas/" .. id .. ".txt: a beira está aberta, e não há sala do outro lado") end
       local c, l = rooms.cell_at(other, x, y)
       if not open(rooms.letter(other, c, l)) then error(("salas/%s.txt: a passagem para %s está tapada do outro lado, na coluna %d e na linha %d de lá"):format(id, other.id, c + 1, l + 1)) end
-      local key = id .. ">" .. other.id
-      if not seen[key] then
-        seen[key] = true
-        list[#list + 1] = {from = id, to = other.id, side = side}
-      end
+      last[side] = other.id
+      if before ~= other.id then list[#list + 1] = {from = id, to = other.id, side = side} end
     end
     for row = 0, r.lines - 1 do
       local y = r.top + row * T

@@ -76,6 +76,7 @@ struct Play::Inner {
     Scene whole;
     Read read;
     std::vector<ScriptFunction> offered;
+    ScriptFiles files;                                      // o que `incluir` e `ler_texto` leem, da pasta do projeto, como no jogador
     struct Running { std::string path; std::unique_ptr<Script> script; };
     std::map<std::string, Running> scripts;                 // pela peça que o traz; "cena" é o da cena inteira
     std::deque<std::string> said;
@@ -127,6 +128,10 @@ struct Play::Inner {
             said.push_back(std::move(kept));
             if (said.size() > MostSaid) said.pop_front();
         });
+        files = [inside = project_files(library.path(".")), root = library.path(""), forbids = library.forbids](const std::string& name, std::string& why) -> std::optional<std::string> {
+            if (const std::string wrong = forbids ? forbids(root + name) : ""; !wrong.empty()) return why = wrong, std::nullopt;
+            return inside(name, why);
+        };
         std::set<std::string> commands;
         for (const Command& c : editor->commands()) commands.insert(c.name);
         for (ScriptFunction& f : offered) if (commands.contains(f.name)) f.run = [this, run = std::move(f.run)](const Arguments& with) { return dirty = true, run(with); };
@@ -163,7 +168,7 @@ struct Play::Inner {
         if (scripts.size() + fresh.size() > MostScripts) return stop("passou de " + std::to_string(MostScripts) + " peças com script");
         for (const auto& [id, path] : fresh) {
             if (path.starts_with('/') || path.find("..") != path.npos) return stop(id + ", script.arquivo: é o caminho a partir da pasta do projeto, sem .. nem barra no começo");
-            auto& s = (scripts[id] = {path, lua_script(offered)}).script;
+            auto& s = (scripts[id] = {path, lua_script(offered, {}, files)}).script;
             newest = path;
             if (const std::string wrong = library.forbids ? library.forbids(library.path(path)) : ""; !wrong.empty()) return stop(id + ", script.arquivo: " + path + ": " + wrong);
             if (!s->open(library.path(path))) return stop(s->error()->say());

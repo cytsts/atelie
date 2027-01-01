@@ -314,6 +314,8 @@ provas.dica_numero = "Escreva o número e aperte Enter, ou use os botões. Esc d
 provas.ocupado = "Já há um evento no meio: volte ao jogo e acabe com ele antes."
 provas.sem_peca = "Este evento fala da peça dele, e ela não está nesta cena."
 provas.sem_pagina = "Nenhuma página deste evento serve agora: veja as condições dele."
+guardar.titulo = "A partida não foi guardada"
+guardar.porque = "O disco está cheio, ou a pasta das partidas não deixa gravar. Resolva isso e tente de novo."
 ```
 
 ### As letras

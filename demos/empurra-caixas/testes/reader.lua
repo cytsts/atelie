@@ -40,6 +40,12 @@ teste("fim de linha do Windows e espaço sobrando no fim não mudam a fase", fun
   same(reader.read("nome: Igual\r\n####  \r\n#@ ##\r\n#$. #   \r\n#####\r\n"), plain)
 end)
 
+teste("a marca que alguns editores põem no começo do arquivo não conta", function()
+  local text = "; licença\nnome: Igual\n#####\n#@$.#\n#####\n"
+  same(reader.read("\u{FEFF}" .. text), reader.read(text))
+  refused("linha 1: a fase começa com o nome dela, como 'nome: A ponte'", "\u{FEFF}\u{FEFF}" .. text)  -- uma só
+end)
+
 teste("sem nome, sem desenho, vazia", function()
   refused("linha 1: a fase está vazia", "")
   refused("linha 2: a fase começa com o nome dela, como 'nome: A ponte'", "\n#####\n#@$.#\n#####")

@@ -232,6 +232,18 @@ static bool small(Game& g, const std::string& scene) {
     check(ok, "o mundo pequeno abre: " + why);
     return ok;
 }
+// O zoom que faz caber a altura e a largura: inteiro, ou qualquer um, para arte alisada.
+static void fits() {
+    const auto zoom = [](const std::string& more, int w, int h) {
+        Game g;
+        if (!small(g, "\n[camera]\ncamera.altura = 200\n" + more)) return 0.f;
+        return g.show(w, h), g.camera.zoom;
+    };
+    const std::string wide = "camera.largura = 200\n", loose = "camera.livre = true\n";
+    check(zoom("", 300, 700) == 3, "sem largura pedida, só a altura manda");
+    check(zoom(wide, 700, 700) == 3 && zoom(wide, 500, 700) == 2, "com ela, na janela em pé é a largura");
+    check(near(zoom(wide + loose, 300, 700), 1.5f, .001f) && near(zoom(wide + loose, 700, 100), .5f, .001f), "livre, o zoom é o exato, também menor que um");
+}
 // Uma peça apagada no meio do passo não recebe mais nada: nem o passo, nem o começo, nem o aviso da animação.
 static void removes() {
     write("pequeno/apaga.lua", "function comeco() apagar(\"c\") end\nfunction passo() if ler(\"b\", \"lugar.em\") then apagar(\"b\") end end\n");
@@ -247,6 +259,38 @@ static void removes() {
     if (!small(cue, "\n[dois]\nnome = \"Dois\"\nquadros.arquivo = \"heroi.quadros.toml\"\nscript.arquivo = \"avisa.lua\"\n\n[um]\nnome = \"Um\"\nquadros.arquivo = \"heroi.quadros.toml\"\nscript.arquivo = \"avisa.lua\"\n")) return;
     for (int i = 0; i < 3; i++) cue.step();
     check(cue.scene().pieces.empty() && cue.troubles.empty(), "apagada no aviso de outra, a peça não recebe o dela: " + all(cue.troubles));
+}
+// As camadas que vêm do mapa: a profundidade delas, dois mapas com camadas de mesmo nome, e o mapa que dá a volta.
+static void map_layers() {
+    const auto map = [](const std::string& name, const std::string& top, const std::string& layers) { write("pequeno/" + name, "[mapa]\nformato = 1\nfolha.arquivo = \"folha.png\"\nfolha.azulejo = [16, 16]\nfolha.colunas = 2\nfolha.beira = 0\nfolha.espaco = 0\n" + top + "\n" + layers); };
+    map("perto.mapa.toml", "", "[camada.chao]\nordem = 3\ny0.x0 = [0]\n\n[camada.serra]\nordem = -5\nparalaxe = [0.5, 0.25]\ny0.x0 = [0]\n\n[camada.vazia]\nordem = 2\nparalaxe = [0.5, 1]\n");
+    map("fundo.mapa.toml", "", "[camada.chao]\nordem = -8\nparalaxe = [0.75, 1]\ny0.x0 = [1]\n\n[camada.serra]\nordem = -5\nparalaxe = [0.5, 0.25]\ny0.x0 = [1]\n");
+    Game g;
+    if (!small(g, "\n[a]\nmapa.arquivo = \"perto.mapa.toml\"\n\n[b]\nmapa.arquivo = \"fundo.mapa.toml\"\n")) return;
+    for (int i = 0; i < 2; i++) {                           // o segundo quadro tem de dar o mesmo
+        g.show(400, 200);
+        const auto of = [&](float region, int order, Vec2 parallax) { return std::any_of(g.sprites.list.begin(), g.sprites.list.end(), [&](const Sprite& s) { const Layer& l = g.sprites.layers[size_t(s.layer)]; return s.region.x == region && l.order == order && l.parallax.x == parallax.x && l.parallax.y == parallax.y; }); };
+        check(of(0, -5, {.5f, .25f}) && g.sprites.layers[size_t(g.sprites.find_layer("vazia"))].parallax.x == .5f, "o fundo do mapa tem a paralaxe dele no jogo, também na camada sem azulejo");
+        check(of(0, 3, {1, 1}) && of(16, -8, {.75f, 1}) && g.sprites.layers[size_t(g.sprites.find_layer("chao"))].order == 3, "dois mapas com camada de mesmo nome: cada um na ordem e na paralaxe dele, e o nome é a do primeiro");
+        check(g.sprites.layers.size() == 5, "a que é igual nos dois é uma só: " + std::to_string(g.sprites.layers.size()));
+    }
+    g.editor().run("criar", {{"nome", "Serra"}, {"numero", "serra"}}), g.editor().run("mudar", {{"peca", "serra"}, {"campo", "camada.ordem"}, {"valor", 9}}), g.show(400, 200);
+    check(g.sprites.layers[size_t(g.sprites.find_layer("serra"))].order == 9, "a peça que vira a camada no meio do jogo passa a mandar nela");
+    Game mine;
+    if (!small(mine, "\n[a]\nmapa.arquivo = \"perto.mapa.toml\"\n\n[serra]\ncamada.ordem = 7\ncamada.paralaxe = [0.125, 1]\n")) return;
+    mine.show(400, 200);
+    const Layer& said = mine.sprites.layers[size_t(mine.sprites.find_layer("serra"))];
+    check(said.order == 7 && said.parallax.x == .125f, "a que a cena também diz fica como ela diz");
+
+    const std::string top = "area = [0, 0, 9, 9]\n", ground = "[camada.chao]\ny8.x0 = [0]\n", scene = "\n[camera]\ncamera.altura = 100\ncamera.limite = \"chao\"\ncamera.segue = \"alvo\"\n\n[chao]\nmapa.arquivo = \"volta.mapa.toml\"\n\n[alvo]\nlugar.em = [1000, 1000]\n";
+    for (const bool turns : {false, true}) {
+        map("volta.mapa.toml", top + (turns ? "volta = [\"x\"]\n" : ""), ground);
+        Game far;
+        if (!small(far, scene)) return;
+        far.show(200, 200);
+        check(far.camera.at.x == (turns ? 1000 : 110) && far.camera.at.y == 110, std::string("o limite da câmera é o tamanho do mapa") + (turns ? ", e não vale para os lados em que ele dá a volta: " : ": ") + std::to_string(far.camera.at.x) + ", " + std::to_string(far.camera.at.y));
+        check(!turns || shown(far, "folha.png").size() == 1, "e ali o mapa se repete: " + std::to_string(shown(far, "folha.png").size()));
+    }
 }
 // Nada do que o jogo abre sai da pasta do projeto, nem por um atalho, e nem quando é o script que pede.
 static void stays_inside() {
@@ -467,6 +511,65 @@ static void shares_input() {
     const GameFrame covered = h.frame();
     check(covered.taken && covered.held && jumps() == 2 && log == std::vector<std::string>{"anda"}, "a pausa fechada não solta o que a tela de cima prendeu: " + all(log));
     check(g.troubles.empty(), all(g.troubles));
+}
+// Esc e Start: a pausa de quem tem uma, e o fim de quem não tem. Uma tela que ficou com a entrada fica também com eles.
+static void pauses() {
+    struct Above : Module {
+        bool on = false;
+        void input(Game&, GameFrame& f) override { f.taken |= on; }
+    };
+    for (const InputEnum key : {K_ESCAPE, GPAD_START}) for (const bool has : {true, false}) {
+        write("pequeno/fala.lua", has ? "function pausa() dizer(\"pausa\") end\n" : "local pausa = 1\nfunction passo() end\n");
+        auto made = std::make_unique<Above>();
+        Above& above = *made;
+        std::vector<std::unique_ptr<Module>> list;
+        list.push_back(std::move(made));
+        Game g(std::move(list));
+        int said = 0;
+        g.says = [&](const std::string&) { said++; };
+        if (!small(g, "\n[a]\nscript.arquivo = \"fala.lua\"\n")) return;
+        Hands h(g);
+        const std::string who = std::string(key == K_ESCAPE ? "Esc" : "Start") + (has ? ", com pausa" : ", sem pausa");
+        above.on = true, h.frame(), h.keys = {key}, h.frame(), h.keys = {}, h.frame();
+        check(!said && !g.over, who + ": a tela que ficou com a entrada fica com ele");
+        above.on = false, h.frame(), h.keys = {key}, h.frame(), h.frame(), h.keys = {}, h.frame();
+        check(said == int(has) && g.over == !has, who + ": avisa uma vez quem atende, ou fecha: " + std::to_string(said));
+        check(g.troubles.empty(), all(g.troubles));
+    }
+}
+// As ações do projeto: cada uma com as suas teclas, ao lado das sete.
+static void own_actions() {
+    const std::string project = "[projeto]\nformato = 1\nnome = \"Dois\"\ncena = \"dois.cena.toml\"\npontos_por_metro = 16\n", kept = root;
+    root += "/acoes";
+    write("dois.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"dois.lua\"\n\n[conta]\nlugar.em = [0, 0]\n");
+    write("dois.lua", "local batidas = 0\nfunction passo()\n  if apertou('sobe_um') then batidas = batidas + 1 end\n  mover('conta', {acao('sobe_um') * 10 + acao('sobe_dois') * 100 + acao('cima') * 1000, batidas})\nend\n");
+    write("projeto.toml", project + "acoes.sobe_um = [\"K_W\"]\nacoes.sobe_dois = [\"K_UPARROW\", \"GPAD_LY+\"]\n");
+    Game g;
+    std::string why;
+    check(g.open(root, why) && g.troubles.empty(), "as ações do projeto abrem: " + why + all(g.troubles));
+    Actions actions;
+    g.bind(actions);
+    const auto after = [&](std::vector<InputEnum> keys, std::vector<Moment::Stick> sticks, bool taken = false) {
+        Moment m;
+        m.seconds = Game::Step, m.width = 640, m.height = 360, m.held = std::move(keys), m.sticks = std::move(sticks);
+        actions.read(m);
+        GameFrame f{actions, {640, 360}, Game::Step};
+        f.taken = taken, g.update(f);
+        return g.scene().place("conta").at;
+    };
+    check(after({K_W}, {}).x == 1010, "a tecla de um lado vale só para ele, e para a ação de sempre");
+    check(after({K_W, K_UPARROW}, {}).x == 1110, "as duas ao mesmo tempo, cada uma na sua");
+    check(near(after({}, {{GPAD_LY, .5f}}).x, 550) && near(after({}, {{GPAD_LY, -.5f}}).x, 0), "a alavanca pela metade vale metade, e só para o lado do sinal");
+    check(after({K_W}, {}).y == 2 && after({K_W}, {}).y == 2, "a batida conta uma vez");
+    check(after({K_W}, {}, true).x == 0 && after({K_W}, {}).x == 0, "a tecla que foi de uma tela só vale depois de solta");
+
+    write("projeto.toml", project + "acoes.cima = [\"K_I\"]\nacoes.nada = []\nacoes.errada = [\"K_J\", \"K_NADA\", \"GPAD_LY\", \"K_W+\", \"K_ESCAPE\"]\n");
+    check(g.open(root, why), "ação com defeito não impede o jogo: " + why);
+    const std::string said = all(g.troubles);
+    for (const char* part : {"acoes.cima: esta ação já existe", "acoes.nada: é a lista", "\"K_NADA\" não serve", "\"GPAD_LY\" não serve", "\"K_W+\" não serve", "\"K_ESCAPE\" não serve", "não há a ação sobe_um"})
+        check((g.step(), all(g.troubles)).find(part) != std::string::npos, std::string("avisa \"") + part + "\": " + said);
+    check(said.find("K_J") == said.npos, "a tecla boa da mesma lista fica");
+    root = kept;
 }
 // Um módulo que avisa um script ou todos, e percebe a peça que sumiu; e o toque numa imagem, que chega à peça da frente.
 static void talks() {
@@ -933,7 +1036,7 @@ int main(int argc, char** argv) {
     if (how == "--novo") fresh_project();
     else if (how == "--guia") guide();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), points(), swaps_forever(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds(), deals_cards();
+    else projects(), build(), plays(), keeps_time(), fits(), shows(), removes(), map_layers(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), pauses(), own_actions(), closes_in_order(), serves_match(), talks(), points(), swaps_forever(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds(), deals_cards();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

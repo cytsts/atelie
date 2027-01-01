@@ -27,7 +27,7 @@ tipo = "botao"
 em = "quadro"
 texto = "@menu.continuar"
 
-[jogar]
+[novo]
 tipo = "botao"
 em = "quadro"
 texto = "@menu.jogar"

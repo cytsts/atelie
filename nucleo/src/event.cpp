@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include "atelie/save.h"
+#include "atelie/tilemap.h"
 #include "event_words.h"
 #include "reader.h"
 
@@ -71,7 +72,9 @@ const std::vector<EventCommand>& event_commands() {
             {O::Cura, true, "cura", "Enche a vida e o fôlego do grupo inteiro, ou de um herói.", "grupo", {one("heroi", "só este", Rule::Text, 1, 200, F::Hero, false, true), amount("vida", "só soma isto à vida; negativo machuca", -Big, Big), amount("folego", "só soma isto ao fôlego", -Big, Big)}},
             {O::Mover, false, "mover", "Faz uma peça andar por um caminho.", "cena",
              {name_of("peca", "a peça; \"eu\" é a do evento, e \"quem_joga\", a de quem joga", F::OfPiece), one("caminho", "a lista dos passos", Rule::Any, 0, 200, F::Nothing, true, true), waits, one("velocidade", "metros por segundo; sem isto, 2", Rule::Number, .01, 100), one("repete", "true volta ao começo do caminho", Rule::Yes, 0, 0), one("atravessa", "true passa por parede e por gente", Rule::Yes, 0, 0)}},
-            {O::Ir, true, "ir", "Muda de cena, de lugar, ou os dois.", "cena", {one("cena", "o arquivo; sem isto, na mesma", Rule::Text, 1, 1000, F::SceneFile, false, true), one("em", "onde fica quem joga: uma peça, ou [x, y] em pontos", Rule::Any, -1e6, 1e6, F::Spot), look}},
+            {O::Ir, true, "ir", "Muda de cena, de mapa, de lugar, ou tudo junto. O evento segue do outro lado.", "cena",
+             {one("cena", "o arquivo; sem isto, a do mapa, ou a mesma", Rule::Text, 1, 1000, F::SceneFile, false, true), one("mapa", "o arquivo; sem isto, o da cena", Rule::Text, 1, 1000, F::MapFile), one("lugar", "onde fica quem joga, na grade do mapa: [x, y]", Rule::Any, -MapReach, MapReach - 1, F::Cell),
+              one("em", "ou, no lugar dele, uma peça, ou [x, y] em pontos", Rule::Any, -1e6, 1e6, F::Spot), look}},
             {O::Tela, false, "tela", "Abre uma tela do jogo, e espera ela fechar.", "cena", {name_of("nome", "o nome do arquivo, sem o fim", F::ScreenName)}},
             {O::Efeito, false, "efeito", "Um efeito na tela inteira, ou num lugar dela.", "cena",
              {one("nome", "qual", Rule::Text, 1, 40, F::Nothing, true, true, {"escurecer", "tom", "tremer", "chuva", "poeira", "golpe"}), one("quanto", "de 0 a 1, em escurecer e em chuva; 0 acaba com eles", Rule::Number, 0, 1), one("cor", "[vermelho, verde, azul], de 0 a 1, em escurecer, tom e poeira", Rule::Any, 0, 1),
@@ -163,6 +166,7 @@ static std::string misfit(const F& f, const Value& v) {
         return (t && !t->empty()) || (list && !list->empty()) ? "" : "é um \"nome\", ou uma lista deles";
     }
     if (f.points == F::Spot && !v.as<std::string>()) { const auto* n = v.as<Value::Numbers>(); return n && n->size() == 2 ? fits(f, v) : "é o \"numero\" de uma peça, ou [x, y]"; }
+    if (f.points == F::Cell) { const auto* n = v.as<Value::Numbers>(); return n && n->size() == 2 && (*n)[0] == std::floor((*n)[0]) && (*n)[1] == std::floor((*n)[1]) ? fits(f, v) : "é [x, y], um lugar na grade do mapa, com números inteiros"; }
     if (f.name == "sorteia") { const auto* n = v.as<Value::Numbers>(); return n && n->size() == 2 && (*n)[0] <= (*n)[1] && std::floor((*n)[0]) == (*n)[0] && std::floor((*n)[1]) == (*n)[1] ? "" : "é [de, até], com números inteiros, e o menor primeiro"; }
     if (f.name == "cor") { const auto* n = v.as<Value::Numbers>(); return n && n->size() == 3 ? fits(f, v) : "é [vermelho, verde, azul]"; }
     return fits(f, v);
@@ -227,11 +231,13 @@ static std::string misfit(const EventCommand& c, const EventLine& l) {
         const F* f = field_of(c, field);
         if (!f) return "não usa " + field;
         if (!c.test && !own_value(*f, v).empty()) continue;  // quem confere é a cena, com o valor de cada peça
+        if (c.test && !own_value(*f, v).empty()) return field + ": eu. não vale aqui: `agir`, `responde` e `espera` dizem o valor mesmo, e não o da peça";
         if (std::string wrong = event_misfit(*f, v); !wrong.empty()) return field + ": " + wrong;
     }
     for (const F& f : c.rules) if (f.needed && !l.with.contains(f.name)) return "falta " + f.name + ", " + f.about;
     if (c.conditions && c.name == "se" && l.with.empty()) return "falta uma condição, como chave=\"porta-aberta\"";
-    if (c.name == "ir" && l.with.empty()) return "falta cena, em ou os dois";
+    if (c.name == "ir" && l.with.empty()) return "falta dizer aonde: cena, mapa, lugar ou em";
+    if (c.name == "ir" && l.with.contains("lugar") && l.with.contains("em")) return "é lugar ou em, e não os dois";
     if (c.name == "variavel" && l.with.size() < 2) return "falta poe, soma, vezes ou sorteia";
     if (c.name == "efeito") {
         static const std::map<std::string, std::string, std::less<>> Use{{"escurecer", " quanto cor segundos "}, {"tom", " cor segundos "}, {"tremer", " forca segundos "}, {"chuva", " quanto segundos "}, {"poeira", " onde cor "}, {"golpe", " folha onde "}};
@@ -404,8 +410,8 @@ const std::vector<F>& event_head() {
     static const std::vector<F> all{one("nome", "como a pessoa o vê na lista", Rule::Text, 0, 200), one("quem", "quem fala, quando a fala não diz", Rule::Text, 0, 200, F::Words), one("rosto", "a imagem de quem fala, quando a fala não diz", Rule::Text, 0, 1000, F::Picture)};
     return all;
 }
-static std::string misfit(const std::vector<F>& rules, const std::string& field, const Value& v) {
-    for (const F& f : rules) if (f.name == field) return &rules == &event_head() && f.points != F::Nothing && !own_value(f, v).empty() ? "" : event_misfit(f, v);
+static std::string misfit(const std::vector<F>& rules, const std::string& field, const Value& v, bool own) {  // `own`: o que aponta algo, como quem e rosto, pode vir da peça
+    for (const F& f : rules) if (f.name == field) return own && f.points != F::Nothing && !own_value(f, v).empty() ? "" : event_misfit(f, v);
     std::string all;
     for (const F& f : rules) all += (all.empty() ? "" : ", ") + f.name;
     return "não há este campo; há " + all;
@@ -421,7 +427,7 @@ static std::string misfit_page(const std::string& field, const Value& v) {
 }
 Flaws EventFile::flaws() const {
     Flaws out;
-    for (const auto& [field, v] : fields) if (const std::string wrong = misfit(event_head(), field, v); !wrong.empty()) { const auto i = places.find(field); out.push_back({"evento", field, wrong, i == places.end() ? 0 : i->second}); }
+    for (const auto& [field, v] : fields) if (const std::string wrong = misfit(event_head(), field, v, true); !wrong.empty()) { const auto i = places.find(field); out.push_back({"evento", field, wrong, i == places.end() ? 0 : i->second}); }
     if (pages.empty()) out.push_back({"evento", "", "falta uma página, como [pagina.sempre]"});
     for (const EventPage& p : pages) {
         const auto at = [&](const std::string& f) { const auto i = p.places.find(f); return i == p.places.end() ? p.line : i->second; };
@@ -502,7 +508,7 @@ const std::vector<EventField>& StateFile::rules() {
         one("itens", "os tipos de ficha que são item. Os do primeiro vão para a bolsa", Rule::Any, 0, 40), one("cabem", "quantos de cada item cabem", Rule::Whole, 1, 1e6),
         one("herois", "o tipo de ficha dos heróis", Rule::Text, 1, 40), one("batalhas", "o tipo de ficha dos grupos de inimigos", Rule::Text, 1, 40),
         one("quem_joga", "a peça de quem joga, em cada cena", Rule::Text, 1, 80), one("passo", "a quantos metros por segundo ela anda; zero: quem a move é um script", Rule::Number, 0, 100),
-        one("em_toda_cena", "os eventos que correm em qualquer cena", Rule::Any, 0, 200, F::Event), one("regras", "o script que sabe fazer um herói", Rule::Text, 1, 1000), one("batalha", "o script da batalha", Rule::Text, 1, 1000)};
+        one("em_toda_cena", "os eventos que correm em qualquer cena", Rule::Any, 0, 200, F::Event), one("encontro", "o evento que começa quando quem joga anda numa região do mapa que tem encontros", Rule::Text, 1, 200, F::Event), one("encontro_a_cada", "quantos lugares da grade, em média, de um encontro a outro; sem isto, 30", Rule::Whole, 1, 1e6), one("regras", "o script que sabe fazer um herói", Rule::Text, 1, 1000), one("batalha", "o script da batalha", Rule::Text, 1, 1000)};
     return all;
 }
 std::string StateFile::text(std::string_view f, std::string_view otherwise) const { const auto i = fields.find(f); const auto* t = i == fields.end() ? nullptr : i->second.as<std::string>(); return t ? *t : std::string(otherwise); }
@@ -512,7 +518,7 @@ Flaws StateFile::flaws() const {
     Flaws out;
     const auto at = [&](const std::string& f) { const auto i = places.find(f); return i == places.end() ? 0 : i->second; };
     for (const auto& [field, v] : fields) {
-        std::string wrong = misfit(rules(), field, v);
+        std::string wrong = misfit(rules(), field, v, false);
         const auto rule = std::find_if(rules().begin(), rules().end(), [&](const F& f) { return f.name == field; });
         if (rule != rules().end() && rule->kind == Rule::Any && stray_own(v, false, false).empty()) { const auto *n = v.as<Value::Numbers>(); wrong = v.as<Value::Texts>() || (n && n->empty()) ? "" : "é uma lista de nomes, como [\"ana\"]"; }
         if (!wrong.empty()) out.push_back({"estado", field, wrong, at(field)});

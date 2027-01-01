@@ -22,6 +22,7 @@ void GameEffects::offer(Game& game, std::vector<ScriptFunction>& list) {
         return sheet ? Effects::Strip{sheet, game.picture(sheet->image, Filter::Point)} : Effects::Strip{};
     };
     effects.offer(list);
+    for (ScriptFunction& f : list) if (f.name == "escurecer") f.run = [this, run = f.run](const Arguments& with) { return veils++, run(with); };
     for (const auto& o : options()) game.settings.offer(o);
 }
 void GameEffects::open(Game& game) {

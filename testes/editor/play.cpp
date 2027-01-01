@@ -196,6 +196,15 @@ int main(int, char** argv) {
     const std::string once = made(), twice = made();
     check(!once.empty() && once == twice, "com peças criadas, copiadas e usadas sem número, o mesmo começo dá a mesma cena gravada");
 
+    // ---- o script em vários arquivos, como no jogador ----
+    Flaws scrap;
+    write(root / "scripts/conta.lua", "return {dobro = function(n) return n * 2 end}\n"), write(root / "fases/1.txt", "#.#"), write(fs::path(argv[1]) / "fora.txt", "segredo");
+    write(root / "scripts/soma.lua", "local conta = incluir('scripts/conta.lua')\nfunction comeco(eu) mudar(eu, 'conta.vezes', conta.dobro(21)) mudar(eu, 'fase.texto', ler_texto('fases/1.txt')) end\n");
+    play = Play::start(*Scene::read(head + actor("ator", "soma"), scrap), root.string(), "prova.cena.toml", {}, why);
+    check(play && play->shown().pieces.at("ator").number("conta.vezes") == 42 && play->shown().pieces.at("ator").text("fase.texto") == "#.#", "incluir e ler_texto funcionam ao jogar no editor: " + why);
+    write(root / "scripts/soma.lua", "function comeco() ler_texto('../fora.txt') end\n");
+    check(!Play::start(*Scene::read(head + actor("ator", "soma"), scrap), root.string(), "prova.cena.toml", {}, why) && why.find("soma.lua, linha 1") != why.npos, "e não leem o que está fora da pasta: " + why);
+
     // ---- o script que não para de começar ---- (sem o teto, isto não acaba: o limite de tempo está no CMakeLists.txt)
     write(root / "scripts/fenix.lua", "function comeco(peca)\n  mudar(criar('Fênix'), 'script.arquivo', 'scripts/fenix.lua')\n  apagar(peca)\nend\n");
     Flaws none;
@@ -236,6 +245,8 @@ int main(int, char** argv) {
         check(!with("  por_arquivo()") && why.find("durante o jogo não se põe arquivo") != why.npos, "com guarda, arquivo na pasta também não: " + why);
         shelf.forbids = [](const std::string& path) { return std::string(path.ends_with("fichas.lua") ? "fechado" : ""); };
         check(!with("  dizer('oi')") && why.find("scripts/fichas.lua: fechado") != why.npos, "o arquivo que a biblioteca não pode ler, o jogo também não lê: " + why);
+        shelf.forbids = [](const std::string& path) { return std::string(path.ends_with("fases/1.txt") ? "fechado" : ""); };
+        check(!with("  ler_texto('fases/1.txt')") && why.find("fechado") != why.npos, "nem quando é um script que o pede: " + why);
     }
 
     // ---- o que não cabe na física não impede de jogar ----

@@ -1,39 +1,37 @@
 -- SPDX-License-Identifier: MIT
--- O menu: continuar, começar de novo, opções e sair.
+-- O que o menu desta demo tem além do comum: o Grande Forno aceso para quem venceu, a linha da partida guardada, e a pergunta antes de gravar por cima dela.
+-- É o script da peça `forno`. O da cena é comum/menu.lua, e ouve cada botão antes deste.
 local state = incluir("regras/state.lua")
-local GAME = "cenas/jogo.cena.toml"
-local saved, lost                                            -- a partida guardada; e, se ela não abre, o texto que diz por quê
+local nova = incluir("comum/partida.lua")
+local saved, lost                                            -- a partida que se pode continuar; e, se há uma que não abre, o texto que diz por quê
 
-local function start()
-  guardar(state.new(), 1, "b1")
-  abrir(GAME)
+local function show()                                        -- quem venceu também continua: explora o que faltou. O menu comum só continua o que não acabou
+  mudar_na_tela("continuar", "ativo", saved ~= nil, "menu")
+  if saved then mudar_na_tela("tela", "comeca", "continuar", "menu") end
 end
 
-function comeco()
+function comeco(furnace)
   musica("musicas/barreiro.wav")
   local why
-  saved, why = state.load(recuperar(1))
+  saved, why = state.load((recuperar() or {}).jogo)
   if why == "versão" then lost = "@menu.mais_nova" end
-  for _, one in ipairs(espacos()) do if one.espaco == 1 and one.estado == "estragada" then lost = "@menu.estragada" end end
-  if saved and saved.boss then mudar("forno", "quadros.toca", "forno-aceso") end
-  abrir_tela("menu")
-  if not saved then
-    if lost then mudar_na_tela("guardada", "texto", lost); mudar_na_tela("guardada", "visivel", true) end
-    return mudar_na_tela("continuar", "ativo", false)
+  for _, one in ipairs(espacos()) do if one.estado == "estragada" then lost = "@menu.estragada" end end
+  if saved and saved.boss then mudar(furnace, "quadros.toca", "forno-aceso") end
+  if saved then
+    mudar_na_tela("guardada", "texto", ("@menu.guardada|%d|%02d|%d"):format(math.floor(saved.time / 60), math.floor(saved.time) % 60, state.count(saved.seen)), "menu")
+  elseif lost then
+    mudar_na_tela("guardada", "texto", lost, "menu")
+    mudar_na_tela("pergunta", "texto", "@nova.certeza_estragada", "nova")
   end
-  mudar_na_tela("guardada", "texto", ("@menu.guardada|%d|%02d|%d"):format(math.floor(saved.time / 60), math.floor(saved.time) % 60, state.count(saved.seen)))
-  mudar_na_tela("guardada", "visivel", true)
+  mudar_na_tela("guardada", "visivel", (saved or lost) ~= nil, "menu")
+  show()
 end
 
-function acionou(name)
-  tocar("sons/clique.wav")
-  if name == "continuar" then abrir(GAME)
-  elseif name == "jogar" then
-    if not saved and not lost then return start() end
-    abrir_tela("confirma")
-    if lost then mudar_na_tela("pergunta", "texto", "@menu.certeza_estragada", "confirma") end
-  elseif name == "sim" then start()
-  elseif name == "nao" then fechar_tela("confirma")
-  elseif name == "opcoes" then abrir_opcoes()
-  elseif name == "sair" then fechar_jogo() end
+function acionou(name, _, screen)
+  if name == "voltar" and screen == "nova" then show()
+  elseif name == "novo" then
+    if not saved and not lost then return nova.abre({}) end
+    fechar_tela("menu")
+    abrir_tela("nova")                                       -- a pergunta: os botões dela são os do menu comum
+  end
 end

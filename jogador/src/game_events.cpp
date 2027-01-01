@@ -15,7 +15,9 @@ static Area grow(const Area& a, float by) { return {a.x - by, a.y - by, a.width 
 static Vec2 way(std::string_view side) { return side == "cima" ? Vec2{0, -1} : side == "baixo" ? Vec2{0, 1} : side == "esquerda" ? Vec2{-1, 0} : Vec2{1, 0}; }
 static std::string side_of(Vec2 v) { return std::fabs(v.x) > std::fabs(v.y) ? v.x < 0 ? "esquerda" : "direita" : v.y < 0 ? "cima" : "baixo"; }
 
-GameEvents::GameEvents(GameScreens& all, Match& match, SaveMore& more) : story(tales, match, *this), talk(all), screens(all) {
+GameEvents::GameEvents(GameScreens& all, Match& chances, SaveMore& more, GameMaps& places) : story(tales, chances, *this), talk(all), match(chances), screens(all), maps(places) {
+    maps.landed = [this](const std::string& who, const std::string& side) { landed(who, side); };
+    maps.busy = [this] { return mover && story.holder() == mover; };
     all.first = [this, next = std::move(all.first)](Game& g, const ScreenEvent& e) {
         if (const GameScreen* s = lent == e.screen ? screens.screens.find(lent) : nullptr; s && Value(e.control) == s->read(GameScreen::Itself, "volta")) screens.screens.close(lent);  // quem a abriu foi um evento: pode não haver script que a feche
         return talk.event(g, e, story) || (next && next(g, e));
@@ -27,6 +29,7 @@ GameEvents::GameEvents(GameScreens& all, Match& match, SaveMore& more) : story(t
         p.fields.insert_or_assign(GameState::Field, story.state.write(why));
         if (!why.empty()) trouble("guardar: " + why);
         p.fields.insert_or_assign("jogo.cena", game->playing()), p.fields.insert_or_assign("jogo.lado", facing);
+        if (const std::string map = maps.file(); !map.empty()) p.fields.insert_or_assign("jogo.mapa", map);
         if (game->scene().pieces.contains(hero)) p.fields.insert_or_assign("jogo.lugar", place_of(hero));
     };
     const auto clear = [this] { if (!continuing) story.stop(), routes.clear(), seen.reset(); };  // o que corria era do jogo de antes
@@ -35,7 +38,7 @@ GameEvents::GameEvents(GameScreens& all, Match& match, SaveMore& more) : story(t
         if (!p.find(GameState::Field)) return clear(), story.restart(), "";  // guardada antes de o jogo ter eventos: eles começam do começo, e não do meio do jogo que estava aberto
         if (std::string why = story.state.read(p.text(GameState::Field)); !why.empty()) return why;
         clear();
-        resume = Arrival{p.find("jogo.lugar") ? std::optional(*p.find("jogo.lugar")) : std::nullopt, p.text("jogo.lado"), p.text("jogo.cena")};
+        resume = Kept{p.find("jogo.lugar") ? std::optional(*p.find("jogo.lugar")) : std::nullopt, p.text("jogo.lado"), p.text("jogo.cena"), p.text("jogo.mapa")};
         return "";
     };
 }
@@ -44,7 +47,7 @@ GameEvents::GameEvents(GameScreens& all, Match& match, SaveMore& more) : story(t
 void GameEvents::offer(Game& g, std::vector<ScriptFunction>& list) {
     game = &g;
     if (std::exchange(project, g.opened()) != g.opened()) { // outro jogo: nada do anterior passa para ele
-        begun = false, story.stop(), talk.close(), worn.clear(), routes.clear(), actors.clear(), fighter.clear(), fought.clear(), arrival.reset(), resume.reset(), facing = "baixo";
+        begun = false, story.stop(), talk.close(), worn.clear(), routes.clear(), actors.clear(), fighter.clear(), fought.clear(), resume.reset(), pace = 0, facing = "baixo";
         Flaws flaws;
         tales = Tales::load(g.path("."), flaws, [&](const std::string& f) { return g.inside(f); });
         for (const Flaw& f : flaws) g.trouble(f.say());
@@ -66,7 +69,7 @@ void GameEvents::offer(Game& g, std::vector<ScriptFunction>& list) {
 }
 void GameEvents::open(Game& g) {
     if (!tales.any) return;
-    talk.ready(g), worn.clear(), actors.clear(), routes.clear(), seen.reset(), tapped.clear(), leaving = 0, hero = tales.state.text("quem_joga", "heroi");
+    talk.ready(g), worn.clear(), actors.clear(), routes.clear(), seen.reset(), tapped.clear(), stood.reset(), hero = tales.state.text("quem_joga", "heroi");
     if (!fighter.empty()) fighter.clear(), fought.clear(), story.answer("fuga");  // a cena trocou no meio dela
     for (const auto& [id, p] : g.scene().pieces) for (const Rule& r : fields()) if (const Value* v = p.find(r.name)) {
         std::string wrong = fits(r, *v);
@@ -75,7 +78,6 @@ void GameEvents::open(Game& g) {
         if (!wrong.empty()) trouble(g.playing() + ": " + id + ", " + r.name + ": " + wrong);
     }
     story.arrive(g.playing(), seats()), look();
-    if (const auto a = std::exchange(arrival, {}); a && a->scene == g.playing()) put_player(*a);  // se a que o evento pediu não abriu, ou se um script pediu outra, o lugar não é desta
     was = g.scene().pieces.contains(hero) ? place_of(hero) : Vec2{};
     meet(false);                                            // quem chega já em cima da porta não volta por ela
 }
@@ -150,16 +152,17 @@ void GameEvents::turn(const std::string& id, const std::string& side, bool moves
     const std::string clip = (moves ? "anda-" : "para-") + side;
     if (s && s->find(clip) >= 0 && p->second.text("quadros.toca") != clip) change(id, "quadros.toca", clip);
 }
-void GameEvents::put_player(const Arrival& a) {
-    if (!a.side.empty()) facing = a.side;
-    if (!game->scene().pieces.contains(hero)) return;
-    if (a.place) {
-        const auto* n = a.place->as<Value::Numbers>();
-        const auto* id = a.place->as<std::string>();
-        if (id && !game->scene().pieces.contains(*id)) return trouble(game->playing() + ": não há a peça " + *id + ", aonde o evento levaria quem joga");
-        change(hero, "lugar.em", n ? Value(*n) : Value(place_of(*id)));
+void GameEvents::landed(const std::string& who, const std::string& side) {
+    if (!tales.any) return;
+    mover = story.holder();
+    if (const auto r = routes.find(who); r != routes.end()) {  // a rota era do lugar de antes, e o levaria de volta
+        routes.erase(r), seen.reset();
+        if (who != hero && here(who)) if (const std::string clip = game->scene().pieces.find(who)->second.text("quadros.toca"); clip.starts_with("anda-")) turn(who, side.empty() ? clip.substr(5) : side, false);
     }
-    turn(hero, facing, false), was = place_of(hero), seen.reset(), look(), meet(false);
+    if (who != hero) return;
+    if (!side.empty()) facing = side;
+    if (!game->scene().pieces.contains(hero)) return;
+    stood.reset(), turn(hero, facing, false), was = place_of(hero), seen.reset(), look(), meet(false);
 }
 
 // ---- andar ----
@@ -170,6 +173,7 @@ Area GameEvents::below(const Actor& a, const Area& body, bool up) {
     return {body.x, body.y - more, body.width, body.height + more};
 }
 bool GameEvents::blocked(const std::string& id, Area b, bool also_player, bool up) {
+    if (const auto from = feet(id, false); from && !maps.lets(*from, b)) return true;
     const float gap = game->project.points_per_metre / 2;
     const int nx = int(b.width / gap) + 1, ny = int(b.height / gap) + 1;
     for (int i = 0; i <= nx; i++) for (int k = 0; k <= ny; k++) if (game->solid({b.x + (b.width - .01f) * float(i) / float(nx), b.y + (b.height - .01f) * float(k) / float(ny)})) return true;
@@ -190,7 +194,7 @@ void GameEvents::move_player(float seconds) {
     const double speed = tales.state.number("passo", 4);
     const bool ours = speed > 0 && p->second.text("script.arquivo").empty() && p->second.text("corpo.tipo").empty() && !routes.contains(hero);
     Vec2 to{game->input("direita") - game->input("esquerda"), game->input("baixo") - game->input("cima")};
-    if (story.busy()) to = {};
+    if (story.busy() || maps.stops(hero)) to = {};              // na viagem de um script, com a tela escura, também espera
     const float far = std::hypot(to.x, to.y);
     if (ours && far > .05f) {
         const float step = float(speed) * game->project.points_per_metre * seconds / std::max(far, 1.f);
@@ -293,7 +297,8 @@ void GameEvents::act() {
         if (to.x < 0) ahead.x -= reach;
         if (to.y < 0) ahead.y -= reach;
         if (to.x != 0) ahead.width += reach; else ahead.height += reach;
-        const bool good = tap.empty() ? overlap(ahead, a.box) : a.piece == tap && overlap(grow(*body, reach * 1.5f), a.box);
+        const std::string side = tap.empty() ? facing : side_of({a.box.x + a.box.width / 2 - middle.x, a.box.y + a.box.height / 2 - middle.y});
+        const bool good = (tap.empty() ? overlap(ahead, a.box) : a.piece == tap && overlap(grow(*body, reach * 1.5f), a.box)) || ((tap.empty() || a.piece == tap) && maps.over_counter(hero, a.piece, side_named(side)));
         if (good && far < near) best = &a, near = far;
     }
     if (!best) return;
@@ -302,6 +307,24 @@ void GameEvents::act() {
     if (!tap.empty()) facing = side_of(toward), turn(hero, facing, false);
     if (!best->page->fields.contains("quadros.toca") && !routes.contains(piece)) turn(piece, back, false);  // quem ouve vira para quem fala
     story.start(piece);
+}
+
+void GameEvents::wander() {
+    const std::string event = tales.state.text("encontro");
+    const TileMap* map = event.empty() ? nullptr : maps.here();
+    if (!map || !here(hero)) return stood.reset();
+    auto at = maps.cell_of(hero);
+    map->wrap(at[0], at[1]);
+    const auto from = std::exchange(stood, at);
+    if (!from || *from == at || story.busy() || maps.stops(hero) || routes.contains(hero)) return;  // quem é levado não encontra ninguém
+    const auto zone = map->zones.find(map->zone_at(at[0], at[1]));
+    if (zone == map->zones.end() || zone->second.encounters.empty()) return;
+    Dice& dice = match.dice("encontros");
+    const auto usual = int64_t(tales.state.number("encontro_a_cada", 30));
+    if (pace <= 0) pace = dice.between(1, usual) + dice.between(0, usual - 1);  // em média, `usual`, e quase nunca dois seguidos
+    if (--pace > 0) return;
+    const auto& names = zone->second.encounters;
+    story.call(event, {}, Arguments{{"encontro", names[size_t(dice.between(0, int64_t(names.size()) - 1))]}});
 }
 
 // ---- a cada quadro, e a cada passo ----
@@ -323,9 +346,10 @@ void GameEvents::input(Game& g, GameFrame& f) {
 void GameEvents::step(Game& g, float seconds) {
     if (!tales.any) return;
     game = &g;
-    if (leaving > 0) leaving--;                             // a cena que não abre não deixa o evento preso
     settle_fight(), look();
-    move_player(seconds), move_routes(seconds), look(), meet(true), act();
+    move_player(seconds), move_routes(seconds), look();
+    if (maps.stops(hero)) tapped.clear(); else meet(true), act();  // no escuro, nada começa: nem a porta que mudaria o destino, nem o toque que ninguém viu onde caiu
+    wander();
     story.step(double(seconds)), settle_fight(), look();
     if (talk.open() && !story.waits()) talk.close();        // também a de quem perguntou e sumiu
 }
@@ -352,11 +376,6 @@ void GameEvents::ask(const StoryAsk& a) {
 }
 void GameEvents::walk(const StoryRoute& r) { if (here(r.piece)) routes.insert_or_assign(r.piece, Route{r}), seen.reset(); else trouble(game->playing() + ": mover: não há a peça " + r.piece); }
 bool GameEvents::here(const std::string& piece) { return game->scene().pieces.contains(piece); }
-std::string GameEvents::go(const std::string& scene, const Value* place, const std::string& side) {
-    const Arrival a{place ? std::optional(*place) : std::nullopt, side, scene};
-    if (scene.empty()) return put_player(a), "";
-    return arrival = a, leaving = 2, game->go(scene), "";
-}
 std::string GameEvents::call(const std::string& function, const Arguments& with) {
     if (function == "abrir_tela") { const auto i = with.find("tela"); return lent = *i->second.as<std::string>(), talk.close(), screens.screens.open(lent); }
     const auto f = known.find(function);
@@ -378,9 +397,12 @@ std::string GameEvents::load(int slot, bool& found) {
     const ScriptReply r = f->second.run({{"espaco", slot}});
     continuing = false;
     if (!r.wrong.empty() || !r.gives) return r.wrong;
-    if (!resume || resume->scene.empty()) return before.changes = story.state.changes + 1, story.state = std::move(before), "esta partida não diz em que cena estava: não foi guardada com os eventos";
+    const auto back = [&](const std::string& why) { return before.changes = story.state.changes + 1, story.state = std::move(before), why; };
+    if (!resume || resume->scene.empty()) return back("esta partida não diz em que cena estava: não foi guardada com os eventos");
+    const Kept at = *std::exchange(resume, {});
+    if (const std::string why = maps.go({.scene = at.scene, .map = at.map, .cell = {}, .at = at.place, .side = at.side, .who = hero, .seconds = 0, .again = true}); !why.empty()) return back("a partida estava num lugar que este jogo não tem mais: " + why);
     story.stop();                                           // o que corria era do jogo de antes
-    return found = true, arrival = *std::exchange(resume, {}), leaving = 2, game->go(arrival->scene), "";
+    return found = true, "";
 }
 void GameEvents::trouble(const std::string& what) { game->trouble(what); }
 Arguments GameEvents::own(const std::string& piece) {

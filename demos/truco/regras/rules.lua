@@ -137,7 +137,8 @@ function rules.hand_winner(winners, first_team, all_tied)
   return c == 0 and a or c
 end
 
--- Quem ganhou a vaza e quem abre a próxima. Cartas iguais da mesma dupla não empatam: a vaza é dela.
+-- Quem ganhou a vaza e quem abre a próxima. Cartas iguais da mesma dupla não empatam: a vaza é dela. trick.best é quem jogou a maior carta, o
+-- primeiro se há iguais: é para a tela, e nenhuma regra o lê.
 local function close_trick(variant, trick, strength)
   local best, first, teams = 0, nil, {}
   for _, play in ipairs(trick.plays) do
@@ -145,6 +146,7 @@ local function close_trick(variant, trick, strength)
     if value > best then best, first, teams = value, play.player, {} end
     if value == best then teams[rules.team(play.player)] = true end
   end
+  trick.best = first
   if teams[1] and teams[2] then
     trick.winner = 0
     return variant.tie_leads == "first_tied" and first or trick.leader

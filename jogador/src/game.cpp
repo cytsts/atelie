@@ -9,6 +9,7 @@
 
 #include "atelie/frames_file.h"
 #include "atelie/image.h"
+#include "atelie/keyboard.h"
 
 namespace atelie {
 // Os campos que o jogo entende, com os limites. `list`: quantos números tem a lista, se for uma. Campo destas partes que não está aqui é engano.
@@ -34,6 +35,8 @@ static const std::vector<Field>& fields() {
         {{"camera.segue", "o número da peça que ela segue", Rule::Text, 0, 200}},
         {{"camera.desvio", "[x, y] a mais, a partir de quem ela segue", Rule::Any}, 2},
         {{"camera.altura", "quantos pontos da cena cabem na altura da tela", Rule::Number, 1, 1e6}},
+        {{"camera.largura", "quantos pontos da cena têm de caber na largura da tela", Rule::Number, 1, 1e6}},
+        {{"camera.livre", "o zoom não precisa ser inteiro: para arte alisada", Rule::Yes}},
         {{"camera.limite", "o número da peça com o mapa de que ela não sai", Rule::Text, 0, 200}},
         {{"camada.ordem", "a maior fica na frente; a da cena é 0", Rule::Whole, -1e6, 1e6}},
         {{"camada.paralaxe", "quanto da câmera ela acompanha, em [x, y]: 1 é o mundo, 0 fica presa na tela", Rule::Any, -100, 100}, 2},
@@ -69,10 +72,42 @@ bool Game::open(const std::string& where, std::string& why) {
     leave();
     if (projects++ && seed == sown) seed = fresh_seed();    // ninguém pôs outra: a do jogo anterior não serve a este
     sown = seed, project = std::move(*read), dealt = std::move(cards);
-    sheets.clear(), maps.clear(), older = pictures.size(), troubles.clear(), notices.clear(), next.clear(), over = false, left = 0;
+    sheets.clear(), maps.clear(), older = pictures.size(), still = false, troubles.clear(), notices.clear(), next.clear(), over = false, left = 0;
+    read_own();
     if (enter(project.scene)) return true;
     for (const std::string& t : troubles) why += (why.empty() ? "" : "\n") + t;
     return false;
+}
+// Uma tecla ou um botão pelo nome; no eixo de uma alavanca, `+` ou `-` no fim diz o lado.
+static std::optional<Source> source(std::string name) {
+    const float sign = name.ends_with('+') ? 1 : name.ends_with('-') ? -1 : 0;
+    if (sign != 0) name.pop_back();
+    for (int k = 1; k < Keyboard::Count; k++) {
+        const auto key = InputEnum(k);
+        if (name != Keyboard::name(key)) continue;
+        const bool axis = key >= GPAD_LX && key <= GPAD_RY, known = name.starts_with("K_") || name.starts_with("GPAD_");
+        if (!known || axis != (sign != 0) || key == K_ESCAPE || key == K_F11 || key == GPAD_START) return std::nullopt;
+        return axis ? Source::stick(key, sign) : Source(key);
+    }
+    return std::nullopt;
+}
+void Game::read_own() {
+    for (const auto& [name, sources] : own) inputs.erase(name);
+    own.clear();
+    const std::string part = "acoes.";
+    for (auto i = project.fields.lower_bound(part); i != project.fields.end() && i->first.starts_with(part); ++i) {
+        const std::string name = i->first.substr(part.size()), at = "projeto.toml: " + i->first + ": ";
+        if (inputs.contains(name)) { trouble(at + "esta ação já existe"); continue; }
+        if (own.size() == MostOwn) { trouble(at + "cabem " + std::to_string(MostOwn) + " ações do projeto"); break; }
+        const auto* list = i->second.as<Value::Texts>();
+        std::vector<Source> from;
+        for (const std::string& key : list ? *list : Value::Texts()) {
+            const auto s = source(key);
+            if (s) from.push_back(*s); else trouble(at + "\"" + key + "\" não serve");
+        }
+        if (from.empty()) trouble(at + "é a lista das teclas e dos botões dela, como [\"K_W\", \"GPAD_UP\", \"GPAD_LY+\"]");
+        own.emplace_back(name, std::move(from)), inputs[name];  // sem tecla também existe: o script que pergunta por ela não para
+    }
 }
 void Game::leave() {
     brains.clear(), bodies.clear(), offered.clear();        // os scripts usam o editor e os módulos: saem antes
@@ -187,7 +222,7 @@ std::vector<ScriptFunction> Game::functions() {
     const auto ask = [this, word](auto gives) {
         return [this, word, gives](const Arguments& with) {
             const auto i = inputs.find(word(with, "nome"));
-            return i == inputs.end() ? ScriptReply{std::nullopt, "não há a ação " + word(with, "nome")} : ScriptReply{gives(i->second), ""};
+            return i == inputs.end() ? ScriptReply{std::nullopt, "não há a ação " + word(with, "nome")} : ScriptReply{gives(still ? Input{} : i->second), ""};
         };
     };
     ours.push_back({"acao", "Diz quanto uma ação do jogador está apertada.", {input}, "de 0 a 1", ask([](const Input& i) { return Value(i.value); })});
@@ -263,9 +298,11 @@ const std::vector<Source>& Game::sources(size_t input) {
 }
 void Game::bind(Actions& actions) const {
     for (size_t i = 0; i < std::size(Inputs); i++) actions.bind(int(i), origins[i]);
-    actions.bind(Tap, {Source::tap()});
+    for (size_t i = 0; i < own.size(); i++) actions.bind(FirstOwn + int(i), own[i].second);
+    for (size_t i = own.size(); i < MostOwn; i++) actions.bind(FirstOwn + int(i), {});  // as do projeto de antes
+    actions.bind(Tap, {Source::tap()}), actions.bind(Pause, {K_ESCAPE, GPAD_START});
 }
-std::optional<Vec2> Game::finger(size_t number) const { const auto& p = points[number]; return p && !p->stale ? std::optional(in_scene(p->at)) : std::nullopt; }
+std::optional<Vec2> Game::finger(size_t number) const { const auto& p = points[number]; return p && !p->stale && !still ? std::optional(in_scene(p->at)) : std::nullopt; }
 void Game::feed(const GameFrame& f) {
     const bool kept = f.taken || f.held || f.actions.lost;  // um módulo ficou com a entrada, ou outra janela
     if (kept) lifted = {};
@@ -281,16 +318,18 @@ void Game::feed(const GameFrame& f) {
     }
     for (const Finger& one : fingers) if (const auto free = std::find(points.begin(), points.end(), std::nullopt); free != points.end()) *free = Point{.id = one.id, .at = {one.x, one.y}};
     if (kept) for (auto& p : points) if (p) p->stale = true;
-    for (size_t i = 0; i < std::size(Inputs); i++) {
-        Input& in = inputs.find(Inputs[i])->second;
-        const float value = f.actions.value(int(i));
-        const bool begins = f.actions.pressed(int(i));
-        if (f.taken || f.held) { in = {.stale = value > .5f}; continue; }
-        if (in.stale && value > .5f && !begins) continue;   // a tecla que escolheu um botão da tela não faz o personagem pular
-        in.stale = false;
-        if (begins) in.value = 0, hold(Inputs[i], 1);       // também o toque que começou e acabou no mesmo quadro
-        hold(Inputs[i], value);
-    }
+    for (size_t i = 0; i < std::size(Inputs); i++) feed(f, int(i), Inputs[i]);
+    for (size_t i = 0; i < own.size(); i++) feed(f, FirstOwn + int(i), own[i].first);
+}
+void Game::feed(const GameFrame& f, int action, const std::string& name) {
+    Input& in = inputs.find(name)->second;
+    const float value = f.actions.value(action);
+    const bool begins = f.actions.pressed(action);
+    if (f.taken || f.held) { in = {.stale = value > .5f}; return; }
+    if (in.stale && value > .5f && !begins) return;         // a tecla que escolheu um botão da tela não faz o personagem pular
+    in.stale = false;
+    if (begins) in.value = 0, hold(name, 1);                // também o toque que começou e acabou no mesmo quadro
+    hold(name, value);
 }
 void Game::update(GameFrame& f) {
     if (busy("update")) return;
@@ -298,6 +337,7 @@ void Game::update(GameFrame& f) {
     for (auto part = parts.rbegin(); part != parts.rend(); ++part) (*part)->input(*this, f);
     feed(f);
     if (const auto at = f.actions.place(Tap); at && f.actions.pressed(Tap) && !f.taken && !f.held) touch(*at, f.view);
+    if (f.actions.pressed(Pause) && !f.taken) { if (answers("pausa")) tell("pausa"); else over = true; }  // quem não tem pausa fecha
     arrive();
     if (!f.held) advance(f.seconds);
 }
@@ -342,6 +382,7 @@ void Game::tell(std::string_view event, const std::vector<Value>& with) {
     for (const auto& [id, b] : brains) ids.push_back(id);
     for (const std::string& id : ids) send(id, event, with);
 }
+bool Game::answers(std::string_view event) { return std::any_of(brains.begin(), brains.end(), [&](const auto& b) { return b.second.script->hears(event); }); }
 void Game::lay_floors(const Scene& view) {
     floors.clear();
     for (const auto& [id, p] : view.pieces) {
