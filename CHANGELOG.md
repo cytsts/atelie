@@ -63,4 +63,4 @@ Projeto novo em 2D: `python3 ferramentas/novo.py "Meu jogo" --2d` cria um jogo q
 Script em vários arquivos: `incluir("regras/mesa.lua")` roda outro arquivo do projeto, e o erro diz o arquivo e a linha certos.
 A partida inteira se guarda com uma chamada do script: `guardar(jogo)` e `recuperar()`, com listas dentro de listas e a mesma cópia de segurança.
 Testar o jogo sem tela: `build/nucleo/testar PASTA` roda os testes das regras e repete as partidas gravadas; com `--longos`, só os demorados. As sete demos se testam assim. O projeto novo já traz um. Veja `docs/testar-o-jogo.md`.
-Movimentos e efeitos em 2D: a peça desliza, a carta vira, a tela escurece, treme e muda de tom, chove, sobe poeira e o golpe passa por cima, tudo numa linha do script; cada um se desliga sem mudar o jogo. Veja com `build/efeitos/efeitos`.
+Movimentos e efeitos em 2D: a peça desliza, a carta vira, a tela escurece, treme e muda de tom, chove, sobe poeira e o golpe passa por cima, tudo numa linha do script; cada um se desliga sem mudar o jogo. Veja com `build/efeitos/efeitos`. Todo projeto 2D já os tem, e `python3 exemplos/efeitos/criar.py PASTA` cria um jogo pequeno com eles.

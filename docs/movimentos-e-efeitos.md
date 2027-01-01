@@ -17,7 +17,10 @@ function chegou(peca)
 end
 ```
 
-Nos exemplos desta página, `heroi`, `inimigo` e `carta` são números de peças da cena. O teste `effects` roda cada um deles como está.
+Nos exemplos desta página, `heroi`, `inimigo` e `carta` são números de peças da cena. O teste `effects` roda cada um deles como está, e o
+`game_effects_example`, o jogo inteiro do fim.
+
+Num [projeto 2D](projeto.md) não há nada a ligar: o jogador já dá estas funções a todo script.
 
 ```
 build/efeitos/efeitos                                 # um de cada, na janela, e uma lista para ligar e desligar
@@ -84,6 +87,9 @@ end
 Dois movimentos no mesmo valor da mesma peça não brigam: fica o que foi pedido por último, mesmo que o outro estivesse esperando e comece depois. O
 que perdeu só conta o tempo, para o aviso sair na hora.
 
+**Cancelar uma virada** deixa a face que estava à vista: antes do meio, a de antes; depois do meio, a nova, na largura inteira. A virada mais antiga que
+ela tinha vencido não recomeça.
+
 `crescer` e `virar` não são o mesmo valor: um é dono do tamanho, e o outro só estreita e alarga a carta no tamanho em que ela estiver. Mudar
 `lugar.escala` no meio de uma virada também vale.
 
@@ -123,6 +129,96 @@ Entre uma cena e outra, o escuro fica na tela até o primeiro passo: não há um
 - **As camadas** dos efeitos se chamam `#efeitos` e `#escuro`, e ficam na frente de todas. O `#` é reservado: nem peça nem camada de mapa o tem.
 - **O tom não alcança o golpe**, que brilha por cima, nem as letras e menus que o pincel desenha depois.
 
+## Um jogo inteiro
+
+Uma carta que vira e cresce ao tocar, uma moeda que some e solta poeira, e uma porta que escurece a tela para trocar de cena. São os scripts todos:
+
+![A carta de lado, no meio da virada; a moeda que some com a poeira; a tela escurecendo; e a outra cena abrindo](imagens/efeitos-no-jogo.jpg)
+
+```
+python3 exemplos/efeitos/criar.py ~/carta-e-moeda    # cria o jogo, com a arte pintada por código
+build/jogador/jogador ~/carta-e-moeda                # toque na carta, na moeda e na porta, ou use E, D e Backspace
+```
+
+```lua
+-- scripts/carta.lua
+local eu, aberta = nil, false
+local costas, frente = {0, 0, 32, 48}, {32, 0, 32, 48}     -- os dois pedaços da folha
+
+function comeco(quem) eu = quem end
+
+local function vira()
+  aberta = not aberta
+  virar(eu, aberta and frente or costas, 0.4)
+  crescer(eu, aberta and 1.5 or 1, 0.4, "mola")
+end
+
+function toque() vira() end
+function passo() if apertou("agir") then vira() end end
+```
+
+```lua
+-- scripts/moeda.lua
+local eu, tem = nil, true
+
+function comeco(quem) eu = quem end
+
+local function pega()
+  if not tem then return end
+  tem = false
+  poeira(eu, 16)
+  deslizar(eu, {10, -20}, 0.3)
+  opacidade(eu, 0, 0.3, "reta", "moeda_sumiu")             -- o aviso leva o número da peça
+end
+
+function toque() pega() end
+function passo() if apertou("direita") then pega() end end
+function moeda_sumiu(peca) apagar(peca) end
+```
+
+```lua
+-- scripts/saida.lua
+local eu, saindo = nil, false
+
+function comeco(quem) eu = quem end
+
+local function sai()
+  if saindo then return end
+  saindo = true
+  escurecer{quanto = 1, segundos = 0.4, aviso = "escuro"}
+end
+
+function toque() sai() end
+function passo() if apertou("voltar") then sai() end end
+function escuro() abrir(ler(eu, "destino.cena")) end        -- só troca de cena com a tela tapada
+```
+
+```lua
+-- scripts/clarear.lua
+function comeco()
+  local fechado = escurecer(1, 0)
+  escurecer{quanto = 0, segundos = 0.5, depois = fechado}
+end
+```
+
+A carta, a moeda e a porta têm cada uma o seu script, e `clarear.lua` é o das duas cenas, em `[cena]`. A outra cena de cada porta está num campo dela,
+`destino.cena`: o [arquivo](../exemplos/efeitos/jogo/cenas/mesa.cena.toml).
+
+## Com a física
+
+A peça com `corpo.tipo` tem dois donos: o movimento escreve o lugar dela antes dos scripts, e a física anda depois deles, a partir dali.
+
+| No corpo | `deslizar` | `rodar` |
+|---|---|---|
+| `"parado"` | muda de lugar, sem empurrar quem encontra | gira, sem empurrar |
+| `"levado"` | vai e empurra quem encontra: é o certo para elevador e porta. Se são mais de dois metros num passo, como pode ser com o efeito desligado, aparece lá, sem empurrar | o mesmo |
+| `"solto"` | vai pelo caminho, também através de parede, mas o peso continua a contar: no fim, ele cai já com velocidade | a cada passo volta ao ângulo do movimento |
+| `"personagem"` | vai, também através de parede, e perde a velocidade a cada passo | o corpo dele não gira; só a imagem |
+
+- **`crescer` muda o corpo junto**, e `virar` também: de lado, a carta tem um corpo de um centésimo da largura, e quem estava em cima cai.
+- **Para só enfeitar**, ponha a imagem numa peça filha, sem corpo, e mova a filha. O corpo fica quieto, e o jogo não muda com o efeito desligado.
+- **Os outros** não tocam no corpo: cor, opacidade, tela, chuva, poeira e golpe são só imagem. `tremer` balança a câmera, e não o mundo.
+
 ## Desligar
 
 Cada efeito tem uma chave, com o nome da função do script. Desligado, **o jogo continua igual**: o valor final chega no próximo passo e o aviso sai do
@@ -134,6 +230,9 @@ mesmo jeito, com os avisos dos quadros do golpe na mesma ordem. Chuva, poeira, t
 | `tremer`, `chuva`, `poeira` | não aparecem |
 | `colorir`, `opacidade`, `escurecer`, `tom`, `golpe` | continuam: aparecem e somem, mas não andam |
 
+No jogador, cada chave é um campo, `efeitos.` e o nome, como `efeitos.chuva`, e o movimento reduzido é `efeitos.reduzido`. Os efeitos
+começam ligados, e ele, desligado. Quem mostra as chaves e guarda a escolha é a tela de Opções.
+
 O **movimento reduzido** é para quem passa mal com a tela que anda.
 
 **A tela nunca pisca forte e rápido.** Por mais que o script peça, e mesmo com o efeito desligado, o escuro e o tom levam pelo menos um quarto de segundo
@@ -142,6 +241,9 @@ isso no máximo uma vez a cada meio segundo. A folha de quadros de um golpe é d
 desenha: evite quadros que alternem claro e escuro na tela toda.
 
 ## No programa
+
+Isto é para um programa seu. No jogador, quem faz é o módulo [game_effects.h](../jogador/include/atelie/game_effects.h): `options()` dá a lista para a tela de
+Opções, com campo, nome, explicação e padrão, e `set(campo, ligado)` aplica na hora.
 
 ```cpp
 #include "atelie/effects.h"                                       // no CMake: atelie::script
@@ -212,6 +314,9 @@ dez mil imagens são 0,01 ms por quadro, no processador, medidos em 01/01/2027 p
 |---|---|---|
 | `effects` | só com números: o valor no tempo, a sequência, os avisos, cancelar e apressar, a peça apagada no meio, cada efeito desligado com o mesmo fim, a tela que não pisca, os tetos, a mesma semente, os erros e os exemplos desta página | nada |
 | `effects_drawn` | na foto, ponto por ponto: o escuro, o tom, o tremor, o quadro do golpe; chuva e poeira aparecem e somem; desligado, a foto é a de antes | placa de vídeo |
+| `game_effects` | no jogador: os avisos, a câmera que treme com o mapa inteiro à vista, o golpe, o escuro entre duas cenas, `imagem.cor`, as chaves e os erros | nada |
+| `game_effects_example` | o jogo desta página, com os scripts como estão aqui, pelo dedo e pelas teclas, com os efeitos ligados e desligados | nada |
+| `game_effects_photos` | as fotos dele: iguais em duas voltas e na janela, e a tela toda preta na troca de cena | placa de vídeo, ou a imitada, e `Xvfb` |
 | `effects_photos` | o exemplo sai igual em duas voltas e na janela; cada efeito aparece na foto dele, some desligado e cabe no teto de tempo | placa de vídeo e `Xvfb` |
 
 ## Cuidados
@@ -226,7 +331,7 @@ dez mil imagens são 0,01 ms por quadro, no processador, medidos em 01/01/2027 p
 ## O que ainda não faz
 
 - **Celular:** nada disto foi medido no Android.
-- **Jogo pronto:** quem liga os efeitos ao jogador é a tarefa dele, e a tela de opções é da 5.7.
+- **Ligar e desligar pelo jogador:** as chaves estão prontas, e a tela de Opções que as mostra é da 5.7.
 - **Outro clima:** neve, folhas e vento. A chuva cai sempre para o mesmo lado.
 - **Movimento por um caminho** de vários pontos: faça uma sequência com `depois`.
 - **Cena 3D:** os movimentos de peça são só para a cena 2D.

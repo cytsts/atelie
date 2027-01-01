@@ -53,6 +53,7 @@ São campos como os outros do [arquivo de cena](formato-da-cena.md), e o script 
 | `imagem.tamanho` | `[largura, altura]` na cena; sem ele, o do pedaço |
 | `imagem.apoio` | o ponto da imagem que fica no lugar da peça: `[0, 0]` é o canto de cima à esquerda, `[0.5, 1]` o meio do pé. Sem ele, o meio |
 | `imagem.camada`, `imagem.ordem` | em que camada, e a ordem dentro dela: a maior fica na frente |
+| `imagem.cor` | `[vermelho, verde, azul]`, de 0 a 1: multiplica a cor da imagem. Sem ela, é `[1, 1, 1]` |
 | `imagem.opacidade`, `imagem.visivel`, `imagem.espelhada` | de 0 a 1; `true` ou `false`; `true` ou `false` |
 | `imagem.lisa` | `true` para arte alisada; sem ela, é pixel art |
 | `imagem.repete` | `true` repete a imagem para os lados, na tela inteira: é como se faz um fundo |
@@ -96,6 +97,7 @@ E o que vem dos módulos e da pasta do projeto, sem configurar nada:
 | [`sortear`, `embaralhar`, `semear`, `relogio`](sorteio-e-conta-longa.md) | a partida | outra semente a cada jogo que abre; a cena seguinte continua os sorteios e o relógio. Com o jogo à espera, o relógio para |
 | [`guardar`, `recuperar`, `espacos`](salvar.md#do-script) | a partida | grava em `~/.local/share/atelie/NOME-DO-JOGO` |
 | [`tocar`, `parar`, `tocando`, `musica`, `volume`](som.md#no-script) | o som | na troca de cena a música continua, e o resto se cala. `em` é em pontos da cena, como `lugar.em`, e quem ouve é a câmera |
+| [`deslizar`, `virar`, `escurecer`, `tremer` e os outros](movimentos-e-efeitos.md#as-funções) | os efeitos | andam com os passos do jogo; os avisos vão a todos os scripts da cena. Na troca de cena tudo para, e só o escuro fica, até o primeiro passo |
 | [`ficha`, `fichas`](fichas.md) | a pasta `fichas`, se há uma | lê ao abrir. O que um script muda vale até o jogo fechar, também nas outras cenas, e não vai para o disco. Com defeito, o jogo não abre, e diz a linha |
 
 Um exemplo com tudo isso, o script da cena. Falta só dizer qual é, em `[cena]`, com `script.arquivo = "scripts/cena.lua"`, e pôr os sons e as fichas na pasta:
@@ -154,7 +156,7 @@ Para entregar o jogo a outra pessoa: `python3 ferramentas/exportar.py build/joga
 
 ## Ligar um módulo
 
-O som e a partida já são módulos; telas e física 2D entram do mesmo jeito, sem mudar o jogador. Cada um é uma classe com as funções de que precisa, e uma linha em
+O som, a partida e os efeitos já são módulos; telas e física 2D entram do mesmo jeito, sem mudar o jogador. Cada um é uma classe com as funções de que precisa, e uma linha em
 [modules.cpp](../jogador/src/modules.cpp):
 
 ```cpp
@@ -181,6 +183,8 @@ list.push_back(std::make_unique<Pause>());         // em modules()
 | `input(game, quadro)` | a cada quadro, antes dos scripts, também com o jogo à espera | as telas leem o dedo, as teclas e o controle |
 | `before(game, segundos)` | a cada passo, antes dos scripts | o relógio do jogo anda |
 | `step(game, segundos)` | a cada passo, depois dos scripts e antes da câmera | a física anda, e move as peças com `game.editor()` |
+| `aim(game)` | ao mostrar, com `game.camera` no lugar e a lista ainda vazia | balançar a câmera |
+| `draw(game, largura, altura)` | ao mostrar, com a cena toda em `game.sprites.list` | pôr mais imagens no fim dela, atrás do que se pinta. A imagem vem de `game.picture` |
 | `paint(game, pincel, tela)` | a cada quadro, por cima da cena | as telas se desenham |
 | `close(game)` | a cena vai sair, ou o jogo vai fechar | largar o que é da cena. Os scripts já saíram, e a cena ainda está lá |
 
@@ -213,5 +217,5 @@ Cabem dez mil desses num passo; os outros se perdem, com aviso: é o que acontec
 - **Script mandar evento a outro.** Por enquanto, um escreve num campo e o outro lê.
 - **Recarregar sozinho.** Mudou um arquivo, abra o jogo de novo.
 - **Deslizar entre passos.** Numa tela de mais de 60 quadros por segundo, o movimento continua em 60.
-- **Girar e balançar a câmera.**
+- **Girar a câmera.**
 - **Cena 3D,** que é da tarefa 3.11, e **celular,** que está adiado.
