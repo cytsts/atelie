@@ -297,13 +297,14 @@ void Physics::turn(Game& game) {
         for (const auto& [id, o] : ones) {
             if (!o.body || (o.want.kind != Free && o.want.kind != Hero)) continue;
             const float size = std::max(o.want.w, o.want.h) / 2;
-            const auto reach = [&](bool loops, float at, float from, int cells, float cell, float room) {  // de que volta a que volta ela alcança
-                const float span = float(cells) * cell, far = std::min(room, std::max(span, 1.f)) + size;
+            const Vec2 speed = o.hero ? o.hero->speed() : world->speed(o.body);
+            const auto reach = [&](bool loops, float at, float fast, float from, int cells, float cell, float room) {  // de que volta a que volta ela alcança
+                const float span = float(cells) * cell, far = std::min(room, std::max(span, 1.f)) + size + std::fabs(fast) * Game::Step;  // e o que ela anda neste passo
                 return loops ? std::array{int(std::floor((at - far - from) / span)), int(std::floor((at + far - from) / span))} : std::array{0, 0};
             };
             for (const float room : {Close, 2 * Close}) {
-                const auto across = reach(map.loops_x, o.was.at.x, grounds[n].at.x / metre + float(map.area.x0) * w, map.area.x1 - map.area.x0 + 1, w, room);
-                const auto down = reach(map.loops_y, o.was.at.y, grounds[n].at.y / metre + float(map.area.y0) * h, map.area.y1 - map.area.y0 + 1, h, room);
+                const auto across = reach(map.loops_x, o.was.at.x, speed.x, grounds[n].at.x / metre + float(map.area.x0) * w, map.area.x1 - map.area.x0 + 1, w, room);
+                const auto down = reach(map.loops_y, o.was.at.y, speed.y, grounds[n].at.y / metre + float(map.area.y0) * h, map.area.y1 - map.area.y0 + 1, h, room);
                 for (int y = down[0]; y <= down[1]; y++) for (int x = across[0]; x <= across[1]; x++) if (const Lap lap{int(n), x, y}; room == Close || ground.contains(lap)) used.insert(lap);
             }
         }

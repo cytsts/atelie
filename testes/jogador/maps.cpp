@@ -355,6 +355,13 @@ static void goes_round() {
         check(near(p.at("caixa").y, 75, .5), "e a caixa, quarenta voltas longe, está no chão dela: " + std::to_string(p.at("caixa").y));
         check(p.g->troubles.empty(), all(p.g->troubles));
     }
+    round("[\"x\"]", "y0.x0 = [0]\ny1.x0 = [0]\ny2.x0 = [0]\ny3.x0 = [0]\ny4.x0 = [0]\n", "[caixa]\ncorpo.medida = [10, 10]\ncorpo.tipo = \"solto\"\nlugar.em = [4728, 40]\nscript.arquivo = \"joga.lua\"\n\n");
+    write("joga.lua", "local n = 0\nfunction passo() n = n + 1 if n == 2 then lancar('caixa', {5120, 0}) end end\n");
+    {
+        Person p;
+        p.frames(20), check(p.at("caixa").x > 4728 && p.at("caixa").x < 30 * 160, "a que anda mais num passo do que o chão repetido alcança também bate na parede da outra volta: " + std::to_string(p.at("caixa").x));
+        p.clean("a caixa lançada");
+    }
     round("[\"x\", \"y\"]", "y4.x0 = [-1, -1, -1, -1, -1, -1, -1, 0]\ny3.x0 = [-1, 5, -1, 3, 3, -1, -1, 0]\n");
     {
         Person p;
