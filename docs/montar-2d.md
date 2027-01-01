@@ -10,7 +10,8 @@ build/atelie/atelie fases/ilha.mapa.toml fases/rua.cena.toml   # o mapa e uma ce
 ```
 
 O mapa e a folha já têm de existir: `build/nucleo/mapa --novo` cria o mapa e diz qual é a folha, [assim](mapa-de-azulejos.md#comandos). A folha, em PNG
-ou JPEG, fica a partir da pasta do mapa. Se ela não abre, o editor diz qual é e não abre.
+ou JPEG, fica a partir da pasta do mapa. Se ela não abre, ou se é um atalho para fora dessa
+pasta, o editor diz qual é e não abre.
 
 | Para | Faça |
 |---|---|

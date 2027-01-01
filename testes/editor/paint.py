@@ -213,3 +213,12 @@ fase.write_text(end.replace("arte/folha.png", "arte/outra.png"))
 done = subprocess.run([program, "--sem-janela", *size, fase, folder / "nada.png"], capture_output=True, text=True, timeout=60)
 assert done.returncode != 0 and not (folder / "nada.png").exists() and "arte/outra.png não abriu" in done.stdout + done.stderr, done.stdout[-600:] + done.stderr[-600:]
 print("certo: sem a folha, o editor diz qual é e não abre")
+
+outside = folder.parent / "editor-pintar-fora.png"
+shutil.copy(folder / "arte" / "folha.png", outside), (folder / "arte" / "outra.png").symlink_to(outside)
+done = subprocess.run([program, "--sem-janela", *size, fase, folder / "nada.png"], capture_output=True, text=True, timeout=60)
+assert done.returncode != 0 and not (folder / "nada.png").exists() and "arte/outra.png é um atalho para fora da pasta do mapa" in done.stdout + done.stderr, done.stdout[-600:] + done.stderr[-600:]
+(folder / "arte" / "outra.png").unlink(), (folder / "arte" / "outra.png").symlink_to("folha.png")
+done = subprocess.run([program, "--sem-janela", *size, fase, folder / "atalho.png"], capture_output=True, text=True, timeout=60)
+assert done.returncode == 0 and (folder / "atalho.png").exists(), done.stdout[-600:] + done.stderr[-600:]
+print("certo: a folha que é atalho para fora da pasta do mapa é recusada, e a que é atalho para dentro abre")

@@ -13,6 +13,12 @@ constexpr int White = 0, Folio = 1;                         // as duas imagens d
 constexpr float Letter = 16, Small = 14;
 static const Color Void = hex(0x26282C);                    // atrás do mapa, onde não há azulejo
 
+// O arquivo fica dentro da pasta também depois de seguidos os atalhos: um projeto baixado não faz o editor ler o que é de fora dele.
+static bool stays_in(const std::filesystem::path& file, const std::filesystem::path& folder) {
+    std::error_code bad, worse;
+    const auto real = std::filesystem::weakly_canonical(file, bad), top = std::filesystem::weakly_canonical(folder, worse);
+    return !bad && !worse && std::mismatch(top.begin(), top.end(), real.begin(), real.end()).first == top.end();
+}
 static std::string text_of(const std::filesystem::path& file) { const auto bytes = load_file(file.string()); return {bytes.begin(), bytes.end()}; }
 
 bool MapPanel::open(Renderer* renderer, Queue* queue, std::string& why) {
@@ -25,7 +31,9 @@ bool MapPanel::open(Renderer* renderer, Queue* queue, std::string& why) {
     const Tileset& set = map->tiles;
     Pixels image;
     if (!set.file.empty()) {
-        const auto file = load_file((path.parent_path() / set.file).string());  // por enquanto, a pasta do projeto é a do mapa
+        const auto folder = std::filesystem::absolute(path).parent_path();  // por enquanto, a pasta do projeto é a do mapa
+        if (!stays_in(folder / set.file, folder)) return why = path.string() + ": a folha " + set.file + " é um atalho para fora da pasta do mapa. Copie a imagem para dentro dela.", false;
+        const auto file = load_file((folder / set.file).string());
         const Pixels size = image_size(file.data(), file.size());
         constexpr int Side = 16384, Most = 16000000;        // o que a placa aceita, e o que cabe na memória por onde a imagem sobe
         if (size.width < 1) return why = path.string() + ": a folha " + set.file + " não abriu. Ela fica a partir da pasta do mapa, em PNG ou JPEG.", false;
