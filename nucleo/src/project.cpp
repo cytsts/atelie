@@ -68,4 +68,13 @@ std::optional<Project> Project::load(const std::string& folder, Flaws& out) {
     out = {{"", "", "não consegui ler " + path + ", ou está vazio"}};
     return std::nullopt;
 }
+std::filesystem::path project_root(const std::filesystem::path& file) {
+    if (file.empty()) return {};
+    const auto home = std::filesystem::absolute(file).lexically_normal().parent_path();
+    std::error_code unseen;
+    for (auto at = home;; at = at.parent_path()) {
+        if (std::filesystem::is_regular_file(at / "projeto.toml", unseen)) return at;
+        if (at == at.parent_path()) return home;
+    }
+}
 }  // namespace atelie

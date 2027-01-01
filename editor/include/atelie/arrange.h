@@ -43,6 +43,7 @@ public:
     bool look_at(const std::string& piece = {});            // põe a peça inteira na vista; sem dizer qual, a cena toda. Falso se não há o que olhar
     std::string chosen;                                     // o número da peça escolhida; vazio se nenhuma
     Grid grid;                                              // o passo que a cena diz
+    void set_flat_step(double step);                        // o passo da cena 2D que não diz o dela, em pontos: quem sabe o tamanho do azulejo é a vista
     float reach = .5f;                                      // de quão perto, em metros, um ponto de encaixe puxa a peça
     float slop = 4;                                         // o ponteiro anda isto, na unidade da vista, antes de o arrasto valer: um clique não mexe em nada
 
@@ -64,6 +65,7 @@ public:
     const std::vector<Offer>& offers() const { return offered; }  // as formas simples e, depois, as cenas da pasta do projeto que podem entrar nesta
     std::optional<Vec3> ground(float x, float y, Rect view) const;  // onde o ponteiro aponta no chão, já na grade; vazio se ali é céu, ou longe demais
     std::string create(size_t offer, float x, float y, Rect view);  // põe ali uma peça nova, com um nome que nenhuma outra tem, e a escolhe
+    std::string create(size_t offer, Vec3 spot);            // o mesmo, num lugar já sabido: é como a cena 2D cria
     std::string duplicate();                                // outra igual à escolhida, com o que está nela, um passo da grade ao lado; a nova fica escolhida
     std::string erase();                                    // tira a escolhida, com tudo o que está nela
 
@@ -74,7 +76,8 @@ public:
     bool choose(const std::string& id);                     // pela lista; verdadeiro se a escolha mudou
 
     // ---- por número, e desfazer ----
-    std::array<double, 3> numbers(std::string_view field) const;  // "em" ou "giro" da peça escolhida
+    std::array<double, 3> numbers(std::string_view field) const;  // "em" ou "giro" da peça escolhida; na cena 2D, o giro vem no terceiro
+    std::array<double, 3> numbers(const Piece&, std::string_view field) const;
     // Um número só, como se escreve: "2,5" ou "2.5". Devolve por que não deu. Texto vazio mantém o valor que havia, e não vira passo.
     std::string set(std::string_view field, int axis, std::string_view text);
     Answer run(const std::vector<std::string>& lines);      // qualquer comando do núcleo; a vista acompanha, e o arrasto em curso é largado
@@ -87,7 +90,7 @@ public:
 
 private:
     void refresh(), place_all(), find_offers(const std::string& folder);
-    std::array<double, 3> numbers(const Piece&, std::string_view field) const;
+    Value place_value(const std::array<double, 3>&) const;  // o lugar como a cena o escreve: dois números na 2D, três na 3D
     std::string fresh_name(std::string like) const;
     Answer apply(const std::vector<std::string>& lines);
     bool drop(), step(bool back, std::string* what);
@@ -102,6 +105,7 @@ private:
     enum class Mode { Idle, Looking, Carrying, Ignored } mode = Mode::Idle;
     Grip grip = Grip::None;
     bool moved = false;
+    double flat_step = 0;
     Vec2 last;
     Viewpoint sight_before;
     Handles held;

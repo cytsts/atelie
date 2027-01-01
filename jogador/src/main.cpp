@@ -80,13 +80,7 @@ public:
     // Monta o quadro e sobe as imagens que ele pede. Fora do desenho: é onde a placa aceita imagem nova.
     void prepare() {
         game.show(scene_width(), scene_height());           // do tamanho da tela em todo nível: o jogo 2D não pede a cena menor, e a pixel art não se amplia
-        for (size_t i = on_gpu.sheets.size(); i < game.pictures.size(); i++) {
-            const Game::Picture& p = game.pictures[i];
-            if (!p.made.data.empty() && on_gpu.add(p.made, p.filter) >= 0) continue;
-            if (p.width && p.made.data.empty() && on_gpu.add_file(game.path(p.file), p.filter) >= 0) continue;
-            if (p.width) game.trouble(p.file + ": não consegui abrir a imagem");
-            on_gpu.add({1, 1, 4, {255, 0, 255, 255}}, Filter::Point);  // um quadrado rosa no lugar: o número de cada imagem é o lugar dela na lista
-        }
+        game.upload(on_gpu);
         game.sprites.arrange(game.camera, on_gpu.sheets, scene_width(), scene_height());
         for (; told < game.troubles.size(); told++) fprintf(stderr, "%s\n", game.troubles[told].c_str());
     }

@@ -1,17 +1,17 @@
-# Montar em 2D: pintar o mapa na janela
+# Montar em 2D: a cena e o mapa na janela
 
 O painel **Mapa** da janela do editor abre um [mapa de azulejos](mapa-de-azulejos.md) e deixa pintar nele com o mouse: pincel, borracha e balde, a
 camada em que se pinta, e a grade por cima. Tudo passa pelos mesmos [comandos](mapa-de-azulejos.md#comandos) que a ferramenta e os agentes usam, e se
 desfaz. Por enquanto no Linux.
 
 ```
-build/atelie/atelie fases/ilha.mapa.toml                       # abre o mapa; a pasta dele vale como a do projeto
+build/atelie/atelie fases/ilha.mapa.toml                       # abre o mapa
 build/atelie/atelie fases/ilha.mapa.toml fases/rua.cena.toml   # o mapa e uma cena, cada um no seu painel
 ```
 
 O mapa e a folha já têm de existir: `build/nucleo/mapa --novo` cria o mapa e diz qual é a folha, [assim](mapa-de-azulejos.md#comandos). A folha, em PNG
-ou JPEG, fica a partir da pasta do projeto, que por enquanto é a do primeiro mapa que se abre. Se ela não abre, ou se é um atalho para fora dessa
-pasta, o editor diz qual é e não abre.
+ou JPEG, fica a partir da pasta do projeto: a primeira que tem o `projeto.toml`, subindo a partir do mapa; sem nenhuma, a do próprio mapa. Se ela não
+abre, ou se é um atalho para fora dessa pasta, o editor diz qual é, no terminal, e sai com erro.
 
 | Para | Faça |
 |---|---|
@@ -35,6 +35,26 @@ Se outro programa mudou o arquivo depois que você o abriu, **Ctrl+S** recusa e 
 grave de novo, ou abra o mapa outra vez para partir dele.
 
 A roda em cima da coluna da esquerda passa a lista que está sob o ponteiro. Em cima do mapa aparecem a camada, o lugar sob o ponteiro e o último aviso.
+
+## A cena na vista
+
+`build/atelie/atelie cenas/vila.cena.toml` abre a cena 2D na **Vista**, desenhada pelo mesmo código do jogador: imagens, camadas, ordem, mapas, e a
+paralaxe e os quadros parados no começo. Scripts e eventos não rodam: o que eles criam só aparece no jogo. O retângulo fino é o que a câmera do
+jogo mostra. Quem não tem imagem, como gatilho, som e script, aparece como uma marca com o nome.
+
+| Para | Faça |
+|---|---|
+| escolher | clique: vale a peça que se vê por cima, e o transparente não conta. A que está tapada se escolhe no painel **Peças** |
+| mover | arraste a escolhida; para na grade. **Ctrl** a solta dela |
+| girar | arraste a bolinha, de 15 em 15 graus; **Ctrl** solta |
+| duplicar, apagar | **Ctrl+D**, **Delete** |
+| criar | no painel **Peças**, e clique na vista |
+| andar | botão do meio, **Shift** e arraste, arraste fora da escolhida, ou **W A S D** e as setas |
+| aproximar | a roda, no lugar do ponteiro |
+| enquadrar | **F**: a escolhida; sem nenhuma, a cena toda. **C** volta à câmera do jogo |
+| ver a grade, esconder as marcas | **G**, **M** |
+
+A grade é a `grade.passo` da cena, em pontos; sem ela, meio azulejo do mapa ou, sem mapa, um décimo de metro.
 
 ## O que o jogo entende
 
@@ -88,6 +108,7 @@ fica apagado: não se pinta nem se grava até parar. A regra inteira, e como um 
 
 | Arquivo em `editor/` | O que faz |
 |---|---|
+| [flat_desk.h](../editor/include/atelie/flat_desk.h), [flat_view.h](../editor/include/atelie/flat_view.h) | a cena 2D na vista: as contas, e o desenho. As imagens são postas pelo [stage.h](../jogador/include/atelie/stage.h), o do jogador |
 | [map_desk.h](../editor/include/atelie/map_desk.h) | as contas: o ponteiro vira lugar, o traço, os passos, a câmera, as linhas da grade e onde fica cada botão. Sem janela nem placa |
 | [map_panel.h](../editor/include/atelie/map_panel.h) | o painel: lê o mapa e a folha, liga o mouse e as teclas, e desenha |
 
@@ -108,6 +129,9 @@ Cada traço anda numa cópia do mapa, feita quando ele começa.
 | `paint` | o traço num passo só, sem buraco e com a borda certa; largar, desfazer no meio, o balde, as camadas, a grade, o zoom, a coluna, e quem recebe as teclas | nada |
 | `editor-paint` | com o mouse e o teclado: pinta, apaga, enche, troca, cria e esconde camada, grava e confere o arquivo lugar por lugar; desfaz tudo e ele volta igual; as teclas de um painel não mexem no outro; e a cor de cada azulejo na foto | placa de vídeo e `Xvfb` |
 | `editor-world` | com o mouse e o teclado: dano, lado fechado, região com nomes escritos, passagem que chega em outro mapa, fundo e volta; o arquivo gravado, o desfazer até o começo, e a foto | placa de vídeo e `Xvfb` |
+| `flat`, `editor-flat` | a cena 2D na vista: cada gesto, e o desfazer até o arquivo igual, byte a byte | nada; placa e `Xvfb` |
+| `editor-flat-photos` | a vista contra a foto do jogador, ponto por ponto, em cinco demos | placa de vídeo |
+| `editor-root` | a arte de subpasta, e o erro dito no terminal, sem caixa na tela | placa de vídeo e `Xvfb` |
 
 O de janela usa uma tela virtual. Sem placa, roda como `editor-paint-no-card` e `editor-world-no-card`, na imitada pelo processador.
 
@@ -118,7 +142,8 @@ O de janela usa uma tela virtual. Sem placa, roda como `editor-paint-no-card` e 
 - Criar o mapa, escolher a folha e criar terreno pela janela: hoje é pela ferramenta `mapa`.
 - Mudar o nome e a ordem de uma camada, e apagar uma.
 - Pintar um retângulo arrastando, pegar com o mouse o azulejo que já está no mapa, copiar e colar um pedaço.
-- Pôr imagens soltas e peças de uma cena 2D: o painel mostra só o mapa.
+- Na vista: pôr uma imagem da pasta arrastando, mudar o tamanho com o mouse e escolher várias peças. Imagem e mapa mudados por fora, ou no painel
+  **Mapa**, só aparecem nela ao reabrir.
 - O desfazer do mapa não tem teto, e os passos se perdem ao fechar. Fechar com mudança sem gravar não avisa.
 - Numa gravação de `--gravar` repetida sem janela, não há ponteiro: a roda aproxima pelo meio, e não passa as listas da coluna.
 - Não foi medido quanto demora começar um traço num mapa muito grande, por causa da cópia.

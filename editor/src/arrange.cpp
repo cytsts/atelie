@@ -20,6 +20,7 @@ static Value three(const std::array<double, 3>& n) { return Value(Vec3{float(n[0
 std::array<double, 3> Arrange::numbers(const Piece& p, std::string_view name) const {
     std::array<double, 3> n{};
     const Value* v = p.find(field_of(name));
+    if (const double* one = v ? v->as<double>() : nullptr) n[2] = *one;  // na cena 2D o giro é um número só, em volta de z
     if (const auto* list = v ? v->as<Value::Numbers>() : nullptr) for (size_t k = 0; k < std::min<size_t>(3, list->size()); k++) n[k] = (*list)[k];
     return n;
 }
@@ -32,9 +33,11 @@ std::array<double, 3> Arrange::numbers(std::string_view name) const {
 void Arrange::refresh() {
     flaws.clear();
     whole = library.whole(editor.scene(), file, flaws), grid = grid_of(editor.scene());
+    if (whole.flat && !editor.scene().self.find("grade.passo")) grid.step = flat_step;
     if (!chosen.empty() && !whole.pieces.contains(chosen)) chosen.clear();
     seen = targets_of(whole, models, flaws);
 }
+void Arrange::set_flat_step(double step) { flat_step = step, refresh(); }
 void Arrange::place_all() { for (Target& t : seen) t.place = whole.place(t.id); }
 bool Arrange::look_at(const std::string& piece) {
     Vec3 low{INFINITY, INFINITY, INFINITY}, high = -low;
@@ -128,7 +131,8 @@ void Arrange::cancel() {
 
 // ---- criar, duplicar e apagar ----
 void Arrange::find_offers(const std::string& folder) {
-    offered = {{"Caixa", "", {1, 1, 1}}, {"Parede", "", {4, .25f, 3}, true}, {"Vazia", "", {}}};
+    if (editor.scene().flat) offered = {{"Vazia", "", {}}};
+    else offered = {{"Caixa", "", {1, 1, 1}}, {"Parede", "", {4, .25f, 3}, true}, {"Vazia", "", {}}};
     if (folder.empty()) return;
     namespace fs = std::filesystem;
     std::error_code wrong;
@@ -156,6 +160,7 @@ std::optional<Vec3> Arrange::ground(float x, float y, Rect view) const {
     const Vec3 p = r.at(far);
     return Vec3{float(grid.place(double(p.x))), float(grid.place(double(p.y))), 0};
 }
+Value Arrange::place_value(const std::array<double, 3>& n) const { return whole.flat ? Value(Value::Numbers{n[0], n[1]}) : Value(Value::Numbers{n[0], n[1], n[2]}); }
 // "Caixa", e depois "Caixa 2", "Caixa 3": o primeiro que nenhuma peça desta cena tem. A cópia de "Caixa 2" é "Caixa 3", e não "Caixa 2 2".
 std::string Arrange::fresh_name(std::string like) const {
     const std::string given = like;
@@ -170,13 +175,15 @@ std::string Arrange::fresh_name(std::string like) const {
     return size_t(letters) > MostLetters ? given : name;    // nome que o número deixaria comprido demais fica repetido: o comando aceita
 }
 std::string Arrange::create(size_t offer, float x, float y, Rect view) {
-    if (offer >= offered.size()) return "não há isso para criar";
-    if (whole.flat) return "a vista ainda não mostra cena 2D: não há chão em que pôr a peça";
+    if (whole.flat) return "na cena 2D não há chão visto de lado: o lugar é a vista dela que diz";
     const auto spot = ground(x, y, view);
-    if (!spot) return "aponte para o chão: ali é céu, ou longe demais";
+    return spot ? create(offer, *spot) : "aponte para o chão: ali é céu, ou longe demais";
+}
+std::string Arrange::create(size_t offer, Vec3 spot) {
+    if (offer >= offered.size()) return "não há isso para criar";
     const Offer& o = offered[offer];
     const std::string name = fresh_name(o.label), id = editor.scene().new_id(name);
-    const std::string common = " nome=" + Value(name).write() + " numero=" + in_quotes(id) + " em=" + Value(Vec3{spot->x, spot->y, o.size.z / 2}).write();  // a caixa fica em pé no chão
+    const std::string common = " nome=" + Value(name).write() + " numero=" + in_quotes(id) + " em=" + (whole.flat ? Value(Value::Numbers{double(spot.x), double(spot.y)}) : Value(Vec3{spot.x, spot.y, o.size.z / 2})).write();  // a caixa fica em pé no chão
     std::vector<std::string> lines;
     const auto give = [&](const char* field, const Value& v) { lines.push_back("mudar peca=" + in_quotes(id) + " campo=\"" + field + "\" valor=" + v.write()); };
     if (!o.file.empty()) lines.push_back("usar arquivo=" + Value(o.file).write() + common);
@@ -193,9 +200,7 @@ std::string Arrange::duplicate() {
     if (me == editor.scene().pieces.end()) return "escolha uma peça primeiro";
     auto at = numbers(me->second, "em");
     at[0] += grid.step > 0 ? grid.step : .5;                // ao lado, para a nova não ficar escondida dentro da outra
-    Value::Numbers place{at[0], at[1]};
-    if (!whole.flat) place.push_back(at[2]);
-    std::string line = "copiar peca=" + in_quotes(chosen) + " em=" + Value(place).write();
+    std::string line = "copiar peca=" + in_quotes(chosen) + " em=" + place_value(at).write();
     if (!me->second.name.empty()) line += " nome=" + Value(fresh_name(me->second.name)).write();
     const Answer a = run({line});
     if (!a.ok) return a.said;
@@ -280,7 +285,8 @@ std::string Arrange::set(std::string_view name, int axis, std::string_view text)
     if (problem != std::errc() || end != plain.data() + plain.size() || !std::isfinite(v)) return "não é um número: " + std::string(text);
     auto n = numbers(editor.scene().pieces.at(chosen), name);
     n[size_t(axis)] = v;
-    const Answer a = run({std::string(name == "giro" ? "girar" : "mover") + " peca=" + in_quotes(chosen) + " " + std::string(name) + "=" + Value(Value::Numbers{n[0], n[1], n[2]}).write()});
+    const Value now = whole.flat && name == "giro" ? Value(n[2]) : place_value(n);
+    const Answer a = run({std::string(name == "giro" ? "girar" : "mover") + " peca=" + in_quotes(chosen) + " " + std::string(name) + "=" + now.write()});
     return a.ok ? "" : a.said;
 }
 bool Arrange::step(bool back, std::string* what) {

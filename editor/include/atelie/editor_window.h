@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // A janela do editor: os painéis encaixados, que se arrastam com o mouse ou o dedo, e a arrumação deles guardada numa pasta, para voltar igual ao
-// reabrir. A vista mostra a cena em 3D, e nela se escolhe, move e gira cada peça; as propriedades mostram os números da escolhida; as peças listam
+// reabrir. A vista mostra a cena, em 3D ou em 2D, e nela se escolhe, move e gira cada peça; as propriedades mostram os números da escolhida; as peças listam
 // a cena em árvore, e é por ali que se cria, duplica e apaga; o mapa de azulejos se pinta no painel Mapa; as fichas do jogo têm a tabela delas; e os eventos e as conversas se montam no painel Eventos. F5
 // joga uma cópia da cena, na própria vista. Os outros painéis ainda estão vazios: cada tarefa do marco 0.4 enche o seu, em `paint_panel`. Guias em
 // docs/paineis.md, docs/montar.md, docs/montar-2d.md, docs/fichas.md, docs/eventos.md e docs/jogar.md.
@@ -17,6 +17,7 @@
 #include "atelie/brush_renderer.h"
 #include "atelie/card_table.h"
 #include "atelie/dock.h"
+#include "atelie/flat_view.h"
 #include "atelie/focus.h"
 #include "atelie/map_panel.h"
 #include "atelie/play.h"
@@ -37,6 +38,7 @@ public:
     std::string notice;                                     // o último aviso da cena: o que se gravou, ou por que não deu. O do mapa é dele
     std::unique_ptr<CardTable> cards;                       // o miolo do painel "fichas", sobre o mesmo `Editor`
     std::unique_ptr<EventPanel> events;                     // o miolo do painel "eventos", também sobre o mesmo `Editor`; nulo na cena de exemplo, que não tem pasta
+    FlatView flat;                                          // a vista da cena 2D; com uma 3D, `flat.desk` é nulo
     MapPanel map;                                           // `map.path` é o mapa que se abre e se grava; a fila de desfazer dele é outra
 
     // Jogar no lugar: enquanto `play` existe, a vista mostra a cópia que roda, e nem a cena de `arrange`, nem as fichas, nem o mapa se editam ou gravam.
@@ -112,6 +114,7 @@ private:
     void play_frame(float seconds), show_play(), paint_play(Rect body), paint_buttons(Rect body);
     std::vector<std::string> lines_of(const std::string& text, float height, float width);
     bool tap_pieces(float x, float y);
+    bool sees_flat() const { return flat.desk && (play ? play->shown() : arrange->shown()).flat; }  // a vista mostra uma cena 2D
     void copy_chosen(), erase_chosen();
     bool save();
     void keep_events();

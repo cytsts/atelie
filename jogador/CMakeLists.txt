@@ -1,10 +1,17 @@
 # SPDX-License-Identifier: MIT
 # atelie::game   o jogo 2D rodando: abre a pasta de um projeto e junta cena, imagens, quadros, azulejos e scripts; roda sem placa e sem janela: do motor, só usa as contas da entrada
-add_library(atelie_game STATIC src/conversation.cpp src/debugger.cpp src/extensions.cpp src/game.cpp src/game_effects.cpp src/game_events.cpp src/game_maps.cpp src/game_options.cpp src/game_screens.cpp src/game_trial.cpp src/modules.cpp src/physics.cpp src/show.cpp)
+# atelie::stage  o que se vê de uma cena 2D: imagens, camadas, mapas e câmera; é por ela que o jogo e a vista do editor mostram a mesma coisa
+add_library(atelie_stage STATIC src/stage.cpp)
+add_library(atelie::stage ALIAS atelie_stage)
+atelie_defaults(atelie_stage)
+target_include_directories(atelie_stage PUBLIC include)
+target_link_libraries(atelie_stage PUBLIC atelie::core atelie::engine)
+
+add_library(atelie_game STATIC src/conversation.cpp src/debugger.cpp src/extensions.cpp src/game.cpp src/game_effects.cpp src/game_events.cpp src/game_maps.cpp src/game_options.cpp src/game_screens.cpp src/game_trial.cpp src/modules.cpp src/physics.cpp)
 add_library(atelie::game ALIAS atelie_game)
 atelie_defaults(atelie_game)
 target_include_directories(atelie_game PUBLIC include)
-target_link_libraries(atelie_game PUBLIC atelie::script atelie::engine atelie::sound PRIVATE atelie::sound_script atelie::physics2d_tiles ${CMAKE_DL_LIBS})
+target_link_libraries(atelie_game PUBLIC atelie::stage atelie::script atelie::engine atelie::sound PRIVATE atelie::sound_script atelie::physics2d_tiles ${CMAKE_DL_LIBS})
 # As extensões em C++: o programa mostra a elas só os nomes do Ateliê, e com o que foi feito fica em extensao.txt, ao lado dele: é o que ferramentas/extensao.py usa para compilar uma igual
 target_compile_definitions(atelie_game PUBLIC ATELIE_GAME_VERSION="${ATELIE_VERSION}")
 target_link_options(atelie_game INTERFACE "LINKER:--dynamic-list=${CMAKE_CURRENT_SOURCE_DIR}/extensoes.ld")

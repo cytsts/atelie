@@ -35,6 +35,7 @@ public:
     void keys(const std::vector<char32_t>& letters, const Keyboard&);  // o mesmo, com um campo de escrever aberto: as letras, já lidas, e Enter
     bool changed(const std::string& file) const { const auto i = opened.find(file); return i != opened.end() && i->second.desk->changed(); }  // um mapa do projeto, aberto e ainda não gravado
     bool only_middle() const { return tiles.only_middle; }  // de tão longe, no último quadro o mapa não coube inteiro
+    std::function<void()> saved;                            // depois de gravar um
     bool writing() const { return desk && !desk->writing.empty(); }
     void undo(), redo(), save(), cancel();
 
@@ -51,7 +52,7 @@ private:
     void stop_arriving();                                   // desiste de apontar onde uma passagem chega
     MapTree all_maps();                                     // os do disco, e os abertos como estão agora
     void paint_tray(Brush&) const, paint_signs(Brush&, Rect canvas) const;
-    std::filesystem::path root;                             // a pasta do projeto: por enquanto, a do primeiro mapa que se abriu
+    std::filesystem::path root;                             // a pasta do projeto, a do primeiro mapa que se abriu: `project_root`
     std::map<std::string, Opened> opened;
     std::map<std::string, int> sheets;                      // as folhas que já estão na placa: dois mapas podem usar a mesma
     MapTree on_disk;

@@ -5,7 +5,7 @@ nos pontos de encaixe das outras. O painel **Peças** lista a cena em árvore, e
 pelos [comandos](comandos.md), e por isso [se desfaz](#desfazer-sem-perda): pode errar sem medo.
 
 ```
-build/atelie/atelie fases/rua.cena.toml      # abre a cena; a pasta dela vale como a do projeto
+build/atelie/atelie fases/rua.cena.toml      # abre a cena; a pasta do projeto é a que tem o projeto.toml, subindo a partir dela
 build/atelie/atelie                          # sem cena, abre uma de exemplo, com três paredes e um piso, que não se grava
 ```
 

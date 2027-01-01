@@ -8,6 +8,7 @@
 
 #include "Common_3/Graphics/Interfaces/IGraphics.h"
 #include "atelie/gpu.h"
+#include "atelie/project.h"
 
 namespace atelie {
 constexpr int White = 0;                                    // a primeira imagem de cada lado: um ponto branco, para os fundos. As outras são as folhas
@@ -19,8 +20,8 @@ static std::string text_of(const std::filesystem::path& file) { const auto bytes
 bool MapPanel::open(Renderer* renderer, Queue* queue, std::string& why) {
     for (SpriteRenderer* r : {&map_on_gpu, &tray_on_gpu}) r->open(renderer, queue), r->add({1, 1, 4, {255, 255, 255, 255}}, Filter::Point);
     if (path.empty()) return true;
-    root = path.parent_path(), on_disk = MapTree::load(root.string());
-    return show_map(path.filename().string(), why);
+    root = project_root(path), on_disk = MapTree::load(root.string());
+    return show_map(path.lexically_relative(root).generic_string(), why);
 }
 MapTree MapPanel::all_maps() {
     MapTree all = on_disk;
@@ -42,7 +43,7 @@ bool MapPanel::show_map(const std::string& name, std::string& why) {
             const auto bytes = load_file((root / set.file).string());
             const Pixels size = image_size(bytes.data(), bytes.size());
             constexpr int Side = 16384, Most = 16000000;    // o que a placa aceita, e o que cabe na memória por onde a imagem sobe
-            if (size.width < 1) return why = full + ": a folha " + set.file + " não abriu. Ela fica a partir da pasta do projeto, que é a do primeiro mapa, em PNG ou JPEG.", false;
+            if (size.width < 1) return why = full + ": a folha " + set.file + " não abriu. Ela fica a partir da pasta do projeto, que é " + root.string() + ", em PNG ou JPEG.", false;
             if (size.width > Side || size.height > Side || int64_t(size.width) * size.height > Most) return why = full + ": a folha " + set.file + " é grande demais: cabem 16 milhões de pontos.", false;
             const Pixels image = decode_image(bytes.data(), bytes.size(), 4);
             if (image.data.empty()) return why = full + ": a folha " + set.file + " está estragada.", false;
@@ -131,6 +132,7 @@ void MapPanel::save() {
     Flaws why;
     if (!desk->map().save(path.string(), why)) { desk->notice = "Não gravou: " + (why.empty() ? std::string("não sei por quê") : why[0].say()); return; }
     text = desk->map().write(), desk->kept(), desk->notice = "Gravado em " + file + ".";
+    if (saved) saved();
 }
 static std::string utf8(const std::vector<char32_t>& letters) {  // com o apagar, que é o 8; as outras teclas sem letra não contam
     std::string now;
