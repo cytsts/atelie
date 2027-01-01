@@ -168,7 +168,8 @@ Os dois de janela usam uma tela virtual: nada aparece nem mexe na sua. Sem placa
 
 ## Falta
 
-- Material é da tarefa 4.5: as caixas têm uma cor só.
+- [Trazer e revestir](materiais.md) pela janela. A vista desenha o modelo com o material que veio nele, e não com o que a peça escolheu; as caixas têm
+  uma cor só.
 - Na lista: arrastar uma peça para dentro de outra, mudar o nome, rolar com a roda do mouse e abrir ou fechar um galho. Hoje, mudar de pai e de nome é
   pelos comandos `prender` e `nomear`.
 - A peça nova nasce sempre solta na cena, e não dentro da escolhida. Criar com medida escolhida, ou com modelo, também falta.

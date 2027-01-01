@@ -128,8 +128,8 @@ Tudo, antes de usar, e nesta ordem. O primeiro defeito recusa o bloco, com o mot
 Depois do passo 5 as quatro listas cabem no bloco, e só então são lidas: um cabeçalho que mente nunca faz ler fora da memória. O Ateliê também
 **copia** o bloco antes de conferir. Quem o escreveu pode mudá-lo ou encolhê-lo depois, e o que foi conferido é o que vira peça.
 
-Isto é a conferência do **formato**. Furo, face virada, UV esticado e normal torta são outra, a da peça: é a tarefa 6.5. Uma normal zero e um triângulo
-sem área passam aqui.
+Isto é a conferência do **formato**. Furo, face virada, UV esticado e normal torta são outra, a [da peça](conferencia-de-peca.md). Uma normal zero e um
+triângulo sem área passam aqui.
 
 ### Como o bloco viaja
 
@@ -196,6 +196,7 @@ Onde não há Blender, os dois últimos são pulados.
 
 - **Material, cor e ossos:** a peça chega com um material liso. Mais de um UV, cor por ponto e ossos, também não.
 - **Trocar a peça que já está na placa:** cada entrega sobe um modelo novo, que fica até o programa fechar. Os controles são a tarefa 6.4.
-- **Conferir a peça:** só o formato. A qualidade é a tarefa 6.5.
+- **Conferir a peça:** só o formato. A [conferência de peça](conferencia-de-peca.md) já existe, mas recebe outro tipo de malha, `Workpiece`, e a conversão
+  da `Mesh` que chega por aqui fica para depois. O teto dela também é menor: dois milhões de triângulos.
 - **Versões de longe:** não vêm prontas, e fazê-las não cabe nos 50 ms.
 - **Outros sistemas:** só Linux, como o programa ao lado.

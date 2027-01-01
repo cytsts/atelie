@@ -31,7 +31,8 @@ Entre parênteses, o que pode faltar.
 | `trazer` | `arquivo` (`nome`, `numero`, `pai`, `em`, `para`) | traz um `.glb` ou `.gltf` de fora para a pasta do projeto e cria a peça que o mostra: [materiais.md](materiais.md) |
 | `revestir` | `peca` (`material`, `parte`) | dá um material do projeto à peça, ou a uma parte do modelo dela |
 
-`trazer` e `revestir` mexem com arquivos, e por isso não nascem com o editor: quem os quer os ensina, com `teach_models`. A ferramenta `cena` já ensina.
+`trazer` e `revestir` mexem com arquivos, e por isso não nascem com o editor: quem os quer os ensina, com `teach_models`. A ferramenta `cena`
+já ensina; a janela do editor e o servidor [MCP](mcp.md), ainda não.
 
 Em `nomear`, `anotar`, `mudar` e `tirar`, `peca="cena"` é a cena inteira. Nesses e em `mover`, `girar` e `escalar`, `peca="porta/trinco"` é o trinco de dentro
 da porta, quando a porta é uma peça pronta.

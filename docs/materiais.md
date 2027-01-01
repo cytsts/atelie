@@ -10,7 +10,8 @@ build/modelos/modelos fase.cena.toml      # a cena, com cada peça no material q
 ```
 
 Rode na pasta do projeto. Os dois são comandos como os outros: têm limites, desfazem e aparecem em `cena --comandos`. Script e agente os usam onde o
-programa os ensinou ao editor, com `teach_models`.
+programa os ensinou ao editor, com `teach_models`. Hoje quem ensina é a ferramenta `cena`; a janela do editor e o servidor
+[MCP](mcp.md), ainda não.
 
 ## Trazer
 
@@ -150,8 +151,9 @@ malha: suba uma vez só.
 
 ## O que ainda não faz
 
-- **Na janela do editor:** os painéis ainda estão vazios. Trazer e revestir valem pelo comando, pelo script e pela ferramenta `cena`; o botão e a
-  vista da cena chegam com as tarefas seguintes do marco 0.4.
+- **Na janela do editor:** ela não oferece trazer nem revestir, e a vista desenha cada modelo com o material que veio nele, mesmo que a peça tenha
+  escolhido outro.
+- **Pelo MCP:** `trazer` e `revestir` não aparecem na lista de ferramentas. A [foto](mcp.md#a-foto) já mostra o material escolhido.
 - **Material repetido pesa:** cada combinação de modelo e materiais sobe inteira para a placa, com os pontos de novo.
 - **Parte pelo número:** se o modelo for exportado de novo com os materiais em outra ordem, `material.parte_2` passa a valer para outra parte.
 - **Assentar a imagem:** não há escala nem giro da imagem no material; vale o mapa do modelo.

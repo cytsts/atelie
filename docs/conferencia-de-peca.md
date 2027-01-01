@@ -133,7 +133,7 @@ porque a validação roda com prioridade baixa: o que ele pega é uma conta que 
   propósito: a peça espelhada e o tijolo que se repete. Fica para quando houver luz calculada, que precisa de um UV sem sobreposição.
 - **Pontos quase no mesmo lugar** não são juntados: só os iguais bit a bit. A peça com fresta de um milésimo de milímetro é recusada como furo.
 - **Não conserta** nada, e não diz qual dos dois triângulos está virado.
-- **Não traz a malha** do Blender: o transporte pela memória dividida é a tarefa 6.3, e ela entrega as mesmas quatro listas. No teste, a pedra vem
-  impressa em texto.
+- **Não recebe ainda a malha que chega [pela memória](peca-na-memoria.md).** O programa ao lado entrega uma `Mesh`, pronta para desenhar, e `inspect`
+  pede uma `Workpiece`: a conversão entre as duas fica para depois. Até lá se confere o `.glb`, e no teste a pedra do Blender vem impressa em texto.
 - **Não barra a peça na cena** sozinha: quem a põe na cena chama `inspect` antes. Ligar isso à cena é das tarefas seguintes do marco.
 - Do glTF, só o primeiro UV, e nada de material, imagem ou osso além da pose em que o arquivo foi salvo.
