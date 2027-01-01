@@ -217,7 +217,7 @@ static void commands(const Cards& start) {
 }
 
 // Cem comandos sorteados: as fichas continuam certas a cada um, e desfazer tudo volta ao começo.
-static void hundred(const Cards& start, unsigned seed) {
+static void hundred(const Files& sample, const Cards& start, unsigned seed) {
     std::mt19937 dice(seed);
     const auto roll = [&](int n) { return int(dice() % unsigned(n)); };
     Editor e({}, nullptr, {}, start);
@@ -246,13 +246,12 @@ static void hundred(const Cards& start, unsigned seed) {
         if (!e.cards().flaws().empty()) check(false, "um comando deixou passar um defeito: " + e.cards().flaws()[0].say());
     }
     Flaws flaws;
-    std::vector<Cards::File> files;
-    for (const auto& [id, type] : e.cards().types) files.push_back({id + Cards::CardsFile, e.cards().write(id)});
-    Cards typed = start;
-    typed.cards.clear();
+    Files written = sample;
+    for (const auto& [id, type] : e.cards().types) written[id + Cards::CardsFile] = e.cards().write(id);
     const Cards end = e.cards();
+    const auto again = read(written, flaws);
     check(changed == 100, "cem comandos que mudam as fichas");
-    for (const auto& [id, type] : end.types) if (!(typed.types.at(id) == type)) check(false, "um comando mudou o tipo " + id);
+    check(again && *again == end && end.types == start.types, "o texto gravado, lido de novo, dá as mesmas fichas" + (flaws.empty() ? "" : ": " + flaws[0].say()));
     int undone = 0;
     while (!e.undo().empty()) undone++;
     check(undone == 100 && e.cards() == start, "desfeitos os cem, as fichas são as do começo");
@@ -404,7 +403,7 @@ int main(int argc, char** argv) {
     const Cards cards = sample(folder, files);
     if (cards.types.empty()) return 1;
     refusals(files), commands(cards);
-    for (unsigned seed = 1; seed <= 10; seed++) hundred(cards, seed);
+    for (unsigned seed = 1; seed <= 10; seed++) hundred(files, cards, seed);
     ceiling(files), outside(files), tool(folder, argv[2], files);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
