@@ -193,7 +193,7 @@ def match_of(person):
     for path in person.rglob("automatico.partida.toml"):
         kept = tomllib.loads(path.read_text(encoding="utf-8"))["dados"]["jogo"]
         if "eventos" in kept:
-            return {"jogo": True, "acabou": '"acabou"' in kept["eventos"]}
+            return {"jogo": True, "historia": True, "acabou": '"acabou"' in kept["eventos"]}
         return json.loads(kept["tabela"]) or {}  # a tabela vazia vem como lista
     return {}
 
@@ -224,7 +224,8 @@ class Runner:
             said += done.stdout
             match = match_of(person)
             if life < len(self.lives) - 1:
-                if not match.get("jogo") or match.get("acabou"):
+                # Depois de acabar, só se reabre uma história, e só se já se reabriu no meio: a mesa acabada não tem o que continuar.
+                if not match.get("jogo") or match.get("acabou") and not (life and match.get("historia")):
                     raise Problem(f"{what}: no `reabrir` do percurso não há partida guardada no meio: {match}")
             elif match.get("acabou") is not True:
                 raise Problem(f"{what}: o percurso terminou sem a partida acabar: {match}")
