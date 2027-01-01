@@ -157,7 +157,7 @@ void Screens::place(const GameScreen& s, Shown& o, const Control& c, Region all,
             const auto list = inside(s, c.id);
             for (size_t i = 0; i < list.size(); i++) me.tabs.push_back({list[i]->id, {all.x + all.w * float(i) / float(list.size()), all.y, all.w / float(list.size()), row}});
             me.all.h = std::min(row, all.h), me.seen = common(me.all, clip);  // o que se toca é a faixa; o resto é de quem está na aba
-            if (const Control* front = front_tab(s, c)) stack(front->id, {all.x, all.y + row + gap, all.w, all.h}, box, clip);
+            if (const Control* front = front_tab(s, c)) me.front = front->id, stack(front->id, {all.x, all.y + row + gap, all.w, all.h}, box, clip);
             break;
         }
         case Control::Box: {

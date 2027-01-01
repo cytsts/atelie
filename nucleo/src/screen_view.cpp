@@ -81,10 +81,9 @@ struct Painter {
                 break;
             }
             case Control::Tabs: {
-                const std::string chosen = c.text("escolhida");
                 for (size_t i = 0; i < s.tabs.size(); i++) {
                     const auto& [id, r] = s.tabs[i];
-                    const bool front = id == chosen || (chosen.empty() && i == 0);
+                    const bool front = id == s.front;
                     if (front) fill(t.control, r);
                     line(screen.find(id)->text("texto"), front ? ink : t.quiet, within(r, 12), Align::Center);
                     if (front) brush.rect(t.accent, r.x + 16 * u, r.y + r.h - 5 * u, r.w - 32 * u, 5 * u);

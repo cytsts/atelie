@@ -390,6 +390,19 @@ end
     check(from != guide.npos && GameScreen::read_file(guide.substr(from + 8, to - from - 8), flaws) && flaws.empty(), "o exemplo de docs/telas.md é uma tela que serve" + (flaws.empty() ? "" : ": " + flaws[0].say()));
 }
 
+// A aba que o arquivo escolhe pode estar escondida, ou não existir mais: a marcada é a que aparece.
+static void front() {
+    for (const char* chosen : {"dois", "nenhuma"}) {
+        Screens s;
+        GameScreen t;
+        t.add("c", "caixa", ""), t.add("abas", "abas", "c", {{"escolhida", chosen}}), t.add("um", "aba", "abas"), t.add("dois", "aba", "abas", {{"visivel", false}}), t.add("tres", "aba", "abas");
+        s.put("t", t), fit(s, Desk), s.open("t"), draw_screens(brush, s);
+        const Region& first = s.shown()[0].find("abas")->tabs[0].second;
+        const Color a = s.theme.accent;
+        check(std::any_of(brush.quads.begin(), brush.quads.end(), [&](const Brush::Quad& q) { return q.textured == 0 && q.color[0] == a.r && q.color[1] == a.g && q.center[0] > first.x && q.center[0] < first.x + first.w && q.size[1] < 8; }), std::string("com a aba escolhida ") + chosen + ", a da frente é marcada");
+    }
+}
+
 // O corte do pincel: o que passa da caixa some, e o que fica mostra o mesmo pedaço da folha.
 static void cut() {
     brush.begin(1920, 1080);
@@ -416,7 +429,7 @@ static void cost(const std::string& folder) {
 
 int main(int, char** argv) {
     if (!brush.open({argv[1]})) return 1;
-    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), cut(), cost(argv[2]);
+    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), cut(), cost(argv[2]);
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;
 }

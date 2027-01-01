@@ -73,6 +73,7 @@ public:
         float letter = 0;                                   // do texto
         std::vector<std::string> lines;
         std::vector<std::pair<std::string, Region>> tabs;
+        std::string front;                                  // das abas: a que aparece
         bool rolls() const { return content > view.h + .5f; }
     };
     struct Shown {
