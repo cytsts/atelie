@@ -8,6 +8,8 @@ Um jogo 2D feito no Ateliê. Ele já roda: **A** e **D**, ou as setas, andam, **
 | [cenas/inicio.cena.toml](cenas/inicio.cena.toml) | as peças da cena: céu, serras, chão, personagem e câmera |
 | [mapas/inicio.mapa.toml](mapas/inicio.mapa.toml) | o chão de azulejos |
 | [scripts/heroi.lua](scripts/heroi.lua) | como o personagem anda; comece por mudar a velocidade |
+| [regras/andar.lua](regras/andar.lua) | a conta de andar, que não conhece tela nem tecla |
+| [testes/andar.lua](testes/andar.lua) | os testes dela: na pasta do Ateliê, `build/nucleo/testar PASTA-DESTE-JOGO` |
 | [arte/heroi.quadros.toml](arte/heroi.quadros.toml) | as animações do personagem |
 | `arte/*.png` | as imagens: troque pelas suas, do mesmo tamanho |
 

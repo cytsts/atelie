@@ -41,3 +41,6 @@ Animação em quadros: a folha de quadros vira animações com nome, tempo por q
 Mapa de azulejos: pintar, preencher e apagar por comandos, com a borda que se acerta sozinha, num arquivo em que mudar um azulejo muda uma linha. Veja com `build/azulejos/azulejos`.
 Projeto novo em 2D: `python3 ferramentas/novo.py "Meu jogo" --2d` cria um jogo que já roda, e `build/jogador/jogador PASTA` o abre, com cena, mapa, quadros e scripts. Veja `docs/projeto.md`.
 A mesma partida se repete com a mesma semente, e a máquina que joga pensa ao lado, por número de contas, sem segurar a tela: `sortear`, `relogio` e `pensar` nos scripts. Veja `docs/sorteio-e-conta-longa.md`.
+Script em vários arquivos: `trazer("regras/mesa.lua")` roda outro arquivo do projeto, e o erro diz o arquivo e a linha certos.
+A partida inteira se guarda com uma chamada do script: `guardar(jogo)` e `recuperar()`, com listas dentro de listas e a mesma cópia de segurança.
+Testar o jogo sem tela: `build/nucleo/testar PASTA` roda os testes das regras e repete as partidas gravadas. O projeto novo já traz um. Veja `docs/testar-o-jogo.md`.

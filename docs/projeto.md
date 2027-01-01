@@ -19,6 +19,8 @@ projeto.toml                 o nome, a primeira cena, a janela e quantos pontos 
 cenas/inicio.cena.toml       as peças
 mapas/inicio.mapa.toml       o chão de azulejos
 scripts/heroi.lua            como o personagem anda
+regras/andar.lua             a conta de andar, sem tela: o script a traz
+testes/andar.lua             os testes dela
 arte/                        as imagens, e heroi.quadros.toml, com as animações
 ```
 
@@ -83,6 +85,9 @@ Além dos [comandos e perguntas](scripts.md#o-que-o-script-chama) de sempre:
 | `solido(x, y)` | se há ali um azulejo de terreno `solido` |
 | `abrir(cena)` | nada; troca de cena no fim do passo |
 
+Há também [`trazer`](scripts.md#vários-arquivos), para dividir o script em arquivos, [`sortear` e os outros](sorteio-e-conta-longa.md), com outra semente a cada jogo que abre, e
+[`guardar` e `recuperar`](salvar.md#do-script), para a partida inteira.
+
 As ações são `esquerda`, `direita`, `cima`, `baixo`, `pular` (espaço), `agir` (E ou Enter) e `voltar` (Backspace), e respondem também ao controle e ao dedo.
 
 A peça criada no meio do jogo, com `criar` ou `usar`, ganha o script dela no passo seguinte. Jogando, nada se guarda para desfazer.
@@ -92,6 +97,8 @@ passos cabem em cada quadro desenhado.
 
 ## Sem janela
 
+As regras se testam sem o jogador, com `build/nucleo/testar PASTA`: [testar o jogo](testar-o-jogo.md). Aqui é a cena inteira.
+
 O que fazer vai na ordem. É assim que se testa um jogo:
 
 ```
@@ -99,12 +106,12 @@ build/jogador/jogador meu-jogo --sem-janela --tela 640x360 --foto antes.png --se
 build/jogador/jogador meu-jogo --ensaio janela.png --segura direita --passos 120     # o mesmo, na janela: fotografa e fecha
 ```
 
-Sai com erro se o jogo teve algum defeito. Sem placa nem foto, um teste em C++ usa a classe `Game`, em
+Se o jogo sorteia, dê `--semente 7`, para as voltas saírem iguais. Sai com erro se o jogo teve algum defeito. Sem placa nem foto, um teste em C++ usa a classe `Game`, em
 [game.h](../jogador/include/atelie/game.h), como em [testes/jogador/game.cpp](../testes/jogador/game.cpp).
 
 ## Ligar um módulo
 
-Som, telas, física 2D e sorteio entram sem mudar o jogador. Cada um é uma classe com até quatro funções, e uma linha em
+Som, telas e física 2D entram sem mudar o jogador. Cada um é uma classe com até quatro funções, e uma linha em
 [modules.cpp](../jogador/src/modules.cpp):
 
 ```cpp
