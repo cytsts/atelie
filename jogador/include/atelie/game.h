@@ -74,7 +74,7 @@ public:
     void hold(std::string_view input, float value);         // quanto uma das `Inputs` está apertada, de 0 a 1; nome que não há é ignorado
     void advance(float seconds);                            // o tempo que passou de verdade: dá os passos inteiros que cabem nele, até `MostSteps`
     void step();                                            // um passo
-    // Ao script daquela peça, se ela tem um. Chamado por uma função que um script usou, o aviso espera: chega logo que esse script volta, na ordem
+    // Ao script daquela peça, se ela tem um; o que ainda não começou começa antes de ouvir. Chamado por uma função que um script usou, o aviso espera: chega logo que esse script volta, na ordem
     // dos pedidos. De lá também não se abre, não se fecha nem se anda o jogo, que avisa e não faz; para trocar de cena há o `go`.
     void send(const std::string& piece, std::string_view event, const std::vector<Value>& with = {});
     void tell(std::string_view event, const std::vector<Value>& with = {});  // a todos os scripts, o da cena também
@@ -120,7 +120,8 @@ private:
     void deliver();                                         // entrega os avisos da fila, se nenhum script está rodando
     void settle();                                          // põe em dia com a cena o que é dela: o chão, os scripts que sumiram e a animação que toca
     void refresh();                                         // isso, e começa os scripts que nasceram
-    bool has_script(const std::string& piece, const std::string& script) const;
+    std::string script_of(const std::string& piece) const;  // o arquivo que ela pede agora; vazio se não há
+    bool begin(const std::string& piece, const std::string& script);  // lê o script dela, e deixa o começo na frente da fila; falso se não cabe mais um
     void lay_floors(const Scene&);
     void animate(float seconds);
     void aim(const Scene&, int width, int height);

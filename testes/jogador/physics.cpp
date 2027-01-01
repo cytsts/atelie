@@ -329,6 +329,35 @@ static void carries() {
     p.clean("presos");
 }
 
+// Quem acaba de nascer também ouve: o golpe de espada posto com o inimigo já dentro, a peça criada no meio de um aviso e o script trocado com o contato feito.
+static void hears() {
+    build();
+    const std::string says = "local eu\nfunction comeco(quem) eu = quem; dizer(eu .. \" começa\") end\nfunction passo() if not andou then andou = true; dizer(eu .. \" anda\") end end\n";
+    const auto event = [](const char* name) { return "function " + std::string(name) + "(quem) dizer(eu .. \" " + name + " \" .. quem) end\n"; };
+    write("sensor.lua", says + event("entrou") + event("saiu"));
+    write("troca.lua", says + event("encostou") + event("largou"));
+    write("velho.lua", "local eu\nfunction comeco(quem) eu = quem end\nfunction encostou(outra) dizer(\"o velho encostou \" .. outra) end\nfunction largou(outra) dizer(\"o velho largou \" .. outra) end\n");
+    write("bola.lua", "function encostou(outra) if outra == \"chao\" then poe(\"faisca\", ler(\"bola\", \"lugar.em\")) end end\n" + std::string("function poe(numero, em) criar{nome = numero, numero = numero, em = em}; mudar(numero, \"corpo.medida\", {20, 20}); mudar(numero, \"corpo.sensor\", true); mudar(numero, \"corpo.tipo\", \"parado\"); mudar(numero, \"script.arquivo\", \"sensor.lua\") end\n"));
+    write("mestre.lua", "local n = 0\nfunction passo()\n  n = n + 1\n  if n == 3 then criar{nome = \"golpe\", numero = \"golpe\", em = {60, 150}}; mudar(\"golpe\", \"corpo.medida\", {20, 20}); mudar(\"golpe\", \"corpo.sensor\", true); mudar(\"golpe\", \"corpo.tipo\", \"parado\"); mudar(\"golpe\", \"script.arquivo\", \"sensor.lua\") end\n"
+                        "  if n == 20 then mudar(\"caixa\", \"script.arquivo\", \"troca.lua\"); mudar(\"zona\", \"script.arquivo\", \"troca.lua\") end\n  if n == 30 then mover(\"caixa\", {500, 60}); mover(\"heroi\", {200, 160}) end\nend\n");
+    scene(Map + "[bola]\ncorpo.forma = \"bola\"\ncorpo.medida = [8, 8]\ncorpo.tipo = \"solto\"\nlugar.em = [300, 150]\nscript.arquivo = \"bola.lua\"\n\n[caixa]\ncorpo.medida = [16, 16]\ncorpo.tipo = \"solto\"\nlugar.em = [500, 152]\nscript.arquivo = \"velho.lua\"\n\n[heroi]\n" + Hero + "lugar.em = [60, 160]\n\n[zona]\nscript.arquivo = \"velho.lua\"\n", "script.arquivo = \"mestre.lua\"\n");
+    Played p;
+    if (!p.good) return;
+    const auto about = [&](const char* who) { std::string s; for (const std::string& line : p.said) if (line.starts_with(who)) s += line + "; "; return s; };
+    p.steps(3);
+    check(about("golpe") == "golpe começa; golpe entrou heroi; ", "o sensor criado com alguém dentro começa e avisa no mesmo passo: " + all(p.said));
+    p.steps(16);
+    check(about("golpe") == "golpe começa; golpe entrou heroi; golpe anda; ", "e anda a partir do outro: " + all(p.said));
+    check(about("faisca").find("faisca começa; faisca entrou bola; ") == 0 || about("faisca") == "faisca começa; faisca anda; faisca entrou bola; ", "a peça criada dentro de um aviso também ouve: " + all(p.said));
+    p.steps(1);
+    check(about("zona").empty(), "o script trocado no meio do passo só anda no outro: " + all(p.said));
+    p.steps(4);
+    check(about("caixa") == "caixa começa; caixa encostou chao; caixa anda; " && about("o velho") == "o velho encostou chao; ", "o script trocado ouve de novo o que já encostava: " + all(p.said));
+    p.steps(8);
+    check(about("caixa").ends_with("caixa largou chao; ") && about("o velho") == "o velho encostou chao; " && about("golpe").ends_with("golpe saiu heroi; "), "todo largou e todo saiu tem o par dele: " + all(p.said));
+    p.clean("quem nasce");
+}
+
 // ---- o que se ajusta ----
 static void adjusts() {
     build("fisica.gravidade = 0\n");
@@ -533,11 +562,13 @@ static void guide(const std::string& file) {
 }
 static void measure() {
     using Clock = std::chrono::steady_clock;
-    for (const bool empty : {true, false}) {
+    for (const int kind : {0, 1, 2}) {                      // o último: um script muda a cena a cada passo, e a ligação olha todas as peças de novo
+        const bool empty = kind == 0;
         build();
+        write("conta.lua", "local n = 0\nfunction passo() n = n + 1; mudar(\"cena\", \"conta.n\", n) end\n");
         std::string boxes;
         for (int i = 0; i < 1000; i++) boxes += "[c" + std::to_string(i) + "]\n" + (empty ? "" : "corpo.medida = [8, 8]\ncorpo.tipo = \"solto\"\n") + "lugar.em = [" + std::to_string(30 + i % 60 * 9) + ", " + std::to_string(150 - i / 60 * 10) + "]\n\n";
-        scene(Map + boxes + "[heroi]\n" + Hero + "lugar.em = [60, -100]\n");
+        scene(Map + boxes + "[heroi]\n" + Hero + "lugar.em = [60, -100]\n", kind == 2 ? "script.arquivo = \"conta.lua\"\n" : "");
         Played p;
         double sum = 0, worst = 0;
         for (int i = 0; i < 300; i++) {
@@ -546,7 +577,7 @@ static void measure() {
             const double ms = std::chrono::duration<double, std::milli>(Clock::now() - a).count();
             sum += ms, worst = std::max(worst, ms);
         }
-        printf("mil peças %s: passo de %.2f ms na média, %.2f ms no pior\n", empty ? "sem corpo" : "soltas", sum / 300, worst);
+        printf("mil peças %s: passo de %.2f ms na média, %.2f ms no pior\n", empty ? "sem corpo" : kind == 1 ? "soltas" : "soltas, com um script que muda a cena", sum / 300, worst);
     }
 }
 
@@ -558,7 +589,7 @@ int main(int argc, char** argv) {
     else if (how == "--guia" && argc == 4) guide(argv[2]);
     else if (how == "--medir") measure();
     else if (argc != 2) return 2;
-    else falls(), walks(), rides_and_pushes(), tells(), asks(), carries(), adjusts(), complains(), lets_go(), repeats();
+    else falls(), walks(), rides_and_pushes(), tells(), asks(), carries(), hears(), adjusts(), complains(), lets_go(), repeats();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

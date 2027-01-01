@@ -222,11 +222,11 @@ void Game::hold(std::string_view input, float value) {
     i->second.value = value;
 }
 // No meio do passo, um script pode ter apagado a peça de outro, ou trocado o script dela: a lista de quem roda só se acerta no passo seguinte.
-bool Game::has_script(const std::string& piece, const std::string& script) const {
-    if (piece == "cena") return true;
-    if (piece.find('/') == piece.npos) { const auto p = live->scene().pieces.find(piece); return p != live->scene().pieces.end() && p->second.text("script.arquivo") == script; }
+std::string Game::script_of(const std::string& piece) const {
+    if (piece == "cena") return live->scene().self.text("script.arquivo");
+    if (piece.find('/') == piece.npos) { const auto p = live->scene().pieces.find(piece); return p == live->scene().pieces.end() ? "" : p->second.text("script.arquivo"); }
     const auto p = live->piece(piece);
-    return p && p->text("script.arquivo") == script;
+    return p ? p->text("script.arquivo") : "";
 }
 const std::vector<Source>& Game::sources(size_t input) {
     static const std::vector<Source> all[] = {
@@ -275,8 +275,15 @@ void Game::deliver() {
     while (!running && !notices.empty()) {
         const Notice n = std::move(notices.front());
         notices.pop_front();
-        const auto i = brains.find(n.piece);
-        if (i == brains.end() || i->second.script->error() || !has_script(n.piece, i->second.file)) continue;
+        const std::string script = script_of(n.piece);
+        auto i = brains.find(n.piece);
+        if (i == brains.end() || i->second.file != script) {  // nasceu, ou trocou de script, neste passo: começa agora, para não perder o aviso. O passo dele é o próximo
+            if (script.empty() || n.event == Script::Step) continue;
+            notices.push_front(n);
+            if (!begin(n.piece, script)) notices.pop_front();
+            continue;
+        }
+        if (i->second.script->error()) continue;
         running = true;
         const bool fine = i->second.script->send(n.event, n.with);
         running = false;
@@ -331,15 +338,21 @@ void Game::refresh() {
     for (const auto& [id, p] : view.pieces) look_at(id, p);
     std::sort(born.begin(), born.end());                    // a mesma ordem dos passos
     for (const auto& [id, s] : born) {
-        if (!has_script(id, s)) continue;
-        if (brains.size() >= MostScripts) { trouble(file + ": passou de " + std::to_string(MostScripts) + " peças com script, e as outras ficam sem"); break; }
-        Brain& b = brains[id];
-        b.file = s, b.script = lua_script(offered, limits);
-        running = true;                                     // ler já roda o que está fora das funções
-        if (inside(s) && !b.script->open(path(s))) trouble(b.script->error()->say());
-        running = false;
-        notices.push_front({id, Script::Start, {id}}), deliver();  // antes de qualquer aviso que ele tenha pedido ao ser lido
+        if (script_of(id) != s || brains.contains(id)) continue;  // um aviso pode tê-lo começado antes da vez dele
+        if (!begin(id, s)) break;
+        deliver();
     }
+}
+bool Game::begin(const std::string& id, const std::string& s) {
+    brains.erase(id);                                       // o que ela tinha antes
+    if (brains.size() >= MostScripts) return trouble(file + ": passou de " + std::to_string(MostScripts) + " peças com script, e as outras ficam sem"), false;
+    Brain& b = brains[id];
+    b.file = s, b.script = lua_script(offered, limits);
+    running = true;                                         // ler já roda o que está fora das funções
+    if (inside(s) && !b.script->open(path(s))) trouble(b.script->error()->say());
+    running = false;
+    notices.push_front({id, Script::Start, {id}});          // antes de qualquer aviso que ele tenha pedido ao ser lido
+    return true;
 }
 void Game::animate(float seconds) {
     std::vector<std::pair<std::string, std::string>> cues;
