@@ -448,7 +448,7 @@ void Character2D::step(const Intent& wants, float seconds) {
         along += b2Dot(out(carried), right), rise = std::sqrt(2 * gravity * std::max(0.f, skills.jump)) + std::max(0.f, b2Dot(out(carried), up));
         on_ground = stride.walking = false, jumping = true, late = early = rush = 0;
     }
-    const bool walked = on_ground;
+    const bool walked = on_ground, rushed = rush > 0, dives = rushed && rise < 0;
     b2Vec2 move;
     if (walked) rise = 0, move = along * seconds * b2Vec2{-slope.y, slope.x};
     else {
@@ -468,7 +468,11 @@ void Character2D::step(const Intent& wants, float seconds) {
         const One& o = w.all.at(h.who);
         const float lean = b2Dot(h.normal, up), aside = b2Dot(h.normal, right);
         if (lean >= stride.walkable) continue;              // chão
-        if (lean <= -stride.walkable) { rise = std::min(rise, 0.f); continue; }
+        if (lean <= -stride.walkable) {                     // teto
+            if (b2Dot(move - seconds * b2Body_GetLinearVelocity(o.body), h.normal) < 0) rush = 0;  // só roçar nele não acaba o arranco
+            rise = std::min(rise, 0.f);
+            continue;
+        }
         if (std::fabs(lean) < .5f && o.motion == Motion::Free && eager * aside < 0 && pushed.insert(h.who).second) {
             const float mass = b2Body_GetMass(o.body), misses = std::fabs(eager) - b2Dot(b2Body_GetLinearVelocity(o.body), aside < 0 ? right : -right);
             if (misses > 0) b2Body_ApplyLinearImpulseToCenter(o.body, std::min(skills.strength * seconds, mass * misses) * (aside < 0 ? right : -right), true);
@@ -483,11 +487,14 @@ void Character2D::step(const Intent& wants, float seconds) {
         }
     }
 
+    if (rushed && !(rush > 0)) rise = std::min(rise, 0.f);  // acabado o arranco, não sobra subida: ele vai até onde se pediu
+
     // O chão. Quem já andava nele o acompanha na descida; quem cai só para quando chega.
     std::optional<Stride::Wall> found;
     if (rise <= 0) found = stride.floor(at, walked ? .1f + std::fabs(along) * seconds * 1.5f : .02f);
     on_ground = found.has_value();
     if (found) floor = {found->who}, slope = in(found->normal), spot = spot_of(w.all.at(found->who).body), rise = 0, jumping = dropping = false, through.clear();
+    if (found && dives) rush = 0;
     // Descendo: as vizinhas em que encosta também se atravessam, até ele estar fundo demais para a quina delas o segurar. Cada uma volta a
     // valer quando ele a larga.
     if (dropping || !through.empty()) {

@@ -108,7 +108,7 @@ Ajuste negativo ou que não é número, e `steep` fora de 1 a 89, `hero.step` re
 
 Para as habilidades há o que ler e o que mandar. Pulo duplo, mola e pancada: `hero.speed({vx, -7})`. Pulo na parede: `hero.wall()` diz de que lado ela
 está. Arranco: `hero.dash({12, 0}, .2f)` anda 2,4 m, no chão ou no ar, sem cair e sem ouvir o `way`; bater, pular ou descer o acaba, e `dashing()`
-diz se ainda dura. `grounded()`, `ground()` e `speed()` escolhem a animação.
+diz se ainda dura. Pela rampa que se sobe, ele segue. Para cima, sobe só o que se pediu: no fim a subida zera, e a velocidade para o lado vai sumindo. `grounded()`, `ground()` e `speed()` escolhem a animação.
 
 Ele não é um corpo solto: pergunta ao mundo o que há em volta e decide onde parar. Por isso não treme, não escorrega parado na rampa, não engancha
 em emenda e sobe sozinho degrau de até 10 cm. O corpo dele, `hero.body()`, vai atrás: os soltos batem nele, e os sensores o veem. É um

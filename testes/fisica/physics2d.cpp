@@ -405,6 +405,56 @@ static void dashes() {
     const float up = s.hero.speed().y;
     s.go({.jump = true}, .1f);
     check(!s.hero.dashing() && up < -6 && s.hero.speed().y > up, "o pulo também, e o peso volta");
+    for (const float from : {-.8f, -1.2f}) for (const float aside : {0.f, 8.f}) {  // teto baixo, do chão e do ar, para cima e na diagonal
+        Stage low({0, from});
+        low.block(-20, 0, 20, 1), low.block(-20, -3, 20, -2.3f);
+        if (from > -1) low.go({}, .1f);
+        low.hero.dash({aside, -12}, 1), low.go({}, .15f);
+        const bool over = !low.hero.dashing();
+        low.go({}, .6f);
+        check(over && low.hero.grounded() && near(low.hero.speed(), {}, .01f), "o teto também, e ele cai: " + std::to_string(from) + " " + std::to_string(aside));
+    }
+    Stage tunnel({0, -.8f});
+    tunnel.block(-20, 0, 20, 1), tunnel.block(-20, -3, 20, -1.6f), tunnel.go({}, .1f), tunnel.hero.dash({12, 0}, .5f), tunnel.go({}, .5f);
+    check(near(tunnel.hero.at().x, 6, .01f), "o teto em que só roça não");
+    Stage wedge({0, -.8f});
+    wedge.block(-20, 0, 20, 1), wedge.block(-20, -4, 20, -2), wedge.w.add(Shape2D::ramp({6, 3}), {.at = {{4, -1.5f}}}), wedge.go({}, .1f);
+    wedge.hero.dash({12, 0}, 2), wedge.go({}, .5f);
+    check(!wedge.hero.dashing(), "nem dura preso entre a rampa e o teto");
+
+    for (const float aside : {0.f, 8.f}) {                  // para baixo, ao chegar no chão
+        Stage dive({0, -4});
+        dive.block(-20, 0, 20, 1), dive.hero.dash({aside, 12}, 1), dive.go({}, .4f);
+        const bool over = !dive.hero.dashing() && dive.hero.grounded();
+        dive.go({.way = -1}, .4f);
+        check(over && near(dive.hero.speed(), {-6, 0}, .01f), "o chão em que ele bate também o acaba: " + std::to_string(aside));
+    }
+    for (const float high : {.8f, 1.5f}) {                  // contra rampa: a que se sobe, e a íngreme
+        Stage hill({0, -high});
+        hill.block(-20, 0, 20, 1), hill.w.add(Shape2D::ramp({8, 4}), {.at = {{6, -2}}}), hill.block(10, -4, 20, 0);
+        if (high < 1) hill.go({}, .1f);
+        hill.hero.dash({12, 0}, .5f);
+        int lasts = 0;
+        for (; lasts < 60 && hill.hero.dashing(); lasts++) hill.go({}, 1 / 60.f);
+        check(lasts == 30 && hill.hero.at().x > 5 && hill.hero.grounded(), "pela rampa que se sobe ele vai, até o tempo acabar: " + std::to_string(hill.hero.at().x));
+        Stage steep({0, -high});
+        steep.block(-20, 0, 20, 1), steep.w.add(Shape2D::ramp({2, 4}), {.at = {{3, -2}}});
+        if (high < 1) steep.go({}, .1f);
+        steep.hero.dash({12, 0}, 1), steep.go({}, .3f);
+        const bool over = !steep.hero.dashing();
+        float top = 9;
+        steep.go({}, 3, [&] { top = std::min(top, steep.feet()); });
+        check(over && top > -high - .5f && steep.hero.grounded() && near(steep.feet(), 0), "a íngreme o acaba, e não o joga para cima: " + std::to_string(top));
+    }
+    Stage rocket({0, -.8f});
+    rocket.block(-20, 0, 20, 1), rocket.go({}, .1f), rocket.hero.dash({0, -12}, .2f);
+    float top = 9;
+    rocket.go({}, 1.5f, [&] { top = std::min(top, rocket.feet()); });
+    check(near(top, -2.4f, .01f) && rocket.hero.grounded(), "para cima, sobe o que se pediu e cai: " + std::to_string(top));
+    Stage climb({0, -.8f});
+    climb.block(-20, 0, 20, 1), climb.block(1, -20, 2, 0), climb.go({}, .1f), climb.hero.dash({9, -9}, .5f), top = 9;
+    climb.go({}, 1.5f, [&] { top = std::min(top, climb.feet()); });
+    check(top > -1.5f && climb.hero.grounded(), "na parede, a subida que sobrava acaba junto: " + std::to_string(top));
     s.hero.dash({NAN, 0}, 1), s.hero.dash({9, 0}, NAN), s.hero.dash({9, 0}, -1);
     check(!s.hero.dashing(), "arranco que não é número não começa");
 }

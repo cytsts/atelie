@@ -124,7 +124,7 @@ public:
     void at(Vec2 place);                                    // põe lá de uma vez, parado
     Vec2 speed() const;
     void speed(Vec2 metres_per_second);                     // pancada, mola, pulo no ar
-    void dash(Vec2 metres_per_second, float seconds);       // arranco: por esse tempo vale essa velocidade, sem peso e sem `way`. Pular, descer ou bater o acaba
+    void dash(Vec2 metres_per_second, float seconds);       // arranco: por esse tempo vale essa velocidade, sem peso e sem `way`. Pular, descer ou bater o acaba, e não sobra subida
     bool dashing() const { return rush > 0; }
     bool grounded() const { return on_ground; }
     Body ground() const { return on_ground ? floor : Body{}; }  // em quem ele pisa
