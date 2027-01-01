@@ -50,12 +50,16 @@ std::vector<MapTree::Line> MapTree::lines() const {
 }
 std::vector<std::string> MapTree::flaws() const {
     std::vector<std::string> wrong = unread;
+    const auto missing = [&](const std::string& file) -> std::string {  // o que está na pasta e não se leu não é o mesmo que o que não há
+        for (const std::string& u : unread) if (u.starts_with(file + ": ")) return "não foi lido: " + u.substr(file.size() + 2);
+        return "não está no projeto";
+    };
     for (const auto& [file, map] : maps) {
-        if (!map.parent.empty() && !maps.contains(map.parent)) wrong.push_back(file + ": o pai, " + map.parent + ", não está no projeto");
+        if (!map.parent.empty() && !maps.contains(map.parent)) wrong.push_back(file + ": o pai, " + map.parent + ", " + missing(map.parent));
         if (within(map.parent, file)) wrong.push_back(file + ": ele fica dentro de si mesmo na árvore, por " + map.parent);  // o círculo de outros, quem está nele já diz
         for (const auto& [id, p] : map.passages) {
             const auto to = p.to.empty() ? maps.find(file) : maps.find(p.to);
-            if (to == maps.end()) wrong.push_back(file + ", passagem." + id + ": leva a " + p.to + ", que não está no projeto");
+            if (to == maps.end()) wrong.push_back(file + ", passagem." + id + ": leva a " + p.to + ", que " + missing(p.to));
             else if (int x = p.x, y = p.y; to->second.wrap(x, y), !to->second.area.empty() && !to->second.area.has(x, y)) wrong.push_back(file + ", passagem." + id + ": chega em [" + std::to_string(p.x) + ", " + std::to_string(p.y) + "], fora do tamanho de " + to->first);
         }
     }

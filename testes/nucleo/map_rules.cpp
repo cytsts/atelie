@@ -239,6 +239,10 @@ static void tree() {
     t = MapTree::load(folder.string());
     std::sort(t.unread.begin(), t.unread.end());
     check(t.maps.size() == 3 && t.unread == std::vector<std::string>{"enorme.mapa.toml: passa de 64 MB, e a árvore não o leu", "fila.mapa.toml: não é um arquivo comum"}, "fila e arquivo enorme são ditos, e não travam a árvore");
+    t.maps.at("porao.mapa.toml").passages["escada"] = {{0, 0, 0, 0}, "enorme.mapa.toml", 0, 0, -1}, t.maps.at("casas/ferreiro.mapa.toml").parent = "enorme.mapa.toml";
+    const auto big = t.flaws();
+    const auto told = [&](const std::string& what) { return std::find(big.begin(), big.end(), what) != big.end(); };
+    check(told("porao.mapa.toml, passagem.escada: leva a enorme.mapa.toml, que não foi lido: passa de 64 MB, e a árvore não o leu") && told("casas/ferreiro.mapa.toml: o pai, enorme.mapa.toml, não foi lido: passa de 64 MB, e a árvore não o leu"), "de quem aponta para um mapa que não se leu, diz por que não se leu");
     std::filesystem::remove_all(folder);
 
     TileMap crowd;
