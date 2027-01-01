@@ -75,6 +75,17 @@ static void includes() {
     check(!alone->load("incluir('a.lua')", "so.lua") && has(alone->error()->what, "não há pasta de projeto") && alone->load("assert(require == nil and io == nil and dofile == nil)", "so.lua"), "sem quem leia, o script não alcança arquivo nenhum");
 }
 
+// Um comando vira função do script: o de mesmo nome que outra não toma o lugar dela calado.
+static void names() {
+    for (const char* name : {"incluir", "pensar", "dizer", "mover", "type"}) {
+        Editor e;
+        auto list = script_functions(e);
+        list.push_back({name, "outra", {}, "", [](const Arguments&) { return ScriptReply{}; }});
+        const auto script = lua_script(list);
+        check(!script->load("", "jogo.lua") && has(script->error()->say(), std::string("duas funções com o nome ") + name), std::string("nome repetido: ") + name);
+    }
+}
+
 static void from_disk() {
     fs::remove_all(root), fs::create_directories(root + "/jogo/regras"), fs::create_directories(root + "/jogo-vizinho");
     const auto put = [](const std::string& name, const std::string& text) { std::ofstream(root + "/" + name) << text; };
@@ -209,7 +220,7 @@ static void guides(const fs::path& docs) {
 int main(int argc, char** argv) {
     if (argc != 2) return 2;
     root = argv[1];
-    includes(), from_disk(), tables(), continues(), pieces(), seeds(), guides(fs::path(__FILE__).parent_path() / "../../docs");
+    includes(), names(), from_disk(), tables(), continues(), pieces(), seeds(), guides(fs::path(__FILE__).parent_path() / "../../docs");
     fs::remove_all(root);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;

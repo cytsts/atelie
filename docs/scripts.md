@@ -113,6 +113,8 @@ Quem lê é o motor. Num programa seu, dê a `lua_script` a pasta, ou qualquer f
 auto script = lua_script(list, {}, project_files("jogos/velha"));
 ```
 
+Duas funções com o mesmo nome são recusadas ao carregar o script, com o nome delas. Vale para um comando seu com o nome de outra função, daqui ou do Lua.
+
 ## Quando dá erro
 
 Erro no script não derruba a cena. O script para, e `script->error()` diz o arquivo, a linha e o que houve:

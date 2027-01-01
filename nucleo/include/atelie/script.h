@@ -22,7 +22,7 @@ struct ScriptFunction {
 };
 
 // A lista: cada comando do editor, com o mesmo nome e os mesmos limites, e as perguntas. O editor vive mais que ela.
-// Comando do jogo se ensina ao editor antes. `said` recebe o que o script diz; sem ele, vai para a saída do programa.
+// Duas com o mesmo nome, ou com o nome de uma que a linguagem já tem, são recusadas ao carregar. Comando do jogo se ensina ao editor antes. `said` recebe o que o script diz; sem ele, vai para a saída do programa.
 std::vector<ScriptFunction> script_functions(Editor& editor, std::function<void(const std::string&)> said = {});
 
 // Quem lê os arquivos que o script inclui, com `incluir`: recebe o caminho a partir da pasta do projeto, e dá o texto ou o motivo.

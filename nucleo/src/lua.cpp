@@ -458,7 +458,11 @@ int begin(lua_State* L) {
     lua_getglobal(L, LUA_STRLIBNAME), lua_pushnil(L), lua_setfield(L, -2, "dump"), lua_pop(L, 1);  // faria código compilado
     lua_getglobal(L, LUA_MATHLIBNAME), lua_getfield(L, -1, "randomseed"), lua_pushcclosure(L, reseed, 1), lua_pushvalue(L, -1), lua_call(L, 0, 0), lua_setfield(L, -2, "randomseed"), lua_pop(L, 1);  // o mesmo sorteio toda vez
     lua_register(L, "pensar", ask_aside), lua_register(L, "cancelar", cancel_aside), lua_register(L, "restam", remaining), lua_register(L, "incluir", include);
-    for (size_t i = 0; i < self.functions.size(); i++) lua_pushinteger(L, lua_Integer(i)), lua_pushcclosure(L, call, 1), lua_setglobal(L, self.functions[i].name.c_str());
+    for (size_t i = 0; i < self.functions.size(); i++) {
+        const char* name = self.functions[i].name.c_str();
+        if (lua_getglobal(L, name) != LUA_TNIL) return luaL_error(L, "o motor oferece duas funções com o nome %s: uma tomaria o lugar da outra", name);
+        lua_pop(L, 1), lua_pushinteger(L, lua_Integer(i)), lua_pushcclosure(L, call, 1), lua_setglobal(L, name);
+    }
     if (luaL_loadbufferx(L, source.text.data(), source.text.size(), source.name.c_str(), "t") != LUA_OK) return lua_error(L);
     lua_call(L, 0, 0);
     return 0;
