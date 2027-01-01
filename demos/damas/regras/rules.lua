@@ -11,6 +11,9 @@
 -- no meio continua como continuaria.
 local draughts = {WHITE = 1, BLACK = -1}
 
+-- O maior tamanho de uma partida, em meios-lances. A regra deixa uma partida durar milhares, e assim a gravada tem limite.
+draughts.LONGEST = 1000
+
 -- A semente tem 52 bits porque o Ateliê grava número como double: com 64, os últimos se perderiam ao gravar.
 local SEED_MASK = (1 << 52) - 1
 
@@ -203,16 +206,8 @@ local function same_taken(one, other)
   return true
 end
 
--- Joga um dos lances que `moves` devolveu: contam a origem, o destino e as peças tomadas. Recusado, devolve false e o porquê, e nada muda.
-function draughts.play(game, move)
-  if type(move) ~= "table" then return false, "o lance é uma tabela, com from e to, e com taken na tomada" end
-  if draughts.outcome(game) then return false, "a partida já acabou" end
-  local allowed
-  for _, one in ipairs(draughts.moves(game)) do
-    if one.from == move.from and one.to == move.to and same_taken(one.taken, move.taken) then allowed = one end
-  end
-  if not allowed then return false, "esse lance não se pode jogar agora" end
-  move = allowed                                            -- daqui em diante vale o lance das regras, e não a tabela que veio de fora
+-- Joga um lance que já se sabe possível.
+local function advance(game, move)
   local step = {move = move, kings_only = game.kings_only, balance = game.balance, alone = game.alone, diagonal = game.diagonal, ending = game.ending, on_diagonal = game.on_diagonal}
   step.piece, step.out = draughts.make(game.board, move)
   local man, crowned = step.piece == 1 or step.piece == -1, game.board[move.to] ~= step.piece
@@ -224,7 +219,6 @@ function draughts.play(game, move)
   game.diagonal = (step.out or not (game.on_diagonal and step.on_diagonal)) and 0 or game.diagonal + 1
   step.key = key(game.board, game.turn)
   game.log[#game.log + 1] = step
-  return true
 end
 
 -- Desfaz o último lance. Falso se não há nenhum.
@@ -248,6 +242,21 @@ local function repeated(game)
   return times
 end
 
+-- O que `outcome` responde, com os lances possíveis já listados.
+local function ended(game, moves)
+  local men, kings = count(game.board)
+  local turn = game.turn
+  if men[turn] + kings[turn] == 0 then return -turn, "no_pieces" end
+  if #moves == 0 then return -turn, "no_moves" end
+  if repeated(game) >= 3 then return 0, "repetition" end
+  if game.diagonal >= LONG_DIAGONAL then return 0, "long_diagonal" end
+  if game.ending == "few_pieces" and game.alone >= FEW_PIECES then return 0, "few_pieces" end
+  if game.ending == "three_kings" and game.alone >= THREE_KINGS then return 0, "three_kings" end
+  if game.kings_only >= KINGS_ONLY then return 0, "kings_only" end
+  local limit = BALANCE[men[1] + men[-1] + kings[1] + kings[-1]]
+  if limit and kings[1] > 0 and kings[-1] > 0 and game.balance >= limit then return 0, "balance" end
+end
+
 -- Como a partida acabou, ou nada se ela continua: quem ganhou, 1 ou -1, ou 0 se empatou; e por quê, num destes nomes:
 --   no_pieces      quem joga não tem mais peças (7.1.3)
 --   no_moves       quem joga está trancado (7.1.2)
@@ -257,18 +266,24 @@ end
 --   balance        os dois com dama, sem tomada nem dama nova: 30 lances de cada lado com 4 ou 5 peças, 60 com 6 ou 7 (8.5)
 --   long_diagonal  três peças, com dama, contra uma dama na diagonal grande, 5 lances de cada lado (8.6)
 --   few_pieces     duas damas, dama e pedra, ou uma dama, contra uma dama, 5 lances de cada lado (8.7)
-function draughts.outcome(game)
-  local men, kings = count(game.board)
-  local turn = game.turn
-  if men[turn] + kings[turn] == 0 then return -turn, "no_pieces" end
-  if #draughts.moves(game) == 0 then return -turn, "no_moves" end
-  if repeated(game) >= 3 then return 0, "repetition" end
-  if game.diagonal >= LONG_DIAGONAL then return 0, "long_diagonal" end
-  if game.ending == "few_pieces" and game.alone >= FEW_PIECES then return 0, "few_pieces" end
-  if game.ending == "three_kings" and game.alone >= THREE_KINGS then return 0, "three_kings" end
-  if game.kings_only >= KINGS_ONLY then return 0, "kings_only" end
-  local limit = BALANCE[men[1] + men[-1] + kings[1] + kings[-1]]
-  if limit and kings[1] > 0 and kings[-1] > 0 and game.balance >= limit then return 0, "balance" end
+function draughts.outcome(game) return ended(game, draughts.moves(game)) end
+
+local TOO_LONG = "a partida passa do tamanho máximo, de " .. draughts.LONGEST .. " meios-lances"
+
+-- Joga um dos lances que `moves` devolveu: contam a origem, o destino e as peças tomadas. Recusado, devolve false e o porquê, e nada muda.
+-- Depois do fim, com vitória ou empate, nada mais se joga.
+function draughts.play(game, move)
+  if type(move) ~= "table" then return false, "o lance é uma tabela, com from e to, e com taken na tomada" end
+  local moves = draughts.moves(game)
+  if ended(game, moves) then return false, "a partida já acabou" end
+  if #game.log >= draughts.LONGEST then return false, TOO_LONG end
+  for _, one in ipairs(moves) do                            -- vale o lance das regras, e não a tabela que veio de fora
+    if one.from == move.from and one.to == move.to and same_taken(one.taken, move.taken) then
+      advance(game, one)
+      return true
+    end
+  end
+  return false, "esse lance não se pode jogar agora"
 end
 
 -- O lance como se escreve (9.5): "c3-d4", e a tomada com todas as casas onde se para, "c3:e5:g7".
@@ -280,25 +295,46 @@ function draughts.text(move)
 end
 
 -- A partida inteira numa lista só de textos, que é o que cabe num campo do Ateliê: a posição do começo, a semente da máquina agora, ou nada
--- no lugar dela, e os lances. `replay` joga tudo de novo e recusa o que a regra não deixa.
+-- no lugar dela, e os lances. Comprida demais, devolve false e o porquê.
 function draughts.record(game)
+  if #game.log > draughts.LONGEST then return false, TOO_LONG end
   local list = {game.start, game.machine_seed and tostring(game.machine_seed) or ""}
   for i, step in ipairs(game.log) do list[i + 2] = draughts.text(step.move) end
   return list
 end
 
-function draughts.replay(list)
-  local seed = tonumber(list[2])
-  if not seed and list[2] ~= "" then return nil, "depois da posição vem a semente da máquina, ou um texto vazio" end
-  local game, wrong = draughts.new(list[1], seed)
-  if not game then return nil, wrong end
-  for i = 3, #list do
-    local chosen
-    for _, move in ipairs(draughts.moves(game)) do if draughts.text(move) == list[i] then chosen = move end end
-    if not chosen or draughts.outcome(game) then return nil, "lance " .. i - 2 .. ": não se pode jogar " .. tostring(list[i]) end
-    draughts.play(game, chosen)
+-- Joga de novo uma partida gravada, aos poucos para caber no teto do script, e recusa o que a regra não deixa. Devolve uma função: cada
+-- chamada, com quantos meios-lances refazer agora, devolve nil enquanto falta; no fim, a partida, ou false e o porquê.
+draughts.SLICE = 100                                        -- quantos meios-lances refazer por passo do jogo
+function draughts.replaying(list)
+  local game, wrong, done = nil, nil, 2
+  if #list - 2 > draughts.LONGEST then
+    wrong = TOO_LONG
+  elseif list[2] ~= "" and not tonumber(list[2]) then
+    wrong = "depois da posição vem a semente da máquina, ou um texto vazio"
+  else
+    game, wrong = draughts.new(list[1], tonumber(list[2]))
   end
-  return game
+  return function(slice)
+    if wrong then return false, wrong end
+    for i = done + 1, math.min(#list, done + slice) do
+      local moves, text, chosen = draughts.moves(game), list[i], nil
+      local from, to = tostring(text):match("^(%w%w).*(%w%w)$")
+      for _, move in ipairs(moves) do                       -- escrever todos os lances custa caro: só os que saem e param no mesmo lugar
+        if names[move.from] == from and names[move.to] == to and draughts.text(move) == text then chosen = move end
+      end
+      if not chosen or ended(game, moves) then
+        wrong = "lance " .. i - 2 .. ": não se pode jogar " .. tostring(text)
+        return false, wrong
+      end
+      advance(game, chosen)
+      done = i
+    end
+    if done >= #list then return game end
+  end
 end
+
+-- O mesmo, de uma vez: só para partida curta, ou fora do teto do script.
+function draughts.replay(list) return draughts.replaying(list)(math.huge) end
 
 return draughts

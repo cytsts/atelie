@@ -59,7 +59,9 @@ local list = draughts.moves(game)                           -- {from = 9, to = 1
 draughts.play(game, list[1])
 draughts.undo(game)
 local winner, why = draughts.outcome(game)                  -- nada, se a partida continua
-local saved = draughts.record(game)                         -- lista de textos, com a semente; draughts.replay(saved) joga tudo de novo
+local saved = draughts.record(game)                         -- lista de textos, com a semente; false e o motivo, se a partida é comprida demais
+local read = draughts.replaying(saved)                      -- joga tudo de novo, aos poucos
+local again, wrong = read(draughts.SLICE)                   -- a cada passo do jogo: nil enquanto falta; no fim, a partida, ou false e o motivo
 
 local machine = load_machine(draughts)                      -- a função que regras/machine.lua devolve
 local move, after = machine.choose(game, machine.LEVELS[2], game.machine_seed)
@@ -70,6 +72,11 @@ game.machine_seed = after                                   -- guarde a semente 
 inteiro de 1 a `n` e a semente seguinte. A semente fica na partida, em `game.machine_seed`, e vai na lista de `record`. Por isso a partida
 gravada no meio e aberta depois segue igual até o fim, desde que se guarde a que `choose` devolve. Ela tem 52 bits, porque o Ateliê grava
 número como `double`. Entre duas pessoas, não precisa dela.
+
+**Partida comprida.** A regra deixa uma partida durar milhares de lances. Aqui ela tem no máximo 1.000 meios-lances, em `draughts.LONGEST`: daí em
+diante `play`, `record` e `replaying` recusam, com o motivo, e a tela encerra a partida. Abrir uma desse tamanho gasta 2 milhões de
+instruções, o dobro do teto de um script, e por isso vai de 100 em 100 meios-lances: a fatia mais cara gastou 210 mil. Gravar cabe numa chamada, com
+17 mil. `draughts.replay(saved)` faz tudo de uma vez, e serve fora do script ou para partida curta: trezentos meios-lances gastam 592 mil.
 
 A partida é uma tabela só de números, sim ou não, textos e outras tabelas assim. Dois caminhos de tomada que saem da mesma casa, param na mesma e
 tomam as mesmas peças são um lance só, e `path` traz um deles: a tela compara a origem, o destino e as peças tomadas.

@@ -245,7 +245,7 @@ local tests = {
       if draughts.replay(list) then error("aceitou gravada sem a semente no lugar") end
     end
     local game, wrong = draughts.replay{"W:Wa1:Bh8", "", "a1-b2", "h8-e5"}
-    same(game, nil, "lance que não existe")
+    same(game, false, "lance que não existe")
     same(wrong, "lance 2: não se pode jogar h8-e5", "o recado")
   end},
 }

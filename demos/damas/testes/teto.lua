@@ -38,9 +38,63 @@ local function measure()
   end
 end
 
+-- A partida mais comprida que se aceita, toda legal: as damas passeiam, e uma pedra só anda quando a conta de empate está para acabar. Um
+-- meio-lance por passo; quando só resta tomar ou empatar, volta quarenta e tenta outro caminho.
+local long, seed, saved, reading, longest = assert(draughts.new("W:Wa1,b2,a3,c1,d2,Ke1,Kg1:Bh8,g7,h6,f8,e7,Kd8,Kb8")), 1, nil, nil, nil
+local tries = 0
+local function stretch()
+  tries = tries + 1
+  if tries > 5000 then error("não achou uma partida de " .. draughts.LONGEST .. " meios-lances") end
+  local best, most, luck
+  for _, move in ipairs(draughts.moves(long)) do
+    if not move.taken then
+      local king = math.abs(long.board[move.from]) == 2
+      assert(draughts.play(long, move))
+      local bad = draughts.outcome(long) or draughts.moves(long).most > 0
+      draughts.undo(long)
+      luck, seed = draughts.draw(seed, 50)
+      local worth = luck + (king == (long.kings_only < 28) and 100 or 0)
+      if not bad and (not best or worth > most) then best, most = move, worth end
+    end
+  end
+  if best then assert(draughts.play(long, best)) else for _ = 1, 40 do draughts.undo(long) end end
+end
+
+-- Gravar e refazer essa partida, cada coisa numa chamada, e recusar a que tem um meio-lance a mais.
+local function keep()
+  if not saved then
+    saved = assert(draughts.record(long))
+    reading = draughts.replaying(saved)
+    return
+  end
+  if not longest then
+    local game, wrong = reading(draughts.SLICE)
+    if game == nil then return end
+    longest = assert(game, wrong)
+    return
+  end
+  if table.concat(draughts.record(longest), " ") ~= table.concat(saved, " ") then error("a partida refeita é outra") end
+  local next_move = draughts.moves(longest)[1]
+  if draughts.outcome(longest) then error("a partida comprida acabou sozinha") end
+  local function refused(what, done, why)
+    if done ~= false or not tostring(why):find("tamanho máximo") then error(what .. " aceitou a partida comprida demais: " .. tostring(why)) end
+  end
+  refused("play", draughts.play(longest, next_move))
+  saved[#saved + 1] = draughts.text(next_move)
+  refused("replay", draughts.replaying(saved)(1))
+  longest.log[#longest.log + 1] = longest.log[1]
+  refused("record", draughts.record(longest))
+  dizer("partida de " .. draughts.LONGEST .. " meios-lances: gravada numa chamada e refeita de " .. draughts.SLICE .. " em " .. draughts.SLICE .. ", dentro do teto")
+  long = nil
+end
+
 local compared = 0
 function passo()
   if level <= #machine.LEVELS then return measure() end
+  if long then
+    if #long.log < draughts.LONGEST and not saved then return stretch() end
+    return keep()
+  end
   if most_steps < 3 then error("o nível mais forte acabou em " .. most_steps .. " passos: não pensou aos poucos") end
   game = game or draughts.new()
   if compared < 30 and not draughts.outcome(game) then      -- um lance por passo: de uma vez e aos poucos, tem de ser o mesmo
@@ -50,7 +104,7 @@ function passo()
     while not move do move, after = again(37) end
     if after ~= wanted then error("aos poucos, a semente seguinte foi outra") end
     if draughts.text(move) ~= draughts.text(whole) then error("aos poucos deu " .. draughts.text(move) .. ", e de uma vez, " .. draughts.text(whole)) end
-    draughts.play(game, move)
+    assert(draughts.play(game, move))
     return
   end
   if machine.choose(draughts.new("W:Wg3,f2:Bh4"), 40, 1) == nil then error("sem lance, e havia") end
