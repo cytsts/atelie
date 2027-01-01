@@ -133,7 +133,7 @@ A pedra da mesa usa a folha menor, e a da mão, a maior. Na mesa o número pode 
 **O que a mesa já faz.** A seta segurada anda de novo depois de 0,35 segundo, e daí a cada 0,12. A máquina não responde antes de 0,4 segundo. Enquanto algo anda ou a máquina pensa, o que se escolhe não entra em fila nenhuma: perde-se, e o
 toque só apressa a animação. O que espera é o que o script pediu com `mesa.depois`, e roda quando tudo para. Não há desfazer, e por isso nada a cancelar.
 
-**Não há função `pausa()` neste script.** Cada jogada já está guardada, e a pausa, de `comum/pausa.lua`, para tudo sozinha: **Esc**, **Start** e o botão `pausar` não pedem nada daqui.
+**Não há função `pausa()` neste script.** Cada jogada já está guardada, e a pausa, de `comum/pausa.lua`, para tudo sozinha: **Esc**, **Start** e o botão `pausar` não pedem nada daqui. Os botões que `comum/` já atende estão em [docs/demos.md](../../docs/demos.md), em "Nomes de botão que o molde atende".
 
 ## 10. As telas e os textos
 
@@ -170,7 +170,7 @@ De `arte/sons`, com a ficha de cada um em `fichas.toml`:
 
 ## 12. O teste da tela
 
-`testes/apoio/motor.lua` é um motor de mentira: as funções que o script chama, sem desenhar. Com uma tela que prende aberta ele não dá passos, e cada `motor.abre()` roda o script do zero, como a cena. Com ele,
+Como se faz o motor de mentira está em [docs/demos.md](../../docs/demos.md), em "Testar a tela sem janela". O daqui é `testes/apoio/motor.lua`: cada `motor.abre()` roda o script do zero, como a cena, e a conta da máquina demora alguns passos. Com ele,
 `testes/tela.lua` joga doze partidas ao acaso, pausa, sai e reabre em qualquer passo. De tempos em tempos deixa tudo parar e confere: cada pedra no lugar que `caminho` diz, nada atrás das caixas, e a tela que prende é a que o estado pede. Num laço comprido, `coroutine.yield()` a cada volta: o teto de instruções recomeça. Quebre uma vez de propósito: dê `jogo` à máquina no lugar de `regras.view`, e
 veja-o cair.
 
@@ -180,7 +180,7 @@ o título, 54, e a menor, 23. Cai se uma palavra não cabe na linha, se até qua
 ## 13. O percurso
 
 Em `testes/percurso.txt`. A tecla de agir basta para jogar: o foco já cai no que serve. A semente é de `ferramentas/demo.py`, que abre o jogo com `--semente 7`: dela sai o que `sortear` responde, e a partida é sempre a mesma. Basta contar quantas vezes ela é apertada até o fim, com 330 passos
-entre uma e outra, para as três máquinas jogarem. Rode `python3 ferramentas/conferir.py demo demos/domino --fotos FOTOS`, e de novo com `--tela 480x800` e `--tela 640x360`, e olhe todas.
+entre uma e outra, para as três máquinas jogarem. Rode `python3 ferramentas/conferir.py demo demos/domino --fotos FOTOS`, e de novo com `--tela 480x800` e `--tela 640x360`, e olhe todas. Nesses outros tamanhos o dedo só vale na mesa: veja "O percurso noutro tamanho de tela", em [docs/demos.md](../../docs/demos.md).
 
 Cubra as duas telas do meio: em `rodada` e em `passe`, pause, siga, saia, reabra e continue. Mudou uma regra, a máquina ou a ordem dos sorteios? A partida é outra, e conta-se de novo.
 

@@ -124,7 +124,7 @@ Em `scripts/jogo.lua`, com uma função para cada coisa:
    `acontece.point` acende o número, treme a tela e guarda.
 6. O rastro são nove bolas mais claras, nos nove lugares de antes. Ele e o anel somem com a opção da poeira ou com o movimento reduzido.
 7. `pausa()` guarda também e, com a bola no ar, pede sessenta passos parados para a volta, com a seta acesa. O mesmo ao reabrir. Com a partida ganha, não faz nada. **Esc** e **Start** chamam essa função; o botão não, e por isso
-   `acionou("pausar")` a chama. Abrir a tela é com `comum/pausa.lua`.
+   `acionou("pausar")` a chama. Abrir a tela é com `comum/pausa.lua`, que também atende os outros botões: [docs/demos.md](../../docs/demos.md), em "Nomes de botão que o molde atende".
 8. Cinquenta passos depois do último ponto, `acaba` abre a tela `fim`.
 
 ## 10. As telas e os textos
@@ -153,7 +153,7 @@ De `arte/sons`, com a ficha de cada um em `fichas.toml`:
 
 ## 12. O teste da tela
 
-`testes/apoio/motor.lua` é um motor de mentira, igual ao do dominó. Com ele, `testes/tela.lua` confere quem manda em cada raquete e joga dez partidas ao acaso, pausando, saindo e reabrindo; no fim de cada uma, a gravação
+Como se faz o motor de mentira está em [docs/demos.md](../../docs/demos.md), em "Testar a tela sem janela". O daqui é `testes/apoio/motor.lua`, o mesmo arquivo do dominó, com vários dedos e o mouse. Com ele, `testes/tela.lua` confere quem manda em cada raquete e joga dez partidas ao acaso, pausando, saindo e reabrindo; no fim de cada uma, a gravação
 repetida tem de dar a mesma partida. Ao acaso quase não há troca: por isso mais uma partida, com os jogadores de `testes/apoio/common.lua` no lugar dos dedos, conta os passos da tela e os da gravação. Num laço comprido, `coroutine.yield()` a cada volta: o teto de instruções recomeça.
 
 `testes/textos.lua` põe em cada tela o texto mais comprido que ela pode mostrar, nos dois idiomas, e mede com `testes/apoio/letra.lua`, que tem a largura de cada letra da fonte do Ateliê, em milésimos da altura: a letra comum tem 30, o título, 54, e a menor, 23. Cai se uma palavra não cabe na
@@ -162,7 +162,7 @@ linha, se até quatro letras sobram na última, se o texto de um botão não cab
 ## 13. O percurso
 
 Em `testes/percurso.txt`. A semente é de `ferramentas/demo.py`, que abre o jogo com `--semente 7`: dela sai o que `sortear` responde, e a partida é sempre a mesma: joga-se olhando as fotos, e acerta-se quantos passos cada tecla fica apertada. Rode
-`python3 ferramentas/conferir.py demo demos/pong --fotos FOTOS`, e de novo com `--tela 480x800` e `--tela 640x360`, e olhe todas.
+`python3 ferramentas/conferir.py demo demos/pong --fotos FOTOS`, e de novo com `--tela 480x800` e `--tela 640x360`, e olhe todas. Nesses outros tamanhos o dedo só vale na quadra: veja "O percurso noutro tamanho de tela", em [docs/demos.md](../../docs/demos.md).
 
 A partida que ele guarda, `automatico.partida.toml`, vai para `testes/partidas/percurso.partida.toml`. `testes/recording.lua` repete a gravação que há nela e confere o placar.
 
