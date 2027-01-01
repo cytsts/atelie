@@ -83,6 +83,8 @@ Xadrez: a regra completa, a máquina em três níveis, e a partida lida e gravad
 Dominó: quatro jogadores, em dupla ou cada um por si, com a máquina que não vê a mão de ninguém.
 Truco: paulista e mineiro no mesmo código, com pedido, aumento, mão de onze e a máquina que blefa.
 Pôquer: Texas hold'em sem limite, de dois a dez lugares, com fichas que não valem nada, e o adversário.
-Mapa que o jogo entende: lado fechado, dano, balcão, escada, regiões com encontros, fundo, mapa que dá a volta, passagens e árvore de mapas, pintados na janela e perguntados por quem faz o jogo em C++. Os scripts do jogador ainda não perguntam. Na árvore, `*` é mapa por gravar. Veja `docs/mapa-para-o-jogo.md`.
+Mapa que o jogo entende: lado fechado, dano, balcão, escada, regiões com encontros, fundo, mapa que dá a volta, passagens e árvore de mapas, pintados na janela e perguntados pelo script do jogo. Na árvore, `*` é mapa por gravar. Veja `docs/mapa-para-o-jogo.md`.
+De um mapa a outro numa linha do script: `atravessar("heroi")` segue a passagem do mapa, e `ir(mapa, lugar, olha)` vai de qualquer lugar, com a tela que escurece e clareia. `onde()` guarda na partida o mapa e o lugar, e `encontrar(regiao)` sorteia quem aparece. Veja com `python3 exemplos/mapas/criar.py PASTA`.
+Na física da cena, o azulejo fechado dos quatro lados segura, mesmo fora de terreno, e o que só fecha em cima é plataforma. Camada de fundo, com paralaxe, não segura mais ninguém.
 Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a pasta `fichas/`, e diz a linha se há defeito nelas.
 Demo do RPG pequeno, só a batalha por turno: heróis, golpes, inimigos e chefe são fichas, e quem troca a ficha muda o jogo. Veja `demos/rpg-pequeno/README.md`.

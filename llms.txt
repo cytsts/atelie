@@ -20,6 +20,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [mapa.json](mapa.json): cada módulo do código, um por linha: para que serve, o que oferece, o que usa e que teste passa por ele
 - [motor/LEIA-ME.md](motor/LEIA-ME.md): partes do motor e como fazer um programa com ele
 - [exemplos/moedas/LEIA-ME.md](exemplos/moedas/LEIA-ME.md): um jogo 2D inteiro, só com texto, para copiar: menu, pausa, opções, física, som, guardar e continuar, dois idiomas, e um percurso gravado que se repete
+- [exemplos/mapas/LEIA-ME.md](exemplos/mapas/LEIA-ME.md): três mapas ligados, só com texto, para copiar: de lado com física, de cima com balcão, e uma gruta de 256 por 256; passagens, partida guardada com o lugar e encontros sorteados
 - [exemplos/cenas/LEIA-ME.md](exemplos/cenas/LEIA-ME.md): as duas cenas de prova em 3D, com as teclas e onde está cada coisa
 - [docs/modelos.md](docs/modelos.md): ler um modelo, fazer as versões de longe e desenhar milhares de cópias, com os tempos medidos
 - [docs/materiais.md](docs/materiais.md): trazer um glTF de fora para o projeto por comando, o arquivo de material com os limites, dar material a uma peça ou a uma parte, e o que é recusado
@@ -30,7 +31,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/personagem-por-partes.md](docs/personagem-por-partes.md): personagem 2D por partes: as camadas de um `.ora` viram partes que se trocam e mudam de cor, a receita em texto, a folha nas quatro direções e a conferência de que nenhuma parte se solta
 - [docs/movimentos-e-efeitos.md](docs/movimentos-e-efeitos.md): deslizar, virar, escurecer, tremer, tom, chuva, poeira e golpe chamados do script; sequência, aviso, ligar e desligar cada um, e quanto custa
 - [docs/mapa-de-azulejos.md](docs/mapa-de-azulejos.md): o mapa de azulejos: pintar, preencher, a borda que se acerta sozinha, o arquivo feito para o git e quanto custa
-- [docs/mapa-para-o-jogo.md](docs/mapa-para-o-jogo.md): passagem por lado, dano, balcão, escada, regiões com encontros, fundo, mapa que dá a volta, passagens e a árvore dos mapas, e o que o jogo e o script perguntam
+- [docs/mapa-para-o-jogo.md](docs/mapa-para-o-jogo.md): passagem por lado, dano, balcão, escada, regiões com encontros, fundo, mapa que dá a volta, passagens e a árvore dos mapas, o que o jogo e o script perguntam, e como o script vai de um mapa a outro
 - [arte/LEIA-ME.md](arte/LEIA-ME.md): azulejos, personagens, peças, baralho, dominó, ícones, sons e músicas prontos para um jogo, e a ficha que toda arte precisa ter
 - [docs/qualidade.md](docs/qualidade.md): os três níveis, o teto de quadros, a cena menor e como um efeito diz onde cabe
 - [docs/projeto.md](docs/projeto.md): criar um jogo 2D com um comando, o que a cena diz ao jogador, o que o script ganha, testar sem janela e ligar um módulo

@@ -92,7 +92,7 @@ Além dos [comandos e perguntas](scripts.md#o-que-o-script-chama) de sempre:
 | `soltou(numero)` | se esse dedo, ou o botão do mouse, soltou neste passo |
 | `cursor()` | onde o mouse está na cena, também sem apertar; numa tela de dedo, o mesmo que `dedo()` |
 | `pontos(metros)` | os pontos da cena que valem esses metros |
-| `solido(x, y)` | se há ali um azulejo de terreno `solido` |
+| `solido(x, y)` | se há ali um lugar do mapa fechado dos quatro lados, como o de terreno `solido` |
 | `abrir(cena)` | nada; troca de cena no fim do passo |
 | `fechar_jogo()` | nada; fecha o jogo no fim do passo, como o botão **Sair** de um menu |
 
@@ -106,9 +106,10 @@ E o que vem dos módulos e da pasta do projeto, sem configurar nada:
 | [`tocar`, `parar`, `tocando`, `musica`, `volume`](som.md#no-script) | o som | na troca de cena a música continua, e o resto se cala. `em` é em pontos da cena, como `lugar.em`, e quem ouve é a câmera |
 | [`andar`, `pular`, `raio` e as outras](fisica-na-cena.md#o-que-o-script-ganha) | a física | anda depois dos scripts, e avisa com `encostou`, `largou`, `entrou` e `saiu` |
 | [`deslizar`, `virar`, `escurecer`, `tremer` e os outros](movimentos-e-efeitos.md#as-funções) | os efeitos | andam com os passos do jogo; os avisos vão a todos os scripts da cena. Na troca de cena tudo para, e só o escuro fica, até o primeiro passo |
+| [`ir`, `atravessar`, `onde`, `posso_ir`, `encontrar` e as outras](mapa-para-o-jogo.md#no-jogador) | o mapa da cena | responde pelo mapa de agora, e leva a pessoa a outro, com a tela escura; quem chega, os scripts ouvem em `chegou(quem, olha, mapa)` |
 | [`ficha`, `fichas`](fichas.md) | a pasta `fichas`, se há uma | lê ao abrir. O que um script muda vale até o jogo fechar, também nas outras cenas, e não vai para o disco. Com defeito, o jogo não abre, e diz a linha |
 
-Um jogo inteiro com quase tudo isso, para copiar, está em [exemplos/moedas](../exemplos/moedas/LEIA-ME.md). E aqui, um exemplo curto, o script da cena. Falta só dizer qual é, em `[cena]`, com `script.arquivo = "scripts/cena.lua"`, e pôr os sons e as fichas na pasta:
+Um jogo inteiro com quase tudo isso, para copiar, está em [exemplos/moedas](../exemplos/moedas/LEIA-ME.md); com mapas ligados, em [exemplos/mapas](../exemplos/mapas/LEIA-ME.md). E aqui, um exemplo curto, o script da cena. Falta só dizer qual é, em `[cena]`, com `script.arquivo = "scripts/cena.lua"`, e pôr os sons e as fichas na pasta:
 
 ```lua
 local partida
