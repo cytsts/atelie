@@ -47,7 +47,7 @@ public:
     // Do último quadro; `whole`: quantos triângulos seriam sem as versões de longe; `late`: das cópias, as que estavam tapadas no quadro anterior.
     // Quando a placa escolhe, a conta chega dois quadros depois: `recount` traz a do último.
     struct Count { size_t copies = 0, triangles = 0, whole = 0, draws = 0, late = 0; } count;
-    struct Weight { size_t points = 0, faces = 0, images = 0, copies = 0; size_t all() const { return points + faces + images + copies; } } weight;  // bytes na placa
+    struct Weight { size_t points = 0, faces = 0, images = 0, copies = 0; size_t all() const { return points + faces + images + copies; } } weight;  // bytes na placa; images: também as trocadas que ainda não se soltaram
 
 private:
     struct Look { Buffer* numbers; Texture* images[ImageUses]; bool cut, two_sided; };  // um material na placa
@@ -55,10 +55,10 @@ private:
     struct Instance;
     struct Hiding;
     struct Image { Texture* texture; std::string file; ImageUse use; size_t bytes; };  // file: vazio se não veio de um
-    struct Retired { Texture* texture; uint32_t waits; };   // waits: os quadros, um bit cada, que ainda a podem ter na lista
+    struct Retired { Texture* texture; uint32_t waits; size_t bytes; };   // waits: os quadros, um bit cada, que ainda a podem ter na lista
     Texture* upload(const Packed&, ImageUse);
     void add_look(const Mesh&, const Material&, std::map<std::pair<int, int>, Texture*>& ready);
-    void describe(), describe(int frame), refresh(int frame);
+    void describe(), describe(int frame), refresh(int frame), drop_retired();
     void grow_bones(int frame, size_t joints);
     void light(int frame, const Sight&, const Camera&, const Daylight&);
     Count pick(Cmd*, int frame, const Sight&, const Camera&, const std::vector<Copy>&, bool only_boned, float width);

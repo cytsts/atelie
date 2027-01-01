@@ -118,6 +118,10 @@ public:
         for (int i = 0; i < 200; i++) { expect(models.repaint(file, {{ColorImage, colors[i % 2]}}), "a imagem em uso se troca"); for (int k = 0; k < i % 3; k++) render(); }
         render(), expect(shown() == 'g', "depois de muitas trocas, fica a última");
         expect(models.weight.images == before, "trocar de imagem do mesmo tamanho mudou a memória na placa");
+        for (int i = 0; i < 20; i++) models.repaint(file, {{ColorImage, colors[i % 2]}});  // a vista escondida: as imagens chegam, e nada se desenha
+        expect(models.weight.images <= before + colors[0].data.size(), "sem desenhar, cada troca deixou uma imagem na placa");
+        for (int i = 0; i < 2; i++) render(), expect(shown() == 'g', "ao voltar a desenhar, a imagem é a última");
+        expect(models.weight.images == before, "ao voltar a desenhar, a imagem antiga ficou na placa");
         expect(!models.repaint("outro.png", {{ColorImage, colors[0]}}), "imagem que ninguém usa não se troca");
         printf("%d erros\n", errors);
         return errors;

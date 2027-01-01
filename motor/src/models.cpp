@@ -99,6 +99,7 @@ Texture* Models::upload(const Packed& p, ImageUse use) {
     return make_texture(renderer, colored(use) ? TinyImageFormat_DXBC7_SRGB : use == NormalImage ? TinyImageFormat_DXBC5_UNORM : TinyImageFormat_DXBC4_UNORM, uint32_t(p.width), uint32_t(p.height), uint32_t(p.mips), 1, p.data.data());
 }
 bool Models::repaint(const std::string& file, const std::vector<std::pair<ImageUse, Packed>>& ready) {
+    if (stale == (1u << FramesInFlight) - 1) waitQueueIdle(queue), drop_retired();  // nada se desenhou desde a última troca, como na vista escondida: não há quadro que as solte
     bool any = false;
     for (const auto& [use, packed] : ready) {
         Texture* fresh = nullptr;                           // uma só, mesmo que o arquivo tenha subido com mais de um modelo
@@ -109,7 +110,7 @@ bool Models::repaint(const std::string& file, const std::vector<std::pair<ImageU
             const bool first = !fresh;
             if (first) fresh = upload(packed, use);
             for (Look& l : looks) if (l.images[use] == old) l.images[use] = fresh;
-            retired.push_back({old, (1u << FramesInFlight) - 1}), weight.images -= image.bytes;
+            retired.push_back({old, (1u << FramesInFlight) - 1, image.bytes});
             if (first) image.texture = fresh, image.bytes = packed.data.size(), i++;
             else images.erase(images.begin() + long(i));
         }
@@ -175,10 +176,13 @@ void Models::add_shaders() {
     addDescriptorSet(renderer, &per_pass, &hiding->per_pass), addDescriptorSet(renderer, &shared, &hiding->shared), addDescriptorSet(renderer, &per_level, &hiding->per_level);
     hiding->stale = true;
 }
+void Models::drop_retired() {                               // com a placa parada; a lista que ainda as tem é refeita antes de se usar
+    for (Retired& r : retired) weight.images -= r.bytes, release(r.texture);
+    retired.clear();
+}
 void Models::describe() {
     if (per_look) waitQueueIdle(queue), removeDescriptorSet(renderer, per_look), per_look = nullptr;
-    for (Retired& r : retired) release(r.texture);          // a placa está parada, e a lista nova não as tem
-    retired.clear(), stale = 0;
+    drop_retired(), stale = 0;                              // a lista nova não as tem
     if (looks.empty()) return;
     DescriptorSetDesc d = SRT_SET_DESC(ModelsData, PerBatch, uint32_t(looks.size() * FramesInFlight), 0);
     addDescriptorSet(renderer, &d, &per_look);
@@ -188,7 +192,7 @@ void Models::describe() {
 void Models::refresh(int f) {
     if (!(stale >> f & 1)) return;
     describe(f), stale &= ~(1u << f);
-    for (Retired& r : retired) if (!(r.waits &= ~(1u << f))) release(r.texture);
+    for (Retired& r : retired) if (!(r.waits &= ~(1u << f))) weight.images -= r.bytes, release(r.texture);
     std::erase_if(retired, [](const Retired& r) { return !r.texture; });
 }
 static uint32_t look_set(size_t look, int f) { return uint32_t(look * FramesInFlight) + uint32_t(f); }  // cada quadro tem a sua lista de cada material
