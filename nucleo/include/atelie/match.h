@@ -3,6 +3,7 @@
 #pragma once
 #include <cmath>
 
+#include "atelie/save.h"
 #include "atelie/script.h"
 
 namespace atelie {
@@ -27,6 +28,8 @@ struct Clock {
     double seconds() const { return double(nanoseconds) / 1e9; }
 };
 
+uint64_t fresh_seed();                                      // a semente de uma partida nova: outra a cada vez, e pequena o bastante para `semear` a repetir
+
 struct Match {
     static constexpr size_t Most = 256;                     // quantos sorteios com nome cabem
     explicit Match(uint64_t s = 0) : seed(s) {}
@@ -41,5 +44,11 @@ struct Match {
 
 // O que o script chama: sortear, embaralhar, semear e relogio. Junte à lista de `script_functions`. A partida vive mais que ela.
 std::vector<ScriptFunction> match_functions(Match& match);
+
+// Guardar a partida inteira e abri-la: guardar, recuperar e espacos. Vão a tabela do script e, junto, os sorteios e o relógio de `match`, que voltam ao
+// recuperar: a partida aberta no meio sorteia o que sortearia. As duas vivem mais que a lista.
+constexpr const char* GameTable = "jogo.tabela";            // o campo da partida guardada em que fica a tabela
+constexpr const char* GameMatch = "jogo.sorteios";          // e o da semente, dos sorteios e do relógio
+std::vector<ScriptFunction> save_functions(Saves& saves, Match& match);
 
 }  // namespace atelie

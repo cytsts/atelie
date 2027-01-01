@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
-# atelie::core   a cena, as que entram dentro dela, o mapa de azulejos, os comandos que os mudam, a partida guardada, o contrato das ferramentas, o projeto do jogo e a folha de quadros em texto; não precisa de placa de vídeo nem de janela
-add_library(atelie_core STATIC src/commands.cpp src/frames_file.cpp src/library.cpp src/project.cpp src/save.cpp src/scene.cpp src/snap.cpp src/tilemap.cpp src/tilemap_commands.cpp src/tool.cpp)
+# atelie::core   a cena, a tabela de dados em texto, as que entram dentro dela, o mapa de azulejos, os comandos que os mudam, a partida guardada, o contrato das ferramentas, o projeto do jogo e a folha de quadros em texto; não precisa de placa de vídeo nem de janela
+add_library(atelie_core STATIC src/commands.cpp src/data.cpp src/frames_file.cpp src/library.cpp src/project.cpp src/save.cpp src/scene.cpp src/snap.cpp src/tilemap.cpp src/tilemap_commands.cpp src/tool.cpp)
 add_library(atelie::core ALIAS atelie_core)
 atelie_defaults(atelie_core)
 target_include_directories(atelie_core PUBLIC include)

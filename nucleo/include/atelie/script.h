@@ -17,11 +17,18 @@ struct ScriptFunction {
     std::vector<Rule> rules;                                // os argumentos, na ordem em que o script os dá
     std::string gives;                                      // o que ela devolve, em palavras; vazio se não devolve nada
     std::function<ScriptReply(const Arguments&)> run;
+    std::string table;                                      // o argumento que é uma tabela de dados, com listas e tabelas dentro: chega como texto, feito por `write_data`
+    bool gives_table = false;                               // devolve uma tabela de dados, também como esse texto
 };
 
 // A lista: cada comando do editor, com o mesmo nome e os mesmos limites, e as perguntas. O editor vive mais que ela.
 // Comando do jogo se ensina ao editor antes. `said` recebe o que o script diz; sem ele, vai para a saída do programa.
 std::vector<ScriptFunction> script_functions(Editor& editor, std::function<void(const std::string&)> said = {});
+
+// Quem lê os arquivos que o script traz, com `trazer`: recebe o caminho a partir da pasta do projeto, e dá o texto ou o motivo.
+// Com a conta ao lado, é chamada também da thread dela, uma vez por arquivo.
+using ScriptFiles = std::function<std::optional<std::string>(const std::string& file, std::string& why)>;
+ScriptFiles project_files(const std::string& folder);       // os da pasta do projeto; o que sai dela, também por atalho, é recusado
 
 struct ScriptError {
     std::string file, what;
@@ -34,10 +41,11 @@ struct ScriptLimits {
     size_t memory = size_t(64) << 20;                       // em bytes, para tudo o que o script guarda; a conta ao lado tem outro tanto
     long thought = 1'000'000'000;                           // instruções de uma conta ao lado, quando o script não diz quantas
     bool wait = false;                                      // o passo espera as contas ao lado: o resultado chega sempre no passo seguinte, para teste e partida gravada
+    bool pieces = false;                                    // só para teste: coroutine.yield() no meio de um evento faz as vezes do passo seguinte, e o teto recomeça
 };
 
 // Um script carregado. Erro nele não derruba nada: ele para, diz onde foi e espera ser carregado de novo.
-// Não abre arquivo, não roda programa e não carrega código já compilado.
+// Não alcança arquivo sozinho, não roda programa e não carrega código já compilado.
 class Script {
 public:
     static constexpr const char* Start = "comeco";          // os dois eventos que o jogo sempre manda; os outros têm o nome que o jogo quiser
@@ -50,13 +58,13 @@ public:
     // O `Step` entrega antes o resultado das contas ao lado que ficaram prontas.
     virtual bool send(std::string_view event, const std::vector<Value>& with = {}) = 0;
     const std::optional<ScriptError>& error() const { return stopped; }  // por que parou; vazio enquanto está rodando
-    bool open(const std::string& path);                     // load() com o que está no arquivo
+    bool open(const std::string& path, const std::string& name = {});  // load() com o que está no arquivo. Sem `name`, o erro diz só o nome dele, sem a pasta
 
 protected:
     std::optional<ScriptError> stopped;
 };
 
 // A linguagem de hoje. Outra entra com outra função como esta, feita da mesma lista: o jogo e o editor não mudam.
-std::unique_ptr<Script> lua_script(std::vector<ScriptFunction> functions, ScriptLimits limits = {});
+std::unique_ptr<Script> lua_script(std::vector<ScriptFunction> functions, ScriptLimits limits = {}, ScriptFiles files = {});
 
 }  // namespace atelie

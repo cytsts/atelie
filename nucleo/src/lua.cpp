@@ -11,13 +11,17 @@
 #include <mutex>
 #include <thread>
 
+#include "atelie/data.h"
 #include "atelie/match.h"
+#include "reader.h"
 
 #define LUA_CORE
 #define LUA_LIB
 #define ltable_c
 #define lvm_c
 #include <luaconf.h>
+#undef LUA_IDSIZE
+#define LUA_IDSIZE 256                                      // o caminho do arquivo sai inteiro no erro: com os 60 do Lua, o de uma pasta funda vinha cortado
 #undef LUA_API
 #undef LUALIB_API
 #undef LUAMOD_API
@@ -44,10 +48,31 @@ namespace {
 constexpr int Every = 1000;                                 // de quantas em quantas instruções o teto é conferido
 constexpr size_t Waiting = 16;                              // quantas contas ao lado um script pode ter pedido ao mesmo tempo
 constexpr lua_Integer Longest = 1'000'000'000'000;          // o maior teto que uma conta ao lado pode pedir
+constexpr size_t LongestPath = 200;                         // de um arquivo que o script traz: menor que LUA_IDSIZE
+constexpr const char* Brought = "atelie.trazidos";          // onde o Lua guarda o que cada arquivo trazido devolveu
 struct Aside;
 
+// Os textos que o script trouxe do projeto. Cada arquivo é lido uma vez: a conta ao lado usa as mesmas regras que o jogo, mesmo que o arquivo mude no disco.
+struct Shelf {
+    Shelf(const ScriptFiles& f, size_t r) : from(f), room(r) {}
+    const std::string* take(const std::string& file, std::string& why) {  // o texto fica no lugar enquanto a estante existir
+        const std::lock_guard lock(door);
+        if (const auto i = texts.find(file); i != texts.end()) return &i->second;
+        std::optional<std::string> text;
+        try { if (from) text = from(file, why); else why = "aqui não há pasta de projeto de onde trazer"; } catch (const std::exception& e) { why = e.what(); }
+        if (!text) return nullptr;
+        if (text->size() > room) { why = "os arquivos trazidos passam do teto de memória do script"; return nullptr; }
+        room -= text->size();
+        return &texts.emplace(file, std::move(*text)).first->second;
+    }
+    const ScriptFiles from;
+    size_t room;
+    std::mutex door;
+    std::map<std::string, std::string> texts;
+};
+
 struct Machine final : Script {
-    Machine(std::vector<ScriptFunction> f, ScriptLimits l);
+    Machine(std::vector<ScriptFunction> f, ScriptLimits l, ScriptFiles from);
     ~Machine() override;
     bool load(std::string_view text, const std::string& file) override;
     bool send(std::string_view event, const std::vector<Value>& with) override;
@@ -57,6 +82,10 @@ struct Machine final : Script {
 
     std::vector<ScriptFunction> functions;
     ScriptLimits limits;
+    ScriptFiles files;                                      // quem lê o que o script traz
+    std::shared_ptr<Shelf> shelf;                           // o que já foi lido; a conta ao lado usa a do jogo
+    std::vector<std::string> bringing;                      // os que estão rodando agora, cada um trazido pelo de antes
+    bool full = false;                                      // um pedaço do evento parou por falta de memória
     lua_State* state = nullptr;
     long left = 0;                                          // instruções que ainda cabem nesta chamada
     size_t used = 0;                                        // bytes que o script guarda agora
@@ -155,53 +184,6 @@ std::optional<Value> pull(lua_State* L, int at, std::string& odd) {
     return std::nullopt;
 }
 
-// Uma função da lista, chamada pelo script: mover(mesa, {1, 2, 0}), na ordem da lista, ou mover{peca = mesa, em = {1, 2, 0}}, pelo nome.
-int call(lua_State* L) {
-    const ScriptFunction& f = machine(L).functions[size_t(lua_tointeger(L, lua_upvalueindex(1)))];
-    const auto refuse = [&](const std::string& why) { return luaL_error(L, "%s", why.c_str()); };
-    const auto take = [&](const std::string& name, int at) -> Value {
-        std::string odd;
-        auto v = pull(L, at, odd);
-        if (!odd.empty()) refuse(f.name + ": " + name + ": a tabela tem a chave " + odd + ", e aqui só cabe lista, como {1, 2, 3}");
-        if (!v) refuse(f.name + ": " + name + ": é sim ou não, número, texto, ou lista só de números ou só de textos");
-        return *v;
-    };
-    const int given = lua_gettop(L);
-    Arguments with;
-    bool named = false;
-    if (given == 1 && lua_istable(L, 1)) {
-        lua_pushnil(L);
-        if (lua_next(L, 1)) named = lua_type(L, -2) == LUA_TSTRING, lua_pop(L, 2);
-    }
-    if (named) {
-        for (lua_pushnil(L); lua_next(L, 1); lua_pop(L, 1)) {
-            if (lua_type(L, -2) != LUA_TSTRING) return refuse(f.name + ": com nome, todos os argumentos levam nome");
-            const std::string name = lua_tostring(L, -2);
-            with.insert_or_assign(name, take(name, -1));
-        }
-    } else {
-        if (size_t(given) > f.rules.size()) return refuse(f.name + ": recebe até " + std::to_string(f.rules.size()) + " argumentos, e vieram " + std::to_string(given));
-        for (int i = 1; i <= given; i++) if (!lua_isnil(L, i)) with.insert_or_assign(f.rules[size_t(i - 1)].name, take(f.rules[size_t(i - 1)].name, i));
-    }
-    ScriptReply reply;
-    try { reply = f.run(with); } catch (const std::exception& e) { reply.wrong = f.name + ": " + e.what(); }
-    if (!reply.wrong.empty()) return refuse(reply.wrong);
-    if (reply.gives) push(L, *reply.gives);
-    return reply.gives ? 1 : 0;
-}
-
-// Um valor qualquer fora do Lua: é assim que ele passa de um Lua para outro, sem nada em comum entre as duas threads.
-struct Data {
-    std::variant<std::monostate, bool, lua_Integer, double, std::string> one;
-    bool table = false;
-    std::vector<Data> pairs;                                // da tabela: chave, valor, chave, valor
-};
-// O nome como sai na mensagem: o comprido, só o começo, sem partir uma letra.
-std::string short_name(const std::string& name) {
-    size_t size = std::min<size_t>(name.size(), 60);
-    while (size < name.size() && size && (uint8_t(name[size]) & 0xC0) == 0x80) size--;
-    return name.substr(0, size) + (size < name.size() ? "..." : "");
-}
 // As tabelas em volta do valor que está sendo copiado, da de dentro para a de fora. `key` é a chave de onde ele está em `table`.
 struct Around { const void* table; const Around* out; int depth; const Data* key; };
 // Onde ele está, como .casas[3]. Só se monta ao recusar: fazer isto a cada valor, com uma chave enorme, pararia o quadro.
@@ -211,11 +193,12 @@ std::string trail(const Around* a) {
     const auto* whole = std::get_if<lua_Integer>(&a->key->one);
     return trail(a->out) + (text ? "." + short_name(*text) : whole ? "[" + std::to_string(*whole) + "]" : "[?]");
 }
-// Copia o que está em `at`. `room` é quanto ainda cabe, em bytes; `name` é como o valor se chama na recusa.
+// Copia o que está em `at` para fora do Lua: é assim que um valor passa de um Lua para outro, sem nada em comum entre as duas threads, e vira texto.
+// `room` é quanto ainda cabe, em bytes; `name` é como o valor se chama na recusa.
 void gather(lua_State* L, int at, Data& out, size_t& room, const char* name, const Around* around = nullptr) {
     at = lua_absindex(L, at);
     const auto refuse = [&](const char* why) { luaL_error(L, "%s%s: %s", name, trail(around).c_str(), why); };
-    const auto spend = [&](size_t bytes) { if (bytes > room) refuse("é grande demais para passar entre o jogo e a conta ao lado"); room -= bytes; };
+    const auto spend = [&](size_t bytes) { if (bytes > room) refuse("é grande demais: não cabe no teto de memória do script"); room -= bytes; };
     spend(sizeof(Data));
     switch (lua_type(L, at)) {
     case LUA_TNIL: return;
@@ -228,7 +211,7 @@ void gather(lua_State* L, int at, Data& out, size_t& room, const char* name, con
     const void* itself = lua_topointer(L, at);
     const int depth = around ? around->depth + 1 : 0;
     for (const Around* a = around; a; a = a->out) if (a->table == itself) refuse("não passa uma que contém ela mesma");
-    if (depth == 50) refuse("tabela dentro de tabela demais");
+    if (depth == Data::Deep) refuse("tabela dentro de tabela demais");
     luaL_checkstack(L, 4, "tabela dentro de tabela demais");
     out.table = true;
     for (lua_pushnil(L); lua_next(L, at); lua_pop(L, 1)) {
@@ -251,6 +234,64 @@ void push(lua_State* L, const Data& d) {
     else if (const auto* n = std::get_if<double>(&d.one)) lua_pushnumber(L, *n);
     else if (const auto* t = std::get_if<std::string>(&d.one)) lua_pushlstring(L, t->data(), t->size());
     else lua_pushnil(L);
+}
+
+// Copiar é feito fora das instruções: desconta aqui, mesmo que a cópia seja recusada no meio.
+struct Charge {
+    Machine& self;
+    size_t room = self.limits.memory;
+    ~Charge() { self.left = std::max(self.left - long((self.limits.memory - room) / sizeof(Data)), 0L); }
+};
+std::string table_text(lua_State* L, int at, const std::string& name) {
+    Data d;
+    std::string why;
+    Charge charge{machine(L)};
+    if (lua_type(L, at) != LUA_TTABLE) luaL_error(L, "%s: é uma tabela", name.c_str());
+    gather(L, at, d, charge.room, name.c_str());
+    std::string text = write_data(d, name, why);
+    if (!why.empty()) luaL_error(L, "%s", why.c_str());
+    return text;
+}
+
+// Uma função da lista, chamada pelo script: mover(mesa, {1, 2, 0}), na ordem da lista, ou mover{peca = mesa, em = {1, 2, 0}}, pelo nome.
+int call(lua_State* L) {
+    const ScriptFunction& f = machine(L).functions[size_t(lua_tointeger(L, lua_upvalueindex(1)))];
+    const auto refuse = [&](const std::string& why) { return luaL_error(L, "%s", why.c_str()); };
+    const auto take = [&](const std::string& name, int at) -> Value {
+        if (name == f.table) return Value(table_text(L, at, f.name + ": " + name));
+        std::string odd;
+        auto v = pull(L, at, odd);
+        if (!odd.empty()) refuse(f.name + ": " + name + ": a tabela tem a chave " + odd + ", e aqui só cabe lista, como {1, 2, 3}");
+        if (!v) refuse(f.name + ": " + name + ": é sim ou não, número, texto, ou lista só de números ou só de textos");
+        return *v;
+    };
+    const int given = lua_gettop(L);
+    Arguments with;
+    bool named = false;
+    if (given == 1 && lua_istable(L, 1) && f.table.empty()) {
+        lua_pushnil(L);
+        if (lua_next(L, 1)) named = lua_type(L, -2) == LUA_TSTRING, lua_pop(L, 2);
+    }
+    if (named) {
+        for (lua_pushnil(L); lua_next(L, 1); lua_pop(L, 1)) {
+            if (lua_type(L, -2) != LUA_TSTRING) return refuse(f.name + ": com nome, todos os argumentos levam nome");
+            const std::string name = lua_tostring(L, -2);
+            with.insert_or_assign(name, take(name, -1));
+        }
+    } else {
+        if (size_t(given) > f.rules.size()) return refuse(f.name + ": recebe até " + std::to_string(f.rules.size()) + " argumentos, e vieram " + std::to_string(given));
+        for (int i = 1; i <= given; i++) if (!lua_isnil(L, i)) with.insert_or_assign(f.rules[size_t(i - 1)].name, take(f.rules[size_t(i - 1)].name, i));
+    }
+    ScriptReply reply;
+    try { reply = f.run(with); } catch (const std::exception& e) { reply.wrong = f.name + ": " + e.what(); }
+    if (!reply.wrong.empty()) return refuse(reply.wrong);
+    if (reply.gives && f.gives_table) {
+        std::string why;
+        const auto d = read_data(*reply.gives->as<std::string>(), why);
+        if (!d) return refuse(f.name + ": os dados estão estragados: " + why);
+        push(L, *d);
+    } else if (reply.gives) push(L, *reply.gives);
+    return reply.gives ? 1 : 0;
 }
 
 struct Work {                                               // uma conta ao lado
@@ -309,7 +350,7 @@ struct Aside {
     bool over = false;
     std::thread runner;                                     // por último: nasce com o resto pronto
 };
-Machine::Machine(std::vector<ScriptFunction> f, ScriptLimits l) : functions(std::move(f)), limits(l) {}
+Machine::Machine(std::vector<ScriptFunction> f, ScriptLimits l, ScriptFiles from) : functions(std::move(f)), limits(l), files(std::move(from)) {}
 Machine::~Machine() { close(); }
 void Machine::close() { aside.reset(); if (state) lua_close(state); state = nullptr; }
 
@@ -332,13 +373,7 @@ int ask_aside(lua_State* L) {
     if (!self.aside) self.aside = std::make_unique<Aside>(self);
     if (self.aside->full()) return luaL_error(L, "pensar: já há %d contas esperando: cancele uma, ou espere", int(Waiting));
     const auto w = std::make_shared<Work>();
-    size_t room = self.limits.memory;
-    struct Charge {                                         // a cópia é feita fora das instruções: desconta aqui, mesmo que ela seja recusada no meio
-        Machine& self;
-        const size_t& room;
-        ~Charge() { self.left = std::max(self.left - long((self.limits.memory - room) / sizeof(Data)), 0L); }
-    };
-    { const Charge charge{self, room}; gather(L, 2, w->with, room, "pensar: entrada"); }
+    { Charge charge{self}; gather(L, 2, w->with, charge.room, "pensar: entrada"); }
     w->name.assign(name, size), w->steps = long(steps), w->number = ++self.asked;
     lua_pushvalue(L, 3), w->then = luaL_ref(L, LUA_REGISTRYINDEX);
     self.aside->ask(w);
@@ -352,6 +387,31 @@ int cancel_aside(lua_State* L) {
     const auto w = self.aside ? self.aside->cancel(number) : nullptr;
     if (w) luaL_unref(L, LUA_REGISTRYINDEX, w->then);
     lua_pushboolean(L, w != nullptr);
+    return 1;
+}
+// trazer(arquivo): roda outro .lua do projeto, uma vez só por script, e dá o que ele devolveu. Quem lê é o motor.
+int bring(lua_State* L) {
+    Machine& self = machine(L);
+    size_t size = 0;
+    const char* text = luaL_checklstring(L, 1, &size);
+    const std::string file(text, size);
+    const auto refuse = [&](const std::string& why) { return luaL_error(L, "trazer: %s: %s", file.c_str(), why.c_str()); };
+    if (size > LongestPath || !toml::inside(file) || !file.ends_with(".lua")) return refuse("é o caminho de um .lua a partir da pasta do projeto, e sem sair dela, como regras/mesa.lua");
+    if (file == self.loaded) return refuse("é o script que já está rodando");
+    if (const auto again = std::find(self.bringing.begin(), self.bringing.end(), file); again != self.bringing.end()) {
+        std::string ring;
+        for (auto i = again; i != self.bringing.end(); ++i) ring += *i + " traz ";
+        return refuse("os arquivos dão a volta: " + ring + file);
+    }
+    lua_settop(L, 1), luaL_getsubtable(L, LUA_REGISTRYINDEX, Brought);
+    if (lua_getfield(L, 2, file.c_str()) == LUA_TTABLE) return lua_rawgeti(L, -1, 1), 1;
+    std::string why;
+    const std::string* source = self.shelf->take(file, why);
+    if (!source) return refuse(why);
+    if (luaL_loadbufferx(L, source->data(), source->size(), ("@" + file).c_str(), "t") != LUA_OK) return lua_error(L);
+    struct Turn { std::vector<std::string>& line; ~Turn() { line.pop_back(); } };
+    { self.bringing.push_back(file); const Turn turn{self.bringing}; lua_call(L, 0, 1); }
+    lua_createtable(L, 1, 0), lua_pushvalue(L, -2), lua_rawseti(L, -2, 1), lua_setfield(L, 2, file.c_str());  // numa caixa: o que devolveu nada também já rodou
     return 1;
 }
 // restam(): quantas instruções ainda cabem nesta chamada, de mil em mil. Não depende da máquina.
@@ -397,20 +457,10 @@ int begin(lua_State* L) {
     lua_pushcfunction(L, set_metatable), lua_setglobal(L, "setmetatable");
     lua_getglobal(L, LUA_STRLIBNAME), lua_pushnil(L), lua_setfield(L, -2, "dump"), lua_pop(L, 1);  // faria código compilado
     lua_getglobal(L, LUA_MATHLIBNAME), lua_getfield(L, -1, "randomseed"), lua_pushcclosure(L, reseed, 1), lua_pushvalue(L, -1), lua_call(L, 0, 0), lua_setfield(L, -2, "randomseed"), lua_pop(L, 1);  // o mesmo sorteio toda vez
-    lua_register(L, "pensar", ask_aside), lua_register(L, "cancelar", cancel_aside), lua_register(L, "restam", remaining);
+    lua_register(L, "pensar", ask_aside), lua_register(L, "cancelar", cancel_aside), lua_register(L, "restam", remaining), lua_register(L, "trazer", bring);
     for (size_t i = 0; i < self.functions.size(); i++) lua_pushinteger(L, lua_Integer(i)), lua_pushcclosure(L, call, 1), lua_setglobal(L, self.functions[i].name.c_str());
     if (luaL_loadbufferx(L, source.text.data(), source.text.size(), source.name.c_str(), "t") != LUA_OK) return lua_error(L);
     lua_call(L, 0, 0);
-    return 0;
-}
-
-// O evento chama a função do script que tem o nome dele.
-int deliver(lua_State* L) {
-    const Event& event = *static_cast<const Event*>(lua_touserdata(L, 1));
-    if (!find_function(L, event.name)) return 0;
-    luaL_checkstack(L, int(event.with.size()) + 1, "valores demais num evento só");
-    for (const Value& v : event.with) push(L, v);
-    lua_call(L, int(event.with.size()), 0);
     return 0;
 }
 
@@ -432,6 +482,28 @@ int arrive(lua_State* L) {
     return 0;
 }
 
+// O evento chama a função do script que tem o nome dele.
+int deliver(lua_State* L) {
+    const Event& event = *static_cast<const Event*>(lua_touserdata(L, 1));
+    Machine& self = machine(L);
+    if (!find_function(L, event.name)) return 0;
+    int given = int(event.with.size());
+    luaL_checkstack(L, given + 1, "valores demais num evento só");
+    for (const Value& v : event.with) push(L, v);
+    if (!self.limits.pieces) { lua_call(L, given, 0); return 0; }
+    // Em pedaços: cada coroutine.yield() faz as vezes do passo seguinte, com o teto inteiro de novo e as contas ao lado entregues.
+    lua_State* part = lua_newthread(L);
+    lua_insert(L, 2), luaL_checkstack(part, given + 1, "valores demais num evento só"), lua_xmove(L, part, given + 1);
+    for (int back = 0;; given = 0) {
+        const int status = lua_resume(part, L, given, &back);
+        if (status == LUA_OK) return 0;
+        if (status != LUA_YIELD) { self.full = status == LUA_ERRMEM, where(part), lua_xmove(part, L, 1); return lua_error(L); }
+        lua_pop(part, back), self.left = self.limits.steps;
+        const int last = self.asked;
+        while (const auto w = self.aside ? self.aside->take(last, self.limits.wait) : nullptr) lua_pushcfunction(L, arrive), lua_pushlightuserdata(L, w.get()), lua_call(L, 1, 0);
+    }
+}
+
 ScriptError parse(std::string_view text) {                  // "porta.lua:12: o que houve", como o Lua escreve
     for (size_t at = text.find(':'); at != text.npos; at = text.find(':', at + 1)) {
         size_t end = at + 1;
@@ -443,14 +515,14 @@ ScriptError parse(std::string_view text) {                  // "porta.lua:12: o 
 
 // Roda `work` de um jeito que erro nenhum escapa: nem o do script, nem a falta de memória, nem o laço sem fim.
 bool Machine::guarded(lua_CFunction work, void* job) {
-    left = limits.steps, line = 0, file.clear();
+    left = limits.steps, line = 0, full = false, file.clear();
     lua_settop(state, 0);
     lua_sethook(state, count, LUA_MASKCOUNT, Every);
     lua_pushcfunction(state, where), lua_pushcfunction(state, work), lua_pushlightuserdata(state, job);
     const int status = lua_pcall(state, 1, 0, 1);
     if (status == LUA_OK) { lua_settop(state, 0); return true; }
     ScriptError e;
-    if (status == LUA_ERRMEM) e.what = "passou do teto de memória, de " + std::to_string(limits.memory >> 20) + " MB";
+    if (status == LUA_ERRMEM || full) e.what = "passou do teto de memória, de " + std::to_string(limits.memory >> 20) + " MB";
     else if (lua_type(state, -1) == LUA_TSTRING) e = parse(lua_tostring(state, -1));
     else e.what = "o script parou com error() e um valor que não é texto";
     if (!e.line) e.file = file, e.line = line;
@@ -461,6 +533,7 @@ bool Machine::guarded(lua_CFunction work, void* job) {
 }
 bool Machine::load(std::string_view text, const std::string& name) {
     close(), stopped.reset(), used = 0, loaded = name, source = text;
+    if (!stop) shelf = std::make_shared<Shelf>(files, limits.memory);  // carregar de novo lê tudo de novo
     state = lua_newstate(allot, this);
     if (!state) { stopped = ScriptError{name, "não há memória para o script começar"}; return false; }
     Source source{text, "@" + name};
@@ -487,8 +560,8 @@ void think(const Machine& game, Work& w) {
         for (const ScriptFunction& f : game.functions)
             if (std::none_of(list.begin(), list.end(), [&](const ScriptFunction& has) { return has.name == f.name; }))
                 list.push_back({f.name, f.about, f.rules, f.gives, [name = f.name](const Arguments&) { return ScriptReply{std::nullopt, name + ": a conta ao lado não alcança a cena nem o jogo: mande na entrada o que ela precisa"}; }});
-        Machine side(std::move(list), game.limits);
-        side.stop = &w.stop;
+        Machine side(std::move(list), game.limits, {});
+        side.stop = &w.stop, side.shelf = game.shelf;
         const bool loads = side.load(game.source, game.loaded);
         side.limits.steps = w.steps;
         if (!loads || !side.guarded(compute, &w)) w.wrong = side.error()->say();
@@ -496,7 +569,7 @@ void think(const Machine& game, Work& w) {
 }
 }  // namespace
 
-std::unique_ptr<Script> lua_script(std::vector<ScriptFunction> functions, ScriptLimits limits) { return std::make_unique<Machine>(std::move(functions), limits); }
+std::unique_ptr<Script> lua_script(std::vector<ScriptFunction> functions, ScriptLimits limits, ScriptFiles files) { return std::make_unique<Machine>(std::move(functions), limits, std::move(files)); }
 }  // namespace atelie
 
 // O Lua, como veio. Fica no fim para as macros dele, de nomes curtos, não alcançarem o nosso código.
