@@ -40,8 +40,11 @@ vale 100, mais 2 por fileira andada, ou mais 8 enquanto não sai da primeira; a 
 
 **Os empates de final.** `ending` diz em que caso o tabuleiro está, quando um lado só tem uma dama: `three_kings`, contra três damas ou mais, com pedras ou sem; `few_pieces`,
 contra até duas peças, com dama entre elas; ou nenhum. A conta deles é uma só, em meios-lances: recomeça numa tomada, ou quando o caso muda. Pedra que anda não a recomeça, nem
-dama nova que deixa o mesmo caso. A da diagonal grande é outra: são três peças ao todo, com dama entre elas, e a dama sozinha tem de estar na diagonal antes e depois do lance.
-Recomeça se ela sai, ou numa tomada. Os limites são 30, 10 e 10.
+dama nova que deixa o mesmo caso. A da diagonal grande é outra: o outro lado tem três peças, com dama entre elas, e são quatro no tabuleiro; a dama sozinha tem de estar na
+diagonal antes e depois do lance. Recomeça se ela sai, ou numa tomada. Os limites são 30, 10 e 10.
+
+Se dois motivos valem no mesmo lance, `outcome` responde o primeiro desta ordem: `no_pieces`, `no_moves`, `repetition`, `long_diagonal`, `few_pieces`, `three_kings`,
+`kings_only`, `balance` e `too_long`.
 
 **Os testes das regras**, em `testes/`: `regras.lua`, um por artigo, com a posição escrita em texto e os lances esperados; `contagem.lua`, as sequências de lances do começo, que
 são 7, 49, 302, 1.469, 7.473, 37.628, 187.302 e 907.830, da profundidade 1 à 8, e quatrocentas partidas sorteadas, conferidas com um segundo gerador, lento e sem nada do
@@ -138,8 +141,8 @@ enquanto refaz a partida guardada.
 1. `comeco` recupera a partida, e `passo` a refaz de 100 em 100 lances: inteira, não cabe numa chamada. Sem partida, começa uma: as brancas são de quem se escolheu e, dali em
    diante, de um de cada vez. Quem está de pretas vê o tabuleiro virado. O foco começa na primeira peça que pode jogar.
 2. `pega` guarda a peça em `escolha`, `{de, em, parada, voltas}`, com todas as voltas dela. As bolinhas marcam só a **próxima** parada de cada volta, e não o fim. A peça que não
-   joga não fica escolhida: o recado diz por quê, e a que estava escolhida continua. O toque seguinte numa casa vazia explica essa; sem nenhuma, pede que se escolha uma.
-   `vai(casa)` procura nesta ordem:
+   joga não fica escolhida: o recado diz por quê, e a que estava escolhida continua. A recusada é esquecida: o toque seguinte numa casa vazia se explica para a que continua
+   escolhida; sem nenhuma, pede que se escolha uma. `vai(casa)` procura nesta ordem:
    - as voltas cuja **próxima** parada é a casa: se há, valem só elas;
    - senão, as que passam por ali mais adiante: uma só, segue por ela; mais de uma, não anda, e pede a próxima.
 
@@ -212,14 +215,22 @@ Enquanto a máquina pensa, os pontos do texto mudam a cada 0,25 segundo, de nenh
 
 ## 7. As telas e os textos
 
-- `telas/placar.tela.toml` tem três caixas de 280, com `fundo = 0` e `prende = false`. No alto à esquerda, `vez`, `pecas` e `pontos`; no alto à direita, `recado`, com o
-  texto `aviso`, que some quando não há o que dizer; embaixo à esquerda, `desfazer` e `pausar`. Desfazer se apaga quando não há o que desfazer.
+- `telas/placar.tela.toml` tem três caixas de 280, com `fundo = 0` e `prende = false`. No alto à esquerda, `vez`, `pecas` e `pontos`, os dois últimos com `tamanho = "pequeno"`;
+  no alto à direita, `recado`, com o texto `aviso`, que some quando não há o que dizer; embaixo à esquerda, `desfazer` e `pausar`. Desfazer se apaga quando não há o que desfazer.
 - `telas/pausa.tela.toml` ganha o botão `virar`, depois de `seguir`.
-- `telas/fim.tela.toml` tem três caixas de 280: no alto à esquerda, `resultado` e `detalhe`; no alto à direita, `motivo`; e embaixo à direita os botões `de-novo`, `pausar` e
-  `menu`. `pausar` leva à pausa: dali se vira o tabuleiro também depois do fim. A `volta` continua `menu`. `resultado` é do tamanho do corpo: no de título, "ganharam!" não cabe.
+- `telas/fim.tela.toml` tem três caixas de 280: no alto à esquerda, `resultado` e `detalhe`, este com `tamanho = "pequeno"`; no alto à direita, `motivo`; e embaixo à direita os
+  botões `de-novo`, `pausar` e `menu`, com os textos `@fim.de_novo`, `@jogo.pausar` e `@fim.menu`: o "Ir para o menu" da pausa não cabe. `pausar` leva à pausa: dali se vira o
+  tabuleiro também depois do fim. A `volta` continua `menu`. `resultado` não leva `tamanho`, e sai no do corpo: no de título, "ganharam!" não cabe.
 
-As caixas têm 280 de largura, e não mais, para caberem ao lado do tabuleiro também em 640 por 360: ali tudo cresce até o botão ter 9 mm. Em pé, em 480 por 800, elas ficam em
-cima e embaixo dele, e cada uma pode ter 334 de altura. `testes/caixas.lua` confere isso com cada texto, nas duas línguas, e que o nome cabe no botão.
+As caixas têm 280 de largura, e não mais, para caberem ao lado do tabuleiro também em 640 por 360: ali tudo cresce até o botão ter 9 mm. Em pé, em 480 por 800, elas ficam em cima
+e embaixo dele, e cada uma pode ter 334 de altura.
+
+`testes/caixas.lua` diz que textos cada linha pode mostrar, e chama `testes/apoio/caixas.lua`, que lê as telas e os dois idiomas e faz a conta, nas unidades de `largura`:
+
+- a caixa tem até 285 de largura e 334 de altura, e as do mesmo lado, com 14 entre elas, somam até 706;
+- a altura é 28 de margem em cima e embaixo, 72 por botão ou linha de lista, e 14 entre uma coisa e outra;
+- o texto tem letra de 30, ou de 23 no pequeno; a linha, 1,42 vez isso. Cada letra conta como meia de largura, na caixa menos as duas margens;
+- o nome do botão tem de caber na caixa menos quatro margens.
 
 A tela do fim mostra, com o tabuleiro à vista:
 
@@ -310,6 +321,8 @@ O motor de mentira, `testes/apoio/motor.lua`, está explicado em [docs/demos.md]
   caminhos; cada recado; o toque com a peça no ar; e virar depois do fim;
 - sessenta partidas ao acaso, de posições sorteadas, com desfazer, pausar e virar no meio do gesto. Depois, com tudo parado, as peças da tela têm de ser as da partida, e um lance
   tem de se jogar.
+
+Ao lado, `testes/caixas.lua`, com `testes/apoio/caixas.lua`, confere que nenhuma caixa cobre o tabuleiro: a conta está na parte 7.
 
 `motor.gesto(de, para)` põe um gesto na fila; cada `motor.mexe()` é um passo de jogo, e faz uma coisa só: encosta o dedo, anda um pedaço, de dois a seis até chegar, ou solta. Sem
 gesto na fila, só passa o tempo. Assim o teste aperta **Desfazer** ou **Virar** entre duas partes do mesmo gesto.
