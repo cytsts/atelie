@@ -53,9 +53,10 @@ class Limits(unittest.TestCase):
 
     def test_told_to_stop_while_the_command_starts(self):
         """O pedido de parar que chega antes de o `Popen` voltar espera: o comando já existe, e sem isso ficaria aberto sozinho."""
-        for number in (signal.SIGTERM, signal.SIGHUP):
+        for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
             self.addCleanup(signal.signal, number, signal.getsignal(number))
         pesado.close_when_told()
+        signal.signal(signal.SIGINT, signal.default_int_handler)  # lançado com &, o shell manda ignorar o Ctrl+C, e aqui ele tem de valer
         for number, stopped in ((signal.SIGTERM, SystemExit), (signal.SIGHUP, SystemExit), (signal.SIGINT, KeyboardInterrupt)):
             born, before = [], signal.getsignal(number)
 
