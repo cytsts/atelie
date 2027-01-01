@@ -4,6 +4,7 @@
 #
 #   python3 ferramentas/pesado.py sh demos/domino/testes/rodar.sh [regras partidas maquina]
 #
+# Compila com o que estiver em CC; sem ele, com cc.
 # O projeto só tem o Lua dentro do motor. Este programa de teste fica aqui, e não num arquivo .c: nada do jogo nem do motor depende dele.
 set -eu
 cd "$(dirname "$0")/../../.."
@@ -11,7 +12,7 @@ lua=nucleo/externos/lua
 made=out/domino/lua
 if [ ! -x "$made" ] || [ "$0" -nt "$made" ] || [ -n "$(find "$lua" -newer "$made" -name '*.[ch]')" ]; then
   mkdir -p out/domino
-  cc -std=c11 -O2 -I"$lua" -x c - -x none "$lua"/*.c -lm -o "$made.novo" <<'END'
+  ${CC:-cc} -std=c11 -O2 -I"$lua" -x c - -x none "$lua"/*.c -lm -o "$made.novo" <<'END'
 #include <stdio.h>
 #include "lauxlib.h"
 #include "lualib.h"
