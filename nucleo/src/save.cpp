@@ -115,7 +115,7 @@ std::optional<Piece> read_game(std::string_view text, std::string& why, int* for
 
 // ---- o disco ----
 static bool put(const std::string& path, std::string_view text) {  // só volta com tudo no disco: a troca de nome não pode valer antes dos bytes
-    const int file = open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0666);
+    const int file = open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0666);
     if (file < 0) return false;
     bool ok = true;
     while (ok && !text.empty()) {
@@ -133,6 +133,7 @@ bool write_safely(const std::string& path, std::string_view text) {
     const std::string part = path + std::string(Part), folder = fs::path(path).parent_path().string();
     std::error_code none;
     if (!folder.empty()) fs::create_directories(folder, none);
+    if (fs::is_symlink(part, none)) fs::remove(part, none);  // por um atalho, a gravação iria parar noutro arquivo
     if (!put(part, text) || rename(part.c_str(), path.c_str()) != 0) { remove(part.c_str()); return false; }
     settle(folder.empty() ? "." : folder);
     return true;
