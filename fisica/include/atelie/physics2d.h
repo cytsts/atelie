@@ -34,6 +34,7 @@ struct Put2D {                                              // como o corpo entr
     float mass = 0;                                         // em kg; zero: pelo tamanho, 100 kg por metro quadrado
     float friction = .5f, bounce = 0;                       // de 0 a 1
     Vec2 speed;                                             // em metros por segundo
+    float drag = 0, spin_drag = 0;                          // quanto perde de velocidade e de giro por segundo: 1 deixa uns 37% depois de um segundo; zero, nada
     int group = 0;
     Groups meets = Everyone;                                // com que grupos ele bate; os dois precisam querer
     bool fast = false;                                      // para o que é veloz não atravessar outro que se mexe; no que está parado ninguém precisa disto

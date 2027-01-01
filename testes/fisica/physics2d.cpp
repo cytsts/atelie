@@ -52,6 +52,24 @@ static void falls() {
     check(near(space.speed(water), {1, 0}) && near(space.speed(light), {0, 1}), "sem massa, o metro quadrado pesa 100 kg; com ela, o que se disse");
     space.speed(light, {0, -2}), run(space, 1);
     check(near(space.place(light).at, {5, -2}, .05f), "a velocidade se pode dizer");
+
+    World2D green({0, 0});                                  // o minigolfe, visto de cima
+    green.add(Shape2D::box({1, 10}), {.at = {{4, 0}}});
+    const Body putt = green.add(Shape2D::ball(.1f), {.motion = Motion::Free, .speed = {0, 3}, .drag = 1.5f}), bank = green.add(Shape2D::ball(.1f), {.at = {{2, -3}}, .motion = Motion::Free, .bounce = 1, .speed = {6, 0}, .drag = 1.5f});
+    const Body spun = green.add(Crate, {.at = {{-5, 0}}, .motion = Motion::Free, .spin_drag = 2}), hits = green.add(Shape2D::ball(.1f), {.at = {{-5.4f, 3}}, .motion = Motion::Free, .mass = 50, .speed = {0, -4}});
+    run(green, 1);
+    const float half = green.speed(putt).y, turned = green.place(spun).turn;
+    run(green, 9);
+    const float rests = green.place(spun).turn;
+    run(green, 1);
+    check(near(half, 3 * std::exp(-1.5f), .03f) && green.resting(putt) && near(green.place(putt).at, {0, 2}, .1f), "com amortecimento, a bola para sozinha, perto de velocidade sobre amortecimento");
+    check(green.resting(bank) && near(green.place(bank).at.x, .8f, .2f), "e também depois de bater na tabela");
+    check(turned != 0 && near(green.place(spun).turn, rests, .01f) && !green.resting(hits), "o giro também para, e quem não tem amortecimento segue");
+    World2D plain;
+    plain.add(Shape2D::box({80, 1}), {.at = {{0, .5f}}});
+    const Body rolls = plain.add(Shape2D::ball(.1f), {.at = {{-30, -.1f}}, .motion = Motion::Free, .speed = {3, 0}}), stops = plain.add(Shape2D::ball(.1f), {.at = {{0, -.1f}}, .motion = Motion::Free, .speed = {3, 0}, .drag = 1, .spin_drag = 1});
+    run(plain, 8);
+    check(!plain.resting(rolls) && plain.resting(stops) && plain.place(stops).at.x > 1 && plain.place(stops).at.x < 3.5f, "no plano, com gravidade, também");
 }
 
 static void slopes() {
@@ -230,7 +248,7 @@ static void numbers() {
     refuses<Bad>([] { Shape2D::box({1, 0}); }, "caixa sem altura"), refuses<Bad>([] { Shape2D::box({NAN, 1}); }, "caixa que não é número"), refuses<Bad>([] { Shape2D::box({.001f, .001f}); }, "caixa pequena demais");
     refuses<Bad>([] { Shape2D::ball(-1); }, "bola negativa"), refuses<Bad>([] { Shape2D::ball(INFINITY); }, "bola sem fim"), refuses<Bad>([] { Shape2D::capsule(.5f, 1); }, "cápsula mais baixa que as pontas"), refuses<Bad>([] { Shape2D::ramp({-1, 1}); }, "rampa negativa");
     refuses<Bad>([] { Shape2D::convex(std::vector<Vec2>{{0, 0}, {1, 0}}); }, "forma de dois pontos"), refuses<Bad>([] { Shape2D::convex(std::vector<Vec2>(9)); }, "forma de nove"), refuses<Bad>([] { Shape2D::convex(std::vector<Vec2>{{0, 0}, {1, 0}, {2, 0}}); }, "forma sem miolo"), refuses<Bad>([] { Shape2D::convex(std::vector<Vec2>{{0, 0}, {1, 0}, {0, NAN}}); }, "ponto que não é número");
-    refuses<Bad>([&] { w.add(Ball, {.at = {{NAN, 0}}}); }, "lugar que não é número"), refuses<Bad>([&] { w.add(Ball, {.mass = -1}); }, "massa negativa"), refuses<Bad>([&] { w.add(Ball, {.friction = 1.5f}); }, "atrito acima de um"), refuses<Bad>([&] { w.add(Ball, {.bounce = NAN}); }, "quique que não é número");
+    refuses<Bad>([&] { w.add(Ball, {.at = {{NAN, 0}}}); }, "lugar que não é número"), refuses<Bad>([&] { w.add(Ball, {.mass = -1}); }, "massa negativa"), refuses<Bad>([&] { w.add(Ball, {.friction = 1.5f}); }, "atrito acima de um"), refuses<Bad>([&] { w.add(Ball, {.bounce = NAN}); }, "quique que não é número"), refuses<Bad>([&] { w.add(Ball, {.drag = -1}); }, "amortecimento negativo"), refuses<Bad>([&] { w.add(Ball, {.spin_drag = NAN}); }, "amortecimento que não é número");
     refuses<Bad>([&] { w.add(Ball, {.group = 16}); }, "grupo que não existe"), refuses<Bad>([] { World2D({NAN, 0}); }, "gravidade que não é número"), refuses<Bad>([&] { Character2D(w, {}, .01f); }, "personagem fino demais"), refuses<Bad>([&] { Character2D(w, {}, .3f, 1.6f, 99); }, "personagem em grupo que não há");
     check(w.size() == 0, "o que foi recusado não entra");
 }

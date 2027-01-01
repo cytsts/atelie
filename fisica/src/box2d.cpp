@@ -148,11 +148,13 @@ static b2QueryFilter asked(Groups groups) { return {uint64_t(1) << 63, groups}; 
 Body World2D::add(const Shape2D& shape, const Put2D& put) {
     if (!finite(put.at) || !finite(put.speed) || !std::isfinite(put.mass) || put.mass < 0) throw std::invalid_argument("o corpo entra num lugar, com velocidade e massa que sejam números");
     if (!(put.friction >= 0 && put.friction <= 1) || !(put.bounce >= 0 && put.bounce <= 1)) throw std::invalid_argument("atrito e quique vão de 0 a 1");
+    if (!(put.drag >= 0) || !(put.spin_drag >= 0) || !std::isfinite(put.drag + put.spin_drag)) throw std::invalid_argument("o amortecimento, drag ou spin_drag, é um número de zero para cima");
     if (put.group < 0 || put.group > 15) throw std::invalid_argument("o grupo vai de 0 a 15");
     b2BodyDef b = b2DefaultBodyDef();
     b.type = put.motion == Motion::Free ? b2_dynamicBody : put.motion == Motion::Driven ? b2_kinematicBody : b2_staticBody;
     b.position = out(put.at.at), b.rotation = out(put.at.turn);
     if (put.motion == Motion::Free) b.linearVelocity = out(put.speed);
+    b.linearDamping = put.drag, b.angularDamping = put.spin_drag;
     b.motionLocks.angularZ = put.upright, b.isBullet = put.fast;
     b2ShapeDef s = b2DefaultShapeDef();
     s.density = 100, s.material.friction = put.friction, s.material.restitution = put.bounce, s.filter = filter(put.group, put.meets);
