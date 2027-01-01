@@ -8,6 +8,7 @@
 import argparse
 import json
 import re
+import shlex
 import sys
 import unicodedata
 from pathlib import Path
@@ -50,7 +51,7 @@ def main(args):
     asked.add_argument("--em", default=".", help="onde a pasta nasce")
     chosen = asked.parse_args(args)
     folder = create(chosen.nome, chosen.em)
-    print(f"{folder} pronto. Para jogar, na pasta do Ateliê:\n    build/jogador/jogador \"{folder}\"")
+    print(f"{folder} pronto. Para jogar, na pasta do Ateliê:\n    build/jogador/jogador {shlex.quote(str(folder))}")
     return 0
 
 
