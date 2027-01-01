@@ -34,7 +34,7 @@ começo. O script é [efeitos.lua](../exemplos/efeitos/efeitos.lua). Toda a arte
 |---|---|---|
 | `deslizar` | `peca`, `em` | leva a peça até `[x, y]`, a partir do pai dela |
 | `rodar` | `peca`, `giro` | gira até um ângulo, em graus. Mais de 360 dá voltas |
-| `crescer` | `peca`, `escala` | leva até um tamanho: um número, ou `{x, y}`. O menor é 0,001: para sumir, use `opacidade` |
+| `crescer` | `peca`, `escala` | leva até um tamanho: um número, ou `{x, y}`. O menor é 0,001: para sumir, use `opacidade`. A peça espelhada continua espelhada |
 | `colorir` | `peca`, `cor` | leva até uma cor, que multiplica a da imagem |
 | `opacidade` | `peca`, `quanto` | de 0, some, a 1, aparece inteira |
 | `virar` | `peca`, (`pedaco`), e por último (`arquivo`) | vira como uma carta: de lado, troca o pedaço da folha, ou a imagem |

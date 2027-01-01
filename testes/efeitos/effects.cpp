@@ -153,6 +153,12 @@ static void flips() {
     World cut("mudar('carta', 'lugar.escala', {2, 1})\nlocal a = virar('carta', {16, 0, 16, 24}, .4)\nfunction para() cancelar_movimento(a) end");
     cut.step(10), cut.script->send("para");
     check(cut.at("carta", "lugar.escala") == 2 && cut.at("carta", "lugar.escala", 1) == 1, "cancelada no meio, a carta não fica de lado");
+    World mirror("mudar('carta', 'lugar.escala', {-1, 1})\ncrescer('carta', 2, .2)");
+    bool sided = true;
+    for (int i = 0; i < 12; i++) mirror.step(), sided &= mirror.at("carta", "lugar.escala") <= -1 && mirror.at("carta", "lugar.escala", 1) >= 1;
+    check(sided && *mirror.field("carta", "lugar.escala") == Value(Value::Numbers{-2, 2}), "a peça espelhada cresce sem desvirar");
+    mirror.run("virar('carta', {16, 0, 16, 24}, .2)"), mirror.step(20);
+    check(*mirror.field("carta", "lugar.escala") == Value(Value::Numbers{-2, 2}), "nem ao virar como carta");
     World again("virar('carta', {16, 0, 16, 24}, .8)");
     again.step(20), again.run("virar('carta', {32, 0, 16, 24}, .1)"), again.step(60);
     check(again.at("carta", "imagem.pedaco") == 32 && *again.field("carta", "lugar.escala") == Value(1), "virar de novo no meio: vale a última imagem, no tamanho certo");

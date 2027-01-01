@@ -99,7 +99,9 @@ void Effects::begin(Move& m) {
     switch (m.kind) {
     case Slide: m.from = read(m.piece, "lugar.em", {0, 0}); break;
     case Turn: m.from = read(m.piece, "lugar.giro", {0}); break;
-    case Grow: m.from = other && other->kind == Flip ? other->to : read(m.piece, "lugar.escala", {1, 1}); break;
+    case Grow: m.from = other && other->kind == Flip ? other->to : read(m.piece, "lugar.escala", {1, 1});
+        for (size_t i = 0; i < 2; i++) if (m.from[i] < 0) m.to[i] = -m.to[i];  // a peça espelhada continua espelhada
+        break;
     case Flip: m.to = other ? other->to : read(m.piece, "lugar.escala", {1, 1}); break;  // onde a peça vai parar, e não a largura de quem está de lado
     case Tint: m.from = read(m.piece, "imagem.cor", {1, 1, 1}); break;
     case Fade: m.from = read(m.piece, "imagem.opacidade", {1}); break;
@@ -133,7 +135,11 @@ void Effects::show(Move& m, float part) {
     switch (m.kind) {
     case Slide: between(-1e6, 1e6), write(m, "lugar.em", now); break;
     case Turn: between(-1e6, 1e6), write(m, "lugar.giro", now[0]); break;
-    case Grow: between(.001, 1e6), write(m, "lugar.escala", size_value(now[0], now[1])); break;
+    case Grow:
+        between(-1e6, 1e6);
+        for (size_t i = 0; i < 2; i++) now[i] = m.to[i] < 0 ? std::min(now[i], -.001) : std::max(now[i], .001);
+        write(m, "lugar.escala", size_value(now[0], now[1]));
+        break;
     case Tint: between(0, 1), write(m, "imagem.cor", now); break;
     case Fade: between(0, 1), write(m, "imagem.opacidade", now[0]); break;
     case Veil: between(0, 1), veil = now; break;
