@@ -68,7 +68,7 @@ partida aberta no meio sorteia o que sortearia.
 
 O arquivo é o mesmo, no formato 2: a tabela vai em JSON, num campo só, `jogo.tabela`, e os sorteios em `jogo.sorteios`, com os números de 64 bits escritos como texto. Em C++, `write_data` e `read_data`, de
 [data.h](../nucleo/include/atelie/data.h), fazem e leem esse texto, e `save_functions(saves, match)` dá as três funções para a lista do script. No
-[jogador](projeto.md) elas já estão, e as partidas ficam em `~/.local/share/atelie/NOME-DO-JOGO`, ou dentro de `XDG_DATA_HOME`.
+[jogador](projeto.md#o-que-o-script-ganha) elas já estão, e as partidas ficam em `~/.local/share/atelie/NOME-DO-JOGO`, ou dentro de `XDG_DATA_HOME`.
 
 ## Espaços
 

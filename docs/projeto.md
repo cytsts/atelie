@@ -22,6 +22,7 @@ scripts/heroi.lua            como o personagem anda
 regras/andar.lua             a conta de andar, sem tela: o script a inclui
 testes/andar.lua             os testes dela
 arte/                        as imagens, e heroi.quadros.toml, com as animações
+fichas/                      as fichas do jogo, se ele tem: o molde não traz
 ```
 
 Todo caminho, em qualquer desses arquivos, conta a partir da pasta do projeto.
@@ -35,7 +36,8 @@ pontos_por_metro = 16
 janela = [1280, 720]
 ```
 
-`janela` pode faltar: fica em 1280 × 720. Um módulo do jogo guarda aqui o que for dele, como `som.volume = 0.8`. Arquivo com defeito é recusado com a linha.
+`janela` pode faltar: fica em 1280 × 720. Um módulo do jogo guarda aqui o que for dele: `som.volume = 0.8`, de 0 a 4, é o volume
+de tudo ao abrir. Arquivo com defeito é recusado com a linha.
 
 **O metro.** A cena 2D mede em pontos, e `pontos_por_metro` diz quantos valem um metro. No molde são 16, o lado de um azulejo, e o personagem, de 28
 pontos, tem 1,75 m. O script pensa em metros com `pontos(4)`.
@@ -86,8 +88,38 @@ Além dos [comandos e perguntas](scripts.md#o-que-o-script-chama) de sempre:
 | `solido(x, y)` | se há ali um azulejo de terreno `solido` |
 | `abrir(cena)` | nada; troca de cena no fim do passo |
 
-Há também [`incluir`](scripts.md#vários-arquivos), para dividir o script em arquivos, [`sortear` e os outros](sorteio-e-conta-longa.md), com outra semente a cada jogo que abre, e
-[`guardar` e `recuperar`](salvar.md#do-script), para a partida inteira.
+E o que vem dos módulos e da pasta do projeto, sem configurar nada:
+
+| Funções | De onde vêm | O que o jogador faz |
+|---|---|---|
+| [`incluir`](scripts.md#vários-arquivos) | da pasta do projeto | roda outro arquivo dela |
+| [`sortear`, `embaralhar`, `semear`, `relogio`](sorteio-e-conta-longa.md) | a partida | outra semente a cada jogo que abre; a cena seguinte continua os sorteios e o relógio. Com o jogo à espera, o relógio para |
+| [`guardar`, `recuperar`, `espacos`](salvar.md#do-script) | a partida | grava em `~/.local/share/atelie/NOME-DO-JOGO` |
+| [`tocar`, `parar`, `tocando`, `musica`, `volume`](som.md#no-script) | o som | na troca de cena a música continua, e o resto se cala. `em` é em pontos da cena, como `lugar.em`, e quem ouve é a câmera |
+| [`ficha`, `fichas`](fichas.md) | a pasta `fichas`, se há uma | lê ao abrir. O que um script muda vale até o jogo fechar, também nas outras cenas, e não vai para o disco. Com defeito, o jogo não abre, e diz a linha |
+
+Um exemplo com tudo isso, o script da cena. Falta só dizer qual é, em `[cena]`, com `script.arquivo = "scripts/cena.lua"`, e pôr os sons e as fichas na pasta:
+
+```lua
+local partida
+
+function comeco()
+  musica("sons/praia.ogg")                                   -- a cena seguinte pede a mesma, e ela nem recomeça
+  partida = recuperar() or {moedas = 0, quem = "lia"}         -- a que ficou guardada, ou uma nova
+end
+
+function passo()
+  if apertou("agir") then
+    local achou = sortear(1, 6)
+    partida.moedas = partida.moedas + achou
+    tocar("sons/moeda.ogg")
+    guardar(partida)
+    dizer(ficha("heroi", partida.quem, "nome") .. " achou " .. achou .. ", e tem " .. partida.moedas)
+  end
+end
+```
+
+O teste [new.py](../testes/jogador/new.py) tira este script daqui e o roda num projeto novo.
 
 As ações são `esquerda`, `direita`, `cima`, `baixo`, `pular` (espaço), `agir` (E ou Enter) e `voltar` (Backspace), e respondem também ao controle. Com o
 dedo ou o mouse, arrastar e segurar anda para aquele lado, e um toque pula, e também chega à peça tocada. `agir` e `voltar` não têm gesto: num jogo de dedo, são botões na tela.
@@ -112,14 +144,17 @@ build/jogador/jogador meu-jogo --sem-janela --tela 640x360 --foto antes.png --se
 build/jogador/jogador meu-jogo --ensaio janela.png --segura direita --passos 120     # o mesmo, na janela: fotografa e fecha
 ```
 
-`--semente 42` repete os sorteios de um módulo que use `game.seed`; sem ela, cada vez que o jogo abre é outra.
+`--semente 42` repete os sorteios; sem ela, cada vez que o jogo abre é outra. `--nivel celular`, `medio` ou `alto` escolhe a [qualidade](qualidade.md): a imagem do
+jogo 2D é a mesma nos três, sem ampliar. Sem janela e no ensaio nada se ouve, e a [conta ao lado](sorteio-e-conta-longa.md#conta-longa) chega sempre no passo seguinte.
 
 Sai com erro se o jogo teve algum defeito. Sem placa nem foto, um teste em C++ usa a classe `Game`, em
 [game.h](../jogador/include/atelie/game.h), como em [testes/jogador/game.cpp](../testes/jogador/game.cpp).
 
+Para entregar o jogo a outra pessoa: `python3 ferramentas/exportar.py build/jogador/jogador meu-jogo`. Veja [exportar](exportar.md).
+
 ## Ligar um módulo
 
-Som, telas e física 2D entram sem mudar o jogador. Cada um é uma classe com as funções de que precisa, e uma linha em
+O som e a partida já são módulos; telas e física 2D entram do mesmo jeito, sem mudar o jogador. Cada um é uma classe com as funções de que precisa, e uma linha em
 [modules.cpp](../jogador/src/modules.cpp):
 
 ```cpp
@@ -150,7 +185,7 @@ list.push_back(std::make_unique<Pause>());         // em modules()
 | `close(game)` | a cena vai sair, ou o jogo vai fechar | largar o que é da cena. Os scripts já saíram, e a cena ainda está lá |
 
 **A ordem** é a da lista. Em `input` e `close`, a contrária: quem pinta por cima recebe a entrada antes, e o último a abrir fecha primeiro. O módulo vive de
-uma cena para outra, e por isso a música não para. Ele acaba depois do último `close`, com o motor ainda aberto: o que não pode passar disso vai no
+uma cena para outra, e por isso a música não para e os sorteios continuam. Ele acaba depois do último `close`, com o motor ainda aberto: o que não pode passar disso vai no
 destrutor.
 
 **A entrada.** `input` recebe as [ações](../motor/LEIA-ME.md) já lidas, o tamanho da tela, o cursor e os segundos, e devolve duas respostas:

@@ -81,7 +81,7 @@ for (auto& f : sound_functions(editor, sound, "meu-jogo")) list.push_back(std::m
 auto script = lua_script(list);
 ```
 
-No CMake: `atelie::sound_script`. O script ganha estas funções, chamadas como as [outras](scripts.md#o-que-o-script-chama):
+O [jogador](projeto.md#o-que-o-script-ganha) já faz isso, e lá `em` é em pontos da cena. No CMake: `atelie::sound_script`. O script ganha estas funções, chamadas como as [outras](scripts.md#o-que-o-script-chama):
 
 | Função | Argumentos | O que devolve |
 |---|---|---|

@@ -75,7 +75,7 @@ a cada jogo novo:
 jogo = regras.nova(sortear(0, 1000000000000000))             -- na conta do jogo, daqui em diante só vale esta
 ```
 
-No meio da partida, [`guardar`](salvar.md#do-script) leva os sorteios e o relógio, e `recuperar` os traz. O teste diz a semente dele: `match.sow(7)` em C++, `semear(7)` no script, ou `jogador PASTA --semente 7`.
+No meio da partida, [`guardar`](salvar.md#do-script) leva os sorteios e o relógio, e `recuperar` os traz. O teste diz a semente dele: `match.sow(7)` em C++, ou `game.seed = 7` antes de abrir o jogo, `semear(7)` no script, ou `jogador PASTA --semente 7`.
 
 ### A conta
 

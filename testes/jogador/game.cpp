@@ -2,6 +2,7 @@
 // O jogo rodando, sem placa nem janela: o projeto, os scripts, a câmera, os quadros, as camadas e os módulos.
 //   atelie_game_test PASTA          monta nela um mundo pequeno e confere
 //   atelie_game_test --novo PASTA   confere o projeto que ferramentas/novo.py criou
+//   atelie_game_test --guia PASTA   confere esse projeto com o script de exemplo de docs/projeto.md
 //   atelie_game_test --medir PASTA  diz quanto custa um quadro de uma cena de mil peças
 #include "atelie/game.h"
 
@@ -815,11 +816,31 @@ static void fresh_project() {
     check(g.troubles.empty(), all(g.troubles));
 }
 
+// O exemplo do guia: aberto duas vezes, a segunda continua a partida da primeira.
+static void guide() {
+    setenv("XDG_DATA_HOME", (root + "/dados").c_str(), 1);
+    Match same(7);
+    int64_t has = 0;
+    for (int i = 0; i < 2; i++) {
+        const int64_t found = same.dice().between(1, 6);    // a partida guardada leva o sorteio: o segundo jogo continua dele
+        has += found;
+        Sound sound(Output::Memory);
+        Game g(modules(sound));
+        std::string why, heard;
+        g.seed = 7, g.says = [&](const std::string& line) { heard += line; };
+        check(g.open(root, why) && sound.size() == 1, "abre com a música: " + why);
+        g.hold("agir", 1), g.step(), g.step();
+        check(heard == "Lia achou " + std::to_string(found) + ", e tem " + std::to_string(has) && sound.size() == 2, "acha moedas, com o som: " + heard);
+        check(g.troubles.empty(), all(g.troubles));
+    }
+}
+
 int main(int argc, char** argv) {
     const std::string how = argc == 3 ? argv[1] : "";
-    if (argc != 2 && how != "--novo" && how != "--medir") return 2;
+    if (argc != 2 && how != "--novo" && how != "--guia" && how != "--medir") return 2;
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
+    else if (how == "--guia") guide();
     else if (how == "--medir") build(), measure();
     else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds(), deals_cards();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);

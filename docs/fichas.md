@@ -287,6 +287,6 @@ Sem placa, os dois últimos rodam como `editor_keyboard-no-card` e `editor_cards
 - Editar o tipo pela janela ou por comando: hoje, só no arquivo. Ao tirar um campo do tipo, as fichas que o diziam passam a ser recusadas.
 - Escolher numa lista ao editar uma `escolha` ou uma `ficha`: hoje se escreve o texto.
 - Copiar e colar, ordenar, filtrar e procurar na tabela.
-- Uma pasta por projeto: o servidor MCP usa `fichas`, e a janela a que você disser.
+- Uma pasta por projeto: o servidor MCP e o [jogador](projeto.md#o-que-o-script-ganha) usam `fichas`, e a janela a que você disser.
 - Reler a pasta com a janela ou o servidor abertos, e juntar o que mudou dos dois lados.
 - O jogo pronto lê as fichas pelo script; ainda não há um jeito de empacotá-las com ele.
