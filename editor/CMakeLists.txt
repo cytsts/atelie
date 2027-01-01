@@ -38,6 +38,17 @@ add_library(atelie::flat ALIAS atelie_flat)
 atelie_defaults(atelie_flat)
 target_link_libraries(atelie_flat PUBLIC atelie_arrange atelie::stage)
 
+# atelie::system_dialog   a janela de arquivos do sistema, pelo portal do D-Bus. Só src/system_dialog.cpp conhece a nativefiledialog-extended: 1.4.1, commit
+# 65b2f070a0fcfee0d453a64e770a217ab0b6ff4f, a pasta src e a licença dela. Só o editor a liga: o jogador não passa a pedir o D-Bus
+find_library(ATELIE_DBUS NAMES libdbus-1.so.3 REQUIRED)
+add_library(atelie_system_dialog STATIC src/system_dialog.cpp externos/nativefiledialog-extended/src/nfd_portal.cpp)
+add_library(atelie::system_dialog ALIAS atelie_system_dialog)
+atelie_defaults(atelie_system_dialog)
+set_source_files_properties(externos/nativefiledialog-extended/src/nfd_portal.cpp PROPERTIES COMPILE_OPTIONS "-w" COMPILE_DEFINITIONS "NFD_PORTAL;NFD_X11")
+target_include_directories(atelie_system_dialog PUBLIC include)
+target_include_directories(atelie_system_dialog SYSTEM PRIVATE externos/nativefiledialog-extended/src/include ../motor/sistema)
+target_link_libraries(atelie_system_dialog PUBLIC atelie_common PRIVATE "${ATELIE_DBUS}")
+
 add_library(atelie_editor STATIC src/editor_window.cpp src/flat_view.cpp src/map_panel.cpp src/scene_view.cpp)
 add_library(atelie::editor ALIAS atelie_editor)
 atelie_defaults(atelie_editor)

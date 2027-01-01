@@ -33,7 +33,7 @@ ALLOWED = {
     "letra": {"OFL-1.1", "CC0-1.0"},
     "texto": {"CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"} | OPEN,
 }
-FOREIGN = ("motor/forge/", "motor/sistema/", "motor/externos/", "nucleo/externos/", "fisica/externos/", "som/externos/")
+FOREIGN = ("motor/forge/", "motor/sistema/", "motor/externos/", "nucleo/externos/", "fisica/externos/", "som/externos/", "editor/externos/")
 BEHIND = "/externos/"                                       # o que está em MODULO/externos fica atrás da nossa interface: só MODULO/src o inclui
 # As fotos da documentação são nossas, não precisam de ficha e ficam com a licença do projeto.
 CARDS, PHOTOS = "fichas.toml", ("docs/", (".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"))

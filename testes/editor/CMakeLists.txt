@@ -21,6 +21,13 @@ atelie_defaults(atelie_flat_test)
 target_link_libraries(atelie_flat_test PRIVATE atelie::flat)
 add_test(NAME flat COMMAND atelie_flat_test "${CMAKE_CURRENT_BINARY_DIR}")
 
+# A janela de arquivos do sistema, contra um portal de mentira: nenhuma abre.
+add_executable(atelie_system_dialog_test system_dialog.cpp)
+atelie_defaults(atelie_system_dialog_test)
+target_link_libraries(atelie_system_dialog_test PRIVATE atelie::system_dialog)
+add_test(NAME system-dialog COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/system_dialog.py" $<TARGET_FILE:atelie_system_dialog_test>)
+set_tests_properties(system-dialog PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
+
 add_executable(atelie_card_table_test card_table.cpp)
 atelie_defaults(atelie_card_table_test)
 target_link_libraries(atelie_card_table_test PRIVATE atelie::card_table)
