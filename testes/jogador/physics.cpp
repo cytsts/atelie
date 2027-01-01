@@ -1,0 +1,564 @@
+// SPDX-License-Identifier: MIT
+// A física ligada à cena e ao script, sem placa nem janela.
+//   atelie_game_physics_test PASTA                    monta nela cenas pequenas e confere
+//   atelie_game_physics_test --exemplos PASTA         joga as duas cenas de exemplos/fisica, que criar.py pôs lá
+//   atelie_game_physics_test --guia ARQUIVO.md PASTA  roda o que o guia mostra
+//   atelie_game_physics_test --medir PASTA            diz quanto custa um passo com mil peças soltas
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+#include "atelie/game.h"
+#include "atelie/image.h"
+
+using namespace atelie;
+static int errors = 0;
+static void check(bool right, const std::string& what) { if (!right) errors++, printf("ERRO: %s\n", what.c_str()); }
+static bool near(double a, double b, double slack) { return std::fabs(a - b) <= slack; }
+static std::string root;
+static void write(const std::string& name, const std::string& text) {
+    std::filesystem::create_directories(std::filesystem::path(root + "/" + name).parent_path());
+    check(save_file(root + "/" + name, text.data(), text.size()), "gravar " + name);
+}
+static std::string all(const std::vector<std::string>& list) { std::string s; for (const auto& one : list) s += one + "\n"; return s; }
+static std::string num(double v) { return std::to_string(v); }
+static void picture(const std::string& name, int w, int h) {
+    const std::vector<uint8_t> gray(size_t(w * h * 4), 128);
+    const auto png = encode_png(gray.data(), w, h, 4);
+    write(name, std::string(png.begin(), png.end()));
+}
+
+// Um mapa de 40 × 12 azulejos de 16 pontos, com chão na fileira 10 e parede nas pontas; a ponte na fileira 7, de 10 a 14; e uma subida de dois azulejos em 20.
+static void build(const std::string& settings = "") {
+    std::filesystem::remove_all(root);
+    write("projeto.toml", "[projeto]\nformato = 1\nnome = \"Mundo\"\ncena = \"a.cena.toml\"\npontos_por_metro = 16\n" + settings);
+    picture("folha.png", 64, 16), picture("quadro.png", 16, 16);
+    std::string rows;
+    for (int y = 0; y < 12; y++) for (int part = 0; part < 3; part++) {
+        std::vector<int> row;
+        for (int x = part * 16; x < std::min(40, part * 16 + 16); x++) row.push_back(y >= 10 || x == 0 || x == 39 || (y == 9 && x == 21) || (x == 22 && y >= 8) ? 0 : y == 7 && x >= 10 && x <= 14 ? 1 : (y == 9 && x == 20) || (y == 8 && x == 21) ? 2 : -1);
+        while (!row.empty() && row.back() < 0) row.pop_back();
+        std::string text;
+        for (const int t : row) text += (text.empty() ? "" : ", ") + std::to_string(t);
+        if (!row.empty()) rows += "y" + std::to_string(y) + ".x" + std::to_string(part * 16) + " = [" + text + "]\n";
+    }
+    const auto terrain = [](const char* id, int first, const char* more) { return "[terreno." + std::string(id) + "]\nregra = \"um\"\nprimeiro = " + std::to_string(first) + "\n" + more + "\n"; };
+    write("chao.mapa.toml", "[mapa]\nformato = 1\nfolha.arquivo = \"folha.png\"\nfolha.azulejo = [16, 16]\nfolha.colunas = 4\nfolha.beira = 0\nfolha.espaco = 0\n\n" + terrain("pedra", 0, "solido = true\n") + terrain("ponte", 1, "") + terrain("subida", 2, "") + "[camada.chao]\nordem = 0\n" + rows);
+}
+static const std::string Map = "[chao]\ncorpo.rampa = [\"subida\"]\ncorpo.um_lado = [\"ponte\"]\nmapa.arquivo = \"chao.mapa.toml\"\n\n";
+static const std::string Hero = "corpo.medida = [10, 28]\ncorpo.tipo = \"personagem\"\nimagem.apoio = [0.5, 1]\n";
+static void scene(const std::string& pieces, const std::string& own = "") { write("a.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n" + own + "\n" + pieces); }
+
+struct Played {                                             // uma cena aberta, com o que os scripts disseram
+    std::vector<std::string> said;
+    Game g{modules()};
+    bool good;
+    explicit Played(bool clean = true) {
+        g.says = [this](const std::string& s) { said.push_back(s); };
+        std::string why;
+        good = g.open(root, why);
+        check(good && (!clean || g.troubles.empty()), "a cena abre: " + why + all(g.troubles));
+    }
+    void steps(int n) { while (n-- > 0) g.step(); }
+    Vec2 at(const char* id) { const Vec3 v = g.scene().place(id).at; return {v.x, v.y}; }
+    double number(const char* id, const char* field) { const auto p = g.editor().piece(id); return p ? p->number(field, -1) : -1; }
+    std::string text(const char* id, const char* field) { const auto p = g.editor().piece(id); return p ? p->text(field) : "sem peça"; }
+    void clean(const char* where) { check(g.troubles.empty(), std::string(where) + ": " + all(g.troubles)); }
+};
+
+// ---- os corpos seguem a cena, e a cena os corpos ----
+static void falls() {
+    build();
+    scene(Map + R"([bola]
+corpo.forma = "bola"
+corpo.tipo = "solto"
+imagem.arquivo = "quadro.png"
+lugar.em = [100, 60]
+
+[caixa]
+corpo.tipo = "solto"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "quadro.png"
+lugar.em = [60, 100]
+
+[grupo]
+lugar.em = [400, 20]
+lugar.escala = [-2, 2]
+lugar.giro = 90
+
+[grande]
+pai = "grupo"
+corpo.tipo = "solto"
+imagem.apoio = [0, 0]
+imagem.arquivo = "quadro.png"
+lugar.em = [5, 6]
+lugar.giro = 10
+
+[fixa]
+corpo.medida = [40, 8]
+corpo.tipo = "parado"
+lugar.em = [500, 100]
+
+[sobre]
+corpo.tipo = "solto"
+imagem.arquivo = "quadro.png"
+lugar.em = [500, 80]
+)");
+    Played p;
+    if (!p.good) return;
+    p.steps(1);
+    check(near(p.at("bola").y, 60, .1) && p.at("bola").y > 60, "em um passo a bola cai um fio: " + num(p.at("bola").y));
+    p.steps(29);
+    check(near(p.at("bola").y, 60 + 157 * .25 / 2, 1), "em meio segundo cai um metro e um quarto, que são 20 pontos: " + num(p.at("bola").y));
+    p.steps(300);
+    check(near(p.at("bola").y, 160 - 8, .3) && near(p.at("bola").x, 100, .2), "a bola para no chão do mapa, com o raio da imagem: " + num(p.at("bola").y));
+    check(near(p.at("caixa").y, 160, .3) && near(p.at("caixa").x, 60, .3), "a caixa apoiada no pé para com o pé no chão: " + num(p.at("caixa").x) + ", " + num(p.at("caixa").y));
+    check(near(p.at("sobre").y, 96 - 8, .3), "sem imagem, vale a medida dita: " + num(p.at("sobre").y));
+    // A de dentro de um pai virado, maior e espelhado: 32 pontos de lado, e o canto dela fica num canto da caixa deitada.
+    const Affine big = p.g.scene().place("grande");
+    const double corner = double(std::max({big.at.y, big.at.y + big.x.y * 16, big.at.y + big.y.y * 16, big.at.y + big.x.y * 16 + big.y.y * 16}));
+    check(near(corner, 160, .5) && near(double(length(big.x)), 2, .001), "a que tem pai cai do tamanho dela, e para no chão: o canto de baixo em " + num(corner));
+    check(p.g.editor().piece("grande")->parent == "grupo" && p.number("grupo", "lugar.giro") == 90, "o pai fica onde estava");
+
+    // Alguém muda a peça: o corpo vai junto.
+    check(p.g.editor().run("mover peca=\"bola\" em=[200, 50]").ok, "mover a bola");
+    p.steps(1);
+    check(near(p.at("bola").y, 50, .5) && p.at("bola").x == 200, "mudou de lugar, e cai dali: " + num(p.at("bola").y));
+    p.steps(200);
+    check(near(p.at("bola").y, 112 - 8, .3), "e para em cima da ponte: " + num(p.at("bola").y));
+    check(p.g.editor().run("mover peca=\"fixa\" em=[300, 100]").ok, "tirar o apoio");
+    p.steps(120);
+    check(near(p.at("sobre").y, 160 - 8, .3), "o que estava em cima da parada cai quando ela sai: " + num(p.at("sobre").y));
+    check(p.g.editor().run("escalar peca=\"bola\" escala=2").ok && p.g.editor().run("mover peca=\"bola\" em=[200, 60]").ok, "crescer");
+    p.steps(200);
+    check(near(p.at("bola").y, 112 - 16, .3), "a que cresceu tem corpo maior: " + num(p.at("bola").y));
+    check(p.g.editor().run("apagar peca=\"caixa\"").ok && p.g.editor().run("criar nome=\"Nova\" numero=\"nova\" em=[60, 120]").ok && p.g.editor().run("mudar peca=\"nova\" campo=\"imagem.arquivo\" valor=\"quadro.png\"").ok
+              && p.g.editor().run("mudar peca=\"nova\" campo=\"corpo.tipo\" valor=\"solto\"").ok, "trocar a caixa por outra");
+    p.steps(120);
+    check(near(p.at("nova").y, 152, .3), "a apagada não fica no caminho, e a nova cai: " + num(p.at("nova").y));
+    check(p.g.editor().run("tirar peca=\"nova\" campo=\"corpo.tipo\"").ok && p.g.editor().run("tirar peca=\"bola\" campo=\"corpo.tipo\"").ok && p.g.editor().run("tirar peca=\"bola\" campo=\"corpo.forma\"").ok && p.g.editor().run("mover peca=\"nova\" em=[60, 40]").ok, "tirar o corpo");
+    p.steps(60);
+    check(p.at("nova").y == 40, "sem corpo.tipo, ela não cai mais");
+    p.clean("cair");
+}
+
+static const char* Walk = R"(
+local eu
+function comeco(quem) eu = quem end
+function passo()
+  andar(eu, acao("direita") - acao("esquerda"))
+  if apertou("pular") then pular(eu) end
+  if acao("pular") == 0 and ler(eu, "pulo.corta") then pular(eu, false) end
+  if apertou("baixo") then descer(eu) end
+  if apertou("agir") then arrancar(eu, {160, 0}, 0.25) end
+  mudar(eu, "diz.chao", no_chao(eu))
+  mudar(eu, "diz.parede", na_parede(eu))
+  mudar(eu, "diz.pisa", pisa(eu) or "nada")
+  mudar(eu, "diz.velocidade", velocidade(eu))
+end
+function encostou(outra) dizer("encostou " .. outra) end
+function largou(outra) dizer("largou " .. outra) end
+)";
+static void walks() {
+    build();
+    write("heroi.lua", Walk);
+    scene(Map + "[heroi]\n" + Hero + "lugar.em = [60, 160]\npersonagem.pulo = 56\npersonagem.velocidade = 80\nscript.arquivo = \"heroi.lua\"\n");
+    Played p;
+    if (!p.good) return;
+    p.steps(2);
+    check(p.text("heroi", "diz.pisa") == "chao" && p.g.editor().piece("heroi")->yes("diz.chao"), "parado, pisa no mapa");
+    check(p.said == std::vector<std::string>{"encostou chao"}, "o personagem sabe que encostou no chão parado: " + all(p.said));
+    const auto peak = [&](int steps) { double top = 1e9; for (int i = 0; i < steps; i++) p.steps(1), top = std::min(top, double(p.at("heroi").y)); return top; };
+    p.g.hold("pular", 1);
+    check(near(peak(130), 160 - 56, 2) && near(p.at("heroi").y, 160, .2), "pula a altura que a cena diz");
+    p.steps(100);
+    check(near(p.at("heroi").y, 160, .2), "com o botão preso, não pula de novo");
+    p.g.hold("pular", 0), p.g.hold("pular", 1), p.g.hold("pular", 0);
+    check(near(peak(130), 160 - 56, 2), "uma batida que começa e acaba num passo também pula inteiro");
+    check(p.g.editor().run("mudar peca=\"heroi\" campo=\"pulo.corta\" valor=true").ok, "cortar o pulo");
+    p.g.hold("pular", 1), p.steps(6), p.g.hold("pular", 0);
+    const double low = peak(100);
+    check(low > 160 - 40 && low < 160 - 8, "solto no começo, sobe menos: " + num(160 - low));
+    p.g.editor().run("tirar peca=\"heroi\" campo=\"pulo.corta\"");
+
+    // O pulo duplo.
+    const auto twice = [&] { p.g.hold("pular", 1), p.steps(1), p.g.hold("pular", 0); const double first = peak(38); p.g.hold("pular", 1), p.steps(1), p.g.hold("pular", 0); const double second = peak(220); return std::min(first, second); };
+    check(near(twice(), 160 - 56, 2), "sem o segundo pulo, apertar no ar não sobe mais");
+    check(p.g.editor().run("mudar peca=\"heroi\" campo=\"personagem.pulos\" valor=2").ok, "ganhar o pulo duplo");
+    const double high = twice();
+    check(high < 160 - 100 && high > 160 - 2 * 56 - 2, "com dois, sobe quase o dobro: " + num(160 - high));
+    p.g.hold("pular", 1), p.steps(1), p.g.hold("pular", 0), p.steps(30), p.g.hold("pular", 1), p.steps(1), p.g.hold("pular", 0), p.steps(45);
+    const double before = p.at("heroi").y;
+    p.g.hold("pular", 1), p.steps(1), p.g.hold("pular", 0);
+    check(peak(60) > before - 8, "e não há um terceiro");
+
+    // Andar, a ponte, a subida, a parede e o arranco.
+    check(p.g.editor().run("mudar peca=\"heroi\" campo=\"personagem.pulos\" valor=1").ok && p.g.editor().run("mover peca=\"heroi\" em=[60, 160]").ok, "voltar ao começo");
+    p.steps(2), p.g.hold("direita", 1), p.steps(60);
+    check(near(p.at("heroi").x, 60 + 80, 4) && near(p.g.editor().piece("heroi")->find("diz.velocidade")->as<Value::Numbers>()->at(0), 80, .1), "anda cinco metros por segundo: " + num(p.at("heroi").x));
+    p.g.hold("direita", 0), p.g.editor().run("mover peca=\"heroi\" em=[200, 160]"), p.steps(3), p.g.hold("pular", 1), p.g.hold("pular", 0), p.steps(100);
+    check(near(p.at("heroi").y, 112, .2) && p.text("heroi", "diz.pisa") == "chao", "sobe pela ponte por baixo, e para nela: " + num(p.at("heroi").y));
+    p.g.hold("baixo", 1), p.steps(60), p.g.hold("baixo", 0);
+    check(near(p.at("heroi").y, 160, .2), "desce da ponte quando manda: " + num(p.at("heroi").y));
+    p.g.hold("agir", 1), p.g.hold("agir", 0), p.steps(15);
+    const double dashed = p.at("heroi").x;
+    check(near(dashed - 200, 40, 3), "o arranco anda a velocidade vezes o tempo: " + num(dashed - 200));
+    p.steps(30), p.g.hold("direita", 1), p.steps(90);
+    check(p.at("heroi").x > 342 && p.at("heroi").y < 129, "sobe a rampa do mapa até o alto: " + num(p.at("heroi").x) + ", " + num(p.at("heroi").y));
+    p.steps(300);
+    check(near(p.at("heroi").x, 39 * 16 - 5, .5) && p.number("heroi", "diz.parede") == 1, "para na parede, e sabe de que lado ela está: " + num(p.at("heroi").x));
+    check(near(p.at("heroi").y, 160, .2), "depois de descer do outro lado");
+    p.clean("andar");
+
+    // Rampa íngreme demais é parede.
+    check(p.g.editor().run("mudar peca=\"heroi\" campo=\"personagem.inclinacao\" valor=30").ok && p.g.editor().run("mover peca=\"heroi\" em=[280, 160]").ok, "não subir a 45 graus");
+    p.steps(120);
+    check(p.at("heroi").x < 322, "com inclinação de 30, a rampa de 45 graus o para: " + num(p.at("heroi").x));
+}
+
+static void rides_and_pushes() {
+    build();
+    write("heroi.lua", Walk);
+    write("elevador.lua", "local eu\nfunction comeco(quem) eu = quem end\nfunction passo(s) local em = ler(eu, \"lugar.em\"); mover(eu, {em[1], em[2] - 32 * s}); mudar(eu, \"diz.sobe\", velocidade(eu)[2]) end\n");
+    const std::string hero = "[heroi]\n" + Hero + "lugar.em = [60, 160]\nscript.arquivo = \"heroi.lua\"\n\n";
+    scene(Map + hero + "[caixa]\ncorpo.medida = [14, 14]\ncorpo.tipo = \"solto\"\nlugar.em = [90, 153]\n\n[elevador]\ncorpo.medida = [48, 8]\ncorpo.tipo = \"levado\"\nlugar.em = [500, 164]\nscript.arquivo = \"elevador.lua\"\n");
+    Played p;
+    if (!p.good) return;
+    p.g.hold("direita", 1), p.steps(60);
+    check(p.at("caixa").x > 100 && near(p.at("caixa").y, 153, .5) && p.at("heroi").x < p.at("caixa").x, "empurra a caixa: " + num(p.at("caixa").x));
+    check(std::find(p.said.begin(), p.said.end(), "encostou caixa") != p.said.end(), "e sabe em que encostou: " + all(p.said));
+    p.g.hold("direita", 0);
+    p.g.editor().run("mover peca=\"elevador\" em=[500, 164]"), p.g.editor().run("mover peca=\"heroi\" em=[500, 158]"), p.steps(10);
+    const double y = p.at("heroi").y, lift = p.at("elevador").y;
+    p.steps(60);
+    check(near(lift - p.at("elevador").y, 32, .1) && near(y - p.at("heroi").y, 32, .7) && near(p.at("elevador").y - p.at("heroi").y, 4, .3) && p.text("heroi", "diz.pisa") == "elevador", "o elevador leva o personagem, sem folga: " + num(p.at("elevador").y - p.at("heroi").y));
+    check(near(p.number("elevador", "diz.sobe"), -32, .1), "o levado tem velocidade: é ela que empurra e leva quem ele encontra: " + num(p.number("elevador", "diz.sobe")));
+    p.clean("elevador");
+}
+
+// ---- os avisos e as perguntas ----
+static void tells() {
+    build();
+    write("heroi.lua", Walk);
+    write("sensor.lua", "local eu\nfunction comeco(quem) eu = quem end\nfunction entrou(quem) dizer(eu .. \" entrou \" .. quem); dizer(eu .. \" tem \" .. table.concat(encostadas(eu), \" \")) end\nfunction saiu(quem) dizer(eu .. \" saiu \" .. quem) end\n");
+    write("caixa.lua", "local eu\nfunction comeco(quem) eu = quem end\nfunction encostou(outra) dizer(eu .. \" encostou \" .. outra) end\nfunction largou(outra) dizer(eu .. \" largou \" .. outra) end\n");
+    write("moeda.lua", "local eu\nfunction comeco(quem) eu = quem end\nfunction entrou(quem) apagar(eu) end\n");
+    const auto box = [](const char* id, const char* kind, double x, double y, const char* script, const char* more) { return "[" + std::string(id) + "]\ncorpo.medida = [16, 16]\n" + more + "corpo.tipo = \"" + kind + "\"\nlugar.em = [" + num(x) + ", " + num(y) + "]\n" + (*script ? "script.arquivo = \"" + std::string(script) + "\"\n" : "") + "\n"; };
+    scene(Map + "[heroi]\n" + Hero + "lugar.em = [60, 160]\npersonagem.velocidade = 80\nscript.arquivo = \"heroi.lua\"\n\n" + box("caixa", "solto", 300, 100, "caixa.lua", "") + box("moeda", "parado", 120, 150, "moeda.lua", "corpo.sensor = true\n")
+          + box("porta", "parado", 180, 150, "sensor.lua", "corpo.sensor = true\n") + box("inimigo", "personagem", 460, 158, "", ""));
+    Played p;
+    if (!p.good) return;
+    p.steps(60);
+    const auto count = [&](const std::string& what) { return std::count(p.said.begin(), p.said.end(), what); };
+    check(count("caixa encostou chao") == 1, "a caixa solta avisa uma vez que encostou no chão: " + all(p.said));
+    p.said.clear(), p.g.hold("direita", 1), p.steps(130), p.g.hold("direita", 0), p.steps(2);
+    check(!p.g.scene().pieces.contains("moeda") && count("encostou moeda") == 0, "a moeda some quando entram nela, e o sensor não é coisa em que se encosta");
+    check(count("porta entrou heroi") == 1 && count("porta tem heroi") == 1 && count("porta saiu heroi") == 1, "o sensor avisa quem entrou e quem saiu, e diz quem está nele: " + all(p.said));
+    check(count("largou chao") == 0 && count("encostou chao") == 0, "andar de um azulejo a outro não é largar o chão");
+    p.g.editor().run("mover peca=\"heroi\" em=[430, 160]"), p.said.clear(), p.g.hold("direita", 1), p.steps(40), p.g.hold("direita", 0);
+    check(count("encostou inimigo") == 1, "dois personagens que se encostam se avisam: " + all(p.said));
+    p.said.clear(), p.g.editor().run("apagar peca=\"inimigo\""), p.steps(2);
+    check(count("largou inimigo") == 1, "a peça apagada larga quem ela tocava: " + all(p.said));
+    p.said.clear(), p.g.editor().run("apagar peca=\"caixa\""), p.g.editor().run("apagar peca=\"chao\""), p.steps(3);
+    check(count("largou chao") == 1 && p.at("heroi").y > 160, "apagado o mapa, o chão some: " + all(p.said));
+    p.clean("avisos");
+}
+
+static void asks() {
+    build();
+    write("mede.lua", R"(
+local n = 0
+function passo()
+  n = n + 1
+  if n == 1 then
+    local bala = criar{nome = "Bala", numero = "bala", em = {100, 60}}
+    mudar(bala, "corpo.medida", {4, 4})
+    mudar(bala, "corpo.forma", "bola")
+    mudar(bala, "corpo.tipo", "solto")
+    lancar(bala, {320, 0})                                 -- no mesmo passo em que nasceu
+    empurrar("caixa", {16 * 100, 0})
+    dizer(raio({60, 60}, {0, 500}))
+    local onde = raio_ate({60, 60}, {0, 500})
+    dizer(math.floor(onde[1] + 0.5) .. " " .. math.floor(onde[2] + 0.5) .. " " .. math.floor(onde[3] + 0.5))
+    dizer(raio({60, 60}, {0, 20}) == nil)
+    dizer(raio({300, 90}, {0, 500}))                       -- começa dentro da caixa
+    for _, tenta in ipairs{{andar, "caixa", 1}, {lancar, "chao", {1, 1}}, {lancar, "caixa", {1}}, {empurrar, "heroi", {1, 1}}, {velocidade, "nada"}, {velocidade, "solta"}, {andar, "heroi", 2}, {raio, {1, 2}, 3}, {mudar, "caixa", "corpo.atrito", 7}} do
+      local ok, erro = pcall(table.unpack(tenta))
+      dizer(tostring(ok) .. ": " .. tostring(erro))
+    end
+  end
+  if n == 2 then
+    mudar("cena", "diz.caixa", velocidade("caixa"))
+    mudar("cena", "diz.bala", velocidade("bala"))
+  end
+end
+)");
+    scene(Map + "[caixa]\ncorpo.amortecimento = 0\ncorpo.medida = [16, 16]\ncorpo.tipo = \"solto\"\nlugar.em = [300, 90]\n\n[heroi]\n" + Hero + "lugar.em = [500, 160]\n\n[solta]\n", "script.arquivo = \"mede.lua\"\n");
+    Played p;
+    if (!p.good) return;
+    p.steps(2);
+    const std::vector<std::string> right = {"chao", "60 160 100", "true", "chao",
+        "false: andar: peca: caixa não é personagem", "false: lancar: peca: chao não tem corpo", "false: lancar: velocidade: são dois números", "false: empurrar: peca: é um personagem", "false: velocidade: peca: não há peça nada",
+        "false: velocidade: peca: solta não tem corpo", "false: andar: lado: 2 passa do limite", "false: raio: por: são dois números", "false: mudar: corpo.atrito: 7 passa do limite"};
+    check(p.said.size() == right.size(), "as perguntas respondem todas: " + all(p.said));
+    for (size_t i = 0; i < std::min(right.size(), p.said.size()); i++) check(p.said[i].find(right[i]) != std::string::npos, "esperava \"" + right[i] + "\", e veio \"" + p.said[i] + "\"");
+    const auto speed = [&](const char* field) { const auto* v = p.g.scene().self.find(field); const auto* n = v ? v->as<Value::Numbers>() : nullptr; return n ? *n : Value::Numbers{0, 0}; };
+    check(near(speed("diz.bala")[0], 320, .5) && near(speed("diz.bala")[1], 157 / 60., .1), "a bala sai com a velocidade pedida: " + num(speed("diz.bala")[0]));
+    check(near(speed("diz.caixa")[0], 16, .1), "cem quilos empurrados com mil e seiscentos saem a dezesseis pontos por segundo: " + num(speed("diz.caixa")[0]));
+    check(near(p.at("bala").x, 100 + 320 / 30., .5), "e a peça anda: " + num(p.at("bala").x));
+    p.clean("perguntas");
+}
+
+// Um sensor preso numa peça que se mexe vai com ela, sem nenhum script: é o golpe de uma espada, ou o que o inimigo enxerga. E a rampa, para os dois lados.
+static void carries() {
+    build();
+    write("sensor.lua", "local eu\nfunction comeco(quem) eu = quem end\nfunction entrou(quem) dizer(eu .. \" entrou \" .. quem) end\n");
+    const auto ramp = [](const char* id, int x, const char* more) { return "[" + std::string(id) + "]\ncorpo.forma = \"rampa\"\ncorpo.tipo = \"parado\"\nimagem.arquivo = \"quadro.png\"\n" + more + "lugar.em = [" + std::to_string(x) + ", 152]\n\n[b" + id + "]\ncorpo.forma = \"bola\"\ncorpo.medida = [6, 6]\ncorpo.tipo = \"solto\"\nlugar.em = [" + std::to_string(x) + ", 130]\n\n"; };
+    scene(Map + "[caixa]\ncorpo.medida = [16, 16]\ncorpo.tipo = \"solto\"\nlugar.em = [100, 20]\n\n[faro]\npai = \"caixa\"\ncorpo.medida = [8, 8]\ncorpo.sensor = true\ncorpo.tipo = \"parado\"\nlugar.em = [30, 0]\nscript.arquivo = \"sensor.lua\"\n\n[heroi]\n" + Hero + "lugar.em = [130, 160]\n\n"
+          + ramp("sobe", 250, "") + ramp("desce", 450, "imagem.espelhada = true\n"));
+    Played p;
+    if (!p.good) return;
+    p.steps(5);
+    check(p.said.empty(), "de longe, o sensor preso na caixa não vê o personagem: " + all(p.said));
+    p.steps(115);
+    check(p.said == std::vector<std::string>{"faro entrou heroi"}, "a caixa cai, e o sensor desce com ela até o personagem: " + all(p.said));
+    check(p.at("bsobe").x < 240 && p.at("bdesce").x > 460, "a rampa sobe para a direita, e espelhada para a esquerda: " + num(p.at("bsobe").x) + ", " + num(p.at("bdesce").x));
+    p.clean("presos");
+}
+
+// ---- o que se ajusta ----
+static void adjusts() {
+    build("fisica.gravidade = 0\n");
+    const auto ball = [](const char* id, double x, double y, const char* more) { return "[" + std::string(id) + "]\ncorpo.medida = [8, 8]\n" + more + "corpo.forma = \"bola\"\ncorpo.tipo = \"solto\"\nlugar.em = [" + num(x) + ", " + num(y) + "]\n\n"; };
+    write("lanca.lua", "function passo() if not foi then foi = true; lancar(\"lisa\", {160, 0}); lancar(\"freada\", {160, 0}); lancar(\"passa\", {160, 0}) end end\n");
+    scene("[chao]\ncorpo.quique = 1\nmapa.arquivo = \"chao.mapa.toml\"\n\n[muro]\ncorpo.grupo = 3\ncorpo.medida = [8, 16]\ncorpo.tipo = \"parado\"\nlugar.em = [150, 80]\n\n" + ball("lisa", 60, 40, "") + ball("freada", 60, 60, "corpo.amortecimento = 2\n") + ball("passa", 60, 80, "corpo.encontra = [0, 1]\n"), "script.arquivo = \"lanca.lua\"\n");
+    Played p;
+    if (!p.good) return;
+    p.steps(60);
+    check(near(p.at("lisa").x, 220, 1) && p.at("lisa").y == 40, "com gravidade zero, a bola anda reto e não cai: " + num(p.at("lisa").x));
+    check(near(p.at("passa").x, 220, 1), "quem não encontra o grupo 3 passa pelo muro: " + num(p.at("passa").x));
+    p.steps(400);
+    const Vec2 rest = p.at("freada");
+    check(near(rest.x, 60 + 160 / 2., 3), "com amortecimento 2, ela anda metade da velocidade e para: " + num(rest.x));
+    p.steps(60);
+    check(p.at("freada").x == rest.x, "parada de verdade");
+    check(p.at("lisa").x < 620 && p.at("lisa").x > 20, "e a outra bate na tabela e volta: " + num(p.at("lisa").x));
+    p.clean("ajustes");
+
+    scene(Map + ball("cai", 60, 40, ""), "fisica.gravidade = 320\n");  // a cena manda mais que o projeto
+    Played q;
+    q.steps(30);
+    check(near(q.at("cai").y, 40 + 320 * .125, 1.5), "a gravidade da cena vale no lugar da do projeto: " + num(q.at("cai").y));
+}
+
+static void complains() {
+    build("fisica.gravidade = -3\nfisica.vento = 1\n");
+    scene(R"([a]
+corpo.tipo = "solta"
+
+[b]
+corpo.medida = [4, 4]
+corpo.forma = "quadrada"
+corpo.tipo = "solto"
+corpo.cor = "azul"
+
+[c]
+corpo.tipo = "parado"
+
+[d]
+corpo.atrito = 3
+corpo.encontra = 2
+corpo.medida = [1, 2, 3]
+corpo.tipo = "personagem"
+imagem.arquivo = "quadro.png"
+personagem.pulo = "alto"
+
+[e]
+corpo.forma = "bola"
+
+[f]
+corpo.amortecimento = 1
+corpo.medida = [4, 4]
+corpo.tipo = "parado"
+personagem.pulo = 3
+
+[g]
+corpo.tipo = "solto"
+corpo.um_lado = ["ponte"]
+mapa.arquivo = "chao.mapa.toml"
+corpo.rampa = ["gelo"]
+
+[h]
+personagem.pulo = 3
+)");
+    Played p(false);
+    p.steps(3);
+    const std::string said = all(p.g.troubles);
+    for (const char* why : {"projeto.toml, fisica.gravidade: -3 passa do limite", "projeto.toml, fisica.vento: o jogo não conhece este campo", "a, corpo.tipo: é parado, levado, solto ou personagem, e não solta", "b, corpo.forma: é caixa, bola, capsula ou rampa, e não quadrada",
+                            "b, corpo.cor: o jogo não conhece este campo", "c, corpo.medida: falta", "d, corpo.atrito: não vale no personagem", "d, corpo.encontra: é uma lista de grupos", "d, corpo.medida: é uma lista de 2 números", "d, personagem.pulo: é um número",
+                            "e, corpo.tipo: falta", "f, corpo.amortecimento: não vale no parado", "f, personagem.pulo: não vale no parado", "g, corpo.tipo: não vale numa peça com mapa", "g, corpo.rampa: o mapa não tem o terreno gelo", "h, corpo.tipo: falta"})
+        check(said.find(why) != said.npos, std::string("avisa \"") + why + "\", e não:\n" + said);
+    check(p.g.troubles.size() == 16, "cada defeito uma vez só, e nenhum a mais: " + std::to_string(p.g.troubles.size()) + "\n" + said);
+}
+
+// Uma cena abre a outra, muitas vezes: cada mundo acaba com a cena dele. Cabem 128 de uma vez.
+static void lets_go() {
+    build();
+    write("b.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[so]\ncorpo.medida = [8, 8]\ncorpo.tipo = \"solto\"\nlugar.em = [7, 8]\n");
+    scene(Map + "[heroi]\n" + Hero + "lugar.em = [60, 160]\n");
+    Played p;
+    for (int i = 0; i < 300; i++) p.g.go(i % 2 ? "a.cena.toml" : "b.cena.toml"), p.steps(2);
+    check(p.g.scene().pieces.contains("heroi") && near(p.at("heroi").y, 160, .2), "trezentas trocas de cena depois, o chão ainda segura");
+    p.clean("trocar de cena");
+    // Quem cai para fora do alcance da cena perde o corpo, e o jogo segue.
+    p.g.go("b.cena.toml"), p.steps(2), p.g.editor().run("mover peca=\"so\" em=[0, 999990]"), p.steps(120);
+    const double end = p.at("so").y;
+    p.steps(10);
+    check(end > 999990 && end <= 1e6 && p.at("so").y == end, "quem cai para fora do alcance da cena para na beira dele: " + num(end));
+    p.g.editor().run("mover peca=\"so\" em=[0, 0]"), p.steps(30);
+    check(p.at("so").y > 10, "e trazida de volta, cai outra vez");
+    p.clean("fora do alcance");
+}
+
+// A mesma entrada dá o mesmo fim: tudo o que se mexe, escrito inteiro, duas vezes.
+static std::string match(const std::function<void(Played&, int)>& play, int steps) {
+    Played p;
+    std::string all;
+    for (int i = 0; i < steps && p.good; i++) { play(p, i), p.steps(1); if (i % 60 == 0) all += p.g.scene().write(); }
+    p.clean("partida");
+    return all + p.g.scene().write();
+}
+static void repeats() {
+    build();
+    write("heroi.lua", Walk), write("elevador.lua", "local eu, t = nil, 0\nfunction comeco(quem) eu = quem end\nfunction passo(s) t = t + s; mover(eu, {520 + 40 * math.sin(t), 120 + 30 * math.cos(t * 1.7)}); girar(eu, 20 * math.sin(t)) end\n");
+    std::string boxes;
+    for (int i = 0; i < 40; i++) boxes += "[c" + std::to_string(i) + "]\ncorpo.forma = \"" + (i % 3 == 0 ? "bola" : i % 3 == 1 ? "caixa" : "capsula") + "\"\ncorpo.medida = [" + std::to_string(6 + i % 5) + ", " + std::to_string(12 + i % 4) + "]\ncorpo.quique = 0.3\ncorpo.tipo = \"solto\"\nlugar.em = [" + std::to_string(100 + i * 11) + ", " + std::to_string(-i * 7) + "]\nlugar.giro = " + std::to_string(i * 13) + "\n\n";
+    scene(Map + "[elevador]\ncorpo.medida = [48, 8]\ncorpo.tipo = \"levado\"\nscript.arquivo = \"elevador.lua\"\n\n[heroi]\n" + Hero + "lugar.em = [60, 160]\npersonagem.pulos = 2\nscript.arquivo = \"heroi.lua\"\n\n" + boxes);
+    const auto keys = [](Played& p, int i) { p.g.hold("direita", i % 400 < 260), p.g.hold("esquerda", i % 400 >= 300), p.g.hold("pular", i % 47 < 9), p.g.hold("agir", i % 211 == 0), p.g.hold("baixo", i % 131 == 0); };
+    const std::string one = match(keys, 1500), two = match(keys, 1500);
+    check(one == two && one.size() > 10000, "a mesma entrada dá a mesma partida, com corpos, mapa e personagem");
+    const std::string other = match([&](Played& p, int i) { keys(p, i); if (i == 100) p.g.hold("esquerda", 1); }, 1500);
+    check(one != other, "e uma tecla a mais, outra: a conta olha mesmo a partida");
+}
+
+// ---- os exemplos e o guia ----
+static std::string parts;
+static void examples() {
+    const auto go = [&](const char* name) { root = parts + "/" + name; };
+    go("plataforma");
+    {
+        Played p;
+        if (!p.good) return;
+        const Vec2 crate = p.at("caixa");
+        p.g.hold("direita", 1);
+        for (int i = 0; i < 900 && p.at("heroi").x < 528; i++) p.g.hold("pular", i > 120 && i % 60 < 30), p.steps(1);
+        check(p.at("heroi").x >= 528 && p.at("caixa").x > crate.x + 8, "anda, empurra a caixa e passa a subida: " + num(p.at("heroi").x) + ", " + num(p.at("caixa").x));
+        check(p.number("heroi", "conta.moedas") >= 1, "pega uma moeda no caminho: " + num(p.number("heroi", "conta.moedas")));
+        p.g.hold("direita", 0), p.g.hold("pular", 0);
+        p.g.editor().run("mover peca=\"heroi\" em=[536, 190]");
+        double top = 1e9;
+        for (int i = 0; i < 400; i++) p.steps(1), top = std::min(top, double(p.at("heroi").y));
+        check(near(top, 128, 1), "o elevador o leva ao alto: " + num(top));
+        for (int i = 0; i < 400 && p.at("elevador").y > 128; i++) p.steps(1);
+        p.g.hold("direita", 1), p.steps(100), p.g.hold("direita", 0);
+        check(near(p.at("heroi").y, 128, .3) && !p.g.scene().pieces.contains("moeda-3"), "e dali se chega à última moeda: " + num(p.at("heroi").x) + ", " + num(p.at("heroi").y));
+        p.g.editor().run("mover peca=\"heroi\" em=[264, 208]"), p.steps(2), p.g.hold("pular", 1), p.steps(100), p.g.hold("pular", 0);
+        check(near(p.at("heroi").y, 176, .3) && !p.g.scene().pieces.contains("moeda-2"), "sobe na ponte por baixo, e pega a moeda dela: " + num(p.at("heroi").y));
+        p.g.hold("baixo", 1), p.steps(60);
+        check(near(p.at("heroi").y, 208, .3), "e desce dela: " + num(p.at("heroi").y));
+        p.clean("plataforma");
+    }
+    go("minigolfe");
+    {
+        Played p;
+        if (!p.good) return;
+        const auto hit = [&] { p.g.hold("pular", 1), p.g.hold("pular", 0), p.steps(1); };
+        hit();
+        p.steps(24);
+        check(!p.g.editor().piece("mira")->yes("imagem.visivel", true) && p.at("bola").x > 110, "a tacada sai, e a mira some: " + num(p.at("bola").x));
+        p.steps(600);
+        const Vec2 rest = p.at("bola");
+        p.steps(30);
+        check(p.at("bola").x == rest.x && p.g.editor().piece("mira")->yes("imagem.visivel") && near(p.at("mira").x, rest.x, .01), "ela para sozinha, e a mira volta nela: " + num(rest.x));
+        check(near(rest.y, 88, .5) && rest.x > 20 && rest.x < 300, "sem queda, e dentro da tabela: " + num(rest.y));
+        // A bola veloz passa pelo buraco, e a devagar cai.
+        p.g.editor().run("mover peca=\"bola\" em=[264, 120]"), p.g.editor().run("tirar peca=\"bola\" campo=\"conta.tacadas\"");
+        p.g.hold("esquerda", 1), p.steps(60), p.g.hold("esquerda", 0), p.steps(1), hit();
+        for (int i = 0; i < 300 && p.g.scene().pieces.contains("bola"); i++) p.steps(1);
+        check(!p.g.scene().pieces.contains("bola") && !p.g.scene().pieces.contains("mira") && p.g.scene().self.number("jogo.tacadas") == 1, "a tacada para cima acaba no buraco, com uma tacada na conta");
+        p.clean("minigolfe");
+    }
+}
+// Cada pedaço de código do guia que começa com o nome de um arquivo, num comentário, vira esse arquivo. Roda-se o que ele mostra.
+static void guide(const std::string& file) {
+    std::filesystem::remove_all(root);
+    std::ifstream in(file);
+    std::string line, name, text, loose;
+    bool open = false, lua = false;
+    std::vector<std::string> made;
+    while (std::getline(in, line)) {
+        if (line.starts_with("```")) {
+            if (open && !name.empty()) write(name, text), made.push_back(name);
+            else if (open && lua) loose += text;            // sem nome de arquivo: são linhas de dentro de passo()
+            if (!open) lua = line == "```lua";
+            open = !open && line.size() > 3, name.clear(), text.clear();
+            continue;
+        }
+        if (!open) continue;
+        if (text.empty() && name.empty() && (line.starts_with("# ") || line.starts_with("-- ")) && (line.ends_with(".toml") || line.ends_with(".lua"))) { name = line.substr(line.find(' ') + 1); continue; }
+        text += line + "\n";
+    }
+    check(made.size() >= 5, "o guia tem os arquivos de um jogo: " + all(made));
+    picture("arte/azulejos.png", 64, 16), picture("arte/heroi.png", 12, 28), picture("arte/moeda.png", 10, 10), picture("arte/caixa.png", 14, 14);
+    Played p;
+    if (!p.good) return;
+    p.g.hold("direita", 1);
+    for (int i = 0; i < 400; i++) p.g.hold("pular", i > 60 && i % 60 == 30), p.steps(1);
+    check(p.number("heroi", "conta.moedas") == 1, "no jogo do guia, a moeda se pega: " + num(p.number("heroi", "conta.moedas")));
+    check(p.at("heroi").x > 250, "e o personagem atravessa a fase: " + num(p.at("heroi").x));
+    p.clean("guia");
+
+    write("scripts/heroi.lua", "local eu\nlocal olhando = 1\nfunction comeco(quem) eu = quem end\nfunction passo()\n  andar(eu, acao(\"direita\"))\n  if apertou(\"pular\") and no_chao(eu) then pular(eu) end\n" + loose + "end\n");
+    Played q;
+    q.g.editor().run("mover peca=\"heroi\" em=[480, 160]"), q.g.hold("direita", 1), q.steps(30), q.g.hold("pular", 1), q.g.hold("pular", 0), q.steps(12);
+    const Vec2 wall = q.at("heroi");
+    q.g.hold("pular", 1), q.g.hold("pular", 0), q.steps(6);
+    check(wall.y < 155 && q.at("heroi").x < wall.x - 2 && q.at("heroi").y < wall.y - 8, "o pulo na parede do guia sobe para longe dela: " + num(wall.y) + " a " + num(q.at("heroi").y));
+    q.g.hold("direita", 0), q.g.editor().run("mover peca=\"heroi\" em=[300, 160]"), q.steps(2), q.g.hold("agir", 1), q.g.hold("agir", 0), q.steps(12);
+    check(near(q.at("heroi").x, 340, 4) && q.number("heroi", "personagem.pulos") == 2, "e o arranco anda o que ele diz: " + num(q.at("heroi").x));
+    q.clean("habilidades do guia");
+}
+static void measure() {
+    using Clock = std::chrono::steady_clock;
+    for (const bool empty : {true, false}) {
+        build();
+        std::string boxes;
+        for (int i = 0; i < 1000; i++) boxes += "[c" + std::to_string(i) + "]\n" + (empty ? "" : "corpo.medida = [8, 8]\ncorpo.tipo = \"solto\"\n") + "lugar.em = [" + std::to_string(30 + i % 60 * 9) + ", " + std::to_string(150 - i / 60 * 10) + "]\n\n";
+        scene(Map + boxes + "[heroi]\n" + Hero + "lugar.em = [60, -100]\n");
+        Played p;
+        double sum = 0, worst = 0;
+        for (int i = 0; i < 300; i++) {
+            const auto a = Clock::now();
+            p.steps(1);
+            const double ms = std::chrono::duration<double, std::milli>(Clock::now() - a).count();
+            sum += ms, worst = std::max(worst, ms);
+        }
+        printf("mil peças %s: passo de %.2f ms na média, %.2f ms no pior\n", empty ? "sem corpo" : "soltas", sum / 300, worst);
+    }
+}
+
+int main(int argc, char** argv) {
+    const std::string how = argc > 2 ? argv[1] : "";
+    if (argc < 2) return 2;
+    root = std::filesystem::absolute(argv[argc - 1]).string();
+    if (how == "--exemplos") parts = root, examples();
+    else if (how == "--guia" && argc == 4) guide(argv[2]);
+    else if (how == "--medir") measure();
+    else if (argc != 2) return 2;
+    else falls(), walks(), rides_and_pushes(), tells(), asks(), carries(), adjusts(), complains(), lets_go(), repeats();
+    printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
+    return errors != 0;
+}
