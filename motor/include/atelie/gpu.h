@@ -10,6 +10,7 @@
 #include "Common_3/Graphics/Interfaces/IGraphics.h"
 #include "Common_3/Utilities/Math/MathTypes.h"
 #include "atelie/base.h"
+#include "atelie/quality.h"
 
 namespace atelie {
 constexpr int FramesInFlight = 2;                           // quantos quadros a placa pode estar fazendo ao mesmo tempo: o que muda a cada quadro existe nesta quantidade
@@ -45,10 +46,15 @@ inline float4 as4(Vec3 v, float w) { return float4(v.x, v.y, v.z, w); }
 class GpuClock {
 public:
     struct Time { const char* name; double ms; };
-    void open(Renderer*, Queue*, uint32_t max_passes = 16);
+    void open(Renderer*, Queue*, const Quality&, uint32_t max_passes = 16);  // a qualidade é a do programa, e tem de durar
     void close();
     void begin(Cmd*, int frame);                            // põe em `times` o que se mediu da última vez neste `frame`, que a placa já acabou
-    template <class F> void measure(Cmd* cmd, const char* name, F&& pass) { const int q = open_pass(cmd, name); pass(), close_pass(cmd, q); }  // `name` tem de durar
+    // Faz o passe, se ele cabe no nível de agora, e o mede. Falso se não cabe: quem lê o resultado dele tem de passar sem.
+    template <class F> bool measure(Cmd* cmd, const Effect& e, F&& pass) {
+        if (!quality->has(e)) return false;
+        const int q = open_pass(cmd, e.name);
+        return pass(), close_pass(cmd, q), true;
+    }
     void end(Cmd*);
     double total() const;
     std::vector<Time> times;
@@ -58,6 +64,7 @@ private:
     void close_pass(Cmd*, int);
     Renderer* renderer = nullptr;
     Queue* queue = nullptr;
+    const Quality* quality = nullptr;
     QueryPool* queries[FramesInFlight] = {};
     std::vector<const char*> names[FramesInFlight];
     uint32_t limit = 0;

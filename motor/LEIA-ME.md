@@ -16,6 +16,7 @@ C++20 sobre a [nossa cópia do The Forge](forge/LEIA-ME.md). Hoje roda no Linux:
 | `hidden.h` | [o que está tapado](../docs/tapado.md): a caixa de cada peça, onde ela cai na tela e a pirâmide de fundos, só com números |
 | `sprites.h`, `sprite_renderer.h` | [imagens 2D](../docs/imagens-2d.md): pedaços de uma folha, em camadas, vistos por uma câmera que não borra nem treme |
 | `frames.h` | [animação em quadros](../docs/animacao-em-quadros.md): a folha de quadros vira animações com nome, tempo e aviso, tocadas pelo tempo e não pelo número de quadros desenhados |
+| `quality.h` | [os três níveis](../docs/qualidade.md): que efeito cabe em cada um, o teto de quadros e o tamanho da cena |
 | `base.h`, `image.h`, `compress.h` | matemática, tarefas em paralelo, PNG e JPEG, compressão de textura |
 | `painting.h` | arquivos de pintura: `.kra`, `.ora`, `.psd` e `.png` viram pontos sem o programa que os gravou; do `.ora`, também as camadas |
 
@@ -29,10 +30,11 @@ Copie [exemplos/ola](../exemplos/ola/main.cpp) para outra pasta de `exemplos/`, 
 - `open` e `close`: o que existe do começo ao fim;
 - `update`: uma vez por quadro, com as ações, o teclado e o mouse já lidos;
 - `draw`: desenha e devolve a imagem pronta;
+- `draw_on_top`: botões e textos, por cima e na resolução da tela, mesmo quando a cena é desenhada menor;
 - `check`: o que fazer quando roda sem janela.
 
-`atelie_program`, no CMake, compila as sombras e monta a pasta de onde o programa roda. Todo programa entende `--sem-janela` e
-`--tela 1280x720`. O exemplo guarda uma foto assim: `build/ola/ola --sem-janela foto.png 18.5`. Para ver um programa maior, com 3D, sombra e reflexo, há as
+`atelie_program`, no CMake, compila as sombras e monta a pasta de onde o programa roda. Todo programa entende `--sem-janela`,
+`--tela 1280x720` e `--nivel celular`, `medio` ou `alto`: [os níveis de qualidade](../docs/qualidade.md). O exemplo guarda uma foto assim: `build/ola/ola --sem-janela foto.png 18.5`. Para ver um programa maior, com 3D, sombra e reflexo, há as
 [cenas de prova](../exemplos/cenas/LEIA-ME.md).
 
 ## Arquivos de pintura
@@ -134,7 +136,7 @@ ferramentas/pesado.py ferramentas/ctest.py build
 
 | Teste | O que confere | Precisa de |
 |---|---|---|
-| `units` | imagem, acento, pincel, opções, gestos de um e dois dedos e a gravação deles, e a conta do que está tapado | nada |
+| `units` | imagem, acento, pincel, opções, gestos de um e dois dedos e a gravação deles, a conta do que está tapado, e os níveis e o teto de quadros | nada |
 | `images` | a ferramenta que comprime imagens, com listas certas e erradas | nada |
 | `compare` | o comparador de fotos: a mesma dá zero, e um ponto trocado aparece no lugar certo | nada |
 | `paintings` | `.kra`, `.ora`, `.psd` e `.png` abrem com os pontos certos; o cortado, o que mente o tamanho, a bomba e o caminho malicioso são recusados; as camadas do `.ora`, com nome, lugar e opacidade, e a lista de camadas estragada, recusada | nada |
@@ -154,11 +156,12 @@ ferramentas/pesado.py ferramentas/ctest.py build
 | `tilemap_drawn` | o [mapa de azulejos](../docs/mapa-de-azulejos.md) na foto, ponto por ponto: o azulejo que a borda pede em cada lugar, camadas, pintar e desfazer, e nenhuma costura | placa de vídeo |
 | `tilemap_photos` | o exemplo do mapa sai igual em duas voltas e na janela, e uma tela de um mapa de mil por mil cabe no teto de tempo | placa de vídeo e `Xvfb` |
 | `input` | teclas, acento de tecla morta, mouse preso, a mesma ação por tecla e por mouse, e a gravação disso repetida sem tela | placa de vídeo, `Xvfb` e `setxkbmap` |
+| `quality` | os níveis de qualidade: a troca pela tecla e pelo painel, o teto de quadros, a cena menor, e os botões iguais ponto por ponto | placa de vídeo e `Xvfb` |
 | `panel` | o painel de ajustes: abre, procura com acento, muda um valor e fecha; fechado, a foto não muda | placa de vídeo, `Xvfb` e `setxkbmap` |
 
-`window`, `photos`, `models`, `sprites_photos`, `characters_photos`, `tilemap_photos`, `input` e `panel` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
+`window`, `photos`, `models`, `sprites_photos`, `characters_photos`, `tilemap_photos`, `input`, `panel` e `quality` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
 
-Sem placa de vídeo, `window`, `input`, `panel`, `hidden`, `sprites_drawn` e `tilemap_drawn` rodam numa imitada pelo processador, o lavapipe do Mesa, com `-no-card` no nome. Ela desenha quase
+Sem placa de vídeo, `window`, `input`, `panel`, `quality`, `hidden`, `sprites_drawn` e `tilemap_drawn` rodam numa imitada pelo processador, o lavapipe do Mesa, com `-no-card` no nome. Ela desenha quase
 igual, e devagar: 0,4 segundo para o exemplo, meio minuto para uma foto do vale. Por isso `photos` fica de fora. Para usá-la à mão:
 
 ```

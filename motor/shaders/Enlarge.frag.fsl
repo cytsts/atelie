@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MIT
+#include "Window.srt.h"
+// A cena desenhada menor, levada para o tamanho da tela. É a curva de Catmull e Rom, que passa por todos os pontos e não borra como a média
+// dos quatro vizinhos; juntando os dois pesos do meio, 16 leituras viram nove.
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float2, uv, TEXCOORD0);
+};
+ROOT_SIGNATURE(DefaultRootSignature)
+float4 PS_MAIN(VSOutput In)
+{
+    INIT_MAIN;
+    float2 size = float2(GetDimensions(gImage, gSamplerBilinearClamp).xy);
+    float2 at = In.uv * size;
+    float2 middle = floor(at - 0.5) + 0.5;
+    float2 t = at - middle;
+    float2 before = t * (-0.5 + t * (1.0 - 0.5 * t));
+    float2 after = t * t * (-0.5 + 0.5 * t);
+    float2 second = t * (0.5 + t * (2.0 - 1.5 * t));
+    float2 both = 1.0 - before - after;
+    float2 where[3] = { (middle - 1.0) / size, (middle + second / both) / size, (middle + 2.0) / size };
+    float2 weight[3] = { before, both, after };
+    float3 c = f3(0.0);
+    for (int y = 0; y < 3; y++)
+        for (int x = 0; x < 3; x++)
+            c += SampleLvlTex2D(gImage, gSamplerBilinearClamp, float2(where[x].x, where[y].y), 0).rgb * (weight[x].x * weight[y].y);
+    RETURN(float4(saturate(c), 1.0));
+}

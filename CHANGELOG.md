@@ -53,3 +53,5 @@ A mesma partida se repete com a mesma semente, e a máquina que joga pensa ao la
 Textura viva: salvar a imagem no Krita, no GIMP ou no PhotoCraft atualiza a cena em até um segundo, sem piscar. O material aceita `.kra`, `.ora` e `.psd`. Veja `docs/textura-viva.md`.
 Personagem 2D por partes: as camadas de um `.ora` viram partes que se trocam e mudam de cor, e `build/nucleo/personagem` monta a folha nas quatro direções, sem parte solta. Veja `docs/personagem-por-partes.md`.
 Pelo MCP, apagar mais de 10 peças e fichas num pedido, sair da pasta do projeto e rodar código livre pedem o sim de quem abre o servidor: `--liberar`.
+Três níveis de qualidade, que se trocam com o jogo aberto. Cada um tem teto de quadros, e a cena pode ser menor que a tela sem borrar os botões.
+As cenas de prova não congelam mais quando a janela muda de tamanho.

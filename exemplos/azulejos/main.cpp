@@ -20,6 +20,7 @@
 
 using namespace atelie;
 static constexpr float Tall = 256;                          // quantos pontos da cena cabem na altura da tela: dezesseis azulejos
+static constexpr Effect Tiles{"azulejos", Level::Phone}, Words{"letras", Level::Phone};
 static double now_ms() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 // A folha, os terrenos e as camadas, de trás para a frente. A grama e o caminho têm a beira transparente, e o que está embaixo aparece.
@@ -66,7 +67,7 @@ public:
 
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
-        on_gpu.open(renderer, queue), words.open(renderer, brush), clock.open(renderer, queue);
+        on_gpu.open(renderer, queue), words.open(renderer, brush), clock.open(renderer, queue, quality);
         sheet = on_gpu.add(paint_tiles(), Filter::Point);
         for (const char* line : Setup) if (const Answer a = island.run(line); !a.ok) return fail(a.said);
         if (const Answer a = island.run(std::vector<std::string>(std::begin(Island), std::end(Island))); !a.ok) return fail(a.said);
@@ -124,11 +125,11 @@ public:
         seen = shown;
         clock.begin(cmd, frame);
         transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
-        clock.measure(cmd, "azulejos", [&] { on_gpu.draw(cmd, frame, sprites, width(), height()); });
+        clock.measure(cmd, Tiles, [&] { on_gpu.draw(cmd, frame, sprites, width(), height()); });
         arranging = now_ms() - start;
         brush.begin(width(), height());
         if (has_window() && rehearsal.empty()) paint_words();
-        clock.measure(cmd, "letras", [&] { words.draw(cmd, frame, brush, width(), height()); });
+        clock.measure(cmd, Words, [&] { words.draw(cmd, frame, brush, width(), height()); });
         unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}}), clock.end(cmd);
         return image;
     }

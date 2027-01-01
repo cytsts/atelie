@@ -182,6 +182,14 @@ void Panel::setting(const char* name, float& value, float from, float to, const 
     }
     s->value = value, ImGui::PopID();
 }
+void Panel::quality(Program& p) {
+    for (const Level l : {Level::Phone, Level::Medium, Level::High}) {
+        if (l != Level::Phone) ImGui::SameLine();
+        if (ImGui::RadioButton(name_of(l), p.quality.level == l)) p.set_level(l);
+    }
+    const Limits& now = p.quality.pick(p.quality.limits);
+    ImGui::Text("até %d quadros por segundo, cena em %.0f%% da tela", now.frames, double(now.scene) * 100), ImGui::Separator();
+}
 void Panel::times(const GpuClock& clock) {
     const auto& t = clock.times;
     if (average.size() != t.size()) average.assign(t.size(), -1);

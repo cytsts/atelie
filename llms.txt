@@ -29,6 +29,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/personagem-por-partes.md](docs/personagem-por-partes.md): personagem 2D por partes: as camadas de um `.ora` viram partes que se trocam e mudam de cor, a receita em texto, a folha nas quatro direções e a conferência de que nenhuma parte se solta
 - [docs/mapa-de-azulejos.md](docs/mapa-de-azulejos.md): o mapa de azulejos: pintar, preencher, a borda que se acerta sozinha, o arquivo feito para o git e quanto custa
 - [arte/LEIA-ME.md](arte/LEIA-ME.md): azulejos, personagens, peças, baralho, dominó, ícones, sons e músicas prontos para um jogo, e a ficha que toda arte precisa ter
+- [docs/qualidade.md](docs/qualidade.md): os três níveis, o teto de quadros, a cena menor e como um efeito diz onde cabe
 - [docs/plataformas.md](docs/plataformas.md): o que o Linux desktop e o Android exigem, e as regras de desempenho
 - [docs/formato-da-cena.md](docs/formato-da-cena.md): como uma cena se escreve, em 2D e 3D, e como conferir uma
 - [docs/formatos.md](docs/formatos.md): a versão de cada arquivo e das ferramentas do MCP, o que quebra, o conversor que se exige e o teste que cobra

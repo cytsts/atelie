@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // O que se confere sem placa de vídeo nem janela.
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 
@@ -12,6 +13,7 @@
 #include "atelie/brush.h"
 #include "atelie/program.h"
 #include "atelie/keyboard.h"
+#include "atelie/quality.h"
 
 using namespace atelie;
 static int errors = 0, done = 0;
@@ -189,6 +191,8 @@ static void options() {
     const char* b[] = {"jogo", "--tela", "grande"};
     Options p;
     check(read_options(3, const_cast<char**>(b), p).empty() && p.width == 1920 && !p.headless, "tela sem medida não muda nada");
+    const char* n[] = {"jogo", "--nivel", "medio", "--nivel", "ultra"};
+    check(!p.level && read_options(3, const_cast<char**>(n), p).empty() && p.level == Level::Medium && read_options(5, const_cast<char**>(n), p).empty() && p.level == Level::Medium, "o nível pedido vale, e o que não existe não muda nada");
     const char* c[] = {"jogo", "--tela", "99999x10"};
     check(read_options(3, const_cast<char**>(c), p).empty() && p.width == 1920, "tela maior que a placa aguenta não muda nada");
 }
@@ -269,8 +273,41 @@ static void hidden() {
     check(judged > 300 && wrong == 0, "em telas de acaso, nada que aparece é dado como tapado");
 }
 
+static void levels() {
+    Quality q;
+    const Effect always{"sol", Level::Phone}, sometimes{"reflexo", Level::Medium}, rarely{"raios", Level::High};
+    const PerLevel<int> grass{1, 5, 9};
+    const auto at = [&](Level l) { q.level = l; return q.pick(grass) * 1000 + q.has(always) * 100 + q.has(sometimes) * 10 + q.has(rarely); };
+    check(at(Level::Phone) == 1100 && at(Level::Medium) == 5110 && at(Level::High) == 9111, "cada nível tem os efeitos dele e os de baixo, e o valor dele");
+    Level l = Level::High;
+    check(!read_level("ultra", l) && !read_level("", l) && l == Level::High, "nível que não existe não muda nada");
+    check(read_level("celular", l) && l == Level::Phone && read_level("medio", l) && l == Level::Medium && read_level("alto", l) && l == Level::High && read_level(name_of(Level::Medium), l) && l == Level::Medium, "lê os três, com e sem acento");
+    check(q.wrong().empty() && q.limits.phone.scene == 1 && q.limits.medium.scene == 1 && q.limits.high.scene == 1, "os limites de partida servem, e só tem cena menor quem pede");
+    const auto refused = [](Limits bad, const char* part) {
+        Quality a, b, c;
+        a.limits.phone = bad, b.limits.medium = bad, c.limits.high = bad;
+        return a.wrong().find("celular") != std::string::npos && b.wrong().find("médio") != std::string::npos && c.wrong().find("alto") != std::string::npos && a.wrong().find(part) != std::string::npos;
+    };
+    check(refused({0, 1}, "teto") && refused({-60, 1}, "teto") && refused({5000, 1}, "teto") && refused({60, 0}, "cena") && refused({60, 2}, "cena") && refused({60, NAN}, "cena"), "nível sem teto, ou com cena impossível, é recusado pelo nome");
+
+    // O teto, com um relógio de mentira: `work` é quanto o jogo gasta em cada quadro.
+    const auto rate = [](int most, const std::vector<double>& work) {
+        Quality r;
+        r.limits.high = {most, 1};
+        double now = 1000;
+        for (int i = 0; i < 600; i++) now += work[size_t(i) % work.size()], now += r.rest(now);
+        return 600 / (now - 1000);
+    };
+    const auto close = [](double a, double b) { return std::abs(a / b - 1) < .005; };
+    check(close(rate(30, {.001}), 30.6) && close(rate(60, {.004, .009}), 61.2) && close(rate(240, {0}), 244.8), "o teto segura o jogo leve, com 2% de folga");
+    check(close(rate(60, {.05}), 20), "e não atrasa o pesado");
+    Quality late;
+    late.limits.high = {50, 1}, late.rest(10), late.rest(10);
+    check(late.rest(25) == 0 && late.rest(25.001) > .018, "depois de uma parada longa, os quadros não saem em fila para compensar");
+}
+
 int main(int argc, char** argv) {
-    images(), image_files(), letters(), actions(), recordings(), options(), hidden();
+    images(), image_files(), letters(), actions(), recordings(), options(), hidden(), levels();
     if (argc > 1) brushes(argv[1]);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;

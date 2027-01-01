@@ -53,19 +53,19 @@ float3 aroundAt(float3 n)
 // Quanto da luz do sol chega: dezesseis leituras em volta, com peso, para a beira da sombra sair lisa.
 float bandShadow(int band, float3 p, float3 n)
 {
-    float texel = gFrame.bands[band] * 2.0 / 2048.0;
+    float texel = gFrame.bands[band] * 2.0 / gFrame.level.w;
     float graze = 1.0 - saturate(dot(n, gFrame.toLight.xyz));
     float4 c = mul(gFrame.view[2 + band], float4(p + n * (texel * (1.0 + 2.5 * graze)) + gFrame.toLight.xyz * texel, 1.0));
-    float2 at = float2(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5) * 2048.0 - 0.5;
-    if (at.x < 2.0 || at.y < 2.0 || at.x > 2044.0 || at.y > 2044.0) return 1.0;
+    float2 at = float2(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5) * gFrame.level.w - 0.5;
+    if (at.x < 2.0 || at.y < 2.0 || at.x > gFrame.level.w - 4.0 || at.y > gFrame.level.w - 4.0) return 1.0;
     float2 base = floor(at);
     float2 f = at - base;
-    float2 corner = float2(float(band & 1), float(band >> 1)) * 2048.0;
+    float2 corner = float2(float(band & 1), float(band >> 1)) * gFrame.level.w;
     float sum = 0.0;
     for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++)
     {
         float2 w = saturate(1.5 - abs(float2(float(x), float(y)) - f) * 0.75);
-        float d = SampleLvlTex2D(gShadow, gSamplerPointClamp, (corner + base + float2(float(x), float(y)) + 0.5) / 4096.0, 0).x;
+        float d = SampleLvlTex2D(gShadow, gSamplerPointClamp, (corner + base + float2(float(x), float(y)) + 0.5) / (gFrame.level.w * 2.0), 0).x;
         sum += d > c.z ? 0.0 : w.x * w.y;
     }
     float2 a = saturate(1.5 - abs(-1.0 - f) * 0.75) + saturate(1.5 - abs(0.0 - f) * 0.75) + saturate(1.5 - abs(1.0 - f) * 0.75) + saturate(1.5 - abs(2.0 - f) * 0.75);

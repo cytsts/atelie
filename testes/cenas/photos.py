@@ -34,6 +34,9 @@ for scene in ("fora", "dentro"):
 shoot("cenas-noite", "--sem-janela", "fora", "22")
 assert changed("cenas-fora", "cenas-dentro") > 90, "o vale e a sala deram a mesma foto"
 assert changed("cenas-fora", "cenas-noite") > 90, "a hora não muda a foto"
+low = shoot("cenas-celular", "--sem-janela", "fora", "--nivel", "celular")
+assert low == shoot("cenas-celular-de-novo", "--sem-janela", "fora", "--nivel", "celular"), "no nível do celular, duas voltas deram fotos diferentes"
+assert changed("cenas-fora", "cenas-celular") > 50, "o nível não muda a foto"
 with Screen() as t:
     shoot("cenas-na-janela", "--ensaio", "dentro", environment=t.environment)
     assert changed("cenas-dentro", "cenas-na-janela") == 0, "a janela não mostra a mesma sala da foto"

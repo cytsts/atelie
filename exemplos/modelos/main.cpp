@@ -36,6 +36,7 @@ using namespace atelie;
 static constexpr TinyImageFormat Light = TinyImageFormat_R16G16B16A16_SFLOAT, Far = TinyImageFormat_D32_SFLOAT, Ready = TinyImageFormat_R8G8B8A8_UNORM;
 static constexpr auto Read = RESOURCE_STATE_SHADER_RESOURCE, Paint = RESOURCE_STATE_RENDER_TARGET, Sink = RESOURCE_STATE_DEPTH_WRITE;
 static constexpr float Degree = 3.14159265f / 180;
+static constexpr Effect Shapes{"modelos", Level::Phone}, Final{"tela", Level::Phone};
 static double now_ms() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 class Viewer : public Program {
@@ -47,7 +48,8 @@ public:
 
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
-        on_gpu.open(renderer, brush), clock.open(renderer, queue), models.open(renderer, queue), view.open(renderer);
+        on_gpu.open(renderer, brush), clock.open(renderer, queue, quality), models.open(renderer, queue), view.open(renderer);
+        quality.limits.phone = {30, .75f};                  // em 3D, o celular faz menos quadros e uma cena menor
         const double start = now_ms();
         std::string why;
         if (walker) load_walker();
@@ -90,25 +92,27 @@ public:
     }
     RenderTarget* draw(Cmd* cmd, int f) override {
         camera.front = facing();
-        view.look(f, camera, day, float(width()), float(height()));
+        view.look(f, camera, day, float(scene_width()), float(scene_height()));
 
         clock.begin(cmd, f);
-        clock.measure(cmd, "modelos", [&] {
+        clock.measure(cmd, Shapes, [&] {
             transition(cmd, {{light, Read, Paint}, {depth, Read, Sink}});
             const double start = now_ms();
             models.draw(cmd, f, camera, day, copies, light, depth), choosing = now_ms() - start;  // limpa as telas e as deixa presas
             view.sky(cmd, f);
             unbind_targets(cmd), transition(cmd, {{light, Paint, Read}, {depth, Sink, Read}});
         });
-        clock.measure(cmd, "tela", [&] {
+        clock.measure(cmd, Final, [&] {
             transition(cmd, {{image, Read, Paint}}), bind_targets(cmd, {image}, LOAD_ACTION_DONTCARE), view.film(cmd, f);
-            brush.begin(width(), height());
-            if (has_window() && words && rehearsal.empty()) paint_words();
-            on_gpu.draw(cmd, f, brush, width(), height());
             unbind_targets(cmd), transition(cmd, {{image, Paint, Read}});
         });
         clock.end(cmd);
         return image;
+    }
+    void draw_on_top(Cmd* cmd, int f) override {
+        brush.begin(width(), height());
+        if (has_window() && words && rehearsal.empty()) paint_words();
+        on_gpu.draw(cmd, f, brush, width(), height());
     }
     int check(const std::vector<std::string>& requests) override {
         if (requests.empty()) return 1;
