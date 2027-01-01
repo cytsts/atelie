@@ -30,12 +30,15 @@ public:
     template <class T> const T* as() const { return std::get_if<T>(&held); }  // nulo se for de outro tipo
     bool operator==(const Value&) const = default;
     std::string write() const;                              // como sai no arquivo
+    std::string flaw() const;                               // por que não se pode gravar, como um número sem fim; vazio se pode
     static std::optional<Value> read(std::string_view& text, std::string& why);  // tira o valor do começo do texto
 
 private:
     static double plain(double v) { return v == 0 ? 0 : v; }  // sem o zero negativo, que mudaria o texto à toa
     std::variant<bool, double, std::string, Numbers, Texts> held;
 };
+
+bool good_field(std::string_view name);                     // parte.campo, com minúsculas sem acento, números e _
 
 struct Piece {
     std::string name, parent, note;                         // sem pai, fica direto na cena
@@ -54,13 +57,6 @@ struct Flaw {                                               // o que está errad
     std::string say() const;
 };
 using Flaws = std::vector<Flaw>;
-
-struct Affine {                                             // giro, escala e lugar juntos: os eixos da peça e a origem dela
-    Vec3 x{1, 0, 0}, y{0, 1, 0}, z{0, 0, 1}, at;
-    Vec3 turn(Vec3 v) const { return x * v.x + y * v.y + z * v.z; }
-    Vec3 apply(Vec3 v) const { return turn(v) + at; }
-    Affine operator*(const Affine& b) const { return {turn(b.x), turn(b.y), turn(b.z), apply(b.at)}; }
-};
 
 class Scene {
 public:

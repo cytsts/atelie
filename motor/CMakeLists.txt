@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# atelie::common   matemática, imagens, compressão de textura e o pincel das telas; não precisa de placa de vídeo
+# atelie::common   matemática, imagens, arquivos de pintura, malhas, compressão de textura, o pincel das telas e as contas das imagens 2D; não precisa de placa
 # atelie::engine   tudo: placa, janela, teclado e mouse, por cima da nossa cópia do The Forge
 add_subdirectory(forge)
 if(ANDROID)
@@ -13,11 +13,13 @@ function(atelie_defaults target)
   target_compile_options(${target} PUBLIC -mavx2 -mfma)     # como em forge/CMakeLists.txt
 endfunction()
 
-add_library(atelie_common STATIC src/brush.cpp src/compress.cpp src/image.cpp src/symbols.cpp)
+file(GLOB meshoptimizer CONFIGURE_DEPENDS externos/meshoptimizer/*.cpp)
+add_library(atelie_common STATIC src/brush.cpp src/compress.cpp src/hidden.cpp src/image.cpp src/mesh.cpp src/painting.cpp src/sprites.cpp src/symbols.cpp ${meshoptimizer})
 add_library(atelie::common ALIAS atelie_common)
 atelie_defaults(atelie_common)
 target_include_directories(atelie_common PUBLIC include)
-target_include_directories(atelie_common SYSTEM PRIVATE forge/Common_3/Utilities/ThirdParty/OpenSource/Nothings)
+target_include_directories(atelie_common SYSTEM PRIVATE externos/meshoptimizer forge/Common_3/Utilities/ThirdParty/OpenSource/Nothings)
+set_source_files_properties(${meshoptimizer} PROPERTIES COMPILE_OPTIONS -w)
 target_link_libraries(atelie_common PUBLIC Threads::Threads)
 
 # Os nomes das teclas estão num arquivo do The Forge que não se pode incluir de fora: a lista sai dele na hora de compilar.
@@ -33,7 +35,7 @@ endif()
 string(SUBSTRING "${text}" ${from} ${size} text)
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/include/atelie/keys.h" CONTENT "// Gerado de motor/${input}. Não edite aqui.\n#pragma once\n#include <cstdint>\n${text}" @ONLY)
 
-add_library(atelie_engine STATIC src/actions.cpp src/brush_renderer.cpp src/gpu.cpp src/keyboard.cpp src/mouse.cpp src/panel.cpp src/program.cpp src/proof.cpp src/text_input.cpp)
+add_library(atelie_engine STATIC src/actions.cpp src/brush_renderer.cpp src/gpu.cpp src/keyboard.cpp src/models.cpp src/mouse.cpp src/panel.cpp src/program.cpp src/proof.cpp src/sprite_renderer.cpp src/text_input.cpp)
 add_library(atelie::engine ALIAS atelie_engine)
 atelie_defaults(atelie_engine)
 target_include_directories(atelie_engine PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/include" PRIVATE .)
@@ -45,6 +47,9 @@ target_link_libraries(atelie_images PRIVATE atelie_common)
 add_executable(atelie_compare tools/compare.cpp)
 atelie_defaults(atelie_compare)
 target_link_libraries(atelie_compare PRIVATE atelie_common)
+add_executable(atelie_painting tools/painting.cpp)
+atelie_defaults(atelie_painting)
+target_link_libraries(atelie_painting PRIVATE atelie_common)
 
 # Liga o programa ao motor e monta a pasta de onde ele roda, com as sombras compiladas e as letras.
 #   FOLDER   onde o executável fica
