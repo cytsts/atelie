@@ -76,7 +76,7 @@ public:
     };
     Tray tray(Rect panel) const;
     bool tap_tray(const Tray&, float x, float y);           // verdadeiro se ali havia o que clicar
-    void roll(const Tray&, float x, float y, int down);     // a roda do mouse em cima de uma das listas
+    void roll(const Tray&, float x, float y, int down);     // a roda do mouse em cima de uma das listas; fora da coluna, nada
 
 private:
     struct Choice { std::string layer; bool grid = true; bool operator==(const Choice&) const = default; };

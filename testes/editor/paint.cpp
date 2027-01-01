@@ -152,6 +152,8 @@ static void column() {
     const Vec2 on = middle(t.tiles[0].box);
     big.roll(t, on.x, on.y, 1);
     check(t.tiles.size() < 2000 && big.tray(panel).tiles[0].tile == 8, "a roda passa uma fileira de azulejos");
+    big.roll(big.tray(panel), panel.x - 20, on.y, 1), big.roll(big.tray(panel), t.canvas.x + 20, on.y, 1);
+    check(big.tray(panel).tiles[0].tile == 8, "com o ponteiro em outro painel, na mesma altura, a roda não passa a lista");
     for (int i = 0; i < 1000; i++) big.roll(big.tray(panel), on.x, on.y, 1);
     check(big.tray(panel).tiles.back().tile == 1999, "e para quando o último aparece");
     for (const Rect tiny : {Rect{0, 0, 160, 120}, Rect{0, 0, 30, 900}, Rect{0, 0, 900, 10}, Rect{}}) {

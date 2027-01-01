@@ -248,7 +248,8 @@ bool MapDesk::tap_tray(const Tray& t, float x, float y) {
     for (const Tray::Tile& c : t.tiles) if (c.box.has(x, y)) return take({"", c.tile});
     return false;
 }
-void MapDesk::roll(const Tray& t, float, float y, int down) {
+void MapDesk::roll(const Tray& t, float x, float y, int down) {
+    if (!t.all.has(x, y)) return;                           // o ponteiro está em outro painel, na mesma altura
     const auto turn = [&](size_t& first, size_t all, size_t shown) { first = size_t(std::clamp<int64_t>(int64_t(first) + down, 0, int64_t(all - std::min(all, shown)))); };
     if (t.tiles_title > 0 && y >= t.tiles_title) {
         if (t.tiles.empty()) return;
