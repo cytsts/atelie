@@ -252,9 +252,11 @@ static void stale() {
     press(d, t, t.add), t = d.tray(panel);
     check(d.zone == 1 && t.zones.size() == 1 && d.undo() && !press(d, t, t.zones[0].box) && d.zone == 0, "a região desfeita não se escolhe");
     d.turn_to(MapDesk::Maps), carry(d, over(d, 4, 0), over(d, 6, 0)), d.drag(false, {}, {}), t = d.tray(panel);
-    const auto side = std::find_if(t.buttons.begin(), t.buttons.end(), [](const auto& r) { return r.id == "olha"; });
+    const auto named = [&](const char* id) { return std::find_if(t.buttons.begin(), t.buttons.end(), [&](const auto& r) { return r.id == id; }); };
+    const auto side = named("olha"), goal = named("chegada");
     check(t.doors.size() == 1 && side != t.buttons.end() && d.undo() && !press(d, t, t.doors[0].box) && d.passage.empty(), "nem a passagem");
     check(side != t.buttons.end() && !press(d, t, side->box) && d.undoable() == 0, "e o botão do lado dela não faz nada");
+    check(goal != t.buttons.end() && !press(d, t, goal->box) && !d.arriving, "nem o da chegada");
 }
 // A árvore com defeito: dois mapas, um dentro do outro, em círculo, e este de fora dele. Nada do que anda por ela pode ficar preso.
 static const Rect Panel{100, 40, 1000, 800};

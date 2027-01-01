@@ -483,7 +483,7 @@ bool MapDesk::press(const std::string& id) {
     if (id == "volta-x" || id == "volta-y") return loop(id == "volta-x"), true;
     if (id == "tamanho") return arriving = false, framing = !framing, notice = framing ? "Arraste um retângulo do tamanho do mapa." : "", true;
     if (id == "dentro") return hanging = !hanging, notice = hanging ? "Clique na árvore: este mapa fica dentro do que você escolher. Nele mesmo, fica solto." : "", true;
-    if (id == "chegada") return arriving = !arriving, notice = arriving ? "Clique onde se chega. Se for em outro mapa, abra-o antes na árvore." : "", true;
+    if (id == "chegada" && map().passages.contains(passage)) return arriving = !arriving, notice = arriving ? "Clique onde se chega. Se for em outro mapa, abra-o antes na árvore." : "", true;
     if (id == "olha" && map().passages.contains(passage)) {
         const int next = map().passages.at(passage).facing + 1;
         return act({"passagem" + quoted("numero", passage) + quoted("olha", next > 3 ? "" : std::string(SideNames[next]))}, choice), true;
