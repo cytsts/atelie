@@ -72,12 +72,20 @@ bool EditorWindow::save() {
 }
 
 // ---- o teclado ----
+// Os atalhos que valem sempre, também com um campo de número aberto. Gravar deixa o campo como está: o que se escreveu nele ainda não é da cena.
+// Desfazer e refazer fecham o campo sem usar o que se escreveu, porque a peça dele pode nem existir mais depois.
+void EditorWindow::shortcuts() {
+    Arrange& a = *arrange;
+    const bool ctrl = keyboard.down(K_LCTRL) || keyboard.down(K_RCTRL), shift = keyboard.down(K_LSHIFT) || keyboard.down(K_RSHIFT);
+    const bool back = ctrl && !shift && keyboard.pressed(K_Z), again = ctrl && ((shift && keyboard.pressed(K_Z)) || keyboard.pressed(K_Y));
+    if (back || again) editing = -1, typing.clear();
+    if (back) notice = a.undo() ? "Desfeito." : "Não há o que desfazer.";
+    if (again) notice = a.redo() ? "Refeito." : "Não há o que refazer.";
+    if (ctrl && keyboard.pressed(K_S)) save();
+}
 void EditorWindow::keys(float seconds) {
     Arrange& a = *arrange;
     const bool ctrl = keyboard.down(K_LCTRL) || keyboard.down(K_RCTRL), shift = keyboard.down(K_LSHIFT) || keyboard.down(K_RSHIFT);
-    if (ctrl && keyboard.pressed(K_Z)) notice = (shift ? a.redo() : a.undo()) ? (shift ? "Refeito." : "Desfeito.") : (shift ? "Não há o que refazer." : "Não há o que desfazer.");
-    if (ctrl && keyboard.pressed(K_Y)) notice = a.redo() ? "Refeito." : "Não há o que refazer.";
-    if (ctrl && keyboard.pressed(K_S)) save();
     if (const float turn = float(keyboard.down(MOUSE_WHEEL_UP)) - float(keyboard.down(MOUSE_WHEEL_DOWN)); turn != 0) a.sight.zoom(turn);
     if (ctrl) return;                                       // Ctrl+S grava, e não anda para trás
     const auto held = [&](InputEnum one, InputEnum other) { return float(keyboard.down(one) || keyboard.down(other)); };
@@ -109,6 +117,7 @@ void EditorWindow::update(float seconds) {
     fields = number_fields(front_body("propriedades"));
     if (editing >= int(fields.size())) editing = -1;
     if (actions.pressed(Cancel) || !keyboard.focused) dock.cancel(), arrange->cancel(), editing = -1;
+    shortcuts();
     if (editing >= 0) type(); else keys(seconds);
     if (actions.pressed(Fullscreen)) toggle_fullscreen();
 

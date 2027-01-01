@@ -207,6 +207,22 @@ assert last(seen, "escreve") == "escreve -" and last(seen, "lugar a") == "lugar 
 assert stored(scene) == {"em": [0, 0, 1.5]}, f"campo vazio mudou o valor: {stored(scene)}"
 scene.write_text(untouched)
 
+# Com um campo aberto, Ctrl+S grava a cena como está, e Ctrl+Z desfaz o último passo e fecha o campo, sem usar o que se escreveu nele.
+busy = Script()
+busy.tap(wall), busy.drag(grab, near), busy.tap(field), busy.press("K_7"), busy.press("K_LCTRL", "K_S")
+seen = busy.run("campo-aberto-grava", scene)
+assert last(seen, "aviso") == "aviso Gravada em rua.cena.toml." and last(seen, "escreve") == "escreve em 1 [7]", f"com o campo aberto, Ctrl+S devia gravar e deixar o campo como está: {seen[-6:]}"
+assert stored(scene) == {"em": [2.25, .25, 1.625]}, f"gravou o que ainda estava só no campo, ou não gravou o arrasto: {stored(scene)}"
+scene.write_text(untouched)                                # cada roteiro recomeça da cena de antes, e este gravou
+busy.press("K_LCTRL", "K_Z")
+seen = busy.run("campo-aberto-desfaz", scene)
+assert last(seen, "aviso") == "aviso Desfeito." and last(seen, "escreve") == "escreve -" and last(seen, "lugar a") == "lugar a 0 0 1.5" and last(seen, "mudanças") == "mudanças 2", f"com o campo aberto, Ctrl+Z devia desfazer o arrasto e fechar o campo: {seen[-6:]}"
+scene.write_text(untouched)
+busy.press("K_LCTRL", "K_LSHIFT", "K_Z")
+seen = busy.run("campo-aberto-refaz", scene)
+assert last(seen, "lugar a") == "lugar a " + STUCK and last(seen, "mudanças") == "mudanças 3", f"e Ctrl+Shift+Z refaz: {seen[-6:]}"
+scene.write_text(untouched)
+
 # Solta onde o comando recusa, a peça volta e o aviso diz por quê. A parede já deu cem voltas, o limite do giro: para um dos lados não há mais como girar.
 scene.write_text(untouched.replace('[a]\n', '[a]\nlugar.giro = [0, 0, 36000]\n'))
 told = []

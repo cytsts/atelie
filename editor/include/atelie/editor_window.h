@@ -47,7 +47,7 @@ protected:
 private:
     enum { Choose, Cancel, Fullscreen };
     void paint_sight(Rect body), paint_properties(Rect body);
-    void keys(float seconds), type();
+    void shortcuts(), keys(float seconds), type();
     bool save();
     BrushRenderer on_gpu;
     SceneView view;
