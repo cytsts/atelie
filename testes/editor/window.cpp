@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
-// A janela do editor, contando na saída onde está cada painel e o que o mouse está levando, para `window.py` conferir.
+// A janela do editor, contando na saída onde está cada painel, o que o mouse está levando e, da cena, onde cada peça e cada alça aparecem, qual é a
+// escolhida e em que lugar ela está, para `window.py` e `assemble.py` conferirem.
 //   atelie_editor_window [--foto <arquivo.png>] [as opções do editor]     F10 guarda a foto da janela, se foi pedida, e fecha
 #include <cstdio>
 #include <map>
@@ -15,8 +16,9 @@ public:
     void update(float dt) override {
         if ((elapsed += dt) > 200) quit();                  // se o teste morrer, o programa não fica aberto
         EditorWindow::update(dt);
-        if (!has_window()) return;
         const float s = brush.scale;                        // tudo em pontos da janela, que é onde o teste põe o mouse
+        tell_scene(s);                                      // também sem janela: o roteiro escrito se confere pelas mesmas linhas
+        if (!has_window()) return;
         char line[200];
         for (const Dock::Pane& p : dock.panes()) for (int i = 0; i < int(p.tabs.size()); i++) {
             const Rect tab = p.tab(i);
@@ -44,6 +46,41 @@ public:
     }
 
 private:
+    // A cena: tudo o que é lugar na janela vem em pontos dela; o que é lugar na cena, em metros, com todos os algarismos.
+    void tell_scene(float s) {
+        const Arrange& a = *arrange;
+        const Rect view = front_body("vista");
+        char line[200];
+        const auto on_screen = [&](Vec3 p) { const auto q = a.sight.project(p, view); snprintf(line, sizeof line, "%.0f %.0f", double(q ? q->x * s : -1), double(q ? q->y * s : -1)); return std::string(line); };
+        say("escolhida ", a.chosen.empty() ? "-" : a.chosen);
+        for (const Target& t : a.targets()) {
+            say("peça " + t.id + " ", on_screen(t.place.apply((t.low + t.high) * .5f)) + (t.mesh ? " malha" : " caixa"));
+            const Vec3 at = t.place.at;
+            snprintf(line, sizeof line, "%.9g %.9g %.9g", double(at.x), double(at.y), double(at.z));
+            say("lugar " + t.id + " ", line);
+        }
+        if (!a.chosen.empty()) {
+            const auto turn = a.numbers("giro");
+            snprintf(line, sizeof line, "%.9g %.9g %.9g", turn[0], turn[1], turn[2]);
+            say("giro ", line);
+        }
+        static const char* const Names[] = {"mover-x", "mover-y", "mover-z", "girar-x", "girar-y", "girar-z"};
+        if (const auto h = a.handles(view)) for (int k = 0; k < 3; k++) {
+            say(std::string("alça ") + Names[k] + " ", on_screen(h->origin + h->move[k] * (h->reach * .6f)) + " ponta " + on_screen(h->tip(k)));
+            say(std::string("alça ") + Names[3 + k] + " ", on_screen(h->arc(k, a.sight.eye())[6]) + " fim " + on_screen(h->arc(k, a.sight.eye())[10]));
+            if (!k) snprintf(line, sizeof line, "%.2f", double(a.sight.per_metre(h->origin, view) * s)), say("metro ", line);  // quantos pontos da janela vale um metro, ali
+        }
+        say("gruda ", a.joined() ? a.owner(a.joined()->other.piece) + " " + a.joined()->other.name : "-");
+        for (size_t i = 0; i < fields.size(); i++) {
+            snprintf(line, sizeof line, "%.0f %.0f", double((fields[i].box.x + fields[i].box.w / 2) * s), double((fields[i].box.y + fields[i].box.h / 2) * s));
+            say(std::string("campo ") + fields[i].part + " " + std::to_string(fields[i].axis) + " ", line);
+        }
+        say("escreve ", editing < 0 ? "-" : std::string(fields[size_t(editing)].part) + " " + std::to_string(fields[size_t(editing)].axis) + " [" + typing + "]");
+        snprintf(line, sizeof line, "%.2f %.2f %.3f alvo %.3f %.3f %.3f", double(a.sight.yaw), double(a.sight.pitch), double(a.sight.distance), double(a.sight.target.x), double(a.sight.target.y), double(a.sight.target.z));
+        say("câmera ", line);
+        say("aviso ", notice.empty() ? "-" : notice);
+        say("mudanças ", std::to_string(a.changes));
+    }
     void say(const std::string& what, const std::string& now) { if (std::string& before = said[what]; before != now || !told.count(what)) before = now, told[what] = true, printf("%s%s\n", what.c_str(), now.c_str()); }
     std::map<std::string, std::string> said;
     std::map<std::string, bool> told;

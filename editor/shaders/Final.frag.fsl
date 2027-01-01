@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MIT
+#include "Sight.srt.h"
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float2, at, TEXCOORD0);
+};
+ROOT_SIGNATURE(DefaultRootSignature)
+float4 PS_MAIN(VSOutput In)
+{
+    INIT_MAIN;
+    float3 c = f3(0.0);
+    for (int i = 0; i < 4; i++)                             // cada amostra passa pelo filme antes de se juntar: a beira da peça sai lisa
+    {
+        float3 l = max(LoadTex2DMS(gLight, NO_SAMPLER, int2(In.clip.xy), i).rgb * gSight.front.w, f3(0.0));
+        c += (l * (2.51 * l + 0.03)) / (l * (2.43 * l + 0.59) + 0.14);  // a curva de Narkowicz
+    }
+    c = saturate(c * 0.25);
+    c = lerp(c * 12.92, 1.055 * pow(max(c, f3(0.0001)), f3(1.0 / 2.4)) - 0.055, step(f3(0.0031308), c));
+    RETURN(float4(c, 1.0));
+}

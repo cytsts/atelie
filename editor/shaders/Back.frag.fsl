@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MIT
+#include "Sight.srt.h"
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float2, at, TEXCOORD0);
+};
+ROOT_SIGNATURE(DefaultRootSignature)
+float4 PS_MAIN(VSOutput In)
+{
+    INIT_MAIN;
+    float3 d = normalize(gSight.front.xyz + gSight.right.xyz * In.at.x + gSight.up.xyz * In.at.y);
+    float3 c = lerp(gSight.haze.rgb, gSight.sky.rgb, pow(saturate(d.z), 0.55));  // um céu liso, sem sol: aqui se monta, não se fotografa
+    c = lerp(c, gSight.ground.rgb, saturate(-d.z * 12.0));
+    RETURN(float4(c, 1.0));
+}

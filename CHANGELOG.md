@@ -26,3 +26,5 @@ Achar caminho em 3D: bichos e pessoas desviam de parede, sobem rampa e degrau, e
 Validar não trava mais a máquina: um quarto das threads, prioridade baixa, e uma prova por vez na placa de vídeo.
 Validar demora menos: só roda de novo o que mudou. `validar.py rodar --completa` faz tudo do zero.
 Janela do editor, em `build/atelie/atelie`: painéis que se arrastam, se encaixam e viram abas, e voltam para o lugar ao reabrir. Ainda vazios.
+Montar a cena no editor: a vista mostra a cena em 3D, e a peça escolhida se move e gira por alças ou por número, para na grade e gruda nos pontos de encaixe.
+Dois módulos grudados não deixam fresta: giro de 90 em 90 graus sai exato, e as faces ficam no mesmo plano, bit a bit.
