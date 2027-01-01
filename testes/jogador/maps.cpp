@@ -417,6 +417,16 @@ static void route(const fs::path& folder, const char* file) {
 
     Person p(folder);                                         // quem volta outro dia continua de onde parou
     check(p.until([&] { return p.map() == "mapas/campo.mapa.toml" && !p.maps->going(); }, 60) && near(p.at().x, 37.5 * 16, 3) && near(p.at().y, 160, .5), "a partida guardada continua no mapa e no lugar: " + std::to_string(p.at().x));
+
+    fs::remove_all(root / "pessoa");                          // e a de um mapa que o jogo não tem mais começa do começo, com o que tinha
+    {
+        Person in(folder);
+        for (size_t i = 0, after = 0; i < list.size() && after < 30; i++) in.play(list[i]), after += in.map() == Cave && !in.maps->going();
+        check(in.map() == Cave, "para na gruta");
+    }
+    fs::remove(folder / Cave);
+    Person q(folder);
+    check(q.until([&] { return q.map() == "mapas/campo.mapa.toml" && !q.maps->going(); }, 60) && !q.said.empty() && q.said[0].starts_with("a partida volta ao começo: ") && q.said[0].find(Cave) != std::string::npos, "a partida de um mapa que sumiu avisa e volta ao começo:\n" + all(q.said) + all(q.g->troubles));
 }
 
 int main(int argc, char** argv) {

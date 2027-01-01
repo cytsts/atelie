@@ -96,6 +96,12 @@ guardar(jogo)
 ir(recuperar().onde)
 ```
 
+O mapa guardado pode ter saído do jogo numa versão nova. `ir` o recusa antes de mexer em qualquer coisa, e `pcall` deixa escolher outro lugar:
+
+```lua
+if not pcall(ir, jogo.onde) then ir("mapas/campo.mapa.toml") end
+```
+
 **Na física,** segura por todos os lados o lugar fechado dos quatro, seja por `solido`, por `fecha` ou por duas camadas juntas; e só por cima, como uma plataforma,
 o que fecha em cima e deixa algum lado aberto. Veja [o mapa na física](fisica-na-cena.md#o-mapa).
 
