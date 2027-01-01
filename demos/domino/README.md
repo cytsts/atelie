@@ -144,6 +144,9 @@ O percurso joga uma partida inteira em dupla, com dedo, mouse e teclas. No fim d
 `testes/tela.lua` joga com `scripts/jogo.lua`, num motor de mentira: doze partidas ao acaso, em que se pausa, sai e reabre em qualquer passo. A cada mexida confere que a
 cena não tem pedra dos outros e que a máquina não recebeu a mão de ninguém e, de tempos em tempos, que cada pedra está no lugar.
 
+`testes/textos.lua` confere, nos dois idiomas, o que cada tela pode escrever de mais comprido, com a largura de cada letra que está em `testes/apoio/letra.lua`: nenhuma palavra se parte, nenhum texto de botão se corta, e nada curto sobra
+sozinho na última linha. E as caixas não chegam à mesa na janela em pé.
+
 ## Exportar
 
 ```

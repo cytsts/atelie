@@ -17,11 +17,18 @@ texto = ""
 lado = "centro"
 tamanho = "titulo"
 
+[quem]
+tipo = "texto"
+em = "resumo"
+texto = ""
+lado = "centro"
+
 [rodada]
 tipo = "texto"
 em = "resumo"
 texto = ""
 lado = "centro"
+tamanho = "pequeno"
 
 [conta]
 tipo = "caixa"

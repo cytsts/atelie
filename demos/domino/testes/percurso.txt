@@ -1,5 +1,5 @@
 # Uma partida inteira em dupla, no nível médio, com o dedo, o mouse e as teclas. Sai no meio e volta. As ordens estão em ferramentas/demo.py.
-# A tecla de agir basta: o foco já cai na primeira pedra que serve, em Passar e em Próxima rodada. Entre uma e outra, as três máquinas jogam.
+# A tecla de agir basta: o foco já cai na primeira pedra que serve, em Passar e em Nova rodada. Entre uma e outra, as três máquinas jogam.
 espera 30
 foto menu
 aperta pular

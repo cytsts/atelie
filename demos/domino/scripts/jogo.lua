@@ -120,9 +120,9 @@ local function nome_do_lado(lado)
   if not em_dupla() then return nome(lado) end
   return texto("jogo.dupla", nome(lado), nome(lado + 2))
 end
-local function pontos()                                      -- "Você e Beto 2", e embaixo "Ana e Caio 1"; cada um por si, dois em cada linha
+local function em_linhas(quantos)                            -- "Você e Beto 2", e embaixo "Ana e Caio 1"; cada um por si, dois em cada linha
   local partes = {}
-  for lado, quanto in ipairs(jogo.score) do partes[lado] = nome_do_lado(lado) .. " " .. quanto end
+  for lado, quanto in ipairs(quantos) do partes[lado] = nome_do_lado(lado) .. " " .. quanto end
   return em_dupla() and table.concat(partes, "\n") or partes[1] .. ", " .. partes[2] .. "\n" .. partes[3] .. ", " .. partes[4]
 end
 local function numeros(lista)                                -- "3", ou "3 nem 5"
@@ -144,7 +144,7 @@ local function textos()
   for i, um in ipairs(passes) do avisos[i] = texto("jogo.passou", nome(um.quem), #um.pontas == 1 and um.pontas[1] or texto("jogo.e", um.pontas[1], um.pontas[2])) end
   mudar_na_tela("aviso", "visivel", #avisos > 0, "placar")
   mudar_na_tela("aviso", "texto", table.concat(avisos, "\n"), "placar")
-  mudar_na_tela("pontos", "texto", pontos(), "placar")
+  mudar_na_tela("pontos", "texto", em_linhas(jogo.score), "placar")
   mudar_na_tela("meta", "texto", "@jogo.meta|" .. jogo.round .. "|" .. jogo.target, "placar")
 end
 
@@ -185,15 +185,10 @@ end
 local function conta_da_rodada(tela)
   local fim = jogo.result
   mudar_na_tela("rodada", "texto", fim.player and texto("rodada." .. fim.kind, nome(fim.player)) or texto("rodada.tie"), tela)
-  local soma = {}
-  if em_dupla() then
-    for lado = 1, 2 do soma[lado] = nome_do_lado(lado) .. " " .. fim.pips[lado] + fim.pips[lado + 2] end
-  else
-    for quem = 1, regras.PLAYERS do soma[quem] = nome(quem) .. " " .. fim.pips[quem] end
-  end
-  mudar_na_tela("sobrou", "texto", texto("rodada.sobrou", table.concat(soma, ", ")), tela)
+  local soma = em_dupla() and {fim.pips[1] + fim.pips[3], fim.pips[2] + fim.pips[4]} or fim.pips
+  mudar_na_tela("sobrou", "texto", texto("rodada.sobrou") .. "\n" .. em_linhas(soma), tela)
   if tela == "rodada" then mudar_na_tela("vale", "texto", fim.side and texto(fim.points == 1 and "rodada.vale_um" or "rodada.vale", nome_do_lado(fim.side), fim.points) or texto("rodada.nada"), tela) end
-  mudar_na_tela("placar-da-rodada", "texto", texto("rodada.placar") .. "\n" .. pontos(), tela)
+  mudar_na_tela("placar-da-rodada", "texto", texto("rodada.placar") .. "\n" .. em_linhas(jogo.score), tela)
 end
 
 local function motivo_do_passe() mudar_na_tela("motivo", "texto", texto("passe.motivo", numeros(pontas())), "passe") end
@@ -208,7 +203,8 @@ local function acaba()
     local ganhei = jogo.winner == regras.side_of(jogo.mode, EU)
     tocar(ganhei and "som/vitoria.wav" or "som/derrota.wav")
     abrir_tela("fim")
-    mudar_na_tela("resultado", "texto", ganhei and (em_dupla() and "@fim.ganhamos" or "@fim.ganhou") or texto("fim.perdeu", nome_do_lado(jogo.winner)), "fim")
+    mudar_na_tela("resultado", "texto", ganhei and "@fim.vitoria" or "@fim.derrota", "fim")
+    mudar_na_tela("quem", "texto", texto(em_dupla() and "fim.dupla" or "fim.um", nome_do_lado(jogo.winner)), "fim")
     conta_da_rodada("fim")
   end
 end
