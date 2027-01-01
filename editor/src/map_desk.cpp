@@ -368,7 +368,8 @@ static std::pair<int, int> turns_seen(bool loops, int size, int low, int high, i
 void MapDesk::add_doors(std::vector<Sign>& all, const Cells& see, float side) const {
     constexpr size_t MostRepeats = 4096;                    // de longe, um mapa pequeno se repete milhares de vezes
     const TileMap& m = shown();
-    const bool turning = !m.area.empty() && !framing && side >= 4, x = m.loops_x && turning, y = m.loops_y && turning;
+    const bool turning = !m.area.empty() && !framing, x = m.loops_x && turning, y = m.loops_y && turning;
+    const Cells& near = side >= 4 ? see : m.area;           // de longe não se ladrilha: só a parte que passou da emenda aparece também do outro lado
     const int across = m.area.x1 - m.area.x0 + 1, down = m.area.y1 - m.area.y0 + 1;
     const auto once = [&](Cells c) {                        // maior do que o mapa, cobriria a si mesma
         if (x) c.x1 = std::min(c.x1, c.x0 + across - 1);
@@ -382,8 +383,8 @@ void MapDesk::add_doors(std::vector<Sign>& all, const Cells& see, float side) co
     const size_t most = all.size() + MostRepeats;
     if (x || y) for (const auto& [id, p] : m.passages) {
         const Cells c = once(p.from);
-        const auto [x0, x1] = turns_seen(x, across, c.x0, c.x1, see.x0, see.x1);
-        const auto [y0, y1] = turns_seen(y, down, c.y0, c.y1, see.y0, see.y1);
+        const auto [x0, x1] = turns_seen(x, across, c.x0, c.x1, near.x0, near.x1);
+        const auto [y0, y1] = turns_seen(y, down, c.y0, c.y1, near.y0, near.y1);
         for (int ty = y0; ty <= y1; ty++) for (int tx = x0; tx <= x1 && all.size() < most; tx++) if (tx || ty) put(id, c, x ? tx * across : 0, y ? ty * down : 0);
     }
 }

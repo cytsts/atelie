@@ -291,6 +291,11 @@ static void seam() {
         bool there = false, here = false;
         for (const auto& s : d.signs()) if (s.kind == MapDesk::Sign::Door) there |= s.cells.has(cell(from)[0], cell(from)[1]), here |= s.cells.has(cell(1)[0], cell(1)[1]);
         check(there && here, "e aparece dos dois lados da emenda" + where);
+        const float was = std::exchange(d.camera.zoom, .125f);  // o azulejo com dois pontos
+        size_t doors = 0;
+        there = here = false;
+        for (const auto& s : d.signs()) if (s.kind == MapDesk::Sign::Door) doors++, there |= s.cells.has(cell(from)[0], cell(from)[1]), here |= s.cells.has(cell(1)[0], cell(1)[1]);
+        check(there && here && doors == 2, "de longe também, e só ali: " + std::to_string(doors) + where), d.camera.zoom = was;
         d.passage.clear();
         check(!d.tap(place(1)) && d.passage == "passagem-1" && d.map().passages.size() == 1, "um clique do outro lado a escolhe, e não cria outra por cima" + where);
         d.tool = MapDesk::Eraser;
