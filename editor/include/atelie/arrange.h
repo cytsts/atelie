@@ -35,7 +35,7 @@ public:
     std::string owner(const std::string& id) const { return id.substr(0, id.find('/')); }  // de quem é o que se clicou: a peça pronta inteira
     Flaws flaws;                                            // o que não deu para abrir ou ler, para mostrar a quem usa
 
-    Sight sight;
+    Viewpoint sight;
     bool look_at(const std::string& piece = {});            // põe a peça inteira na vista; sem dizer qual, a cena toda. Falso se não há o que olhar
     std::string chosen;                                     // o número da peça escolhida; vazio se nenhuma
     Grid grid;                                              // o passo que a cena diz
@@ -79,7 +79,7 @@ private:
     Grip grip = Grip::None;
     bool moved = false;
     Vec2 last;
-    Sight sight_before;
+    Viewpoint sight_before;
     Handles held;
     std::array<double, 3> at_before{}, turn_before{};
     std::optional<Join> stuck;

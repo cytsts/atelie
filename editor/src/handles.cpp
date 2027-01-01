@@ -25,7 +25,7 @@ static float to_segment(Vec2 p, Vec2 a, Vec2 b) {
     const float size = ab.x * ab.x + ab.y * ab.y, t = size > 0 ? std::clamp((ap.x * ab.x + ap.y * ab.y) / size, 0.f, 1.f) : 0;
     return std::hypot(ap.x - ab.x * t, ap.y - ab.y * t);
 }
-Grip Handles::at(const Sight& sight, Rect view, float x, float y, float slack) const {
+Grip Handles::at(const Viewpoint& sight, Rect view, float x, float y, float slack) const {
     Grip found = Grip::None;
     float nearest = slack;
     const auto along = [&](Vec3 a, Vec3 b, Grip g) {
@@ -41,7 +41,7 @@ Grip Handles::at(const Sight& sight, Rect view, float x, float y, float slack) c
     return found;
 }
 
-std::optional<Handles> handles_for(const Scene& whole, const std::string& piece, const Sight& sight, Rect view, float size) {
+std::optional<Handles> handles_for(const Scene& whole, const std::string& piece, const Viewpoint& sight, Rect view, float size) {
     const auto me = whole.pieces.find(piece);
     if (me == whole.pieces.end()) return std::nullopt;
     const Affine parent = whole.place(me->second.parent), place = parent * own_place(me->second, whole.flat);

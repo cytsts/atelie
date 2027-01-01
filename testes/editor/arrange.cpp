@@ -17,7 +17,7 @@ static bool same(Vec3 a, Vec3 b) { return !memcmp(&a, &b, sizeof a); }
 constexpr Rect View{100, 50, 800, 600};                    // a vista não começa no canto da janela
 
 static void sight() {
-    Sight s;
+    Viewpoint s;
     const Vec2 middle{View.x + View.w / 2, View.y + View.h / 2};
     check(near(length(s.eye() - s.target), s.distance) && near(dot(s.front(), s.right()), 0) && near(dot(s.front(), s.up()), 0) && s.up().z > 0, "a câmera olha para o alvo, de pé");
     check(near(*s.project(s.target, View), middle) && near(s.ray(middle.x, middle.y, View).way, s.front()), "o alvo aparece no meio da vista, e o raio do meio vai para ele");
@@ -31,23 +31,23 @@ static void sight() {
     const Vec3 aside = s.target + s.right();
     check(near(s.project(aside, View)->x - middle.x, s.per_metre(s.target, View), .05f) && near(s.project(aside, View)->y, middle.y), "um metro para o lado, na distância do alvo, vale o que per_metre diz");
 
-    Sight turned = s;
+    Viewpoint turned = s;
     turned.orbit(100, 40);
     check(near(turned.yaw, s.yaw + 30) && near(turned.pitch, s.pitch - 12) && same(turned.target, s.target) && near(length(turned.eye() - turned.target), s.distance), "girar muda os ângulos, e o alvo e a distância ficam");
     turned.orbit(0, 100000), check(turned.pitch == -89, "olhando de cima, a câmera para antes de virar de ponta-cabeça");
     turned.orbit(0, -100000), check(turned.pitch == 89, "e de baixo também");
-    Sight close = s;
+    Viewpoint close = s;
     close.zoom(1), check(near(close.distance, s.distance * .85f) && same(close.target, s.target), "um passo da roda chega 15% mais perto");
     close.zoom(-1), check(near(close.distance, s.distance), "e o passo contrário volta");
     close.zoom(1000), check(close.distance == .2f, "aproximar tem fim");
     close.zoom(-1000), check(close.distance == 5000, "e afastar também");
-    Sight walked = s;
+    Viewpoint walked = s;
     walked.pan(60, -25, View);
     check(near(*walked.project(s.target, View), Vec2{middle.x + 60, middle.y - 25}, .2f) && near(walked.distance, s.distance), "andar com o ponteiro leva junto o que estava no meio da vista");
     walked = s, walked.walk(2, 0, 0);
     check(near(walked.target.z, s.target.z) && near(length(walked.target - s.target), 2) && dot(walked.target - s.target, s.front()) > 0, "andar para a frente é pelo chão");
     walked.walk(0, 0, 3), check(near(walked.target.z, s.target.z + 3), "e subir é para cima");
-    Sight framed = s;
+    Viewpoint framed = s;
     framed.frame({10, 20, 3}, 2);
     const auto edge = framed.project(Vec3{10, 20, 3} + framed.up() * 2, View);
     check(same(framed.target, {10, 20, 3}) && edge && edge->y > View.y && edge->y < View.y + View.h / 2, "enquadrar põe a bola inteira na vista");
@@ -322,11 +322,11 @@ static void looking() {
     const Scene start = walls({9, 0, 1.5f}, 0);
     Arrange a(start);
     a.chosen = "a";
-    const Sight before = a.sight;
+    const Viewpoint before = a.sight;
     const Vec2 empty{160, 110};                             // um canto da vista, longe da peça e das alças
     a.drag(true, empty, empty, View), a.drag(true, empty, {empty.x + 50, empty.y + 20}, View);
     check(near(a.sight.yaw, before.yaw + 15) && near(a.sight.pitch, before.pitch - 6) && !a.carrying() && !let_go(a) && a.scene() == start, "arrastar fora das alças gira a câmera, e não mexe na cena");
-    Sight turned = a.sight;
+    Viewpoint turned = a.sight;
     a.drag(true, empty, empty, View, true), a.drag(true, empty, {empty.x + 40, empty.y}, View, true);
     check(near(a.sight.yaw, turned.yaw) && !same(a.sight.target, turned.target), "com a tecla de andar, o mesmo arrasto leva a câmera de lado");
     a.cancel();

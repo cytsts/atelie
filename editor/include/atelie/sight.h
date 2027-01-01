@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // O olhar do editor sobre a cena 3D: a câmera que gira em volta de um ponto, anda e aproxima; o raio que sai dela por um ponto da vista; e a peça
 // em que esse raio bate, pela caixa ou pela malha dela. Só contas: não conhece janela, placa de vídeo nem o módulo de física. Guia em docs/montar.md.
-//     Sight sight;
+//     Viewpoint sight;
 //     sight.orbit(dx, dy), sight.zoom(1);                     // o arrasto e a roda do mouse
 //     if (const auto hit = pick(sight.ray(x, y, view), targets)) chosen = targets[hit->target].id;
 #pragma once
@@ -19,7 +19,7 @@ struct Ray {
 };
 
 // A câmera olha para `target` de uma distância, e gira em volta dele. Ângulos em graus, lugares em metros, e a vista na unidade de quem chama.
-struct Sight {
+struct Viewpoint {
     Vec3 target{0, 0, 1};
     float yaw = -35, pitch = -25, distance = 14, lens = 50;  // pitch negativo olha de cima; lens é a abertura na largura da vista
     float near = .05f;

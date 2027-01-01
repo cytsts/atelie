@@ -25,10 +25,10 @@ struct Handles {
     Vec3 tip(int axis) const { return origin + move[axis] * reach; }
     std::vector<Vec3> arc(int axis, Vec3 eye, int parts = 12) const;  // um quarto de volta em torno de `turn[axis]`, do lado de quem olha
     // Qual alça está a até `slack` unidades da vista do ponteiro; a mais perto dele.
-    Grip at(const Sight&, Rect view, float x, float y, float slack = 9) const;
+    Grip at(const Viewpoint&, Rect view, float x, float y, float slack = 9) const;
 };
 // As alças de uma peça da cena inteira; `size` é o comprimento da seta na unidade da vista. Vazio se a peça não existe.
-std::optional<Handles> handles_for(const Scene& whole, const std::string& piece, const Sight&, Rect view, float size = 110);
+std::optional<Handles> handles_for(const Scene& whole, const std::string& piece, const Viewpoint&, Rect view, float size = 110);
 
 // Quanto a peça anda ao longo do eixo, em metros, quando o ponteiro vai de um raio ao outro: o ponto do eixo mais perto de cada raio.
 float slide(const Ray& from, const Ray& to, Vec3 origin, Vec3 axis);

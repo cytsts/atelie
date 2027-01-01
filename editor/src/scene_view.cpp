@@ -116,7 +116,7 @@ void SceneView::draw(Cmd* cmd, int f, const Arrange& a, Rect px) {
         const Vec3 size = t.high - t.low;
         copies.push_back({t.marker ? mark : box, t.place * Affine{{size.x, 0, 0}, {0, size.y, 0}, {0, 0, size.z}, (t.low + t.high) * .5f}});
     }
-    const Sight& s = a.sight;
+    const Viewpoint& s = a.sight;
     const float wide = std::tan(s.lens * Degree / 2);
     SightNumbers n = {};
     n.front = as4(s.front(), Exposure), n.right = as4(s.right() * wide, 0), n.up = as4(s.up() * (wide * px.h / px.w), 0), n.sky = as4(Day.sky, 0), n.ground = as4(Day.ground * .9f, 0), n.haze = as4(Day.haze, 0);
