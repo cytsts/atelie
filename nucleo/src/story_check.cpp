@@ -1,0 +1,318 @@
+// SPDX-License-Identifier: MIT
+// A pasta dos eventos lida inteira: o que cada um usa, o que não existe, e os testes em texto.
+#include <algorithm>
+#include <cmath>
+#include <deque>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+#include "atelie/library.h"
+#include "atelie/project.h"
+#include "atelie/story.h"
+#include "reader.h"
+
+namespace atelie {
+namespace fs = std::filesystem;
+using F = EventField;
+static std::string slurp(const fs::path& p) { std::ifstream in(p, std::ios::binary); std::ostringstream all; all << in.rdbuf(); return all.str(); }
+static std::vector<std::string> files(const std::string& folder, const std::string& under, std::string_view ending) {  // a partir da pasta do projeto, em ordem
+    std::vector<std::string> out;
+    std::error_code none;
+    const fs::path root = under.empty() ? fs::path(folder) : fs::path(folder) / under;
+    for (auto i = fs::recursive_directory_iterator(root, fs::directory_options::skip_permission_denied, none); !none && i != fs::end(i); i.increment(none)) if (const std::string p = i->path().string(); p.ends_with(ending)) out.push_back(i->path().lexically_relative(folder).generic_string());
+    std::sort(out.begin(), out.end());
+    return out;
+}
+static std::string only(const Arguments& with, std::string_view f) { const auto i = with.find(f); const auto* t = i == with.end() ? nullptr : i->second.as<std::string>(); return t ? *t : ""; }
+static std::vector<std::string> names(const Value& v) { if (const auto* t = v.as<std::string>()) return {*t}; const auto* l = v.as<Value::Texts>(); return l ? *l : std::vector<std::string>{}; }
+std::string EventUse::where() const { return file + (line ? ": linha " + std::to_string(line) : "") + (page.empty() ? "" : ", " + page); }
+
+Tales Tales::load(const std::string& folder, Flaws& flaws, const std::function<bool(const std::string&)>& may) {
+    Tales t;
+    t.folder = folder, flaws.clear();
+    std::error_code none;
+    if (!(t.any = fs::is_directory(fs::path(folder) / "eventos", none))) return t;
+    const auto keep = [&](Flaws& from, const std::string& file) { for (Flaw& f : from) { if (f.file.empty()) f.file = file; flaws.push_back(std::move(f)); } from.clear(); };
+    Flaws some;
+    if (const std::string file = std::string("eventos/") + StateFile::Name; fs::exists(fs::path(folder) / file, none) && (!may || may(file))) { if (auto read = StateFile::read(slurp(fs::path(folder) / file), some)) t.state = std::move(*read); else keep(some, file); }
+    if (fs::is_directory(fs::path(folder) / "fichas", none)) { if (auto read = Cards::load(folder + "/fichas", some)) t.cards = std::move(*read); else keep(some, "fichas"); }
+    if (const auto project = Project::load(folder, some)) if (const auto b = project->fields.find("idioma.base"); b != project->fields.end()) if (const auto* code = b->second.as<std::string>()) t.languages.base = *code;
+    t.languages.load(folder, may), t.languages.use("");
+    for (const std::string& file : files(folder, "eventos", EventFile::Ending)) {
+        if (may && !may(file)) continue;
+        if (auto read = EventFile::load(folder + "/" + file, some)) t.events.emplace(file.substr(8, file.size() - 8 - EventFile::Ending.size()), std::move(*read)); else keep(some, file);
+    }
+    t.compile();
+    return t;
+}
+
+// ---- o que cada um usa ----
+static std::vector<std::string> places(const std::string& text) {  // o que há entre chaves
+    std::vector<std::string> out;
+    for (size_t i = text.find('{'); i != text.npos; i = text.find('{', i + 1)) if (const size_t end = text.find('}', i); end != text.npos) out.push_back(text.substr(i + 1, end - i - 1));
+    return out;
+}
+std::vector<EventUse> Tales::uses() const {
+    std::vector<EventUse> out;
+    const auto add = [&](const EventUse& at, const char* kind, const std::string& name) { EventUse u = at; u.kind = kind, u.name = name; out.push_back(std::move(u)); };
+    // Os lugares de um texto, como {v.limoes}. Os de número, como {1}, são do idioma.
+    const auto inside = [&](const EventUse& at, const std::string& text) {
+        for (const std::string& p : places(text)) {
+            const std::string name = p.substr(p.find('.') + 1);
+            if (p.starts_with("v.")) add(at, "variavel", name); else if (p.starts_with("item.")) add(at, "item", name); else if (p.starts_with("nome.")) add(at, "nome", name);
+            else if (p != "dinheiro" && !p.starts_with("heroi.") && p.find_first_not_of("0123456789") != p.npos) add(at, "lugar", p);
+        }
+    };
+    const auto point = [&](const EventUse& at, const F& f, const Value& v, const std::string& scene) {
+        static const std::map<F::Points, const char*> Kinds{{F::Switch, "chave"}, {F::Variable, "variavel"}, {F::Item, "item"}, {F::Hero, "heroi"}, {F::Battle, "batalha"}, {F::Event, "evento"}, {F::SceneFile, "cena"}, {F::OfPiece, "peca"}, {F::Spot, "peca"}, {F::ScreenName, "tela"}, {F::Sound, "som"}, {F::Picture, "imagem"}};
+        if (f.points == F::Amount) { if (const auto* t = v.as<std::string>()) add(at, "variavel", *t); return; }
+        if (f.points == F::Words) {
+            const auto* t = v.as<std::string>();
+            if (!t) return;
+            inside(at, *t);
+            if (!t->starts_with('@') || t->starts_with("@@")) return;
+            const std::string key = t->substr(1, t->find('|') - 1);
+            add(at, "texto", key);
+            for (const Language& l : languages.all) if (const auto text = l.texts.find(key); text != l.texts.end()) {
+                EventUse u = at;
+                u.file = "idiomas/" + l.code + std::string(Language::Ending), u.page = key, u.line = 0, u.what = text->second;
+                inside(u, text->second);
+            }
+            return;
+        }
+        if (const auto kind = Kinds.find(f.points); kind != Kinds.end()) for (const std::string& n : names(v)) if (!n.empty() && n != Story::Me && n != Story::Player) { add(at, kind->second, n); out.back().scene = f.points == F::Spot ? scene : ""; }
+    };
+    const auto lines = [&](const EventLines& all, EventUse at) {
+        for (const EventLine& l : all) {
+            const EventCommand* c = event_command(l.name);
+            if (!c) continue;
+            at.line = l.line, at.command = l.name, at.what = l.write();
+            for (const auto* rules : {&c->rules, c->conditions ? &event_conditions() : nullptr}) if (rules) for (const F& f : *rules) if (const auto v = l.with.find(f.name); v != l.with.end()) point(at, f, v->second, only(l.with, "cena"));
+        }
+    };
+    const auto at_state = [&](const std::string& key) { const auto i = state.places.find(key); return i == state.places.end() ? 0 : i->second; };
+    const std::string home = std::string("eventos/") + StateFile::Name;
+    for (const F& f : StateFile::rules()) if (const auto v = state.fields.find(f.name); v != state.fields.end()) {
+        const EventUse at{"", "", home, "", f.name + " = " + v->second.write(), at_state(f.name), f.name};
+        if (f.name == "regras" || f.name == "batalha") add(at, "script", state.text(f.name)); else point(at, f, v->second, "");
+    }
+    for (const auto& [name, e] : events) {
+        EventUse at{"", "", file_of(name), "", "", 0, ""};
+        for (const auto& [f, v] : e.fields) if (f != "nome") { at.what = f + " = " + v.write(), at.command = f; F words; words.points = f == "rosto" ? F::Picture : F::Words; point(at, words, v, ""); }
+        for (const EventPage& p : e.pages) {
+            at.page = p.name;
+            for (const auto& [f, v] : p.fields) {
+                const auto place = p.places.find(f);
+                at.line = place == p.places.end() ? p.line : place->second, at.what = f + " = " + v.write(), at.command = f;
+                for (const F& c : event_conditions()) if (c.name == f) point(at, c, v, "");
+                if (f == "imagem.arquivo" || f == "quadros.arquivo") add(at, "imagem", only(p.fields, f));
+            }
+            lines(p.lines, at);
+        }
+        at.page.clear(), at.line = 0;
+    }
+    for (const std::string& file : files(folder, "cenas", ".cena.toml")) {
+        std::istringstream text(slurp(fs::path(folder) / file));
+        std::string line, piece;
+        for (int n = 1; std::getline(text, line); n++) {
+            if (line.starts_with("[")) piece = line.substr(1, line.find(']') - 1);
+            if (const size_t eq = line.find('='); line.starts_with("evento.nome") && eq != line.npos) {
+                toml::Reader r{.rest = {}, .s = std::string_view(line).substr(eq + 1)};
+                r.space();
+                if (std::string name; r.text(name)) out.push_back({"evento", name, file, piece, line, n, "evento.nome", file});
+            }
+        }
+    }
+    for (const std::string& file : files(folder, "", ".lua")) {
+        static const std::pair<const char*, const char*> Calls[] = {{"chave", "chave"}, {"mudar_chave", "chave"}, {"variavel", "variavel"}, {"mudar_variavel", "variavel"}, {"quantos", "item"}, {"dar_item", "item"}, {"comecar_evento", "evento"}};
+        std::istringstream text(slurp(fs::path(folder) / file));
+        std::string line;
+        for (int n = 1; std::getline(text, line); n++) for (const auto& [call, kind] : Calls) for (size_t i = line.find(call); i != line.npos; i = line.find(call, i + 1)) {
+            size_t k = i + std::string_view(call).size();
+            if ((i && (std::isalnum(uint8_t(line[i - 1])) || line[i - 1] == '_' || line[i - 1] == '.')) || line.find("--") < i) continue;
+            while (k < line.size() && (line[k] == ' ' || line[k] == '(' || line[k] == '{')) k++;
+            if (k >= line.size() || k == i + std::string_view(call).size() || (line[k] != '"' && line[k] != '\'')) continue;
+            if (const size_t end = line.find(line[k], k + 1); end != line.npos && line.find("..", end) != end + 1 && line.find("..", end) != end + 2) out.push_back({kind, line.substr(k + 1, end - k - 1), file, "", line.substr(line.find_first_not_of(" \t")), n, call});
+        }
+    }
+    for (const std::string& file : files(folder, "testes", EventTests::Ending)) {
+        Flaws none;
+        const auto tests = EventTests::read(slurp(fs::path(folder) / file), none);
+        if (tests) for (const auto& c : tests->cases) lines(c.lines, {"", "", file, c.name, "", 0, ""});
+    }
+    return out;
+}
+
+// ---- a conferência ----
+Flaws Tales::check() const {
+    Flaws out;
+    std::map<std::string, Scene> scenes;
+    std::map<std::string, std::set<std::string>> with;      // em que cenas está cada evento
+    Library library(folder);
+    for (const std::string& file : files(folder, "cenas", ".cena.toml")) {
+        Flaws bad;
+        if (auto s = Scene::load(folder + "/" + file, bad)) scenes.emplace(file, library.whole(*s, file, bad)); else for (Flaw& f : bad) f.file = file, out.push_back(std::move(f));
+    }
+    std::set<std::string> called;
+    std::string scripts;
+    for (const std::string& file : files(folder, "", ".lua")) scripts += slurp(fs::path(folder) / file);
+    const auto all = uses();
+    for (const EventUse& u : all) if (u.kind == "evento") { if (u.scene.empty()) called.insert(u.name); else with[u.name].insert(u.scene); }
+    const auto wrong = [&](const EventUse& u, const std::string& what) { out.push_back({u.page, u.command, what, u.line, u.file}); };
+    const auto some = [](auto list) { std::string o; size_t n = 0; for (const auto& s : list) { if (n++ == 8) { o += " e mais"; break; } o += (o.empty() ? "" : ", ") + s; } return o.empty() ? std::string() : "; há " + o; };
+    const auto keys = [](const auto& map) { std::vector<std::string> o; for (const auto& [k, v] : map) o.push_back(k); return o; };
+    const auto cards_of = [&](const std::string& type) { const auto t = cards.cards.find(type); return t == cards.cards.end() ? std::vector<std::string>{} : keys(t->second); };
+    const auto there = [&](const std::string& file) { std::error_code none; return toml::inside(file) && fs::is_regular_file(fs::path(folder) / file, none); };
+    std::vector<std::string> items;
+    for (const std::string& t : item_types()) for (const std::string& i : cards_of(t)) if (std::find(items.begin(), items.end(), i) == items.end()) items.push_back(i); else out.push_back({i, "", "há dois itens com este nome, em tipos diferentes", 0, "fichas/" + t + Cards::CardsFile});
+    for (const EventUse& u : all) {
+        const std::string& n = u.name;
+        if (u.kind == "chave") { if (!n.starts_with("eu.") && !state.switches.contains(n)) wrong(u, "a chave " + n + " não está em eventos/estado.toml"); else if (n.starts_with("eu.") && !toml::good_id(n.substr(3))) wrong(u, "depois de eu. vem um nome de minúsculas sem acento, números, - e _"); }
+        else if (u.kind == "variavel") { if (!state.variables.contains(n)) wrong(u, "a variável " + n + " não está em eventos/estado.toml"); }
+        else if (u.kind == "item") {
+            if (item_type(n).empty()) wrong(u, "não há o item " + n + some(items));
+            else if ((u.command == "loja" || u.command == "comprar") && price(n) < 0 && u.what.find("preco=") == u.what.npos) wrong(u, n + " não tem preco na ficha");
+        } else if (u.kind == "nome") { if (item_type(n).empty() && !cards.find(hero_type(), n)) wrong(u, "não há item nem herói chamado " + n); }
+        else if (u.kind == "heroi") { if (!cards.find(hero_type(), n)) wrong(u, "não há o herói " + n + some(cards_of(hero_type()))); }
+        else if (u.kind == "batalha") {
+            const std::string type = state.text("batalhas", "grupo");
+            if (!cards.find(type, n)) wrong(u, "não há a ficha " + n + " do tipo " + type + some(cards_of(type)));
+            if (state.text("batalha").empty()) wrong(u, "não há quem faça a batalha: falta batalha = \"scripts/batalha.lua\" em eventos/estado.toml");
+        } else if (u.kind == "evento") { if (std::error_code none; !events.contains(n) && !fs::exists(fs::path(folder) / file_of(n), none)) wrong(u, "não há o evento " + n + some(keys(events))); }
+        else if (u.kind == "cena") { if (!there(n)) wrong(u, "não há a cena " + n + some(keys(scenes))); }
+        else if (u.kind == "tela") { if (n != "opcoes" && !there("telas/" + n + ".tela.toml") && scripts.find("criar_tela(\"" + n + "\"") == scripts.npos && scripts.find("criar_tela \"" + n + "\"") == scripts.npos) wrong(u, "não há a tela " + n); }
+        else if (u.kind == "som" || u.kind == "imagem" || u.kind == "script") { if (!there(n)) wrong(u, "não há o arquivo " + n); }
+        else if (u.kind == "texto") { if (!languages.has(n)) wrong(u, "não há o texto " + n); }
+        else if (u.kind == "lugar") wrong(u, "no texto, não há {" + n + "}: é dinheiro, v.NOME, item.NOME, nome.NOME ou heroi.1");
+        else if (u.kind == "peca") {                        // na cena dita; senão, nas do evento; e o que outro chama pode estar em qualquer uma
+            std::set<std::string> where;
+            const std::string event = u.file.starts_with("eventos/") ? u.file.substr(8, u.file.size() - 8 - EventFile::Ending.size()) : "";
+            if (!u.scene.empty()) where = {u.scene}; else if (const auto w = with.find(event); w != with.end() && !called.contains(event)) where = w->second; else for (const auto& [file, s] : scenes) where.insert(file);
+            std::string lacks;
+            bool found = false;
+            for (const std::string& file : where) { const auto s = scenes.find(file); if (s == scenes.end()) continue; if (s->second.pieces.contains(n)) found = true; else lacks = file; }
+            if (!lacks.empty() && !(found && u.scene.empty())) wrong(u, "não há a peça " + n + " em " + lacks);
+        }
+    }
+    static const std::set<std::string, std::less<>> Change{"ligar", "desligar", "variavel", "recomecar", "dar", "tirar", "comprar", "vender", "dinheiro", "loja", "entra", "sai", "cura", "ir", "continuar", "chamar", "script", "numero", "batalha"};
+    for (const auto& [name, e] : events) for (size_t i = 0; i < e.pages.size(); i++) {
+        const EventPage& p = e.pages[i];
+        if (p.trigger() == "sozinho" && !p.lines.empty() && std::none_of(p.lines.begin(), p.lines.end(), [](const EventLine& l) { return Change.contains(l.name); })) out.push_back({p.name, "gatilho", "nada aqui muda o jogo, e a página recomeça sem parar: no fim, ligue uma chave que a tire", p.line, file_of(name)});
+        if (i && std::none_of(event_conditions().begin(), event_conditions().end(), [&](const F& f) { return p.fields.contains(f.name); })) out.push_back({p.name, "", "serve sempre, e por isso as páginas de cima nunca valem: ponha uma condição, ou passe-a para o começo", p.line, file_of(name)});
+    }
+    std::stable_sort(out.begin(), out.end(), [](const Flaw& a, const Flaw& b) { return std::tie(a.file, a.line) < std::tie(b.file, b.line); });
+    out.erase(std::unique(out.begin(), out.end(), [](const Flaw& a, const Flaw& b) { return a.say() == b.say(); }), out.end());
+    return out;
+}
+
+// ---- os testes em texto ----
+namespace {
+struct Notes : StoryWorld {                                 // o que há em volta: só anota, e responde com a fila
+    Story* story = nullptr;
+    std::deque<Value> queue;
+    std::vector<std::string> said, played, opened, troubles;
+    std::string scene, wrong;
+    std::map<int, std::string> saved;
+    std::optional<StoryAsk> open;
+    void ask(const StoryAsk& a) override { if (a.kind == StoryAsk::Say || a.kind == StoryAsk::Number) said.push_back(a.text); open = a; }
+    void walk(const StoryRoute&) override {}
+    bool walking(const std::string&) override { return false; }
+    std::string go(const std::string& s, const Value*, const std::string&) override { if (!s.empty()) scene = s; return ""; }
+    std::string call(const std::string& f, const Arguments& with) override { if (f == "tocar" || f == "musica") played.push_back(only(with, "arquivo")); if (f == "abrir_tela") opened.push_back(only(with, "tela")); return ""; }
+    void tell(const std::string&, const std::vector<Value>&) override {}
+    std::string save(int slot) override { std::string why; saved[slot] = story->state.write(why); return why; }
+    std::string load(int slot, bool& found) override { const auto i = saved.find(slot); found = i != saved.end(); return found ? story->state.read(i->second) : ""; }
+    void trouble(const std::string& t) override { troubles.push_back(t); }
+
+    std::string reply() {                                   // responde ao que está aberto; por que não deu, ou nada
+        const StoryAsk a = *open;
+        const auto fail = [&](const std::string& why) { return story->at() == "eventos" ? why : story->at() + ": " + why; };
+        if (a.kind == StoryAsk::Say) return open.reset(), story->answer(true), "";
+        const char* what = a.kind == StoryAsk::Choose ? "a escolha" : a.kind == StoryAsk::Number ? "o número" : a.kind == StoryAsk::Shop ? "a loja" : "a batalha";
+        if (queue.empty()) return fail("falta a resposta para " + std::string(what) + ": ponha em responde");
+        const Value v = queue.front();
+        const auto* t = v.as<std::string>();
+        const auto* n = v.as<double>();
+        queue.pop_front();
+        const auto bad = [&](const std::string& why) { return fail("a resposta " + v.write() + " não serve para " + what + ": " + why); };
+        if (a.kind == StoryAsk::Choose) {
+            double at = n ? *n : 0;
+            if (t) for (size_t i = 0; i < a.options.size(); i++) if (a.options[i] == story->words(*t)) at = double(i + 1);
+            if (at < 1 || at > double(a.options.size()) || at != std::floor(at)) return bad("é de 1 a " + std::to_string(a.options.size()));
+            return open.reset(), story->answer(at), "";
+        }
+        if (a.kind == StoryAsk::Number) return !n || *n < a.least || *n > a.most ? bad("é de " + Value(a.least).write() + " a " + Value(a.most).write()) : (open.reset(), story->answer(*n), "");
+        if (a.kind == StoryAsk::Battle) return !t || (*t != "vitoria" && *t != "derrota" && *t != "fuga") ? bad("é vitoria, derrota ou fuga") : (open.reset(), story->answer(*t), "");
+        if (!t) return bad("é o nome de um item, \"vende ITEM\" ou \"sair\"");
+        if (*t == "sair") return open.reset(), story->answer(true), "";
+        if (t->starts_with("vende ")) return !a.sells ? bad("esta loja não compra nada") : !story->sell(t->substr(6)) ? bad("o grupo não tem esse item") : "";
+        if (std::find(a.options.begin(), a.options.end(), *t) == a.options.end()) return bad("ela não vende isto");
+        return story->buy(*t) ? "" : bad("o dinheiro não dá, ou não cabe mais um");
+    }
+    std::string finish() {                                  // até o que prende o jogo acabar
+        for (int i = 0; story->busy(); i++) {
+            if (i > 100'000) return story->at() + ": não acaba";
+            story->step(3600);
+            if (!troubles.empty()) return std::exchange(troubles, {})[0];
+            if (open) if (const std::string why = reply(); !why.empty()) return why;
+        }
+        return "";
+    }
+};
+std::string told(const std::vector<std::string>& all) { std::string o; for (const std::string& s : all) o += (o.empty() ? "" : ", ") + Value(s).write(); return o.empty() ? "nada" : o; }
+}  // namespace
+
+EventReport run_event_tests(const Tales& tales, const std::string& file, const std::string& text, const std::string& only_these, const std::function<void(const std::string&)>& said) {
+    EventReport report;
+    Flaws flaws;
+    const auto tests = EventTests::read(text, flaws);
+    if (!tests) { for (const Flaw& f : flaws) said("  CAIU  " + f.say()); return {0, 1}; }
+    for (const EventTests::Case& c : tests->cases) {
+        if (c.name.find(only_these) == c.name.npos) continue;
+        report.ran++;
+        Notes notes;
+        Editor editor({}, nullptr, {}, tales.cards);        // de onde as regras de herói leem as fichas
+        Match match(1);
+        Story story(tales, match, notes);
+        std::string wrong;
+        int line = 0;
+        notes.story = &story, story.automatic = false;
+        if (const std::string rules = tales.state.text("regras"); !rules.empty()) {
+            story.heroes = HeroRules(rules, script_functions(editor), project_files(tales.folder), wrong);
+        }
+        story.restart(), story.arrive("", {});
+        if (!notes.troubles.empty()) wrong = notes.troubles[0];
+        std::deque<EventLines> chunks;
+        std::deque<Tales::Code> codes;
+        for (size_t i = 0; i < c.lines.size() && wrong.empty(); i++) {
+            const EventLine& l = c.lines[i];
+            line = l.line;
+            if (l.name.empty()) continue;
+            if (l.name == "responde") {
+                const Value& v = l.with.find("respostas")->second;
+                if (const auto* n = v.as<Value::Numbers>()) notes.queue.insert(notes.queue.end(), n->begin(), n->end()); else if (const auto* t = v.as<Value::Texts>()) notes.queue.insert(notes.queue.end(), t->begin(), t->end()); else notes.queue.push_back(v);
+            } else if (l.name == "agir") {
+                const std::string event = only(l.with, "evento"), piece = l.with.contains("peca") ? only(l.with, "peca") : event;
+                if (!tales.events.contains(event)) { wrong = "agir: não há o evento " + event; break; }
+                story.place({{piece, event}}), story.start(piece), wrong = notes.finish();
+            } else if (l.name == "espera") {
+                Arguments asked = l.with;
+                const auto seen = [&](const char* f, const std::vector<std::string>& all, const std::string& wanted) { if (wrong.empty() && l.with.contains(f) && std::find(all.begin(), all.end(), wanted) == all.end()) wrong = "espera: " + std::string(f) + ": não veio " + Value(wanted).write() + "; veio " + told(all); asked.erase(f); };
+                seen("fala", notes.said, story.words(only(l.with, "fala"))), seen("tocou", notes.played, only(l.with, "tocou")), seen("tela", notes.opened, only(l.with, "tela")), seen("cena", {notes.scene}, only(l.with, "cena"));
+                if (std::string why; wrong.empty() && !story.serves(asked, story.home(""), &why)) wrong = "espera: " + why;
+                notes.said.clear(), notes.played.clear(), notes.opened.clear();
+            } else {                                        // um comando comum, com o bloco dele
+                size_t end = i, deep = 0;
+                for (; end < c.lines.size(); end++) { if (const EventCommand* e = event_command(c.lines[end].name); e && e->opens) deep++; else if (c.lines[end].name == "fim") deep--; if (!deep) break; }
+                chunks.emplace_back(c.lines.begin() + long(i), c.lines.begin() + long(std::min(end + 1, c.lines.size()))), codes.push_back(Tales::code(file, c.name, chunks.back()));
+                story.call(codes.back(), ""), wrong = notes.finish(), i = end;
+            }
+        }
+        if (wrong.empty() && !notes.queue.empty()) wrong = "sobrou a resposta " + notes.queue.front().write();
+        said((wrong.empty() ? "  ok    " : "  CAIU  ") + c.name);
+        if (!wrong.empty()) report.fell++, said("        linha " + std::to_string(line) + ": " + wrong);
+    }
+    return report;
+}
+}  // namespace atelie

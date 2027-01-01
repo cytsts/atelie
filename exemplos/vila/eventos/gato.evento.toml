@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+# Anda de um lado para o outro enquanto ninguém o atrapalha, sem prender quem joga.
+[evento]
+formato = 1
+
+[pagina.sempre]
+gatilho = "paralelo"
+faz = '''
+mover "eu" ["direita 3", "espera 1", "esquerda 3", "espera 0.6"] velocidade=1.5 espera=true
+'''

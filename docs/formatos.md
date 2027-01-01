@@ -19,6 +19,9 @@ número inteiro, que só sobe quando uma mudança quebra o que já existe. Este 
 | projeto | `projeto.toml`: [projeto 2D](projeto.md#a-pasta) | `formato`, em `[projeto]` | `Project::Format`, em `atelie/project.h` | 1 |
 | tela | `.tela.toml`: [telas do jogo](telas.md#o-arquivo) | `formato`, em `[tela]` | `GameScreen::Format`, em `atelie/screen.h` | 1 |
 | idioma | `.idioma.toml`: [os textos do jogo num idioma](opcoes-e-idiomas.md#os-textos) | `formato`, em `[idioma]` | `Language::Format`, em `atelie/language.h` | 1 |
+| evento | `.evento.toml`: [evento sem código](eventos.md#o-arquivo) | `formato`, em `[evento]` | `EventFile::Format`, em `atelie/event.h` | 1 |
+| estado | `eventos/estado.toml`: [com o que o jogo começa](eventos.md#o-estado-do-jogo) | `formato`, em `[estado]` | `StateFile::Format`, em `atelie/event.h` | 1 |
+| roteiro | `.eventos.toml`: [teste dos eventos](eventos.md#testar-um-evento) | `formato`, em `[teste]` | `EventTests::Format`, em `atelie/event.h` | 1 |
 | opcoes | `opcoes.toml`: [o que a pessoa escolheu](opcoes-e-idiomas.md#onde-fica) | `formato`, em `[opcoes]` | `Settings::Format`, em `atelie/settings.h` | 1 |
 | mcp | as ferramentas do [servidor MCP](mcp.md) | `_meta`, na resposta do `initialize` | `Mcp::Tools`, em `atelie/mcp.h` | 1 |
 

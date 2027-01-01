@@ -1,0 +1,41 @@
+evento
+  nome = "Guarda"
+  quem = "@guarda.nome"
+  rosto = "arte/guarda.png"
+página barra, começa por encostar
+  gatilho = "encostar"
+ faz
+  comentário
+    diz: " pede a moeda"
+  fala
+    texto = "@guarda.pede"
+  escolha
+  opcao
+    texto = "@sim"
+  comprar
+    item = "passe"
+    preco = 10
+  ligar
+    chave = "ponte-aberta"
+  variavel
+    nome = "favor"
+    sorteia = [1, 6]
+  senao
+  fala
+    quem = "Guarda"
+    texto = "Volte com dinheiro."
+  fim
+  opcao
+    texto = "@nao"
+  mover
+    caminho = ["direita 1", "espera 0.5", "olha baixo"]
+    espera = true
+    peca = "eu"
+    velocidade = 3
+  fim
+página saiu, começa por agir
+  ao_menos = 2
+  chave = ["ponte-aberta", "eu.pago"]
+  imagem.pedaco = [16, 0, 16, 16]
+  passa = true
+  variavel = "favor"

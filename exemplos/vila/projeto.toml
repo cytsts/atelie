@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+# Uma vila pequena, sem nenhum script: baú, porta trancada, missão e loja. O guia é docs/eventos.md.
+[projeto]
+formato = 1
+nome = "A vila dos limões"
+cena = "cenas/vila.cena.toml"
+pontos_por_metro = 40
+janela = [1280, 720]
+idioma.base = "pt-BR"

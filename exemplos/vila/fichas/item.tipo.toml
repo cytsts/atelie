@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+[tipo]
+formato = 1
+nome = "Itens"
+
+[campos.nome]
+nome = "Nome"
+tipo = "texto"
+ate = 40
+padrao = ""
+
+[campos.sobre]
+nome = "Sobre"
+tipo = "texto"
+ate = 200
+padrao = ""
+
+[campos.preco]
+nome = "Preço"
+tipo = "inteiro"
+de = 0
+ate = 99999
+padrao = 10

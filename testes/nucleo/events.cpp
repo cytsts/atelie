@@ -1,0 +1,351 @@
+// SPDX-License-Identifier: MIT
+// Os eventos sem código, sem jogo nem janela: o arquivo, o editor, cada comando, o estado, a conferência e os testes em texto.
+//   atelie_events_test PASTA                  as contas, numa pasta que ele cria
+//   atelie_events_test --tempo                seis mil chaves e variáveis, 25 páginas e cem eventos em paralelo
+#include <chrono>
+#include <cstdio>
+#include <deque>
+#include <filesystem>
+
+#include "atelie/image.h"
+#include "atelie/story.h"
+
+using namespace atelie;
+namespace fs = std::filesystem;
+static int errors = 0, done = 0;
+static void check(bool right, const std::string& what) { done++; if (!right) errors++, printf("ERRO: %s\n", what.c_str()); }
+static bool has(const std::string& text, std::string_view part) { return text.find(part) != text.npos; }
+static std::string all(const Flaws& list) { std::string s; for (const Flaw& f : list) s += "\n      " + f.say(); return s; }
+static void write(const fs::path& p, const std::string& text) { fs::create_directories(p.parent_path()); check(save_file(p.string(), text.data(), text.size()), "gravar " + p.string()); }
+
+// ---- o arquivo ----
+constexpr const char* Chest = R"(# SPDX-License-Identifier: MIT
+# O baú.
+[evento]
+formato = 1
+nome = "Baú"
+
+[pagina.fechado]
+gatilho = "agir"
+imagem.visivel = true
+faz = '''
+# abre
+ligar "eu.aberto"
+repetir 2
+  se variavel="sorte" ao_menos=3
+    dar "caldo" quantos="sorte"  # muitos
+  senao
+
+    dar "caldo"
+  fim
+fim
+'''
+
+[pagina.aberto]
+chave = ["eu.aberto", "dia"]
+)";
+static EventFile file(const std::string& text) { Flaws f; auto e = EventFile::read(text, f); check(e.has_value(), "o evento se lê:" + all(f)); return e.value_or(EventFile{}); }
+static std::string body(const std::string& commands, const std::string& more = "") { return "[evento]\nformato = 1\n\n[pagina.uma]\n" + more + "faz = '''\n" + commands + "\n'''\n"; }
+static void writes() {
+    const EventFile e = file(Chest);
+    std::string canonical = Chest;
+    canonical.replace(canonical.find("  # muitos"), 10, " # muitos");
+    check(e.write() == canonical, "o que se lê se grava igual, com comentário e linha vazia:\n" + e.write());
+    Flaws f;
+    check(EventFile::read(canonical, f) == e && e.pages.size() == 2 && e.pages[0].lines[1].line == 12, "e volta igual, sabendo as linhas");
+    const std::string messy = body("se   chave=\"a\"\nfala \"oi\"   quem=\"B\"\n      fim");
+    check(file(messy).write() == body("se chave=\"a\"\n  fala \"oi\" quem=\"B\"\nfim"), "arruma o recuo e os espaços: " + file(messy).write());
+    const auto no = [](const std::string& text, const std::string& why) { Flaws w; const bool refused = !EventFile::read(text, w); check(refused && has(all(w), why), "recusa com \"" + why + "\":" + all(w)); };
+    no(body("dar \"caldo\" quantos=0"), "linha 6, uma, dar: quantos: 0 passa do limite");
+    no(body("voar 3"), "linha 6, uma: não há o comando voar");
+    no(body("fala oi"), "linha 6, uma: fala: oi: o texto vai entre aspas");
+    no(body("fala"), "linha 6, uma, fala: falta texto");
+    no(body("fala \"a\" cor=3"), "linha 6, uma, fala: não usa cor");
+    no(body("fala \"a\" \"b\""), "sobrou \"b\"");
+    no(body("se chave=\"a\"\nfala \"x\""), "linha 6, uma, se: falta o fim deste bloco");
+    no(body("fim"), "linha 6, uma, fim: não há bloco aberto");
+    no(body("senao"), "linha 6, uma, senao: só vai dentro de se ou comprar ou vender");
+    no(body("se chave=\"a\"\nsenao\nsenao\nfim"), "linha 8, uma, senao: já veio neste bloco");
+    no(body("escolha\nfala \"x\"\nfim"), "linha 7, uma, fala: aqui falta opcao");
+    no(body("escolha\nfim"), "a escolha não tem nenhuma opcao");
+    no(body("sair"), "linha 6, uma, sair: só vai dentro de repetir");
+    no(body("se"), "falta uma condição");
+    no(body("se ao_menos=3\nfim"), "falta variavel");
+    no(body("se variavel=\"a\"\nfim"), "falta ao_menos, ate ou igual");
+    no(body("mover \"a\" [\"norte 3\"]"), "não entendi o passo \"norte 3\"");
+    no(body("mover \"a\" [\"olha 3\"]"), "não entendi o passo");
+    no(body("variavel \"a\" sorteia=[3, 1]"), "o menor primeiro");
+    no(body("efeito \"tremer\" cor=[1, 1, 1]"), "tremer não usa cor");
+    no(body("efeito \"escurecer\""), "falta quanto");
+    no(body("efeito \"voar\""), "é um destes: escurecer");
+    no(body("agir \"a\""), "só serve nos casos de teste");
+    no(body("fala \"a\"", "gatilho = \"pular\"\n"), "linha 5, uma, gatilho: é um destes: agir");
+    no(body("fala \"a\"", "cor = 3\n"), "linha 5, uma, cor: não há este campo");
+    no(body("fala \"a\"", "evento.nome = \"x\"\n"), "a página não muda o evento da peça");
+    no("[evento]\nformato = 1\n", "falta uma página");
+    no("[evento]\nformato = 2\nnovidade = {a = 1}\n", "foi gravado por um Ateliê mais novo");
+    no("[pagina.a]\n", "a primeira tabela é [evento]");
+    no("[evento]\nformato = 1\n[pagina.a]\n[pagina.a]\n", "há duas páginas com este nome");
+    no("[evento]\nformato = 1\n[pagina.a]\nfaz = '''\nparar\n", "falta a linha '''");
+    no("[evento]\nformato = 1\n[pagina.a]\n# nota\n", "comentário aqui se perderia");
+}
+static void edits() {
+    EventEditor e(file(Chest));
+    const EventFile first = e.file();
+    const auto run = [&](const std::string& line) { const Answer a = e.run(line); check(a.ok, line + ": " + a.said); };
+    const auto no = [&](const std::string& line, const std::string& why) { const EventFile was = e.file(); const Answer a = e.run(line); check(!a.ok && has(a.said, why) && e.file() == was, line + " é recusado com \"" + why + "\", e nada muda: " + a.said); };
+    run("por pagina=\"fechado\" linha=3 texto=\"dinheiro 5\\nse chave=\\\"dia\\\"\"");
+    check(e.file().pages[0].lines[2].write() == "dinheiro 5" && e.file().pages[0].lines[4].name == "fim", "o bloco novo ganha o fim");
+    run("tirar pagina=\"fechado\" linha=6");
+    check(e.file().pages[0].lines.size() == 5, "tirar o repetir leva o bloco inteiro: " + e.file().write());
+    run("mover pagina=\"fechado\" linha=4 para=1");
+    check(e.file().pages[0].lines[0].name == "se" && e.file().pages[0].lines[1].name == "fim", "mover leva o bloco: " + e.file().write());
+    run("trocar pagina=\"fechado\" linha=5 texto=\"dinheiro 7\""), run("mudar pagina=\"fechado\" campo=\"gatilho\" valor=\"encostar\""), run("mudar campo=\"nome\""), run("pagina nome=\"meio\" posicao=2"), run("tirar_pagina nome=\"aberto\"");
+    check(e.file().pages.size() == 2 && e.file().pages[1].name == "meio" && e.file().pages[0].trigger() == "encostar" && e.file().fields.empty(), "as páginas e os campos mudam");
+    no("por pagina=\"fechado\" texto=\"voar\"", "não há o comando voar"), no("por pagina=\"nada\" texto=\"parar\"", "não há a página nada"), no("tirar pagina=\"fechado\" linha=99", "linha: há");
+    no("tirar pagina=\"fechado\" linha=2", "falta o fim"), no("mudar pagina=\"fechado\" campo=\"gatilho\" valor=3", "gatilho"), no("nada", "não há o comando nada");
+    check(!e.run(std::vector<std::string>{"pagina nome=\"z\"", "voar"}).ok && !e.file().find("z"), "de vários, todos ou nenhum");
+    int steps = 0;
+    while (!e.undo().empty()) steps++;
+    check(steps == 8 && e.file() == first, "desfazer tudo volta ao começo, em " + std::to_string(steps) + " passos");
+    while (!e.redo().empty()) steps--;
+    check(!steps && e.file().find("meio"), "e refazer traz de volta");
+
+    StateEditor s;
+    check(s.run("chave nome=\"dia\" sobre=\"É dia\"").ok && s.run("mudar campo=\"dinheiro\" valor=5").ok && !s.run("mudar campo=\"dinheiro\" valor=-5").ok && !s.run("chave nome=\"É\" sobre=\"\"").ok, "o estado também se edita");
+    check(s.file().write() == "[estado]\nformato = 1\ndinheiro = 5\n\n[chaves]\ndia = \"É dia\"\n", "e se grava: " + s.file().write());
+    Flaws f;
+    check(StateFile::read(s.file().write(), f) == s.file() && !s.undo().empty() && s.file().fields.empty(), "volta igual, e se desfaz");
+    check(!StateFile::read("[estado]\nformato = 1\nmoedas = 3\n", f) && has(all(f), "linha 3, estado, moedas: não há este campo"), "campo que não há:" + all(f));
+}
+
+// ---- rodar ----
+struct World : StoryWorld {
+    Story* story = nullptr;
+    std::vector<StoryAsk> asked;
+    std::vector<std::string> log;
+    std::set<std::string> moving;
+    std::deque<Value> replies;
+    bool leaving = false;
+    std::map<int, std::string> kept;
+    void ask(const StoryAsk& a) override { asked.push_back(a); if (!replies.empty()) { story->answer(replies.front()); replies.pop_front(); } }
+    void walk(const StoryRoute& r) override { log.push_back("anda " + r.piece + " " + r.steps[0]), moving.insert(r.piece); }
+    bool walking(const std::string& p) override { return moving.contains(p); }
+    std::string go(const std::string& s, const Value* p, const std::string& side) override { log.push_back("vai " + s + " " + (p ? p->write() : "") + " " + side); return ""; }
+    bool going() override { return leaving; }
+    std::string call(const std::string& f, const Arguments& with) override { std::string line = f; for (const auto& [k, v] : with) line += " " + k + "=" + v.write(); log.push_back(line); return f == "tremer" ? "não deu" : ""; }
+    void tell(const std::string& f, const std::vector<Value>& with) override { std::string line = "avisa " + f; for (const Value& v : with) line += " " + v.write(); log.push_back(line); }
+    std::string save(int slot) override { std::string why; kept[slot] = story->state.write(why); return why; }
+    std::string load(int slot, bool& found) override { found = kept.contains(slot); return found ? story->state.read(kept[slot]) : ""; }
+    void trouble(const std::string& t) override { log.push_back("! " + t); }
+};
+static Cards cards() {
+    Flaws f;
+    const std::string item = "[tipo]\nformato = 1\nnome = \"Itens\"\n\n[campos.nome]\nnome = \"Nome\"\ntipo = \"texto\"\nate = 40\npadrao = \"\"\n\n[campos.preco]\nnome = \"P\"\ntipo = \"inteiro\"\nde = 0\nate = 999\npadrao = 10\n";
+    const std::string hero = "[tipo]\nformato = 1\nnome = \"H\"\n\n[campos.nome]\nnome = \"Nome\"\ntipo = \"texto\"\nate = 40\npadrao = \"\"\n\n[campos.vida]\nnome = \"V\"\ntipo = \"inteiro\"\nde = 1\nate = 999\npadrao = 20\n\n[campos.folego]\nnome = \"F\"\ntipo = \"inteiro\"\nde = 0\nate = 999\npadrao = 8\n";
+    auto c = Cards::read({{"item.tipo.toml", item}, {"item.fichas.toml", "[fichas]\nformato = 1\n\n[caldo]\nnome = \"Caldo\"\npreco = 12\n\n[limao]\n"}, {"traje.tipo.toml", item}, {"traje.fichas.toml", "[fichas]\nformato = 1\n\n[capa]\npreco = 5\n"}, {"heroi.tipo.toml", hero}, {"heroi.fichas.toml", "[fichas]\nformato = 1\n\n[ana]\nnome = \"Ana\"\n\n[bia]\nvida = 30\n"}}, f);
+    check(c.has_value(), "as fichas do teste se leem:" + all(f));
+    return c.value_or(Cards{});
+}
+struct Stage {                                              // um projeto na memória, com um evento que se dá em texto
+    Tales tales;
+    World world;
+    Match match{7};
+    std::unique_ptr<Story> story;
+    explicit Stage(const std::map<std::string, std::string>& events = {}, const std::string& state = "grupo = [\"ana\"]\ndinheiro = 50\nbolsa = [\"caldo\"]\nitens = [\"item\", \"traje\"]\ncabem = 9\n") {
+        Flaws f;
+        auto s = StateFile::read("[estado]\nformato = 1\n" + state, f);
+        check(s.has_value(), "o estado do teste se lê:" + all(f));
+        tales.any = true, tales.cards = cards();
+        if (s) tales.state = *s;
+        for (const auto& [name, text] : events) tales.events[name] = file(text);
+        tales.compile(), story = std::make_unique<Story>(tales, match, world), world.story = story.get(), story->restart();
+    }
+    void run(const std::string& commands, int steps = 50) {  // como um evento comum da peça p
+        tales.events["agora"] = file(body(commands)), tales.compile(), story->stop();
+        check(story->call("agora", "p"), "começa");
+        for (int i = 0; i < steps && story->busy(); i++) story->step(1. / 60);
+    }
+    long long life(const char* who) { Data* h = story->state.hero(who); const auto* n = h ? std::get_if<long long>(&h->find("hp")->one) : nullptr; return n ? *n : -1; }
+};
+static void commands() {
+    Stage s;
+    GameState& st = s.story->state;
+    check(st.money == 50 && st.bag.at("caldo") == 1 && s.life("ana") == 20, "o estado do começo");
+    s.run("ligar [\"a\", \"eu.b\"]\nvariavel \"x\" poe=4 soma=2 vezes=3\nse chave=\"a\" variavel=\"x\" igual=18 ate=\"x\"\nvariavel \"y\" poe=1\nsenao\nvariavel \"y\" poe=2\nfim");
+    check(st.on("a") && st.on("#p.b") && st.number("x") == 18 && st.number("y") == 1, "chave, variável e se");
+    s.run("desligar \"a\"\nse chave=\"a\"\nvariavel \"y\" poe=5\nsenao\nvariavel \"y\" poe=6\nfim\nse sem_chave=\"a\" heroi=\"ana\" sem_heroi=\"bia\" item=\"caldo\" sem_item=\"limao\" dinheiro=50 ate_dinheiro=50\nvariavel \"z\" soma=1\nfim");
+    check(!st.on("a") && st.number("y") == 6 && st.number("z") == 1, "senão, e as outras condições");
+    s.run("repetir 3\nrepetir\nvariavel \"n\" soma=1\nsair\nvariavel \"n\" soma=100\nfim\nfim\nvariavel \"m\" soma=1\nparar\nvariavel \"m\" soma=100");
+    check(st.number("n") == 3 && st.number("m") == 1, "repetir dentro de repetir, sair e parar");
+    s.run("variavel \"d\" sorteia=[3, 5]");
+    check(st.number("d") >= 3 && st.number("d") <= 5, "sortear");
+    s.run("dar \"caldo\" quantos=20\ndar \"capa\"\ntirar \"limao\" quantos=3");
+    check(st.bag.at("caldo") == 9 && st.kept.at("capa") == 1 && !st.bag.contains("capa") && !st.bag.contains("limao"), "dar até o que cabe; o que não é do primeiro tipo fica à parte; tirar o que não há não deixa zero");
+    s.run("tirar \"caldo\" quantos=9\ncomprar \"caldo\" quantos=2\nvariavel \"c\" poe=1\nsenao\nvariavel \"c\" poe=2\nfim\ncomprar \"caldo\" quantos=3\nvariavel \"c\" soma=10\nsenao\nvariavel \"c\" soma=20\nfim");
+    check(st.money == 26 && st.bag.at("caldo") == 2 && st.number("c") == 21, "comprar, e o que fazer se o dinheiro não dá: " + std::to_string(st.money));
+    s.run("vender \"capa\"\nfim\nvender \"capa\"\nsenao\nvariavel \"c\" poe=7\nfim\nvender \"caldo\" preco=100\nfim");
+    check(st.money == 26 + 2 + 100 && !st.kept.contains("capa") && st.number("c") == 7, "vender por metade, ou pelo preço dito");
+    s.run("dinheiro -1000\ndinheiro 7"), check(st.money == 7, "o dinheiro não fica negativo");
+    s.run("entra \"bia\" nivel=3\nentra \"ana\"\ncura \"ana\" vida=-15"), check(st.heroes.size() == 2 && s.life("bia") == 30 && s.life("ana") == 5, "quem entra, uma vez só, e quem se machuca");
+    s.run("cura vida=3"), check(s.life("ana") == 8 && s.life("bia") == 30, "a cura não passa do cheio");
+    s.run("cura\nsai \"bia\""), check(s.life("ana") == 20 && st.heroes.size() == 1, "cura inteira, e quem sai");
+
+    s.world.log.clear(), s.world.replies = {true, 2., true, 5., std::string("derrota"), true};
+    s.run("fala \"Tem {dinheiro}, {v.d2}{item.caldo} {nome.caldo} de {heroi.1} {nada}\" quem=\"Q\"\nescolha\nopcao \"um\"\nvariavel \"e\" poe=1\nopcao \"dois\"\nvariavel \"e\" poe=2\nfim\nfala \"antes\"\nnumero \"quantos?\" em=\"f\" ate=9\nbatalha \"ratos\"\nvitoria\nvariavel \"b\" poe=1\nderrota\nvariavel \"b\" poe=2\nfim\nloja [\"caldo\"] vende=true");
+    check(s.world.asked[0].text == "Tem 7, 01 Caldo de Ana {nada}" && s.world.asked[0].who == "Q" && s.world.asked[0].followed, "a fala, com o que muda dentro, e já sabendo que vem a escolha: " + s.world.asked[0].text);
+    check(st.number("e") == 2 && st.number("f") == 5 && st.number("b") == 2 && s.world.asked.size() == 6 && s.world.asked[5].sells && !s.story->busy(), "escolha, número, batalha e loja seguem a resposta");
+    s.world.asked.clear(), s.run("fala \"um\"", 5), check(s.story->busy() && s.story->waits() && s.world.asked.size() == 1, "sem resposta, a fala espera");
+
+    s.world.log.clear();
+    s.run("som \"a.wav\" volume=0.5\nmusica \"\"\nefeito \"escurecer\" quanto=1 segundos=0.05 espera=true\nefeito \"tremer\"\nscript \"abre\" com=[1, 2]\nir em=[3, 4] olha=\"cima\"\nmover \"eu\" [\"cima 1\"]\nmover \"quem_joga\" [\"olha cima\"] espera=true\nvariavel \"fim\" poe=1", 20);
+    const std::vector<std::string> want{"tocar arquivo=\"a.wav\" volume=0.5", "musica arquivo=\"\"", "escurecer quanto=1 segundos=0.05", "tremer", "! eventos/agora.evento.toml: linha 9, uma: não deu", "avisa abre 1 2", "vai  [3, 4] cima", "anda p cima 1", "anda heroi olha cima"};
+    std::string got;
+    for (const auto& l : s.world.log) got += l + "\n";
+    check(s.world.log == want && s.story->busy(), "o que se pede ao mundo, na ordem, e ele espera quem anda:\n" + got);
+    s.world.moving.clear(), s.story->step(.1), check(!s.story->busy() && st.number("fim") == 1, "e segue quando ela chega");
+    s.run("esperar 0.5\nvariavel \"t\" poe=1", 30), check(s.story->busy(), "espera meio segundo"), s.story->step(.1), check(st.number("t") == 1, "e não mais");
+    s.run("guardar espaco=3\nligar \"depois\"\ncontinuar espaco=4\nligar \"vazio\"\ncontinuar espaco=3\nligar \"nunca\"");
+    check(!st.on("depois") && !st.on("vazio") && !st.on("nunca") && !s.story->busy(), "guardar e continuar: o que veio depois some, e o evento não segue");
+    s.run("ligar \"a\"\nrecomecar"), check(!st.on("a") && st.money == 50, "recomeçar");
+}
+static void pages() {
+    const std::string text = "[evento]\nformato = 1\n\n[pagina.a]\nfaz = '''\nfala \"a\"\n'''\n\n[pagina.b]\nchave = \"k\"\ngatilho = \"encostar\"\n\n[pagina.c]\nchave = \"k\"\nitem = \"limao\"\nfaz = '''\nparar\n'''\n";
+    Stage s({{"e", text}, {"auto", body("variavel \"n\" soma=1", "gatilho = \"sozinho\"\nsem_chave = \"chega\"\n")}, {"par", body("repetir\nvariavel \"p\" soma=1\nesperar 0\nfim", "gatilho = \"paralelo\"\n")}});
+    std::string turned;
+    s.story->turned = [&](const std::string& p, const EventPage* was, const EventPage* now) { turned += p + ":" + (was ? was->name : "-") + ">" + (now ? now->name : "-") + " "; };
+    s.story->arrive("x", {{"p", "e"}, {"q", "e"}});
+    check(turned == "p:->a q:->a " && s.story->page("p")->name == "a", "ao chegar, cada peça sabe a página: " + turned);
+    turned.clear(), s.story->state.turn("k", true), s.story->step(.1);
+    check(turned == "p:a>b q:a>b " && !s.story->start("p"), "vale a última que serve, e a sem comandos não começa: " + turned);
+    s.story->give("limao", 1), s.story->step(.1), check(s.story->page("q")->name == "c" && s.story->start("q"), "a de baixo ganha"), s.story->stop();
+    s.story->state.turn("x#p.z", true), check(s.story->serves({{"chave", "eu.z"}}, "x#p") && !s.story->serves({{"chave", "eu.z"}}, "x#q"), "a chave eu. é de uma peça só");
+
+    s.story->arrive("x", {{"p", "auto"}, {"q", "par"}});
+    for (int i = 0; i < 10; i++) s.story->step(.1);
+    check(s.story->state.number("n") == 10 && s.story->state.number("p") == 10, "sozinho recomeça a cada passo, e o paralelo corre ao lado: " + Value(s.story->state.number("n")).write() + " e " + Value(s.story->state.number("p")).write());
+    s.story->state.turn("chega", true);
+    for (int i = 0; i < 3; i++) s.story->step(.1);
+    check(s.story->state.number("n") == 10 && !s.story->busy(), "até a página deixar de servir");
+}
+static void loops() {
+    Stage s({{"roda", body("chamar \"roda\"\nvariavel \"r\" soma=1")}});
+    s.run("repetir\nvariavel \"n\" soma=1\nfim", 1);
+    check(s.story->busy() && s.story->state.number("n") == 333 && s.world.log.size() == 1 && has(s.world.log[0], "eventos/agora.evento.toml: linha 7, uma: fez 1000 comandos num passo sem esperar nada"), "o laço sem fim para no teto, e avisa onde: " + Value(s.story->state.number("n")).write() + " " + (s.world.log.empty() ? "" : s.world.log[0]));
+    s.story->step(.1), check(s.story->state.number("n") == 667, "e continua no passo seguinte");
+    s.world.log.clear(), s.run("chamar \"roda\""), check(s.story->state.number("r") == 49 && !s.world.log.empty() && has(s.world.log[0], "eles se chamam em roda?"), "evento que se chama para na conta: " + Value(s.story->state.number("r")).write());
+    std::map<std::string, std::string> many;
+    std::vector<Story::Place> places;
+    for (int i = 0; i < 40; i++) many["e" + std::to_string(i)] = body("repetir\nvariavel \"n" + std::to_string(i) + "\" soma=1\nfim", "gatilho = \"paralelo\"\n"), places.push_back({"p" + std::to_string(i), "e" + std::to_string(i)});
+    Stage t(many);
+    t.story->arrive("x", places);
+    for (int i = 0; i < 40; i++) t.story->step(.1);
+    double total = 0, least = 1e9;
+    for (int i = 0; i < 40; i++) { const double n = t.story->state.number("n" + std::to_string(i)); total += n, least = std::min(least, n); }
+    check(total < 40 * Story::MostInAll / 2.9 && least > 0, "quarenta laços sem espera respeitam o teto de todos, e cada um tem a sua vez: " + Value(total).write() + ", o menor " + Value(least).write());
+}
+static void keeps() {
+    Stage s;
+    GameState& st = s.story->state;
+    st.turn("a", true), st.set("x", 2.5), st.set("y", -3), s.story->give("capa", 2);
+    std::string why;
+    const std::string text = st.write(why);
+    Stage t;
+    check(t.story->state.read(text).empty() && t.story->state.write(why) == text && t.story->state.on("a") && t.story->state.number("x") == 2.5 && t.story->state.kept.at("capa") == 2 && t.life("ana") == 20, "o estado inteiro vai em texto e volta: " + text);
+    check(!t.story->state.read("{\"chaves\": 3}").empty() && t.story->state.on("a"), "texto estragado não muda nada");
+
+    // O grupo como a batalha do RPG pequeno o recebe e o devolve, com campos que os eventos não conhecem.
+    const auto group = read_data("{\"heroes\": [{\"card\": \"ana\", \"level\": 2, \"xp\": 30, \"hp\": 3, \"energy\": 1, \"gear\": {\"arma\": \"vara\", \"roupa\": \"\"}}], \"bag\": {\"caldo\": 3}, \"money\": 40}", why);
+    check(group && st.set_group(*group).empty() && st.money == 40 && s.life("ana") == 3, "a batalha devolve o grupo: " + why);
+    s.run("cura"), check(s.life("ana") == 20 && has(st.write(why), "\"arma\":\"vara\"") + has(st.write(why), "\"arma\": \"vara\"") > 0, "e o que é do jogo fica no herói: " + st.write(why));
+    for (const char* bad : {"{\"heroes\": [], \"bag\": {\"caldo\": 0}, \"money\": 0}", "{\"heroes\": [], \"bag\": {}, \"money\": -1}", "{\"heroes\": [{\"card\": \"ana\"}], \"bag\": {}, \"money\": 0}", "{\"heroes\": [], \"bag\": {\"caldo\": 1.5}, \"money\": 0}", "{\"money\": 1}"}) { const auto d = read_data(bad, why); check(d && !st.set_group(*d).empty() && st.money == 40, std::string("grupo que não serve: ") + bad); }
+
+    // As funções do script, e as regras de herói num arquivo de Lua.
+    const auto functions = story_functions(*s.story, s.tales, [](const std::string& how) { return how == "fuga" ? "não há batalha" : ""; });
+    s.tales.state.switches["a"] = "", s.tales.state.variables["x"] = "";
+    const auto script = lua_script(functions);
+    const auto lua = [&](const std::string& code) { const bool ok = script->load(code, "teste"); return ok ? "" : script->error()->what; };
+    std::string got = lua("mudar_chave('a', false) assert(chave('a') == false) mudar_variavel('x', 7) assert(variavel('x') == 7) local g = grupo() assert(math.type(g.money) == 'integer' and g.heroes[1].gear.arma == 'vara' and g.bag.caldo == 3) g.money = 99 g.heroes[1].hp = 11 mudar_grupo(g) assert(quantos('caldo') == 3 and dar_item('caldo', -2) == -2 and quantos('capa') == 2) fim_da_batalha('vitoria', g) assert(not em_evento())");
+    check(got.empty() && !st.on("a") && st.number("x") == 7 && st.money == 99 && s.life("ana") == 11, "o script lê e muda: " + got);
+    for (const auto& [code, part] : std::map<std::string, std::string>{{"chave('b')", "a chave b não está"}, {"dar_item('ouro')", "não há o item ouro"}, {"fim_da_batalha('empate')", "é vitoria, derrota ou fuga"}, {"fim_da_batalha('fuga')", "não há batalha"}, {"comecar_evento('x')", "não há o evento x"}, {"mudar_grupo({heroes = {}, bag = {capa = 1}, money = 0})", "bag: não há o item capa"}}) check(has(got = lua(code), part), code + " é recusado: " + got);
+
+    const ScriptFiles files = [](const std::string& f, std::string&) -> std::optional<std::string> { return f == "r.lua" ? "return {novo = function(n, l) return {card = n, level = l, hp = l * 10, energy = 4, gear = {}} end, cheio = function(h) return {hp = h.level * 10, energy = 4} end}" : "return 3"; };
+    why.clear(), s.story->heroes = HeroRules("r.lua", functions, files, why);
+    check(why.empty(), "as regras carregam: " + why);
+    s.run("entra \"bia\" nivel=5\ncura vida=-5"), check(s.life("bia") == 45, "o herói novo vem das regras: " + std::to_string(s.life("bia")));
+    s.run("cura"), check(s.life("bia") == 50 && s.life("ana") == 20, "e a cura também");
+    HeroRules("x.lua", functions, files, why), check(has(why, "devolva uma tabela com novo e cheio"), "regras que não servem: " + why);
+}
+
+// ---- a pasta ----
+static void folder(const fs::path& root) {
+    fs::remove_all(root);
+    const auto put = [&](const char* name, const std::string& text) { write(root / name, text); };
+    put("projeto.toml", "[projeto]\nformato = 1\nnome = \"P\"\ncena = \"cenas/a.cena.toml\"\npontos_por_metro = 16\n");
+    put("idiomas/pt-BR.idioma.toml", "[idioma]\nformato = 1\nnome = \"P\"\na.ola = \"Oi {v.sumiu} {coisa} {1}\"\n");
+    put("fichas/item.tipo.toml", "[tipo]\nformato = 1\nnome = \"I\"\n\n[campos.nome]\nnome = \"N\"\ntipo = \"texto\"\nate = 9\npadrao = \"\"\n"), put("fichas/item.fichas.toml", "[fichas]\nformato = 1\n\n[caldo]\n");
+    put("cenas/a.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[p]\nevento.nome = \"bau\"\n\n[q]\nevento.nome = \"bao\"\n"), put("cenas/b.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[so-aqui]\n");
+    put("eventos/estado.toml", "[estado]\nformato = 1\n\n[chaves]\nk = \"Uma chave\"\n\n[variaveis]\nn = \"Um número\"\n");
+    put("eventos/bau.evento.toml", body("ligar \"kk\"\ndar \"cado\"\nfala \"@a.ola\"\nfala \"@a.nada\"\nchamar \"x\"\nmover \"so-aqui\" [\"cima 1\"]\nir \"cenas/b.cena.toml\" em=\"so-aqui\"\nir \"cenas/c.cena.toml\"\nir \"cenas/a.cena.toml\" em=\"so-aqui\"\nsom \"a.wav\"\ntela \"t\"\nentra \"ana\"\nbatalha \"r\"\nvitoria\nfim\nloja [\"caldo\"]\nmover \"eu\" [\"cima 1\"]\nvariavel \"m\" poe=\"n\""));
+    put("eventos/preso.evento.toml", body("fala \"oi\"", "gatilho = \"sozinho\"\n")), put("eventos/vila/x.evento.toml", body("parar"));
+    put("eventos/ruim.evento.toml", body("voar"));
+    put("scripts/s.lua", "-- chave(\"comentada\")\nif chave(\"k\") then mudar_variavel(\"outra\", 1) end\nminha_chave(\"z\")\n");
+    Flaws flaws;
+    const Tales t = Tales::load(root.string(), flaws);
+    check(flaws.size() == 1 && has(all(flaws), "eventos/ruim.evento.toml: linha 6, uma: não há o comando voar") && t.events.contains("vila/x"), "a pasta se lê, com a de dentro, e o arquivo com defeito é dito:" + all(flaws));
+    const Flaws found = t.check();
+    const std::string got = all(found) + "\n";
+    const char* wanted[] = {"cenas/a.cena.toml: linha 9, q, evento.nome: não há o evento bao; há bau, preso, vila/x\n", "eventos/bau.evento.toml: linha 6, uma, ligar: a chave kk não está em eventos/estado.toml\n", "linha 7, uma, dar: não há o item cado; há caldo\n", "linha 9, uma, fala: não há o texto a.nada\n", "linha 10, uma, chamar: não há o evento x;", "linha 11, uma, mover: não há a peça so-aqui em cenas/a.cena.toml\n",
+                            "linha 13, uma, ir: não há a cena cenas/c.cena.toml;", "linha 14, uma, ir: não há a peça so-aqui em cenas/a.cena.toml\n", "linha 15, uma, som: não há o arquivo a.wav\n", "linha 16, uma, tela: não há a tela t\n", "linha 17, uma, entra: não há o herói ana\n", "linha 18, uma, batalha: não há a ficha r do tipo grupo\n", "não há quem faça a batalha", "linha 21, uma, loja: caldo não tem preco na ficha\n",
+                            "linha 23, uma, variavel: a variável m não está", "eventos/preso.evento.toml: linha 4, uma, gatilho: nada aqui muda o jogo", "idiomas/pt-BR.idioma.toml: a.ola, fala: a variável sumiu não está", "idiomas/pt-BR.idioma.toml: a.ola, fala: no texto, não há {coisa}", "scripts/s.lua: linha 2, mudar_variavel: a variável outra não está"};
+    for (const char* w : wanted) check(has(got, w), std::string("a conferência diz \"") + w + "\":" + got);
+    check(found.size() == std::size(wanted), "e só isso: " + std::to_string(found.size()) + " de " + std::to_string(std::size(wanted)) + got);
+    size_t uses = 0;
+    for (const EventUse& u : t.uses()) uses += u.kind == "variavel" && u.name == "n";
+    check(uses == 1, "a quantidade que é uma variável conta como uso");
+
+    std::string told;
+    const auto tell = [&](const std::string& line) { told += line + "\n"; };
+    Stage s({{"bau", body("escolha\nopcao \"Sim\"\ndinheiro 5\nfala \"foi\"\nopcao \"Não\"\nfim\nsom \"x.wav\"")}, {"preso", body("repetir\nesperar 1\nfim")}, {"luta", body("batalha \"r\"\nvitoria\nligar \"v\"\nderrota\nligar \"d\"\nfim\nnumero \"?\" em=\"n\" de=2 ate=4")}, {"venda", body("loja [\"caldo\"]\nfala \"fim\"")}});
+    const std::string tests = "[teste]\nformato = 1\n\n[caso.passa]\nfaz = '''\nresponde [1]\nagir \"bau\"\nespera dinheiro=55 fala=\"foi\" tocou=\"x.wav\"\n'''\n\n[caso.estado]\nfaz = '''\nse item=\"caldo\"\n  dinheiro 1\nfim\nresponde [\"Não\"]\nagir \"bau\"\nespera dinheiro=51 ate_dinheiro=51\n'''\n\n"
+                              "[caso.errado]\nfaz = '''\nresponde [2]\nagir \"bau\"\nespera dinheiro=55\n'''\n\n[caso.calada]\nfaz = '''\nresponde [2]\nagir \"bau\"\nespera fala=\"foi\"\n'''\n\n[caso.falta]\nfaz = '''\nagir \"bau\"\n'''\n\n[caso.sobra]\nfaz = '''\nresponde [1, 2]\nagir \"bau\"\n'''\n\n[caso.preso]\nfaz = '''\nagir \"preso\"\n'''\n\n"
+                              "[caso.luta]\nfaz = '''\nresponde [\"derrota\"]\nresponde 3\nagir \"luta\"\nespera chave=\"d\" sem_chave=\"v\" variavel=\"n\" igual=3\n'''\n\n[caso.loja]\nfaz = '''\nresponde [\"caldo\", \"sair\"]\nagir \"venda\"\nespera item=\"caldo\" quantos=2 ate_dinheiro=38 fala=\"fim\"\n'''\n";
+    const EventReport r = run_event_tests(s.tales, "testes/t.eventos.toml", tests, "", tell);
+    check(r.ran == 9 && r.fell == 5, "dos casos, cinco caem: " + std::to_string(r.fell) + " de " + std::to_string(r.ran) + "\n" + told);
+    for (const char* part : {"  ok    passa\n", "  ok    estado\n", "  ok    luta\n", "  ok    loja\n", "  CAIU  errado\n        linha 25: espera: dinheiro: o grupo tem 50, e era para ter ao menos 55\n", "espera: fala: não veio \"foi\"; veio nada\n", "falta a resposta para a escolha", "sobrou a resposta 2\n", "não acaba\n"}) check(has(told, part), std::string("o teste diz \"") + part + "\":\n" + told);
+    told.clear();
+    check(run_event_tests(s.tales, "t", "[teste]\nformato = 1\n[caso.a]\nfaz = '''\nvoar\n'''\n", "", tell).fell == 1 && has(told, "linha 5, a: não há o comando voar"), "o arquivo de teste com defeito cai: " + told);
+}
+
+// ---- a medida ----
+static int times() {
+    std::map<std::string, std::string> events;
+    std::vector<Story::Place> places;
+    std::string state;
+    for (int i = 0; i < 100; i++) events["p" + std::to_string(i)] = body("se chave=\"k" + std::to_string(i * 60) + "\" variavel=\"v" + std::to_string(i * 50) + "\" ao_menos=3\nvariavel \"v" + std::to_string(i) + "\" soma=1\nsenao\nvariavel \"v" + std::to_string(i) + "\" soma=-1\nfim", "gatilho = \"paralelo\"\n"), places.push_back({"q" + std::to_string(i), "p" + std::to_string(i)});
+    std::string big = "[evento]\nformato = 1\n";
+    for (int i = 0; i < 25; i++) big += "\n[pagina.n" + std::to_string(i) + "]\nchave = [\"k" + std::to_string(i * 7) + "\", \"k" + std::to_string(i * 9 + 1) + "\"]\nvariavel = \"v" + std::to_string(i * 100) + "\"\nao_menos = " + (i == 3 ? "0" : "1e6") + "\nfaz = '''\nparar\n'''\n";
+    events["grande"] = big, places.push_back({"g", "grande"});
+    Stage s(events);
+    for (int i = 0; i < 6000; i++) s.story->state.turn("k" + std::to_string(i), true), s.story->state.set("v" + std::to_string(i), i % 9 + 1);
+    s.story->arrive("x", places);
+    std::vector<double> each;
+    for (int i = 0; i < 2000; i++) { const auto a = std::chrono::steady_clock::now(); s.story->step(1. / 60); each.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count()); }
+    std::sort(each.begin(), each.end());
+    std::string why;
+    const auto a = std::chrono::steady_clock::now();
+    const std::string text = s.story->state.write(why);
+    const double saved = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count();
+    printf("cem em paralelo, seis mil chaves, seis mil variáveis e 25 páginas: metade dos passos em até %.3f ms, 99 em cada 100 em até %.3f ms, o pior %.3f ms\nguardar o estado: %.1f ms, %zu KB\n", each[1000], each[1980], each.back(), saved, text.size() / 1024);
+    check(why.empty() && s.story->page("g") && s.story->page("g")->name == "n3", "a página certa entre as 25, e o estado cabe na partida: " + why);
+    check(each[1000] < 4, "os eventos tomam menos de um quarto do passo");
+    return errors;
+}
+int main(int argc, char** argv) {
+    const std::string what = argc > 1 ? argv[1] : "";
+    if (what.empty()) return fprintf(stderr, "uso: atelie_events_test PASTA | --tempo\n"), 2;
+    if (what == "--tempo") return times() ? 1 : 0;
+    writes(), edits(), commands(), pages(), loops(), keeps(), folder(what);
+    printf("%d conferências, %d erros\n", done, errors);
+    return errors ? 1 : 0;
+}

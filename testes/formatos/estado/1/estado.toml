@@ -1,0 +1,17 @@
+# Como o jogo começa.
+[estado]
+formato = 1
+batalha = "scripts/batalha.lua"
+bolsa = ["caldo", "caldo"]
+cabem = 20
+dinheiro = 15
+em_toda_cena = ["relogio"]
+grupo = ["ana"]
+itens = ["item", "traje"]
+passo = 3.5
+
+[chaves]
+ponte-aberta = "O guarda deixou passar"
+
+[variaveis]
+favor = "Quanto o guarda gosta do grupo"

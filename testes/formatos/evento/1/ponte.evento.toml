@@ -1,0 +1,31 @@
+# O guarda da ponte.
+[evento]
+formato = 1
+nome = "Guarda"
+quem = "@guarda.nome"
+rosto = "arte/guarda.png"
+
+[pagina.barra]
+gatilho = "encostar"
+faz = '''
+# pede a moeda
+fala "@guarda.pede"
+escolha
+opcao "@sim"
+  comprar "passe" preco=10
+    ligar "ponte-aberta"
+    variavel "favor" sorteia=[1, 6]
+  senao
+    fala "Volte com dinheiro." quem="Guarda"
+  fim
+opcao "@nao"
+  mover "eu" ["direita 1", "espera 0.5", "olha baixo"] espera=true velocidade=3
+fim
+'''
+
+[pagina.saiu]
+chave = ["ponte-aberta", "eu.pago"]
+variavel = "favor"
+ao_menos = 2
+imagem.pedaco = [16, 0, 16, 16]
+passa = true

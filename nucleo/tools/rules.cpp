@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Testa as regras de um jogo sem tela: roda os testes em Lua da pasta testes/ de um projeto e repete as partidas gravadas, no script de verdade e com os tetos dele.
+// Testa as regras de um jogo sem tela: roda os testes em Lua e os dos eventos da pasta testes/ de um projeto e repete as partidas gravadas, no script de verdade e com os tetos dele.
 //   testar PASTA                roda tudo; sai com 1 se algo caiu
 //   testar PASTA --so TEXTO     só os que têm isto no nome
 //   testar PASTA --longos      os de testes/longos/, que demoram, e só eles
@@ -14,6 +14,7 @@
 #include "atelie/data.h"
 #include "atelie/image.h"
 #include "atelie/match.h"
+#include "atelie/story.h"
 
 using namespace atelie;
 namespace fs = std::filesystem;
@@ -152,6 +153,24 @@ struct Runner {
         fflush(stdout);
         return loaded && there;
     }
+    void events() {                                         // os testes dos eventos sem código, em testes/NOME.eventos.toml: docs/eventos.md
+        std::vector<std::string> files;
+        std::error_code none;
+        for (const auto& entry : fs::directory_iterator(folder + "/" + where, none)) if (const std::string name = entry.path().filename().string(); name.ends_with(EventTests::Ending)) files.push_back(where + "/" + name);
+        if (files.empty()) return;
+        std::sort(files.begin(), files.end());
+        Flaws flaws;
+        const Tales tales = Tales::load(folder, flaws);
+        for (const Flaw& f : flaws) printf("  CAIU  %s\n", f.say().c_str()), fell++;
+        for (const std::string& file : files) {
+            std::string why;
+            const auto text = project_files(folder)(file, why);
+            printf("%s\n", file.c_str());
+            if (!text) { printf("  CAIU  %s\n", why.c_str()), fell++; continue; }
+            const EventReport r = run_event_tests(tales, file, *text, only, [](const std::string& line) { printf("%s\n", line.c_str()); });
+            ran += r.ran, fell += r.fell;
+        }
+    }
     int all() {
         std::vector<std::string> files;
         std::error_code none;
@@ -165,6 +184,7 @@ struct Runner {
             bool loaded = true;
             for (int i = 1; loaded && one(file, *text, i, loaded); i++) {}
         }
+        events();
         if (!ran && !fell) return fprintf(stderr, "%s: não há nenhum teste%s\n", (folder + "/" + where).c_str(), only.empty() ? "" : " com este nome"), 1;
         printf("%d teste%s, %d %s", ran, ran == 1 ? "" : "s", fell, fell == 1 ? "caiu" : "caíram");
         if (record) printf(", %d partida%s gravada%s", recorded, recorded == 1 ? "" : "s", recorded == 1 ? "" : "s");
