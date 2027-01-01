@@ -32,31 +32,42 @@ public:
     // O que um projeto precisa para o primeiro evento: eventos/estado.toml e, se não há nenhum tipo de ficha de item, um. Só cria o que falta, e não se desfaz.
     Answer begin(bool only_try = false);
 
+    // Um nome que ainda não há: o que se pede, ou ele com -2, -3. `kind`: chave, variavel, evento, item, texto, ou pagina, do `event`, que começa em -2.
+    std::string free_name(std::string_view kind, const std::string& like, const std::string& event = "");
+    // Põe, muda ou, sem valor, tira um campo de uma página. A variável sem comparação ganha "ao menos 1", e o pedaço da figura são quatro números.
+    Answer set_page(const std::string& event, const std::string& page, const std::string& field, const std::optional<Value>&);
+
     std::vector<EventUse> uses(std::string_view kind, std::string_view name);  // em ordem, com o arquivo e a linha
-    const Flaws& check();                                   // o que não abre, e o que aponta para o que não existe; só refaz a conta se algo mudou
+    const Flaws& check();                                   // o que não abre, e o que aponta para o que não existe; só refaz a conta se algo mudou, aqui ou no que `refresh` viu no disco
     std::vector<std::string> tests(const std::string& event);  // "arquivo: caso" de cada um que o faz
     EventReport test(const std::string& event, std::string& said);  // vazio: todos os do projeto
     std::vector<std::string> files(const std::vector<std::string>& endings, const std::string& under = "") const;  // a partir da pasta do projeto
 
     // O que outro programa escreveu no disco entra aqui como um passo, que se desfaz. O que foi mudado dos dois lados fica como está aqui, e `save` recusa. Diz se algo entrou.
     bool refresh();
-    std::string news;                                       // o que `refresh` achou, ou o que não deu para gravar; quem mostra apaga
+    std::string news;                                       // o que `refresh` achou, ou o que não deu para gravar e espera aqui; quem mostra apaga
     std::vector<std::string> unsaved() const;               // os arquivos que só estão aqui
-    Answer save();
+    std::string leftover() const;                           // eles inteiros, um depois do outro, para quem fecha sem conseguir gravar
+    Answer save();                                          // também o que uma gravação na hora não conseguiu
 
 private:
     using Text = std::optional<std::string>;                // nada: não há o arquivo
     struct Held { Text now, disk; std::filesystem::file_time_type stamp{}; uintmax_t size = 0; std::string broken; };  // `broken`: por que não abre; e então ninguém o muda por aqui
     using Changed = std::map<std::string, std::pair<Text, Text>>;  // o antes e o depois de cada um
+    struct OnFile { Text text; std::string why; };
     struct Work;
     std::string path(const std::string& file) const { return folder + "/" + file; }
     std::vector<std::string> on_disk(const std::vector<std::string>& endings, const std::string& under) const;
     std::vector<std::string> owned() const;                 // os que são desta mesa
+    OnFile read(const std::string& file) const;             // só do disco
+    size_t look_around() const;
     Text text(const std::string& file) const;               // o da mão, ou o do disco
     std::string take(const std::string& file);              // do disco para a mão; por que não deu
     void parse(const std::string& file);                    // da mão para `book`
-    bool write(const std::string& file, Held&);
-    void turn(const Changed&, bool back);
+    std::string barred(const Changed&) const;
+    std::string write(const std::string& file, Held&);      // por que não deu, como as duas de baixo
+    std::string flush();
+    std::string turn(const Changed&, bool back);
     Answer settle(Changed, const std::string& what, bool only_try, bool with_last);
     std::string command(Work&, const std::string& line);
 
@@ -66,7 +77,7 @@ private:
     std::map<std::string, Held> held;
     std::map<std::string, Flaws> flawed;                    // os defeitos de leitura, pelo arquivo
     Tales book;
-    size_t version = 1, cards_at = size_t(-1), checked_at = 0, used_at = 0;
+    size_t version = 1, cards_at = size_t(-1), checked_at = 0, used_at = 0, around = 0;  // `around`: a soma do que há em volta, no disco
     Flaws found;
     std::vector<EventUse> used;
 };
