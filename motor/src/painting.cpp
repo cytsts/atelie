@@ -209,6 +209,7 @@ static bool whole_jpeg(const uint8_t* f, size_t n) {
 Pixels decode_picture(const uint8_t* f, size_t n, std::string& why) {
     if (n < 4 || memcmp(f, "\xFF\xD8\xFF", 3)) return decode_painting(f, n, why);
     why.clear();
+    if (n > painting_bytes) return refuse(why, "o JPEG passa do teto de 256 MB");
     if (!whole_jpeg(f, n)) return refuse(why, "o JPEG está cortado");
     const Pixels size = image_size(f, n);
     if (size.width <= 0 || size.height <= 0) return refuse(why, "o JPEG está estragado");

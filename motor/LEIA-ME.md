@@ -61,7 +61,7 @@ build/motor/atelie_painting textura.kra textura.png    # e grava a imagem em PNG
 
 **Falta:** as camadas do `.kra` e do `.psd`; PSD em tons de cinza, CMYK, 16 bits e PSB; e zip de mais de 4 GB.
 
-`load_picture` abre os mesmos e também o JPEG. Reler sozinho o arquivo que muda é em [textura-viva.md](../docs/textura-viva.md).
+`load_picture` abre os mesmos e também o JPEG, com os mesmos tetos. Reler sozinho o arquivo que muda é em [textura-viva.md](../docs/textura-viva.md).
 
 ## Ações: teclado, mouse, controle e dedo
 

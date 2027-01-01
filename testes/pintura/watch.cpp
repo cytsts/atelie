@@ -2,6 +2,7 @@
 // O vigia de arquivos, sem placa: cada gravação se avisa uma vez só, depois de acabar, seja por cima, seja num arquivo novo trocado pelo nome.
 // E a leitura: o JPEG cortado é recusado. Uso: atelie_watch_test <pasta>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <thread>
 
@@ -72,6 +73,27 @@ int main(int argc, char** argv) {
     check(decode_picture(jpeg.data(), jpeg.size() * 3 / 4, why).data.empty() && why == "o JPEG está cortado", "o JPEG cortado é recusado: " + why);
     const auto png = encode_png(dots.data(), 64, 64, 3);
     check(decode_picture(png.data(), png.size(), why).width == 64 && decode_picture(png.data(), png.size() / 2, why).data.empty() && !why.empty(), "o PNG inteiro abre, e o cortado não");
+
+    // Os tetos do arquivo de pintura valem aqui também. Cinco megabytes de blocos vazios do deflate antes dos pontos não são imagem de ninguém.
+    const auto stuffed = [&](size_t blocks) {
+        const size_t at = 8 + 25 + 8 + 2;                   // a assinatura, o IHDR, o começo do IDAT e os dois bytes da zlib
+        auto all = png;
+        const size_t size = (size_t(all[33]) << 24 | size_t(all[34]) << 16 | size_t(all[35]) << 8 | all[36]) + 5 * blocks;
+        for (int i = 0; i < 4; i++) all[33 + size_t(i)] = uint8_t(size >> (24 - 8 * i));
+        std::vector<uint8_t> empty;
+        for (size_t i = 0; i < blocks; i++) empty.insert(empty.end(), {0, 0, 0, 0xFF, 0xFF});
+        all.insert(all.begin() + long(at), empty.begin(), empty.end());
+        return all;
+    };
+    const std::string file = (folder / "recheio.png").string();
+    const auto opens = [&](const std::vector<uint8_t>& bytes) { return save_file(file, bytes.data(), bytes.size()) && load_picture(file, why).width == 64; };
+    check(opens(stuffed(1000)), "o PNG com uns blocos vazios abre: " + why);
+    check(!opens(stuffed(painting_blocks + 1)) && why.starts_with("o PNG"), "o que passa do teto de blocos é recusado: " + why);
+    const size_t huge = painting_bytes + 1;
+    auto* const lazy = static_cast<uint8_t*>(calloc(huge, 1));  // zeros que nem chegam a ocupar memória: só o começo e o fim são lidos
+    std::copy(jpeg.begin(), jpeg.end() - 2, lazy), lazy[huge - 2] = 0xFF, lazy[huge - 1] = 0xD9;
+    check(decode_picture(lazy, huge, why).data.empty() && why == "o JPEG passa do teto de 256 MB", "o JPEG maior que o teto é recusado: " + why);
+    free(lazy);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

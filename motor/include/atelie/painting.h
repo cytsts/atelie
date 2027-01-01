@@ -10,7 +10,7 @@ namespace atelie {
 
 constexpr int painting_side = 16384;                        // o maior lado que se abre
 constexpr size_t painting_points = size_t(1) << 26;         // e o maior número de pontos: 8192 × 8192, que em RGBA são 256 MB
-constexpr size_t painting_bytes = size_t(256) << 20;        // o maior PNG, solto ou tirado de um .kra ou .ora; e o máximo de todas as camadas, somadas
+constexpr size_t painting_bytes = size_t(256) << 20;        // o maior PNG ou JPEG, solto ou tirado de um .kra ou .ora; e o máximo de todas as camadas, somadas
 constexpr size_t painting_file = size_t(1) << 30;           // o maior arquivo que load_painting traz para a memória
 constexpr size_t painting_blocks = size_t(1) << 20;         // quantos blocos do deflate um arquivo abre ao todo, no zip e nos PNG; a zlib fecha um a cada 16 mil letras
 constexpr size_t painting_layers = 4096;                    // quantas camadas decode_layers aceita; os pontos de todas somam no máximo `painting_points`
@@ -22,6 +22,7 @@ constexpr size_t painting_stack = size_t(4) << 20;          // a maior lista de 
 Pixels decode_painting(const uint8_t* file, size_t size, std::string& why);
 Pixels load_painting(const std::string& path, std::string& why);
 // O mesmo, e também o JPEG: toda imagem que um material pode usar. O JPEG cortado é recusado, em vez de vir com a parte de baixo cinza.
+// Valem os mesmos tetos: de lado, de pontos, de bytes e de blocos do deflate.
 Pixels decode_picture(const uint8_t* file, size_t size, std::string& why);
 Pixels load_picture(const std::string& path, std::string& why);
 
