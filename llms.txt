@@ -21,6 +21,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [motor/LEIA-ME.md](motor/LEIA-ME.md): partes do motor e como fazer um programa com ele
 - [exemplos/cenas/LEIA-ME.md](exemplos/cenas/LEIA-ME.md): as duas cenas de prova em 3D, com as teclas e onde está cada coisa
 - [docs/modelos.md](docs/modelos.md): ler um modelo, fazer as versões de longe e desenhar milhares de cópias, com os tempos medidos
+- [docs/imagens-2d.md](docs/imagens-2d.md): imagens recortadas de uma folha, camadas com paralaxe e câmera 2D que não borra nem treme, com o teto de tempo
 - [docs/plataformas.md](docs/plataformas.md): o que o Linux desktop e o Android exigem, e as regras de desempenho
 - [docs/formato-da-cena.md](docs/formato-da-cena.md): como uma cena se escreve, em 2D e 3D, e como conferir uma
 - [docs/comandos.md](docs/comandos.md): os comandos que mudam uma cena, os limites, o desfazer e como fazer um novo
