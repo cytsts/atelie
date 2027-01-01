@@ -11,5 +11,6 @@ motor/sistema/X11/** linguist-vendored -text
 motor/externos/meshoptimizer/** linguist-vendored -text
 nucleo/externos/cgltf/** linguist-vendored -text
 fisica/externos/jolt/** linguist-vendored -text
+fisica/externos/box2d/** linguist-vendored -text
 # Gerado: ferramentas/mapa.py escrever
 mapa.json linguist-generated

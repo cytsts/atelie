@@ -69,6 +69,26 @@ bool TileMap::solid(int x, int y) const {
     for (const auto& [id, layer] : layers) if (const Terrain* t = terrain_of(layer.at(x, y)); t && t->solid) return true;
     return false;
 }
+std::vector<Cells> TileMap::solid_blocks() const {
+    std::vector<std::pair<int, int>> places;                // y e x, para a ordem ser a de quem lê
+    for (const auto& [id, layer] : layers) for (const auto& [key, chunk] : layer.chunks()) for (int i = 0; i < Span * Span; i++)
+        if (const Terrain* t = terrain_of(chunk.tiles[size_t(i)]); t && t->solid) places.emplace_back(TileLayer::chunk_y(key) * Span + i / Span, TileLayer::chunk_x(key) * Span + i % Span);
+    std::sort(places.begin(), places.end());
+    places.erase(std::unique(places.begin(), places.end()), places.end());  // sólido em duas camadas é um lugar só
+
+    std::vector<Cells> blocks;
+    std::map<std::pair<int, int>, size_t> above;            // pelo começo e fim da fileira, o último retângulo com essa largura
+    for (size_t i = 0; i < places.size();) {
+        const auto [y, x0] = places[i];
+        int x1 = x0;
+        while (++i < places.size() && places[i].first == y && places[i].second == x1 + 1) x1++;
+        const auto [it, fresh] = above.try_emplace({x0, x1}, blocks.size());
+        if (!fresh && blocks[it->second].y1 == y - 1) { blocks[it->second].y1 = y; continue; }
+        it->second = blocks.size();
+        blocks.push_back({x0, y, x1, y});
+    }
+    return blocks;
+}
 Cells TileMap::bounds() const {
     Cells b{INT_MAX, INT_MAX, INT_MIN, INT_MIN};
     for (const auto& [id, layer] : layers) for (const auto& [key, chunk] : layer.chunks()) {

@@ -108,6 +108,20 @@ class Licenses(Folder):
                 self.assertIn(f"{name}: inclui", " ".join(conferir.check_licenses(self.root)))
                 (self.root / name).unlink()
 
+    def test_2d_physics_behind_our_interface(self):
+        """O Box2D só se inclui em fisica/src. Os cabeçalhos dele ficam em fisica/externos/box2d/box2d/: numa pasta include/ a regra não os veria."""
+        ours = "// SPDX-License-Identifier: MIT\n"
+        self.write("fisica/externos/box2d/box2d/box2d.h", '#include "base.h"\n')
+        self.write("fisica/src/box2d.cpp", ours + "#include <box2d/box2d.h>\n")
+        self.write("licencas.toml", PIECE.format("MIT", "dentro") + 'pasta = "fisica/externos/box2d"\n')
+        self.write("CREDITOS.md", conferir.render_credits(self.root))
+        self.assertEqual(conferir.check_licenses(self.root), [])
+        for name in ("jogo/a.cpp", "nucleo/src/a.cpp", "fisica/include/atelie/physics2d.h"):
+            with self.subTest(name=name):
+                self.write(name, ours + "#include <box2d/box2d.h>\n")
+                self.assertIn(f"{name}: inclui", " ".join(conferir.check_licenses(self.root)))
+                (self.root / name).unlink()
+
     def test_script_language_behind_our_interface(self):
         """O Lua vem solto na pasta dele, arquivo por arquivo: lua.h e os .c só se incluem em nucleo/src, pelo nome ou pelo caminho."""
         ours = "// SPDX-License-Identifier: MIT\n"
