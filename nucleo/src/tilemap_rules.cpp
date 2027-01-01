@@ -26,6 +26,22 @@ void TileMap::wrap(int& x, int& y) const {
     if (loops_x) x = turn_back(x, area.x0, area.x1);
     if (loops_y) y = turn_back(y, area.y0, area.y1);
 }
+// Quanto `at` fica adiante de `from`; no sentido que dá a volta, sem passar de uma.
+static int64_t beyond(int at, int from, bool loops, int low, int high) {
+    const int64_t far = int64_t(at) - from, size = int64_t(high) - low + 1;
+    return loops ? (far % size + size) % size : far;
+}
+bool TileMap::covers(const Cells& c, int x, int y) const {
+    const int64_t dx = beyond(x, c.x0, loops_x && !area.empty(), area.x0, area.x1), dy = beyond(y, c.y0, loops_y && !area.empty(), area.y0, area.y1);
+    return dx >= 0 && dx <= int64_t(c.x1) - c.x0 && dy >= 0 && dy <= int64_t(c.y1) - c.y0;
+}
+bool TileMap::meet(const Cells& a, const Cells& b) const {  // num sentido, dois trechos se encontram quando um começa dentro do outro
+    const auto touch = [](int a0, int a1, int b0, int b1, bool loops, int low, int high) {
+        const int64_t b_in_a = beyond(b0, a0, loops, low, high), a_in_b = beyond(a0, b0, loops, low, high);
+        return (b_in_a >= 0 && b_in_a <= int64_t(a1) - a0) || (a_in_b >= 0 && a_in_b <= int64_t(b1) - b0);
+    };
+    return !a.empty() && !b.empty() && touch(a.x0, a.x1, b.x0, b.x1, loops_x && !area.empty(), area.x0, area.x1) && touch(a.y0, a.y1, b.y0, b.y1, loops_y && !area.empty(), area.y0, area.y1);
+}
 TileRules TileMap::rules_of(int tile) const {
     TileRules all;
     if (tile == NoTile) return all;
@@ -49,8 +65,7 @@ TileRules TileMap::here(int x, int y) const {
 bool TileMap::solid(int x, int y) const { return here(x, y).shut == 15; }
 int TileMap::zone_at(int x, int y) const { wrap(x, y); return std::max(zoned.at(x, y), 0); }
 const Passage* TileMap::passage_at(int x, int y) const {
-    wrap(x, y);
-    for (const auto& [id, p] : passages) if (p.from.has(x, y)) return &p;
+    for (const auto& [id, p] : passages) if (covers(p.from, x, y)) return &p;
     return nullptr;
 }
 

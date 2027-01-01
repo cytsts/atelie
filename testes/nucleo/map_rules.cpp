@@ -122,6 +122,33 @@ static void around() {
     check(seen(true) == std::pair<size_t, size_t>{21 * 6, 21 * 6}, "com ela, ele se repete até encher a tela, com o azulejo certo em cada lugar");
     check(e.run("limites volta=[\"x\", \"y\"]").ok && m.can_go(0, 0, 0, -1) && m.can_go(0, 0, -1, -1) && seen(true).first == 21 * 7, "nos dois sentidos, também para cima e na quina");
 }
+// A emenda do mapa que dá a volta: o que passa dela continua do outro lado, e nada fica escrito onde ninguém chega.
+static void seam() {
+    for (const bool across : {true, false}) {               // o mesmo nos dois sentidos, com x e y trocados
+        const auto at = [&](int along, int other) { return across ? std::array{along, other} : std::array{other, along}; };
+        const auto said = [&](const char* field, int along, int other) { const auto p = at(along, other); return std::string(" ") + field + "=[" + std::to_string(p[0]) + ", " + std::to_string(p[1]) + "]"; };
+        const std::string where = across ? " (x)" : " (y)";
+        MapEditor e;
+        const TileMap& m = e.map();
+        const auto door = [&](int along, int other) { const auto p = at(along, other); const Passage* d = m.passage_at(p[0], p[1]); return d ? d->x : -1; };
+        check(e.run({std::string("limites area=[0, 0, 15, 15] volta=[\"") + (across ? "x" : "y") + "\"]", "passagem numero=\"beira\"" + said("em", 14, 2) + said("ate", 17, 3) + " chega=[1, 1]", "passagem numero=\"longe\"" + said("em", 20, 2) + " chega=[2, 2]"}).ok, "passagens na emenda e além dela" + where);
+        bool whole = true;
+        for (const int i : {14, 15, 16, 17, 0, 1, -2, -1, 30, 33}) whole &= door(i, 2) == 1 && door(i, 3) == 1;
+        check(whole && door(2, 2) == -1 && door(13, 2) == -1 && door(18, 2) == -1 && door(0, 4) == -1, "a que passa da emenda vale inteira, dos dois lados dela" + where);
+        check(door(20, 2) == 2 && door(4, 2) == 2 && door(5, 2) == -1, "e a que está além dela vale no lugar depois da volta" + where);
+        check(door(14, 18) == -1, "no sentido que não dá a volta, nada se repete" + where);
+        for (const auto& [line, free] : {std::pair{said("em", 1, 2), false}, {said("em", 31, 3), false}, {said("em", 2, 2) + said("ate", 4, 2), false}, {said("em", -3, 0) + said("ate", 40, 2), false}, {said("em", 2, 2) + said("ate", 3, 3), true}, {said("em", 0, 4), true}}) {
+            const Answer a = e.run("passagem numero=\"outra\"" + line + " chega=[0, 0]");
+            check(a.ok == free && (free || a.said.find("já é da passagem") != a.said.npos), "duas passagens não dividem lugar, contando a volta" + where + line + ": " + a.said);
+            if (a.ok) e.undo();
+        }
+    }
+    MapTree t;
+    t.maps["a"].passages["porta"] = {{0, 0, 0, 0}, "b", 17, 0, -1}, t.maps["b"].area = {0, 0, 15, 9};
+    const size_t out = t.flaws().size();
+    t.maps["b"].loops_x = true;
+    check(out == 1 && t.flaws().empty(), "chegar além da emenda é chegar no lugar depois da volta, e não fora do mapa");
+}
 static void depth() {
     MapEditor e = room();
     check(e.run(std::vector<std::string>{"camada numero=\"serra\" ordem=-5 paralaxe=[0.5, 0.25]", "pintar camada=\"serra\" em=[0, 0] ate=[40, 20] azulejo=9"}).ok && again(e.map()).empty(), "o fundo é uma camada que anda menos");
@@ -198,7 +225,7 @@ function trocou() return assert(not posso_ir({0, 0}, {1, 0})) end
 }
 
 int main() {
-    walking(), undoing(), zones(), around(), depth(), tree(), file(), script();
+    walking(), undoing(), zones(), around(), seam(), depth(), tree(), file(), script();
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;
 }

@@ -55,7 +55,7 @@ std::vector<std::string> MapTree::flaws() const {
         for (const auto& [id, p] : map.passages) {
             const auto to = p.to.empty() ? maps.find(file) : maps.find(p.to);
             if (to == maps.end()) wrong.push_back(file + ", passagem." + id + ": leva a " + p.to + ", que não está no projeto");
-            else if (const Cells& area = to->second.area; !area.empty() && !area.has(p.x, p.y)) wrong.push_back(file + ", passagem." + id + ": chega em [" + std::to_string(p.x) + ", " + std::to_string(p.y) + "], fora do tamanho de " + to->first);
+            else if (int x = p.x, y = p.y; to->second.wrap(x, y), !to->second.area.empty() && !to->second.area.has(x, y)) wrong.push_back(file + ", passagem." + id + ": chega em [" + std::to_string(p.x) + ", " + std::to_string(p.y) + "], fora do tamanho de " + to->first);
         }
     }
     return wrong;

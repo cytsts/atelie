@@ -281,7 +281,7 @@ bool MapDesk::boxed() {
     const int wide = c.x1 - c.x0, tall = c.y1 - c.y0;
     map().wrap(c.x0, c.y0), c.x1 = c.x0 + wide, c.y1 = c.y0 + tall;
     std::string there;
-    for (const auto& [id, p] : map().passages) if (p.from.has(c.x0, c.y0)) there = id;
+    for (const auto& [id, p] : map().passages) if (map().covers(p.from, c.x0, c.y0)) there = id;
     if (tool == Eraser) return !there.empty() && act({"tirar" + quoted("passagem", there)}, choice) && (notice = there + " tirada.", true);
     if (!there.empty()) return passage = there, notice.clear(), false;
     int number = 1;
@@ -345,6 +345,34 @@ Rect MapDesk::on_screen(const Cells& c) const {
     const float x0 = std::max(a.x, 0.f), y0 = std::max(a.y, 0.f), x1 = std::min(b.x, float(width)), y1 = std::min(b.y, float(height));
     return x1 > x0 && y1 > y0 ? Rect{x0, y0, x1 - x0, y1 - y0} : Rect{};
 }
+// As voltas do mapa em que o trecho de `low` a `high` encosta no que se vê, de `from` a `to`; sem volta, só a zero.
+static std::pair<int, int> turns_seen(bool loops, int size, int low, int high, int from, int to) {
+    const auto floor_div = [](int a, int b) { return a / b - (a % b < 0); };
+    return loops ? std::pair{floor_div(from - high + size - 1, size), floor_div(to - low, size)} : std::pair{0, 0};
+}
+// A passagem aparece em cada vez que o mapa aparece: a que passa da emenda fica à vista dos dois lados dela. Primeiro todas onde estão escritas.
+void MapDesk::add_doors(std::vector<Sign>& all, const Cells& see, float side) const {
+    constexpr size_t MostRepeats = 4096;                    // de longe, um mapa pequeno se repete milhares de vezes
+    const TileMap& m = shown();
+    const bool turning = !m.area.empty() && !framing && side >= 4, x = m.loops_x && turning, y = m.loops_y && turning;
+    const int across = m.area.x1 - m.area.x0 + 1, down = m.area.y1 - m.area.y0 + 1;
+    const auto once = [&](Cells c) {                        // maior do que o mapa, cobriria a si mesma
+        if (x) c.x1 = std::min(c.x1, c.x0 + across - 1);
+        if (y) c.y1 = std::min(c.y1, c.y0 + down - 1);
+        return c;
+    };
+    const auto put = [&](const std::string& id, const Cells& c, int dx, int dy) {
+        all.push_back({.kind = Sign::Door, .cells = {c.x0 + dx, c.y0 + dy, c.x1 + dx, c.y1 + dy}, .text = id, .chosen = id == passage});
+    };
+    for (const auto& [id, p] : m.passages) put(id, once(p.from), 0, 0);
+    const size_t most = all.size() + MostRepeats;
+    if (x || y) for (const auto& [id, p] : m.passages) {
+        const Cells c = once(p.from);
+        const auto [x0, x1] = turns_seen(x, across, c.x0, c.x1, see.x0, see.x1);
+        const auto [y0, y1] = turns_seen(y, down, c.y0, c.y1, see.y0, see.y1);
+        for (int ty = y0; ty <= y1; ty++) for (int tx = x0; tx <= x1 && all.size() < most; tx++) if (tx || ty) put(id, c, x ? tx * across : 0, y ? ty * down : 0);
+    }
+}
 std::vector<MapDesk::Sign> MapDesk::signs() const {
     std::vector<Sign> all;
     const TileMap& m = shown();
@@ -360,7 +388,7 @@ std::vector<MapDesk::Sign> MapDesk::signs() const {
     }
     if (open == Maps) {
         if (!m.area.empty()) all.push_back({.kind = Sign::Size, .cells = m.area});
-        for (const auto& [id, p] : m.passages) all.push_back({.kind = Sign::Door, .cells = p.from, .text = id, .chosen = id == passage});
+        add_doors(all, see, side);
         if (box && !box->empty()) all.push_back({.kind = Sign::Box, .cells = *box});
     }
     std::erase_if(all, [&](const Sign& s) { return on_screen(s.cells).w <= 0; });

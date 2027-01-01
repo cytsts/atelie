@@ -137,6 +137,7 @@ private:
     bool once(Vec2 at);                                     // o que se faz com um clique só: o balde e as regras
     bool boxed();                                           // soltou o retângulo: o tamanho, uma passagem nova, ou a que estava ali
     Cells visible(const Layer&) const;
+    void add_doors(std::vector<Sign>&, const Cells& see, float side) const;
     bool ready();                                           // há uma camada à vista onde pintar; se não, diz por quê
     bool fill(Vec2 at), finish();
     void begin(), reach(Vec2 at), put(Spot);

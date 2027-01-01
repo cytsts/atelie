@@ -265,7 +265,7 @@ Flaws TileMap::flaws() const {
         if (far(c)) wrong(piece, "em", "é [x, y], e ate é o outro canto, para baixo e para a direita, dentro do alcance do mapa");
         if (!p->second.to.empty() && !good_map(p->second.to)) wrong(piece, "para", MapFile);
         if (!within(p->second.x, p->second.y)) wrong(piece, "chega", "fica fora do alcance do mapa");
-        for (auto q = passages.begin(); q != p; ++q) if (const Cells& o = q->second.from; o.x0 <= c.x1 && c.x0 <= o.x1 && o.y0 <= c.y1 && c.y0 <= o.y1) wrong(piece, "em", "um lugar dela já é da passagem " + q->first);
+        for (auto q = passages.begin(); q != p; ++q) if (meet(q->second.from, c)) wrong(piece, "em", "um lugar dela já é da passagem " + q->first);
     }
     return out;
 }

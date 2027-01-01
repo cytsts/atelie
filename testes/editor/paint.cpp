@@ -250,6 +250,37 @@ static void circle() {
     d.belongs("fase.mapa.toml", tree), d.turn_to(MapDesk::Maps);
     check(press_on(d, "dentro") && press_on(d, "a.mapa.toml") && d.map().parent == "a.mapa.toml", "pôr o mapa dentro de um que está num círculo de outros não trava");
 }
+// Uma passagem arrastada por cima da emenda do mapa que dá a volta, nos dois sentidos.
+static void seam() {
+    for (const bool across : {true, false}) {
+        MapEditor e(pond());
+        check(e.run(std::string("limites area=[0, 0, 15, 9] volta=[\"") + (across ? "x\"]" : "y\"]")).ok, "o mapa de prova dá a volta");
+        MapDesk d(e.map(), 96);
+        d.resize(800, 600), d.turn_to(MapDesk::Maps);
+        const std::string where = across ? " (x)" : " (y)";
+        const Cells want = across ? Cells{14, 2, 17, 2} : Cells{2, 8, 2, 11};
+        const auto cell = [&](int along) { return across ? std::array{along, 2} : std::array{2, along}; };
+        const int size = across ? 16 : 10, from = size - 2;
+        const auto place = [&](int along) { const auto c = cell(along); return over(d, c[0], c[1]); };
+        carry(d, place(from), place(from + 3));
+        check(d.drag(false, {}, {}) && d.map().passages.at("passagem-1").from == want, "arrastar por cima da emenda cria a passagem inteira" + where);
+        bool whole = true;
+        for (const int i : {from, from + 1, from + 2, from + 3, 0, 1}) whole &= d.map().passage_at(cell(i)[0], cell(i)[1]) != nullptr;
+        check(whole && !d.map().passage_at(cell(2)[0], cell(2)[1]), "ela dispara em todo lugar em que foi arrastada" + where);
+        bool there = false, here = false;
+        for (const auto& s : d.signs()) if (s.kind == MapDesk::Sign::Door) there |= s.cells.has(cell(from)[0], cell(from)[1]), here |= s.cells.has(cell(1)[0], cell(1)[1]);
+        check(there && here, "e aparece dos dois lados da emenda" + where);
+        d.passage.clear();
+        check(!d.tap(place(1)) && d.passage == "passagem-1" && d.map().passages.size() == 1, "um clique do outro lado a escolhe, e não cria outra por cima" + where);
+        d.tool = MapDesk::Eraser;
+        check(d.tap(place(0)) && d.map().passages.empty(), "e a borracha a tira dali" + where);
+    }
+    MapEditor e(pond());                                    // de longe, um mapa de um lugar só se repete sem parar
+    check(e.run(std::vector<std::string>{"limites area=[0, 0, 0, 0] volta=[\"x\", \"y\"]", "passagem numero=\"p\" em=[0, 0] ate=[5, 5] chega=[0, 0]"}).ok, "um mapa de um lugar só");
+    MapDesk d(e.map(), 96);
+    d.resize(4000, 4000), d.turn_to(MapDesk::Maps), d.camera.zoom = .25f;
+    check(d.signs().size() > 1000 && d.signs().size() < 5000, "a passagem que se repete tem teto: " + std::to_string(d.signs().size()));
+}
 // Quem recebe o teclado: a mesa do último painel tocado, enquanto ele estiver à frente.
 static void keyboard() {
     Dock dock({{"pecas", "P"}, {"vista", "V"}, {"mapa", "M"}, {"conversa", "C"}}, "atelie-paineis 1\nlado 0.2\nabas 0 pecas conversa\nabas 0 vista mapa\n");
@@ -272,7 +303,7 @@ static void keyboard() {
 }
 
 int main() {
-    strokes(), bucket(), layers_and_grid(), view(), column(), meaning(), circle(), keyboard();
+    strokes(), bucket(), layers_and_grid(), view(), column(), meaning(), circle(), seam(), keyboard();
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

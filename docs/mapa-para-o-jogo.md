@@ -75,7 +75,9 @@ trazê-las de volta: é o que mantém o fundo sem salto. Para guardar o lugar na
 ## Passagens e a árvore
 
 Uma passagem é um lugar, ou um retângulo, que leva a um lugar de outro mapa, e diz para que lado se chega olhando. O caminho do mapa é a partir da pasta
-do projeto. Ela só diz aonde leva: abrir o outro mapa é do jogo.
+do projeto. Ela só diz aonde leva: abrir o outro mapa é do jogo. Duas passagens não dividem lugar.
+
+No mapa que dá a volta, ela pode passar da emenda: num mapa de 0 a 15, a que vai de 14 a 17 vale em 14, 15, 0 e 1, e aparece dos dois lados na janela.
 
 A árvore não tem arquivo: cada mapa diz o pai, e duas pessoas que criam mapas ao mesmo tempo não brigam no git. Ela serve para achar os mapas, e não muda o
 jogo.

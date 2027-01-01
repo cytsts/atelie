@@ -111,7 +111,7 @@ struct Zone {                                               // uma região, que 
     bool operator==(const Zone&) const = default;
 };
 struct Passage {                                            // uma porta, ou uma beira do mapa: quem pisa em `from` vai para outro lugar
-    Cells from;
+    Cells from;                                             // pode passar da emenda do mapa que dá a volta
     std::string to;                                         // o mapa, a partir da pasta do projeto; vazio, é este mesmo
     int x = 0, y = 0;                                       // onde se chega nele
     int facing = -1;                                        // para que lado se chega olhando, de 0 a 3; -1, como estava
@@ -144,6 +144,8 @@ public:
     std::array<int, 2> ahead(int x, int y, int side) const;  // o lugar com que se fala, olhando para `side`: o da frente ou, se ele é balcão, o seguinte
     int zone_at(int x, int y) const;                        // o número da região; 0 se não há
     const Passage* passage_at(int x, int y) const;          // nulo se não há
+    bool covers(const Cells&, int x, int y) const;          // se o lugar é do retângulo. No mapa que dá a volta, também numa volta dele: o que passa da emenda continua do outro lado
+    bool meet(const Cells&, const Cells&) const;            // se dois retângulos têm um lugar em comum, contando as voltas
     void wrap(int& x, int& y) const;                        // no mapa que dá a volta, o mesmo lugar dentro de `area`; nos outros, não muda nada
     TileMap outline() const;                                // o mapa sem os azulejos nem as regiões pintadas: é pequeno, e diz tudo o mais
     void set_outline(const TileMap&);                       // o contrário: fica com os azulejos que tem, e com o resto de lá
