@@ -14,7 +14,7 @@ function(atelie_defaults target)
 endfunction()
 
 file(GLOB meshoptimizer CONFIGURE_DEPENDS externos/meshoptimizer/*.cpp)
-add_library(atelie_common STATIC src/brush.cpp src/compress.cpp src/frames.cpp src/image.cpp src/mesh.cpp src/painting.cpp src/sprites.cpp src/symbols.cpp ${meshoptimizer})
+add_library(atelie_common STATIC src/brush.cpp src/compress.cpp src/frames.cpp src/hidden.cpp src/image.cpp src/mesh.cpp src/painting.cpp src/sprites.cpp src/symbols.cpp ${meshoptimizer})
 add_library(atelie::common ALIAS atelie_common)
 atelie_defaults(atelie_common)
 target_include_directories(atelie_common PUBLIC include)

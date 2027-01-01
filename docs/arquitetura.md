@@ -1,6 +1,6 @@
 # Arquitetura
 
-Desenho. Do que está aqui, já há código do motor, dos [modelos](modelos.md), da [animação](animacao.md), da cena em texto, dos comandos e da [janela do editor](paineis.md). O que já foi medido está dito. Os alvos estão em [plataformas.md](plataformas.md), e a cena em [cenas.md](cenas.md).
+Desenho. Do que está aqui, já há código do motor, dos [modelos](modelos.md), da [animação](animacao.md), da cena em texto, dos comandos, da [janela do editor](paineis.md) e do [servidor MCP](mcp.md). O que já foi medido está dito. Os alvos estão em [plataformas.md](plataformas.md), e a cena em [cenas.md](cenas.md).
 
 ```
  pessoa ──► painéis ─┐                       ┌─► motor ──► tela
@@ -65,7 +65,7 @@ traz a dele no fim. Quem lê os três, e o `.png`, é o motor: [como usar](../mo
 
 ### Agentes
 
-- **MCP:** o Ateliê oferece os comandos, a foto da cena e as medidas. Serve para qualquer agente.
+- **MCP:** o Ateliê oferece os comandos, a foto da cena e as medidas. Serve para qualquer agente. Os comandos já estão: [mcp.md](mcp.md).
 - **ACP:** protocolo aberto para conversar com o agente dentro do editor. Ao abrir a conversa, o editor já entrega o MCP a ele.
 - Ler é livre. Rodar script livre, apagar em massa e sair da pasta do projeto pedem o sim da pessoa.
 
@@ -75,7 +75,7 @@ traz a dele no fim. Quem lê os três, e o `.png`, é o motor: [como usar](../mo
 |---|---|---|
 | `motor/` | desenho, janela, som e arquivos | MIT |
 | `editor/` | a janela e os painéis que se encaixam: [paineis.md](paineis.md) | MIT |
-| `nucleo/` | cena, peça pronta, comandos, desfazer, resumos para IA e [scripts](scripts.md), com o Lua escondido num arquivo só; roda sem placa de vídeo | MIT |
+| `nucleo/` | cena, peça pronta, comandos, desfazer, resumos para IA, [partida guardada](salvar.md) e [scripts](scripts.md), com o Lua escondido num arquivo só; roda sem placa de vídeo | MIT |
 | `fisica/` | colisão, raios e consultas, com o Jolt escondido dentro: [fisica.md](fisica.md); e achar caminho: [caminhos.md](caminhos.md) | MIT |
 | `animacao/` | ossos, movimentos, mistura e pé no chão; só conta, sem placa de vídeo: [animacao.md](animacao.md) | MIT |
 | `mcp/` | servidor para agentes | MIT |
