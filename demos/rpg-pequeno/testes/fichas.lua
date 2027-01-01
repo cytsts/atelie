@@ -4,6 +4,10 @@ local common = incluir("testes/apoio/comum.lua")
 
 -- Cada troca, e o defeito que ela dá.
 local WRONG = {
+  {{["golpe fagulha nome"] = ""}, "golpe fagulha, nome: não pode ficar vazio"},
+  {{["inimigo rato-de-sal nome"] = ""}, "inimigo rato-de-sal, nome: não pode ficar vazio"},
+  {{["estado veneno pega"] = ""}, "estado veneno, pega: não pode ficar vazio"},
+  {{["fase so-o-oco aviso"] = ""}, "fase so-o-oco, aviso: não pode ficar vazio"},
   {{["classe lanterneira golpes"] = {"fagulha", "fagulho"}}, "classe lanterneira, golpes: não há a ficha fagulho em golpe"},
   {{["golpe fagulha custo"] = -3}, "golpe fagulha, custo: é negativo: -3"},
   {{["inimigo rato-de-sal vida"] = -1}, "inimigo rato-de-sal, vida: é negativo: -1"},

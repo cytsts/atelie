@@ -9,20 +9,20 @@ local cards = {}
 local FIELDS = {
   ajuste = "ataque>golpe! nivel_maximo herois_ate inimigos_ate item_ate defesa_metade dano_minimo variacao critico critico_forca~ forte~ fraco~ guarda~ "
     .. "guarda_folego acerto_agilidade~ acerto_minimo acerto_maximo fuga fuga_cresce",
-  elemento = "nome= forte*elemento fraco*elemento",
-  estado = "nome= pega= bom= turnos_de turnos_ate vida- perde_vez= acorda= ataque~ defesa~ espirito~ agilidade~ acerto-",
-  golpe = "nome= sobre= tipo= alvo= custo nivel usa= forca~ soma acerto elemento>elemento estado>estado chance tira*estado folego levanta=",
-  item = "nome= sobre= preco golpe>golpe!",
-  equipamento = "nome= sobre= preco lugar= nivel classes*classe vida folego ataque defesa espirito agilidade elemento>elemento protege*elemento "
+  elemento = "nome=! forte*elemento fraco*elemento",
+  estado = "nome=! pega=! bom= turnos_de turnos_ate vida- perde_vez= acorda= ataque~ defesa~ espirito~ agilidade~ acerto-",
+  golpe = "nome=! sobre= tipo= alvo= custo nivel usa= forca~ soma acerto elemento>elemento estado>estado chance tira*estado folego levanta=",
+  item = "nome=! sobre= preco golpe>golpe!",
+  equipamento = "nome=! sobre= preco lugar= nivel classes*classe vida folego ataque defesa espirito agilidade elemento>elemento protege*elemento "
     .. "resiste*estado",
-  classe = "nome= vida vida_cresce~ folego folego_cresce~ ataque ataque_cresce~ defesa defesa_cresce~ espirito espirito_cresce~ agilidade "
+  classe = "nome=! vida vida_cresce~ folego folego_cresce~ ataque ataque_cresce~ defesa defesa_cresce~ espirito espirito_cresce~ agilidade "
     .. "agilidade_cresce~ xp xp_cresce golpes*golpe",
-  heroi = "nome= sobre= classe>classe! arma>equipamento roupa>equipamento amuleto>equipamento",
+  heroi = "nome=! sobre= classe>classe! arma>equipamento roupa>equipamento amuleto>equipamento",
   decisao = "golpe>golpe! quando= valor mira= peso",
-  fase = "nome= aviso= vida_ate decisoes*decisao! ataque~ defesa~ espirito~ agilidade~ elemento>elemento depois>fase",
-  inimigo = "nome= sobre= vida folego ataque defesa espirito agilidade elemento>elemento resiste*estado decisoes*decisao! fase>fase xp dinheiro "
+  fase = "nome=! aviso=! vida_ate decisoes*decisao! ataque~ defesa~ espirito~ agilidade~ elemento>elemento depois>fase",
+  inimigo = "nome=! sobre= vida folego ataque defesa espirito agilidade elemento>elemento resiste*estado decisoes*decisao! fase>fase xp dinheiro "
     .. "deixa>item chance",
-  grupo = "nome= inimigos*inimigo! nivel foge=",
+  grupo = "nome=! inimigos*inimigo! nivel foge=",
 }
 local TYPES = {"ajuste", "elemento", "estado", "golpe", "item", "equipamento", "classe", "heroi", "decisao", "fase", "inimigo", "grupo"}
 
@@ -38,9 +38,9 @@ function cards.friendly(skill) return skill.alvo ~= "um inimigo" and skill.alvo 
 -- O defeito de um valor, olhado sozinho; nada se está certo.
 local function wrong(all, value, mark, points, needed)
   if value == nil then return "o tipo da ficha não tem este campo" end
+  if needed and #value == 0 then return "não pode ficar vazio" end
   if mark == "=" then return end
   if mark == ">" or mark == "*" then
-    if needed and #value == 0 then return "não pode ficar vazio" end
     for _, name in ipairs(mark == "*" and value or {value}) do
       if name ~= "" and not all[points][name] then return "não há a ficha " .. name .. " em " .. points end
     end
