@@ -46,15 +46,18 @@ Antes de desenhar, escreva dois arquivos, porque sem eles não se sabe se uma fa
   e as casas que têm caixa, sem dizer qual é qual. Cabe num inteiro, com 58 bits para as casas de chão e 6 para a pessoa: daí o limite de 58 casas. Ele não chama as regras do jogo, e assim
   uns conferem os outros. Chame `coroutine.yield()` de tempos em tempos, porque são muitas situações.
 - `testes/apoio/solutions.lua` devolve uma lista, com uma linha por fase, na ordem: `{floor = 3, pushes = 2, moves = "rRR"}`. `moves` é a solução, com as letras da partida; `floor`, quantos
-  passos ela tem; e `pushes`, quantos empurrões, que são as maiúsculas. O teste procura solução com menos passos que `floor`, e não pode achar.
+  passos ela tem; e `pushes`, quantos empurrões, que são as maiúsculas. O teste procura solução com menos passos que `floor`, e não pode achar. Se falta a linha de uma
+  fase, ele cai e diz a solução mais curta, ou que não há nenhuma.
 
 São vinte fases, de `fases/01.txt` a `fases/20.txt`. Para este mesmo jogo, copie-as. Para fazer outras:
 
 1. Desenhe a sala fechada, com os lugares, e ponha as caixas **nos lugares**, como no fim.
-2. Ande de trás para a frente: a pessoa, encostada numa caixa, dá um passo para longe dela e a puxa junto. A casa para onde ela recua tem de estar livre. Trocar de caixa e de lado deixa a
+2. Ande de trás para a frente: a pessoa, encostada numa caixa, dá um passo para longe dela e a puxa junto. A casa para onde ela recua tem de estar livre. Entre um puxão
+   e outro, ela anda até a outra caixa, sem atravessar parede nem caixa. Trocar de caixa e de lado deixa a
    fase mais difícil.
 3. Onde parar é o começo. Passe o buscador: a solução mais curta pode ser menor que o caminho que você fez.
 4. Curta demais? Puxe mais, ou mude uma parede. O alvo são os passos da [tabela do README](README.md#as-vinte-fases), de 3 na primeira a 173 na última, sem diminuir de uma para a outra.
+   À mão, é só um alvo: da sexta em diante, quem achou o começo foi um programa.
 
 A fase lida é `level`:
 
@@ -109,8 +112,7 @@ acima e abaixo do meio, que aparecem em pé.
 
 ## 6. As telas e os textos
 
-- `telas/fases.tela.toml`: ao lado da grade, o título, quantas estão feitas, a dica, o aviso de fase estragada, que toma o lugar dela, e **Pausa**. O aviso começa
-  escondido.
+- `telas/fases.tela.toml`: em cima, à esquerda, o título, quantas estão feitas, a dica e o aviso de fase estragada, que começa escondido e toma o lugar dela; embaixo, à esquerda, **Pausa**.
 - `telas/placar.tela.toml`, em três cantos:
   - em cima, à esquerda, o número e o nome da fase, os passos e o melhor, que só aparece em fase já feita. Na mesma caixa, escondidos, a dica, que só aparece na fase 1 enquanto ela não foi
     feita, e o aviso de caixa presa no canto, que aparece enquanto houver alguma;
