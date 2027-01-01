@@ -31,7 +31,9 @@ struct ScriptError {
 
 struct ScriptLimits {
     long steps = 1'000'000;                                 // instruções por chamada: laço sem fim vira erro, e não trava o jogo
-    size_t memory = size_t(64) << 20;                       // em bytes, para tudo o que o script guarda
+    size_t memory = size_t(64) << 20;                       // em bytes, para tudo o que o script guarda; a conta ao lado tem outro tanto
+    long thought = 1'000'000'000;                           // instruções de uma conta ao lado, quando o script não diz quantas
+    bool wait = false;                                      // o passo espera as contas ao lado: o resultado chega sempre no passo seguinte, para teste e partida gravada
 };
 
 // Um script carregado. Erro nele não derruba nada: ele para, diz onde foi e espera ser carregado de novo.
@@ -45,6 +47,7 @@ public:
     // Lê o texto e roda uma vez, para ele dizer que eventos atende. `file` é o nome que aparece no erro. Chamar de novo recarrega do zero.
     virtual bool load(std::string_view text, const std::string& file) = 0;
     // Avisa um evento. O script o atende se tiver uma função com esse nome; se não tiver, nada acontece. Falso se ele está parado, ou parou agora.
+    // O `Step` entrega antes o resultado das contas ao lado que ficaram prontas.
     virtual bool send(std::string_view event, const std::vector<Value>& with = {}) = 0;
     const std::optional<ScriptError>& error() const { return stopped; }  // por que parou; vazio enquanto está rodando
     bool open(const std::string& path);                     // load() com o que está no arquivo
