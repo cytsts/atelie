@@ -2,7 +2,7 @@
 -- O adversário. Recebe só a visão de um jogador, sorteia as cartas que ele não vê e decide pela parte do pote que espera ganhar.
 --
 -- Pensa por número de contas, não por tempo: a mesma visão, com a mesma semente, dá a mesma jogada em qualquer aparelho. A semente é a da
--- máquina, `bot_seed` da mesa, e volta no fim da resposta, já andada: quem chama a guarda.
+-- máquina, `machine_seed` da mesa, e volta no fim da resposta, já andada: quem chama a guarda.
 local hands, draw = ...
 local bot = {}
 

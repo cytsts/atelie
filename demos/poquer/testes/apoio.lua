@@ -28,11 +28,16 @@ function help.dice(seed)
   end
 end
 
--- A tabela escrita como texto, com os nomes em ordem. Recusa o que não se grava: função, tabela que se repete e número quebrado.
+-- A tabela escrita como texto, com os nomes em ordem. Recusa o que não se grava: função, tabela que se repete, número quebrado e
+-- inteiro que o double em que o Ateliê grava não guarda por inteiro.
 function help.write(value, seen)
   local kind = type(value)
   if kind == "string" then return ("%q"):format(value) end
-  if kind == "boolean" or math.type(value) == "integer" then return tostring(value) end
+  if kind == "boolean" then return tostring(value) end
+  if math.type(value) == "integer" then
+    assert(math.abs(value) < 1 << 53 and math.tointeger(value + 0.0) == value, "não cabe no double em que o Ateliê grava: " .. value)
+    return tostring(value)
+  end
   assert(kind == "table", "não se grava: " .. tostring(value))
   seen = seen or {}
   assert(not seen[value], "a mesma tabela aparece em dois lugares")
@@ -70,7 +75,7 @@ end
 -- A máquina joga a vez de quem está nela, e a semente dela anda na mesa.
 function help.bot_move(game, bot, t, level, work)
   local move, amount
-  move, amount, t.bot_seed = bot.decide(game.view(t, t.turn), level, t.bot_seed, work)
+  move, amount, t.machine_seed = bot.decide(game.view(t, t.turn), level, t.machine_seed, work)
   return move, amount
 end
 

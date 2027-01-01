@@ -2,9 +2,10 @@
 -- A mesa de Texas hold'em sem limite: cegas, as quatro rodadas de aposta, potes e quem leva. As fichas não valem nada.
 --
 -- A mesa é uma tabela só com números, textos, sim ou não e listas: grava-se e lê-se de volta sem perder nada. Quem a muda são só
--- `start` e `act`, menos `bot_seed`, que quem chama a máquina troca pela que ela devolve.
+-- `start` e `act`, menos `machine_seed`, que quem chama a máquina troca pela que ela devolve.
 --
--- São dois sorteios, e o estado de cada um é um inteiro na mesa: `seed` embaralha as cartas, e `bot_seed` é o da máquina. Nenhum sai em `view`.
+-- São dois sorteios, e o estado de cada um é um inteiro na mesa: `seed` embaralha as cartas, e `machine_seed` é o da máquina. Nenhum sai em
+-- `view`, e as primeiras vêm de fora, uma sem sair da outra: quem soubesse a das cartas saberia a mão de todos.
 local hands, draw = ...
 local game = {}
 
@@ -13,16 +14,17 @@ local after = {preflop = "flop", flop = "turn", turn = "river"}
 
 local function whole(n, least) return math.type(n) == "integer" and n >= least end
 
--- setup: players, de 2 a 10; chips, as fichas de cada um, ou uma lista; small e big, as cegas; seed, a primeira semente, um inteiro.
+-- setup: players, de 2 a 10; chips, as fichas de cada um, ou uma lista; small e big, as cegas. seed e machine_seed, as
+-- duas primeiras sementes: inteiros sorteados fora daqui, um de cada vez; só contam os 52 bits de baixo.
 function game.new(setup)
   local players, small, big = setup.players, setup.small, setup.big
   assert(whole(players, 2) and players <= 10, "a mesa é de 2 a 10 jogadores")
   assert(whole(small, 1) and whole(big, small), "as cegas são inteiras, e a grande não é menor que a pequena")
-  assert(math.type(setup.seed) == "integer", "a semente é um número inteiro")
-  -- A máquina recebe só 16 bits do primeiro sorteio: a cada `bot_seed` cabem 2^48 sementes das cartas, e dela não se volta ao baralho.
-  local bot_seed, seed = draw(setup.seed, 1 << 16)
+  assert(math.type(setup.seed) == "integer" and math.type(setup.machine_seed) == "integer", "as sementes são dois inteiros")
+  local seed, machine_seed = setup.seed & (1 << 52) - 1, setup.machine_seed & (1 << 52) - 1
+  assert(seed ~= machine_seed, "a semente da máquina não pode ser a das cartas")
   local t = {small = small, big = big, button = players, big_seat = 0, hand = 0, street = "over", turn = 0, price = 0, step = big,
-    board = {}, deck = {}, seats = {}, seed = seed, bot_seed = bot_seed}
+    board = {}, deck = {}, seats = {}, seed = seed, machine_seed = machine_seed}
   for i = 1, players do
     local chips = type(setup.chips) == "table" and setup.chips[i] or setup.chips
     assert(whole(chips, 1), "cada um começa com fichas inteiras, de uma para cima")

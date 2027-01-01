@@ -43,18 +43,19 @@ São quatro arquivos em [Lua](../../docs/scripts.md), em `regras/`. Não conhece
 |---|---|
 | `hands.lua` | `score(cartas)`, o valor de cinco a sete cartas, maior ganha; `best(cartas)`, as cinco escolhidas; `category(valor)`, de 1 a 10 |
 | `table.lua` | `new`, `start`, `moves`, `act`, `view`, `pots`, `sum` e `winner` |
-| `machine.lua` | `decide(visão, nível, semente, contas)`, a jogada; `chance(visão, contas, semente)`, a parte do pote que se espera ganhar. As duas devolvem, por último, a semente seguinte |
+| `machine.lua` | `decide(visão, nível, semente, contas)`, a jogada; `chance(visão, contas, semente)`, a parte do pote que se espera ganhar. |
 | `draw.lua` | `draw(semente, n)`, um inteiro de 1 a `n` e a semente seguinte |
 
-`table.lua` recebe as mãos e o sorteio de quem o carrega, e `machine.lua` também.
+`table.lua` recebe as mãos e o sorteio de quem o carrega, e `machine.lua` também. `decide` e `chance` devolvem, por último, a semente seguinte.
 
 ```lua
-local t = game.new{players = 3, chips = 1000, small = 10, big = 20, seed = seed}  -- a primeira semente vem de fora
+local t = game.new{players = 3, chips = 1000, small = 10, big = 20,
+  seed = seed, machine_seed = machine_seed}                 -- dois inteiros sorteados fora, um de cada vez
 while not game.winner(t) do
   game.start(t)
   while t.turn > 0 do
     local move, amount
-    move, amount, t.bot_seed = bot.decide(game.view(t, t.turn), 2, t.bot_seed)
+    move, amount, t.machine_seed = bot.decide(game.view(t, t.turn), 2, t.machine_seed)
     assert(game.act(t, move, amount))                       -- "fold", "check", "call", "raise" ou "all_in"
   end
 end
@@ -62,13 +63,13 @@ end
 
 - **A mesa é uma tabela só de dados, com os sorteios dentro.** Grava-se em qualquer ponto, fecha-se o jogo, e a partida aberta do zero segue
   igual até o fim: as mesmas cartas e as mesmas jogadas da máquina.
-- **São dois sorteios, e cada um é um inteiro na mesa.** `seed` embaralha as cartas, e `bot_seed` é o da máquina. Por isso as cartas não mudam
+- **São dois sorteios, e cada um é um inteiro na mesa.** `seed` embaralha as cartas, e `machine_seed` é o da máquina. Por isso as cartas não mudam
   com o nível nem com o que ela pensa.
-- **Nenhum dos dois sai em `view`.** A máquina recebe só o dela, que leva 16 bits da primeira semente: a cada um cabem 2^48 sementes das cartas,
-  e dele não se volta ao baralho.
-- **A primeira semente é de quem chama.** Com a mesma e as mesmas jogadas, a partida é a mesma. Use um número grande e difícil de adivinhar:
-  quem a conhece conhece o baralho.
-- **Grave as sementes como texto.** São inteiros de 64 bits, e o campo de número da [partida guardada](../../docs/salvar.md) só é exato até 2^53.
+- **As duas primeiras sementes vêm de fora, e uma não sai da outra.** Nenhuma das duas está em `view`. A máquina recebe só a dela, e dela não se
+  chega ao baralho.
+- **Use números grandes e difíceis de adivinhar.** Com as mesmas sementes e as mesmas jogadas, a partida é a mesma: quem conhece a das cartas
+  conhece o baralho.
+- **Elas têm 52 bits**, porque o Ateliê grava número como `double`: uma de 64 perderia o fim ao gravar, e a partida tomaria outro rumo.
 - **Jogada que não vale é recusada**, com o motivo, e a mesa fica como estava.
 
 ## A máquina
@@ -96,12 +97,12 @@ Medido em 1/1/2027, num PC de 16 threads, usando uma:
 | O quê | Resultado |
 |---|---|
 | teste rápido, com 20 conferências | 4 s |
-| teste longo | 34 s |
+| teste longo | 42 s |
 | mãos de cinco cartas | as dez quantias de [demos.md](../../docs/demos.md#como-se-confere), e 7.462 valores diferentes |
-| mil partidas até o fim, com jogadas ao acaso | 6.635 mãos, e as fichas somam o mesmo depois de cada jogada |
-| nível 2 contra o 1, em cem partidas | 98 pontos |
-| nível 3 contra o 2, em cem partidas | 78 pontos |
-| a vez mais cara do nível 3, de dois a dez lugares, com ver, decidir e jogar numa chamada só | 709 mil instruções, de um teto de um milhão |
+| mil partidas até o fim, com jogadas ao acaso | 6.924 mãos, e as fichas somam o mesmo depois de cada jogada |
+| nível 2 contra o 1, em cem partidas | 99 pontos |
+| nível 3 contra o 2, em cem partidas | 76 pontos |
+| a vez mais cara do nível 3, de dois a dez lugares, com ver, decidir e jogar numa chamada só | 707 mil instruções, de um teto de um milhão |
 
 ## O que a linguagem precisou
 

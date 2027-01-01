@@ -11,7 +11,7 @@ local function test(name, work) tests[#tests + 1] = {name, work} end
 -- Uma mão já começada, com as cartas que o teste quer: `holes`, uma por lugar, e `board`, na ordem em que as cinco se abrem.
 -- O botão fica em `button`. O baralho embaralhado é trocado por estas cartas, e as jogadas valem dali em diante.
 local function deal(chips, button, holes, board)
-  local t = game.new{players = #chips, chips = chips, small = 5, big = 10, seed = 1}
+  local t = game.new{players = #chips, chips = chips, small = 5, big = 10, seed = 1, machine_seed = -1}
   t.button = (button - 2) % #chips + 1
   game.start(t)
   same(t.button, button, "botão")
@@ -100,7 +100,7 @@ test("as cegas e a vez, com três e com dois", function()
 end)
 
 test("o botão anda, pula quem saiu, e ninguém paga a cega grande duas vezes seguidas", function()
-  local t = game.new{players = 4, chips = 100, small = 5, big = 10, seed = 4}
+  local t = game.new{players = 4, chips = 100, small = 5, big = 10, seed = 4, machine_seed = -4}
   local function hand()
     game.start(t)
     local big = t.big_seat
@@ -194,7 +194,7 @@ test("em 30 partidas, as fichas somam sempre o mesmo", function()
   local random = help.dice(30)
   for _ = 1, 30 do
     local players = 1 + random(9)
-    local t = game.new{players = players, chips = 200, small = 5, big = 10, seed = random(1 << 40)}
+    local t = game.new{players = players, chips = 200, small = 5, big = 10, seed = random(1 << 40), machine_seed = random(1 << 40)}
     help.play(game, t, function() return help.any_move(game.moves(t), random) end, function()
       same(game.sum(t), 200 * players, "soma")
     end)
@@ -211,7 +211,7 @@ test("gravada em qualquer ponto e aberta do zero, a partida segue igual até hav
       t = saved and help.read(saved)
     end
     open()
-    t, n = game.new{players = 3, chips = 300, small = 10, big = 20, seed = seed}, 0
+    t, n = game.new{players = 3, chips = 300, small = 10, big = 20, seed = seed, machine_seed = -seed}, 0
     local story, used = {}, {}
     while not game.winner(t) do
       if stops(n) then open(help.write(t)) end              -- também entre uma mão e outra
@@ -241,8 +241,8 @@ end)
 
 test("a mesma semente dá as mesmas cartas, faça a máquina o que fizer", function()
   local function decks(change)
-    local t, list = game.new{players = 3, chips = 1000, small = 5, big = 10, seed = 12}, {}
-    if change then t.bot_seed = t.bot_seed + 1 end
+    local t, list = game.new{players = 3, chips = 1000, small = 5, big = 10, seed = 12, machine_seed = -12}, {}
+    if change then t.machine_seed = t.machine_seed + 1 end
     for hand = 1, 10 do
       game.start(t)
       list[hand] = help.write{t.deck, t.seats[1].hole, t.seats[2].hole, t.seats[3].hole}
@@ -256,28 +256,26 @@ test("a mesma semente dá as mesmas cartas, faça a máquina o que fizer", funct
   assert(list[1] ~= list[2], "duas mãos com as mesmas cartas")
 end)
 
-test("a semente da máquina não diz qual é o baralho", function()
-  local first, pairs_found = {}, 0
-  for seed = 1, 2000 do
-    local t = game.new{players = 2, chips = 100, small = 5, big = 10, seed = seed}
-    local bot_seed = t.bot_seed
-    assert(bot_seed >= 1 and bot_seed <= 1 << 16, "a semente da máquina leva bits demais: " .. bot_seed)
+test("uma semente não sai da outra, e as duas vêm de fora", function()
+  local seen = {}
+  for seed = 1, 500 do                                      -- com a mesma semente da máquina, qualquer baralho
+    local t = game.new{players = 2, chips = 100, small = 5, big = 10, seed = seed, machine_seed = 77777}
     game.start(t)
+    same(t.machine_seed, 77777, "a da máquina, depois de dar as cartas")
     local deck = help.write{t.deck, t.seats[1].hole, t.seats[2].hole}
-    if first[bot_seed] then
-      pairs_found = pairs_found + 1
-      assert(first[bot_seed] ~= deck, "a mesma semente da máquina, o mesmo baralho")
-    end
-    first[bot_seed] = deck
+    assert(not seen[deck], "duas sementes, o mesmo baralho")
+    seen[deck] = true
   end
-  assert(pairs_found > 5, "poucas sementes da máquina repetidas: " .. pairs_found)
+  for _, wrong in ipairs{{1}, {1, 1}, {1, 1 + (1 << 52)}, {1, 2.5}, {"1", 2}} do
+    local good = pcall(game.new, {players = 2, chips = 100, small = 5, big = 10, seed = wrong[1], machine_seed = wrong[2]})
+    assert(not good, "sementes que deviam ser recusadas: " .. tostring(wrong[1]) .. " e " .. tostring(wrong[2]))
+  end
 end)
 
-test("o sorteio é o de sempre, e vai de 1 a n por igual", function()
-  local seed, got, count = 0, {}, {0, 0, 0, 0, 0, 0}
-  for i = 1, 3 do got[i], seed = draw(seed, math.maxinteger) end
-  -- As três primeiras respostas conhecidas do SplitMix64 com semente zero, sem o último bit.
-  same(got, {(0xE220A8397B1DCDAF >> 1) + 1, (0x6E789E6AA1B965F4 >> 1) + 1, (0x06C45D188009454F >> 1) + 1}, "respostas conhecidas")
+test("o sorteio responde sempre igual, e vai de 1 a n por igual", function()
+  local seed, got, count = 2027, {}, {0, 0, 0, 0, 0, 0}
+  for i = 1, 3 do got[i], seed = draw(seed, 1000000) end
+  same({got, seed}, {{735357, 679770, 663499}, 1808887718050858}, "respostas do mesmo sorteio no dominó")
   for _ = 1, 60000 do
     local side
     side, seed = draw(seed, 6)
@@ -291,7 +289,7 @@ test("a visão não traz carta escondida, e mexer nela não muda a mesa", functi
   local view = game.view(t, 1)
   same(view.seats[1].hole, hands.read("Ae Ao"), "as dele")
   same({view.seats[2].hole, view.seats[3].hole, view.deck == nil}, {{}, {}, true}, "as dos outros e o baralho")
-  same({view.seed == nil, view.bot_seed == nil}, {true, true}, "os dois sorteios")
+  same({view.seed == nil, view.machine_seed == nil}, {true, true}, "os dois sorteios")
   same(game.view(t, 2).moves, nil, "só quem está na vez recebe as jogadas")
   local before = help.write(t)
   view.seats[1].chips, view.seats[1].hole[1], view.moves.raise.to = 9999, 0, 9999
@@ -308,7 +306,7 @@ end)
 test("trocar as cartas que a máquina não vê não muda a decisão dela", function()
   local random, looked, swapped = help.dice(11), 0, 0
   for match = 1, 12 do
-    local t = game.new{players = 2 + match % 3, chips = 400, small = 5, big = 10, seed = match}
+    local t = game.new{players = 2 + match % 3, chips = 400, small = 5, big = 10, seed = match, machine_seed = -match}
     for _ = 1, 4 do
       if game.winner(t) then break end
       game.start(t)
@@ -354,7 +352,7 @@ test("a vez mais cara do nível 3 cabe no teto de um script, em toda rodada de a
   local most, all = {preflop = 0, flop = 0, turn = 0, river = 0}, 0
   for _, players in ipairs{2, 3, 4, 6, 10} do
     for seed = 1, 8 do
-      local t, street = game.new{players = players, chips = 100000, small = 5, big = 10, seed = seed}, ""
+      local t, street = game.new{players = players, chips = 100000, small = 5, big = 10, seed = seed, machine_seed = -seed}, ""
       game.start(t)
       while t.turn > 0 do                                   -- o primeiro de cada rodada aposta duas vezes o pote, e os outros pagam
         local moves, pot, now = game.moves(t), 0, t.street
