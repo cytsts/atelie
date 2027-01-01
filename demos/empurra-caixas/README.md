@@ -86,6 +86,9 @@ fases/21.txt, linha 6: a fase está aberta: andando, a pessoa sai do desenho por
 É recusada a fase sem nome, sem desenho, sem pessoa ou com duas, sem caixa, com caixas e lugares em número diferente, aberta para fora, já
 resolvida, com caixa ou lugar aonde a pessoa não chega, com outro sinal, com linha vazia no meio, ou com mais de 32 casas de lado.
 
+Cada linha tem até 200 letras, contados os recados e os espaços do fim, e o arquivo, até 8.192. "Letras" aí são bytes: a com acento conta por duas. O fim de
+linha do Windows e a marca invisível que alguns editores põem no começo do arquivo, o BOM, são aceitos.
+
 ## Fazer uma fase nova
 
 1. Copie `fases/20.txt` para `fases/21.txt`, mude o nome e desenhe. Comece pelas paredes e pelos lugares, com o lado de fora todo fechado.
