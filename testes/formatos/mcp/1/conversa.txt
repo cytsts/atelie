@@ -1,0 +1,30 @@
+# Exemplo da versão 1 das ferramentas do MCP: uma chamada por linha, como vai em `params` de tools/call, numa cena 3D que começa vazia.
+# Cada ferramenta aparece, com todos os parâmetros. <nova-1> é o número que o servidor deu à primeira peça criada sem `numero`. Não mude.
+{"name": "criar", "arguments": {"nome": "Mesa de pedra", "numero": "mesa", "em": [2, -1.25, 0]}}
+{"name": "criar", "arguments": {"nome": "Vaso", "numero": "vaso", "pai": "mesa", "em": [0.3, 0, 0.75]}}
+{"name": "criar", "arguments": {"nome": "Banco"}}
+{"name": "mover", "arguments": {"peca": "<nova-1>", "em": [1, 2, 0]}}
+{"name": "usar", "arguments": {"arquivo": "pecas/porta.cena.toml", "nome": "Porta", "numero": "porta", "pai": "mesa", "em": [0, 3, 0]}}
+{"name": "usar", "arguments": {"arquivo": "pecas/janela.cena.toml", "numero": "janela"}}
+{"name": "copiar", "arguments": {"peca": "vaso", "em": [5, 5, 0]}}
+{"name": "girar", "arguments": {"peca": "<nova-2>", "giro": [0, 0, 45]}}
+{"name": "escalar", "arguments": {"peca": "mesa", "escala": 1.5}}
+{"name": "escalar", "arguments": {"peca": "janela", "escala": [1, 1, 0.5]}}
+{"name": "nomear", "arguments": {"peca": "cena", "nome": "Pátio"}}
+{"name": "anotar", "arguments": {"peca": "vaso", "nota": "Quebra fácil."}}
+{"name": "prender", "arguments": {"peca": "<nova-1>", "pai": "mesa"}}
+{"name": "prender", "arguments": {"peca": "janela"}}
+{"name": "mudar", "arguments": {"peca": "vaso", "campo": "vida.maxima", "valor": 3}}
+{"name": "mudar", "arguments": {"peca": "cena", "campo": "sol.altura", "valor": 35}}
+{"name": "mudar", "arguments": {"peca": "mesa", "campo": "malha.sombra", "valor": true}}
+{"name": "mudar", "arguments": {"peca": "mesa", "campo": "etiquetas.lista", "valor": ["pedra", "pesada"]}}
+{"name": "mudar", "arguments": {"peca": "mesa", "campo": "malha.arquivo", "valor": "modelos/mesa.glb"}}
+{"name": "tirar", "arguments": {"peca": "mesa", "campo": "malha.sombra"}}
+{"name": "criar", "arguments": {"nome": "Sobra", "numero": "sobra"}}
+{"name": "apagar", "arguments": {"peca": "sobra"}}
+{"name": "desfazer"}
+{"name": "refazer", "arguments": {}}
+{"name": "fazer", "arguments": {"comandos": ["mover peca=\"vaso\" em=[0.5, 0, 0.75]", "girar peca=\"vaso\" giro=[0, 0, 90]"]}}
+{"name": "desfazer"}
+{"name": "ver"}
+{"name": "gravar"}

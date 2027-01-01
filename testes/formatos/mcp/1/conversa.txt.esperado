@@ -1,0 +1,39 @@
+cena 3d
+  nome: "Pátio"
+  sol.altura = 35
+peça <nova-1>
+  nome: "Banco"
+  pai: mesa
+  lugar.em = [1, 2, 0]
+  o ponto [1, 2, 3] dela fica em [5.000, 4.750, 4.500]
+peça janela
+  nome: "janela"
+  cena.arquivo = "pecas/janela.cena.toml"
+  lugar.escala = [1, 1, 0.5]
+  o ponto [1, 2, 3] dela fica em [1.000, 2.000, 1.500]
+peça mesa
+  nome: "Mesa de pedra"
+  etiquetas.lista = ["pedra", "pesada"]
+  lugar.em = [2, -1.25, 0]
+  lugar.escala = 1.5
+  malha.arquivo = "modelos/mesa.glb"
+  o ponto [1, 2, 3] dela fica em [3.500, 1.750, 4.500]
+peça porta
+  nome: "Porta"
+  pai: mesa
+  cena.arquivo = "pecas/porta.cena.toml"
+  lugar.em = [0, 3, 0]
+  o ponto [1, 2, 3] dela fica em [3.500, 6.250, 4.500]
+peça vaso
+  nome: "Vaso"
+  pai: mesa
+  nota: "Quebra fácil."
+  lugar.em = [0.3, 0, 0.75]
+  vida.maxima = 3
+  o ponto [1, 2, 3] dela fica em [3.950, 1.750, 5.625]
+peça <nova-2>
+  nome: "Vaso"
+  pai: mesa
+  lugar.em = [5, 5, 0]
+  lugar.giro = [0, 0, 45]
+  o ponto [1, 2, 3] dela fica em [8.439, 9.432, 4.500]

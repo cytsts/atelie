@@ -1,0 +1,6 @@
+# Exemplo do formato 1 do contrato: a ferramenta sem medida nenhuma. Não mude.
+[ferramenta]
+formato = 1
+nome = "Marco zero"
+faz = "Põe um marco na origem."
+script = "marco.py"
