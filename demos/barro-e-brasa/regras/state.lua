@@ -1,15 +1,34 @@
 -- SPDX-License-Identifier: MIT
 -- A partida: tudo o que se guarda. Não conhece tela, tecla nem cena.
-local state = {start_life = 4}
+local state = {version = 2, start_life = 4, most_jugs = 2}   -- `most_jugs`: quantos cântaros há nas salas. O placar tem lugar para todos
 
 function state.new()
   return {
-    version = 1, room = "b1", x = 0, y = 0,                  -- x e y são do pé do herói; zero e zero é o começo desenhado na sala
+    version = state.version, room = "b1", x = 0, y = 0,                  -- x e y são do pé do herói; zero e zero é o começo desenhado na sala
     life = state.start_life, top = state.start_life,         -- quanto tem, e quanto cabe
     skills = {}, doors = {}, cracked = {}, jugs = {},        -- por nome: habilidade, porta aberta, sala do chão quebrado e sala do cântaro
     seen = {},                                               -- salas vistas
-    boss = false, time = 0, falls = 0,                       -- o Fole caiu; segundos de jogo; quantas vezes se apagou
+    boss = false, ended = false,                             -- o Fole caiu, e o fim já se viu
+    time = 0, falls = 0,                                     -- segundos de jogo, e quantas vezes se apagou
   }
+end
+
+-- De cada versão para a seguinte. Mudou o que se guarda? Some um a `version` e escreva aqui como a de antes passa a ser a nova.
+local convert = {
+  [1] = function(game) game.ended, game.heard = false, nil end,   -- a 1 não sabia se o fim foi visto: quem venceu o vê, nem que seja de novo
+}
+
+-- A partida que `recuperar` devolveu, na versão de hoje. Nada, com o motivo, se não há ou se é de um jogo mais novo.
+function state.load(saved)
+  if not saved then return nil, "vazia" end
+  local version = math.tointeger(saved.version)
+  if not version or version < 1 or version > state.version then return nil, "versão" end
+  while version < state.version do
+    convert[version](saved)
+    version = version + 1
+    saved.version = version
+  end
+  return saved
 end
 
 function state.count(names)

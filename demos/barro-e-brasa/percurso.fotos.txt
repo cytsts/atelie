@@ -5,4 +5,5 @@ cisterna 2680
 fornalha 7716
 mapa 7937
 chefe 9629
+vitoria 10396
 fim 10663

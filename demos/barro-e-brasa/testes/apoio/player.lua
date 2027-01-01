@@ -145,7 +145,7 @@ local function smash()                                       -- cai com o peso, 
   rest(20)
 end
 local function save() rest(30) end
-local function screen(name) dizer("TELA " .. name) end         -- aqui entram as teclas da tela, que percurso.py conhece
+local function screen(name) dizer("TELA " .. name) end         -- aqui entram as teclas da tela, que barro.py conhece
 
 local function photo(name) dizer("FOTO " .. name) end          -- um bom momento para a foto: percurso.fotos.txt guarda o quadro
 
@@ -239,6 +239,7 @@ parts[2] = function()
   go(10); while me().room.id == "f2" do press() end
   rest(20); land(); go(13); save(); leave("direita")
   while not fight() do rest(60); leave("direita") end
+  photo("vitoria")
   screen("fim")
 end
 

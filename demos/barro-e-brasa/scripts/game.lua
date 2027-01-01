@@ -17,7 +17,8 @@ local room, built, h, eye                                    -- a sala de agora,
 local critters, shots, things, lift = {}, {}, {}, nil
 local wait                                                   -- uma pausa do jogo, com o que fazer no fim: {time, act}
 local safe_x, safe_y, struck = 0, 0, {}
-local big, shut, ending                                      -- o Fole, a grade da sala dele e o tempo desde que ele caiu
+local big, shut                                              -- o Fole, e a grade da sala dele
+local ending                                                 -- o tempo desde que ele caiu, até o fim aparecer. Não é da sala: segue em qualquer uma
 local look_now, swing_shown = "", false
 
 local function card(kind, name)
@@ -39,7 +40,7 @@ local TIPS = {b1 = {"dica.andar", "esquerda", "direita", "pular"}, b2 = {"dica.g
 local function enter(id, x, y)
   room = world.rooms[id]
   local first = state.mark(game.seen, id)
-  critters, shots, things, lift, big, shut, ending, struck = {}, {}, {}, nil, nil, nil, nil, {}
+  critters, shots, things, lift, big, shut, struck = {}, {}, {}, nil, nil, nil, {}
   built = view.build(room, game)
   for _, t in ipairs(built.things) do
     if t.kind == "foe" then
@@ -91,6 +92,7 @@ local function wake()
       if t.kind == "start" then state.rest(game, game.room, t.x, t.y) end
     end
   end
+  if game.boss and not game.ended then ending = ending or 0 end   -- venceu, e o jogo fechou antes do fim
   enter(game.room, game.x, game.y)
   place_hero(game.x, game.y)
   hud.life(game)
@@ -126,7 +128,7 @@ local function fall_asleep()                                 -- a brasa se apago
   pause_for(0.7, function()
     fade(0.4)
     pause_for(0.5, function()
-      game = state.back(game, recuperar(SAVE) or state.new())
+      game = state.back(game, state.load(recuperar(SAVE)) or state.new())
       wake()
       clear()
     end)
@@ -163,6 +165,12 @@ local function sink(x, y)
   end)
 end
 
+local function store()                                       -- devolve o motivo, se não deu
+  local why = guardar(game, SAVE, room.id)
+  if why then dizer("não guardou: " .. why); hud.say("jogo.nao_guardou") end
+  return why
+end
+
 local function save_here(t)
   t.lit = true
   state.rest(game, room.id, t.x, t.y)
@@ -170,9 +178,7 @@ local function save_here(t)
   sound("salva")
   poeira({t.x, t.y - 20}, 16, {1, 0.75, 0.3})
   for _, other in ipairs(things) do if other.kind == "save" then mudar(other.piece, "quadros.toca", "forninho-aceso") end end
-  local why = guardar(game, SAVE, room.id)
-  hud.say(why and "jogo.nao_guardou" or "jogo.guardou")
-  if why then dizer("não guardou: " .. why) end
+  if not store() then hud.say("jogo.guardou") end
 end
 
 local function gain(t)
@@ -291,8 +297,7 @@ local function finish()
   tremer(8)
   poeira({big.x, big.y - 16}, 40, {0.9, 0.5, 0.4})
   hud.boss(nil)
-  view.remove(shut)
-  shut = nil
+  store()                                                    -- já: daqui ao fim ainda são quatro segundos
 end
 
 local function move_boss(x, y, dt)
@@ -341,16 +346,18 @@ local function end_step(dt)
   ending = ending + dt
   local function at(time) return before < time and ending >= time end
   if at(1.4) then
-    mudar(big.kiln, "quadros.toca", "forno-aceso")
+    if big then mudar(big.kiln, "quadros.toca", "forno-aceso") end
     sound("vence")
     tremer(4)
     escurecer{quanto = 0.35, segundos = 0.25, cor = {1, 0.8, 0.5}}
-    for i = -2, 2 do poeira({(room.left + room.right) / 2 + i * 16, big.floor - 20}, 20, {1, 0.75, 0.3}) end
-    local why = guardar(game, SAVE, room.id)
-    if why then dizer("não guardou: " .. why) end
+    if big then
+      for i = -2, 2 do poeira({(room.left + room.right) / 2 + i * 16, big.floor - 20}, 20, {1, 0.75, 0.3}) end
+    end
   elseif at(2) then clear()
   elseif at(4.2) then
-    ending = nil
+    ending, game.ended = nil, true
+    store()
+    if shut then view.remove(shut); shut = nil end           -- só agora a saída se abre
     musica("musicas/barreiro.wav", 1)
     hud.finish(game, world)
   end
@@ -451,7 +458,7 @@ end
 function comeco()
   escurecer{quanto = 0, segundos = 0.5, depois = escurecer(1, 0)}
   world = rooms.load(ler_texto("salas/mundo.txt"), function(id) return ler_texto("salas/" .. id .. ".txt") end)
-  game = recuperar(SAVE) or state.new()
+  game = state.load(recuperar(SAVE)) or state.new()
   mudar("heroi", "personagem.velocidade", HERO.velocidade)
   mudar("heroi", "personagem.pulo", HERO.pulo)
   hud.open()
