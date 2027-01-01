@@ -17,6 +17,7 @@
 
 using namespace atelie;
 
+namespace {
 class Lemons : public Program {
 public:
     std::string rehearsal, which, tab;
@@ -105,6 +106,7 @@ private:
     float now = 0, waited = 0;
     bool asked = false;
 };
+}  // namespace
 
 int main(int argc, char** argv) {
     Options options;

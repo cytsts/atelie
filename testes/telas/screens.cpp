@@ -10,6 +10,15 @@
 #include "atelie/screen_script.h"
 #include "atelie/screen_view.h"
 
+// Outro módulo com tipos dos mesmos nomes: se os das telas saíssem do arquivo deles, o ligador juntaria os dois, e estes seriam chamados no lugar.
+namespace atelie {
+static int stolen = 0;
+struct Field { ~Field(); };
+struct Painter { void paint(const Screens::Spot&, const Control&); };
+Field::~Field() { stolen++; }
+void Painter::paint(const Screens::Spot&, const Control&) { stolen++; }
+}  // namespace atelie
+
 using namespace atelie;
 static int errors = 0, done = 0;
 static void check(bool ok, const std::string& what) { done++; if (!ok) errors++, printf("ERRO: %s\n", what.c_str()); }
@@ -125,7 +134,9 @@ static void file() {
 }
 
 // ---- onde cada coisa cai ----
+namespace {
 struct Window { int w, h; float mm; Region cut; };         // `cut`: quanto se perde à esquerda, em cima, à direita e embaixo
+}  // namespace
 static void fit(Screens& s, const Window& w) {
     brush.begin(w.w, w.h);
     s.space = screen_space(brush, {w.cut.x, w.cut.y, float(w.w) - w.cut.x - w.cut.w, float(w.h) - w.cut.y - w.cut.h}, w.mm);
@@ -201,6 +212,7 @@ static void places(const std::string& folder) {
 
 // ---- usar ----
 // Uma pessoa diante da tela: cada gesto vira momentos, como os que o motor manda, e passa pelas ações.
+namespace {
 struct Person {
     Screens s;
     Actions actions;
@@ -230,6 +242,7 @@ struct Person {
     std::string said() { std::string o; for (const auto& e : got) o += e.control + "=" + e.value.write() + " "; got.clear(); return o; }
     float rolled(const std::string& id) const { const auto& r = s.shown().back().rolled; const auto i = r.find(id); return i == r.end() ? 0 : i->second; }
 };
+}  // namespace
 
 static void used() {
     // A mesma volta pela tela inteira, por teclado, por controle e por alavanca: o que se aciona é igual.
@@ -448,6 +461,7 @@ static void cost(const std::string& folder) {
 int main(int, char** argv) {
     if (!brush.open({argv[1]})) return 1;
     file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), cut(), example(argv[2]), cost(argv[2]);
+    check(stolen == 0, "os tipos de dentro das telas não se misturam com os de outro módulo: " + std::to_string(stolen) + " chamadas trocadas");
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;
 }

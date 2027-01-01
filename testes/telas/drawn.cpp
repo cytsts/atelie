@@ -13,6 +13,7 @@
 
 using namespace atelie;
 
+namespace {
 class Drawn : public Program {
 public:
     bool open() override {
@@ -129,6 +130,7 @@ private:
     float waited = 0;
     int errors = 0;
 };
+}  // namespace
 
 int main(int argc, char** argv) {
     Options o;

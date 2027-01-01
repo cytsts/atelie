@@ -9,6 +9,7 @@ ScreenSpace screen_space(Brush& brush, Region safe, float mm) {
     return {brush.width, brush.height, {safe.x / s, safe.y / s, safe.w / s, safe.h / s}, s, mm / s, [&brush](const std::string& t, float h) { const auto m = brush.measure(t, h); return Vec2{m.x, m.y}; }};
 }
 
+namespace {
 // O que uma coisa da tela precisa para se desenhar.
 struct Painter {
     Brush& brush;
@@ -110,6 +111,7 @@ struct Painter {
         if (focus) ring(s.all);
     }
 };
+}
 
 void draw_screens(Brush& brush, Screens& screens) {
     screens.arrange();

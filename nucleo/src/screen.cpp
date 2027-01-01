@@ -13,7 +13,9 @@ constexpr const char* KindNames[] = {"caixa", "texto", "botao", "lista", "abas",
 constexpr const char* Anchors = "centro cima baixo esquerda direita cima-esquerda cima-direita baixo-esquerda baixo-direita";
 
 // Cada campo, uma vez só: em que coisas ele existe, o que aceita e o que vale quando ninguém o diz. `options` são as palavras aceitas.
+namespace {
 struct Field { const char *name, *kinds; Rule::Kind kind; double least, most; Value otherwise; const char *options, *about; };
+}
 static const std::vector<Field>& table() {
     static const std::vector<Field> list = {
         {"de", "deslizante", Rule::Number, -1e6, 1e6, 0, "", "o menor valor"},
