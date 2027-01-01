@@ -104,8 +104,7 @@ void Effects::sync() {
 // Só agora se lê de onde ele parte: o que veio antes, na sequência, já chegou. Quem mexia no mesmo valor o perde.
 void Effects::begin(Move& m) {
     m.begun = true;
-    if (m.kind != Flip && m.kind != Shake && m.kind != Strike && !claim(m, switches[m.kind].name)) { m.lost = true; return; }  // esperou, e um pedido depois já passou na frente
-    if (const auto c = cards.find(m.piece); m.kind == Flip && c != cards.end() && c->second.flip > m.id) { m.lost = true; return; }  // uma virada mais nova já anda: a face desta troca quando a carta ficar de lado
+    if (m.kind != Shake && m.kind != Strike && !claim(m, switches[m.kind].name)) { m.lost = true; return; }  // esperou, e um pedido depois já passou na frente, ande ele ainda ou não. Da virada, resta a face: troca com a carta de lado, ou no fim
     if (m.kind != Strike) for (Move& o : moves) if (&o != &m && o.begun && !o.done && !o.lost && o.kind == m.kind && o.piece == m.piece) o.lost = true;
     if (m.kind == Flip) settle(m);                          // a virada de antes não troca mais depois desta
     switch (m.kind) {

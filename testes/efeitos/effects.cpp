@@ -190,6 +190,18 @@ static void flips() {
     }
     check(same, "a virada antiga que esperava não toma a largura da mais nova que já anda");
     check(shown < .2, "e a face dela entra com a carta de lado: " + std::to_string(shown));
+    World late("x = rodar('heroi', 9, .5)\nvirar{peca = 'carta', pedaco = {16, 0, 16, 24}, segundos = .4, depois = x, aviso = 'velha'}\nvirar{peca = 'carta', pedaco = {32, 0, 16, 24}, segundos = .2}");
+    bool still = true;
+    for (int i = 0; i < 70; i++) {
+        late.step();
+        still &= i < 15 || (late.at("carta", "lugar.escala") == 1 && late.at("carta", "imagem.pedaco") == 32);
+    }
+    check(still && late.heard == Heard{"velha"}, "a virada antiga que começa depois de a mais nova acabar não mexe na carta, e avisa");
+    for (const int when : {5, 15}) {                        // a virada leva 24 passos, e troca de face no 12
+        World stop("virar('carta', {16, 0, 16, 24}, .8)\nlocal n\nfunction outra() n = virar('carta', {32, 0, 16, 24}, .4, 'reta') end\nfunction para() cancelar_movimento(n) end");
+        stop.step(2), stop.script->send("outra"), stop.step(when), stop.script->send("para"), stop.step(60);
+        check(stop.at("carta", "imagem.pedaco") == (when > 12 ? 32 : 16) && *stop.field("carta", "lugar.escala") == Value(1), "cancelar a virada nova no passo " + std::to_string(when) + " deixa a face em que a carta estava");
+    }
     World both("crescer('carta', 3, 1)");
     both.step(20), both.run("virar('carta', {16, 0, 16, 24}, .2)"), both.step(60);
     check(*both.field("carta", "lugar.escala") == Value(3) && both.at("carta", "imagem.pedaco") == 16, "virar enquanto cresce acaba no tamanho pedido");
@@ -529,6 +541,7 @@ static void guide(const std::string& path) {
     int count = 0;
     for (size_t at = page.find("```lua\n"); at != page.npos; at = page.find("```lua\n", at + 1)) {
         const std::string code = page.substr(at + 7, page.find("```", at + 7) - at - 7);
+        if (code.starts_with("-- scripts/")) continue;      // são do jogo do exemplo: quem os confere é o teste game_effects_example
         World w;
         w.run(code), w.script->send(Script::Start), w.step(600);
         check(!w.script->error() && w.effects.moving() == 0, "o exemplo do guia roda e acaba: " + (w.script->error() ? w.script->error()->say() : code.substr(0, 60)));
