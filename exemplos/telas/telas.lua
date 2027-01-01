@@ -2,6 +2,11 @@
 -- Que tela abre quando, e o que cada botão faz. As três primeiras estão em arquivo; a de pausa é montada aqui.
 local limoes = 0
 
+local function contar(quantos)
+  limoes = quantos
+  mudar_na_tela{tela = "placar", nome = "pontos", campo = "texto", valor = "Limões: " .. limoes}
+end
+
 local function montar_pausa()
   criar_tela("pausa")
   por_na_tela{tela = "pausa", nome = "meio", tipo = "caixa", largura = 560}
@@ -17,7 +22,7 @@ function comeco()
 end
 
 local fazer = {
-  jogar = function() fechar_tela("inicio"); limoes = 0; abrir_tela("placar") end,
+  jogar = function() fechar_tela("inicio"); contar(0); abrir_tela("placar") end,
   opcoes = function() abrir_tela("opcoes") end,
   voltar = function() fechar_tela("opcoes") end,
   pausa = function() abrir_tela("pausa") end,
@@ -34,6 +39,5 @@ function acionou(nome, valor, tela)
 end
 
 function colheu()
-  limoes = limoes + 1
-  mudar_na_tela{tela = "placar", nome = "pontos", campo = "texto", valor = "Limões: " .. limoes}
+  contar(limoes + 1)
 end

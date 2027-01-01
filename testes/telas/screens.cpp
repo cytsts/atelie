@@ -405,6 +405,22 @@ static void front() {
     }
 }
 
+// O script do exemplo: a partida nova começa com o placar zerado.
+static void example(const std::string& folder) {
+    Editor e;
+    Screens s;
+    s.load(folder), fit(s, Desk);
+    auto list = script_functions(e);
+    for (auto& f : screen_functions(s)) list.push_back(std::move(f));
+    const auto script = lua_script(std::move(list));
+    const auto use = [&](const char* name) { send(*script, {{s.top(), name, true}}); };
+    script->open(folder + "/../telas.lua"), script->send(Script::Start), use("jogar"), script->send("colheu"), script->send("colheu");
+    check(s.find("placar")->find("pontos")->text("texto") == "Limões: 2", "no exemplo, cada limão conta");
+    use("pausa"), use("largar"), use("jogar");
+    check(s.top() == "placar" && s.find("placar")->find("pontos")->text("texto") == "Limões: 0", "e a partida nova começa do zero: " + s.find("placar")->find("pontos")->text("texto"));
+    check(!script->error(), "sem erro: " + (script->error() ? script->error()->say() : ""));
+}
+
 // O corte do pincel: o que passa da caixa some, e o que fica mostra o mesmo pedaço da folha.
 static void cut() {
     brush.begin(1920, 1080);
@@ -431,7 +447,7 @@ static void cost(const std::string& folder) {
 
 int main(int, char** argv) {
     if (!brush.open({argv[1]})) return 1;
-    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), cut(), cost(argv[2]);
+    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), cut(), example(argv[2]), cost(argv[2]);
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;
 }
