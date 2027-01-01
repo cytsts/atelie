@@ -90,12 +90,16 @@ std::vector<double> Stage::numbers(const std::string& id, const Piece& p, std::s
     return otherwise;
 }
 int Stage::picture(const std::string& name, Filter filter) {
-    for (size_t i = older; i < pictures.size(); i++) if (pictures[i].file == name && pictures[i].filter == filter && pictures[i].made.data.empty()) return int(i);
+    for (size_t i = older; i < pictures.size(); i++) if (pictures[i].file == name && pictures[i].filter == filter && pictures[i].made.data.empty()) {
+        if (!pictures[i].wrong.empty()) trouble(pictures[i].wrong);
+        return int(i);
+    }
     const bool ours = inside(name);
+    if (ours) stamps.try_emplace(name, stamp_of(name));
     const auto bytes = ours ? load_file(path(name)) : std::vector<uint8_t>{};
     const Pixels size = bytes.empty() ? Pixels{} : image_size(bytes.data(), bytes.size());
     if (ours && !size.width) trouble(name + ": não consegui abrir a imagem");
-    pictures.push_back({name, filter, size.width, size.height});
+    pictures.push_back({name, filter, size.width, size.height, {}, size.width ? "" : name + (ours ? ": não consegui abrir a imagem" : ": fica fora da pasta do projeto")});
     return int(pictures.size()) - 1;
 }
 int Stage::picture(const std::string& name, Pixels made, Filter filter) {
@@ -105,6 +109,7 @@ int Stage::picture(const std::string& name, Pixels made, Filter filter) {
 const FrameSheet* Stage::sheet(const std::string& name) {
     if (const auto i = sheets.find(name); i != sheets.end()) return i->second.get();
     Flaws flaws;
+    stamps.try_emplace(name, stamp_of(name));               // antes de ler: o que entrar no meio muda a data de novo
     auto read = inside(name) ? load_frames(path(name), flaws) : std::nullopt;
     for (const Flaw& f : flaws) trouble(name + ": " + f.say());
     if (read && read->clips.empty()) trouble(name + ": não há nenhuma animação"), read.reset();
@@ -114,6 +119,7 @@ const FrameSheet* Stage::sheet(const std::string& name) {
 const Stage::Chart* Stage::map(const std::string& name) {
     if (const auto i = maps.find(name); i != maps.end()) return i->second.get();
     Flaws flaws;
+    stamps.try_emplace(name, stamp_of(name));               // antes de ler: o que entrar no meio muda a data de novo
     auto read = inside(name) ? TileMap::load(path(name), flaws) : std::nullopt;
     for (const Flaw& f : flaws) trouble(name + ": " + f.say());
     if (read) picture(read->tiles.file, Filter::Point);
@@ -144,7 +150,36 @@ void Stage::dress(const Scene& view) {
         if (!b.player.play(clip)) trouble(*f + ": não há a animação " + clip + ", que " + id + " pediu");
     }
 }
-void Stage::forget() { bodies.clear(), sheets.clear(), maps.clear(), floors.clear(), older = pictures.size(); }
+void Stage::forget() { bodies.clear(), sheets.clear(), maps.clear(), floors.clear(), stamps.clear(), older = pictures.size(); }
+Stage::Stamp Stage::stamp_of(const std::string& name) const {
+    std::error_code none;
+    const auto when = std::filesystem::last_write_time(path(name), none);
+    if (none) return {};
+    const auto size = std::filesystem::file_size(path(name), none);
+    return {when, none ? 0 : size};
+}
+bool Stage::refresh() {
+    bool any = false;
+    for (auto& [name, was] : stamps) {
+        const Stamp now = stamp_of(name);
+        if (now == was) continue;
+        was = now, any = true;
+        if (sheets.erase(name)) bodies.clear();             // eles guardam o endereço da folha
+        if (maps.erase(name)) floors.clear();
+        for (size_t i = older; i < pictures.size(); i++) if (Picture& p = pictures[i]; p.file == name && p.made.data.empty()) {
+            const auto bytes = load_file(path(name));
+            const Pixels size = bytes.empty() ? Pixels{} : image_size(bytes.data(), bytes.size());
+            p.wrong = size.width ? "" : name + ": não consegui abrir a imagem";
+            if (size.width) p.width = size.width, p.height = size.height, p.stale = true;  // a que não abre fica como estava: pode estar pela metade
+        }
+    }
+    return any;
+}
+void Stage::review(const Scene& s, std::vector<std::string> others) {
+    troubles = std::move(others);
+    std::erase_if(sheets, [](const auto& one) { return !one.second; }), std::erase_if(maps, [](const auto& one) { return !one.second; });  // a que não abriu diz de novo por quê
+    check(s);
+}
 void Stage::forget_maps() {
     for (const auto& [name, read] : maps) std::erase_if(troubles, [&](const std::string& t) { return t.starts_with(name + ":"); });
     maps.clear(), floors.clear();
@@ -165,11 +200,13 @@ void Stage::put(const Scene& view, int width, int height) {
     for (const auto& [id, p] : view.pieces) add(id, false, [&] { put(view, id, p, width); });
 }
 void Stage::upload(SpriteRenderer& to) {
+    for (size_t i = 0; i < to.sheets.size() && i < pictures.size(); i++) if (Picture& p = pictures[i]; std::exchange(p.stale, false) && !to.change(int(i), path(p.file))) trouble(p.wrong = p.file + ": não consegui abrir a imagem");
     for (size_t i = to.sheets.size(); i < pictures.size(); i++) {
-        const Picture& p = pictures[i];
+        Picture& p = pictures[i];
+        p.stale = false;
         if (!p.made.data.empty() && to.add(p.made, p.filter) >= 0) continue;
         if (p.width && p.made.data.empty() && to.add_file(path(p.file), p.filter) >= 0) continue;
-        if (p.width) trouble(p.file + ": não consegui abrir a imagem");
+        if (p.width) trouble(p.wrong = p.file + ": não consegui abrir a imagem");
         to.add({1, 1, 4, {255, 0, 255, 255}}, Filter::Point);  // um quadrado rosa no lugar: o número de cada imagem é o lugar dela na lista
     }
 }

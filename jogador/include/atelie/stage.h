@@ -6,6 +6,7 @@
 //     stage.sprites.list.clear(), stage.arrange_layers(scene), stage.aim(scene, width, height), stage.put(scene, width, height);
 //     stage.upload(on_gpu), stage.sprites.arrange(stage.camera, on_gpu.sheets, width, height);
 #pragma once
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <memory>
@@ -29,13 +30,15 @@ const std::vector<SceneField>& scene_fields();
 
 class Stage {
 public:
-    struct Picture { std::string file; Filter filter; int width, height; Pixels made = {}; };  // `width` zero: não abriu. `made`: a que um módulo fez, sem arquivo
+    struct Picture { std::string file; Filter filter; int width, height; Pixels made = {}; std::string wrong = {}; bool stale = false; };  // `width` zero: não abriu. `made`: a que um módulo fez, sem arquivo. `stale`: o arquivo mudou, e falta subir
     struct Ground { std::string piece; const TileMap* map; Vec2 at; Cells bounds; };  // um mapa de azulejos da cena, e onde fica o lugar 0 0 dele
     struct Figure { Vec2 size, anchor{.5f, .5f}; };         // a imagem de uma peça, em pontos e sem a escala: o tamanho, e o ponto dela que fica no lugar da peça
     struct Drawn { std::string piece; size_t first, end; bool tiles = false; };  // de quem são as imagens de `sprites.list`, de `first` até antes de `end`; `tiles`: são os azulejos do mapa dela
 
     virtual ~Stage() = default;
     void home(const std::string& where, const std::string& scene) { folder = where, file = scene; }  // a pasta do projeto e o caminho da cena a partir dela, para os avisos
+    bool refresh();                                         // lê de novo o arquivo que mudou no disco: imagem, folha de quadros ou mapa. Falso se nenhum mudou
+    void review(const Scene&, std::vector<std::string> others);  // as queixas de agora, e mais `others`: as do que já se consertou saem
     void forget_maps();                                     // só os mapas, com as queixas deles: um foi regravado, e se lê de novo
     void dress(const Scene&);                               // o que a cena tem mudou: lê os mapas e as folhas de quadros, e põe cada animação no quadro em que está
     void arrange_layers(const Scene&);                      // as camadas da cena e as dos mapas
@@ -82,5 +85,8 @@ private:
     std::map<std::string, std::unique_ptr<FrameSheet>> sheets;  // nulo: não abriu
     std::map<std::string, std::unique_ptr<Chart>> maps;
     std::vector<Ground> floors;
+    using Stamp = std::pair<std::filesystem::file_time_type, uintmax_t>;
+    std::map<std::string, Stamp> stamps;                    // de quando é cada arquivo que se leu
+    Stamp stamp_of(const std::string& name) const;
 };
 }  // namespace atelie

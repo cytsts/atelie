@@ -7,6 +7,7 @@
 //     desk.tap(at), desk.drag(held, from, at);                // escolhe, e leva a escolhida; um arrasto é um passo do desfazer
 #pragma once
 #include <array>
+#include <chrono>
 #include <functional>
 #include <map>
 #include <optional>
@@ -79,6 +80,9 @@ private:
     Vec2 last;
     std::array<double, 3> at_before{}, turn_before{};
     std::vector<Mark> tags;
+    std::vector<std::string> of_project;                    // as queixas do projeto.toml, lido uma vez só
+    size_t reviewed = size_t(-2);                           // de que mudança da cena são as outras queixas
+    std::chrono::steady_clock::time_point looked = std::chrono::steady_clock::now();  // quando se olharam os arquivos no disco
     std::map<int, Pixels> opened;                           // as imagens em que já se clicou: é preciso saber onde elas são transparentes
 };
 }  // namespace atelie
