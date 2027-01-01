@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+# Comum: volta ao último lugar em que se guardou.
+[evento]
+formato = 1
+
+[pagina.sempre]
+faz = '''
+fala "@derrota.volta"
+continuar
+ir cena="cenas/inicio.cena.toml"
+'''

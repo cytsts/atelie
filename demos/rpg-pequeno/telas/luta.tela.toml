@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: MIT
+# O que se vê enquanto os golpes andam: o aviso em cima, o grupo embaixo. Não prende: um toque ou uma tecla apressa.
+[tela]
+formato = 1
+fundo = 0
+prende = false
+
+[topo]
+tipo = "caixa"
+ancora = "cima"
+largura = 1300
+
+[aviso]
+tipo = "texto"
+em = "topo"
+lado = "centro"
+
+[ordem]
+tipo = "texto"
+em = "topo"
+tamanho = "pequeno"
+lado = "centro"
+
+[baixo]
+tipo = "caixa"
+ancora = "baixo"
+largura = 1100
+
+[heroi1]
+tipo = "texto"
+em = "baixo"
+tamanho = "pequeno"
+
+[heroi2]
+tipo = "texto"
+em = "baixo"
+tamanho = "pequeno"
+
+[heroi3]
+tipo = "texto"
+em = "baixo"
+tamanho = "pequeno"

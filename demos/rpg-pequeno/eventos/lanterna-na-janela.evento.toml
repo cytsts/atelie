@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+
+[pagina.vazia]
+imagem.visivel = false
+passa = true
+
+[pagina.acesa]
+chave = "chama-na-janela"
+faz = '''
+fala "@celeste.janela"
+'''

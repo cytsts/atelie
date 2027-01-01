@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+# Comum: a cama, o pouso e as fogueiras o chamam. Quem chama guarda depois.
+[evento]
+formato = 1
+
+[pagina.sempre]
+faz = '''
+efeito "escurecer" quanto=1 segundos=0.5 espera=true
+cura
+som "som/poder.wav"
+esperar 0.5
+efeito "escurecer" quanto=0 segundos=0.5 espera=true
+'''

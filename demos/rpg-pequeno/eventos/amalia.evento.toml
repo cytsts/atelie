@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+quem = "@amalia.nome"
+rosto = "arte/rosto-amalia.png"
+
+[pagina.pede]
+faz = '''
+fala "@amalia.viu"
+fala "@amalia.antes"
+fala "@amalia.pede"
+fala "@amalia.quem"
+ligar "amalia-pediu"
+dar "caldo" quantos=2
+dinheiro 30
+som "som/moeda.wav"
+fala "@amalia.toma" quem="" rosto=""
+'''
+
+[pagina.espera]
+chave = "amalia-pediu"
+faz = '''
+se sem_heroi="tiao"
+  fala "@amalia.falta_tiao"
+fim
+se sem_heroi="nara"
+  fala "@amalia.falta_nara"
+fim
+'''
+
+[pagina.completo]
+chave = "grupo-completo"
+faz = '''
+fala "@amalia.benze"
+dar "sal-grosso"
+dar "cafe"
+ligar "amalia-benzeu"
+som "som/moeda.wav"
+fala "@amalia.toma_2" quem="" rosto=""
+'''
+
+[pagina.boa-sorte]
+chave = "amalia-benzeu"
+faz = '''
+fala "@amalia.sorte"
+'''
+
+[pagina.fim]
+chave = "farol-aceso"
+faz = '''
+fala "@amalia.fim"
+se chave="chama-na-janela"
+  fala "@amalia.fim_chama"
+senao
+  se chave="oleo-usado"
+    fala "@amalia.fim_oleo"
+  senao
+    fala "@amalia.fim_simples"
+  fim
+fim
+fala "@amalia.fim_vigia"
+fala "@dalva.fim" quem="@dalva.nome" rosto="arte/rosto-dalva.png"
+efeito "escurecer" quanto=1 segundos=1 espera=true
+ir cena="cenas/fim.cena.toml"
+'''

@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "O fim"
+
+[camera]
+nome = "Câmera"
+camera.altura = 480
+camera.livre = true
+lugar.em = [0, 0]
+
+[capa]
+nome = "A capa"
+imagem.apoio = [0.5, 0.5]
+imagem.arquivo = "arte/capa.png"
+imagem.lisa = true
+lugar.em = [0, 0]
+
+[ceu]
+nome = "O céu, acima da capa"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/capa.png"
+imagem.ordem = -1
+imagem.pedaco = [2, 2, 2, 2]
+imagem.tamanho = [3000, 2000]
+lugar.em = [0, -238]
+
+[chao]
+nome = "O chão, embaixo dela"
+imagem.apoio = [0.5, 0]
+imagem.arquivo = "arte/capa.png"
+imagem.ordem = -1
+imagem.pedaco = [2, 470, 2, 2]
+imagem.tamanho = [3000, 2000]
+lugar.em = [0, 238]
+
+[fim]
+nome = "As últimas palavras"
+evento.nome = "fim"

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+
+[pagina.sempre]
+faz = '''
+som "som/salvar.wav"
+fala "@fogueira.descansa"
+chamar "dormir"
+fala "@luz.guardou"
+guardar
+'''

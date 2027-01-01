@@ -88,4 +88,5 @@ De um mapa a outro numa linha do script: `atravessar("heroi")` segue a passagem 
 Na física da cena, o azulejo fechado dos quatro lados segura, mesmo fora de terreno, e o que só fecha em cima é plataforma. Camada de fundo, com paralaxe, não segura mais ninguém.
 Eventos sem código: baú, porta trancada, missão com escolha e loja em comandos em português, sem script, com páginas, valores que cada peça dá ao seu, chaves, variáveis, grupo e bolsa guardados na partida, conversa com nome e rosto, teste em texto e conferência com arquivo e linha. `python3 exemplos/vila/criar.py PASTA` cria uma vila assim. Veja `docs/eventos.md`.
 Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a pasta `fichas/`, e diz a linha se há defeito nelas.
-Demo do RPG pequeno, só a batalha por turno: heróis, golpes, inimigos e chefe são fichas, e quem troca a ficha muda o jogo. Veja `demos/rpg-pequeno/README.md`.
+Demo do RPG pequeno, do menu ao fim: vila, serra, mina, conversa com escolha, loja, equipamento, batalha por turno e chefe, feitos de fichas, mapas e eventos. Só a batalha tem script. Veja `demos/rpg-pequeno/README.md`.
+O evento sem código fecha o jogo com `fechar`, e a função `texto` lê os idiomas também nos testes sem janela.

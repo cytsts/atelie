@@ -1,44 +1,55 @@
 -- SPDX-License-Identifier: MIT
--- Os avisos da batalha em português, para a tela escrever. Quem quer só o desenho e o som não precisa deste arquivo.
+-- Os avisos da batalha em palavras, para a tela escrever. Quem quer só o desenho e o som não precisa deste arquivo.
+-- `text` é a função `texto` do jogo: quem chama a dá, e os textos ficam em idiomas/, com a chave luta.AVISO.
 local words = {}
 
--- O nome de quem luta. Dois inimigos iguais ganham letra: Rato de sal A, Rato de sal B.
-function words.name(all, fight, i)
-  local hero = fight.party.heroes[i]
-  if hero then return all.heroi[hero.card].nome end
+-- O nome que está na ficha, no idioma de agora.
+function words.of(said, text) return said:sub(1, 1) == "@" and text(said:sub(2)) or said end
+
+-- Que letra leva um inimigo que tem outro igual na luta: 1 é A. Nada, se só há um.
+function words.letter(fight, i)
   local place, same, order = i - #fight.party.heroes, 0, 0
-  local card = fight.foes[place].card
+  if place < 1 then return end
   for at, foe in ipairs(fight.foes) do
-    if foe.card == card then
+    if foe.card == fight.foes[place].card then
       same = same + 1
       if at <= place then order = order + 1 end
     end
   end
-  return all.inimigo[card].nome .. (same > 1 and " " .. string.char(64 + order) or "")
+  return same > 1 and order or nil
 end
 
-local AFFINITY = {strong = " Pegou muito bem.", weak = " Quase não pegou."}
--- {who}, {target} e {amount} são os do aviso, e {name}, o nome da ficha do tipo ao lado. Aviso sem texto não está aqui.
+-- O nome de quem luta. Dois inimigos iguais ganham letra: Rato de sal A, Rato de sal B.
+function words.name(all, fight, i, text)
+  local hero, letter = fight.party.heroes[i], words.letter(fight, i)
+  if hero then return words.of(all.heroi[hero.card].nome, text) end
+  return words.of(all.inimigo[fight.foes[i - #fight.party.heroes].card].nome, text) .. (letter and " " .. string.char(64 + letter) or "")
+end
+
+-- O que entra em cada texto, na ordem de {1}, {2} e {3}: alguém do aviso, a quantia dele, ou o nome da ficha do tipo escrito. Aviso que não está aqui não se escreve.
 local TEXTS = {
-  attack = {"{who} ataca.", "golpe"}, skill = {"{who}: {name}.", "golpe"}, item = {"{who} usa {name}.", "item"}, defend = {"{who} se defende."},
-  miss = {"{target} escapa."}, hit = {"{target} perde {amount} de vida."}, hurt = {"{target} perde {amount} de vida: {name}.", "estado"},
-  heal = {"{target} ganha {amount} de vida."}, energy = {"{target} ganha {amount} de fôlego."}, raised = {"{target} se levanta."},
-  resist = {"{target} resiste: {name}.", "estado"}, state = {"{target} {name}.", "estado", "pega"}, over = {"{target}: passou, {name}.", "estado"},
-  lost_turn = {"{who} perde a vez."}, fallen = {"{target} cai."}, phase = {"{name}", "fase", "aviso"}, won = {"A luta acabou."}, lost = {"A luta está perdida."}, exhausted = {"Ninguém aguenta mais lutar."},
-  fled = {"O grupo foge."}, trapped = {"{who} tenta fugir, e não dá."}, xp = {"{who} ganha {amount} de experiência."},
-  level = {"{who} chega ao nível {amount}."}, learned = {"{who} aprende: {name}.", "golpe"}, money = {"Dinheiro: {amount}."}, found = {"Ficou no chão: {name}.", "item"},
+  attack = {"who"}, skill = {"who", "golpe"}, item = {"who", "item"}, defend = {"who"}, miss = {"target"}, hit = {"target", "amount"},
+  hurt = {"target", "amount", "estado"}, heal = {"target", "amount"}, energy = {"target", "amount"}, raised = {"target"}, resist = {"target", "estado"},
+  state = {"target", "estado pega"}, over = {"target", "estado"}, lost_turn = {"who"}, fallen = {"target"}, won = {}, lost = {}, exhausted = {}, fled = {},
+  trapped = {"who"}, xp = {"who", "amount"}, level = {"who", "amount"}, learned = {"who", "golpe"}, money = {"amount"}, found = {"item"},
 }
 
 -- O texto de um aviso; nada se ele não se escreve, como a abertura da vez.
-function words.say(all, fight, notice)
-  local text = TEXTS[notice.what]
-  if not text then return end
-  local said = text[1]:gsub("{(%a+)}", function(key)
-    if key == "amount" then return tostring(notice.amount) end
-    if key == "name" then return all[text[2]][notice.name][text[3] or "nome"] end
-    return words.name(all, fight, notice[key])
-  end)
-  if notice.what == "hit" then said = (notice.critical and "Em cheio! " or "") .. said .. (AFFINITY[notice.affinity] or "") end
+function words.say(all, fight, notice, text)
+  if notice.what == "phase" then return words.of(all.fase[notice.name].aviso, text) end
+  local wanted, parts = TEXTS[notice.what], {}
+  if not wanted then return end
+  for i, part in ipairs(wanted) do
+    local kind, field = part:match("^(%S+) ?(%S*)$")
+    if part == "amount" then parts[i] = notice.amount
+    elseif part == "who" or part == "target" then parts[i] = words.name(all, fight, notice[part], text)
+    else parts[i] = words.of(all[kind][notice.name][field ~= "" and field or "nome"], text) end
+  end
+  local said = text("luta." .. notice.what, table.unpack(parts))
+  if notice.what == "hit" then
+    if notice.affinity == "strong" or notice.affinity == "weak" then said = text("luta." .. notice.affinity, said) end
+    if notice.critical then said = text("luta.critical", said) end
+  end
   return said
 end
 

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+quem = "@dalva.nome"
+rosto = "arte/rosto-dalva.png"
+
+[pagina.primeira-vez]
+gatilho = "sozinho"
+sem_chave = "acordou"
+faz = '''
+esperar 0.6
+fala "@dalva.acorda"
+fala "@dalva.acorda_2"
+ligar "acordou"
+fala "@ajuda.andar" quem="" rosto=""
+guardar
+'''

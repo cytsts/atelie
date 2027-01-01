@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "O farol de dentro"
+script.arquivo = "batalha/menu.lua"
+
+[apaga-luz]
+nome = "O Apaga-luz"
+evento.nome = "apaga-luz"
+evento.tamanho = [620, 90]
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 12
+imagem.tamanho = [240, 240]
+lugar.em = [896, 512]
+quadros.arquivo = "arte/apaga-luz.quadros.toml"
+quadros.toca = "inteiro"
+
+[camera]
+nome = "Câmera"
+camera.altura = 720
+camera.limite = "mapa"
+camera.livre = true
+camera.segue = "heroi"
+
+[desce]
+nome = "Para o fogão"
+evento.nome = "passagem"
+evento.tamanho = [128, 44]
+lugar.em = [896, 1260.8]
+valor.lugar = [16, 1]
+valor.mapa = "mapas/mina-fogao.mapa.toml"
+
+[farol]
+nome = "O farol"
+evento.nome = "farol"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/farol.png"
+imagem.lisa = true
+imagem.ordem = 6
+imagem.pedaco = [0, 0, 224, 256]
+lugar.em = [896, 345.6]
+
+[heroi]
+nome = "Dalva, que é quem joga"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 20
+lugar.em = [864, 1210]
+quadros.arquivo = "arte/dalva.quadros.toml"
+quadros.toca = "para-cima"
+
+[lampiao]
+nome = "Lampião da mina"
+evento.nome = "lampiao"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/lampiao.png"
+imagem.lisa = true
+imagem.ordem = 8
+imagem.pedaco = [0, 0, 64, 94]
+lugar.em = [672, 1024]
+
+[mapa]
+nome = "O chão"
+mapa.arquivo = "mapas/mina-farol.mapa.toml"
+
+[musica]
+nome = "A música daqui"
+evento.nome = "musica"
+valor.musica = "som/aventura.wav"

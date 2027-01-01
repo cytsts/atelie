@@ -138,7 +138,7 @@ teste("com fichas sorteadas, nenhuma luta dá erro, se estraga ou fica sem fim",
         for _, notice in ipairs(notices) do
           seen[notice.what] = true
           assert(right(notice), at .. ": " .. notice.what .. " depois do fim")
-          assert(not (words.say(all, fight, notice) or ""):find("[{}]"), at .. ": " .. notice.what)
+          assert(not (words.say(all, fight, notice, texto) or ""):find("[{}]"), at .. ": " .. notice.what)
         end
       end, play)
       ends[fight.stage], count = ends[fight.stage] + 1, count + 1

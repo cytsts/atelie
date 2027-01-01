@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+# O que fica à vista enquanto se anda: só o botão do grupo.
+[tela]
+formato = 1
+fundo = 0
+prende = false
+
+[canto]
+tipo = "caixa"
+ancora = "cima-direita"
+largura = 260
+moldura = false
+
+[grupo]
+tipo = "botao"
+em = "canto"
+texto = "@grupo.botao"

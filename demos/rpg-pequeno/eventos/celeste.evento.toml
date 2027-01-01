@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+quem = "@celeste.nome"
+rosto = "arte/rosto-celeste.png"
+
+[pagina.pede]
+faz = '''
+fala "@celeste.oi"
+fala "@celeste.pai"
+escolha
+opcao "@celeste.opcao_sim"
+  ligar "lanterna-pedida"
+  fala "@celeste.sim"
+opcao "@celeste.opcao_nao"
+  fala "@celeste.nao"
+fim
+chamar "pouso"
+'''
+
+[pagina.espera]
+chave = "lanterna-pedida"
+faz = '''
+fala "@celeste.espera"
+chamar "pouso"
+'''
+
+[pagina.farol]
+chave = "farol-aceso"
+faz = '''
+fala "@celeste.farol"
+'''
+
+[pagina.traz]
+chave = "lanterna-achada"
+faz = '''
+fala "@celeste.reconhece"
+se chave="oleo-usado"
+  fala "@celeste.apagada"
+senao
+  ligar "chama-na-janela"
+  fala "@celeste.acesa"
+fim
+dar "figa"
+ligar "lanterna-entregue"
+som "som/vitoria.wav"
+fala "@celeste.figa" quem="" rosto=""
+'''
+
+[pagina.feito]
+chave = "lanterna-entregue"
+faz = '''
+se chave="chama-na-janela"
+  fala "@celeste.olha"
+senao
+  fala "@celeste.guarda"
+fim
+chamar "pouso"
+'''

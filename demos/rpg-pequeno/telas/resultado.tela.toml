@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+# Depois da luta: o que se ganhou, ou que se perdeu.
+[tela]
+formato = 1
+fundo = 0.5
+comeca = "seguir"
+volta = "seguir"
+
+[quadro]
+tipo = "caixa"
+largura = 900
+
+[titulo]
+tipo = "texto"
+em = "quadro"
+tamanho = "titulo"
+lado = "centro"
+
+[ganhos]
+tipo = "texto"
+em = "quadro"
+
+[seguir]
+tipo = "botao"
+em = "quadro"
+texto = "@luta.seguir"

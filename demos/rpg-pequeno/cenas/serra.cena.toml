@@ -1,0 +1,244 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "A serra"
+script.arquivo = "batalha/menu.lua"
+
+[aviso]
+nome = "Placa"
+evento.nome = "placa"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/placa.png"
+imagem.lisa = true
+imagem.ordem = 5
+lugar.em = [1568, 15744]
+valor.texto = "@placa.mata"
+
+[aviso-2]
+nome = "Placa"
+evento.nome = "placa"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/placa.png"
+imagem.lisa = true
+imagem.ordem = 5
+lugar.em = [6752, 8768]
+valor.texto = "@placa.fogueira"
+
+[aviso-3]
+nome = "Placa"
+evento.nome = "placa"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/placa.png"
+imagem.lisa = true
+imagem.ordem = 5
+lugar.em = [14240, 3072]
+valor.texto = "@placa.mina"
+
+[bau-1]
+nome = "Baú"
+evento.nome = "bau"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/bau.png"
+imagem.lisa = true
+imagem.ordem = 5
+imagem.pedaco = [0, 0, 56, 50]
+lugar.em = [8608, 13056]
+valor.item = "caldo"
+valor.quantos = 2
+
+[bau-2]
+nome = "Baú"
+evento.nome = "bau"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/bau.png"
+imagem.lisa = true
+imagem.ordem = 5
+imagem.pedaco = [0, 0, 56, 50]
+lugar.em = [10400, 12736]
+valor.item = "figa"
+valor.quantos = 1
+
+[bau-3]
+nome = "Baú"
+evento.nome = "bau-de-moedas"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/bau.png"
+imagem.lisa = true
+imagem.ordem = 5
+imagem.pedaco = [0, 0, 56, 50]
+lugar.em = [14816, 8832]
+valor.moedas = 40
+
+[bau-4]
+nome = "Baú"
+evento.nome = "bau"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/bau.png"
+imagem.lisa = true
+imagem.ordem = 5
+imagem.pedaco = [0, 0, 56, 50]
+lugar.em = [8544, 6144]
+valor.item = "sal-grosso"
+valor.quantos = 1
+
+[bau-5]
+nome = "Baú"
+evento.nome = "bau"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/bau.png"
+imagem.lisa = true
+imagem.ordem = 5
+imagem.pedaco = [0, 0, 56, 50]
+lugar.em = [2144, 10880]
+valor.item = "lampiao"
+valor.quantos = 2
+
+[boca]
+nome = "A boca da mina"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/boca.png"
+imagem.lisa = true
+imagem.ordem = 6
+lugar.em = [14496, 2176]
+
+[camera]
+nome = "Câmera"
+camera.altura = 720
+camera.limite = "mapa"
+camera.livre = true
+camera.segue = "heroi"
+
+[entrada]
+nome = "Entrada da mina"
+evento.nome = "passagem"
+evento.tamanho = [130, 44]
+lugar.em = [14496, 2150.4]
+valor.lugar = [14, 18]
+valor.mapa = "mapas/mina-galeria.mapa.toml"
+
+[fogueira]
+nome = "Fogueira"
+evento.nome = "fogueira"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/fogueira.png"
+imagem.lisa = true
+imagem.ordem = 5
+lugar.em = [7200, 8832]
+quadros.arquivo = "arte/fogueira.quadros.toml"
+quadros.toca = "queima"
+
+[fogueira-2]
+nome = "Fogueira"
+evento.nome = "fogueira"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/fogueira.png"
+imagem.lisa = true
+imagem.ordem = 5
+lugar.em = [14624, 2752]
+quadros.arquivo = "arte/fogueira.quadros.toml"
+quadros.toca = "queima"
+
+[heroi]
+nome = "Dalva, que é quem joga"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 20
+lugar.em = [1312, 16122]
+quadros.arquivo = "arte/dalva.quadros.toml"
+quadros.toca = "para-cima"
+
+[limo]
+nome = "Limo de poço"
+evento.nome = "inimigo"
+evento.tamanho = [300, 64]
+imagem.apoio = [0.5, 0.92]
+imagem.lisa = true
+imagem.ordem = 12
+imagem.tamanho = [116, 116]
+lugar.em = [10912, 9656]
+quadros.arquivo = "arte/inimigos.quadros.toml"
+quadros.toca = "limo-de-poco"
+valor.grupo = "poco"
+
+[limo-2]
+nome = "Limo de poço"
+evento.nome = "inimigo"
+evento.tamanho = [300, 64]
+imagem.apoio = [0.5, 0.92]
+imagem.lisa = true
+imagem.ordem = 12
+imagem.tamanho = [116, 116]
+lugar.em = [13216, 4920]
+quadros.arquivo = "arte/inimigos.quadros.toml"
+quadros.toca = "limo-de-poco"
+valor.grupo = "poco"
+
+[mapa]
+nome = "O chão"
+mapa.arquivo = "mapas/serra.mapa.toml"
+
+[morcego]
+nome = "Ratos e um morcego"
+evento.nome = "inimigo"
+evento.tamanho = [300, 64]
+imagem.apoio = [0.5, 0.92]
+imagem.lisa = true
+imagem.ordem = 12
+imagem.tamanho = [116, 116]
+lugar.em = [4768, 10680]
+quadros.arquivo = "arte/inimigos.quadros.toml"
+quadros.toca = "morcego-cego"
+valor.grupo = "ratos-e-morcego"
+
+[musica]
+nome = "A música daqui"
+evento.nome = "musica"
+valor.musica = "som/passeio.wav"
+
+[passos]
+nome = "O que aparece no caminho"
+evento.nome = "chegada-na-serra"
+
+[ratos]
+nome = "Ratos de sal"
+evento.nome = "inimigo"
+evento.tamanho = [300, 64]
+imagem.apoio = [0.5, 0.92]
+imagem.lisa = true
+imagem.ordem = 12
+imagem.tamanho = [116, 116]
+lugar.em = [1440, 14712]
+quadros.arquivo = "arte/inimigos.quadros.toml"
+quadros.toca = "rato-de-sal"
+valor.grupo = "ratos"
+
+[rocha-1]
+nome = "A rocha, de um lado"
+evento.nome = "parede"
+evento.tamanho = [110, 110]
+lugar.em = [14374.4, 2112]
+
+[rocha-2]
+nome = "E do outro"
+evento.nome = "parede"
+evento.tamanho = [110, 110]
+lugar.em = [14617.6, 2112]
+
+[saida]
+nome = "Caminho de Cinzal"
+evento.nome = "passagem"
+evento.tamanho = [220, 44]
+lugar.em = [1312, 16352]
+valor.lugar = [16, 3]
+valor.mapa = "mapas/vila.mapa.toml"
+
+[zeca]
+nome = "Zeca"
+evento.nome = "zeca-na-serra"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 10
+lugar.em = [14240, 2618]
+quadros.arquivo = "arte/zeca.quadros.toml"
+quadros.toca = "para-baixo"

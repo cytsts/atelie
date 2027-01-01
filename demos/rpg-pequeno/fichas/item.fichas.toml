@@ -4,31 +4,31 @@
 formato = 1
 
 [cafe]
-nome = "Café"
-sobre = "Forte. Devolve fôlego."
+nome = "@item.cafe"
+sobre = "@item.cafe_sobre"
 preco = 20
 golpe = "beber-cafe"
 
 [caldo]
-nome = "Caldo"
-sobre = "Quente. Devolve vida."
+nome = "@item.caldo"
+sobre = "@item.caldo_sobre"
 preco = 12
 golpe = "beber-caldo"
 
 [folha-amarga]
-nome = "Folha amarga"
-sobre = "Tira veneno, sono e cegueira."
+nome = "@item.folha_amarga"
+sobre = "@item.folha_amarga_sobre"
 preco = 8
 golpe = "mascar-folha"
 
 [lampiao]
-nome = "Lampião"
-sobre = "Para jogar, não para acender."
+nome = "@item.lampiao"
+sobre = "@item.lampiao_sobre"
 preco = 30
 golpe = "jogar-lampiao"
 
 [sal-grosso]
-nome = "Sal grosso"
-sobre = "Debaixo do nariz de quem caiu."
+nome = "@item.sal_grosso"
+sobre = "@item.sal_grosso_sobre"
 preco = 35
 golpe = "cheirar-sal"

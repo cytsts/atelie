@@ -1,15 +1,36 @@
 # RPG pequeno
 
-A última das [demos](../../docs/demos.md), para mostrar um RPG montado quase só com fichas. **Por enquanto há a batalha por turno, as fichas que
-ela usa e os testes.** Vila, masmorra, conversas, loja, telas e som vêm depois: ainda não dá para jogar com a mão.
+Um RPG inteiro, do menu ao fim, montado quase sem código: vila, serra, mina, conversa com escolha, loja, equipamento, batalha por turno e chefe. É a última das
+[demos](../../docs/demos.md), e existe para provar que isso se faz com fichas, mapas e eventos. Leva de 20 a 40 minutos.
 
-O script do jogo fica todo em `batalha/`. O resto é ficha, e quem troca a ficha muda o jogo sem abrir o código.
+Só `batalha/` tem script. O resto são arquivos que se mudam sem programar.
 
 ## A história
 
 Cinzal vive do sal, e dentro da montanha há um farol, aceso antes da vila, que mantém as galerias quietas. Neste outono a luz começou a falhar,
 e o que dormia no fundo subiu: ratos, morcegos, uma escora que cansou de segurar o teto. Dalva, que cuida das lanternas, desce com Tião, que
 escora as galerias, e Nara, que conhece as raízes. No fundo, alguma coisa está soprando o farol. Em Cinzal só a chamam de Apaga-luz.
+
+Quem joga decide uma coisa: no farol falta óleo, e o único que há está na lanterna que Celeste pediu de volta.
+
+## Como jogar
+
+```
+build/jogador/jogador demos/rpg-pequeno
+```
+
+| Para | Toque ou mouse | Teclado | Controle |
+|---|---|---|---|
+| andar | segure onde quer ir | **A D W S** ou setas | direcional ou alavanca |
+| conversar, abrir, descansar | em quem está perto | **E** ou **Enter** | **X** |
+| ver o grupo, vestir, guardar | no botão **Grupo** | **Esc** | **Start** |
+| escolher na luta | na linha | setas, e **espaço** ou **Enter** | direcional, e **A** |
+| apressar a luta | na tela | **espaço** | **A** |
+
+- **Descanse** na cama, nas fogueiras da serra e nos lampiões da mina: a vida volta e a partida é guardada.
+- **Perdeu?** O jogo volta ao último lugar em que você guardou, com o que tinha lá.
+- **Vista** o que achar: as roupas e as armas dos baús ficam na bolsa até alguém vestir.
+- Chegue ao farol no nível 6. Quem luta com o que está no caminho chega.
 
 ## As regras
 
@@ -140,7 +161,9 @@ inimigo morcego-cego, decisoes: nenhuma serve sempre e sem custo: um dia ele fic
 | `batalha/party.lua` | o grupo: criar, vestir, descansar, subir de nível |
 | `batalha/rules.lua` | a luta: começar, o que se pode, fazer, conferir a guardada |
 | `batalha/foes.lua` | a escolha do inimigo |
-| `batalha/words.lua` | os avisos em português |
+| `batalha/words.lua` | os avisos em palavras, no idioma do jogo |
+| `batalha/tela.lua` | a luta na tela |
+| `batalha/menu.lua`, `grupo.lua` | o menu do grupo; quem entra nele, e inteiro |
 
 ```lua
 local cards, party, rules = incluir("batalha/cards.lua"), incluir("batalha/party.lua"), incluir("batalha/rules.lua")
@@ -153,7 +176,7 @@ local group = party.new(all, {"dalva", "tiao", "nara"}, 1)   -- o resto do jogo 
 local fight, notices = rules.start(all, group, "ratos", seed)  -- seed: um inteiro sorteado pelo jogo
 
 while fight.stage == "choose" or fight.stage == "auto" do
-  for _, notice in ipairs(notices) do show(notice, words.say(all, fight, notice)) end
+  for _, notice in ipairs(notices) do show(notice, words.say(all, fight, notice, texto)) end
   if fight.stage == "auto" then
     notices = rules.advance(all, fight)                      -- a vez de um inimigo, ou de quem dorme
   else
@@ -204,8 +227,9 @@ A vida que sobra e os caídos são os das lutas vencidas.
 
 - **O nível pesa.** Contra o chefe, a mesma equipe no nível 5 vence 29,4% das vezes, e no nível 7, 95,1%.
 - **Sem descansar.** No nível 5, com a mesma bolsa, a chaminé, as escoras, o fogão velho e o turno da noite, um atrás do outro: ela passa da segunda luta
-  em 99,7% das vezes, da terceira em 99,4% e da quarta em 32,7%. Em outra ordem, com as escoras em terceiro, a terceira caía para 85%. A masmorra vai
-  precisar de um lugar de descanso a cada duas ou três lutas.
+  em 99,7% das vezes, da terceira em 99,4% e da quarta em 32,7%. Por isso há onde descansar a cada duas ou três lutas.
+- **O caminho inteiro.** Com as lutas que estão nas cenas e os baús do caminho, ele chega ao chefe no nível 6 em 93% das vezes, com 24 lutas e uma derrota a cada
+  cinco jogos, e vence o chefe da primeira vez em 74%.
 - Uma pessoa que pensa joga melhor do que ele, e a que não cura, pior. Isto ainda não foi jogado por ninguém.
 
 ```
@@ -235,13 +259,30 @@ primeiros; os demorados são à mão.
 - Ler as fichas gasta menos de 70 mil instruções. O pedido mais caro, com a escolha do jogador simulado, gasta 22 mil, na maior luta que as fichas deixam. O teto do script é um milhão, e o teste
   para em 800 mil.
 
-## O que falta para o RPG inteiro
+## Como está feito
 
-- As telas da batalha, com arte, animação e som: os avisos já dizem o que mostrar e quando.
-- Vila, masmorra, encontros, conversa com escolha, baú, loja e fim, com as peças prontas do Ateliê e sem script.
-- As coisas que o grupo tem e não veste: `party.equip` devolve o que estava no lugar, e quem guarda é o resto do jogo.
-- Usar item e golpe de cura fora da luta. Trocar de herói, mudar de classe e ganhar mais de um item por inimigo ficam de fora.
-- Partida guardada do jogo todo, e a conferência em pessoa: nada aqui foi jogado com a mão.
+| Pasta | O que tem | Como se muda |
+|---|---|---|
+| `mapas/` | a vila, quatro casas, a serra de 256 por 256 e as quatro salas da mina | no editor de mapas; ou em `mapas/desenhar.py`, que os desenhou |
+| `cenas/` | o que há em cada mapa: gente, portas, baús, inimigos | no editor de cenas |
+| `eventos/` | o que acontece ao falar, abrir e chegar; [como se escrevem](../../docs/eventos.md) | no texto |
+| `fichas/` | heróis, golpes, inimigos, itens, roupas e preços | na tabela do Ateliê |
+| `idiomas/` | todos os textos, em português e inglês | no texto |
+| `telas/` | as telas da luta e do grupo | no editor de telas |
+| `batalha/` | as regras da luta e as duas telas que as usam | é o único script |
+| `arte/` | as figuras, pintadas por `arte/pintar.py` | no programa, ou por cima |
+
+**Uma conversa nova** é um arquivo em `eventos/` e uma peça na cena com `evento.nome`. **Um baú** nem isso: copie o de outra sala e troque `valor.item`.
+
+Por que as telas da luta e do grupo ficam aqui, e não no motor: elas mostram nível, fôlego e três lugares de vestir, que são escolhas deste jogo. O que serve a todo RPG,
+como grupo, bolsa, dinheiro e loja, já está no motor.
+
+Passo a passo, do zero: [COMO-FOI-FEITO.md](COMO-FOI-FEITO.md).
+
+## O que ficou de fora
+
+- Trocar de herói, mudar de classe e ganhar mais de um item por inimigo.
+- Uma pessoa jogando do começo ao fim: a dificuldade foi medida só com jogador simulado.
 
 **Nas fichas do Ateliê,** o que fez falta: uma lista com um número ao lado de cada nome, como item e chance, ou golpe e nível. Sem ela, o nível mora no golpe, e é o mesmo
 em toda classe; cada inimigo deixa um item só; e a regra dele é uma ficha à parte. Falta também dizer que um campo não pode ficar vazio.
@@ -264,4 +305,5 @@ em toda classe; cada inimigo deixa um item só; e a regra dele é uma ficha à p
 
 ## Créditos
 
-Código, nomes e textos do Ateliê, com licença MIT. Ainda não há arte nem som.
+Código, nomes e textos do Ateliê, com licença MIT. A arte sai de [arte/pintar.py](arte/pintar.py), e os sons são os do Ateliê, todos em CC0. Cada arquivo tem a sua
+ficha em [fichas.toml](fichas.toml).

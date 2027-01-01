@@ -4,8 +4,8 @@
 formato = 1
 
 [apaga-luz]
-nome = "O Apaga-luz"
-sobre = "Ninguém em Cinzal tem outro nome para ele."
+nome = "@inimigo.apaga_luz"
+sobre = "@inimigo.apaga_luz_sobre"
 vida = 640
 ataque = 26
 defesa = 18
@@ -21,8 +21,8 @@ deixa = "sal-grosso"
 chance = 100
 
 [aranha-de-fuligem]
-nome = "Aranha de fuligem"
-sobre = "Tece nas chaminés das lanternas."
+nome = "@inimigo.aranha_de_fuligem"
+sobre = "@inimigo.aranha_de_fuligem_sobre"
 vida = 56
 ataque = 24
 defesa = 7
@@ -37,8 +37,8 @@ deixa = "folha-amarga"
 chance = 30
 
 [brasa-solta]
-nome = "Brasa solta"
-sobre = "Escapou de um fogão que já não existe."
+nome = "@inimigo.brasa_solta"
+sobre = "@inimigo.brasa_solta_sobre"
 vida = 72
 folego = 15
 ataque = 10
@@ -54,8 +54,8 @@ deixa = "lampiao"
 chance = 15
 
 [limo-de-poco]
-nome = "Limo de poço"
-sobre = "Água parada que aprendeu a andar."
+nome = "@inimigo.limo_de_poco"
+sobre = "@inimigo.limo_de_poco_sobre"
 vida = 66
 ataque = 22
 defesa = 9
@@ -70,8 +70,8 @@ deixa = "cafe"
 chance = 15
 
 [mineiro-oco]
-nome = "Mineiro oco"
-sobre = "O casaco, o capacete e mais nada."
+nome = "@inimigo.mineiro_oco"
+sobre = "@inimigo.mineiro_oco_sobre"
 vida = 135
 ataque = 42
 defesa = 16
@@ -86,8 +86,8 @@ deixa = "sal-grosso"
 chance = 25
 
 [morcego-cego]
-nome = "Morcego cego"
-sobre = "Não precisa de luz, e não gosta dela."
+nome = "@inimigo.morcego_cego"
+sobre = "@inimigo.morcego_cego_sobre"
 vida = 24
 folego = 8
 ataque = 11
@@ -102,8 +102,8 @@ deixa = "folha-amarga"
 chance = 20
 
 [rato-de-sal]
-nome = "Rato de sal"
-sobre = "Rói a mina por dentro."
+nome = "@inimigo.rato_de_sal"
+sobre = "@inimigo.rato_de_sal_sobre"
 vida = 28
 ataque = 11
 defesa = 4
@@ -116,8 +116,8 @@ deixa = "caldo"
 chance = 20
 
 [toco-andante]
-nome = "Toco andante"
-sobre = "Uma escora velha que cansou de segurar o teto."
+nome = "@inimigo.toco_andante"
+sobre = "@inimigo.toco_andante_sobre"
 vida = 120
 folego = 15
 ataque = 33

@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+quem = "@zeca.nome"
+rosto = "arte/rosto-zeca.png"
+
+[pagina.sempre]
+faz = '''
+loja ["caldo", "cafe", "folha-amarga", "sal-grosso", "lampiao", "dente-de-alho", "couro-de-mina", "capa-encerada", "vara-de-cobre", "machado-de-rachar", "foice-de-prata"] vende=true
+fala "@zeca.tchau"
+'''

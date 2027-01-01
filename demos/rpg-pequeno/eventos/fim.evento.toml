@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+
+[pagina.sempre]
+gatilho = "sozinho"
+faz = '''
+esperar 1
+fala "@fim.farol"
+se chave="chama-na-janela"
+  fala "@fim.chama"
+fim
+fala "@fim.obrigado"
+ligar "acabou"
+guardar
+ir cena="cenas/inicio.cena.toml"
+'''

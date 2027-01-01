@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+
+[pagina.sempre]
+faz = '''
+ligar "eu.aceso"
+fala "@lampiao.descansa"
+chamar "dormir"
+fala "@luz.guardou"
+guardar
+'''
+
+[pagina.aceso]
+chave = "eu.aceso"
+imagem.pedaco = [64, 0, 64, 94]
+faz = '''
+fala "@lampiao.descansa"
+chamar "dormir"
+fala "@luz.guardou"
+guardar
+'''
