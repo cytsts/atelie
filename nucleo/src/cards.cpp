@@ -468,14 +468,17 @@ std::optional<Cards> Cards::read(const std::vector<File>& files, Flaws& out) {
 }
 std::optional<Cards> Cards::load(const std::string& folder, Flaws& out) {
     std::vector<File> files;
+    Flaws unread;
     std::error_code failed, ignored;
     for (std::filesystem::directory_iterator each(folder, failed), end; !failed && each != end; each.increment(failed)) {
         const std::string name = each->path().filename().string();
         if (!(name.ends_with(TypeFile) || name.ends_with(CardsFile)) || !each->is_regular_file(ignored)) continue;
-        const std::vector<uint8_t> bytes = load_file(each->path().string());
-        files.push_back({name, std::string(bytes.begin(), bytes.end())});
+        std::optional<std::string> text;
+        if (!on_disk(each->path().string(), text)) unread.push_back({"", "", "existe, mas não consegui ler", 0, name});
+        else if (text) files.push_back({name, std::move(*text)});
     }
     if (failed) { out = {{"", "", "não consegui ler a pasta " + folder}}; return std::nullopt; }
+    if (!unread.empty()) { out = std::move(unread); return std::nullopt; }  // sem ele, os outros teriam defeitos que não têm
     std::sort(files.begin(), files.end(), [](const File& a, const File& b) { return a.name < b.name; });  // a pasta vem em qualquer ordem, e os defeitos saem sempre na mesma
     return read(files, out);
 }

@@ -158,7 +158,7 @@ heroi.tipo.toml: linha 19, campos.vida, ate: falta o limite de cima: campo sem l
 ```
 
 Também é recusado: escolha fora da lista, texto comprido demais, lista com fichas demais, o mesmo campo duas vezes, linha que não se entende,
-arquivo que não é UTF-8, sobra de briga do git (`<<<<<<<`), fichas sem o arquivo do tipo e tipo que aponta para um tipo que não há. Vêm os vinte
+arquivo que não é UTF-8 ou que não se consegue ler, sobra de briga do git (`<<<<<<<`), fichas sem o arquivo do tipo e tipo que aponta para um tipo que não há. Vêm os vinte
 primeiros defeitos e quantos faltam. Com um defeito que seja, nada abre: conserte o arquivo e abra de novo.
 
 ## Os comandos

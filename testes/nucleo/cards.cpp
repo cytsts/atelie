@@ -359,6 +359,9 @@ static void outside(const Files& files) {
     put("heroi.fichas.toml", e.cards().write("heroi"));
     check(saves() && life(94) && saves() && has(text("heroi.fichas.toml"), "vida = 94"), "se o de fora é igual ao que se ia gravar, não há briga");
 
+    fs::remove(folder / "heroi.fichas.toml"), fs::create_symlink("/proc/self/mem", folder / "heroi.fichas.toml");  // existe, e nem o administrador o lê do começo
+    check(!Cards::load(folder.string(), flaws) && flaws.size() == 1 && flaws[0].say() == "heroi.fichas.toml: existe, mas não consegui ler", "o arquivo que não se consegue ler é dito assim, e não como vazio" + (flaws.empty() ? "" : ": " + flaws[0].say()));
+    check(life(95) && refuses("heroi.fichas.toml: existe, mas não consegui ler: nada foi gravado") && fs::is_symlink(folder / "heroi.fichas.toml"), "nem é gravado por cima");
     for (const char* name : {"heroi.fichas.toml", "inimigo.fichas.toml"}) fs::remove(folder / name);
     put("item.fichas.toml", files.at("item.fichas.toml"));
     e = Editor({}, nullptr, {}, *Cards::load(folder.string(), flaws));
