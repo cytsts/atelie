@@ -4,6 +4,9 @@
 //   testar PASTA --so TEXTO     só os que têm isto no nome
 //   testar PASTA --longos      os de testes/longos/, que demoram, e só eles
 //   testar PASTA --gravar       grava de novo o fim de cada partida, depois de uma regra mudar de propósito
+//   testar PASTA --um ARQUIVO NOME   um só, pelo arquivo, como testes/regras.lua, e pelo nome inteiro
+//   testar PASTA --lista        não roda nenhum: diz os que há
+//   testar PASTA --andamento    diz também qual está rodando, para a janela do editor
 // O guia é docs/testar-o-jogo.md.
 #include <unistd.h>
 
@@ -67,8 +70,18 @@ end )lua";
 
 struct Runner {
     std::string folder, only, where = "testes";
-    bool record = false;
-    int ran = 0, fell = 0, recorded = 0;
+    bool record = false, list = false, tells = false;
+    std::string scratch;                                    // --temporaria: onde cada teste guarda partidas; sem ela, na do sistema
+    std::string one_file, one_name;                         // --um
+    // Se este teste foi pedido. Com --lista nenhum roda, e com --andamento ele se anuncia.
+    bool wants(const std::string& file, const std::string& name) {
+        const bool asked = one_file.empty() ? name.find(only) != name.npos : file == one_file && name == one_name;
+        if (asked && list) listed++;
+        if (asked && (list || tells)) printf("  %s  %s\n", list ? "há  " : "roda", name.c_str()), fflush(stdout);
+        return asked && !list;
+    }
+    bool skips(const std::string& file) const { return !one_file.empty() && file != one_file; }
+    int ran = 0, fell = 0, recorded = 0, listed = 0;
     Cards cards;                                            // as da pasta fichas/ do projeto, como no jogador. Cada teste recebe a sua cópia
 
     Languages languages;                                    // e os textos de idiomas/, no idioma em que o jogo foi escrito
@@ -101,7 +114,7 @@ struct Runner {
         Editor editor({}, nullptr, {}, cards);
         Match match;
         std::error_code none;
-        std::string temporary = (fs::temp_directory_path(none) / "atelie-testar-XXXXXX").string();  // as partidas que o teste guarda somem com ele
+        std::string temporary = ((scratch.empty() ? fs::temp_directory_path(none) : fs::path(scratch)) / "atelie-testar-XXXXXX").string();  // as partidas que o teste guarda somem com ele
         if (none || !mkdtemp(temporary.data())) return printf("  CAIU  não consegui criar a pasta temporária em que os testes guardam partidas\n"), fell++, false;
         Saves saves(temporary);
         auto list = script_functions(editor, [](const std::string& line) { printf("        %s\n", line.c_str()); });
@@ -111,7 +124,7 @@ struct Runner {
         const Rule called{"nome", "minúsculas sem acento, números, - e _", Rule::Text, 0, 80};
         const auto word = [](const Arguments& with, const char* key) { const auto i = with.find(key); const auto* t = i == with.end() ? nullptr : i->second.as<std::string>(); return t ? *t : std::string(); };
         list.push_back({"comecar_teste", "Diz que teste vai rodar.", {called}, "se ele foi pedido", [&](const Arguments& with) {
-                            there = true, name = word(with, "nome"), chosen = name.find(only) != name.npos;
+                            there = true, name = word(with, "nome"), chosen = wants(file, name);
                             return ScriptReply{Value(chosen), ""};
                         }});
         list.push_back({"partida_gravada", "Abre uma partida de testes/partidas.", {called, {"inicio", "como ela começa, para gravar a primeira vez", Rule::Text, 0, double(Data::MostText), false}}, "a tabela", [&](const Arguments& with) -> ScriptReply {
@@ -171,11 +184,12 @@ struct Runner {
         const Tales tales = Tales::load(folder, flaws);
         for (const Flaw& f : flaws) printf("  CAIU  %s\n", f.say().c_str()), fell++;
         for (const std::string& file : files) {
+            if (skips(file)) continue;
             std::string why;
             const auto text = project_files(folder)(file, why);
             printf("%s\n", file.c_str());
             if (!text) { printf("  CAIU  %s\n", why.c_str()), fell++; continue; }
-            const EventReport r = run_event_tests(tales, file, *text, only, [](const std::string& line) { printf("%s\n", line.c_str()); });
+            const EventReport r = run_event_tests(tales, file, *text, [&](const EventTests::Case& c) { return wants(file, c.name); }, [](const std::string& line) { printf("%s\n", line.c_str()); });
             ran += r.ran, fell += r.fell;
         }
     }
@@ -213,12 +227,13 @@ struct Runner {
     }
     int all() {
         if (!deal()) return 1;
-        promises();
+        if (!skips(Extension::File)) promises();
         std::vector<std::string> files;
         std::error_code none;
         for (const auto& entry : fs::directory_iterator(folder + "/" + where, none)) if (entry.path().extension() == ".lua") files.push_back(where + "/" + entry.path().filename().string());
         std::sort(files.begin(), files.end());
         for (const std::string& file : files) {
+            if (skips(file)) continue;
             std::string why;
             const auto text = project_files(folder)(file, why);
             printf("%s\n", file.c_str());
@@ -227,7 +242,8 @@ struct Runner {
             for (int i = 1; loaded && one(file, *text, i, loaded); i++) {}
         }
         events();
-        if (!ran && !fell) return fprintf(stderr, "%s: não há nenhum teste%s\n", (folder + "/" + where).c_str(), only.empty() ? "" : " com este nome"), 1;
+        if (list && !fell && listed) return 0;
+        if (!ran && !fell) return fprintf(stderr, "%s: não há nenhum teste%s\n", (folder + "/" + where).c_str(), only.empty() && one_file.empty() ? "" : " com este nome"), 1;
         printf("%d teste%s, %d %s", ran, ran == 1 ? "" : "s", fell, fell == 1 ? "caiu" : "caíram");
         if (record) printf(", %d partida%s gravada%s", recorded, recorded == 1 ? "" : "s", recorded == 1 ? "" : "s");
         printf("\n");
@@ -243,10 +259,14 @@ int main(int argc, char** argv) {
         const std::string a = argv[i];
         if (a == "--gravar") r.record = true;
         else if (a == "--longos") r.where = "testes/longos";
+        else if (a == "--lista") r.list = true;
+        else if (a == "--andamento") r.tells = true, setvbuf(stdout, nullptr, _IOLBF, 0);
+        else if (a == "--um" && i + 2 < argc) r.one_file = argv[i + 1], r.one_name = argv[i + 2], i += 2;
+        else if (a == "--temporaria" && i + 1 < argc) r.scratch = argv[++i];
         else if (a == "--so" && i + 1 < argc) r.only = argv[++i];
         else if (a.starts_with("--") || !r.folder.empty()) right = false;
         else r.folder = a;
     }
-    if (!right || r.folder.empty()) return fprintf(stderr, "uso: testar PASTA-DO-PROJETO [--longos] [--so TEXTO] [--gravar]\n"), 2;
+    if (!right || r.folder.empty()) return fprintf(stderr, "uso: testar PASTA-DO-PROJETO [--longos] [--so TEXTO | --um ARQUIVO NOME] [--gravar | --lista] [--andamento] [--temporaria PASTA]\n"), 2;
     return r.all();
 }
