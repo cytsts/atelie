@@ -9,7 +9,6 @@
 
 namespace atelie {
 using namespace toml;
-constexpr int Format = 1;
 constexpr size_t MostFlaws = 20;
 static std::string number(double v) {
     char b[64];

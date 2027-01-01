@@ -9,7 +9,6 @@
 
 namespace atelie {
 using namespace toml;
-constexpr int Format = 1;
 constexpr size_t MostFlaws = 20;
 constexpr size_t LongestName = 40;                        // o nome da medida vira nome de variável e rótulo de controle
 constexpr double Farthest = 1e6;                            // limite além disto não limita nada; é o mesmo teto dos campos da cena

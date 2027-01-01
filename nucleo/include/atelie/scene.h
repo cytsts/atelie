@@ -60,6 +60,7 @@ using Flaws = std::vector<Flaw>;
 
 class Scene {
 public:
+    static constexpr int Format = 1;                        // a versão do arquivo que este Ateliê grava. Só sobe em mudança que quebra, e o leitor segue lendo as anteriores: docs/formatos.md
     bool flat = false;                                      // 2D: em pontos, com y para baixo. 3D: em metros, com z para cima
     std::string heading;                                    // os comentários do topo do arquivo, como o da licença
     Piece self;                                             // o que é da cena inteira

@@ -27,6 +27,7 @@ struct Measure {
 using Values = std::map<std::string, Value, std::less<>>;
 
 struct Tool {
+    static constexpr int Format = 1;                        // a versão do arquivo que este Ateliê grava. Só sobe em mudança que quebra, e o leitor segue lendo as anteriores: docs/formatos.md
     std::string name, about, script;                        // o script é o caminho a partir da pasta do contrato
     std::vector<Measure> measures;                          // na ordem do arquivo, que é a dos controles
     const Measure* find(std::string_view id) const;
