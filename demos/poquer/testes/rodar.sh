@@ -11,7 +11,7 @@ which=${1:-rapido} lua=nucleo/externos/lua out=out/poquer
 case $which in rapido | longo) list=$which ;; tudo) list="rapido longo" ;; *) echo "uso: rodar.sh [rapido|longo|tudo]" >&2; exit 2 ;; esac
 
 mkdir -p "$out"
-cat >"$out/novo.c" <<'C'
+cat >"$out/lua.c" <<'C'
 #include <stdio.h>
 #include "lauxlib.h"
 #include "lua.h"
@@ -52,8 +52,10 @@ int main(int many, char** with) {
     return 0;
 }
 C
-if [ ! -x "$out/lua" ] || ! cmp -s "$out/novo.c" "$out/lua.c"; then
-  cp "$out/novo.c" "$out/lua.c"
+# Compila de novo quando muda este programa ou qualquer arquivo do Lua: a soma guardada é a do que entrou no que está em out/.
+sum=$(cat "$out/lua.c" "$lua"/*.[ch] | sha256sum)
+if [ ! -x "$out/lua" ] || [ "$sum" != "$(cat "$out/lua.sum" 2>/dev/null)" ]; then
   ${CC:-cc} -std=c11 -O2 -I"$lua" -o "$out/lua" "$out/lua.c" "$lua"/*.c -lm
+  echo "$sum" >"$out/lua.sum"
 fi
 for one in $list; do "$out/lua" "demos/poquer/testes/$one.lua"; done
