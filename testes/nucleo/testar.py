@@ -77,6 +77,18 @@ with tempfile.TemporaryDirectory() as folder:
     has(run(0, game, "--so", "vez"), "1 teste, 0 caíram")
     has(run(1, game, "--so", "não há"), "não há nenhum teste")
 
+    # Os textos de idiomas/ também, no idioma do projeto. Com defeito, nada roda.
+    words, asks = game / "idiomas/pt-BR.idioma.toml", game / "testes/textos.lua"
+    words.parent.mkdir(exist_ok=True)
+    kept = words.read_text(encoding="utf-8") if words.exists() else None
+    words.write_text('[idioma]\nformato = 1\nnome = "Português do Brasil"\nsapo.pula = "{1} pula {2} vezes"\n', encoding="utf-8")
+    asks.write_text('teste("os textos", function()\n  assert(texto("sapo.pula", "O sapo", 2.5) == "O sapo pula 2,5 vezes", texto("sapo.pula", "O sapo", 2.5))\n  assert(not pcall(texto, "sapo.dorme"))\nend)\n', encoding="utf-8")
+    has(run(0, game, "--so", "os textos"), "1 teste, 0 caíram")
+    words.write_text('[idioma]\nformato = 1\n', encoding="utf-8")
+    has(run(1, game, "--so", "os textos"), "pt-BR.idioma.toml")
+    asks.unlink()
+    words.unlink() if kept is None else words.write_text(kept, encoding="utf-8")
+
     # As fichas do projeto chegam ao teste, e o que um teste muda nelas não passa para o outro. Com defeito, nada roda.
     sheets, more = game / "fichas", game / "testes/fichas.lua"
     sheets.mkdir()

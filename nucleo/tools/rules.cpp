@@ -14,7 +14,9 @@
 #include "atelie/cards.h"
 #include "atelie/data.h"
 #include "atelie/image.h"
+#include "atelie/language.h"
 #include "atelie/match.h"
+#include "atelie/project.h"
 #include "atelie/story.h"
 
 using namespace atelie;
@@ -68,6 +70,8 @@ struct Runner {
     int ran = 0, fell = 0, recorded = 0;
     Cards cards;                                            // as da pasta fichas/ do projeto, como no jogador. Cada teste recebe a sua cópia
 
+    Languages languages;                                    // e os textos de idiomas/, no idioma em que o jogo foi escrito
+
     // Onde o arquivo está de verdade, seguindo os atalhos, é dentro do projeto? O que ainda não há vale pela pasta em que vai nascer.
     bool inside(const fs::path& file) const {
         std::error_code none, lost;
@@ -102,6 +106,7 @@ struct Runner {
         auto list = script_functions(editor, [](const std::string& line) { printf("        %s\n", line.c_str()); });
         for (ScriptFunction& f : match_functions(match)) list.push_back(std::move(f));
         for (ScriptFunction& f : save_functions(saves, match)) list.push_back(std::move(f));
+        list.push_back(text_function(languages));
         const Rule called{"nome", "minúsculas sem acento, números, - e _", Rule::Text, 0, 80};
         const auto word = [](const Arguments& with, const char* key) { const auto i = with.find(key); const auto* t = i == with.end() ? nullptr : i->second.as<std::string>(); return t ? *t : std::string(); };
         list.push_back({"comecar_teste", "Diz que teste vai rodar.", {called}, "se ele foi pedido", [&](const Arguments& with) {
@@ -175,6 +180,10 @@ struct Runner {
     }
     // Com defeito, não abrem pela metade: nenhum teste roda.
     bool deal() {
+        Flaws unread;                                       // sem projeto.toml, ou com defeito nele, os testes rodam: quem o confere é o jogador
+        if (const auto project = Project::load(folder, unread)) if (const auto base = project->fields.find("idioma.base"); base != project->fields.end()) if (const auto* code = base->second.as<std::string>()) languages.base = *code;
+        for (const std::string& wrong : languages.load(folder, [this](const std::string& file) { return inside(folder + "/" + file); })) return fprintf(stderr, "%s\n", wrong.c_str()), false;
+        languages.use(languages.base);
         std::error_code none;
         const std::string from = folder + "/fichas";
         if (!fs::is_directory(from, none)) return true;
