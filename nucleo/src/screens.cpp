@@ -434,35 +434,46 @@ void Screens::step(Shown& o, int x, int y, std::vector<ScreenEvent>& out) {
     if (best) { const std::string id = top_of(s, o, *best)->id; o.focus = id, reveal(o, id); } else if (y) roll_box();
 }
 
-// ---- o dedo ----
+// ---- o dedo e o mouse ----
+// Quem decide é o último que aparece sob o ponto. Na fileira, a carta que não atende tapa a de baixo, e nada é acionado; na grade, o que não atende
+// deixa passar para a casa. A tela de cima vem primeiro, e a que não prende deixa passar onde não tem nada.
+Screens::Hit Screens::hit(Vec2 at) {
+    for (size_t i = opened.size(); i-- > 0;) {
+        Hit h{&opened[i]};
+        const GameScreen& s = *find(opened[i].name);
+        for (const Spot& p : opened[i].spots) {
+            if (!has(p.seen, at)) continue;
+            if (p.rolls()) h.roller = &p;                   // a lista vem depois da caixa: fica a de dentro
+            if (s.find(p.id)->on()) h.spot = &p;
+            else if (p.holder >= 0 && opened[i].spots[size_t(p.holder)].kind == Control::Row) h.spot = nullptr;
+        }
+        if (h.spot || h.roller || s.grabs) return h;
+    }
+    return {};
+}
 void Screens::touch(const ScreenInput& in, std::vector<ScreenEvent>& out) {
     if (!in.finger) ignore_finger = false;
     if (ignore_finger) return;                              // o dedo que já estava quando a tela abriu não é dela
     const auto screen = [&](const std::string& name) -> Shown* { for (Shown& s : opened) if (s.name == name) return &s; return nullptr; };
     if (in.finger && !press.on) {
         show_focus = false;
-        for (size_t i = opened.size(); i-- > 0 && !press.on;) {
-            Shown& o = opened[i];
-            const GameScreen& s = *find(o.name);
-            for (const Spot& p : o.spots) {
-                if (!has(p.seen, *in.finger)) continue;
-                if (p.rolls()) press.roller = p.id;         // a lista vem depois da caixa: fica a de dentro
-                if (s.find(p.id)->on()) press.id = p.id;
-            }
-            if (press.id.empty() && press.roller.empty() && !s.grabs) continue;
-            press.on = press.inside = true, press.screen = o.name, press.from = press.at = *in.finger;
-            if (!press.id.empty()) o.focus = press.id;
-            if (const Spot* p = o.find(press.id); p && p->kind == Control::List) o.rows[p->id] = std::max(0, int((in.finger->y - p->view.y + o.rolled[p->id]) / p->row));
-        }
+        const Hit h = hit(*in.finger);
+        if (!h.screen) return;
+        press.on = press.inside = true, press.screen = h.screen->name, press.from = press.at = *in.finger;
+        if (h.roller) press.roller = h.roller->id;
+        if (!h.spot) return;
+        press.id = h.screen->focus = h.spot->id;
+        if (h.spot->kind == Control::List) h.screen->rows[press.id] = std::max(0, int((in.finger->y - h.spot->view.y + h.screen->rolled[press.id]) / h.spot->row));
         return;
     }
     if (!press.on) return;
     Shown* o = screen(press.screen);
     const Spot* spot = o ? o->find(press.id) : nullptr;
     const Spot* roller = o ? o->find(press.roller) : nullptr;
+    const Hit now = hit(in.finger.value_or(press.at));      // ao soltar, de novo: a tela pode ter mudado
+    press.inside = spot && now.spot == spot;
     if (in.finger) {
         const Vec2 far{in.finger->x - press.from.x, in.finger->y - press.from.y};
-        press.inside = spot && has(spot->seen, *in.finger);
         if (!press.rolling && !press.sliding && std::hypot(far.x, far.y) > SlopMm * space.mm) {
             if (spot && spot->kind == Control::Slider && on_track(track(spot->all), press.from, unit()) && (std::fabs(far.x) >= std::fabs(far.y) || !roller)) press.sliding = true;
             else if (roller && std::fabs(far.y) > std::fabs(far.x)) press.rolling = true;
@@ -486,14 +497,16 @@ std::vector<ScreenEvent> Screens::update(const ScreenInput& in) {
     if (k < 0 || press.on) { held = in, mouse_was = in.mouse; return out; }
     Shown& o = opened[size_t(k)];
     const GameScreen& s = *find(o.name);
-    if (in.mouse && mouse_was && (in.mouse->x != mouse_was->x || in.mouse->y != mouse_was->y)) for (const Spot& p : o.spots) if (has(p.seen, *in.mouse) && s.find(p.id)->on()) {
+    if (in.mouse && mouse_was && (in.mouse->x != mouse_was->x || in.mouse->y != mouse_was->y)) if (const Hit h = hit(*in.mouse); h.screen == &o && h.spot) {
+        const Spot& p = *h.spot;
         o.focus = o.revealed = p.id, show_focus = true;     // já está debaixo do cursor: não rola
         if (p.kind == Control::List && p.row > 0) o.rows[p.id] = std::clamp(int((in.mouse->y - p.view.y + o.rolled[p.id]) / p.row), 0, std::max(0, int(s.find(p.id)->items().size()) - 1));
     }
     mouse_was = in.mouse;
     if (in.wheel != 0) {
         const Spot* under = nullptr;
-        for (const Spot& p : o.spots) if (p.rolls() && (!in.mouse || has(p.seen, *in.mouse))) under = &p;
+        if (in.mouse) { if (const Hit h = hit(*in.mouse); h.screen == &o) under = h.roller; }
+        else for (const Spot& p : o.spots) if (p.rolls()) under = &p;
         if (under) roll(o, *under, in.wheel * theme.row * unit());
     }
     const auto now = [&](bool ScreenInput::*key) { return in.*key && !(held.*key); };

@@ -23,6 +23,7 @@ void Painter::paint(const Screens::Spot&, const Control&) { stolen++; }
 using namespace atelie;
 static int errors = 0, done = 0;
 static void check(bool ok, const std::string& what) { done++; if (!ok) errors++, printf("ERRO: %s\n", what.c_str()); }
+static bool has(const Region& r, Vec2 p) { return p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h; }
 static bool has(const std::string& text, const std::string& part) { return text.find(part) != text.npos; }
 static std::string slurp(const std::string& path) { const auto b = load_file(path); return {b.begin(), b.end()}; }
 static Brush brush;
@@ -190,7 +191,8 @@ static void places(const std::string& folder) {
         for (size_t i = 0; i < reached.size(); i++) for (const auto& [x, y] : {std::pair{0, 1}, std::pair{0, -1}, std::pair{1, 0}, std::pair{-1, 0}}) {
             if (reached[i].empty()) continue;
             s.find(name)->change("tela", "comeca", reached[i]), s.open(name), s.update({});
-            if (const auto* f = s.shown()[0].find(reached[i])) shown = shown && f->seen.h >= std::min(f->all.h, s.theme.row * s.unit()) * .5f;
+            const auto* f = s.shown()[0].find(reached[i]);
+            shown = shown && f && f->seen.h >= std::min(f->all.h, s.theme.row * s.unit()) * .5f;
             for (int k = 0; k < 14; k++) {
                 const std::string was = s.shown()[0].focus;
                 s.update({.x = x, .y = y}), s.update({}), s.arrange();
@@ -614,9 +616,46 @@ static void boards() {
         while (p.focus() != "carta1") { const std::string was = p.focus(); p.tap(K_LEFTARROW); if (p.focus() == was) break; }
         check(p.focus() == "carta1", "as setas andam na mão"), walk(K_RIGHTARROW, "carta2"), walk(K_RIGHTARROW, "carta3");
         t.remove("carta3"), p.frame(), check(p.focus() == "carta2" || p.focus() == "carta4", "a carta jogada passa o foco à vizinha: " + p.focus());
-        p.said();
-        const Region a = p.s.shown().back().find("carta1")->all, b = p.s.shown().back().find("carta2")->all;
-        if (b.x < a.x + a.w) p.finger({b.x + 5, b.y + 20}, {b.x + 5, b.y + 20}), check(p.said() == "carta2=true ", "onde duas cartas se cobrem, o toque é da que está por cima");
+    }
+    {   // cartas que se cobrem: quem decide é a que aparece sob o ponto, ao apertar, ao mover, ao soltar e com o mouse
+        Person p;
+        p.s.put("m", table(3, 20)), p.s.open("m"), p.frame(), p.frame();
+        GameScreen& t = *p.s.find("m");
+        const Region a = p.s.shown().back().find("carta5")->all, b = p.s.shown().back().find("carta6")->all;
+        const Vec2 on_a{a.x + 4, a.y + a.h / 2}, on_b{b.x + 4, b.y + b.h / 2};
+        check(on_b.x < a.x + a.w - 4, "as vinte cartas se cobrem");
+        p.finger(on_b, on_b), check(p.said() == "carta6=true " && p.focus() == "carta6", "onde duas cartas se cobrem, o toque é da que está por cima");
+        p.finger(on_a, on_b, 6), check(p.said().empty(), "apertar uma carta e soltar na vizinha que a cobre não aciona nenhuma");
+        p.finger(on_a, on_a), check(p.said() == "carta5=true ", "a de baixo atende no pedaço dela que aparece");
+        const auto blocked = [&](const std::string& what) {
+            p.touch("casa1"), p.said();
+            p.finger(on_b, on_b), check(p.said().empty() && p.focus() == "casa1", what + ": o toque nela não aciona a de baixo nem muda o foco, que está em " + p.focus());
+            p.finger(on_a, on_b, 6), check(p.said().empty(), what + ": nem soltar nela o que se apertou na de baixo");
+            p.mouse = p.middle("casa1"), p.frame(), p.mouse = p.middle("casa2"), p.frame(), p.mouse = on_b, p.frame(), check(p.focus() == "casa2", what + ": o mouse também não dá o foco à de baixo, e sim a " + p.focus()), p.mouse.reset(), p.frame();
+        };
+        t.change("carta6", "ativo", false), blocked("carta desligada");
+        t.remove("carta6"), t.add("figurinha", "imagem", "mao", {{"largura", 150}, {"altura", 210}}, 6), p.frame(), blocked("imagem por cima");
+    }
+    {   // na grade, o que não atende deixa passar para a casa: a imagem e a peça desligada
+        Person p;
+        GameScreen t = table(3, 0);
+        t.add("figura", "imagem", "mesa", {{"casa", 4}}), t.add("rei", "botao-figura", "mesa", {{"casa", 5}, {"ativo", false}});
+        p.s.put("m", t), p.s.open("m"), p.frame(), p.frame();
+        p.touch("figura"), p.touch("rei"), check(p.said() == "casa4=true casa5=true ", "o toque passa da imagem e da peça desligada para a casa");
+        p.mouse = p.middle("casa9"), p.frame(), p.mouse = p.middle("rei"), p.frame(), check(p.focus() == "casa5", "o mouse também");
+        p.mouse.reset(), p.tap(K_RIGHTARROW), p.tap(K_LEFTARROW), check(p.focus() == "casa5", "e as setas");
+        p.finger(p.middle("casa6"), p.middle("rei"), 6), check(p.said().empty(), "soltar noutra casa não aciona nenhuma");
+    }
+    {   // o placar por cima de uma tela que prende: o botão dele tapa o que está embaixo
+        Person p;
+        GameScreen over;
+        over.grabs = false, over.add("c", "caixa", ""), over.add("x", "botao", "c"), p.s.put("m", table(3, 0)), p.s.put("placar", over);
+        p.s.open("m"), p.s.open("placar"), p.frame(), p.frame();
+        const Vec2 x = p.middle("x"), cell = {p.s.shown()[1].find("casa4")->all.x + 20, p.s.shown()[1].find("casa4")->all.y + 20};
+        const auto focus = [&] { return p.s.shown()[1].focus; };
+        check(has(p.s.shown()[1].find("casa5")->all, x), "o botão do placar está sobre a casa do meio");
+        p.mouse = cell, p.frame(), p.mouse = Vec2{cell.x + 1, cell.y}, p.frame(), p.mouse = x, p.frame(), check(focus() == "casa4", "o mouse no botão do placar não dá o foco ao que ele tapa, e sim a " + focus());
+        p.mouse.reset(), p.finger(x, x), check(p.said() == "x=true ", "e o toque é dele");
     }
     {   // damas: só as casas escuras atendem, e as setas chegam a todas
         Screens s;

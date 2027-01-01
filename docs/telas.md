@@ -216,7 +216,9 @@ screens.figure = [&](const std::string& name) -> std::optional<Figure> {
 - **Encolhe, e não rola.** Se falta altura, a grade e a fileira encolhem até um quarto do pedido, para tudo aparecer. Se nem assim couber, ficam pela
   metade, e a caixa rola. Por isso a casa e a carta podem ter menos de 9 mm na janela pequena.
 - **Setas.** Andam casa a casa, pulam as que não atendem e saem pela beira. Um `botao-figura` posto por cima de outro, na mesma casa, recebe o foco e o
-  toque no lugar dele. Peça que não deve atender é `imagem`.
+  toque no lugar dele. A `imagem` e o `botao-figura` desligado deixam o toque passar para a casa.
+- **Cartas que se cobrem.** O toque é da que aparece sob o dedo. Se ela não atende, por ser `imagem` ou estar desligada, nada é acionado. Apertar uma e
+  soltar na vizinha também não aciona nenhuma.
 - **Quem some passa o foco ao vizinho.** Carta jogada, à do lado; peça tirada, à casa dela.
 - **A figura que não há** aparece como um quadro com o nome dela.
 - Uma tela tem até 500 coisas. Um tabuleiro de xadrez com as peças tem 96.

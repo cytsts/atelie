@@ -120,6 +120,8 @@ private:
     void act(Shown&, const std::string& id, std::optional<Vec2> at, std::vector<ScreenEvent>&);
     void slide(Shown&, const Spot&, double value, std::vector<ScreenEvent>&);
     void turn_tab(Shown&, const std::string& id, int by, std::vector<ScreenEvent>&);
+    struct Hit { Shown* screen = nullptr; const Spot *spot = nullptr, *roller = nullptr; };
+    Hit hit(Vec2);                                          // o que está sob o ponto: para apertar, mover, soltar e para o mouse
     void touch(const ScreenInput&, std::vector<ScreenEvent>&);
 
     std::map<std::string, GameScreen, std::less<>> known;
