@@ -1036,6 +1036,42 @@ depende = ["5.6"]
 quem = "qualquer"
 tamanho = "M"
 
+[[marco.tarefa]]
+id = "6.23"
+titulo = "Ruído nosso, igual em toda máquina"
+valor = "a mesma semente dá o mesmo mundo para todo mundo"
+pronto = "ruído suave, em camadas, cristas, células e deformação, só com contas inteiras, para o jogo, os scripts e os mapas; cada uso com a sua sub-semente, e mudar um não muda o outro; um mapa de prova sai igual, byte a byte, com GCC e com Clang, com e sem otimização; tempo medido"
+depende = ["5.2"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "6.24"
+titulo = "FastNoise2 para criar texturas"
+valor = "textura e enfeite variados, sem custo no jogo"
+pronto = "o FastNoise2 (MIT), com o crédito, gera imagens e texturas quando se cria o projeto, pelo editor de grafos; o resultado é gravado em arquivo; o jogo pronto não leva a biblioteca, e um teste reprova quem a incluir no jogador"
+depende = ["6.23"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "6.25"
+titulo = "RVO2 posto à prova"
+valor = "só entra o que se provou"
+pronto = "uma cópia do RVO2 (Apache-2.0) num repositório à parte, com o crédito, ganha testes: ninguém atravessa ninguém, todos chegam, a mesma entrada dá o mesmo resultado, lugar apertado, cruzamento e muita gente, com o tempo medido; um teste de mutação mostra quantos erros postos de propósito eles pegam; as correções vão oferecidas ao projeto de origem; no fim, uma conta curta diz se ele serve, e uma pessoa decide"
+depende = []
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "6.26"
+titulo = "Muitas unidades sem se atropelar"
+valor = "um grupo anda junto e cada um desvia do outro"
+pronto = "se o RVO2 passou, ele entra atrás de uma interface nossa, com o crédito; senão, entra o nosso; duzentas unidades num mapa 2D seguem o caminho, desviam umas das outras e das paredes, e chegam, a 60 quadros por segundo; a mesma partida se repete igual"
+depende = ["6.25"]
+quem = "qualquer"
+tamanho = "M"
+
 [[marco]]
 numero = "7"
 versao = "0.7"
