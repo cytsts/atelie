@@ -172,6 +172,7 @@ static void panel(const std::string& player, const fs::path& game, Brush& brush)
     check(until(p.desk, [&] { return p.desk.stops() > stops; }) && spot("linha texto 9") && p.typing(), "uma parada não apaga a condição que se escreve");
     p.write({U's', U's', U'o', U's', U' ', U'=', U'=', U' ', U'2'}), p.enter();
     check(p.desk.points["scripts/caixa.lua"][9] == "passos == 2", "nem muda a linha dela: " + p.desk.points["scripts/caixa.lua"][9]);
+    check(until(p.desk, [&] { return index(p.desk, "passos") != size_t(-1); }), "e as variáveis voltam");
     field("valor", "passos"), type("5");
     check(until(p.desk, [&] { return value(p.desk, "passos") == "5"; }), "o clique no valor o muda");
     tap("lista");
