@@ -27,7 +27,7 @@ Quanto mais perto, melhor. A ordem de preferência é:
 
 ### Biblioteca que se pode trocar
 
-Biblioteca de fora que entra a partir de agora, como o Jolt, o Box2D e o som, fica num módulo só, atrás de uma interface nossa. O jogo, a cena e os
+Biblioteca de fora que entra a partir de agora, como o Jolt, o Lua, o Box2D e o som, fica num módulo só, atrás de uma interface nossa. O jogo, a cena e os
 comandos falam com a interface, e nada fora do módulo inclui o cabeçalho dela. Trocar é escrever outro módulo com a mesma interface e passar nos
 mesmos testes.
 
@@ -74,7 +74,7 @@ Para mostrar um `.kra` na cena não é preciso nenhum deles: o arquivo é um zip
 |---|---|---|
 | `motor/` | desenho, janela, som e arquivos | MIT |
 | `editor/` | a janela e os painéis que se encaixam: [paineis.md](paineis.md) | MIT |
-| `nucleo/` | cena, peça pronta, comandos, desfazer e resumos para IA; roda sem placa de vídeo | MIT |
+| `nucleo/` | cena, peça pronta, comandos, desfazer, resumos para IA e [scripts](scripts.md), com o Lua escondido num arquivo só; roda sem placa de vídeo | MIT |
 | `fisica/` | colisão, raios e consultas, com o Jolt escondido dentro: [fisica.md](fisica.md); e achar caminho: [caminhos.md](caminhos.md) | MIT |
 | `animacao/` | ossos, movimentos, mistura e pé no chão; só conta, sem placa de vídeo: [animacao.md](animacao.md) | MIT |
 | `mcp/` | servidor para agentes | MIT |

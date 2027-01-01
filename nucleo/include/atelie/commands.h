@@ -69,6 +69,10 @@ public:
     Answer run(std::string_view line);                      // mover peca="mesa" em=[1, 2, 0]
     Answer run(const std::vector<std::string>& lines);      // todos ou nenhum, e um desfazer tira todos
 
+    // Para quem oferece mais do que comandos, como as perguntas de um script: os mesmos limites, e a peça como ela está.
+    std::string check(const std::vector<Rule>& rules, const Arguments& with) const;  // por que `with` não serve, ou nada
+    std::optional<Piece> piece(const std::string& id) const;  // "cena" é a cena inteira; a de dentro de uma peça pronta vem inteira
+
     std::string undo();                                     // o que foi desfeito, ou nada se não havia o que desfazer
     std::string redo();
 
