@@ -77,6 +77,17 @@ local Short = [=[
 
 1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0
 ]=]
+teste("os lances escritos, em fatias, são os de um por um", function()
+  local s, wanted = Chess.read_position("4k3/P7/8/8/8/8/8/4K2R b K - 3 40"), {"Kd7", "O-O", "Kc7", "a8=Q"}
+  play(s, table.concat(wanted, " "))
+  local job, list, slices = Chess.write_moves(s), nil, 0
+  Chess.unmake(s)                                            -- escreve-se como estava
+  repeat list, slices = Chess.continue(job, 1), slices + 1 until list
+  equal(table.concat(list, " "), table.concat(wanted, " "), "os lances")
+  equal(slices > 3, true, "em fatias: " .. slices)
+  equal(#Chess.continue(Chess.write_moves(Chess.read_position()), 20), 0, "partida sem lance")
+end)
+
 teste("PGN lido e gravado de volta igual", function()
   local s, tags, result = from_pgn(Short)
   equal(s and to_pgn(s, tags, result), Short, "partida curta")
