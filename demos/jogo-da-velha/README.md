@@ -28,13 +28,15 @@ build/jogador/jogador demos/jogo-da-velha
 Contra a máquina, você é o xis, e desfazer tira o lance dela e o seu. Quem toca enquanto uma marca anda a vê chegar logo. A partida é guardada a cada
 lance: saia quando quiser, e volte em **Continuar**.
 
+Na tela do fim não se desfaz: ali, **Esc**, **Start**, **Backspace** e **B** vão para o menu, e a partida que se começa por ele tem placar novo. Para manter o placar, **Jogar de novo**.
+
 | Nível | Contas por lance, no máximo | O que ela vê |
 |---|---|---|
-| fácil | 9 | fecha a própria linha; não vê a sua |
-| médio | 81 | fecha a dela e tapa a sua; cai em armadilha de duas linhas |
+| fácil | 9 | fecha a própria linha; só vê a sua quando restam três casas ou menos |
+| médio | 81 | fecha a dela e tapa a sua; cai em armadilha de duas linhas. Com quatro casas ou menos, vê tudo |
 | difícil | 6.045 | a partida inteira: não perde nunca |
 
-Uma conta é uma posição olhada. Perto do fim sobram poucas casas, e o médio também passa a ver tudo.
+Uma conta é uma posição olhada. Antes de pensar, a máquina vê quantos lances à frente cabem no limite: com menos casas vazias, cabem mais.
 
 ## Como está feito
 

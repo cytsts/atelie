@@ -8,14 +8,18 @@ local jogo                                                   -- o estado, das re
 
 local function contra_maquina() return partida.escolhas.adversario == 1 end
 local function vez_da_maquina() return contra_maquina() and jogo.vez == 2 end
-local function posso_desfazer() return not vez_da_maquina() and #jogo.jogadas > (contra_maquina() and 1 or 0) end  -- só com jogada da pessoa na mesa
+local function posso_desfazer() return not regras.ganhou(jogo) and not vez_da_maquina() and #jogo.jogadas > (contra_maquina() and 1 or 0) end  -- só com jogada da pessoa na mesa
 local function x_do(palito) return (palito - (regras.palitos + 1) / 2) * 52 end
 
 -- ---- mostrar ----
+local function pontos()
+  return "@jogo.pontos_" .. (contra_maquina() and "maquina" or "pessoa") .. "|" .. partida.placar[1] .. "|" .. partida.placar[2]
+end
+
 local function textos()
   local quem = contra_maquina() and {"voce", "maquina"} or {"um", "dois"}
   mudar_na_tela("vez", "texto", "@jogo.vez_" .. quem[jogo.vez], "placar")
-  mudar_na_tela("pontos", "texto", "@jogo.pontos_" .. (contra_maquina() and "maquina" or "pessoa") .. "|" .. partida.placar[1] .. "|" .. partida.placar[2], "placar")
+  mudar_na_tela("pontos", "texto", pontos(), "placar")
   mudar_na_tela("desfazer", "ativo", posso_desfazer(), "placar")
 end
 
@@ -61,7 +65,7 @@ local function acaba()
   fechar_tela("placar")
   abrir_tela("fim")
   mudar_na_tela("resultado", "texto", contra_maquina() and (quem == 1 and "@fim.ganhou" or "@fim.perdeu") or "@fim.ganhou_" .. (quem == 1 and "um" or "dois"), "fim")
-  mudar_na_tela("detalhe", "texto", "@jogo.pontos_" .. (contra_maquina() and "maquina" or "pessoa") .. "|" .. partida.placar[1] .. "|" .. partida.placar[2], "fim")
+  mudar_na_tela("detalhe", "texto", pontos(), "fim")
 end
 
 local function continua()                                    -- depois que tudo parou: acabou, é a vez da máquina ou é a da pessoa

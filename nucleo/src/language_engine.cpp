@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Os textos do próprio Ateliê, os da tela de Opções, no mesmo formato dos do jogo. O jogo troca qualquer um, dizendo a mesma chave no arquivo dele.
+// Os textos do próprio Ateliê, os da tela de Opções e os do aviso de que não guardou, no mesmo formato dos do jogo. O jogo troca qualquer um, dizendo a mesma chave no arquivo dele.
 #include "atelie/language.h"
 
 namespace atelie {
@@ -83,6 +83,8 @@ botao.right = "Direcional direito"
 botao.back = "Select"
 botao.l3 = "Alavanca esquerda"
 botao.r3 = "Alavanca direita"
+guardar.titulo = "A partida não foi guardada"
+guardar.porque = "O disco está cheio, ou a pasta das partidas não deixa gravar. Resolva isso e tente de novo."
 )";
 static constexpr const char* English = R"([idioma]
 formato = 1
@@ -164,6 +166,8 @@ botao.right = "D-pad right"
 botao.back = "Select"
 botao.l3 = "Left stick"
 botao.r3 = "Right stick"
+guardar.titulo = "The game was not saved"
+guardar.porque = "The disk is full, or the save folder cannot be written to. Fix that and try again."
 )";
 
 const std::vector<Language>& engine_languages() {

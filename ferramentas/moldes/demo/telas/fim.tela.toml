@@ -8,7 +8,7 @@ volta = "menu"
 [quadro]
 tipo = "caixa"
 largura = 320
-ancora = "baixo-direita"
+ancora = "cima-direita"
 
 [resultado]
 tipo = "texto"
@@ -23,12 +23,17 @@ em = "quadro"
 texto = ""
 lado = "centro"
 
+[botoes]
+tipo = "caixa"
+largura = 320
+ancora = "baixo-direita"
+
 [de-novo]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@fim.de_novo"
 
 [menu]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@pausa.menu"
