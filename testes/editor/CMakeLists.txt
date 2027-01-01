@@ -9,6 +9,12 @@ atelie_defaults(atelie_arrange_test)
 target_link_libraries(atelie_arrange_test PRIVATE atelie::arrange)
 add_test(NAME arrange COMMAND atelie_arrange_test "${CMAKE_CURRENT_BINARY_DIR}")
 
+# Criar, duplicar, apagar e cem passos desfeitos sem perda: só contas, também sem placa nem janela.
+add_executable(atelie_undo_test undo.cpp)
+atelie_defaults(atelie_undo_test)
+target_link_libraries(atelie_undo_test PRIVATE atelie::arrange)
+add_test(NAME undo COMMAND atelie_undo_test "${CMAKE_CURRENT_BINARY_DIR}")
+
 # A janela do editor, numa tela virtual (Xvfb): nada aparece nem mexe na tela de quem usa.
 add_executable(atelie_editor_window window.cpp)
 atelie_defaults(atelie_editor_window)
