@@ -211,17 +211,17 @@ void Effects::chase(double most, const Numbers& to_veil, const Numbers& to_tone)
     if (seen_veil[3] <= 0) std::copy_n(to_veil.begin(), 3, seen_veil.begin());  // o que não se vê pode mudar de cor de uma vez
     follow(seen_veil, to_veil), follow(seen_tone, to_tone);
 }
-// Aonde o escuro, ou o tom, chega enquanto o jogo espera. Só conta o que já anda ou começaria no passo seguinte, e dele, o último pedido: o de zero
-// segundo vale já, o que clareia vai até o fim, e o que leva tempo para escurecer fica onde está. Quem espera por outro continua esperando.
+// Aonde o escuro, ou o tom, chegaria só com o que já anda ou começaria no passo seguinte, e dele vale o último pedido: o que acaba nesse passo já conta, o que
+// clareia vai até o fim, e o que leva tempo para escurecer fica onde está. Quem espera por outro que ainda não acabou continua esperando.
 Effects::Numbers Effects::goal(Kind kind) const {
     Numbers now = kind == Veil ? veil : tone, value = now;
     const auto by = newest.find({"", switches[kind].name});
     const int touched = by == newest.end() || by->second.empty() ? 0 : *by->second.rbegin();  // o último que já mexeu aqui: os pedidos antes dele estão superados
-    std::set<int> over{0};                                  // os que acabam logo que o passo começa: quem espera por eles começa junto
+    std::set<int> running;                                  // os que o passo seguinte não acaba. Quem espera por um que já acabou, ou que acaba logo que o passo começa, não espera mais
     for (const Move& m : moves) {
-        if (!over.contains(m.after)) continue;
-        const bool instant = !(plays(m.kind) && m.seconds > 0);
-        if (instant) over.insert(m.id);
+        const bool waits = running.contains(m.after), instant = m.passed + m.speed / 60 >= (plays(m.kind) ? m.seconds : 0) - Slack;  // acaba no passo seguinte
+        if (waits || !instant) running.insert(m.id);
+        if (waits) continue;
         if (m.kind != kind || m.lost || m.id < touched) continue;
         Numbers to = m.to;
         if (kind == Veil && to[3] == 0) std::copy_n(now.begin(), 3, to.begin());  // clareia sem mudar de cor no caminho
@@ -235,8 +235,10 @@ bool Effects::lighter(Kind kind, const Numbers& a, const Numbers& b) {
     return a != b && std::equal(a.begin(), a.end(), b.begin(), [](double x, double y) { return x >= y; });
 }
 void Effects::idle(float seconds) {
-    const Numbers to_veil = goal(Veil), to_tone = goal(Tone);
-    veil_ahead = veil_ahead || lighter(Veil, to_veil, veil), tone_ahead = tone_ahead || lighter(Tone, to_tone, tone);
+    Numbers to_veil = goal(Veil), to_tone = goal(Tone);
+    veil_ahead = tone_ahead = true;                         // `wanted` diz até quando
+    if (!lighter(Veil, to_veil, seen_veil)) to_veil = seen_veil;  // com a tela aberta nada escurece, nem o que ela ainda não tinha alcançado
+    for (size_t i = 0; i < to_tone.size(); i++) to_tone[i] = std::max(to_tone[i], seen_tone[i]);
     chase(double(Swing * seconds), to_veil, to_tone);
 }
 // O que clareou na espera não volta a escurecer: fica onde está até o valor da cena chegar ali.

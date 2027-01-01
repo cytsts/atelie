@@ -125,13 +125,13 @@ end
 O que se pede já, com zero segundos, está na tela desde o primeiro quadro, mesmo que um menu segure o jogo. Entre uma cena e outra, o escuro fica até o
 primeiro passo. Não há um clarão em nenhum dos dois casos. As telas do projeto se desenham por cima do escuro.
 
-**Com uma tela que prende**, o jogo para, e a tela segue só no que não a esconde:
+**Com uma tela que prende**, o jogo para, e o que se vê nunca fica mais escuro do que estava quando ela abriu:
 
-- o que está clareando, ou começaria a clarear agora, vai até o fim, em até um quarto de segundo. O tom que volta ao normal também. Por isso a cena de um menu pode
-  abrir aos poucos;
-- o que leva tempo para escurecer espera. O pedido de zero segundo vale já;
+- o que está clareando, ou começaria a clarear no passo seguinte, vai até o fim, em até um quarto de segundo. O tom que volta ao normal também. Por isso a cena
+  de um menu pode abrir aos poucos;
+- o que escurece espera, com tempo ou com zero segundo. Para escurecer o que fica atrás de uma tela, use o [`fundo`](telas.md) dela;
 - o pedido na fila, com `depois`, espera a vez dele. Se ele é o que clareia, a tela fica escura até o jogo andar;
-- o tom que clareia numa cor e escurece noutra espera inteiro.
+- o tom que leva tempo, e clareia numa cor e escurece noutra, espera inteiro.
 
 Os avisos esperam o jogo andar.
 

@@ -40,7 +40,7 @@ public:
     void offer(std::vector<ScriptFunction>&);               // pode ser antes de `start`
     void start(Editor&);                                    // cena nova: tudo para. O que escurecia a tela só sai dela no primeiro passo, para não clarear entre duas cenas; e o escuro e o tom pedidos já, com zero segundos, aparecem antes dele
     void forget();                                          // outro jogo: o escuro e o tom que o anterior deixou na tela saem já. Antes de `start`
-    void idle(float seconds);                               // um quadro em que o jogo espera: nada anda e nenhum aviso sai, mas na tela o que clareia vai até o fim. O que escurece espera
+    void idle(float seconds);                               // um quadro em que o jogo espera: nada anda e nenhum aviso sai, mas na tela o que clareia vai até o fim. Nada escurece
     std::vector<Notice> before(float seconds);              // anda os movimentos e diz o que acabou, na ordem; mande tudo aos scripts
     void after(float seconds);                              // anda o que só se vê: chuva, poeira e o escuro da tela
     void aim(Camera2D&) const;                              // treme a câmera
