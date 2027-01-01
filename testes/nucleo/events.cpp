@@ -293,6 +293,16 @@ static void loops() {
     for (int i = 0; i < 40; i++) { const double n = t.story->state.number("n" + std::to_string(i)); total += n, least = std::min(least, n); }
     check(total < 40 * Story::MostInAll / 2.9 && least > 0, "quarenta laços sem espera respeitam o teto de todos, e cada um tem a sua vez: " + Value(total).write() + ", o menor " + Value(least).write());
 }
+static void crosses() {                                      // o paralelo que pediu a viagem passa para a outra cena; os outros param
+    Stage s({{"vai", body("variavel \"n\" soma=1\nir \"b\"\nvariavel \"m\" soma=1\nesperar 100", "gatilho = \"paralelo\"\n")}, {"fica", body("esperar 1\nvariavel \"k\" soma=1\nesperar 100", "gatilho = \"paralelo\"\n")}});
+    Story& story = *s.story;
+    story.arrive("a", {{"p", "vai"}, {"q", "fica"}}), s.world.leaving = true, story.step(.1);
+    story.arrive("b", {{"p", "vai"}}), s.world.leaving = false;
+    for (int i = 0; i < 30; i++) story.step(.1);
+    check(story.state.number("n") == 2 && story.state.number("m") == 2, "o que viajou segue, e o da peça de mesmo nome da cena nova é outro: " + Value(story.state.number("n")).write() + ", " + Value(story.state.number("m")).write());
+    check(story.state.number("k") == 0, "e o que não pediu a viagem parou");
+    story.arrive("c", {}), story.step(200), check(story.state.number("m") == 2, "numa troca que ele não pediu, também para");
+}
 static void ends() {                                         // a peça que some, ou que muda de página, no meio do evento dela
     Stage s({{"pede", body("fala \"oi\"\nvariavel \"n\" poe=1", "gatilho = \"paralelo\"\n")}, {"vai", body("ir em=[1, 2]\nvariavel \"n\" poe=1\nvariavel \"n\" soma=1", "gatilho = \"paralelo\"\n")},
              {"avisa", body("script \"x\"\nvariavel \"n\" poe=1", "gatilho = \"paralelo\"\n")}, {"gira", "[evento]\nformato = 1\n\n[pagina.a]\ngatilho = \"paralelo\"\nfaz = '''\nrepetir\nvariavel \"a\" soma=1\nligar \"k\"\nvariavel \"b\" soma=1\nesperar 0\nfim\n'''\n\n[pagina.b]\nchave = \"k\"\ngatilho = \"paralelo\"\nfaz = '''\nrepetir\nvariavel \"c\" soma=1\nesperar 0\nfim\n'''\n"}});
@@ -526,6 +536,19 @@ static void folder(const fs::path& root) {
         said = all(Tales::load(root.string(), first).check()), check(has(said, "o evento acha usa eu.premio, que é de uma peça"), "e o valor que o encontro não dá também:" + said);
         write(root / "eventos/estado.toml", kept), fs::remove(root / "eventos/acha.evento.toml"), fs::remove(root / "fichas/grupo.tipo.toml"), fs::remove(root / "fichas/grupo.fichas.toml"), put("mapas/b.mapa.toml", "");
     }
+    {                                                       // ir para dentro de uma parede
+        const auto was = load_file((root / "cenas/b.cena.toml").string());
+        put("mapas/b.mapa.toml", "[mapa]\nformato = 1\nfolha.arquivo = \"f.png\"\nfolha.azulejo = [16, 16]\nfolha.colunas = 8\n\n[azulejo.0]\nfecha = [\"cima\", \"direita\", \"baixo\", \"esquerda\"]\n\n[azulejo.1]\nfecha = [\"cima\"]\n\n[camada.chao]\nordem = 0\ny1.x0 = [-1, -1, 0, 1]\n");
+        put("cenas/b.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[chao]\nmapa.arquivo = \"mapas/b.mapa.toml\"\n\n[so-aqui]\nevento.nome = \"entra\"\n");
+        put("eventos/entra.evento.toml", body("ir mapa=\"mapas/b.mapa.toml\" lugar=[2, 1]\nir mapa=\"mapas/b.mapa.toml\" lugar=[3, 1]\nir \"cenas/b.cena.toml\" lugar=[2, 1]\nir lugar=[2, 1]\nir lugar=[2, 2]\nir \"cenas/a.cena.toml\" lugar=[2, 1]"));
+        Flaws first;
+        const std::string said = all(Tales::load(root.string(), first).check());
+        for (const int line : {6, 8, 9}) check(has(said, "entra.evento.toml: linha " + std::to_string(line) + ", uma, ir: lugar: [2, 1] é fechado dos quatro lados em mapas/b.mapa.toml"), "a parede é dita, na linha " + std::to_string(line) + ":" + said);
+        size_t many = 0;
+        for (size_t i = said.find("fechado dos quatro"); i != said.npos; i = said.find("fechado dos quatro", i + 1)) many++;
+        check(many == 3, "e só ela:" + said);
+        write(root / "cenas/b.cena.toml", std::string(was.begin(), was.end())), fs::remove(root / "eventos/entra.evento.toml"), put("mapas/b.mapa.toml", "");
+    }
     // Cano e arquivo enorme no lugar de um texto: diz, e não para à espera.
     for (const char* name : {"eventos/estado.toml", "eventos/bau.evento.toml", "scripts/s.lua", "cenas/b.cena.toml", "testes/t.eventos.toml", "idiomas/pt-BR.idioma.toml"}) {
         const fs::path at = root / name, kept = root / "guardado";
@@ -590,7 +613,7 @@ int main(int argc, char** argv) {
     const std::string what = argc > 1 ? argv[1] : "";
     if (what.empty()) return fprintf(stderr, "uso: atelie_events_test PASTA | --tempo\n"), 2;
     if (what == "--tempo") return times() ? 1 : 0;
-    writes(), edits(), any_text(), commands(), pages(), loops(), ends(), keeps(), owns(), folder(what), own_folder(what + std::string("-valores")), everywhere(what + std::string("-campos"));
+    writes(), edits(), any_text(), commands(), pages(), loops(), crosses(), ends(), keeps(), owns(), folder(what), own_folder(what + std::string("-valores")), everywhere(what + std::string("-campos"));
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

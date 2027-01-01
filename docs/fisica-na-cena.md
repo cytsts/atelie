@@ -198,7 +198,7 @@ Segura por todos os lados o que as [regras do mapa](mapa-para-o-jogo.md#no-jogad
 fecha em cima e deixa algum lado aberto é plataforma, como a de `corpo.um_lado`; os outros lados soltos não seguram, e camada com `paralaxe` diferente de 1 também não.
 
 O mapa que dá a volta segura em todas as voltas: o chão, a parede, a plataforma e a rampa se repetem a até 4 metros de cada peça `solto` ou `personagem`, por mais
-longe que ela vá. `raio` e as outras perguntas só acham o chão repetido perto delas.
+longe que ela vá, e um pouco além para a muito rápida. Num mapa com menos de 4 metros, repetem-se a até uma largura dele, e nunca a menos de 1 metro. `raio` e as outras perguntas só acham o chão repetido perto delas.
 
 Mais três coisas se dizem na peça que tem o mapa, pelo nome do terreno:
 

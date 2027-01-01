@@ -147,7 +147,12 @@ void GameEvents::turn(const std::string& id, const std::string& side, bool moves
     if (s && s->find(clip) >= 0 && p->second.text("quadros.toca") != clip) change(id, "quadros.toca", clip);
 }
 void GameEvents::landed(const std::string& who, const std::string& side) {
-    if (!tales.any || who != hero) return;
+    if (!tales.any) return;
+    if (const auto r = routes.find(who); r != routes.end()) {  // a rota era do lugar de antes, e o levaria de volta
+        routes.erase(r), seen.reset();
+        if (who != hero && here(who)) if (const std::string clip = game->scene().pieces.find(who)->second.text("quadros.toca"); clip.starts_with("anda-")) turn(who, side.empty() ? clip.substr(5) : side, false);
+    }
+    if (who != hero) return;
     if (!side.empty()) facing = side;
     if (!game->scene().pieces.contains(hero)) return;
     stood.reset(), turn(hero, facing, false), was = place_of(hero), seen.reset(), look(), meet(false);
@@ -182,7 +187,7 @@ void GameEvents::move_player(float seconds) {
     const double speed = tales.state.number("passo", 4);
     const bool ours = speed > 0 && p->second.text("script.arquivo").empty() && p->second.text("corpo.tipo").empty() && !routes.contains(hero);
     Vec2 to{game->input("direita") - game->input("esquerda"), game->input("baixo") - game->input("cima")};
-    if (story.busy()) to = {};
+    if (story.busy() || maps.going()) to = {};              // na viagem de um script, com a tela escura, também espera
     const float far = std::hypot(to.x, to.y);
     if (ours && far > .05f) {
         const float step = float(speed) * game->project.points_per_metre * seconds / std::max(far, 1.f);
@@ -335,7 +340,9 @@ void GameEvents::step(Game& g, float seconds) {
     if (!tales.any) return;
     game = &g;
     settle_fight(), look();
-    move_player(seconds), move_routes(seconds), look(), meet(true), act(), wander();
+    move_player(seconds), move_routes(seconds), look();
+    if (maps.going()) tapped.clear(); else meet(true), act();  // no escuro, nada começa: nem a porta que mudaria o destino, nem o toque que ninguém viu onde caiu
+    wander();
     story.step(double(seconds)), settle_fight(), look();
     if (talk.open() && !story.waits()) talk.close();        // também a de quem perguntou e sumiu
 }
@@ -398,7 +405,7 @@ std::string GameEvents::load(int slot, bool& found) {
     const auto back = [&](const std::string& why) { return before.changes = story.state.changes + 1, story.state = std::move(before), why; };
     if (!resume || resume->scene.empty()) return back("esta partida não diz em que cena estava: não foi guardada com os eventos");
     const Kept at = *std::exchange(resume, {});
-    if (const std::string why = maps.go({at.scene, at.map, {}, at.place, at.side, hero, 0, true}); !why.empty()) return back("a partida estava num lugar que este jogo não tem mais: " + why);
+    if (const std::string why = maps.go({.scene = at.scene, .map = at.map, .cell = {}, .at = at.place, .side = at.side, .who = hero, .seconds = 0, .again = true}); !why.empty()) return back("a partida estava num lugar que este jogo não tem mais: " + why);
     story.stop();                                           // o que corria era do jogo de antes
     return found = true, "";
 }

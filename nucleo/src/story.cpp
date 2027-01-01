@@ -228,7 +228,17 @@ void Story::restart() {
     }
 }
 void Story::arrive(const std::string& s, const std::vector<Place>& all) {
-    scene = s, side.clear(), seats.clear();
+    scene = s;
+    seats.clear();
+    std::vector<decltype(side)::node_type> travelling;      // o paralelo que pediu a viagem segue nesta; os outros acabam
+    for (auto i = side.begin(); i != side.end();) { const auto r = i++; if (!r->second.dead && (r->second.on == Run::Scene || now == &r->second)) travelling.push_back(side.extract(r)); }
+    side.clear();
+    for (auto& node : travelling) {                         // fora da cena dele, tem outro nome: aqui pode haver uma peça com o mesmo número e o mesmo evento
+        Run& r = node.mapped();
+        r.away = !r.piece.empty() && r.home != home(r.piece);
+        node.key() = (r.away ? r.home : r.piece) + "|" + r.stack.front().code->event;
+        side.insert(std::move(node));
+    }
     if (asking && (!main || main->number != *asking)) asking.reset(), answered.reset();
     if (asking && !answered) asking.reset(), main->on = Run::Free;  // a caixa saiu com a cena de antes: a mesma linha pergunta de novo nesta
     place(all);
@@ -239,7 +249,7 @@ void Story::place(const std::vector<Place>& all) {
         const auto old = std::find_if(seats.begin(), seats.end(), [&](const Seat& s) { return s.piece == p.piece && s.event == p.event; });
         now_all.push_back(old != seats.end() ? *old : Seat{p.piece, p.event, home(p.piece)});
     }
-    for (auto& [key, r] : side) if (std::none_of(now_all.begin(), now_all.end(), [&](const Seat& s) { return s.piece + "|" + s.event == key; })) {
+    for (auto& [key, r] : side) if (!r.away && std::none_of(now_all.begin(), now_all.end(), [&](const Seat& s) { return s.piece + "|" + s.event == key; })) {
         r.dead = true;                                      // só sai da lista quando nenhum roda: quem chamou isto pode ser um comando dela
         if (asking == r.number) asking.reset(), answered.reset();  // ninguém mais espera a resposta, e a caixa fica livre
     }
@@ -258,7 +268,7 @@ void Story::look() {
         const int page = choose(s.event, s.home), was = s.page;
         if (page == was) continue;
         s.page = page;
-        if (const auto r = side.find(s.piece + "|" + s.event); r != side.end()) r->second.old = true;
+        if (const auto r = side.find(s.piece + "|" + s.event); r != side.end() && !r->second.stack.empty()) r->second.old |= page < 0 || r->second.stack.front().code != &tales.code(s.event, size_t(page));  // o que chegou de viagem ainda está na dele
         const auto e = tales.events.find(s.event);
         if (turned && e != tales.events.end()) turned(s.piece, was < 0 ? nullptr : &e->second.pages[size_t(was)], page < 0 ? nullptr : &e->second.pages[size_t(page)]);
     }
@@ -312,7 +322,7 @@ void Story::step(double seconds) {
     if (!side.empty()) {                                    // cada passo começa por outro: se o teto de todos acaba, não é sempre o mesmo que fica sem vez
         std::vector<std::string> keys;
         for (const auto& [key, r] : side) keys.push_back(key);
-        for (size_t i = 0, first = turn++ % keys.size(); i < keys.size(); i++) if (const auto r = side.find(keys[(first + i) % keys.size()]); r != side.end()) { go(r->second, seconds, all); if (r->second.stack.empty() && r->second.on == Run::Free) r->second.dead = true; }
+        for (size_t i = 0, first = turn++ % keys.size(); i < keys.size(); i++) if (const auto r = side.find(keys[(first + i) % keys.size()]); r != side.end()) { Run& one = r->second; go(one, seconds, all); if (one.stack.empty() && one.on == Run::Free) one.dead = true; }
         bury();
     }
     look();

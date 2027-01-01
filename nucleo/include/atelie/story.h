@@ -143,7 +143,7 @@ public:
 
     // ---- a cena ----
     struct Place { std::string piece, event; };             // a peça "" é a cena, ou o jogo inteiro
-    void arrive(const std::string& scene, const std::vector<Place>&);  // as peças com evento. Para os paralelos da cena de antes; o que prende o jogo continua
+    void arrive(const std::string& scene, const std::vector<Place>&);  // as peças com evento. Para os paralelos da cena de antes, menos o que pediu a viagem; o que prende o jogo continua
     void place(const std::vector<Place>&);                  // mudaram, na mesma cena
     std::function<void(const std::string& piece, const EventPage* before, const EventPage* now)> turned;  // a página de uma peça mudou
     const EventPage* page(std::string_view piece) const;    // a que vale agora; nula se nenhuma serve
@@ -184,6 +184,7 @@ private:
         size_t number = 0;
         Arguments own = {};                                 // os valores da peça, de quando ele começou: ela pode ficar na cena de antes
         bool old = false, dead = false;                     // do paralelo: a página dele já não vale; a peça dele sumiu, ou ele acabou
+        bool away = false;                                  // do paralelo: pediu a viagem, e corre fora da cena da peça dele
     };
     struct Seat { std::string piece, event, home; int page = -2; };
     void go(Run&, double seconds, int& all);
