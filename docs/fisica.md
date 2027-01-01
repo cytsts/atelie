@@ -102,6 +102,8 @@ As perguntas também aceitam grupos: `world.ray(from, way, 1 << Ground)` só vê
 
 `ray` e `sweep` dizem o corpo, o ponto, para onde a superfície olha e quanto se andou até lá.
 
+Para ir de um lugar a outro desviando do que para alguém, há os [caminhos](caminhos.md), feitos em cima destas três perguntas.
+
 ## O mesmo resultado sempre
 
 Mesmos corpos, na mesma ordem, com os mesmos passos, dão o mesmo lugar até a última casa, com uma thread ou oito, no PC e no celular. Um teste confere
