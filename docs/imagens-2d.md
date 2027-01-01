@@ -74,16 +74,20 @@ o maior zoom inteiro em que aquela altura de cena cabe. `to_scene` leva um ponto
 
 ## Nada borra nem treme
 
-- **Zoom inteiro, sem giro: tudo encaixa.** A camada anda de ponto em ponto da tela, e cada canto de imagem cai no ponto inteiro mais perto. Um ponto
+- **Zoom inteiro, sem giro: tudo encaixa.** A camada anda de ponto em ponto da tela, e cada canto de imagem cai em ponto inteiro. Um ponto
   da imagem ocupa sempre os mesmos pontos da tela, duas imagens da mesma camada não mudam de distância uma da outra, e a alisada é lida no meio de
   cada ponto, sem mistura.
+- **Quem a câmera segue fica parado.** A câmera, o lugar da imagem e os cantos dela viram ponto inteiro um de cada vez, pela mesma regra, e só
+  depois se somam. Com `camera.at` igual ao lugar do personagem, ele não vai e volta um ponto enquanto anda, em tela de largura par ou ímpar e com
+  imagem de qualquer tamanho. A imagem também não muda de tamanho ao andar.
 - **Filtro por folha.** A de pixel art nunca é misturada com a vizinha. Ampliada, vira blocos inteiros.
 - **Sem costura entre azulejos.** A leitura fica meio ponto para dentro do pedaço, e não alcança o vizinho dele na folha. O canto que dois azulejos
   dividem chega à placa igual nos dois, bit a bit: não abre fresta nem com zoom quebrado, nem com a câmera girada.
 
 O que sai disso, e é escolha: com zoom quebrado ou câmera girada não há o que encaixar, e a pixel art fica com pontos de larguras diferentes. Imagem
-com `turn` não é encaixada. Imagem de tamanho quebrado pode variar um ponto ao andar. `camera.snap = false` desliga o encaixe, para quem prefere o
-deslizar suave de uma arte alisada.
+com `turn` não é encaixada. Encaixados, azulejos vizinhos dividem o canto quando o tamanho deles vezes o zoom dá ponto inteiro, como na pixel art em
+grade; com tamanho quebrado pode sobrar ou faltar um ponto entre dois. `camera.snap = false` desliga o encaixe, para quem prefere o deslizar suave
+de uma arte alisada.
 
 ## Quanto custa
 

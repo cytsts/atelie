@@ -155,6 +155,31 @@ static void seen() {
     check(s.quads[0].corners[0] == W / 2.f && s.quads[0].corners[1] == H / 2.f && s.quads[1].corners[6] == W / 2.f && s.quads[1].corners[7] == H / 2.f, "o ponto de apoio diz que parte da imagem fica no lugar dela");
 }
 
+// Quem a câmera segue fica parado na tela enquanto os dois andam: o lugar dele e o da câmera viram ponto inteiro pela mesma regra. Com a camada
+// arredondada de um jeito e o canto de outro, ele ia e voltava um ponto, mais ainda em tela de largura ímpar ou com imagem de lado ímpar.
+static void following() {
+    bool still = true, walked = false, sized = true;
+    for (int width : {1600, 1601, 1920}) for (float zoom : {3.f, 4.f, 5.f, 6.f}) for (float side : {15.f, 16.f}) {
+        Sprites s;
+        const int shifted = s.add_layer({.name = "deslocada", .offset = {3.3f, 1.7f}});
+        s.list = {{.size = {side, side}}, {.layer = shifted, .size = {side, 24}, .anchor = {.5f, 1}}, {.at = {40, 10}, .size = {16, 16}, .anchor = {0, 0}}};  // dois que andam e uma pedra
+        Vec2 at = {};
+        float first[2][8] = {}, stone = 0;
+        for (int frame = 0; frame < 600; frame++, at.x += 70.f / 60, at.y -= 31.f / 60) {
+            s.list[0].at = s.list[1].at = at;
+            s.arrange({.at = at, .zoom = zoom}, Sheets, width, 901);
+            if (s.quads.size() < 2) { still = false; break; }
+            const float* const hero[2] = {s.quads.front().corners, s.quads.back().corners};                // a pedra, enquanto aparece, fica entre os dois
+            if (frame == 0) memcpy(first[0], hero[0], 32), memcpy(first[1], hero[1], 32), stone = s.quads.size() > 2 ? s.quads[1].corners[0] : 0;
+            still = still && !memcmp(first[0], hero[0], 32) && !memcmp(first[1], hero[1], 32);
+            walked = walked || s.quads.size() < 3 || s.quads[1].corners[0] != stone;
+        }
+        sized = sized && first[0][2] - first[0][0] == side * zoom && first[1][5] - first[1][1] == 24 * zoom;
+    }
+    check(still, "quem a câmera segue não sai do lugar na tela, com tela e imagem de tamanho par ou ímpar");
+    check(walked && sized, "o resto da cena anda, e quem é seguido tem o tamanho certo");
+}
+
 // O canto que dois azulejos vizinhos dividem tem de chegar igual à placa, bit a bit: é o que a faz pintar cada ponto uma vez só, sem fresta e sem dobra.
 static void tiles() {
     bool joined = true;
@@ -171,7 +196,7 @@ static void tiles() {
 }
 
 int main() {
-    pieces(), camera(), fitting(), layers(), order(), seen(), tiles();
+    pieces(), camera(), fitting(), following(), layers(), order(), seen(), tiles();
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;
 }

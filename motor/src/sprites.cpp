@@ -14,6 +14,10 @@ Region cell(int index, int columns, int w, int h, int margin, int gap) {
     return {float(margin + index % columns * (w + gap)), float(margin + index / columns * (h + gap)), float(w), float(h)};
 }
 
+// O ponto inteiro da tela mais perto de `zoom * v`. É a única regra de encaixe: a câmera, o lugar da imagem e os cantos dela passam todos por aqui,
+// um de cada vez. Assim quem anda junto com a câmera arredonda igual a ela e fica parado na tela, e a imagem não muda de tamanho ao andar.
+static float nearest(float zoom, float v) { return std::floor(std::fma(zoom, v, .5f)); }
+
 // Da cena para a tela, numa camada: tela = giro e zoom vezes o ponto, mais `t`.
 struct View { float xx, xy, yx, yy, tx, ty; bool snapped; };
 static View view(const Camera2D& c, const Layer& l, int width, int height) {
@@ -24,7 +28,11 @@ static View view(const Camera2D& c, const Layer& l, int width, int height) {
     const float x = l.offset.x - c.at.x * l.parallax.x, y = l.offset.y - c.at.y * l.parallax.y;
     v.tx = float(width) / 2 + v.xx * x + v.xy * y, v.ty = float(height) / 2 + v.yx * x + v.yy * y;
     // A camada inteira anda de ponto em ponto da tela: as imagens dela não mudam de distância umas das outras, e a linear não é lida entre dois pontos.
-    if (v.snapped) v.tx = std::floor(v.tx + .5f), v.ty = std::floor(v.ty + .5f);
+    // O meio da tela, o deslocamento da camada e a câmera viram ponto inteiro cada um por si, e só então se somam: ver `nearest`.
+    if (v.snapped) {
+        v.tx = std::floor(float(width) / 2) + nearest(zoom, l.offset.x) - nearest(zoom, c.at.x * l.parallax.x);
+        v.ty = std::floor(float(height) / 2) + nearest(zoom, l.offset.y) - nearest(zoom, c.at.y * l.parallax.y);
+    }
     return v;
 }
 // Com `fma` escrito, a conta é sempre a mesma: o canto que dois azulejos vizinhos dividem sai igual nos dois, bit a bit, e não abre fresta.
@@ -77,9 +85,10 @@ void Sprites::arrange(const Camera2D& camera, const std::vector<Sheet>& sheets, 
         const float x0 = -s.anchor.x * w, y0 = -s.anchor.y * h, x1 = x0 + w, y1 = y0 + h;
         Quad q = {};
         float* const c = q.corners;                         // em cima à esquerda, em cima à direita, embaixo à esquerda, embaixo à direita
-        if (s.turn == 0 && v.snapped) {                     // cada canto no ponto inteiro mais perto: um ponto da imagem ocupa sempre os mesmos pontos da tela
-            c[0] = c[4] = std::floor(across(v, s.at.x + x0, 0) + .5f), c[2] = c[6] = std::floor(across(v, s.at.x + x1, 0) + .5f);
-            c[1] = c[3] = std::floor(down(v, 0, s.at.y + y0) + .5f), c[5] = c[7] = std::floor(down(v, 0, s.at.y + y1) + .5f);
+        if (s.turn == 0 && v.snapped) {                     // o lugar da imagem em ponto inteiro, e os cantos a uma distância inteira dele: nada treme nem muda de tamanho
+            const float x = v.tx + nearest(v.xx, s.at.x), y = v.ty + nearest(v.yy, s.at.y);
+            c[0] = c[4] = x + nearest(v.xx, x0), c[2] = c[6] = x + nearest(v.xx, x1);
+            c[1] = c[3] = y + nearest(v.yy, y0), c[5] = c[7] = y + nearest(v.yy, y1);
         } else {
             const float a = s.turn * Degree, k = s.turn == 0 ? 1 : std::cos(a), t = s.turn == 0 ? 0 : std::sin(a);
             const float local[4][2] = {{x0, y0}, {x1, y0}, {x0, y1}, {x1, y1}};
