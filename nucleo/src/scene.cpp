@@ -57,8 +57,6 @@ static bool good_field(std::string_view s) {                // parte.campo
     const auto word = [](std::string_view w) { return !w.empty() && lower(w[0]) && std::all_of(w.begin(), w.end(), [](char c) { return lower(c) || digit(c) || c == '_'; }); };
     return s.size() <= 80 && dot != s.npos && word(s.substr(0, dot)) && word(s.substr(dot + 1));
 }
-bool is_id(std::string_view s) { return good_id(s); }
-bool is_utf8(std::string_view s) { return utf8(s); }
 
 std::string Scene::new_id(std::string_view name) const {
     static constexpr std::string_view Bare = "aaaaaaaceeeeiiiidnooooo-ouuuuypsaaaaaaaceeeeiiiidnooooo-ouuuuypy";  // de À a ÿ, sem acento

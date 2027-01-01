@@ -142,10 +142,10 @@ linha 9, anda, aviso.passo: a animação tem 3 quadros, contados do zero: não h
 linha 8, anda, tempo: tem 2 tempos para 3 quadros: ponha um por quadro, ou um número só para todos
 ```
 
-O que se perde: a ordem dos campos e os espaços de quem escreveu à mão, e a lista de tempos iguais, que vira um número só. Numa animação que mistura
+O que se perde: a ordem dos campos, os espaços e as quebras de linha de quem escreveu à mão, e a lista de tempos iguais, que vira um número só. Numa animação que mistura
 quadros da grade com pedaços soltos, todos saem como `pedacos`. Comentário só no topo do arquivo; no meio é recusado, para não sumir calado.
 
-Do TOML, não cabe o que já não cabe na cena, e mais uma coisa: aqui a lista fica numa linha só.
+Do TOML, não cabe o que já não cabe na [cena](formato-da-cena.md#do-toml-o-que-não-cabe).
 
 ## Os mesmos nomes da animação com ossos
 

@@ -4,15 +4,18 @@
 #include <set>
 
 #include "atelie/image.h"
+#include "reader.h"
 
 namespace atelie {
+using namespace toml;
 constexpr int Format = 1;
 constexpr size_t MostFlaws = 20;
 constexpr double Most = 1e6;                                // o maior número de quadro e a maior medida da grade: além disso é engano
-constexpr const char* Lost = "comentário aqui se perderia ao gravar: fica só no topo do arquivo";
+constexpr const char* Topmost = "comentário aqui se perderia ao gravar: fica só no topo do arquivo";
 constexpr const char* Named = "tem só minúsculas sem acento, algarismos, - e _, e começa por letra";
 
-static bool control(char c) { return (uint8_t(c) < 0x20 && c != '\t') || c == 0x7F; }
+// A mesma regra do número de uma peça da cena.
+static bool is_id(std::string_view s) { return !s.empty() && s.size() <= 80 && lower(s[0]) && std::all_of(s.begin(), s.end(), [](char c) { return lower(c) || digit(c) || c == '-' || c == '_'; }); }
 static double wide(float v) { return *Value(v).as<double>(); }  // .1f vira 0.1, como na cena
 static std::string list(Value::Numbers n) { return Value(std::move(n)).write(); }
 
@@ -23,10 +26,10 @@ Flaws frame_flaws(const FrameSheet& s) {
     for (std::string_view left = s.heading; !left.empty();) {
         const size_t end = left.find('\n');
         const std::string_view line = left.substr(0, end);
-        if (end == left.npos || (!line.empty() && line[0] != '#') || !is_utf8(line) || std::any_of(line.begin(), line.end(), control)) { wrong("", "", "no topo só vão linhas de comentário, começadas por # e em UTF-8"); break; }
+        if (end == left.npos || (!line.empty() && line[0] != '#') || !utf8(line) || std::any_of(line.begin(), line.end(), control)) { wrong("", "", "no topo só vão linhas de comentário, começadas por # e em UTF-8"); break; }
         left.remove_prefix(end + 1);
     }
-    if (!is_utf8(s.image) || std::any_of(s.image.begin(), s.image.end(), control)) wrong("folha", "imagem", "é o caminho do arquivo da folha, em UTF-8 e sem letra de controle");
+    if (!utf8(s.image) || std::any_of(s.image.begin(), s.image.end(), control)) wrong("folha", "imagem", "é o caminho do arquivo da folha, em UTF-8 e sem letra de controle");
     const FrameGrid& g = s.grid;
     const bool gridded = g != FrameGrid{};
     if (gridded && (g.w < 1 || g.h < 1 || g.w > Most || g.h > Most)) wrong("folha", "grade.quadro", "é a largura e a altura de um quadro, em pontos inteiros da folha, como [16, 16]");
@@ -91,7 +94,6 @@ bool save_frames(const FrameSheet& s, const std::string& path, Flaws& out) {
 struct Entry { Value value; int line; };
 struct Part { std::string name; int line = 0; std::map<std::string, Entry, std::less<>> fields; };
 
-static void space(std::string_view& s) { while (!s.empty() && (s[0] == ' ' || s[0] == '\t')) s.remove_prefix(1); }
 // Um número inteiro de `least` a `Most`, ou uma lista deles.
 static bool whole(double v, double least, int& out) { if (v != std::floor(v) || v < least || v > Most) return false; out = int(v); return true; }
 static bool whole(const Value& v, double least, int& out) { const double* n = v.as<double>(); return n && whole(*n, least, out); }
@@ -111,42 +113,39 @@ std::optional<FrameSheet> read_frames(std::string_view text, Flaws& out) {
     int n = 0;
     const auto wrong = [&](std::string field, std::string what) { out.push_back({in, std::move(field), std::move(what), n}); };
     if (text.starts_with("\xEF\xBB\xBF")) { out.push_back({"", "", "o arquivo começa com uma marca invisível, a BOM: grave em UTF-8 sem ela", 1}); return std::nullopt; }
-    while (!text.empty()) {
-        const size_t end = std::min(text.find('\n'), text.size());
-        std::string_view s = text.substr(0, end);
-        text.remove_prefix(std::min(end + 1, text.size())), n++;
-        if (s.ends_with('\r')) s.remove_suffix(1);
-        const std::string_view line = s;
-        space(s);
-        if (s.empty()) { if (!started && !sheet.heading.empty()) sheet.heading += "\n"; continue; }
-        if (!is_utf8(line)) { wrong("", "a linha não é UTF-8"); continue; }
-        if (s[0] == '#') {
-            if (started) wrong("", Lost);
+    Reader r{text};
+    while (r.next()) {
+        const std::string_view line = r.s;
+        n = r.line, r.why.clear();
+        r.space();
+        if (r.s.empty()) { if (!started && !sheet.heading.empty()) sheet.heading += "\n"; continue; }
+        if (!utf8(line)) { wrong("", "a linha não é UTF-8"); continue; }
+        if (r.s[0] == '#') {
+            if (started) wrong("", Topmost);
             else if (std::any_of(line.begin(), line.end(), control)) wrong("", "há no comentário uma letra de controle");
-            else sheet.heading += std::string(s) + "\n";
+            else sheet.heading += std::string(r.s) + "\n";
             continue;
         }
-        if (s[0] == '[') {
-            const size_t close = s.find(']');
-            std::string_view after = close == s.npos ? "" : s.substr(close + 1);
-            space(after), started = true, open = false, in = s.substr(1, close == s.npos ? close : close - 1);
+        if (r.s.starts_with("<<<<<<<") || r.s.starts_with("=======") || r.s.starts_with(">>>>>>>")) { wrong("", "sobrou aqui uma briga do git: escolha um dos lados"); continue; }
+        if (r.take('[')) {
+            const size_t close = r.s.find(']');
+            in = r.s.substr(0, close), r.s.remove_prefix(std::min(in.size() + 1, r.s.size())), r.space(), started = true, open = false;
             const auto was = std::find_if(parts.begin(), parts.end(), [&](const Part& p) { return p.name == in; });
-            if (close == s.npos || !after.empty() || !is_id(in)) in.clear(), wrong("", std::string("a animação começa por uma linha só com [nome-dela], que ") + Named);
+            if (close == line.npos || !r.s.empty() || !is_id(in)) in.clear(), wrong("", std::string("a animação começa por uma linha só com [nome-dela], que ") + Named);
             else if (was != parts.end()) wrong("", "este nome já é da animação da linha " + std::to_string(was->line) + ": dê outro a uma das duas");
             else parts.push_back({in, n, {}}), open = true;
             continue;
         }
-        const size_t stop = std::min(s.find_first_of(" \t="), s.size());
-        const std::string field(s.substr(0, stop));
-        s.remove_prefix(stop), space(s);
-        if (s.empty() || s[0] != '=') { wrong("", "não entendi a linha: ela é [nome-da-animacao] ou campo = valor"); continue; }
+        const size_t stop = std::min(r.s.find_first_of(" \t="), r.s.size());
+        const std::string field(r.s.substr(0, stop));
+        r.s.remove_prefix(stop), r.space();
+        if (!r.take('=')) { wrong("", "não entendi a linha: ela é [nome-da-animacao] ou campo = valor"); continue; }
         if (!started) { wrong(field, "antes dos campos vem a linha [folha]"); continue; }
-        s.remove_prefix(1), space(s);
-        std::string why;
-        const auto value = Value::read(s, why);
-        space(s);
-        if (!value) { wrong(field, why.starts_with("falta o ]") ? why + ": neste arquivo a lista fica numa linha só" : why); continue; }
-        if (!s.empty()) { wrong(field, s[0] == '#' ? Lost : s[0] == ',' ? "sobrou algo depois do valor: o número se escreve com ponto, como 0.1" : "sobrou algo depois do valor"); continue; }
+        r.space();
+        const auto value = r.value();                       // uma lista pode seguir pelas linhas de baixo; o defeito fica na linha em que o campo começa
+        r.space();
+        if (!value) { wrong(field, r.why == Lost ? Topmost : r.why); continue; }
+        if (!r.s.empty()) { wrong(field, r.s[0] == '#' ? Topmost : r.s[0] == ',' ? "sobrou algo depois do valor: o número se escreve com ponto, como 0.1" : "sobrou algo depois do valor"); continue; }
         if (!open) continue;                                // o trecho já foi recusado
         if (const auto [was, fresh] = parts.back().fields.try_emplace(field, Entry{*value, n}); !fresh) wrong(field, "o campo já está na linha " + std::to_string(was->second.line));
     }

@@ -48,10 +48,6 @@ struct Piece {
     bool operator==(const Piece&) const = default;
 };
 
-// As duas regras de escrita que os outros arquivos em texto dividem com a cena.
-bool is_id(std::string_view);                               // minúsculas sem acento, algarismos, - e _, começado por letra: o número de uma peça
-bool is_utf8(std::string_view);
-
 struct Flaw {                                               // o que está errado, onde, e o que fazer
     std::string piece, field, what;
     int line = 0;                                           // zero quando a cena não veio de um arquivo

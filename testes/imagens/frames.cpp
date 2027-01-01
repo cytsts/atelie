@@ -184,8 +184,9 @@ static void file(const std::string& here, const std::string& folder) {
         check(p.cues == Cues{"passo", "passo"} && p.region() == Region{32, 16, 16, 16}, "e toca como a folha feita por código");
     }
 
-    // Escrito à mão: os campos em outra ordem, um tempo por quadro mesmo sendo iguais, linhas em branco, fim de linha do Windows e sem `repete`.
-    const auto hand = read_frames("\n# à mão\r\n\r\n[corre]\r\naviso.pe = [ 1 ]\r\ntempo = [0.050, 5e-2]\r\n\r\n\r\nquadros = [ 1,2 ]\r\n[folha]\r\ngrade.colunas = 4\r\ngrade.espaco = 1\r\ngrade.quadro = [8, 8]\r\nformato = 1\r\n", f);
+    // Escrito à mão: os campos em outra ordem, um tempo por quadro mesmo sendo iguais, uma lista em duas linhas, linhas em branco, fim de linha do Windows e sem
+    // `repete`.
+    const auto hand = read_frames("\n# à mão\r\n\r\n[corre]\r\naviso.pe = [ 1 ]\r\ntempo = [0.050,\r\n  5e-2]\r\n\r\n\r\nquadros = [ 1,2 ]\r\n[folha]\r\ngrade.colunas = 4\r\ngrade.espaco = 1\r\ngrade.quadro = [8, 8]\r\nformato = 1\r\n", f);
     const char* tidy = "# à mão\n\n[folha]\nformato = 1\ngrade.quadro = [8, 8]\ngrade.colunas = 4\ngrade.espaco = 1\n\n[corre]\nquadros = [1, 2]\ntempo = 0.05\nrepete = true\naviso.pe = [1]\n";
     check(hand && write_frames(*hand) == tidy, "o escrito à mão é lido, e sai arrumado" + said(f) + (hand ? "\n" + write_frames(*hand) : ""));
     const auto again = read_frames(tidy, f);
@@ -274,11 +275,12 @@ static void refusals() {
     refused(walk + "tempo = 1 2\n", 8, "sobrou algo");
     refused(walk + "tempo = 1 # um segundo\n", 8, "só no topo");
     refused(walk + "# um segundo\ntempo = 1\n", 8, "só no topo");
-    refused(walk + "tempo = [0.1,\n0.2, 0.3]\n", 8, "numa linha só", 2);
+    refused(walk + "tempo = [0.1,\n0.2, 0.3\n", 8, "falta o ] da lista");
+    refused(walk + "tempo = [0.1, # o primeiro\n0.2, 0.3]\n", 8, "só no topo", 2);  // e a linha que sobrou
     refused(walk + "tempo = [0.1 0.2 0.3]\n", 8, "vírgula");
     refused(walk + "tempo = \"r\xE3pido\"\n", 8, "não é UTF-8");
     refused("# \x01\n" + walk + "tempo = 1\n", 1, "letra de controle");
-    refused(walk + "<<<<<<< HEAD\ntempo = 1\n", 8, "não entendi a linha");
+    refused(walk + "<<<<<<< HEAD\ntempo = 1\n", 8, "briga do git");
 
     refused(top + "tempo = 1\n", 6, "de um jeito só");
     refused(walk + "pedacos = [0, 0, 16, 16]\ntempo = 1\n", 6, "de um jeito só");
@@ -301,6 +303,7 @@ static void refusals() {
     refused(walk + "tempo = 1e300\n", 8, "maior que zero");
     refused(walk + "tempo = [0.1, 0, 0.1]\n", 8, "maior que zero");
     refused(walk + "tempo = [0.1, 0.2]\n", 8, "tem 2 tempos para 3 quadros");
+    refused(walk + "tempo = [0.1,\n  0.2]\n", 8, "tem 2 tempos para 3 quadros");  // a linha é a em que o campo começa
     refused(walk + "tempo = []\n", 8, "tem 0 tempos para 3 quadros");
     refused(walk + "tempo = 1\nrepete = \"sim\"\n", 9, "é true ou false");
     refused(walk + "tempo = 1\nrepete = 1\n", 9, "é true ou false");
