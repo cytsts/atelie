@@ -12,6 +12,13 @@ toca 520 480                 # c3
 espera 10
 foto escolhida
 toca 600 400                 # d4
+espera 22
+foto pensando
+aperta voltar                # desfaz enquanto ela pensa: a resposta não chega
+espera 90
+foto desistiu
+toca 520 480                 # c3
+toca 600 400                 # d4
 espera 150
 foto maquina                 # ela já respondeu
 aperta voltar                # desfaz o lance dela e o seu
@@ -121,3 +128,9 @@ toca 760 80                  # f8
 toca 920 240                 # h6: a última: as pretas ficam sem peças
 espera 120
 foto fim
+aperta pausa
+espera 5
+foto fim-pausa
+aperta baixo pular           # virar o tabuleiro, no fim
+espera 20
+foto fim-virado

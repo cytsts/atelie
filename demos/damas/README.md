@@ -71,7 +71,7 @@ build/jogador/jogador demos/damas
   há mais de um, para e espera a escolha. Até o fim do lance, **Backspace** volta tudo.
 - **Lance que não vale:** o recado diz por quê: tomar é obrigatório, ou há um lance que toma mais, e quantas.
 - Quem começa joga de brancas. Se não é você, o tabuleiro já vem virado, com as suas peças embaixo. Em **Jogar de novo**, quem começa se alterna.
-- Contra a máquina, desfazer tira o lance dela e o seu. Quem toca enquanto uma peça anda a vê chegar logo.
+- Contra a máquina, desfazer tira o lance dela e o seu; enquanto ela pensa, só o seu. Quem toca enquanto uma peça anda a vê chegar logo.
 - A partida é guardada a cada lance: saia quando quiser, e volte em **Continuar**.
 
 ## Como está feito

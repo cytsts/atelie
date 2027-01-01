@@ -3,7 +3,7 @@
 formato = 1
 fundo = 0
 comeca = "de-novo"
-volta = "menu"
+volta = "pausar"
 
 [quadro]
 tipo = "caixa"
@@ -39,6 +39,11 @@ ancora = "baixo-direita"
 tipo = "botao"
 em = "botoes"
 texto = "@fim.de_novo"
+
+[pausar]
+tipo = "botao"
+em = "botoes"
+texto = "@jogo.pausar"
 
 [menu]
 tipo = "botao"

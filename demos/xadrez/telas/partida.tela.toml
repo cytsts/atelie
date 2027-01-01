@@ -2,7 +2,7 @@
 [tela]
 formato = 1
 comeca = "guardar"
-volta = "fechar"
+volta = "pausar"
 
 [quadro]
 tipo = "caixa"
@@ -30,7 +30,7 @@ texto = ""
 tipo = "lista"
 em = "quadro"
 itens = []
-linhas = 5
+linhas = 4
 
 [guardar]
 tipo = "botao"
@@ -51,6 +51,11 @@ texto = "@partida.de_fora"
 tipo = "botao"
 em = "quadro"
 texto = "@pausa.seguir"
+
+[pausar]
+tipo = "botao"
+em = "quadro"
+texto = "@jogo.pausar"
 
 [feito]
 tipo = "texto"

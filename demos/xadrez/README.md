@@ -38,9 +38,9 @@ build/jogador/jogador demos/xadrez
 - **Promoção:** o peão chega ao fim, e a tela pergunta em que peça ele vira. Dá para voltar atrás.
 - **Xeque:** a casa do rei fica vermelha, e o lado avisa.
 - Quem começa joga de brancas. Se não é você, o tabuleiro já vem virado. Em **Jogar de novo**, quem começa se alterna.
-- Contra a máquina, desfazer tira o lance dela e o seu. A partida é guardada a cada lance: saia quando quiser, e volte em **Continuar**.
+- Contra a máquina, desfazer tira o lance dela e o seu; enquanto ela pensa, só o seu. A partida é guardada a cada lance: saia quando quiser, e volte em **Continuar**.
 
-**A partida em texto**, na pausa e no fim, mostra a posição em FEN e todos os lances:
+**A partida em texto**, na pausa, também depois do fim, mostra a posição em FEN e todos os lances:
 
 - **Guardar esta partida** grava o FEN e o PGN no espaço 1 da [pasta de partidas](../../docs/salvar.md), `~/.local/share/atelie/Xadrez/espaco-1.partida.toml`, e escreve o PGN no terminal: é dele
   que se copia. O script ainda não alcança a área de transferência do sistema, nem escreve um `.pgn` solto.

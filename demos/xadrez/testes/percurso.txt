@@ -13,6 +13,13 @@ toca 840 640                 # g1
 espera 10
 foto escolhida
 toca 760 480                 # f3
+espera 25
+foto pensando
+aperta voltar                # desfaz enquanto ela pensa: a resposta não chega
+espera 90
+foto desistiu
+toca 840 640                 # g1
+toca 760 480                 # f3
 espera 120
 foto maquina                 # ela já respondeu
 aperta voltar                # desfaz o lance dela e o seu
@@ -67,6 +74,14 @@ espera 50
 toca 680 160                 # e7
 toca 600 80                  # d8: exd8, e a tela pergunta
 espera 10
+aperta pausa                 # a pergunta também se pausa, e Esc não escolhe por ninguém
+espera 5
+foto promocao-pausa
+aperta pausa
+reabrir                      # sair na pergunta, e voltar a ela
+espera 30
+aperta pular                 # Continuar
+espera 40
 foto promocao
 aperta pular                 # dama
 espera 40
@@ -114,3 +129,9 @@ toca 680 560                 # e2
 toca 440 320                 # b5: mate, com dois xeques ao mesmo tempo
 espera 120
 foto fim
+aperta pausa
+espera 5
+foto fim-pausa
+aperta baixo pular           # virar o tabuleiro, no fim
+espera 20
+foto fim-virado

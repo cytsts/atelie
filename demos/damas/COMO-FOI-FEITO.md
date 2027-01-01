@@ -60,12 +60,14 @@ Em `scripts/jogo.lua`, com as funções do molde:
 3. `explica` chama `ways.why` e põe o recado na tela. No meio de uma tomada, a conta é feita com a peça na casa em que ela parou.
 4. `conclui` aplica a regra, soma no placar se acabou, **guarda** e, quando a peça chega, tira as tomadas e mostra a coroação.
 5. `continua` confere as peças, marca o último lance e as que podem jogar e, se é a vez da máquina, chama `maquina` ao lado. A semente dela volta com o lance, e vai na partida.
-6. `desfaz` solta a peça escolhida, se há uma; senão, volta um lance, ou dois contra a máquina.
+6. `desfaz` solta a peça escolhida, se há uma; senão, volta um lance, ou dois contra a máquina. Se ela ainda pensa, `para` joga fora a conta, e volta só o da pessoa.
 
 ## 7. As telas e os textos
 
-- `telas/placar.tela.toml`: no alto à esquerda, a vez, as peças e as vitórias; no alto à direita, sem moldura, o recado; embaixo, desfazer e pausa.
+- `telas/placar.tela.toml`: no alto à esquerda, a vez, as peças e as vitórias; no alto à direita, o recado, que some quando não há o que dizer; embaixo, desfazer e pausa.
 - `telas/pausa.tela.toml` ganha o botão `virar`, e `telas/fim.tela.toml`, a linha `motivo`. Os botões do fim vão numa caixa própria, embaixo: em pé, o tabuleiro inteiro fica à vista.
+  Em `fim`, `volta = "pausar"` e um botão `pausar`: **Esc** e **Start** pausam ali também, e não decidem nada.
+- Em `cenas/menu.cena.toml`, o tabuleiro e as peças no lugar do começo, atrás do menu.
 - Em `idiomas/`, um texto para cada motivo: `jogo.porque_most`, `fim.motivo_repetition`. O nome acaba como a regra o chama, e o script só junta os dois pedaços.
 
 ## 8. O som

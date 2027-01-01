@@ -15,12 +15,14 @@ local jogo                                                   -- o estado, das re
 local lendo                                                  -- a partida guardada, que se abre aos poucos
 local lances = {}                                            -- os que valem agora
 local escolha                                                -- {de, em, parada, voltas}: a peça escolhida e por onde ela ainda pode ir
+local pensando = false                                       -- a máquina está pensando, e nada anda
+local pendente                                               -- o que fazer assim que nada andar
 local pontinhos = 0
 
 local function contra_maquina() return partida.escolhas.adversario == 1 end
 local function pessoa(lado) return (lado == 1) == (partida.jogo.brancas == 1) and 1 or 2 end
 local function vez_da_maquina() return contra_maquina() and pessoa(jogo.turn) == 2 end
-local function posso_desfazer() return not vez_da_maquina() and #jogo.log > (contra_maquina() and partida.jogo.brancas == 2 and 1 or 0) end
+local function posso_desfazer() return #jogo.log > (contra_maquina() and partida.jogo.brancas == 2 and 1 or 0) end  -- só com lance da pessoa na mesa
 local function quem_joga() return contra_maquina() and "maquina" or "pessoa" end
 
 -- ---- mostrar ----
@@ -83,9 +85,9 @@ local function guarda()
   if motivo then dizer("não guardou: " .. motivo) end
 end
 
-local function acaba()
+local function acaba(calado)                                -- calado: ao virar o tabuleiro no fim, o som não toca de novo
   local quem, por_que = draughts.outcome(jogo)
-  tocar(quem == 0 and "som/voltar.wav" or contra_maquina() and pessoa(quem) == 2 and "som/derrota.wav" or "som/vitoria.wav")
+  if not calado then tocar(quem == 0 and "som/voltar.wav" or contra_maquina() and pessoa(quem) == 2 and "som/derrota.wav" or "som/vitoria.wav") end
   fechar_tela("placar")
   abrir_tela("fim")
   local resultado = quem == 0 and "@fim.empate" or contra_maquina() and "@fim.maquina_" .. pessoa(quem) or "@fim.pessoa_" .. COR[quem]
@@ -95,7 +97,12 @@ local function acaba()
 end
 
 local joga
-local function continua()                                    -- depois que tudo parou: acabou, é a vez da máquina ou é a da pessoa
+local function para()                                       -- a máquina esquece o que pensava
+  mesa.para()
+  pensando = false
+end
+
+local function continua(calado)                                  -- depois que tudo parou: acabou, é a vez da máquina ou é a da pessoa
   escolha = nil
   confere()
   ultimo()
@@ -103,10 +110,12 @@ local function continua()                                    -- depois que tudo 
   textos()
   marca()
   if partida.acabou then
-    acaba()
+    acaba(calado)
   elseif vez_da_maquina() then
+    pensando = true
     local entrada = {board = jogo.board, turn = jogo.turn, contas = machine.LEVELS[partida.escolhas.nivel], semente = jogo.machine_seed}
     mesa.pensa("maquina", entrada, function(resposta)
+      pensando = false
       jogo.machine_seed = resposta.semente
       joga(resposta.lance)
     end)
@@ -275,6 +284,7 @@ end
 local function arrasta(casa) return not vez_da_maquina() and (escolha and escolha.em == casa or minha(casa) and not (escolha and escolha.parada > 0) and #voltas_de(casa) > 0) end
 
 local function desfaz()
+  if pensando then para() end                                -- a resposta que ela preparava não vale mais
   if mesa.ocupada() then return end
   if escolha then larga() avisa() return end                 -- primeiro, solta a peça escolhida
   if not posso_desfazer() then return end
@@ -296,11 +306,11 @@ function maquina(entrada)                                    -- roda ao lado do 
 end
 
 local function vira()
-  if mesa.ocupada() then return end
+  para()
   partida.jogo.virado = not partida.jogo.virado
   guarda()
   tabuleiro.abre(mesa, partida.jogo.virado)
-  continua()
+  continua(true)
 end
 
 -- ---- o que o jogador avisa ----
@@ -336,12 +346,18 @@ function passo(segundos)
     return
   end
   local fez, casa = tabuleiro.passo(segundos, arrasta)
+  if pendente and (pensando or not mesa.ocupada()) then
+    local fazer = pendente
+    pendente = nil
+    fazer()
+    return
+  end
   if fez then
     escuta(fez, casa)
   elseif apertou("voltar") then
     desfaz()
   end
-  if vez_da_maquina() and mesa.ocupada() and not partida.acabou then  -- o sinal de que ela pensa: os pontos andam
+  if pensando then                                           -- o sinal de que ela pensa: os pontos andam
     local antes = pontinhos // 0.25
     pontinhos = (pontinhos + segundos) % 1
     if pontinhos // 0.25 ~= antes then mudar_na_tela("vez", "texto", "@jogo.pensando|" .. ("."):rep(pontinhos // 0.25), "placar") end
@@ -354,6 +370,7 @@ function acionou(nome)
   elseif nome == "virar" and jogo then
     tocar("som/clique.wav")
     fechar_tela("pausa")
-    vira()
+    fechar_tela("fim")                                       -- se estava embaixo, volta com o tabuleiro virado
+    pendente = vira
   end
 end

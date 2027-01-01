@@ -3,7 +3,7 @@
 formato = 1
 fundo = 0.35
 comeca = "dama"
-volta = "voltar"
+volta = "pausar"
 
 [quadro]
 tipo = "caixa"
@@ -51,3 +51,8 @@ altura = 170
 tipo = "botao"
 em = "quadro"
 texto = "@promocao.voltar"
+
+[pausar]
+tipo = "botao"
+em = "quadro"
+texto = "@jogo.pausar"

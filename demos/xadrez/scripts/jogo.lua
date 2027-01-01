@@ -11,10 +11,11 @@ local COR = {[1] = "brancas", [-1] = "pretas"}
 local FATIA = 20                                             -- quantos lances do PGN cabem num passo
 local GUARDADA, DE_FORA = 1, "partidas/abrir.txt"            -- o espaço da partida guardada à parte, e o arquivo que se pode trocar
 
-local partida                                                -- {jogo, acabou, escolhas, placar}: o que se guarda, como diz comum/menu.lua
+local partida                                                -- {jogo, acabou, escolhas, placar}: o que se guarda, como diz comum/menu.lua. Em jogo.virando, {de, para} do peão
+                                                             -- que espera a pessoa dizer em que vira: sair ali e voltar mostra a mesma pergunta
 local jogo                                                   -- o estado, das regras
 local escolha                                                -- a casa da peça escolhida
-local virando                                                -- o peão que espera a pessoa dizer em que vira: {de, para}
+local pensando = false                                       -- a máquina está pensando, e nada anda
 local trabalho                                               -- o PGN que se lê ou escreve, um pouco por passo: {conta, feito}
 local pendente                                               -- o que fazer assim que nada andar
 local em_pgn                                                 -- a partida em PGN, que a tela mostra
@@ -24,8 +25,7 @@ local function contra_maquina() return partida.escolhas.adversario == 1 end
 local function pessoa(lado) return (lado == 1) == (partida.jogo.brancas == 1) and 1 or 2 end
 local function vez_da_maquina() return contra_maquina() and pessoa(jogo.turn) == 2 end
 local function posso_desfazer()                              -- contra a máquina, só se há lance da pessoa na mesa
-  if vez_da_maquina() or jogo.count == 0 then return false end
-  return not contra_maquina() or jogo.count > 1
+  return jogo.count > 1 or jogo.count == 1 and (not contra_maquina() or pessoa(-jogo.turn) == 1)
 end
 local function quem_joga() return contra_maquina() and "maquina" or "pessoa" end
 local function imagem(peca) return peca ~= 0 and ("arte/%s-%s.png"):format(PECAS[math.abs(peca)], peca > 0 and "branco" or "preto") or nil end
@@ -124,17 +124,30 @@ local function acaba()
 end
 
 local joga
-local function continua()                                    -- depois que tudo parou: acabou, é a vez da máquina ou é a da pessoa
+local function continua(calado)                                  -- depois que tudo parou: acabou, é a vez da máquina ou é a da pessoa
   escolha = nil
   confere()
   ultimo()
   textos()
   marca()
-  if partida.acabou then acaba() return end
-  avisa(Chess.in_check(jogo) and "@jogo.xeque" or nil)
-  if vez_da_maquina() then
-    mesa.pensa("maquina", {salvo = Chess.save(jogo), contas = Machine.Levels[partida.escolhas.nivel]}, joga)
+  if partida.acabou then
+    if not calado then acaba() else mostra_fim() end
+    return
   end
+  avisa(Chess.in_check(jogo) and "@jogo.xeque" or nil)
+end
+
+local function para()                                       -- a máquina esquece o que pensava
+  mesa.para()
+  pensando = false
+end
+
+local function pede()                                       -- a máquina pensa ao lado, e a resposta chega quando estiver pronta
+  pensando = true
+  mesa.pensa("maquina", {salvo = Chess.save(jogo), contas = Machine.Levels[partida.escolhas.nivel]}, function(lance)
+    pensando = false
+    joga(lance)
+  end)
 end
 
 function joga(lance)                                         -- o da pessoa e o da máquina passam por aqui; quem diz se vale são as regras
@@ -206,21 +219,27 @@ local function vai(casa)
   local lista = lances_para(casa)
   if #lista == 0 then return false end
   if #lista == 1 then joga(lista[1]) return true end
-  virando = {de = escolha, para = casa}                      -- o peão chegou ao fim: a tela pergunta, e o jogo espera
+  partida.jogo.virando = {de = escolha, para = casa}         -- o peão chegou ao fim: a tela pergunta, e o jogo espera
+  guarda()
+  return true
+end
+
+local function pergunta()                                   -- em que o peão vira
+  escolha = partida.jogo.virando.de
+  marca()
   abrir_tela("promocao")
   for i = 2, 5 do mudar_na_tela(PECAS[i], "figura", imagem(i * jogo.turn), "promocao") end
-  return true
 end
 
 local function vira_em(qual)                                 -- a resposta da tela; sem ela, o peão volta
   fechar_tela("promocao")
-  local pedido = virando
-  virando = nil
-  if not pedido then return end
+  local pedido = partida.jogo.virando
+  partida.jogo.virando = nil
   for _, lance in ipairs(Chess.moves(jogo, Chess.square(pedido.de))) do
     local _, to, peca = Chess.parts(lance)
     if Chess.name(to) == pedido.para and PECAS[peca] == qual then joga(lance) return end
   end
+  guarda()
   larga()
 end
 
@@ -253,6 +272,7 @@ end
 local function arrasta(casa) return not vez_da_maquina() and minha(casa) and #Chess.moves(jogo, Chess.square(casa)) > 0 end
 
 local function desfaz()
+  if pensando then para() end                                -- a resposta que ela preparava não vale mais
   if mesa.ocupada() then return end
   if escolha then larga() avisa() return end                 -- primeiro, solta a peça escolhida
   if not posso_desfazer() then return end
@@ -317,7 +337,7 @@ local function abre_outra(texto)
     end)}
     trabalho = {conta = conta, feito = function()
       jogo = outra
-      partida.jogo.escritos, partida.acabou = escrita, Chess.status(jogo) ~= "playing"
+      partida.jogo.escritos, partida.jogo.virando, partida.acabou = escrita, nil, Chess.status(jogo) ~= "playing"
       guarda()
       if partida.acabou then abrir_tela("placar") end
       continua()
@@ -346,7 +366,7 @@ local function vira()
   partida.jogo.virado = not partida.jogo.virado
   guarda()
   tabuleiro.abre(mesa, partida.jogo.virado)
-  continua()
+  continua(true)
 end
 
 -- ---- o que o jogador avisa ----
@@ -380,18 +400,23 @@ function passo(segundos)
     return
   end
   local fez, casa = tabuleiro.passo(segundos, arrasta)
-  if pendente and not mesa.ocupada() then
+  if pendente and (pensando or not mesa.ocupada()) then
     local fazer = pendente
     pendente = nil
+    para()
     fazer()
     return
+  end
+  if not mesa.ocupada() and not partida.acabou then
+    if partida.jogo.virando then pergunta() return end
+    if vez_da_maquina() then pede() end
   end
   if fez then
     escuta(fez, casa)
   elseif apertou("voltar") then
     desfaz()
   end
-  if vez_da_maquina() and mesa.ocupada() and not partida.acabou then  -- o sinal de que ela pensa: os pontos andam
+  if pensando then                                           -- o sinal de que ela pensa: os pontos andam
     local antes = pontinhos // 0.25
     pontinhos = (pontinhos + segundos) % 1
     if pontinhos // 0.25 ~= antes then mudar_na_tela("vez", "texto", "@jogo.pensando|" .. ("."):rep(pontinhos // 0.25), "placar") end
@@ -401,16 +426,14 @@ end
 function acionou(nome, _, tela)
   if nome == "desfazer" then
     desfaz()
+  elseif nome == "pausar" then                               -- é de comum/pausa.lua, em qualquer tela
+    return
   elseif tela == "promocao" then
     vira_em(nome)
-  elseif nome == "virar" then
+  elseif nome == "virar" or nome == "texto" then             -- da pausa; a que estava embaixo sai, e volta quando isto acabar
     tocar("som/clique.wav")
-    fechar_tela("pausa")
-    pendente = vira
-  elseif nome == "texto" then                                -- da pausa ou do fim
-    tocar("som/clique.wav")
-    fechar_tela(tela)
-    pendente = abre_texto
+    for _, uma in ipairs{"pausa", "promocao", "partida", "fim"} do fechar_tela(uma) end
+    pendente = nome == "virar" and vira or abre_texto
   elseif tela == "partida" and nome ~= "todos" then
     tocar("som/clique.wav")
     if nome == "guardar" then guarda_texto() return end

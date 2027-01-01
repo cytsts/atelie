@@ -38,10 +38,11 @@ Em `scripts/jogo.lua`, com as funções do molde:
 
 1. `comeco` recupera a partida com `Chess.load`, ou começa uma: as brancas são de quem se escolheu e, dali em diante, de um de cada vez.
 2. `marca` pede os lances às regras: sem peça escolhida, marca as que podem jogar; com ela, para onde vai e o que toma; e sempre o rei em xeque.
-3. `vai` joga o lance que para naquela casa. Se são vários, é promoção: abre a tela `promocao`, e `vira_em` escolhe entre eles.
+3. `vai` joga o lance que para naquela casa. Se são vários, é promoção: guarda em `jogo.virando` qual peão espera, e `passo` abre a tela `promocao`.
+   `vira_em` escolhe entre eles. Como está guardado, sair na pergunta e voltar mostra a mesma pergunta.
 4. `joga` aplica a regra, escreve o lance, soma no placar se acabou, **guarda**, e anima: a peça, a tomada, a torre no roque e, na chegada, a peça nova.
-5. `continua` confere as peças e as marcas e, se é a vez da máquina, `mesa.pensa` chama `maquina` ao lado: o quadro não trava, e os pontos do texto andam.
-6. `desfaz` volta um lance, ou dois contra a máquina.
+5. `continua` confere as peças e as marcas. Se é a vez da máquina, `pede` chama `maquina` ao lado, com `mesa.pensa`: o quadro não trava, e os pontos do texto andam.
+6. `desfaz` volta um lance, ou dois contra a máquina. Se ela ainda pensa, `para` joga fora a conta, e volta só o da pessoa.
 7. `escritos` põe cada lance na língua da pessoa: `Nf3` vira `@lance.n`, que em português é `C`.
 
 ## 5. A partida em texto
@@ -56,7 +57,9 @@ Em `partidas/abrir.txt` vai uma partida pequena de exemplo, em que se pode tomar
 - `telas/placar.tela.toml`: à esquerda, a vez, as vitórias e o recado; à direita, os lances, com o último à vista; embaixo, desfazer e pausa.
 - `telas/promocao.tela.toml`: uma fileira com quatro peças; o script troca a cor delas.
 - `telas/partida.tela.toml`: a posição, todos os lances, e os botões de guardar e abrir.
-- `telas/pausa.tela.toml` ganha `virar` e `texto`, e `telas/fim.tela.toml`, `motivo` e `texto`, com os botões numa caixa própria, embaixo.
+- `telas/pausa.tela.toml` ganha `virar` e `texto`, e `telas/fim.tela.toml`, `motivo`, com os botões numa caixa própria, embaixo.
+- Em `promocao`, `partida` e `fim`, `volta = "pausar"` e um botão `pausar`: **Esc** e **Start** pausam ali também, e não decidem nada.
+- Em `cenas/menu.cena.toml`, o tabuleiro e as peças no lugar do começo, atrás do menu.
 
 ## 7. O som
 
