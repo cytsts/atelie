@@ -3,7 +3,7 @@
 --
 -- Uma partida guardada é {jogo, acabou, escolhas, placar, sempre}. `jogo` é o estado, e quem o entende é scripts/jogo.lua; sem ele, começa-se um novo.
 -- `escolhas` é o que se marcou em telas/nova.tela.toml, pelo nome da lista. `placar` passa de uma partida para a seguinte, e `sempre`, como o recorde, também pelo menu.
-local JOGO = "cenas/jogo.cena.toml"
+local nova = incluir("comum/partida.lua")
 local partida, escolhas = {}, {}
 local listas = {}                                            -- o nome de cada lista da tela `nova`; vem do campo menu.escolhas da cena
 
@@ -19,8 +19,7 @@ local function mostra_menu()
 end
 
 local function comecar()
-  guardar({escolhas = escolhas, sempre = partida.sempre})
-  abrir(JOGO)
+  nova.abre({escolhas = escolhas, sempre = partida.sempre})
 end
 
 function comeco()
@@ -42,16 +41,18 @@ function acionou(nome, valor, tela)
     tocar("som/escolher.wav")
     return
   end
-  if tela ~= "menu" and tela ~= "nova" then return end
+  if tela ~= "menu" and tela ~= "nova" and tela ~= nova.aviso then return end
   tocar("som/clique.wav")
   if nome == "continuar" then
-    abrir(JOGO)
+    abrir("cenas/jogo.cena.toml")
   elseif nome == "jogar" then
     if #listas == 0 then comecar() return end
     fechar_tela("menu")
     abrir_tela("nova")
   elseif nome == "comecar" then
     comecar()
+  elseif nome == "entendi" then
+    fechar_tela(nova.aviso)
   elseif nome == "voltar" then
     fechar_tela("nova")
     mostra_menu()

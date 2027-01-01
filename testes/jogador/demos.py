@@ -3,6 +3,7 @@
 Uso: demos.py <PASTA DO build>"""
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -32,16 +33,49 @@ def spoil(image):
     image.write_bytes(data)
 
 
+TURN = """[tela]
+formato = 1
+comeca = "pronto"
+volta = "pausar"
+
+[quadro]
+tipo = "caixa"
+
+[pronto]
+tipo = "botao"
+em = "quadro"
+texto = "@menu.jogar"
+
+[pausar]
+tipo = "botao"
+em = "quadro"
+texto = "@jogo.pausar"
+"""
+
+
+def with_turn(folder, back="pausar"):
+    """Uma tela que prende antes de cada partida, como a de passar o aparelho."""
+    (folder / "telas/passa.tela.toml").write_text(TURN.replace('volta = "pausar"\n', f'volta = "{back}"\n' if back else ""), encoding="utf-8")
+
+
 # O estrago, e um pedaço do motivo que tem de aparecer.
 WRONG = {
     "sem o passo a passo": (lambda d: (d / "COMO-FOI-FEITO.md").unlink(), "falta COMO-FOI-FEITO.md"),
     "sem uma parte do README": (lambda d: change(d / "README.md", "## Créditos", "## Fim"), '"## Créditos"'),
     "regra nova com o texto do molde": (lambda d: change(d / "regras/jogo.lua", "palitos = 13", "palitos = 12"), "README.md: ainda é o do molde"),
-    "parte comum mexida": (lambda d: add(d / "comum/mesa.lua", "-- meu\n"), "novo.py --comum"),
+    "parte comum mexida": (lambda d: add(d / "comum/mesa.lua", "-- meu\n"), "comum/mesa.lua: é igual em todas"),
+    "parte comum que falta": (lambda d: (d / "comum/mesa.lua").unlink(), "comum/mesa.lua: falta. Ponha"),
+    "sem comum/ nenhuma": (lambda d: shutil.rmtree(d / "comum"), "comum/mesa.lua: falta. Ponha"),
+    "o anterior esquecido": (lambda d: shutil.copyfile(d / "comum/menu.lua", d / "comum/menu.lua.antes"), "comum/menu.lua.antes: é o anterior"),
+    "pintar que sai calado": (lambda d: (d / "arte/pintar.py").write_text("raise SystemExit(3)\n"), "arte/pintar.py parou sem dizer por quê, com o código 3"),
+    "ficha que não é TOML": (lambda d: add(d / "fichas.toml", "isto não\n"), "fichas.toml não é um TOML certo"),
+    "tela que não é TOML": (lambda d: add(d / "telas/fim.tela.toml", "isto não\n"), "telas/fim.tela.toml não é um TOML certo"),
     "imagem sem ficha": (lambda d: shutil.copyfile(d / "arte/palito.png", d / "arte/outra.png"), "arte/outra.png: sem ficha"),
     "licença que não serve": (lambda d: change(d / "fichas.toml", "CC0-1.0", "CC-BY-NC-4.0"), "a licença CC-BY-NC-4.0 não serve"),
     "ficha sem arquivo": (lambda d: (d / "som/voltar.wav").unlink(), "som/voltar.wav não está na pasta"),
     "imagem que o pincel não pinta": (lambda d: spoil(d / "arte/palito.png"), "não é o que arte/pintar.py pinta"),
+    "tela que prende sem volta": (lambda d: with_turn(d, None), 'telas/passa.tela.toml: prende, e Esc e Start fazem outra coisa: ponha volta = "pausar"'),
+    "Esc que avança o jogo": (lambda d: with_turn(d, "pronto"), 'ponha volta = "pausar"'),
     "regra que não passa no teste": (lambda d: change(d / "testes/jogo.lua", "== 1 and jogo.vez", "== 2 and jogo.vez"), "os testes das regras"),
     "texto sem tradução": (lambda d: change(d / "idiomas/en.idioma.toml", 'jogo.desfazer = "Undo"\n', ""), "os dois idiomas"),
     "sem sair no meio": (lambda d: change(d / "testes/percurso.txt", "reabrir\n", ""), "falta `reabrir`"),
@@ -74,8 +108,30 @@ with Screen() as screen, tempfile.TemporaryDirectory() as place:
     (old / "regras").mkdir(parents=True), (old / "regras/rules.lua").write_text("return {}\n"), (old / "README.md").write_text("meu\n")
     novo.create_demo("Damas", place, "mesa")
     assert (old / "README.md").read_text() == "meu\n" and not (old / "regras/jogo.lua").exists() and not (old / "testes/jogo.lua").exists() and (old / "telas/menu.tela.toml").exists(), "trocou ou misturou o que havia"
-    change(old / "comum/menu.lua", "som/clique.wav", "som/outro.wav"), novo.refresh(old)
-    assert demo.body(old / "comum/menu.lua") == demo.body(novo.MOLDS / "demo/comum/menu.lua"), "--comum não pôs o do molde"
+
+    # Nem a arte e os sons: entra só o que falta, e só ele ganha ficha. A que já havia é de outra pessoa, e isso se diz.
+    art, mine = place / "xadrez", {"arte/fundo.png": b"meu fundo", "arte/rei.png": b"meu rei", "som/clique.wav": b"meu clique"}
+    for file, data in mine.items():
+        (art / file).parent.mkdir(parents=True, exist_ok=True), (art / file).write_bytes(data)
+    said = subprocess.run([sys.executable, "-B", ROOT / "ferramentas/novo.py", "Xadrez", "--demo", "mesa", "--em", place], capture_output=True, text=True, check=True).stdout
+    assert all((art / file).read_bytes() == data for file, data in mine.items()), "trocou arte que já havia"
+    assert (art / "arte/foco.png").exists() and (art / "som/peca.wav").exists(), "não trouxe a arte que faltava"
+    assert novo.without_card(art) == sorted(mine) and all(file in said for file in mine), f"deu ficha do Ateliê à arte da pessoa, ou não avisou: {said}"
+    cards = '# minhas\n[[arquivo]]\nnome = "arte/rei.png"\nautor = "Eu"\n'
+    (art / "fichas.toml").write_text(cards), (art / "arte/foco.png").unlink(), novo.create_demo("Xadrez", place, "mesa")
+    text = (art / "fichas.toml").read_text()
+    assert text.startswith(cards) and text.count("[[arquivo]]") == 2 and '"arte/foco.png"' in text, f"mexeu nas fichas que havia: {text}"
+
+    # --comum diz cada arquivo que trocou ou repôs, guarda o que era diferente, e sabe que é de mesa sem comum/mesa.lua.
+    menu = old / "comum/menu.lua"
+    (old / "comum/mesa.lua").unlink()
+    for edition in ("som/outro.wav", "som/mais-um.wav"):
+        change(menu, "som/clique.wav", edition)
+        done = "\n".join(novo.refresh(old))
+        assert novo.body(menu) == novo.body(novo.MOLDS / "demo/comum/menu.lua") and (old / "comum/mesa.lua").exists(), "--comum não pôs o do molde"
+        assert "menu.lua: trocado" in done and ("mesa.lua: faltava" in done) == (edition == "som/outro.wav") and "pausa.lua" not in done, f"--comum não disse o que fez: {done}"
+    assert "outro.wav" in (old / "comum/menu.lua.antes").read_text() and "mais-um.wav" in (old / "comum/menu.lua.antes-2").read_text(), "perdeu a edição da pessoa"
+    assert novo.refresh(old) == [], "sem nada a trocar, --comum trocou"
 
     for name, (break_it, reason) in WRONG.items():
         folder = place / "estragada" / "palitos"
@@ -83,6 +139,45 @@ with Screen() as screen, tempfile.TemporaryDirectory() as place:
         said = refused(folder)
         assert reason in said, f"{name}: devia recusar com {reason!r}, e disse {said!r}"
         shutil.rmtree(folder.parent)
+
+    # Numa tela que prende, Esc pausa, seguir volta a ela, e nada se joga: a partida acaba como a do molde.
+    def ends(folder, name):
+        runner = demo.Runner(folder / "testes/percurso.txt", dict(screen.environment), place)
+        runner.play(name, [str(BUILD / "jogador/jogador"), str(folder)])
+        return demo.match_of(place / name / "pessoa")
+    folder = place / "com-tela" / "palitos"
+    shutil.copytree(made["mesa"], folder), with_turn(folder)
+    change(folder / "scripts/jogo.lua", '  abrir_tela("placar")\n', '  abrir_tela("placar")\n  abrir_tela("passa")\n')
+    change(folder / "scripts/jogo.lua", "function acionou(nome)\n", 'function acionou(nome)\n  if nome == "pronto" then fechar_tela("passa") partida.sempre = (partida.sempre or 0) + 1 end\n')
+    for photo in ("jogando", "continuou"):
+        change(folder / "testes/percurso.txt", f"foto {photo}\n", "aperta pausa\nespera 5\naperta pular\nespera 5\naperta pular\nespera 5\n")
+    plain, asked = ends(made["mesa"], "sem-tela"), ends(folder, "tela-que-prende")
+    assert asked.pop("sempre") == 2 and asked == plain, f"Esc jogou pela pessoa: {asked}, e não {plain}"
+    assert not demo.check_screens(folder), demo.check_screens(folder)
+
+    # Sem poder guardar, a partida não abre, e uma tela diz por quê. Aqui a pasta da pessoa é um arquivo.
+    photos = BUILD / "fotos-demos/sem-gravar"
+    photos.mkdir(parents=True, exist_ok=True)
+    full, route = place / "cheio", place / "sem-gravar.txt"
+    full.write_text("")
+    route.write_text("espera 30\naperta pular\nespera 5\naperta pular\nespera 40\nfoto aviso\naperta pausa\nespera 10\nfoto voltou\naperta pausa\nespera 10\n", encoding="utf-8")
+    runner = demo.Runner(route, dict(screen.environment), place, photos)
+    for language in ("pt_BR", "en_US"):
+        out = place / language
+        out.mkdir()
+        line = [BUILD / "jogador/jogador", made["mesa"], *runner.arguments(0, out, None, photos if language == "pt_BR" else None)]
+        done = subprocess.run(line, env=runner.environment | {"XDG_DATA_HOME": str(full), "LC_ALL": f"{language}.UTF-8", "LANGUAGE": language}, capture_output=True, text=True, timeout=300)
+        assert done.returncode == 0 and "não guardou: " in done.stdout + done.stderr, f"sem gravar, em {language}: {done.returncode} {done.stdout} {done.stderr}"
+
+    # O mesmo no Jogar de novo do fim: não reabre a partida que acabou.
+    folder = place / "disco-cheio" / "palitos"
+    shutil.copytree(made["mesa"], folder)
+    change(folder / "comum/partida.lua", "local motivo = guardar(guardada)", 'local motivo = guardada.placar and "disco cheio" or guardar(guardada)')
+    add(folder / "testes/percurso.txt", "aperta pular\nespera 40\nfoto fim-aviso\naperta pular\nespera 10\nfoto fim-voltou\n")
+    runner = demo.Runner(folder / "testes/percurso.txt", dict(screen.environment), place, photos)
+    said, _kept, _last = runner.play("primeira", [str(BUILD / "jogador/jogador"), str(folder)])
+    assert "não guardou: disco cheio" in said, f"Jogar de novo não disse que não guardou: {said}"
+    shutil.rmtree(place / "primeira")
 
     # Duas pessoas, só com o dedo, até dar velha: desfazer volta um lance só.
     game, route = ROOT / "demos/jogo-da-velha", place / "percurso.txt"

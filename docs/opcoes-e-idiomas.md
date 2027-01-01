@@ -276,6 +276,8 @@ botao.right = "Direcional direito"
 botao.back = "Select"
 botao.l3 = "Alavanca esquerda"
 botao.r3 = "Alavanca direita"
+guardar.titulo = "A partida não foi guardada"
+guardar.porque = "O disco está cheio, ou a pasta das partidas não deixa gravar. Resolva isso e tente de novo."
 ```
 
 ### As letras
