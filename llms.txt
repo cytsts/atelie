@@ -62,7 +62,8 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/montar.md](docs/montar.md): criar, duplicar, apagar, escolher, mover e girar peças na janela do editor, o desfazer sem perda e o teto dele, a grade e os pontos de encaixe
 - [docs/jogar.md](docs/jogar.md): jogar uma cópia da cena dentro do editor e parar sem mudar nada; começar de outra cena, lugar ou partida, e o script de cada peça
 - [docs/cenas.md](docs/cenas.md): cenas em 2D e 3D e os jeitos de criar
-- [docs/demos.md](docs/demos.md): os onze jogos do marco 0.5 e o que cada um prova
+- [docs/demos.md](docs/demos.md): os onze jogos do marco 0.5, como nasce uma demo com um comando, o que cada arquivo faz e como se confere
+- [demos/jogo-da-velha/COMO-FOI-FEITO.md](demos/jogo-da-velha/COMO-FOI-FEITO.md): uma demo de mesa inteira, passo a passo: regras, máquina, tela, som, dois idiomas e percurso
 - [demos/empurra-caixas/README.md](demos/empurra-caixas/README.md): fase em arquivo de texto: o formato, o que é recusado e como fazer uma nova
 - [demos/pong/README.md](demos/pong/README.md): as regras do Pong, a entrada de cada lado, os três níveis medidos e a gravação que se repete
 - [demos/rpg-pequeno/README.md](demos/rpg-pequeno/README.md): a batalha por turno feita de fichas, com um inimigo e um golpe novos só em texto
