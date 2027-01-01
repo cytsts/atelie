@@ -26,7 +26,7 @@ struct Measure {
 
 using Values = std::map<std::string, Value, std::less<>>;
 
-// O que a ferramenta promete da peça que faz, na tabela [peca]. Quem cobra é a conferência de peça. Sem a tabela, ou sem um campo, vale o que está aqui.
+// O que a ferramenta promete da peça que faz, na tabela [peca]. Quem cobra é a conferência, em `workpiece.h`. Sem a tabela, ou sem um campo, vale o que está aqui.
 struct Promise {
     bool closed = false;                                    // fechada: nenhuma aresta de borda. Sem isso, a borda é abertura de propósito
     double grid[3] = {0, 0, 0};                             // o passo da grade em x, y e z, em metros; zero deixa o eixo livre

@@ -43,3 +43,10 @@ add_test(NAME sidecar COMMAND atelie_sidecar_test "${CMAKE_SOURCE_DIR}/docs/prog
 add_test(NAME sidecar_blender COMMAND atelie_sidecar_test --blender "${CMAKE_SOURCE_DIR}/pontes/blender")
 set_tests_properties(sidecar_blender PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK blender)
 set_tests_properties(sidecar PROPERTIES TIMEOUT 120 REQUIRED_FILES "${CMAKE_SOURCE_DIR}/docs/programa-ao-lado.md")
+add_executable(atelie_workpiece_test workpiece.cpp)
+atelie_defaults(atelie_workpiece_test)
+target_link_libraries(atelie_workpiece_test PRIVATE atelie::sidecar)
+add_test(NAME workpiece COMMAND atelie_workpiece_test)
+# A mesma semente no Blender de verdade, sempre sem janela: pulado onde ele não existe, e um por vez na máquina.
+add_test(NAME workpiece_blender COMMAND atelie_workpiece_test --blender "${CMAKE_SOURCE_DIR}/pontes/blender")
+set_tests_properties(workpiece_blender PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK blender)
