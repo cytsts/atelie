@@ -40,7 +40,7 @@ public:
     void offer(std::vector<ScriptFunction>&);               // pode ser antes de `start`
     void start(Editor&);                                    // cena nova: tudo para. O que escurecia a tela só sai dela no primeiro passo, para não clarear entre duas cenas; e o escuro e o tom pedidos já, com zero segundos, aparecem antes dele
     void forget();                                          // outro jogo: o escuro e o tom que o anterior deixou na tela saem já. Antes de `start`
-    void idle(float seconds);                               // um quadro em que o jogo espera: o escuro e o tom que a cena anterior deixou saem da tela. Um escuro ou tom já pedido espera, como tudo, e nenhum aviso sai
+    void idle(float seconds);                               // um quadro em que o jogo espera: o escuro e o tom vão, cada um por si, para o que vale na cena, e o que a anterior deixou sai da tela. O pedido de zero segundo já vale; o que leva tempo espera, e nenhum aviso sai
     std::vector<Notice> before(float seconds);              // anda os movimentos e diz o que acabou, na ordem; mande tudo aos scripts
     void after(float seconds);                              // anda o que só se vê: chuva, poeira e o escuro da tela
     void aim(Camera2D&) const;                              // treme a câmera
@@ -85,7 +85,7 @@ private:
     std::vector<Move*> chain(int id);                       // este e os que esperam por ele; zero: todos
     void cancel(int id), hurry(int id, double times);
     void raise(Vec2 at, int count, Color);
-    void chase(double most);                                // o que se vê segue o que se pediu, no máximo este tanto
+    void chase(double most, const Numbers& to_veil, const Numbers& to_tone);                                // o que se vê segue o que se pediu, no máximo este tanto
     void at_once(const Move&, Numbers& seen) const;         // pedido para já, antes do primeiro passo de uma cena: a tela abre com ele
     float chance();                                         // de 0 a 1, do sorteio daqui: não mexe no do jogo
 

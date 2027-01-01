@@ -125,8 +125,9 @@ end
 O que se pede já, com zero segundos, está na tela desde o primeiro quadro, mesmo que um menu segure o jogo. Entre uma cena e outra, o escuro fica até o
 primeiro passo. Não há um clarão em nenhum dos dois casos. As telas do projeto se desenham por cima do escuro.
 
-**Um menu não abre aos poucos.** A tela que prende para também os efeitos: o escuro pedido na cena dela fica, e atrás do menu só se vê preto. Na cena de um
-menu, não peça `escurecer` no começo. O escuro que vem da cena anterior sai sozinho, mesmo com a tela aberta.
+**Um menu não abre aos poucos.** A tela que prende para também os efeitos: o que leva tempo espera. Quem pede `escurecer(1, 0)` e depois clareia fica com o preto atrás
+do menu. Na cena de um menu, não peça o escuro no começo. O escuro e o tom que vêm da cena anterior saem sozinhos, mesmo com a tela aberta, e o pedido com
+zero segundos vale já.
 
 - **O tom** só multiplica: escurece e colore. Ele não clareia nem deixa em preto e branco. Para clarear, `escurecer{quanto = 0.3, cor = {1, 1, 1}}`.
 - **O que treme** é a câmera. Camada com paralaxe 0, como o céu, fica parada. Na beira do mapa pode aparecer o que há além dele, também com `camera.limite`.
