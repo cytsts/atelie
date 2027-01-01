@@ -93,7 +93,7 @@ struct Painter {
             }
             case Control::List: {
                 fill(with(t.control, .55f), s.all);
-                const auto items = c.items();
+                const auto& items = c.items();
                 const int chosen = int(c.number("escolhido")) - 1, at = o.rows.find(s.id)->second;
                 const float rolled = o.rolled.find(s.id)->second;
                 const size_t from = brush.quads.size();
