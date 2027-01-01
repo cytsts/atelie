@@ -48,3 +48,4 @@ Conferência de peça: furo, face virada, UV, normal, grade e mesma seed, com o 
 Peça direto na memória: a malha que o script faz no Blender chega à cena sem arquivo, com `entregar(objeto)`. Doze mil triângulos, em 13 ms. Veja `docs/peca-na-memoria.md`.
 Pelo MCP o agente também vê o que fez: `resumo`, `medidas` e `foto` da cena aberta, e toda resposta tem teto de tamanho.
 Fichas do jogo: heróis, itens, habilidades e inimigos em tabela, editados na janela, em texto ou por MCP; campo errado é recusado com o motivo. Veja `docs/fichas.md`.
+Arte e som de começo, em `arte/`: azulejos com borda, personagens, peças, baralho, dominó, ícones, 28 sons e duas músicas, livres para qualquer jogo. Arte sem autor, origem e licença é recusada.

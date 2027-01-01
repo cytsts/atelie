@@ -85,6 +85,7 @@ traz a dele no fim. Quem lê os três, e o `.png`, é o motor: [como usar](../mo
 | `pontes/blender/` | o que roda dentro do Blender: o script que espera os pedidos, o que escreve a peça na memória, e os exemplos | GPL 3.0 ou mais nova |
 | `pontes/pintura/` | vigia de arquivos e conversa com os programas de pintura; a leitura de `.kra`, `.ora` e `.psd` ficou no motor, junto das outras imagens | MIT |
 | `demos/` | onze jogos pequenos, com testes e passo a passo: [demos.md](demos.md) | MIT; na arte, a licença de cada arquivo |
+| `arte/` | a arte e o som de começo, e os programas que os desenham: [LEIA-ME](../arte/LEIA-ME.md) | CC0 no que sai; MIT nos programas |
 | `ferramentas/` | regras do repositório | MIT |
 
 As pastas nascem com a primeira tarefa que precisar delas.
