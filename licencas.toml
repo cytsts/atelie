@@ -6,7 +6,7 @@
 #   entra = "letra"    arquivo de letra, com o texto da licença ao lado
 #   entra = "texto"    documento ou parte dele
 #   situacao = "em uso" quando já está no repositório; sem a linha, é "planejado"
-#   pasta    = onde o código de fora está guardado como veio; só dentro de motor/forge/ ou motor/sistema/, e ali não se cobra o nosso aviso de licença
+#   pasta    = onde o código de fora está guardado como veio; só dentro de motor/forge/, motor/sistema/ ou MODULO/externos/, e ali não se cobra o nosso aviso de licença
 #
 # Para o pacote de um jogo levar só os créditos do que vai nele (docs/exportar.md):
 #   texto    = o arquivo, ou a lista deles, com a licença; num cabeçalho de C, valem os comentários que falam dela
@@ -99,6 +99,17 @@ situacao = "em uso"
 pasta = "som/externos/stb_vorbis"
 simbolo = '\bstb_vorbis_'
 texto = "som/externos/stb_vorbis/LICENSE"
+
+[[peca]]
+nome = "nativefiledialog-extended"
+licenca = "Zlib"
+entra = "dentro"
+origem = "https://github.com/btzy/nativefiledialog-extended"
+para = "a janela de arquivos do sistema, no editor"
+situacao = "em uso"
+pasta = "editor/externos/nativefiledialog-extended"
+simbolo = '\bNFD_'
+texto = "editor/externos/nativefiledialog-extended/LICENSE"
 
 [[peca]]
 nome = "FidelityFX SDK 1.1.4"

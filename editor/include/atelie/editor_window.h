@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 // A janela do editor: os painéis encaixados, que se arrastam com o mouse ou o dedo, e a arrumação deles guardada numa pasta, para voltar igual ao
 // reabrir. A vista mostra a cena, em 3D ou em 2D, e nela se escolhe, move e gira cada peça; as propriedades mostram os números da escolhida; as peças listam
-// a cena em árvore, e é por ali que se cria, duplica e apaga; o mapa de azulejos se pinta no painel Mapa; as fichas do jogo têm a tabela delas; e os eventos e as conversas se montam no painel Eventos. F5
-// joga uma cópia da cena, na própria vista. Os outros painéis ainda estão vazios: cada tarefa do marco 0.4 enche o seu, em `paint_panel`. Guias em
+// a cena em árvore, e é por ali que se cria, duplica e apaga; o mapa de azulejos se pinta no painel Mapa; as fichas do jogo têm a tabela delas; e os eventos e as conversas se montam no painel Eventos; e os arquivos do
+// projeto se abrem e se arrumam no painel Arquivos. F5
+// joga uma cópia da cena, na própria vista. O painel Conversa ainda está vazio. Guias em
 // docs/paineis.md, docs/montar.md, docs/montar-2d.md, docs/fichas.md, docs/eventos.md e docs/jogar.md.
 #pragma once
 #include <filesystem>
@@ -14,9 +15,11 @@
 
 #include "atelie/event_panel.h"  // antes dos que trazem o X11, que faz de None uma macro
 #include "atelie/arrange.h"
+#include "atelie/ask.h"
 #include "atelie/brush_renderer.h"
 #include "atelie/card_table.h"
 #include "atelie/dock.h"
+#include "atelie/files_panel.h"
 #include "atelie/flat_view.h"
 #include "atelie/focus.h"
 #include "atelie/map_panel.h"
@@ -25,6 +28,8 @@
 #include "atelie/program.h"
 #include "atelie/run_panels.h"
 #include "atelie/scene_view.h"
+#include "atelie/system_dialog.h"
+#include "atelie/text_editor.h"
 #include "atelie/text_input.h"
 
 namespace atelie {
@@ -42,6 +47,14 @@ public:
     std::unique_ptr<EventPanel> events;                     // o miolo do painel "eventos", também sobre o mesmo `Editor`; nulo na cena de exemplo, que não tem pasta
     FlatView flat;                                          // a vista da cena 2D; com uma 3D, `flat.desk` é nulo
     MapPanel map;                                           // `map.path` é o mapa que se abre e se grava; a fila de desfazer dele é outra
+
+    // Os arquivos do projeto: src/editor_files.cpp. O que pode perder trabalho pergunta antes, em `ask`, e a resposta chega num quadro seguinte.
+    FilesPanel files;
+    Ask ask;
+    TextEditor writer;                                      // o editor de texto escolhido; fica guardado ao lado da arrumação
+    bool open_file(const std::string& file, int line = 0);  // abre qualquer arquivo do projeto no lugar certo; `file` a partir da pasta dele, ou inteiro. Falso se não abre: o motivo fica no painel Arquivos e em `notice`
+    void ask_folder(const std::string& title, std::function<void(const std::filesystem::path&)> then);  // pela janela do sistema ou, sem ela, escrita; quem desiste não chama `then`
+    bool may_close() override;                              // com algo por gravar, pergunta, e a janela fica
 
     // Jogar no lugar: enquanto `play` existe, a vista mostra a cópia que roda, e nem a cena de `arrange`, nem as fichas, nem o mapa se editam ou gravam.
     std::unique_ptr<Play> play;
@@ -129,6 +142,23 @@ private:
     void copy_chosen(), erase_chosen();
     bool save();
     void keep_events();
+    bool load(const std::filesystem::path& scene, std::string& why);  // uma cena, ou a pasta de um projeto; se não abre, nada muda
+    void renew_views(bool map_too);
+    bool load_now(const std::filesystem::path& scene, bool map_too = false);  // com a janela aberta, e só depois de `leave_work`
+    std::string unsaved_work(bool maps) const;              // o que falta gravar, por extenso; vazio se nada
+    bool save_work(bool maps);
+    bool drops_maps(const std::filesystem::path& scene) const;
+    void leave_work(bool maps, std::function<void()> then);  // chama `then` se não há o que gravar, ou quando a pessoa grava ou descarta
+    void wire_files(), start_question(), do_files(const std::string& button), create_file(FilesDesk::New), rename_file(const std::string& file, const std::string& to), trash_file(const std::string& file);
+    void moving(const std::string& file, const std::string& to, const std::vector<FilesDesk::Cite>& changed, std::function<bool()> move);
+    void ask_path(SystemDialog::Kind, const std::string& title, const std::string& name, std::function<std::string(const std::filesystem::path&, bool asked_over)> then);
+    void save_as(std::function<void()> then = {});
+    bool asking(const std::vector<char32_t>& letters, bool cancel);  // com uma pergunta aberta, o quadro é dela
+    bool files_say(const std::string& why);                 // diz por que não deu, no painel e nas propriedades; devolve falso
+    void file_keys();
+    SystemDialog dialog;
+    std::function<void(const SystemDialog::Reply&)> on_dialog;
+    std::string scene_text;                                 // a cena como está no disco, ou como se abriu: é por ela que se sabe se há o que gravar
     bool tests_listed = false;                              // os testes se procuram na primeira vez que o painel deles aparece
     BrushRenderer on_gpu;
     SceneView view;

@@ -21,6 +21,20 @@ atelie_defaults(atelie_flat_test)
 target_link_libraries(atelie_flat_test PRIVATE atelie::flat)
 add_test(NAME flat COMMAND atelie_flat_test "${CMAKE_CURRENT_BINARY_DIR}")
 
+# Os arquivos do projeto: a árvore, criar, mudar o nome, a lixeira e o que é recusado. Só contas e disco.
+add_executable(atelie_files_test files.cpp)
+atelie_defaults(atelie_files_test)
+target_link_libraries(atelie_files_test PRIVATE atelie::files)
+add_test(NAME files COMMAND atelie_files_test "${CMAKE_CURRENT_BINARY_DIR}" "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
+set_tests_properties(files PROPERTIES TIMEOUT 60)
+
+# A janela de arquivos do sistema, contra um portal de mentira: nenhuma abre.
+add_executable(atelie_system_dialog_test system_dialog.cpp)
+atelie_defaults(atelie_system_dialog_test)
+target_link_libraries(atelie_system_dialog_test PRIVATE atelie::system_dialog)
+add_test(NAME system-dialog COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/system_dialog.py" $<TARGET_FILE:atelie_system_dialog_test>)
+set_tests_properties(system-dialog PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
+
 add_executable(atelie_card_table_test card_table.cpp)
 atelie_defaults(atelie_card_table_test)
 target_link_libraries(atelie_card_table_test PRIVATE atelie::card_table)
@@ -101,6 +115,12 @@ set_tests_properties(editor-events PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 400 LA
 add_test(NAME editor-root COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/root.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}")
 set_tests_properties(editor-root PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
 
+# O painel Arquivos: abrir de tudo com um clique, criar, mudar o nome, a lixeira, outro projeto, e a pergunta de antes de perder mudança.
+add_test(NAME editor-files COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/files.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}")
+set_tests_properties(editor-files PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
+add_test(NAME editor-files-maps COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/files.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}" mapas)
+set_tests_properties(editor-files-maps PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
+
 # A cena 2D nela: escolher, levar, girar, duplicar, criar, apagar e andar com a vista; desfeito tudo, o arquivo volta igual, byte a byte.
 add_test(NAME editor-flat COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/flat.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}")
 set_tests_properties(editor-flat PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
@@ -139,6 +159,10 @@ if(lavapipe)
   set_tests_properties(editor-events-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 400 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
   add_test(NAME editor-root-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/root.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa")
   set_tests_properties(editor-root-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+  add_test(NAME editor-files-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/files.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa")
+  set_tests_properties(editor-files-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+  add_test(NAME editor-files-maps-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/files.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa" mapas)
+  set_tests_properties(editor-files-maps-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
   add_test(NAME editor-flat-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/flat.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa")
   set_tests_properties(editor-flat-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
   add_test(NAME editor-flat-photos-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/flat_photos.py" $<TARGET_FILE:atelie_editor_window> $<TARGET_FILE:jogador> "${CMAKE_BINARY_DIR}/sem-placa" ${flat_games})

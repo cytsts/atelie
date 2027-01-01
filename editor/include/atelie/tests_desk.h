@@ -19,6 +19,7 @@ public:
     std::string message;                                    // como foi a última rodada, ou por que ela não deu
     bool refused = false;                                   // `message` é um defeito
 
+    void change(const std::filesystem::path& other);         // outro projeto: os testes do de antes param e saem da lista
     void look();                                            // pergunta quais há, sem rodar nenhum
     void run();                                             // todos
     void run(size_t which);                                 // um só

@@ -23,7 +23,7 @@ DATE = 315532800                                            # 01/01/1980: a data
 # O Ubuntu 24.04 e o Debian 13 mudaram o nome de dois; o de antes vale também.
 DEBIAN = {**dict.fromkeys(("libc.so.6", "libm.so.6", "libdl.so.2", "libpthread.so.0", "librt.so.1", "ld-linux-x86-64.so.2"), "libc6"), "libstdc++.so.6": "libstdc++6", "libgcc_s.so.1": "libgcc-s1",
           "libX11.so.6": "libx11-6", "libXrandr.so.2": "libxrandr2", "libgtk-3.so.0": "libgtk-3-0t64 | libgtk-3-0", "libglib-2.0.so.0": "libglib2.0-0t64 | libglib2.0-0", "libudev.so.1": "libudev1",
-          "libvulkan.so.1": "libvulkan1"}
+          "libvulkan.so.1": "libvulkan1", "libdbus-1.so.3": "libdbus-1-3"}
 # GLIBCXX_3.4.N e CXXABI_1.3.N -> a versão do pacote libstdc++6 que a tem; antes da primeira, a 11 serve.
 CPP = {"GLIBCXX": {30: "12", 31: "13", 32: "13.2", 33: "14", 34: "15"}, "CXXABI": {14: "13", 15: "14", 16: "15"}}
 # O que se abre só na hora, ou se chama como comando: o som, copiar e colar, e o driver de quem não tem placa. Sem eles o programa abre assim mesmo.

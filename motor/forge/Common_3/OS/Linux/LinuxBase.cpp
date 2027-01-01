@@ -76,6 +76,8 @@ extern Display*   gDefaultDisplay;
 extern uint32_t   gMonitorCount;
 
 static bool gQuit;
+// The program may keep the window open when the user asks to close it, e.g. to ask about unsaved work.
+bool (*gMayCloseWindow)() = NULL;
 
 static ReloadDesc gReloadDescriptor = { RELOAD_TYPE_ALL };
 static bool       gShowPlatformUI = true;
@@ -501,7 +503,7 @@ int LinuxMain(int argc, char** argv, IApp* app)
         extern void platformUpdateLastInputState();
         platformUpdateLastInputState();
 
-        gQuit = handleMessages(gWindowDesc);
+        gQuit = handleMessages(gWindowDesc) && (!gMayCloseWindow || gMayCloseWindow());
 
         // UPDATE BASE INTERFACES
         updateBaseSubsystems(deltaTime, baseSubsystemAppDrawn);

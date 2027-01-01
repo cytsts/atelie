@@ -45,6 +45,7 @@ public:
     virtual void remove_targets() {}
     virtual void remove_shaders() {}
     virtual void close() {}
+    virtual bool may_close() { return true; }               // a pessoa mandou fechar a janela: falso a mantém aberta, e quem recusou chama `quit` quando puder
 
     // ---- o que o jogo pode pedir ----
     void render();                                          // um quadro, já; é assim que `check` anda

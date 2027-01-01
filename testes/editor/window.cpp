@@ -28,6 +28,7 @@ public:
         tell_scene(s);                                      // também sem janela: o roteiro escrito se confere pelas mesmas linhas
         if (!has_window()) return;
         char line[200];
+        tell_files(s);
         for (const Dock::Pane& p : dock.panes()) for (int i = 0; i < int(p.tabs.size()); i++) {
             const Rect tab = p.tab(i);
             snprintf(line, sizeof line, "%.0f %.0f %.0f %.0f aba %.0f %.0f %s", double(p.all.x * s), double(p.all.y * s), double(p.all.w * s), double(p.all.h * s),
@@ -86,6 +87,21 @@ public:
     }
 
 private:
+    // Os arquivos: cada botão e cada linha, com o meio dela, o aviso e a pergunta, para `files.py`.
+    void tell_files(float s) {
+        char line[40];
+        const auto middle = [&](Rect r) { snprintf(line, sizeof line, "%.0f %.0f", double((r.x + r.w / 2) * s), double((r.y + r.h / 2) * s)); return std::string(line); };
+        std::string all;
+        if (in_front("arquivos")) for (const auto& o : files.spots()) say("lugar de " + o.id + " ", middle(o.box)), all += o.id.starts_with("arquivo ") ? o.id.substr(8) + "\t" : "";
+        say("arquivos ", all), say("recado dos arquivos ", (files.refused ? "recusa " : "") + files.message), say("cena aberta ", scene_path.string());
+        std::string asks = "-";
+        if (ask.open()) {
+            asks = ask.question().text + " [" + ask.question().field + "] " + ask.question().why;
+            for (size_t i = 0; i < ask.boxes().size(); i++) say("resposta " + ask.question().buttons[i].id + " ", middle(ask.boxes()[i]));
+            if (ask.boxes().empty()) return;               // os botões ainda não têm lugar: só no próximo quadro
+        }
+        say("pergunta ", asks);
+    }
     // O mapa de azulejos: onde fica o canto do lugar 0 0 e quantos pontos da janela mede um azulejo, o que se escolheu, e o meio de cada botão.
     void tell_map(float s) {
         if (!map.desk) return;

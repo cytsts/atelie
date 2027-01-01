@@ -14,7 +14,7 @@ from pathlib import PurePosixPath as Path
 from comum import ROOT, Problem, files, report
 
 TARGET = "mapa.json"
-OUTSIDE = ("motor/forge/", "motor/sistema/", "motor/externos/", "nucleo/externos/", "fisica/externos/", "som/externos/")  # de fora: o LEIA-ME de cada pasta diz o que há nela
+OUTSIDE = ("motor/forge/", "motor/sistema/", "motor/externos/", "nucleo/externos/", "fisica/externos/", "som/externos/", "editor/externos/")  # de fora: o LEIA-ME de cada pasta diz o que há nela
 ABOUT = ("Um módulo por linha, para procurar com grep. 'arquivo' é por onde começar e 'com' são os outros do mesmo módulo; 'testes' passam por ele: nomes "
          "para ctest -R ou, quando terminam em .py, para ferramentas/testes.py. Sem 'testes', nenhum chega nele direto. Gerado por ferramentas/mapa.py; não edite.")
 SHADERS = "As sombras desta pasta, os programas da placa de vídeo. A lista diz quais são compiladas."

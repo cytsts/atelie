@@ -44,51 +44,68 @@ static Scene starter() {
 // O que não pôde ser gravado ao fechar. O segundo nome, e os outros, é para quando o arquivo de antes não abre: por cima dele não se grava.
 static std::filesystem::path leftover_file(const std::filesystem::path& folder, int n) { return folder / (n < 2 ? "eventos-sem-gravar.txt" : "eventos-sem-gravar-" + std::to_string(n) + ".txt"); }
 constexpr int MostLeftovers = 99;
-EditorWindow::EditorWindow() : dock({{"pecas", "Peças"}, {"vista", "Vista"}, {"mapa", "Mapa"}, {"propriedades", "Propriedades"}, {"arquivos", "Arquivos"}, {"conversa", "Conversa"}, {CardsPanel, "Fichas"}, {EventsPanel, "Eventos"}, {LogName, "Registro"}, {TestsName, "Testes"}}, Usual), arrange(std::make_unique<Arrange>(starter())), cards(std::make_unique<CardTable>(arrange->commands())), desks(list_desks()), focus(names(desks)) {}
+EditorWindow::EditorWindow() : dock({{"pecas", "Peças"}, {"vista", "Vista"}, {"mapa", "Mapa"}, {"propriedades", "Propriedades"}, {"arquivos", "Arquivos"}, {"conversa", "Conversa"}, {CardsPanel, "Fichas"}, {EventsPanel, "Eventos"}, {LogName, "Registro"}, {TestsName, "Testes"}}, Usual), arrange(std::make_unique<Arrange>(starter())), cards(std::make_unique<CardTable>(arrange->commands())), desks(list_desks()), focus(names(desks)) { wire_files(); }
 
-bool EditorWindow::open() {
-    if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
+bool EditorWindow::load(const std::filesystem::path& asked, std::string& why) {
     Flaws flaws;
     std::error_code none;
-    if (std::filesystem::is_directory(scene_path, none)) {
-        const auto game = Project::load(scene_path.string(), flaws);
-        if (!game) return fail(scene_path.string() + ": " + flaws.at(0).say());
-        scene_path = (scene_path / game->scene).lexically_normal();
+    std::filesystem::path to = asked, home, hold = cards_folder;
+    if (std::filesystem::is_directory(to, none)) {
+        const auto game = Project::load(to.string(), flaws);
+        if (!game) return why = to.string() + ": " + flaws.at(0).say(), false;
+        to = (to / game->scene).lexically_normal();
     }
-    if (!scene_path.empty()) project = project_root(scene_path);
-    const bool whole = std::filesystem::is_regular_file(project / "projeto.toml", none) && !project.empty();
-    if (whole && cards_folder.empty()) cards_folder = project / "fichas";  // o projeto que ainda não as tem ganha a pasta com a primeira
+    if (!to.empty()) home = project_root(to);
+    const bool whole = std::filesystem::is_regular_file(home / "projeto.toml", none) && !home.empty();
+    if (!project.empty() && home != project) hold.clear();  // as fichas do projeto de antes
+    if (whole && hold.empty()) hold = home / "fichas";      // o projeto que ainda não as tem ganha a pasta com a primeira
     std::optional<Cards> held = Cards{};
-    if (!cards_folder.empty() && (!whole || std::filesystem::is_directory(cards_folder, none))) {  // fichas com defeito não abrem pela metade: a pessoa conserta o arquivo, com a linha na mão
-        held = Cards::load(cards_folder.string(), flaws);
-        for (const Flaw& flaw : flaws) fprintf(stderr, "%s/%s\n", cards_folder.string().c_str(), flaw.say().c_str());
-        if (!held) return fail("As fichas de " + cards_folder.string() + " têm defeito: " + flaws.at(0).say());
+    if (!hold.empty() && (!whole || std::filesystem::is_directory(hold, none))) {  // fichas com defeito não abrem pela metade: a pessoa conserta o arquivo, com a linha na mão
+        held = Cards::load(hold.string(), flaws);
+        for (const Flaw& flaw : flaws) fprintf(stderr, "%s/%s\n", hold.string().c_str(), flaw.say().c_str());
+        if (!held) return why = "As fichas de " + hold.string() + " têm defeito: " + flaws.at(0).say(), false;
     }
-    if (scene_path.empty()) arrange = std::make_unique<Arrange>(starter(), "", "", Arrange::Read(), std::move(*held));
+    std::optional<Scene> scene = starter();
+    if (!to.empty() && !(scene = Scene::load(to.string(), flaws))) return why = to.string() + ": " + flaws[0].say(), false;
+
+    // Daqui em diante, nada mais falha.
+    keep_events(), events.reset(), flat.desk.reset(), cards.reset();
+    if (!map.project().empty() && map.project() != home) map.forget();
+    if (const std::filesystem::path of = whole ? home : std::filesystem::path(); of != tests.desk.project) tests.desk.change(of), tests_listed = false, log.desk.clear(), log.notice.clear(), tests.notice.clear();
+    scene_path = to, project = home, cards_folder = hold, scene_text = scene->write();
+    const std::string root = project.string(), file = to.empty() ? "" : to.lexically_relative(project).generic_string();
+    if (to.empty()) arrange = std::make_unique<Arrange>(std::move(*scene), "", "", Arrange::Read(), std::move(*held));
     else {
-        auto scene = Scene::load(scene_path.string(), flaws);
-        if (!scene) return fail(scene_path.string() + ": " + flaws[0].say());
-        const std::string root = project.string();
-        arrange = std::make_unique<Arrange>(std::move(*scene), root, scene_path.lexically_relative(project).generic_string(), [root](const std::string& file, std::string& why) { return load_mesh(root + "/" + file, why); }, std::move(*held));
+        arrange = std::make_unique<Arrange>(std::move(*scene), root, file, [root](const std::string& name, std::string& reason) { return load_mesh(root + "/" + name, reason); }, std::move(*held));
         arrange->look_at();                                 // a cena pode estar longe da origem
-        if (arrange->scene().flat) flat.start(*arrange, root, scene_path.lexically_relative(project).generic_string());
+        if (arrange->scene().flat) flat.start(*arrange, root, file);
     }
     cards = std::make_unique<CardTable>(arrange->commands()), cards_kept = 0;
-    if (events.reset(); !scene_path.empty()) {
-        events = std::make_unique<EventPanel>(arrange->commands(), project.string(), scene_path.lexically_relative(project).generic_string());
+    if (!to.empty()) {
+        events = std::make_unique<EventPanel>(arrange->commands(), root, file);
         events->choose_piece = [this](const std::string& id) { arrange->choose(id); };
         events->run_scene = [this](const std::vector<std::string>& lines) { return arrange->run(lines); };
         events->save_scene = [this] { save(); };
+    }
+    files.desk.show(!project.empty() ? project : map.path.empty() ? project : project_root(map.path));
+    return true;
+}
+bool EditorWindow::open() {
+    if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
+    if (std::string why; !load(scene_path, why)) return fail(why);
+    if (events) {
         std::string found;
+        std::error_code none;
         for (int n = 1; n <= MostLeftovers && !folder.empty(); n++) if (const auto file = leftover_file(folder, n); std::filesystem::exists(std::filesystem::symlink_status(file, none))) found += (found.empty() ? "" : " e ") + file.string();
         if (!found.empty()) events->refused = true, events->message = "Da outra vez, algo não pôde ser gravado ao fechar. Está em " + found + ": apague depois de olhar";
     }
     on_gpu.open(renderer, brush), view.open(renderer, queue), flat.open(renderer, queue);
-    tests.desk.program = find_program(program_folder(), "testar"), tests.desk.project = whole ? project : std::filesystem::path();
+    tests.desk.program = find_program(program_folder(), "testar");
     map.saved = [this] { if (flat.desk) flat.desk->stage.forget_maps(); };  // a vista mostra o mapa como ficou
     if (std::string why; !map.open(renderer, queue, why)) return fail(why);
     actions.bind(Choose, {Source::tap()}), actions.bind(Cancel, {K_ESCAPE}), actions.bind(Fullscreen, {K_F11});
     actions.quick_tap = 3600;                               // com o mouse, um clique demorado ainda é um clique
+    if (std::string unread; !folder.empty()) writer.command = read_safely((folder / "editor-de-texto.txt").string(), unread).value_or("");
     if (!folder.empty()) dock.load(folder);                 // sem arquivo, ou com um que não se entende, fica a arrumação padrão
     if (!map.path.empty()) dock.select("mapa"), focus.give("mapa");  // o mapa que se pediu vem para a frente; e o que ficou à frente da outra vez não tapa a cena
     else if (!scene_path.empty() && in_front("mapa") && dock.pane("mapa") == dock.pane("vista")) dock.select("vista");
@@ -127,9 +144,10 @@ bool EditorWindow::in_front(const std::string& panel) const {
 Rect EditorWindow::front_body(const std::string& panel) const { return in_front(panel) ? dock.pane(panel)->body : Rect{}; }
 bool EditorWindow::save() {
     const std::string left = events ? events->keep() : "";   // o campo aberto dos eventos, e o que eles ainda não gravaram
-    if (scene_path.empty()) return notice = "A cena de exemplo não se grava: abra o editor com o caminho de uma cena.", false;
+    if (scene_path.empty()) return notice = "A cena de exemplo não se grava aqui: use Guardar cena como, no painel Arquivos.", false;
     Flaws why;
     const bool ok = arrange->save(scene_path.string(), why);
+    if (ok) scene_text = arrange->scene().write();
     notice = ok ? "Gravada em " + scene_path.filename().string() + "." : "Não gravou: " + (why.empty() ? std::string("não sei por quê") : why[0].say());
     if (!left.empty()) notice += " Nos eventos, falta: " + left;
     return ok && left.empty();
@@ -152,6 +170,9 @@ std::vector<EditorWindow::Desk> EditorWindow::list_desks() {
              .cancel = [this] { if (events) events->press(EventPanel::Key::Escape); },
              .leave = [this] { if (events) events->leave(); },
              .keys = [this](float, const std::vector<char32_t>& letters) { if (dock.carried().empty()) event_keys(letters); }},
+            {.who = {"arquivos", {}}, .undo = [this] { files.say("Aqui não há o que desfazer: o que foi para a lixeira volta por ela.", true); }, .redo = [] {}, .save = keep,
+             .cancel = [] {}, .leave = [] {},
+             .keys = [this](float, const std::vector<char32_t>&) { if (dock.carried().empty()) file_keys(); }},
             {.who = {LogName, {}}, .undo = back, .redo = again, .save = keep,
              .cancel = [this] { log.cancel(); },
              .leave = [] {},
@@ -328,6 +349,8 @@ void EditorWindow::update(float seconds) {
     if (proved.w > 0 && !std::exchange(tests_listed, true) && !tests.desk.project.empty()) tests.desk.look();
     follow_outside(), tests.desk.update();
     if (events && !play) events->chosen = arrange->chosen, events->update(seconds);
+    files.update(seconds);
+    if (asking(letters, actions.pressed(Cancel))) return show_play();
     const bool escape = actions.pressed(Cancel), carrying = !dock.carried().empty();  // com uma aba sendo levada, o Esc é dela
     if (escape || !keyboard.focused) dock.cancel();
     if (!play && !keyboard.focused) let_go(), map.cancel();
@@ -363,7 +386,7 @@ void EditorWindow::update(float seconds) {
         changed |= dock.tap(x, y);
         if (!play) touch(x, y);                             // depois da aba, que pode ter trocado quem está à frente
         const PlayButtons buttons = play_buttons(play_corner());
-        const bool here = buttons.here.has(x, y), paints = front_body("mapa").has(x, y), edits = paints || table.has(x, y) || story.has(x, y) || front_body("propriedades").has(x, y) || front_body("pecas").has(x, y);
+        const bool here = buttons.here.has(x, y), paints = front_body("mapa").has(x, y), edits = paints || table.has(x, y) || story.has(x, y) || front_body("propriedades").has(x, y) || front_body("pecas").has(x, y) || front_body("arquivos").has(x, y);
         int field = -1;
         if (body.w > 0) broken.clear();                     // `body` é a de antes do clique: se a vista estava atrás de outra aba, ninguém leu ainda por que o jogo parou
         for (size_t i = 0; i < fields.size(); i++) if (fields[i].box.has(x, y)) field = int(i);
@@ -374,6 +397,7 @@ void EditorWindow::update(float seconds) {
         else if (field >= 0) { editing = field, typing.clear(), notice.clear(); }
         else if (table.has(x, y)) cards->tap(x, y);
         else if (story.has(x, y)) { if (events) events->tap(x, y); }
+        else if (front_body("arquivos").has(x, y)) files.tap(x, y);
         else if (paints) map.tap(*where);
         else if (tap_pieces(x, y)) editing = -1;
         else if (body.has(x, y) && placing >= 0) {          // há o que criar: a peça nasce onde o clique aponta no chão, e fica escolhida
@@ -550,6 +574,7 @@ RenderTarget* EditorWindow::draw(Cmd* cmd, int frame) {
     if (map.desk) bare.push_back("mapa");
     draw_dock(brush, dock, [this](const std::string& panel, Rect inside) { paint_panel(panel, inside); }, bare);
     if (play && !in_front("vista")) paint_buttons(play_corner());
+    ask.paint(brush, {0, 0, brush.width, brush.height});
     if (shown) view.draw(cmd, frame, play ? stage : arrange->targets(), play ? watching : arrange->sight, pixels);
     transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
     if (shown) view.show(cmd, frame, pixels);
@@ -563,10 +588,11 @@ void EditorWindow::paint_panel(const std::string& panel, Rect body) {
     if (panel == "vista") return paint_sight(body), paint_play(body);
     if (panel == LogName) return log.paint(brush, body);
     if (panel == TestsName) return tests.paint(brush, body);
-    if (panel == "propriedades" || panel == "pecas" || panel == "mapa" || panel == CardsPanel || panel == EventsPanel) {
+    if (panel == "propriedades" || panel == "pecas" || panel == "mapa" || panel == "arquivos" || panel == CardsPanel || panel == EventsPanel) {
         if (panel == "pecas") paint_pieces(body);
         else if (panel == "propriedades") paint_properties(body);
         else if (panel == "mapa") map.paint(brush, play ? std::nullopt : pointer());
+        else if (panel == "arquivos") files.paint(brush, body);
         else if (panel == CardsPanel) cards->place(body), draw_cards(brush, *cards);
         else if (events) events->paint(brush, body);
         else if (body.h > 60) brush.text(brush.shorten("Abra o editor com a pasta de um projeto para montar os eventos dele.", 18, body.w - 24), with(brush.style.text, .6f), body.x + body.w / 2, body.y + body.h / 2 - 9, 18, Face::Body, Align::Center);

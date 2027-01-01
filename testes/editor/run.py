@@ -28,6 +28,10 @@ scene.write_text('[cena]\nformato = 1\ntipo = "2d"\nscript.arquivo = "scripts/ru
 (game / "testes/fim.lua").write_text('for i = 1, 200 do teste("demora " .. i, function() local n = 0 while true do n = n + 1 end end) end\n')  # cada um vai até o teto de contas
 os.environ |= {"XDG_CONFIG_HOME": str(folder / "ajustes"), "XDG_DATA_HOME": str(folder / "pessoa"), "TMPDIR": str(temporary)}
 
+layout, got, writer = folder / "arrumacao", folder / "recebeu", folder / "escreve"  # o editor de texto: um programa que anota o que recebeu
+layout.mkdir(), (layout / "editor-de-texto.txt").write_text(f"{writer} {{arquivo}} {{linha}}")
+writer.write_text(f'#!/bin/sh\nprintf "%s:%s" "$1" "$2" > "{got}"\n'), writer.chmod(0o755)
+
 
 def children(pid):
     return [int(n) for n in Path(f"/proc/{pid}/task/{pid}/children").read_text().split()]
@@ -38,7 +42,7 @@ def alive(pid):
 
 
 with Screen() as t:
-    p = Program(program, t, "--tela", "1200x760", scene, "--foto", folder / "janela.png", "--limite", "220")
+    p = Program(program, t, "--tela", "1200x760", scene, "--arrumacao", layout, "--foto", folder / "janela.png", "--limite", "220")
     p.expect(lambda: "PRONTO" in p.said(), "o editor abriu", 20)
     hand, editor, how = Hand(t, p), ctypes.c_ulong(), ctypes.c_int()
     t.X.XGetInputFocus(t.d, ctypes.byref(editor), ctypes.byref(how))
@@ -84,6 +88,8 @@ with Screen() as t:
     p.expect(lambda: p.last("passos ") == "passos 0 1" and outside(), "com o jogo aberto, o editor segue livre")
     click(spots("registro")[says("rua.lua, linha 10")][0])
     p.expect(lambda: p.last("registro abre ") == "registro abre scripts/rua.lua:10", "um clique leva ao arquivo na linha")
+    opened = lambda file: p.expect(lambda: got.exists() and got.read_text() == f"{game}/{file}", f"o editor de texto abriu {file}")
+    opened("scripts/rua.lua:10")
     t.tap("m"), t.tap("o"), t.tap("u")
     t.tap("BackSpace"), t.tap("BackSpace"), t.tap("BackSpace"), t.tap("a"), t.tap("n"), t.tap("d")
     p.expect(lambda: [n for n in spots("registro") if n.startswith("linha ")] == ["linha 0"] and says("andou"), "a procura deixa só o que tem o texto")
@@ -109,6 +115,7 @@ with Screen() as t:
     p.expect(lambda: p.last("provas ").startswith("provas csoma Xerra ") and p.last("provas ").endswith("-demora 200 parado") and not alive(runner), "e para no meio")
     click(spots("testes")["linha 1"][0])
     p.expect(lambda: p.last("testes abre ") == "testes abre testes/conta.lua:3", "o que caiu abre na linha")
+    opened("testes/conta.lua:3")
     click(spots("testes")["linha 0"][0]), click(spots("testes")["um"][0])
     p.expect(lambda: p.last("provas ").startswith("provas csoma Xerra ") and p.last("provas ").endswith("-demora 200 parado"), "roda um só")
 

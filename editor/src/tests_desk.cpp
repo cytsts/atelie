@@ -22,6 +22,10 @@ void TestsDesk::start(std::vector<std::string> more) {
     scratch = made, more.insert(more.begin(), {program.string(), project.string(), "--temporaria", made});
     if (!(process = Process::start(more, message))) drop(), refused = true;
 }
+void TestsDesk::change(const std::filesystem::path& other) {
+    if (other == project) return;
+    drop(), tests.clear(), message.clear(), refused = false, last = 0, project = other;
+}
 void TestsDesk::look() { if (!busy()) listing = whole = true, start({"--lista"}); }
 void TestsDesk::run() {
     for (Test& t : tests) t = {t.file, t.name};

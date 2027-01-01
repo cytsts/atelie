@@ -44,11 +44,28 @@ add_library(atelie::flat ALIAS atelie_flat)
 atelie_defaults(atelie_flat)
 target_link_libraries(atelie_flat PUBLIC atelie_arrange atelie::stage)
 
-add_library(atelie_editor STATIC src/editor_window.cpp src/flat_view.cpp src/map_panel.cpp src/scene_view.cpp)
+# atelie::files   os arquivos do projeto: a árvore, criar, mudar o nome, quem cita, a lixeira, o editor de texto de fora e o desenho do painel e das perguntas; também sem placa nem janela
+add_library(atelie_files STATIC src/ask.cpp src/files_desk.cpp src/files_panel.cpp src/text_editor.cpp)
+add_library(atelie::files ALIAS atelie_files)
+atelie_defaults(atelie_files)
+target_link_libraries(atelie_files PUBLIC atelie_dock atelie_core)
+
+# atelie::system_dialog   a janela de arquivos do sistema, pelo portal do D-Bus. Só src/system_dialog.cpp conhece a nativefiledialog-extended: 1.4.1, commit
+# 65b2f070a0fcfee0d453a64e770a217ab0b6ff4f, a pasta src e a licença dela. Só o editor a liga: o jogador não passa a pedir o D-Bus
+find_library(ATELIE_DBUS NAMES libdbus-1.so.3 REQUIRED)
+add_library(atelie_system_dialog STATIC src/system_dialog.cpp externos/nativefiledialog-extended/src/nfd_portal.cpp)
+add_library(atelie::system_dialog ALIAS atelie_system_dialog)
+atelie_defaults(atelie_system_dialog)
+set_source_files_properties(externos/nativefiledialog-extended/src/nfd_portal.cpp PROPERTIES COMPILE_OPTIONS "-w" COMPILE_DEFINITIONS "NFD_PORTAL;NFD_X11")
+target_include_directories(atelie_system_dialog PUBLIC include)
+target_include_directories(atelie_system_dialog SYSTEM PRIVATE externos/nativefiledialog-extended/src/include ../motor/sistema)
+target_link_libraries(atelie_system_dialog PUBLIC atelie_common PRIVATE "${ATELIE_DBUS}")
+
+add_library(atelie_editor STATIC src/editor_files.cpp src/editor_window.cpp src/flat_view.cpp src/map_panel.cpp src/scene_view.cpp)
 add_library(atelie::editor ALIAS atelie_editor)
 atelie_defaults(atelie_editor)
 target_include_directories(atelie_editor PRIVATE .)
-target_link_libraries(atelie_editor PUBLIC atelie_arrange atelie_flat atelie_card_table atelie_event_panel atelie_play atelie_run_panels atelie::engine atelie::live PRIVATE atelie::summary)
+target_link_libraries(atelie_editor PUBLIC atelie_arrange atelie_flat atelie_card_table atelie_event_panel atelie_files atelie_system_dialog atelie_play atelie_run_panels atelie::engine atelie::live PRIVATE atelie::summary)
 
 # Todo programa que abre a janela do editor leva as sombras dela: atelie_program(... SHADERS "${ATELIE_EDITOR_SHADERS}").
 set(ATELIE_EDITOR_SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/editor.list" CACHE INTERNAL "")

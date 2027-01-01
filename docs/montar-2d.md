@@ -144,6 +144,6 @@ O de janela usa uma tela virtual. Sem placa, roda como `editor-paint-no-card` e 
 - Pintar um retângulo arrastando, pegar com o mouse o azulejo que já está no mapa, copiar e colar um pedaço.
 - Na vista: pôr uma imagem da pasta arrastando, mudar o tamanho com o mouse e escolher várias peças. Imagem e mapa mudados por fora, ou no painel
   **Mapa**, só aparecem nela ao reabrir.
-- O desfazer do mapa não tem teto, e os passos se perdem ao fechar. Fechar com mudança sem gravar não avisa.
+- O desfazer do mapa não tem teto, e os passos se perdem ao fechar.
 - Numa gravação de `--gravar` repetida sem janela, não há ponteiro: a roda aproxima pelo meio, e não passa as listas da coluna.
 - Não foi medido quanto demora começar um traço num mapa muito grande, por causa da cópia.
