@@ -80,6 +80,7 @@ public:
 
     std::string undo();                                     // o que foi desfeito, ou nada se não havia o que desfazer
     std::string redo();
+    void forget() { steps.clear(), now = 0; }               // larga o que havia para desfazer: é como o jogo rodando não enche a memória
 
 private:
     struct Step { std::string what; std::map<std::string, std::pair<std::optional<Piece>, std::optional<Piece>>> pieces; };
