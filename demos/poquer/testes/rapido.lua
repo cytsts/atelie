@@ -349,20 +349,32 @@ test("a chance estimada chega perto da conhecida", function()
   same({bot.chance(game.view(t, 2), 50, 5)}, {1, 0, 5}, "sem rival na mão, o pote já é dele")
 end)
 
-test("a decisão mais cara cabe no teto de instruções de um script", function()
-  local most = 0
-  for players = 2, 10, 4 do
-    local t = game.new{players = players, chips = 4000, small = 5, big = 10, seed = 6}
-    game.start(t)
-    for turn = 1, 2 * players do                            -- todos na mão, e uma aposta alta em cada rodada
-      local view = game.view(t, t.turn)
-      most = math.max(most, count(function() bot.decide(view, 3, 1) end))
-      go(t, turn == 1 and "raise:60" or turn == players + 1 and "raise:600" or "call")
+-- O motor dá um milhão de instruções por chamada. Aqui ver, decidir e jogar são uma chamada só, e sobram duzentas mil para o resto.
+test("a vez mais cara do nível 3 cabe no teto de um script, em toda rodada de aposta", function()
+  local most, all = {preflop = 0, flop = 0, turn = 0, river = 0}, 0
+  for _, players in ipairs{2, 3, 4, 6, 10} do
+    for seed = 1, 8 do
+      local t, street = game.new{players = players, chips = 100000, small = 5, big = 10, seed = seed}, ""
+      game.start(t)
+      while t.turn > 0 do                                   -- o primeiro de cada rodada aposta duas vezes o pote, e os outros pagam
+        local moves, pot, now = game.moves(t), 0, t.street
+        for _, seat in ipairs(t.seats) do pot = pot + seat.total end
+        local move, amount = moves.check and "check" or "call", nil
+        if now ~= street then move, amount, street = "raise", math.min(t.price + 2 * pot, moves.raise.to), now end
+        most[now] = math.max(most[now], count(function()
+          help.bot_move(game, bot, t, 3)                    -- o que ela decidiu não importa: a jogada é a do teste
+          assert(game.act(t, move, amount))
+        end))
+      end
+      same(t.street, "over", "até onde foi")
     end
-    same(t.street, "turn", "até onde foi")
   end
-  assert(most > 1000 and most < 1000000, "gastou " .. most .. " de um milhão")
-  print("        a mais cara gastou " .. most)
+  for _, street in ipairs{"preflop", "flop", "turn", "river"} do
+    print(("        %-8s %d"):format(street, most[street]))
+    assert(most[street] > 1000, "não mediu " .. street)
+    all = math.max(all, most[street])
+  end
+  assert(all < 800000, "gastou " .. all .. " de um milhão")
 end)
 
 help.run("rápido", tests)

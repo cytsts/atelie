@@ -95,13 +95,13 @@ Medido em 1/1/2027, num PC de 16 threads, usando uma:
 
 | O quê | Resultado |
 |---|---|
-| teste rápido, com 17 conferências | 0,5 s |
-| teste longo | 35 s |
+| teste rápido, com 20 conferências | 4 s |
+| teste longo | 34 s |
 | mãos de cinco cartas | as dez quantias de [demos.md](../../docs/demos.md#como-se-confere), e 7.462 valores diferentes |
-| mil partidas até o fim, com jogadas ao acaso | 7.046 mãos, e as fichas somam o mesmo depois de cada jogada |
+| mil partidas até o fim, com jogadas ao acaso | 6.635 mãos, e as fichas somam o mesmo depois de cada jogada |
 | nível 2 contra o 1, em cem partidas | 98 pontos |
 | nível 3 contra o 2, em cem partidas | 78 pontos |
-| decisão mais cara do nível 3, de dois, seis e dez lugares | 704 mil instruções, de um teto de um milhão |
+| a vez mais cara do nível 3, de dois a dez lugares, com ver, decidir e jogar numa chamada só | 709 mil instruções, de um teto de um milhão |
 
 ## O que a linguagem precisou
 
