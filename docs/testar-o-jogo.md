@@ -84,7 +84,7 @@ testes/palitos.lua, linha 27: a partida acabou diferente da gravada: fim.vez: ve
 
 ## No ctest deste repositório
 
-Uma linha num `CMakeLists.txt` põe as regras de um projeto no `ctest`, sem os demorados. As sete demos estão no de `testes/nucleo/`:
+Uma linha num `CMakeLists.txt` põe as regras de um projeto no `ctest`, sem os demorados. As demos estão no de `testes/nucleo/`:
 
 ```cmake
 atelie_rules_test(rules_damas "${CMAKE_SOURCE_DIR}/demos/damas")
