@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Os níveis de qualidade, como quem joga: troca pela tecla e pelo painel, muda o tamanho da janela, e nenhum passa do teto. Uso: quality.py <programa>"""
-import subprocess, sys
+import os, subprocess, sys
 
 from virtual_screen import Program, Screen
 
@@ -8,6 +8,10 @@ test = sys.argv[1]
 done = subprocess.run([test, "--sem-janela"], capture_output=True, text=True, timeout=60)
 print(done.stdout.strip())
 assert done.returncode == 0, done.stderr[-2000:]
+imitated = "lvp" in os.environ.get("VK_DRIVER_FILES", "")  # na placa imitada pelo processador, o jogo tem de começar pelo mais leve
+assert any(f"abriu no nível {level}\n" in done.stdout for level in (("celular",) if imitated else ("médio", "alto"))), "sem pedir nada, o nível não é o da placa"
+asked = subprocess.run([test, "--sem-janela", "--nivel", "medio"], capture_output=True, text=True, timeout=60)
+assert "abriu no nível médio\n" in asked.stdout, "o nível pedido não valeu"
 for option, why in (("--sem-teto", "O nível celular precisa de um teto"), ("--cena-errada", "No nível celular, a cena tem de ficar")):
     done = subprocess.run([test, "--sem-janela", option], capture_output=True, text=True, timeout=30)
     assert done.returncode != 0 and why in done.stdout + done.stderr, f"{option}: {done.returncode} {done.stderr[-500:]}"

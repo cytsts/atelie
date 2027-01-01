@@ -75,6 +75,7 @@ public:
 
     int check(const std::vector<std::string>&) override {
         int errors = 0;
+        printf("abriu no nível %s\n", name_of(quality.level));
         const auto expect = [&](bool ok, const char* what) { printf("%s %s\n", ok ? "certo:" : "ERRO:", what), errors += !ok; };
         const auto shoot = [&](Level l, bool with_panel) {
             set_level(l), panel.visible = with_panel;
