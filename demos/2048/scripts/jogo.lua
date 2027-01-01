@@ -63,7 +63,6 @@ local function larga()                                       -- o que se pediu e
 end
 
 local function mostra_fim()                                  -- ganhou ou acabou. A tela para o jogo: só se abre com tudo parado, e sem pedido na fila
-  larga()
   if partida.venceu then
     tocar("som/vitoria.wav")
     abrir_tela("venceu")
