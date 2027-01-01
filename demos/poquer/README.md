@@ -127,7 +127,7 @@ número de contas, não por tempo: uma conta é a mão de um rival num sorteio.
 
 ```
 python3 ferramentas/conferir.py demo demos/poquer # tudo: também o percurso do menu ao fim, nos dois idiomas, e o pacote exportado
-build/nucleo/testar demos/poquer                  # as regras, uma a uma, a mão escondida e a tela, em 15 segundos
+build/nucleo/testar demos/poquer                  # as regras, uma a uma, a mão escondida e a tela, em 20 segundos
 build/nucleo/testar demos/poquer --longos         # as 2.598.960 mãos, mil partidas e os níveis da máquina, em um minuto
 ```
 

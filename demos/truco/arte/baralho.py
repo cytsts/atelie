@@ -201,13 +201,19 @@ def deck():
 
 # ---- as peças da mesa, brancas: o script lhes dá a cor ----
 def letters_sheet(size):
-    """Todas as letras, brancas, em 16 colunas. Devolve a folha e as medidas de cada uma."""
-    wide_cell, tall_cell, names = math.ceil(size * 1.3), math.ceil(size * 1.9), sorted([*GLYPHS, *SYMBOLS])
-    sheet, places = Picture(wide_cell * 16, tall_cell * math.ceil(len(names) / 16)), {}
+    """Todas as letras, brancas, em 16 colunas. Devolve a folha e as medidas de cada uma.
+
+    Em volta de cada célula há uma beira vazia: a imagem alisada é lida, de longe, em versões menores dela, e sem a beira a letra do lado aparece como um risco solto."""
+    wide_cell, tall_cell, gap, names = math.ceil(size * 1.3), math.ceil(size * 1.9), size // 6, sorted([*GLYPHS, *SYMBOLS])
+    sheet, places = Picture((wide_cell + 2 * gap) * 16, (tall_cell + 2 * gap) * math.ceil(len(names) / 16)), {}
     for i, name in enumerate(names):
-        x, y = i % 16 * wide_cell, i // 16 * tall_cell
+        x, y = i % 16 * (wide_cell + 2 * gap) + gap, i // 16 * (tall_cell + 2 * gap) + gap
         base = y + size * 1.45
-        sheet.fill(suit(SYMBOLS[name], x + size * .5, base - size * .5, size * .98) if name in SYMBOLS else glyph(name, x + 1, base, size), 0xFFFFFF)
+        shape = suit(SYMBOLS[name], x + size * .54, base - size * .5, size * .98) if name in SYMBOLS else glyph(name, x + size / 12, base, size)
+        points = [point for contour in shape for point in contour]
+        if min(px for px, _py in points) < x or max(px for px, _py in points) > x + wide_cell or min(py for _px, py in points) < y or max(py for _px, py in points) > y + tall_cell:
+            raise SystemExit(f"a letra {name} sai da célula dela em letras-{size}.png, e apareceria na do lado")
+        sheet.fill(shape, 0xFFFFFF)
         places[name] = (x, y, wide(name, size))
     return sheet, (wide_cell, tall_cell, places)
 

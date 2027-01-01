@@ -40,6 +40,16 @@ end
 local function visao() return game.view(t, olho) end
 
 -- ---- mostrar ----
+local function so_as_cegas(antes)                            -- a mão acabou nas cegas, e a mesa já diz o fim dela: mostra-se antes o que era ao dar as cartas
+  local grande = t.big_seat
+  local pequena = grande
+  repeat pequena = (pequena - 2) % #t.seats + 1 until #t.seats[pequena].hole > 0   -- quem está logo antes, com cartas
+  for lugar in ipairs(t.seats) do
+    local cega = math.min(antes[lugar], lugar == grande and t.big or lugar == pequena and t.small or 0)
+    visto[lugar] = {fichas = antes[lugar] - cega, aposta = cega}
+  end
+end
+
 local function atualiza()                                    -- o que a tela mostra passa a ser o que a mesa diz
   for lugar, um in ipairs(t.seats) do visto[lugar] = {fichas = um.chips, aposta = um.bet, fora = um.chips == 0 and t.result ~= nil} end
 end
@@ -76,6 +86,7 @@ local function pote()                                        -- o total e, se al
   for linha = 1, 5 do cartas.apaga("fim-" .. linha) end
   local potes, total = game.pots(t), 0
   for _, um in ipairs(potes) do total = total + um.chips end
+  if t.result then for _, um in ipairs(visto) do total = total + um.aposta end end   -- acabou nas cegas: a mesa já repartiu o pote
   cartas.escreve("pote", total > 0 and "@jogo.pote|" .. total or "", {x = 0, y = -12, altura = 24, ordem = 20, cor = CREME})
   local partes = {}
   for i, um in ipairs(potes) do partes[i] = tostring(um.chips) end
@@ -108,9 +119,9 @@ end
 -- Onde cada carta das mãos está agora, pelo que `olho` vê. `dando`: uma por vez, a partir de quem dá.
 local function arruma(segundos, dando)
   local veem = visao()
-  local mostradas = t.result and t.result.shown              -- no fim, a mão que se mostrou está aberta para todos, também para a dona
+  local mostradas = not dando and t.result and t.result.shown   -- no fim, a mão que se mostrou está aberta para todos, também para a dona; ao dar, nenhuma
   for lugar, mao in ipairs(maos) do
-    local abre = coberta and lugar == olho and not mostradas and {} or veem.seats[lugar].hole
+    local abre = (mostradas or lugar == olho and not coberta) and veem.seats[lugar].hole or {}
     for i, carta in ipairs(mao) do
       local vez = (lugar - t.button - 1) % #t.seats + (i - 1) * #t.seats
       cartas.poe(carta, lugar_da_carta(lugar, i, abre[i] and hands.text(abre[i])), segundos, dando and vez * 0.08 or nil)
@@ -401,11 +412,11 @@ function joga(jogada, quanto)                                -- a da pessoa e a 
   mesa.depois(segue)
 end
 
-local function da_as_cartas()
+local function da_as_cartas(antes)                           -- `antes`: as fichas de cada um antes das cegas
   cartas.tira("dono")
   monta()
   for linha = 1, 5 do cartas.apaga("fim-" .. linha) end
-  atualiza()
+  if t.result then so_as_cegas(antes) else atualiza() end
   textos()
   pote()
   tocar("som/embaralhar.wav")
@@ -420,12 +431,14 @@ local function nova_mao()
   maos, abertas = {}, {}
   leva(todas, 0, -88)
   cartas.cala()
+  local antes = {}
+  for lugar, um in ipairs(t.seats) do antes[lugar] = um.chips end
   game.start(t)
   partida.ditas = {}
   ve_se_acabou()
   coberta = pessoas > 1
   guarda()
-  mesa.depois(da_as_cartas)
+  mesa.depois(function() da_as_cartas(antes) end)
 end
 
 function maquina(entrada)                                    -- roda ao lado do jogo: só recebe o que o jogador dela vê
