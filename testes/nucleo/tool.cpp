@@ -53,7 +53,7 @@ static std::optional<Tool> sample(const std::string& folder) {
     check(tool->find("semente")->name == "semente" && tool->find("semente")->step == 0 && tool->find("fiadas")->about.starts_with("quantas fileiras") && !tool->find("espessura"), "sem nome, vale o da tabela; sem passo, zero");
     check(!Tool::load(folder + "/patio.cena.toml", f) && f.size() == 1 && f[0].what.find(".ferramenta.toml") != std::string::npos, "arquivo com outro nome não é contrato");
     check(!Tool::load(folder + "/nao-ha.ferramenta.toml", f) && f.size() == 1, "nem o que não existe");
-    for (const std::string& bare : {folder + "/.ferramenta.toml", std::string(".ferramenta.toml")})  // a recusa é pelo nome: nem chega a procurar o arquivo
+    for (const std::string& bare : {folder + "/.ferramenta.toml", std::string(".ferramenta.toml")})  // a recusa é pelo nome: tanto faz o arquivo existir
         check(!Tool::load(bare, f) && f.size() == 1 && f[0].what.find("NOME.ferramenta.toml") != std::string::npos, "nem o que se chama só .ferramenta.toml, sem nome antes");
     return tool;
 }
@@ -88,6 +88,9 @@ static void limits(const std::string& text, const Tool& tool) {
     Flaws f;
     check(!Tool::read(without(without(text, "largura", "de"), "altura", "padrao"), f) && f.size() == 2 && f[0].piece == "medidas.largura" && f[1].piece == "medidas.altura" && f[0].say().starts_with("linha 9, medidas.largura, de: falta"),
           "os defeitos vêm todos juntos, na ordem das linhas");
+    f.clear();                                              // o passo é conferido antes do padrão, que vem uma linha acima dele
+    check(!Tool::read(swapped(swapped(text, "padrao = 4\n", "padrao = 12.5\n"), "passo = 0.25\n", "passo = 0\n"), f) && f.size() == 2 && f[0].field == "padrao" && f[1].field == "passo" && f[0].line < f[1].line,
+          "e a ordem é a das linhas, não a em que foram achados");
 }
 
 static const std::string LongName(40, 'a');                 // o nome mais comprido que uma medida pode ter
@@ -106,6 +109,10 @@ static void content(const std::string& text) {
              Case{"passo = 0.25\n", "passo = 20\n", "medidas.largura", "passo", "cabe entre de e ate", "passo = 20"},
              Case{"padrao = 12\n", "padrao = 12.5\n", "medidas.fiadas", "padrao", "12.5 não é inteiro", "padrao = 12.5"},
              Case{"de = 4\n", "de = 4.5\n", "medidas.fiadas", "de", "é inteiro, como a medida", "de = 4.5"},
+             Case{"ate = 40\n", "ate = 40.5\n", "medidas.fiadas", "ate", "é inteiro, como a medida", "ate = 40.5"},
+             Case{"padrao = 12\n", "padrao = 12\npasso = 0.5\n", "medidas.fiadas", "passo", "é inteiro, como a medida", "passo = 0.5"},
+             Case{"passo = 0.25\n", "passo = \"x\"\n", "medidas.largura", "passo", "é um número de -1000000 a 1000000", "passo = \"x\""},
+             Case{"passo = 0.25\n", "passo = 1e9\n", "medidas.largura", "passo", "é um número de -1000000 a 1000000", "passo = 1e9"},
              Case{"padrao = true\n", "padrao = 1\n", "medidas.porta", "padrao", "é true ou false", "padrao = 1\n"},
              Case{"padrao = true\n", "padrao = true\nde = 0\n", "medidas.porta", "de", "não vale no tipo sim", "de = 0\n"},
              Case{"padrao = true\n", "padrao = true\nate = 7\n", "medidas.porta", "ate", "não vale no tipo sim", "ate = 7\n"},

@@ -57,7 +57,7 @@ def commands():
         check(run(other)[0] == 1, "arquivo com outro nome não é contrato")
         bare = Path(folder) / ".ferramenta.toml"
         bare.write_text(text, encoding="utf-8")
-        check(run(bare)[0] == 1 and subprocess.run([TOOL, bare.name], cwd=folder).returncode == 1, "nem o que se chama só .ferramenta.toml, sem nome antes")
+        check(run(bare)[0] == 1 and subprocess.run([TOOL, bare.name], cwd=folder, capture_output=True).returncode == 1, "nem o que se chama só .ferramenta.toml, sem nome antes")
 
 
 def guide():
