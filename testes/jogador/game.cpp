@@ -675,6 +675,32 @@ static void measure() {
     }
 }
 
+// O que `modules()` dá aos scripts: outros arquivos, sorteio, relógio e a partida guardada.
+static void plays_a_match() {
+    setenv("XDG_DATA_HOME", (root + "/dados").c_str(), 1);
+    write("projeto.toml", "[projeto]\nformato = 1\nnome = \"Jogo: ../1\"\ncena = \"a.cena.toml\"\npontos_por_metro = 16\n");
+    write("a.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"scripts/a.lua\"\n");
+    write("regras/r.lua", "return function(t) t.vez = t.vez + 1 return t end");
+    write("scripts/a.lua", "local soma = incluir('regras/r.lua')\nfunction comeco() dizer(sortear(1, 1000000000)) guardar(soma(recuperar() or {vez = 0, casas = {{1}}})) end\n"
+                           "function passo() dizer(recuperar().vez .. ' ' .. math.floor(relogio() * 60 + .5)) pcall(sortear) sortear(2, 1) end");
+    std::vector<std::string> said;
+    const auto play = [&](std::optional<uint64_t> seed) {
+        Game g(modules());
+        std::string why;
+        said.clear(), g.says = [&](const std::string& line) { said.push_back(line); };
+        if (seed) g.match.sow(*seed);
+        check(g.open(root, why) && g.troubles.empty(), "abre: " + why + all(g.troubles));
+        g.step(), g.step();
+        check(g.troubles == std::vector<std::string>{"scripts/a.lua, linha 3: sortear: de é maior que ate"}, "o erro diz o caminho e a função, uma vez: " + all(g.troubles));
+        said.resize(2);
+        return said;
+    };
+    const auto one = play(7), two = play(7), other = play({}), another = play({});
+    check(one[0] == two[0] && one[0] != other[0] && other[0] != another[0], "a semente é a que o teste diz; sem ela, outra a cada jogo");
+    check(one[1] == "1 0" && two[1] == "2 0" && other[1] == "3 0", "a partida guardada passa de um jogo para o outro: " + two[1]);
+    check(std::filesystem::exists(root + "/dados/atelie/Jogo-----1/automatico.partida.toml"), "na pasta de dados da pessoa, e o nome do jogo não sai dela");
+}
+
 static void fresh_project() {
     Game g(modules());
     std::string why;
@@ -700,7 +726,7 @@ int main(int argc, char** argv) {
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

@@ -334,9 +334,9 @@ void Game::refresh() {
         if (!has_script(id, s)) continue;
         if (brains.size() >= MostScripts) { trouble(file + ": passou de " + std::to_string(MostScripts) + " peças com script, e as outras ficam sem"); break; }
         Brain& b = brains[id];
-        b.file = s, b.script = lua_script(offered, limits);
+        b.file = s, b.script = lua_script(offered, limits, project_files(folder));
         running = true;                                     // ler já roda o que está fora das funções
-        if (inside(s) && !b.script->open(path(s))) trouble(b.script->error()->say());
+        if (inside(s) && !b.script->open(path(s), s)) trouble(b.script->error()->say());
         running = false;
         notices.push_front({id, Script::Start, {id}}), deliver();  // antes de qualquer aviso que ele tenha pedido ao ser lido
     }

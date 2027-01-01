@@ -60,3 +60,6 @@ Exportar com um comando, no Linux: um `.tar.gz` que abre sem o Ateliê, com os c
 A tela cheia pede ao gerente de janelas do jeito que a regra manda: antes, alguns podiam não ver o pedido.
 Som: toca, repete sem emenda, põe no lugar e troca de música aos poucos, com volume para música, ambiente, vinheta e efeito. Veja `docs/som.md`.
 Projeto novo em 2D: `python3 ferramentas/novo.py "Meu jogo" --2d` cria um jogo que já roda, e `build/jogador/jogador PASTA` o abre, com cena, mapa, quadros e scripts. Veja `docs/projeto.md`.
+Script em vários arquivos: `incluir("regras/mesa.lua")` roda outro arquivo do projeto, e o erro diz o arquivo e a linha certos.
+A partida inteira se guarda com uma chamada do script: `guardar(jogo)` e `recuperar()`, com listas dentro de listas e a mesma cópia de segurança.
+Testar o jogo sem tela: `build/nucleo/testar PASTA` roda os testes das regras e repete as partidas gravadas. O projeto novo já traz um. Veja `docs/testar-o-jogo.md`.

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // O jogador: abre a pasta de um projeto 2D e roda o jogo, na janela ou sem ela.
 //   jogador PASTA                                             abre a janela
+//   jogador PASTA --semente NÚMERO                            a mesma partida toda vez, para teste; sem isto, outra a cada vez
 //   jogador PASTA --sem-janela [O QUE FAZER...]               na ordem: --segura AÇÃO, --solta AÇÃO, --passos QUANTOS e --foto ARQUIVO.png
-//   com --semente NÚMERO, os sorteios se repetem
 //   jogador PASTA --ensaio ARQUIVO.png [O QUE FAZER...]       faz o mesmo na janela, guarda como ela aparece e fecha
 #include <charconv>
 #include <cstdio>

@@ -156,6 +156,9 @@ end)";
     check(g.said[3] == "fechado", "nem arquivo, programa ou rede: " + g.said[3]);
     check(has(g.said[5], "ficha: a conta ao lado não alcança") && has(g.said[6], "fichas: a conta ao lado não alcança"), "nem as fichas do jogo: " + g.said[5] + "; " + g.said[6]);
     check(has(g.said[4], "passou de 50000 instruções"), "e para no teto de contas: " + g.said[4]);
+    Game wide;                                              // onde o valor está só se escreve na recusa: fazer a cada um copiaria a chave cem mil vezes
+    const auto from = Time::now();
+    check(wide.load("function f() end function comeco() local t = {} for i = 1, 90000 do t[i] = i end t[90001] = f local grande = {} grande[('x'):rep(3000000)] = {t} pensar('f', grande, f) end") && !wide.script->send(Script::Start) && has(wide.wrong(), "pensar: entrada." + std::string(60, 'x') + "...[1][90001]: só passam valores") && since(from) < 3, "chave enorme sobre uma tabela grande não trava o quadro" + wide.wrong());
     Game loud;
     check(loud.load("function f() end function comeco() pensar('f', 1, function() error('aqui') end) end") && loud.script->send(Script::Start) && !loud.step() && loud.script->error()->what == "aqui" && loud.script->error()->line == 1, "erro em quem recebe o resultado para o script, como qualquer outro");
 }

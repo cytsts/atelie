@@ -35,8 +35,9 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/formato-da-cena.md](docs/formato-da-cena.md): como uma cena se escreve, em 2D e 3D, e como conferir uma
 - [docs/formatos.md](docs/formatos.md): a versão de cada arquivo e das ferramentas do MCP, o que quebra, o conversor que se exige e o teste que cobra
 - [docs/comandos.md](docs/comandos.md): os comandos que mudam uma cena, os limites, o desfazer e como fazer um novo
-- [docs/scripts.md](docs/scripts.md): dar comportamento às peças com um script em Lua, os eventos, os tetos e a lista do que o motor oferece
+- [docs/scripts.md](docs/scripts.md): dar comportamento às peças com um script em Lua, em um arquivo ou vários, os eventos, os tetos e a lista do que o motor oferece
 - [docs/sorteio-e-conta-longa.md](docs/sorteio-e-conta-longa.md): a partida que se repete com a mesma semente, o relógio do jogo e a conta que roda ao lado, por número de instruções
+- [docs/testar-o-jogo.md](docs/testar-o-jogo.md): testar as regras de um jogo sem tela, com testes em Lua e partidas gravadas que se repetem
 - [docs/mcp.md](docs/mcp.md): ligar um agente de IA aos comandos, ver a cena por resumo, medidas e foto, o teto de cada resposta, o que pede o sim da pessoa e o que é recusado
 - [docs/fichas.md](docs/fichas.md): fichas do jogo (heróis, itens, habilidades, inimigos): declarar um tipo, o arquivo, os comandos, a tabela na janela e o teto
 - [docs/pecas-prontas.md](docs/pecas-prontas.md): pôr uma cena dentro de outra, e o que cada cópia tem de diferente
@@ -45,7 +46,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/programa-ao-lado.md](docs/programa-ao-lado.md): rodar um script no Blender sem janela, o que volta, queda e volta, o canal e quanto custa
 - [docs/peca-na-memoria.md](docs/peca-na-memoria.md): a malha do Blender chega à cena sem arquivo: como o script entrega, o formato do bloco de memória, o que é conferido e quanto custa
 - [docs/resumos.md](docs/resumos.md): contar e medir um modelo ou uma cena sem abrir o arquivo
-- [docs/salvar.md](docs/salvar.md): guardar a partida de um jogo: espaços, salvamento automático, cópia de segurança e o formato do arquivo
+- [docs/salvar.md](docs/salvar.md): guardar a partida de um jogo, também a tabela inteira de um script: espaços, salvamento automático, cópia de segurança e o formato do arquivo
 - [docs/exportar.md](docs/exportar.md): fazer o pacote de um jogo para Linux com um comando, o que vai nele, os créditos e em que computador abre
 - [docs/fisica.md](docs/fisica.md): corpos, colisão, raios e consultas, e como trocar a biblioteca de física
 - [docs/som.md](docs/som.md): tocar, repetir, som num lugar, volumes, troca de música e as funções do script
