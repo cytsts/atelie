@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Feito por arte/fazer.py: não edite.
+[folha]
+formato = 1
+imagem = "arte/fole.png"
+
+[agacha]
+pedacos = [288, 0, 72, 56]
+tempo = 1.0
+repete = true
+
+[caido]
+pedacos = [504, 0, 72, 56]
+tempo = 1.0
+repete = true
+
+[cansado]
+pedacos = [432, 0, 72, 56, 0, 0, 72, 56]
+tempo = 0.3
+repete = true
+
+[para]
+pedacos = [0, 0, 72, 56, 72, 0, 72, 56]
+tempo = 0.35
+repete = true
+
+[puxa]
+pedacos = [144, 0, 72, 56]
+tempo = 1.0
+repete = true
+
+[salta]
+pedacos = [360, 0, 72, 56]
+tempo = 1.0
+repete = true
+
+[sopra]
+pedacos = [216, 0, 72, 56]
+tempo = 1.0
+repete = true
