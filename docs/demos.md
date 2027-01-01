@@ -48,7 +48,7 @@ da arte que já havia, `novo.py` diz quais arquivos estão sem ficha, e você es
 | `telas/menu`, `pausa` e `fim` | as outras | deixa; no `fim`, pode pôr mais uma linha de texto |
 | `idiomas/` | todo texto, em português e inglês | troca os de `jogo.`, `nova.` e `fim.` |
 | `arte/pintar.py` | pinta cada imagem de `arte/`, com o pincel de `comum/pincel.py` | escreve as suas, e roda |
-| `cenas/menu.cena.toml` | o menu, com o fundo; no molde de mesa, também dez palitos de enfeite | no de mesa, tira as peças `[palito-1]` a `[palito-10]`, ou põe nelas uma imagem sua: sem `arte/palito.png`, o menu não abre |
+| `cenas/menu.cena.toml` | o menu, com o fundo; no molde de mesa, também dez palitos de enfeite | no de mesa, tira as peças `[palito-1]` a `[palito-10]`, ou põe nelas uma imagem sua: sem `arte/palito.png`, aparecem como quadrados cor-de-rosa, e `conferir.py demo` recusa |
 | `som/`, `fichas.toml` | os sons, copiados de `arte/sons`, e de quem é cada arte e som | uma ficha por arquivo |
 | `testes/percurso.txt` | as teclas de uma partida inteira, com uma saída no meio | escreve; as ordens estão em `ferramentas/demo.py` |
 | `README.md`, `COMO-FOI-FEITO.md` | o que é, e como refazer do zero | escreve: o do molde fala de outro jogo, e é recusado |

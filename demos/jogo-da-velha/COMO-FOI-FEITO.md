@@ -62,7 +62,8 @@ Em `arte/pintar.py`, troque o palito do molde por cinco imagens:
 | `fundo.png` | 256 por 256 | azul escuro, mais claro no meio; a cena o estica |
 
 O palito do molde sai de três lugares de uma vez: o arquivo `arte/palito.png`, a ficha dele em `fichas.toml` e as dez peças que enfeitam o menu, de `[palito-1]` a
-`[palito-10]`, em `cenas/menu.cena.toml`. Se elas ficam, o menu não abre: "arte/palito.png: não consegui abrir a imagem".
+`[palito-10]`, em `cenas/menu.cena.toml`. Se elas ficam, o menu mostra quadrados cor-de-rosa, o jogo diz
+"arte/palito.png: não consegui abrir a imagem", e a conferência o recusa.
 
 Rode `python3 arte/pintar.py` na pasta da demo e escreva em `fichas.toml` a ficha das quatro que são novas; a de `fundo.png` já veio.
 
