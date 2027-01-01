@@ -75,6 +75,10 @@ public:
         float spread = 1;                                   // com dois dedos: quanto se afastaram desde o quadro anterior; 1 é nada
     } drag;
 
+    // Do último momento, para quem precisa saber: as telas do jogo usam os dois.
+    float mm = 96 / 25.4f;                                  // pontos da tela num milímetro
+    bool lost = false;                                      // a janela perdeu a vez, e o que foi solto não conta
+
     // Os limites, em milímetros e segundos.
     float slop = 2.5f, full_pull = 12, long_swipe = 8, quick_tap = .35f, quick_swipe = .5f;
 

@@ -191,6 +191,8 @@ static void options() {
     check(read_options(3, const_cast<char**>(b), p).empty() && p.width == 1920 && !p.headless, "tela sem medida não muda nada");
     const char* c[] = {"jogo", "--tela", "99999x10"};
     check(read_options(3, const_cast<char**>(c), p).empty() && p.width == 1920, "tela maior que a placa aguenta não muda nada");
+    const char* d[] = {"jogo", "--recorte", "0,60,0,30", "--recorte", "1,2,3", "--recorte", "-5,0,0,0"};
+    check(read_options(7, const_cast<char**>(d), p).empty() && p.cut_left == 0 && p.cut_top == 60 && p.cut_right == 0 && p.cut_bottom == 30, "o recorte tem quatro medidas, e o que não serve não muda nada");
 }
 
 // O que está tapado, só com números: a caixa, onde ela cai na tela, a pirâmide de fundos e o julgamento.

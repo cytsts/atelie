@@ -263,6 +263,25 @@ void Brush::bar(Color c, float x, float y, float w, float h, float part, float c
     if (ceiling > 1) vline(style.accent, x + w, y - 4, h + 8);
 }
 
+void Brush::cut(size_t from, float x, float y, float w, float h) {
+    const float lo[2] = {snap_x(x), snap_y(y)}, hi[2] = {snap_x(x + w), snap_y(y + h)};
+    size_t kept = std::min(from, quads.size());
+    for (size_t i = kept; i < quads.size(); i++) {
+        Quad q = quads[i];
+        bool in = true;
+        for (int k = 0; k < 2 && in; k++) {
+            const float a = q.center[k] - q.size[k] / 2, b = a + q.size[k], a2 = std::max(a, lo[k]), b2 = std::min(b, hi[k]);
+            if (q.turn != 0) { in = q.center[k] >= lo[k] && q.center[k] < hi[k]; continue; }
+            if (!(in = b2 > a2)) break;
+            const float part = q.on_sheet[2 + k] / q.size[k];  // pontos da folha por ponto da tela
+            q.on_sheet[k] += ((k ? q.flip_y : q.flip_x) < 0 ? b - b2 : a2 - a) * part;
+            q.center[k] = (a2 + b2) / 2, q.size[k] = b2 - a2, q.on_sheet[2 + k] = (b2 - a2) * part;
+        }
+        if (in) quads[kept++] = q;
+    }
+    quads.resize(kept);
+}
+
 const Brush::Picture* Brush::open_picture(int item) {
     auto [i, fresh] = pictures.try_emplace(item);
     if (fresh) {

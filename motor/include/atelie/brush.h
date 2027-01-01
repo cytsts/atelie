@@ -66,6 +66,7 @@ public:
     float measure_key(const std::string&, float height);
     float key(const std::string&, float x, float center_y, float height, bool lit = false);
     void bar(Color, float x, float y, float w, float h, float part, float ceiling = 1);
+    void cut(size_t from, float x, float y, float w, float h);  // do que foi desenhado desde `quads[from]`, só fica o que está dentro. O que está girado sai inteiro ou fica inteiro
 
     bool has_picture(int item);
     void picture(int item, float x, float y, float w, float h, bool turned, float alpha = 1);
