@@ -22,6 +22,7 @@ build/atelie/atelie                          # sem cena, abre uma de exemplo, co
 | dizer o número | clique no número, em **Propriedades**, escreva e dê **Enter**; **Tab** passa ao seguinte |
 | desfazer e refazer | **Ctrl+Z** e **Ctrl+Shift+Z** (ou **Ctrl+Y**) |
 | gravar | **Ctrl+S** |
+| [jogar](jogar.md) a cena ali mesmo, e parar | **F5** |
 | girar a câmera | arraste fora das alças |
 | andar com ela | **Shift** e arraste, ou **W A S D**, com **Q** e **E** para descer e subir |
 | chegar perto ou longe | a roda do mouse |
@@ -136,6 +137,7 @@ A conta não conhece janela nem placa de vídeo, e não usa o módulo de física
 | [sight.h](../editor/include/atelie/sight.h) | a câmera, o raio por um ponto da vista, e a peça em que ele bate, pela caixa ou pela malha |
 | [handles.h](../editor/include/atelie/handles.h) | onde ficam as setas e os arcos, qual está sob o ponteiro, e quanto ele a levou |
 | [arrange.h](../editor/include/atelie/arrange.h) | junta tudo: entra onde o ponteiro está, sai a cena mudada por comandos. Também cria, duplica, apaga e dá a lista em árvore |
+| [shapes.h](../editor/include/atelie/shapes.h) | o que uma cena mostra: uma caixa ou uma malha por peça, com cada modelo lido uma vez |
 | [scene_view.h](../editor/include/atelie/scene_view.h) | desenha a cena na placa de vídeo, num pedaço da janela |
 
 ```cpp

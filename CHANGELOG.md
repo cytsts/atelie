@@ -40,3 +40,4 @@ Dois módulos grudados não deixam fresta: giro de 90 em 90 graus sai exato, e a
 Criar, duplicar e apagar peças na janela do editor: o painel Peças lista a cena em árvore, um clique no chão põe a peça nova, **Ctrl+D** duplica e **Delete** apaga.
 Desfazer sem perda: cada gesto da janela é um passo, e cem passos desfeitos devolvem o arquivo igual, byte a byte. O teto é de dez mil passos.
 No editor, o arrasto solto onde não pode diz por quê, o campo de número vazio mantém o valor, e **Ctrl+S** e **Ctrl+Z** valem com o campo aberto.
+Jogar no lugar: **F5** na janela do editor roda uma cópia da cena, com scripts e física, e **F5** de novo volta à de antes, idêntica. Começa de outra cena, lugar ou partida.
