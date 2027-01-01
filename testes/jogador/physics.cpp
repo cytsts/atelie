@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <sstream>
 
 #include "atelie/game.h"
@@ -54,9 +55,10 @@ static void scene(const std::string& pieces, const std::string& own = "") { writ
 
 struct Played {                                             // uma cena aberta, com o que os scripts disseram
     std::vector<std::string> said;
-    Game g{modules()};
+    Game g;
+    static std::vector<std::unique_ptr<Module>> with(std::unique_ptr<Module> more) { auto all = modules(); if (more) all.push_back(std::move(more)); return all; }
     bool good;
-    explicit Played(bool clean = true) {
+    explicit Played(bool clean = true, std::unique_ptr<Module> more = nullptr) : g(with(std::move(more))) {
         g.says = [this](const std::string& s) { said.push_back(s); };
         std::string why;
         good = g.open(root, why);
@@ -355,10 +357,155 @@ static void hears() {
     p.steps(1);
     check(about("zona").empty(), "o script trocado no meio do passo só anda no outro: " + all(p.said));
     p.steps(4);
-    check(about("caixa") == "caixa começa; caixa encostou chao; caixa anda; " && about("o velho") == "o velho encostou chao; ", "o script trocado ouve de novo o que já encostava: " + all(p.said));
+    check(about("caixa") == "caixa começa; caixa anda; caixa encostou chao; " && about("o velho") == "o velho encostou chao; ", "o script trocado ouve de novo o que já encostava: " + all(p.said));
     p.steps(8);
     check(about("caixa").ends_with("caixa largou chao; ") && about("o velho") == "o velho encostou chao; " && about("golpe").ends_with("golpe saiu heroi; "), "todo largou e todo saiu tem o par dele: " + all(p.said));
     p.clean("quem nasce");
+}
+
+// O script trocado de dentro de um aviso, com outros avisos ainda na fila: cada script ouve o começo uma vez, e só o fim do que ouviu começar.
+static const std::string Pairs = R"(
+local eu
+local tem = {}                                              -- quem este script sabe que encosta
+local function abre(nome, outra) if not eu then dizer("ERRO: " .. nome .. " antes do comeco") end; if tem[nome .. outra] then dizer("ERRO: " .. eu .. " ouviu " .. nome .. " " .. outra .. " em dobro") end; tem[nome .. outra] = true end
+local function fecha(nome, outra) if not tem[nome .. outra] then dizer("ERRO: " .. tostring(eu) .. " ouviu o fim de " .. nome .. " " .. outra .. " sem par") end; tem[nome .. outra] = nil end
+)";
+static void swaps() {
+    build("fisica.gravidade = 0\n");
+    const std::string plain = Pairs + R"(
+function comeco(quem) eu = quem; dizer(eu .. " novo") end
+function encostou(outra) abre("encosta", outra); dizer(eu .. " encostou " .. outra) end
+function entrou(outra) abre("dentro", outra); dizer(eu .. " entrou " .. outra) end
+function largou(outra) fecha("encosta", outra); dizer(eu .. " largou " .. outra) end
+function saiu(outra) fecha("dentro", outra); dizer(eu .. " saiu " .. outra) end
+)";
+    write("novo.lua", plain);
+    // No começo de qualquer aviso de `eu`, troca o script de `troca.quem`, se o aviso é `troca.em`.
+    write("troca.lua", Pairs + R"(
+local function vez(nome) if ler("cena", "troca.em") == nome then mudar(ler("cena", "troca.quem"), "script.arquivo", "novo.lua") end end
+function comeco(quem) eu = quem end
+function encostou(outra) abre("encosta", outra); vez("encostou") end
+function entrou(outra) abre("dentro", outra); vez("entrou") end
+function largou(outra) fecha("encosta", outra); vez("largou") end
+function saiu(outra) fecha("dentro", outra); vez("saiu") end
+)");
+    const auto box = [](const std::string& id, int x, const char* more) { return "[" + id + "]\ncorpo.amortecimento = 5\ncorpo.medida = [16, 16]\ncorpo.tipo = \"solto\"\n" + more + "lugar.em = [" + std::to_string(x) + ", 60]\nscript.arquivo = \"troca.lua\"\n\n"; };
+    const auto play = [&](const std::string& event, const std::string& whom, const char* more, const std::string& right) {
+        scene(box("a", 100, more) + box("b", 300, "") + box("c", 400, ""), "troca.em = \"" + event + "\"\ntroca.quem = \"" + whom + "\"\n");
+        Played p;
+        if (!p.good) return;
+        const auto move = [&](const char* id, int x) { p.g.editor().run("mover peca=\"" + std::string(id) + "\" em=[" + std::to_string(x) + ", 60]"), p.g.editor().run("girar peca=\"" + std::string(id) + "\" giro=0"); };
+        p.steps(3), move("b", 85), move("c", 115), p.steps(4), move("a", 700), p.steps(4);
+        std::string mine;
+        for (const std::string& s : p.said) { check(!s.starts_with("ERRO"), event + " troca " + whom + ": " + s); if (s.starts_with(whom + " ")) mine += s + "; "; }
+        check(mine == right, event + " troca " + whom + ": " + mine);
+        p.clean("trocas");
+    };
+    play("encostou", "a", "", "a novo; a encostou c; a encostou b; a largou b; a largou c; ");  // o próprio, com outro aviso na fila
+    play("encostou", "b", "", "b novo; b encostou a; b largou a; ");  // a outra, que ainda ia ouvir
+    play("encostou", "c", "", "c novo; c encostou a; c largou a; ");
+    play("largou", "a", "", "a novo; "), play("largou", "b", "", "b novo; "), play("largou", "c", "", "c novo; ");
+    play("entrou", "a", "corpo.sensor = true\n", "a novo; a entrou c; a entrou b; a saiu b; a saiu c; ");  // o sensor troca o próprio, com outro aviso na fila
+    play("saiu", "a", "corpo.sensor = true\n", "a novo; ");
+
+    // Apagada num passo e posta de novo no outro, igual: o script é outro, e não sabe de nada.
+    write("volta.lua", "local n = 0\nfunction passo() n = n + 1; if n == 5 then mover(\"gatilho\", {315, 60}) end; if not ler(\"cena\", \"x.foi\") then return end; tirar(\"cena\", \"x.foi\"); criar{nome = \"x\", numero = \"x\", em = {100, 60}}; mudar(\"x\", \"corpo.medida\", {16, 16}); mudar(\"x\", \"corpo.tipo\", \"levado\"); mudar(\"x\", \"script.arquivo\", \"novo.lua\") end\n");
+    write("gatilho.lua", "function encostou() apagar(\"x\"); mudar(\"cena\", \"x.foi\", true) end\n");
+    const auto body = [](const char* id, const char* kind, int x, const char* script) { return "[" + std::string(id) + "]\nnome = \"" + id + "\"\ncorpo.medida = [16, 16]\ncorpo.tipo = \"" + kind + "\"\nlugar.em = [" + std::to_string(x) + ", 60]\n" + (*script ? "script.arquivo = \"" + std::string(script) + "\"\n\n" : "\n"); };
+    scene(body("alvo", "parado", 300, "") + body("base", "solto", 115, "") + body("gatilho", "solto", 500, "gatilho.lua") + body("x", "levado", 100, "novo.lua"), "script.arquivo = \"volta.lua\"\n");
+    Played p;
+    p.steps(12), p.g.editor().run("mover peca=\"base\" em=[200, 60]"), p.steps(3);
+    check(all(p.said) == "x novo\nx encostou base\nx novo\nx encostou base\nx largou base\n", "a peça refeita ouve tudo de novo: " + all(p.said));
+}
+// O mesmo, sorteado: de dentro dos avisos, os scripts criam, apagam, refazem, trocam script e corpo, mudam de lugar e trocam de cena. Cada um confere os próprios
+// pares; no fim, parados, o que cada um sabe é o que encosta nele. Quem não termina cai pelo tempo do teste.
+static void survives_chaos() {
+    struct Dice : Module {
+        std::mt19937 roll;
+        explicit Dice(unsigned seed) : roll(seed) {}
+        void offer(Game&, std::vector<ScriptFunction>& list) override { list.push_back({"dado", "De 1 a tanto.", {{"lados", "quantos", Rule::Whole, 1, 1e6}}, "o número", [this](const Arguments& a) { return ScriptReply{Value(double(1 + roll() % unsigned(*a.at("lados").as<double>()))), ""}; }}); }
+    };
+    build("fisica.gravidade = 0\n");
+    const std::string wild = Pairs + R"(
+local parar = false
+local function script() return "s" .. dado(4) .. ".lua" end
+local function poe(id)
+  criar{nome = id, numero = id, em = {40 + dado(60), 40 + dado(60)}}
+  mudar(id, "corpo.medida", {18, 18})
+  if dado(3) == 1 then mudar(id, "corpo.sensor", true) end
+  mudar(id, "corpo.tipo", ({"solto", "solto", "levado", "parado", "personagem"})[dado(5)])
+  mudar(id, "script.arquivo", script())
+end
+local function apronta()
+  if parar or ler("cena", "caos.fim") or dado(3) > 1 then return end
+  local id, o = "p" .. dado(9), dado(23)
+  if o <= 3 then pcall(poe, id)
+  elseif o <= 5 then pcall(apagar, id)
+  elseif o <= 7 then local antes = ler(eu, "script.arquivo"); if pcall(apagar, id) then pcall(poe, id); if dado(2) == 1 then pcall(mudar, id, "script.arquivo", antes) end end
+  elseif o <= 11 then pcall(mudar, id, "script.arquivo", script())
+  elseif o == 12 then pcall(mudar, eu, "script.arquivo", script())
+  elseif o == 13 then pcall(mudar, "chao", "script.arquivo", script())
+  elseif o == 14 then pcall(tirar, id, dado(2) == 1 and "script.arquivo" or "corpo.tipo")
+  elseif o <= 16 then pcall(mudar, id, "corpo.tipo", ({"solto", "levado", "parado", "personagem"})[dado(4)])
+  elseif o == 17 then pcall(mudar, id, "corpo.sensor", dado(2) == 1)
+  elseif o == 18 then pcall(escalar, id, 0.5 + dado(10) / 10)
+  elseif o <= 22 then pcall(mover, id, {40 + dado(60), 40 + dado(60)})
+  elseif dado(6) == 1 then abrir(dado(2) == 1 and "a.cena.toml" or "b.cena.toml") end
+end
+function encostou(outra) abre("encosta", outra); apronta() end
+function entrou(outra) abre("dentro", outra); apronta() end
+function largou(outra) fecha("encosta", outra); apronta() end
+function saiu(outra) fecha("dentro", outra); apronta() end
+function passo()
+  parar = ler("cena", "caos.fim")
+  if dado(8) == 1 then pcall(apronta) end
+  if parar ~= 2 or not ler(eu, "corpo.tipo") then return end
+  local certo, meu = {}, {}                                 -- o que encosta agora, e o que este script sabe
+  local sensor = ler(eu, "corpo.sensor") and ler(eu, "corpo.tipo") ~= "personagem"
+  for _, o in ipairs(encostadas(eu)) do
+    if sensor then certo[#certo + 1] = "dentro" .. o
+    elseif not (ler(o, "corpo.sensor") and ler(o, "corpo.tipo") ~= "personagem") then certo[#certo + 1] = "encosta" .. o end
+  end
+  for nome in pairs(tem) do meu[#meu + 1] = nome end
+  table.sort(certo) table.sort(meu)
+  if table.concat(certo, " ") ~= table.concat(meu, " ") then dizer("ERRO: " .. eu .. " sabe de [" .. table.concat(meu, " ") .. "], e encosta em [" .. table.concat(certo, " ") .. "]") end
+  dizer("conferido")
+end
+)";
+    write("s1.lua", wild + "function comeco(quem) eu = quem end\n"), write("s2.lua", wild + "function comeco(quem) eu = quem; apronta() end\n");
+    write("s3.lua", wild + "function comeco(quem) eu = quem; if not ler(\"cena\", \"caos.fim\") then mudar(eu, \"script.arquivo\", \"s4.lua\") end end\n"), write("s4.lua", wild + "function comeco(quem) eu = quem; if not ler(\"cena\", \"caos.fim\") and dado(2) == 1 then mudar(eu, \"script.arquivo\", \"s3.lua\") end end\n");
+    std::string pieces;
+    for (int i = 1; i <= 9; i++) pieces += "[p" + std::to_string(i) + "]\ncorpo.medida = [18, 18]\ncorpo.tipo = \"" + (i % 3 == 0 ? "personagem" : i % 3 == 1 ? "solto" : "levado") + "\"\nlugar.em = [" + std::to_string(40 + i * 7) + ", " + std::to_string(40 + i * i % 50) + "]\nscript.arquivo = \"s" + std::to_string(1 + i % 4) + ".lua\"\n\n";
+    scene(Map + pieces), std::filesystem::copy_file(root + "/a.cena.toml", root + "/b.cena.toml");
+    size_t checked = 0, wrong = 0;
+    const unsigned Seeds = getenv("SORTEIOS") ? unsigned(atoi(getenv("SORTEIOS"))) : 40;  // mais, à mão, para procurar
+    for (unsigned seed = 1; seed <= Seeds; seed++) {
+        Played p(false, std::make_unique<Dice>(seed));
+        if (!p.good) return;
+        p.steps(250), p.g.editor().run("mudar peca=\"cena\" campo=\"caos.fim\" valor=1");
+        p.steps(5), p.g.editor().run("mudar peca=\"cena\" campo=\"caos.fim\" valor=2"), p.steps(3);
+        for (const std::string& s : p.said) if (s == "conferido") checked++; else if (++wrong <= 5) check(false, "sorteio " + std::to_string(seed) + ": " + s);
+        for (const std::string& s : p.g.troubles) if (s.find(", linha ") != s.npos && ++wrong <= 5) check(false, "sorteio " + std::to_string(seed) + ": " + s);
+    }
+    check(!wrong, "erros nos sorteios: " + std::to_string(wrong)), check(checked > 7 * Seeds, "os sorteios acabam com scripts que conferem: " + std::to_string(checked));
+}
+// Crescer e encolher a cada passo refaz o corpo, e isso não é sair: de quem está no sensor, do sensor e de quem encosta.
+static void breathes() {
+    build("fisica.gravidade = 0\n");
+    write("sensor.lua", "local eu\nfunction comeco(quem) eu = quem end\nfunction entrou(quem) dizer(eu .. \" entrou \" .. quem) end\nfunction saiu(quem) dizer(eu .. \" saiu \" .. quem) end\n");
+    std::string pieces = "[zona]\ncorpo.medida = [300, 100]\ncorpo.sensor = true\ncorpo.tipo = \"parado\"\nlugar.em = [200, 60]\nscript.arquivo = \"sensor.lua\"\n\n";
+    int x = 100;
+    for (const char* kind : {"solto", "levado", "personagem"}) pieces += "[" + std::string(kind) + "]\ncorpo.medida = [16, 20]\ncorpo.tipo = \"" + kind + "\"\nlugar.em = [" + std::to_string(x += 50) + ", 60]\n\n";
+    for (const char* who : {"zona", "solto", "levado", "personagem"}) for (const char* field : {"parado", "levado"}) {
+        scene(pieces);
+        Played p;
+        if (!p.good) return;
+        p.g.editor().run("mudar peca=\"zona\" campo=\"corpo.tipo\" valor=\"" + std::string(field) + "\"");
+        for (int i = 0; i < 60; i++) p.g.editor().run("escalar peca=\"" + std::string(who) + "\" escala=" + num(1 + .3 * std::sin(i * .4))), p.steps(1);
+        std::sort(p.said.begin(), p.said.end());
+        check(p.said == std::vector<std::string>{"zona entrou levado", "zona entrou personagem", "zona entrou solto"}, std::string(who) + " que respira, sensor " + field + ": " + all(p.said));
+        p.clean("respirar");
+    }
 }
 
 // Virar, crescer, girar e ser levado pelo pai não param o personagem; só o `mover` para. Cada conta é contra outro que não muda nada.
@@ -778,7 +925,7 @@ int main(int argc, char** argv) {
     else if (how == "--guia" && argc == 4) guide(argv[2]);
     else if (how == "--medir") measure();
     else if (argc != 2) return 2;
-    else falls(), walks(), rides_and_pushes(), tells(), asks(), carries(), hears(), keeps_going(), nests(), climbs(), adjusts(), complains(), too_many_ramps(), refuses(), lets_go(), repeats();
+    else falls(), walks(), rides_and_pushes(), tells(), asks(), carries(), hears(), swaps(), breathes(), survives_chaos(), keeps_going(), nests(), climbs(), adjusts(), complains(), too_many_ramps(), refuses(), lets_go(), repeats();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

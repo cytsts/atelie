@@ -136,12 +136,11 @@ struct Tag { std::string piece; int group; Groups meets; bool one_way, hero; }; 
 Tag tag(const std::string& id, const Want& w) { return {id, w.group, w.meets, w.one_way, w.kind == Hero}; }
 float slim(const Want& w) { return std::min(w.w, w.h * .98f) / 2; }  // o raio da cápsula, sempre mais alta que larga: num quadrado, falta um fio de cada lado
 struct Ground {                                             // um mapa da cena, como foi posto no mundo
-    std::string piece, script;
+    std::string piece;
     const TileMap* map;
     Vec2 at;
     Want want;
     std::array<std::vector<std::string>, 3> terrains;       // os de um lado só, os que sobem para a direita e os que sobem para a esquerda
-    // O script fica de fora: trocá-lo não é outro chão.
     bool operator==(const Ground& o) const { return piece == o.piece && map == o.map && at.x == o.at.x && at.y == o.at.y && want == o.want && terrains == o.terrains; }
 };
 bool same(const Affine& a, const Affine& b) { return a.at.x == b.at.x && a.at.y == b.at.y && a.x.x == b.x.x && a.x.y == b.x.y && a.y.x == b.y.x && a.y.y == b.y.y; }
@@ -189,11 +188,7 @@ public:
 
 private:
     using Pair = std::tuple<Body, Body, bool>;              // dois corpos que se encostam; se um é sensor, é o primeiro
-    struct Told {                                           // o que o script de uma peça já ouviu. A que não tem um fica de fora
-        std::string who, other, script;
-        bool inside;                                        // `who` é um sensor, e `other` está nele
-        auto operator<=>(const Told&) const = default;
-    };
+    using Told = std::tuple<std::string, std::string, bool>;  // de quem ouve, a outra, e se ela está nele, que é um sensor
     void lay(Game&);
     void sync(Game&);
     std::optional<Want> wanted(const Fields&, Vec2 times, bool mirror, Vec2& anchor) const;
@@ -213,7 +208,8 @@ private:
     std::vector<Body> ground;                               // os corpos dos mapas
     std::map<Body, Tag> tags;
     std::set<Pair> touching, near;                          // `near`: o que o personagem encosta. Ele não é solto, e o mundo não avisa do que é parado ou levado
-    std::set<Told> told;
+    std::map<Told, size_t> told;                            // o que foi ouvido começar e ainda não acabar, e o número do script que ouviu
+    size_t begun = 0;                                       // o último script que havia começado no aviso passado
     bool changed = false, carried = false;                  // `carried`: há corpo com pai, que anda junto com ele sem que ninguém mexa na cena
     std::optional<size_t> seen;                             // em que mudança da cena os corpos ficaram em dia
 };
@@ -230,17 +226,14 @@ void Physics::lay(Game& game) {
         const Cells& b = g.bounds;
         const auto w = float(g.map->tiles.width), h = float(g.map->tiles.height);
         if (!b.empty() && (!within({g.at.x + float(b.x0) * w, g.at.y + float(b.y0) * h}) || !within({g.at.x + float(b.x1 + 1) * w, g.at.y + float(b.y1 + 1) * h}))) { f.wrong("lugar.em", "o mapa passa de um milhão de pontos do começo da cena, e não segura ninguém"); continue; }
-        Ground one{g.piece, p->second.text("script.arquivo"), g.map, g.at, {.kind = Map}, {f.terrains("corpo.um_lado", *g.map), f.terrains("corpo.rampa", *g.map), f.terrains("corpo.rampa_esquerda", *g.map)}};
+        Ground one{g.piece, g.map, g.at, {.kind = Map}, {f.terrains("corpo.um_lado", *g.map), f.terrains("corpo.rampa", *g.map), f.terrains("corpo.rampa_esquerda", *g.map)}};
         one.want.friction = f.number("corpo.atrito", .5f), one.want.bounce = f.number("corpo.quique", 0), one.want.group = int(f.number("corpo.grupo", 0));
         one.want.meets = f.meets();
         now.push_back(std::move(one));
     }
-    for (size_t i = 0; i < std::min(now.size(), grounds.size()); i++) changed |= now[i].script != grounds[i].script;
-    const bool kept = now == grounds;
-    grounds = std::move(now);
-    if (kept) return;
+    if (now == grounds) return;
     for (const Body b : ground) world->remove(b), forget(b);
-    ground.clear();
+    ground.clear(), grounds = std::move(now);
     size_t ramps = 0;
     for (const Ground& g : grounds) {
         TileMap map = *g.map;                               // uma cópia, para dizer a cada volta que terrenos contam
@@ -338,7 +331,6 @@ void Physics::sync(Game& game) {
         if (!want) { if (old != ones.end()) remove(old->second), ones.erase(old); continue; }
         One& o = old == ones.end() ? ones[id] : old->second;
         if (old != ones.end() && std::fabs(want->w - o.want.w) < 1e-4f && std::fabs(want->h - o.want.h) < 1e-4f) want->w = o.want.w, want->h = o.want.h;  // girar muda a escala na última casa: não é outro corpo
-        changed |= p.text("script.arquivo") != o.piece.text("script.arquivo");
         if (want->kind == Hero) o.jumps = int(f.number("personagem.pulos", 1));
 
         // O lugar e o giro do corpo, como a imagem aparece.
@@ -444,27 +436,24 @@ void Physics::notice(Game& game) {
         }
     }
     if (now != near) near = std::move(now), changed = true;
-    if (!std::exchange(changed, false)) return;
-    const auto script = [&](const std::string& id) {        // o de agora; vazio se a peça saiu
-        const auto p = game.scene().pieces.find(id);
-        return p == game.scene().pieces.end() ? std::string() : p->second.text("script.arquivo");
-    };
+    if (!std::exchange(changed, false) && begun == game.begun()) return;  // o script que começou depois ainda não ouviu quem já encostava
+    begun = game.begun();
+    const auto hears = [&](const std::string& id) { const auto p = game.scene().pieces.find(id); return p != game.scene().pieces.end() && !p->second.text("script.arquivo").empty(); };
     std::set<Told> all;                                     // por peça: passar de um pedaço do mapa para o outro não é largar o mapa
     for (const auto* set : {&touching, &near}) for (const auto& [a, b, sensor] : *set) {
         const std::string &first = tags.at(a).piece, &second = tags.at(b).piece;
         if (first == second) continue;
-        if (std::string s = script(first); !s.empty()) all.insert({first, second, std::move(s), sensor});
-        if (std::string s = sensor ? "" : script(second); !s.empty()) all.insert({second, first, std::move(s), false});
+        if (hears(first)) all.insert({first, second, sensor});
+        if (!sensor && hears(second)) all.insert({second, first, false});
     }
-    std::vector<Told> gone, come;
-    std::set_difference(told.begin(), told.end(), all.begin(), all.end(), std::back_inserter(gone));
-    std::set_difference(all.begin(), all.end(), told.begin(), told.end(), std::back_inserter(come));
-    told = std::move(all);
-    std::erase_if(gone, [&](const Told& t) { return t.script != script(t.who); });  // o script que chegou depois não ouve o fim do que não viu começar: se ainda encosta, ouve o começo
-    const auto say = [&](const std::vector<Told>& list, const char* touch, const char* inside) {  // os scripts mudam a cena aqui: nada do que se guarda é lido depois de um aviso
-        for (const Told& t : list) game.send(t.who, t.inside ? inside : touch, {t.other});
-    };
-    say(gone, "largou", "saiu"), say(come, "encostou", "entrou");
+    // Cada aviso pode mudar a cena, e até o script de quem ia ouvir o próximo: pergunta-se na hora de entregar. Ouve o fim só quem ouviu o começo, e o script que
+    // começou depois ouve o começo de tudo o que encosta: o que os avisos daqui mudarem fica para o passo que vem.
+    std::vector<std::pair<Told, size_t>> gone;
+    for (auto i = told.begin(); i != told.end();) if (all.contains(i->first) && game.hearer(std::get<0>(i->first)) == i->second) ++i; else gone.push_back(*i), i = told.erase(i);
+    std::vector<Told> come;
+    for (const Told& t : all) if (!told.contains(t)) come.push_back(t);
+    for (const auto& [t, number] : gone) if (const auto& [who, other, inside] = t; game.hearer(who) == number) game.send(who, inside ? "saiu" : "largou", {other});
+    for (const Told& t : come) if (const size_t number = game.send(std::get<0>(t), std::get<2>(t) ? "entrou" : "encostou", {std::get<1>(t)})) told[t] = number;
 }
 
 // ---- o que os scripts ganham ----
