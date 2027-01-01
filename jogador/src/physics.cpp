@@ -275,8 +275,9 @@ std::optional<Want> Physics::wanted(const Fields& f, Vec2 times, bool mirror, Ve
     anchor = figure.anchor;
     if (const Value* v = f.find("corpo.medida")) { if (const auto given = two(*v)) size = *given; else f.wrong("corpo.medida", "é uma lista de 2 números, [largura, altura]"); }
     if (!(size.x > 0) || !(size.y > 0)) return f.wrong("corpo.medida", "falta: sem imagem, não há de onde tirar o tamanho"), std::nullopt;
-    const auto side = [&](float points, float many) { const float whole = points / metre; return std::max(whole * many, std::min(whole, Least)); };
-    w.w = side(size.x, times.x), w.h = side(size.y, times.y);
+    w.w = size.x * times.x / metre, w.h = size.y * times.y / metre;
+    const float w_least = std::min(size.x / metre, Least), h_least = std::min(size.y / metre, Least);
+    if (w.h >= h_least) w.w = std::max(w.w, w_least); else if (w.w >= w_least) w.h = std::max(w.h, h_least);  // pequeno dos dois lados, é a peça que sumiu: fica sem corpo, e avisa
     if (!within({w.w * metre, w.h * metre})) return f.wrong("corpo.medida", "com a escala, passa de um milhão de pontos"), std::nullopt;
     w.left = w.form == Ramp && mirror != f.p.yes("imagem.espelhada");  // como a imagem aparece
     w.group = int(f.number("corpo.grupo", 0)), w.meets = f.meets();
