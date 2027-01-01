@@ -51,7 +51,7 @@ private:
     void stop_arriving();                                   // desiste de apontar onde uma passagem chega
     MapTree all_maps();                                     // os do disco, e os abertos como estão agora
     void paint_tray(Brush&) const, paint_signs(Brush&, Rect canvas) const;
-    std::filesystem::path root;                             // a pasta do projeto: por enquanto, a do primeiro mapa que se abriu
+    std::filesystem::path root;                             // a pasta do projeto, a do primeiro mapa que se abriu: `project_root`
     std::map<std::string, Opened> opened;
     std::map<std::string, int> sheets;                      // as folhas que já estão na placa: dois mapas podem usar a mesma
     MapTree on_disk;

@@ -53,6 +53,13 @@ static void projects() {
     refused("formato = 1", "formato = 2", "mais novo");
     refused("[projeto]", "", "antes dos campos vem a linha [projeto]");
     refused("som.volume = 0.5", "nome = \"B\"", "o campo veio duas vezes");
+    namespace fs = std::filesystem;
+    const fs::path top = fs::path(root).parent_path() / "raiz", deep = top / "fases" / "um";
+    fs::create_directories(deep);
+    check(project_root(deep / "a.mapa.toml") == deep, "sem projeto.toml, a pasta do projeto é a do arquivo");
+    save_file((top / "projeto.toml").string(), good.data(), good.size());
+    check(project_root(deep / "a.mapa.toml") == top && project_root(top / "fases" / ".." / "a.cena.toml") == top, "e, com ele, é a primeira que o tem, subindo");
+    fs::remove_all(top);
 }
 
 // Um mundo pequeno: um mapa de 40 × 12 azulejos de 16 pontos, com parede nas pontas.

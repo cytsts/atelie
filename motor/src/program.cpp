@@ -44,7 +44,11 @@ public:
         RendererDesc rd;
         memset(&rd, 0, sizeof rd);
         initGPUConfiguration(rd.pExtendedSettings), initRenderer(GetName(), &rd, &p.renderer);
-        if (!p.renderer) return p.fail(o.no_gpu);
+        if (!p.renderer) {                                  // só a falta da placa ganha uma caixa na tela: quem abriu o jogo pelo menu não vê o terminal
+            p.fail(o.no_gpu);
+            if (!o.headless && !getenv("ATELIE_SEM_CAIXA")) ShowUnsupportedMessage(reason.c_str());
+            return false;
+        }
         setupGPUConfigurationPlatformParameters(p.renderer, rd.pExtendedSettings);
         QueueDesc qd = {};
         qd.mType = QUEUE_TYPE_GRAPHICS, initQueue(p.renderer, &qd, &p.queue);
@@ -219,7 +223,7 @@ public:
         gMonitors = &monitor, gMonitorCount = 1;
         ReloadDesc all = {};
         all.mType = RELOAD_TYPE_ALL;
-        if (!Init() || !Load(&all)) { fprintf(stderr, "%s\n", pUnsupportedReason ? pUnsupportedReason : "O programa não abriu."); return 1; }
+        if (!Init() || !Load(&all)) { fprintf(stderr, "%s\n", reason.empty() ? "O programa não abriu." : reason.c_str()); return 1; }
         const int errors = p.check(requests);
         Unload(&all), Exit(), exitLog(), exitMemAlloc(), exitFileSystem();
         return errors;
@@ -294,7 +298,11 @@ void Program::capture_mouse(bool on) { if (window) mouse.capture(window, on); el
 std::vector<unsigned char> Program::photo() const { return shell->finished ? read_target(renderer, queue, shell->finished) : std::vector<unsigned char>{}; }
 bool Program::save_photo(const std::string& png) const { return shell->save(shell->finished, png); }
 void Program::photograph_window(const std::string& png) { shell->photo = png; }
-bool Program::fail(const std::string& why) { shell->reason = why, shell->ShowUnsupportedMessage(shell->reason.c_str()); return false; }
+bool Program::fail(const std::string& why) {
+    shell->reason = why;
+    if (!shell->o.headless) fprintf(stderr, "%s\n", why.c_str()), fflush(stderr);  // sem janela, quem diz é quem chamou
+    return false;
+}
 int Program::width() const { return shell->mSettings.mWidth; }
 int Program::height() const { return shell->mSettings.mHeight; }
 int Program::scene_width() const { return std::max(1, int(std::lround(float(width()) * quality.pick(quality.limits).scene))); }
@@ -327,6 +335,8 @@ int run(int argc, char** argv, Program& p, const Options& o, const std::vector<s
     IApp::argc = argc, IApp::argv = const_cast<const char**>(argv);
     gCaptureCursorOnMouseDown = false;                      // aqui o clique prende o cursor até o programa soltar, e não só enquanto o botão está apertado
     static Shell shell(p, o);
-    return o.headless ? shell.headless(requests) : LinuxMain(argc, argv, &shell);
+    if (o.headless) return shell.headless(requests);
+    const int code = LinuxMain(argc, argv, &shell);
+    return shell.reason.empty() ? code : 1;                 // com a caixa na tela, o motor volta zero
 }
 }  // namespace atelie

@@ -20,7 +20,8 @@ class Screen:
         if not number:                                     # a caixa de alguns agentes não deixa abrir tela nenhuma
             self.x.wait(), print("pulado: o Xvfb está instalado e não abre aqui"), sys.exit(SKIP)
         self.name = ":" + number
-        self.environment = {k: v for k, v in os.environ.items() if k != "WAYLAND_DISPLAY"} | {"DISPLAY": self.name}
+        # Nada chega à tela de verdade: sem WAYLAND_DISPLAY o GTK ainda acharia a "wayland-0" sozinho, e por isso também se diz que é X11.
+        self.environment = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS")} | {"DISPLAY": self.name, "GDK_BACKEND": "x11", "ATELIE_SEM_CAIXA": "1"}
         self.has_accents = bool(shutil.which("setxkbmap")) and subprocess.run(["setxkbmap", "-layout", "br"], env=self.environment, stderr=subprocess.DEVNULL).returncode == 0
         return self
 

@@ -5,13 +5,13 @@ camada em que se pinta, e a grade por cima. Tudo passa pelos mesmos [comandos](m
 desfaz. Por enquanto no Linux.
 
 ```
-build/atelie/atelie fases/ilha.mapa.toml                       # abre o mapa; a pasta dele vale como a do projeto
+build/atelie/atelie fases/ilha.mapa.toml                       # abre o mapa
 build/atelie/atelie fases/ilha.mapa.toml fases/rua.cena.toml   # o mapa e uma cena, cada um no seu painel
 ```
 
 O mapa e a folha já têm de existir: `build/nucleo/mapa --novo` cria o mapa e diz qual é a folha, [assim](mapa-de-azulejos.md#comandos). A folha, em PNG
-ou JPEG, fica a partir da pasta do projeto, que por enquanto é a do primeiro mapa que se abre. Se ela não abre, ou se é um atalho para fora dessa
-pasta, o editor diz qual é e não abre.
+ou JPEG, fica a partir da pasta do projeto: a primeira que tem o `projeto.toml`, subindo a partir do mapa; sem nenhuma, a do próprio mapa. Se ela não
+abre, ou se é um atalho para fora dessa pasta, o editor diz qual é, no terminal, e sai com erro.
 
 | Para | Faça |
 |---|---|

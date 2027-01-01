@@ -2,6 +2,7 @@
 // O projeto de um jogo: o `projeto.toml` na raiz da pasta dele, com o nome, a cena em que começa, a janela e quantos pontos valem um metro.
 // Guia em docs/projeto.md.
 #pragma once
+#include <filesystem>
 #include <map>
 #include <optional>
 #include <string>
@@ -20,4 +21,6 @@ struct Project {
     static std::optional<Project> read(std::string_view text, Flaws&);
     static std::optional<Project> load(const std::string& folder, Flaws&);  // o projeto.toml que está na pasta
 };
+// A pasta do projeto de um arquivo: a primeira, subindo a partir dele, que tem o projeto.toml. Sem nenhuma, a do próprio arquivo.
+std::filesystem::path project_root(const std::filesystem::path& file);
 }  // namespace atelie

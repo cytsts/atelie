@@ -9,6 +9,7 @@
 #include "atelie/dock_view.h"
 #include "atelie/gpu.h"
 #include "atelie/model.h"
+#include "atelie/project.h"
 
 namespace atelie {
 // Peças e propriedades dos lados, a vista no meio com o mapa e as fichas atrás dela, e embaixo o que se consulta de vez em quando.
@@ -51,8 +52,8 @@ bool EditorWindow::open() {
     else {
         auto scene = Scene::load(scene_path.string(), flaws);
         if (!scene) return fail(scene_path.string() + ": " + flaws[0].say());
-        const std::string project = scene_path.parent_path().string();  // por enquanto, a pasta do projeto é a da cena
-        arrange = std::make_unique<Arrange>(std::move(*scene), project, scene_path.filename().string(), [project](const std::string& file, std::string& why) { return load_mesh(project + "/" + file, why); }, std::move(*held));
+        const std::string project = project_root(scene_path).string();
+        arrange = std::make_unique<Arrange>(std::move(*scene), project, scene_path.lexically_relative(project).generic_string(), [project](const std::string& file, std::string& why) { return load_mesh(project + "/" + file, why); }, std::move(*held));
         arrange->look_at();                                 // a cena pode estar longe da origem
     }
     cards = std::make_unique<CardTable>(arrange->commands()), cards_kept = 0;
@@ -292,7 +293,7 @@ bool EditorWindow::start_play(bool from_camera) {
     for (const std::string& what : begin.state) if (why.empty()) why = add_state(from.state, what);
     if (from_camera || begin.at == "camera") from.at = arrange->sight.eye();
     else if (!begin.at.empty() && why.empty()) why = read_place(from.at, begin.at);
-    if (why.empty()) play = Play::start(arrange->commands(), scene_path.parent_path().string(), scene_path.filename().string(), from, why, [this](const std::string& file, std::string& reason) {
+    if (why.empty()) play = Play::start(arrange->commands(), project_root(scene_path).string(), scene_path.lexically_relative(project_root(scene_path)).generic_string(), from, why, [this](const std::string& file, std::string& reason) {
         const Shapes::One& s = arrange->shapes().find(file);
         return s.ok ? std::optional(s.mesh) : (reason = s.why, std::nullopt);
     });
@@ -627,8 +628,8 @@ int run_editor(int argc, char** argv, EditorWindow& window) {
             window.begin.state.push_back(what.ends_with(".partida.toml") ? std::filesystem::absolute(what).string() : what);
         }
         else if (rest[i].rfind("--", 0) == 0) { fprintf(stderr, "Não conheço a opção %s. Há --arrumacao PASTA, --fichas PASTA, --comeco-cena CENA, --comeco-em X,Y,Z, --comeco-estado PARTIDA, --tela LARGURAxALTURA, --sem-janela e --gravar ARQUIVO.\n", rest[i].c_str()); return 2; }
-        else if (rest[i].ends_with(".cena.toml")) window.scene_path = std::filesystem::absolute(rest[i]);
-        else if (rest[i].ends_with(".mapa.toml")) window.map.path = std::filesystem::absolute(rest[i]);
+        else if (rest[i].ends_with(".cena.toml")) window.scene_path = std::filesystem::absolute(rest[i]).lexically_normal();
+        else if (rest[i].ends_with(".mapa.toml")) window.map.path = std::filesystem::absolute(rest[i]).lexically_normal();
         else requests.push_back(std::filesystem::absolute(rest[i]).string());  // o programa entra na pasta dele antes de abrir
     }
     if (window.folder.empty() && !options.headless) window.folder = settings_folder();
