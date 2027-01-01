@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+[tipo]
+formato = 1
+nome = "Heróis"
+sobre = "Quem luta do lado de quem joga."
+
+[campos.nome]
+nome = "Nome"
+tipo = "texto"
+ate = 40
+padrao = ""
+
+[campos.sobre]
+nome = "Sobre"
+tipo = "texto"
+ate = 200
+padrao = ""
+
+[campos.classe]
+nome = "Classe"
+tipo = "ficha"
+aponta = "classe"
+
+[campos.arma]
+nome = "Arma do começo"
+tipo = "ficha"
+aponta = "equipamento"
+
+[campos.roupa]
+nome = "Roupa do começo"
+tipo = "ficha"
+aponta = "equipamento"
+
+[campos.amuleto]
+nome = "Amuleto do começo"
+tipo = "ficha"
+aponta = "equipamento"

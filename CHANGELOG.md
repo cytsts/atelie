@@ -84,3 +84,5 @@ Dominó: quatro jogadores, em dupla ou cada um por si, com a máquina que não v
 Truco: paulista e mineiro no mesmo código, com pedido, aumento, mão de onze e a máquina que blefa.
 Pôquer: Texas hold'em sem limite, de dois a dez lugares, com fichas que não valem nada, e o adversário.
 Mapa que o jogo entende: lado fechado, dano, balcão, escada, regiões com encontros, fundo, mapa que dá a volta, passagens e árvore de mapas, pintados na janela e perguntados por quem faz o jogo em C++. Os scripts do jogador ainda não perguntam. Na árvore, `*` é mapa por gravar. Veja `docs/mapa-para-o-jogo.md`.
+Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a pasta `fichas/`, e diz a linha se há defeito nelas.
+Demo do RPG pequeno, só a batalha por turno: heróis, golpes, inimigos e chefe são fichas, e quem troca a ficha muda o jogo. Veja `demos/rpg-pequeno/README.md`.

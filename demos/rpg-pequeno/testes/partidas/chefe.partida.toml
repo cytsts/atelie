@@ -1,0 +1,9 @@
+soma = "8b71af49"
+formato = 2
+# Partida guardada pelo Ateliê. Mudada à mão, a soma deixa de bater e o jogo volta à cópia de segurança.
+
+[partida]
+nome = "chefe"
+
+[dados]
+jogo.tabela = "{\"actions\": [\"attack 4\", \"skill jato-da-mina 4\", \"skill derrubada 4\", \"skill sol-de-bolso 4\", \"skill jato-da-mina 4\", \"skill machadada 4\", \"skill sol-de-bolso 4\", \"skill emplastro 2\", \"skill machadada 4\", \"item folha-amarga 3\", \"skill jato-da-mina 4\", \"attack 4\", \"skill fagulha 4\", \"skill espinho 4\", \"attack 4\", \"skill fagulha 4\", \"attack 4\", \"attack 4\", \"item caldo 1\", \"item caldo 3\", \"attack 4\", \"item caldo 2\", \"attack 4\", \"attack 4\", \"attack 4\", \"attack 4\", \"attack 4\", \"attack 4\", \"attack 4\", \"attack 4\", \"item sal-grosso 3\", \"attack 4\"], \"fim\": {\"damage\": [71, 139, 113, 650], \"fight\": {\"at\": 3, \"foes\": [{\"card\": \"apaga-luz\", \"energy\": 0, \"hp\": 0, \"phase\": \"so-o-oco\"}], \"group\": \"farol-de-dentro\", \"order\": [4, 1, 3, 2], \"party\": {\"bag\": {\"cafe\": 1, \"folha-amarga\": 1, \"sal-grosso\": 1}, \"heroes\": [{\"card\": \"dalva\", \"energy\": 4, \"gear\": {\"amuleto\": \"\", \"arma\": \"vara-de-cobre\", \"roupa\": \"capa-encerada\"}, \"hp\": 31, \"level\": 7, \"xp\": 0}, {\"card\": \"tiao\", \"energy\": 2, \"gear\": {\"amuleto\": \"\", \"arma\": \"machado-de-rachar\", \"roupa\": \"capa-encerada\"}, \"hp\": 58, \"level\": 7, \"xp\": 0}, {\"card\": \"nara\", \"energy\": 4, \"gear\": {\"amuleto\": \"\", \"arma\": \"foice-de-prata\", \"roupa\": \"capa-encerada\"}, \"hp\": 36, \"level\": 7, \"xp\": 0}], \"money\": 200}, \"round\": 11, \"seed\": 2218520408583627, \"stage\": \"won\", \"status\": [{\"guard\": false, \"states\": {\"cegueira\": 1}}, {\"guard\": false, \"states\": {\"cegueira\": 3}}, {\"guard\": false, \"states\": []}, {\"guard\": false, \"states\": []}], \"tries\": 0}}, \"foes\": \"farol-de-dentro\", \"level\": 6, \"seed\": 3}"

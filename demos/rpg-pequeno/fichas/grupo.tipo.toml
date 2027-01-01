@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+[tipo]
+formato = 1
+nome = "Grupos de inimigos"
+sobre = "Quem aparece junto."
+
+[campos.nome]
+nome = "Nome"
+tipo = "texto"
+ate = 40
+padrao = ""
+
+[campos.inimigos]
+nome = "Inimigos"
+sobre = "o mesmo pode vir mais de uma vez"
+tipo = "fichas"
+aponta = "inimigo"
+ate = 8
+
+[campos.nivel]
+nome = "Nível esperado"
+sobre = "o da equipe, para a medida de equilíbrio"
+tipo = "inteiro"
+de = 1
+ate = 99
+padrao = 1
+
+[campos.foge]
+nome = "Dá para fugir"
+tipo = "sim"
+padrao = true
