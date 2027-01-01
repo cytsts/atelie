@@ -34,6 +34,11 @@ public:
     void keys(const Keyboard&, float seconds, std::optional<Vec2> pointer);  // as teclas do painel e a roda; sem ponteiro, aproxima pelo meio
     void keys(const std::vector<char32_t>& letters, const Keyboard&);  // o mesmo, com um campo de escrever aberto: as letras, já lidas, e Enter
     bool changed(const std::string& file) const { const auto i = opened.find(file); return i != opened.end() && i->second.desk->changed(); }  // um mapa do projeto, aberto e ainda não gravado
+    bool show(const std::filesystem::path& full, std::string& why);  // outro mapa do projeto, já aberto o painel; o que se pintava no de antes continua lá
+    std::vector<std::string> unsaved() const;               // os abertos que têm o que gravar
+    std::string save_all();                                 // por que um deles não foi gravado, ou nada
+    void forget();                                          // fecha todos, e a pasta do projeto: o que não foi gravado se perde. As folhas ficam na placa até `close`
+    const std::filesystem::path& project() const { return root; }
     bool only_middle() const { return tiles.only_middle; }  // de tão longe, no último quadro o mapa não coube inteiro
     std::function<void()> saved;                            // depois de gravar um
     bool writing() const { return desk && !desk->writing.empty(); }
@@ -48,6 +53,7 @@ private:
         int sheet = -1;                                     // a folha dele na placa; -1 se ele não diz qual é
         std::string text;                                   // o arquivo como foi lido, ou gravado por último: é por ele que se sabe se outro o mudou
     };
+    bool save(const std::string& file);
     bool show_map(const std::string& file, std::string& why);  // a partir da pasta do projeto; o que já foi aberto volta como estava
     void stop_arriving();                                   // desiste de apontar onde uma passagem chega
     MapTree all_maps();                                     // os do disco, e os abertos como estão agora

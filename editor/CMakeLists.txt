@@ -55,11 +55,11 @@ target_include_directories(atelie_system_dialog PUBLIC include)
 target_include_directories(atelie_system_dialog SYSTEM PRIVATE externos/nativefiledialog-extended/src/include ../motor/sistema)
 target_link_libraries(atelie_system_dialog PUBLIC atelie_common PRIVATE "${ATELIE_DBUS}")
 
-add_library(atelie_editor STATIC src/editor_window.cpp src/flat_view.cpp src/map_panel.cpp src/scene_view.cpp)
+add_library(atelie_editor STATIC src/editor_files.cpp src/editor_window.cpp src/flat_view.cpp src/map_panel.cpp src/scene_view.cpp)
 add_library(atelie::editor ALIAS atelie_editor)
 atelie_defaults(atelie_editor)
 target_include_directories(atelie_editor PRIVATE .)
-target_link_libraries(atelie_editor PUBLIC atelie_arrange atelie_flat atelie_card_table atelie_event_panel atelie_play atelie::engine atelie::live PRIVATE atelie::summary)
+target_link_libraries(atelie_editor PUBLIC atelie_arrange atelie_flat atelie_card_table atelie_event_panel atelie_files atelie_system_dialog atelie_play atelie::engine atelie::live PRIVATE atelie::summary)
 
 # Todo programa que abre a janela do editor leva as sombras dela: atelie_program(... SHADERS "${ATELIE_EDITOR_SHADERS}").
 set(ATELIE_EDITOR_SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/editor.list" CACHE INTERNAL "")

@@ -44,6 +44,14 @@ class Screen:
         self.X.XGetInputFocus(self.d, c.byref(who), c.byref(how))
         self.X.XResizeWindow(self.d, who, wide, high), self.settle()
 
+    def ask_to_close(self):
+        """Como quem clica no X da janela. O foco tem de estar nela."""
+        who, how, event = c.c_ulong(), c.c_int(), (c.c_long * 24)()
+        self.X.XGetInputFocus(self.d, c.byref(who), c.byref(how)), self.X.XInternAtom.__setattr__("restype", c.c_ulong)
+        event[0], event[4], event[5], event[6] = 33, who.value, self.X.XInternAtom(self.d, b"WM_PROTOCOLS", 0), 32
+        event[7] = self.X.XInternAtom(self.d, b"WM_DELETE_WINDOW", 0)
+        self.X.XSendEvent(self.d, who, 0, 0, event), self.settle()
+
     def focus(self):
         """Sem gerente de janelas ninguém dá o foco: é preciso pedir. Há janelas de ajuda que nunca aparecem, e pedir para elas é erro que não importa."""
         ignore = c.CFUNCTYPE(c.c_int, c.c_void_p, c.c_void_p)(lambda *_: 0)

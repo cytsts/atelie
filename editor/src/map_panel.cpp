@@ -19,9 +19,7 @@ static std::string text_of(const std::filesystem::path& file) { const auto bytes
 
 bool MapPanel::open(Renderer* renderer, Queue* queue, std::string& why) {
     for (SpriteRenderer* r : {&map_on_gpu, &tray_on_gpu}) r->open(renderer, queue), r->add({1, 1, 4, {255, 255, 255, 255}}, Filter::Point);
-    if (path.empty()) return true;
-    root = project_root(path), on_disk = MapTree::load(root.string());
-    return show_map(path.lexically_relative(root).generic_string(), why);
+    return path.empty() || show(path, why);
 }
 MapTree MapPanel::all_maps() {
     MapTree all = on_disk;
@@ -124,16 +122,33 @@ void MapPanel::stop_arriving() {
 // O passo que volta ou que vem pode tirar a passagem que esperava a chegada: quem desfaz desiste de apontar.
 void MapPanel::undo() { if (stop_arriving(); desk) desk->notice = desk->undo() ? "Desfeito." : "Não há o que desfazer."; }
 void MapPanel::redo() { if (stop_arriving(); desk) desk->notice = desk->redo() ? "Refeito." : "Não há o que refazer."; }
-void MapPanel::save() {
-    if (!desk) return;
-    std::string& text = opened.at(file).text;
+void MapPanel::save() { if (desk) save(file); }
+bool MapPanel::save(const std::string& name) {
+    auto& [one, sheet, text] = opened.at(name);
+    const std::filesystem::path full = root / name;
     std::error_code bad;
-    if (std::filesystem::exists(path, bad) && !(std::filesystem::is_regular_file(path, bad) && text_of(path) == text)) { desk->notice = "Não gravou: " + file + " mudou por fora. Mude o nome do que está lá, ou abra o mapa de novo."; return; }
+    if (std::filesystem::exists(full, bad) && !(std::filesystem::is_regular_file(full, bad) && text_of(full) == text)) return one->notice = "Não gravou: " + name + " mudou por fora. Mude o nome do que está lá, ou abra o mapa de novo.", false;
     Flaws why;
-    if (!desk->map().save(path.string(), why)) { desk->notice = "Não gravou: " + (why.empty() ? std::string("não sei por quê") : why[0].say()); return; }
-    text = desk->map().write(), desk->kept(), desk->notice = "Gravado em " + file + ".";
+    if (!one->map().save(full.string(), why)) return one->notice = "Não gravou: " + (why.empty() ? std::string("não sei por quê") : why[0].say()), false;
+    text = one->map().write(), one->kept(), one->notice = "Gravado em " + name + ".";
     if (saved) saved();
+    return true;
 }
+std::string MapPanel::save_all() {
+    for (const std::string& name : unsaved()) if (!save(name)) return opened.at(name).desk->notice;
+    return {};
+}
+std::vector<std::string> MapPanel::unsaved() const {
+    std::vector<std::string> all;
+    for (const auto& [name, o] : opened) if (o.desk->changed()) all.push_back(name);
+    return all;
+}
+bool MapPanel::show(const std::filesystem::path& full, std::string& why) {
+    if (root.empty()) root = project_root(full), on_disk = MapTree::load(root.string());
+    cancel();
+    return show_map(full.lexically_relative(root).generic_string(), why);
+}
+void MapPanel::forget() { desk = nullptr, opened.clear(), sheets.clear(), on_disk = {}, root.clear(), path.clear(), file.clear(), arriving.clear(); }
 static std::string utf8(const std::vector<char32_t>& letters) {  // com o apagar, que é o 8; as outras teclas sem letra não contam
     std::string now;
     for (const char32_t c : letters) {
@@ -178,7 +193,7 @@ void MapPanel::draw(Cmd* cmd, int frame, int width, int height) {
     const int back = tiles.add_layer({.name = " ", .order = INT_MIN, .parallax = {0, 0}});
     tiles.list.push_back({.image = White, .layer = back, .size = {canvas.w / d.camera.zoom + 4, canvas.h / d.camera.zoom + 4}, .color = Void});
     const int sheet = opened.at(file).sheet;
-    if (sheet >= 0) show(d.shown(), tiles, d.camera, int(canvas.w), int(canvas.h), sheet, {}, !d.framing);  // enquanto se diz o tamanho, o mapa aparece uma vez só
+    if (sheet >= 0) atelie::show(d.shown(), tiles, d.camera, int(canvas.w), int(canvas.h), sheet, {}, !d.framing);  // enquanto se diz o tamanho, o mapa aparece uma vez só
     tiles.arrange(d.camera, map_on_gpu.sheets, int(canvas.w), int(canvas.h));
     within(canvas), map_on_gpu.draw(cmd, frame, tiles, int(canvas.w), int(canvas.h));
 
