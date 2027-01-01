@@ -130,7 +130,8 @@ def main(args):
     chosen = asked.parse_args(args)
     if chosen.comum:
         for folder in chosen.comum:
-            refresh(folder)
+            if len(chosen.comum) == 1 or (folder / "comum").is_dir():  # em demos/*/ há as que ainda só têm regras
+                refresh(folder)
         return 0
     if not chosen.nome:
         asked.error("falta o nome do jogo")

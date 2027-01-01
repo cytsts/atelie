@@ -76,6 +76,10 @@ Empurra-caixas, ainda sem tela: as regras e vinte fases nossas em texto, cada um
 Regras da demo Pong: a bola que não atravessa a raquete, dedo e tecla dos dois lados, máquina em três níveis e a gravação que dá o mesmo jogo. Ainda sem tela. Veja `demos/pong/README.md`.
 Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a pasta `fichas/`, e diz a linha se há defeito nelas.
 Demo do RPG pequeno, só a batalha por turno: heróis, golpes, inimigos e chefe são fichas, e quem troca a ficha muda o jogo. Veja `demos/rpg-pequeno/README.md`.
+Molde das demos: `python3 ferramentas/novo.py "Nome" --demo mesa` ou `--demo acao` cria um jogo inteiro, com menu, continuar, opções, pausa, fim, salvar, dois idiomas, testes e documentos, e `python3 ferramentas/conferir.py demo PASTA` o joga do menu ao fim e recusa o que falta, com o motivo. Veja `docs/demos.md`.
+Jogo da velha, a primeira demo que se joga inteira: três níveis, duas pessoas, placar e desfazer, por dedo, mouse, teclado e controle. Veja com `build/jogador/jogador demos/jogo-da-velha`.
+**Esc** e o **Start** do controle agora pausam, com `pausa()` no script, e só fecham o jogo que não a tem. Numa tela, **Start** também volta.
+Mudar `comeca` de uma tela aberta leva o foco na hora. A câmera 2D aceita `camera.largura`, para a janela em pé, e `camera.livre`, para arte alisada.
 Damas, do menu ao fim: três níveis ou duas pessoas, tocando ou arrastando a peça, a captura obrigatória e a lei da maioria explicadas quando se tenta outro lance, e a tomada em série passo a passo. Veja com `build/jogador/jogador demos/damas`.
 Xadrez, do menu ao fim: três níveis ou duas pessoas, lista dos lances, promoção com escolha, cada fim com o motivo, e a partida guardada e aberta em FEN e PGN. Veja com `build/jogador/jogador demos/xadrez`.
 O percurso de uma demo também arrasta o dedo, com `arrasta X Y X Y`.

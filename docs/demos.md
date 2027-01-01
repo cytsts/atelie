@@ -53,9 +53,12 @@ sempre abrindo. Se a pasta já existe, com as regras, só entra o que falta, e n
 
 ### Pôr a tela numa regra que já existe
 
+O exemplo inteiro é o [jogo da velha](../demos/jogo-da-velha/COMO-FOI-FEITO.md), que também tinha só as regras: leia
+[scripts/jogo.lua](../demos/jogo-da-velha/scripts/jogo.lua) antes de escrever o seu.
+
 1. Crie com o nome da pasta que já há. Ela ganha o resto do molde.
 2. Em `arte/pintar.py`, troque o palito pelas suas peças e rode. A cena do molde de mesa tem 720 pontos de altura, com o zero no meio: uma peça de 100
-   pontos ocupa um sétimo da tela. Deixe livres os 300 pontos de cada lado, onde ficam os botões.
+   pontos ocupa um sétimo da tela. Deixe livres os 325 pontos de cada lado, onde ficam os botões também na janela pequena; numa janela em pé, eles passam para cima e para baixo.
 3. Em `scripts/jogo.lua`, mantenha as funções do molde e troque o miolo:
 
 | Função | O que ela faz em todo jogo de mesa |
@@ -71,7 +74,9 @@ sempre abrindo. Se a pasta já existe, com as regras, só entra o que falta, e n
 
 4. Escolher em dois tempos, como nas damas, é guardar numa variável a peça escolhida, mostrar com `mesa.marca` para onde ela vai, e jogar na segunda escolha.
 5. Troque os textos, as fichas, o percurso e os dois documentos, e rode `conferir.py demo` até ele não dizer mais nada. Com `--fotos PASTA` ele guarda as
-   fotos do percurso; com `--tela 480x800`, mostra como fica noutra janela. Olhe todas.
+   fotos do percurso; com `--tela 640x360` e `--tela 480x800`, mostra como fica noutra janela. Olhe todas.
+
+Uma tela que prende, como `pausa` e `fim`, para também os movimentos: a animação do fim vem antes, e `abrir_tela("fim")` dentro de `mesa.depois`.
 
 A partida guardada é sempre `{jogo, acabou, escolhas, placar, sempre}`. O menu só olha `jogo` e `acabou`; `sempre` é o que passa de uma partida para outra até pelo
 menu, como um recorde. O que a mesa oferece está no alto de `comum/mesa.lua`. No jogo de ação não há mesa: cada peça tem o seu script, e `jogo.lua` conta e guarda.
