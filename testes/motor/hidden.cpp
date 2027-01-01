@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Uma parede e muitas peças atrás dela, feitas aqui. Sem janela, a câmera vira e anda em passos, e em cada um a foto do primeiro quadro, com a
 // placa escolhendo o que se desenha, tem de ser a mesma de quando tudo vai para ela, ponto por ponto. De cara para a parede, quase nada é desenhado.
+// No fim entram cópias de malha com ossos, atrás e na frente da parede: a foto continua a mesma, e a pose de quem está atrás aparece por cima dela.
 //   atelie_hidden --sem-janela                     confere
 //   atelie_hidden --sem-janela --fotos <pasta>     e guarda a foto de cada passo, dos dois jeitos, para olhar
 //   atelie_hidden --sem-janela --sem-recurso       como numa placa que não pode escolher: tem de cair no desenho de antes, e dizer
@@ -36,6 +37,11 @@ static Mesh box(Vec3 color) {                               // um metro de lado,
     face(m, {l, l, 1}, {h, l, 1}, {h, h, 1}, {l, h, 1}, {0, 0, 1}), face(m, {l, h, 0}, {h, h, 0}, {h, l, 0}, {l, l, 0}, {0, 0, -1});
     return close(m), m;
 }
+static Mesh bendy(Vec3 color) {                             // a caixa com dois ossos: um puxa os pontos de baixo, o outro os de cima
+    Mesh m = box(color);
+    for (const Point& p : m.points) m.pulls.push_back({{uint16_t(p.p.z > .5f ? 1 : 0), 0, 0, 0}, {255, 0, 0, 0}});
+    return m;
+}
 static Mesh pillar(Vec3 color) {                            // redondo, com faces de sobra, para ter versões de longe
     Mesh m = colored(color);
     constexpr int Sides = 32, Rings = 8;
@@ -61,6 +67,7 @@ public:
         const int wall = models.add(box({.55f, .55f, .55f}));
         for (Vec3 color : {Vec3{.8f, .1f, .1f}, Vec3{.1f, .7f, .1f}, Vec3{.1f, .2f, .9f}}) models.add(box(color));
         const int round = models.add(pillar({.9f, .8f, .1f}));
+        bent = models.add(bendy({.9f, .1f, .8f}));
         // A parede atravessa a cena; as peças ficam atrás, e também além das duas pontas dela. Umas passam da altura da parede.
         const float reach = measuring ? 60.f : 30.f, length = measuring ? 100.f : 16.f;
         copies.push_back({wall, {{length, 0, 0}, {0, .4f, 0}, {0, 0, 5}, {0, 10, 0}}});
@@ -103,6 +110,7 @@ public:
 
 private:
     struct Stand { Vec3 eye; float yaw, pitch; };
+    static constexpr Stand Facing{{0, 6, 1.7f}, 0, 0};      // de cara para a parede, que toma a tela inteira
     void stand(const Stand& s) { camera.eye = s.eye, camera.front = {std::cos(s.pitch * Degree) * std::sin(s.yaw * Degree), std::cos(s.pitch * Degree) * std::cos(s.yaw * Degree), std::sin(s.pitch * Degree)}; }
     Models::Count shoot(bool hide, std::vector<unsigned char>& picture) {  // um quadro só, e quantas cópias foram nele
         models.hide_covered = hide, render(), picture = photo(), models.recount();
@@ -112,7 +120,6 @@ private:
     int turn() {
         int errors = 0;
         const auto expect = [&](bool ok, const char* what) { printf("%s %s\n", ok ? "certo:" : "ERRO:", what), errors += !ok; };
-        static constexpr Stand Facing{{0, 6, 1.7f}, 0, 0};  // de cara para a parede, que toma a tela inteira
         static constexpr Stand steps[] = {
             {{0, 0, 1.7f}, 0, 0}, {{0, 0, 1.7f}, 12, 0}, {{0, 0, 1.7f}, 24, 2}, {{0, 0, 1.7f}, 36, 4}, {{0, 0, 1.7f}, 48, 4}, {{0, 0, 1.7f}, 62, 0}, {{0, 0, 1.7f}, 80, 0},  // vira para a direita, até a ponta da parede
             {{0, 0, 1.7f}, 20, 0}, {{0, 0, 1.7f}, -45, 8}, {{0, 0, 1.7f}, -75, 0},                                                                                           // volta de uma vez, para o outro lado
@@ -138,10 +145,49 @@ private:
         printf("de cara para a parede: %zu cópias com o processador escolhendo, %zu com a placa\n", all.copies, chosen.copies);
         if (no_feature) {
             expect(chosen.copies == all.copies && late == 0 && with == without, "sem o recurso, o desenho é o de antes: as mesmas cópias e a mesma foto");
-            return errors;
+            return errors + bones();
         }
         expect(all.copies > 100 && chosen.copies <= 2 && chosen.late == 0 && with == without, "de cara para a parede, as cópias atrás dela não são desenhadas, e a foto é a mesma");
         expect(late > 20, "o que aparece ao virar é desenhado no mesmo quadro, na segunda passada");
+        return errors + bones();
+    }
+    // Cópias de malha com ossos: quem as escolhe é o processador, no mesmo quadro em que a placa escolhe as outras. A de trás da parede, parada,
+    // fica inteira atrás dela; na pose, os pontos de cima sobem seis metros e aparecem por cima. Julgada pela caixa da malha parada, ela sumiria.
+    int bones() {
+        int errors = 0;
+        const auto expect = [&](bool ok, const char* what) { printf("%s %s\n", ok ? "certo:" : "ERRO:", what), errors += !ok; };
+        static const Affine rising[2] = {{}, {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {0, 0, 6}}}, leaning[2] = {{}, {{1, 0, 0}, {0, 1, 0}, {.6f, 0, 1}, {0, 0, 1.5f}}};
+        std::vector<unsigned char> with, without;
+        Models::Count alone, chosen, all;
+        stand(Facing);
+        for (int i = 0; i < 2; i++) alone = shoot(true, with);  // antes de elas entrarem
+        const size_t behind = copies.size();
+        copies.push_back({bent, {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {0, 13, 0}}, rising});    // atrás da parede
+        copies.push_back({bent, {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {-2, 5, 0}}, leaning});   // na frente dela, inclinada
+        copies.push_back({bent, {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {2.5f, 6, 0}}});          // na frente, sem pose
+        static constexpr Stand Over{{0, 0, 1.7f}, 0, 8};    // de frente, olhando um pouco para cima: as três na tela, e a parede não a toma inteira
+        static constexpr Stand stands[] = {Over, {{0, 0, 1.7f}, 30, 6}, {{12, 2, 1.7f}, -10, 0}, {{0, 40, 14}, 180, -35}, {{-9, 8, .6f}, 30, 12}, Facing};
+        bool same = true;
+        for (const Stand& s : stands) {
+            stand(s);
+            for (int again = 0; again < 2; again++) {       // o primeiro quadro de cada lugar, e o seguinte
+                chosen = shoot(true, with), all = shoot(false, without);
+                size_t different = with.size() == without.size() && !with.empty() ? 0 : 1;
+                for (size_t i = 0; i < with.size() && i < without.size(); i++) different += with[i] != without[i];
+                printf("com ossos: %4zu cópias com o processador escolhendo, %4zu com a placa; %zu pontos diferentes\n", all.copies, chosen.copies, different);
+                same &= !different;
+            }
+        }
+        expect(same, "com cópias de malha com ossos atrás e na frente da parede, a foto com a placa escolhendo é a mesma");
+        expect(chosen.copies == alone.copies + 1 && chosen.copies <= all.copies, "de cara para a parede, a cópia com ossos atrás dela entra na conta: é desenhada, e mais nenhuma");
+        stand(Over), shoot(true, with);
+        copies[behind].bones = nullptr;                     // parada, a de trás some atrás da parede
+        shoot(true, without), copies[behind].bones = rising;
+        size_t risen = 0;
+        for (size_t i = 0; i + 2 < with.size() && i + 2 < without.size(); i += 3) risen += with[i] != without[i] || with[i + 1] != without[i + 1] || with[i + 2] != without[i + 2];  // três números por ponto
+        printf("a pose da cópia de trás muda %zu pontos da foto\n", risen);
+        expect(risen > 200, "a cópia atrás da parede aparece por cima dela na pose, e não é dada como tapada pela caixa da malha parada");
+        copies.resize(behind);
         return errors;
     }
     int measure() {
@@ -166,7 +212,7 @@ private:
     std::vector<Copy> copies;
     RenderTarget *image = nullptr, *depth = nullptr;
     double choosing = 0;
-    int shot = 0;
+    int shot = 0, bent = 0;
 };
 
 int main(int argc, char** argv) {

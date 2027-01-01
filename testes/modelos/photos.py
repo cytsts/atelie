@@ -95,6 +95,8 @@ def walker():
     assert apart("boneco", "boneco-passagem")[1] > .02 and apart("boneco-passagem", "boneco-andando")[1] > .02, "o boneco não se mexeu de um instante para outro"
     shoot("boneco-de-novo", "--boneco", "--tempo=2.3"), shoot("boneco-na-conta", "--boneco", "--tempo=2.3", "--na-conta")
     assert changed("boneco-andando", "boneco-de-novo") == 0, "o mesmo instante deu duas fotos diferentes"
+    shoot("boneco-tapadas", "--boneco", "--tempo=2.3", "--tapadas")  # o processador escolhe tudo; na de cima, a placa escolhe a rampa e ele o boneco
+    assert changed("boneco-andando", "boneco-tapadas") == 0, "o boneco não sai igual com a placa escolhendo as outras cópias"
     most, mean = apart("boneco-andando", "boneco-na-conta")
     assert most <= 12 and mean < .02, f"a pele dobrada na placa não é a dobrada na conta: muda até {most} de 255, {mean} em média"
     print(f"boneco: solas a {planted} mm da rampa, e sem assentar a {floating}; a placa e a conta diferem até {most} de 255, {mean} em média")

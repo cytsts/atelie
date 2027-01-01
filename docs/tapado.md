@@ -3,7 +3,8 @@
 Numa cena grande, a maior parte das peças está atrás de outra: a parede tapa a sala, o morro tapa a vila. O motor não desenha essas. Quem faz a
 conta é a placa de vídeo, a cada quadro, e nada pisca quando a câmera vira: a peça que aparece na quina é desenhada no mesmo quadro.
 
-Vale para tudo o que o [`Models`](modelos.md) desenha. Ligado, a foto é a mesma de quando tudo é desenhado, ponto por ponto.
+Vale para tudo o que o [`Models`](modelos.md) desenha, menos a [malha com ossos](#o-que-ainda-não-faz). Ligado, a foto é a mesma de quando tudo é
+desenhado, ponto por ponto.
 
 ```
 build/modelos/modelos                            # as colunas; [T] liga e desliga, e a linha de cima conta as cópias à vista
@@ -86,6 +87,8 @@ antes: a imagem é a mesma, só com mais desenho. O teste `hidden-fallback` for�
 
 ## O que ainda não faz
 
+- **Malha com ossos não é julgada.** O que a pele dobrada ocupa não cabe na caixa da malha parada. As cópias dela, com pose ou sem, continuam
+  escolhidas pelo processador, pela bola que guarda a [pose](animacao.md#na-placa), e vão junto com o passo 1: tapam as outras, e nenhuma é dada como tapada.
 - **A lista inteira sobe todo quadro.** Cem mil cópias são 0,6 ms de processador. Guardar na placa o que não mudou fica para quando pesar.
 - **Cada versão de cada modelo é um desenho,** mesmo vazio. Com centenas de modelos diferentes, são muitos desenhos de nada.
 - **O primeiro quadro desenha tudo:** ainda não há quadro anterior. O mesmo vale depois de um modelo novo ou de ligar de novo.

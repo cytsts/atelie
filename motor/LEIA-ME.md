@@ -137,7 +137,7 @@ ferramentas/pesado.py ferramentas/ctest.py build
 | `scenes` | as cenas de prova: malha sem ponto perdido, céu possível em toda hora, e quem anda não atravessa parede nem entra no lago | nada |
 | `photos` | as cenas de prova saem iguais em duas voltas e diferentes uma da outra, e a sala na janela é a mesma da foto | placa de vídeo e `Xvfb` |
 | `models` | duas mil cópias: a foto quase não muda com as versões de longe, é a mesma sem as cópias tapadas, e nenhuma cópia visível é pulada; modelo sem imagem, espelhado e cena de arquivo | placa de vídeo e `Xvfb` |
-| `hidden` | a câmera vira em dezoito passos diante de uma parede: com a placa escolhendo as cópias, a foto é a mesma, ponto por ponto, e atrás da parede quase nada é desenhado. `hidden-fallback`: sem o recurso, o desenho é o de antes | placa de vídeo |
+| `hidden` | a câmera vira em dezoito passos diante de uma parede: com a placa escolhendo as cópias, a foto é a mesma, ponto por ponto, e atrás da parede quase nada é desenhado; cópia com ossos atrás da parede aparece na pose. `hidden-fallback`: sem o recurso, o desenho é o de antes | placa de vídeo |
 | `sprites` | as contas das imagens 2D: pedaço da folha, câmera, encaixe em ponto inteiro, ordem das camadas, lotes e o canto que dois azulejos dividem | nada |
 | `sprites_drawn` | as imagens 2D na foto, ponto por ponto: recorte, giro, cor, camadas, paralaxe; nada treme nem borra, e não há costura entre azulejos | placa de vídeo |
 | `sprites_photos` | o exemplo de imagens 2D sai igual em duas voltas e na janela, e dez mil imagens em camadas cabem no teto de tempo | placa de vídeo e `Xvfb` |
