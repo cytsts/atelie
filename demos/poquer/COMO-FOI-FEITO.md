@@ -32,7 +32,7 @@ Em `scripts/jogo.lua`. Tudo cabe num quadrado de 720 pontos:
 1. `LUGARES` diz, para cada tamanho de mesa, onde fica cada um, a partir de quem olha e no sentido do relógio: as cartas, a placa e a aposta.
 2. `arruma` pergunta a `game.view` o que `olho` vê, e põe as cartas das mãos no lugar, abertas ou fechadas.
 3. `escolhas` lê `game.moves` e mostra os botões: **Sair** e **Pagar**, ou **Passar**, e **Aumentar**. Com `aumento` na mão, mostra as duas linhas do valor.
-4. `escolhe_valor` faz a conta de cada atalho e a prende entre o menor e o maior aumento que a regra deixa. Meio pote é metade do que haveria depois de pagar.
+4. `escolhe_valor` faz a conta de cada atalho e a prende entre o menor e o maior aumento que a regra deixa. O valor é guardado: quem fecha ali volta a ele. Meio pote é metade do que haveria depois de pagar.
 5. `joga` aplica a regra, **guarda**, mostra a fala e a aposta nova, e chama `segue`. A regra já passou à rodada seguinte; por isso `visto` guarda as fichas que a tela ainda
    mostra.
 6. `segue` leva as apostas ao pote, abre as mãos se é o fim, e põe as cartas que faltam na mesa, uma por vez.
@@ -41,8 +41,10 @@ Em `scripts/jogo.lua`. Tudo cabe num quadrado de 720 pontos:
 
 ## 6. As telas e os textos
 
-`telas/nova.tela.toml` tem quatro listas em duas colunas, `jogadores`, `pessoas`, `nivel` e `fichas`, e a frase que diz que as fichas não valem nada. Os nomes das listas vão em
-`menu.escolhas`, em `cenas/menu.cena.toml`. Os nomes das mãos são `mao.n_1` a `mao.n_10`, na ordem de `category`.
+`telas/nova.tela.toml` tem quatro listas em duas colunas, `jogadores`, `pessoas`, `nivel` e `fichas`, e a frase que diz que as fichas não valem nada. Em `fim.tela.toml`, a caixa
+passa a 360 de largura. Os nomes das listas vão em
+`menu.escolhas`, em `cenas/menu.cena.toml`. Em
+`cenas/menu.cena.toml` entram também o pano, as cartas e as fichas em volta do menu. Os nomes das mãos são `mao.n_1` a `mao.n_10`, na ordem de `category`.
 
 ## 7. O som
 

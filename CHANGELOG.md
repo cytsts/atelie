@@ -81,3 +81,4 @@ Molde das demos: `python3 ferramentas/novo.py "Nome" --demo mesa` ou `--demo aca
 Jogo da velha, a primeira demo que se joga inteira: três níveis, duas pessoas, placar e desfazer, por dedo, mouse, teclado e controle. Veja com `build/jogador/jogador demos/jogo-da-velha`.
 **Esc** e o **Start** do controle agora pausam, com `pausa()` no script, e só fecham o jogo que não a tem. Numa tela, **Start** também volta.
 Mudar `comeca` de uma tela aberta leva o foco na hora. A câmera 2D aceita `camera.largura`, para a janela em pé, e `camera.livre`, para arte alisada.
+Demo do pôquer, do menu ao fim: Texas hold'em de dois a seis, com potes divididos, aumento fácil de escolher e a mão dita em palavras. As fichas não valem nada. Veja `demos/poquer/README.md`.

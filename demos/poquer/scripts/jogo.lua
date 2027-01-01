@@ -13,10 +13,10 @@ local OURO, VERDE, CINZA = {0.98, 0.78, 0.3}, {0.2, 0.55, 0.36}, {0.45, 0.45, 0.
 local AZUL, VINHO, CREME, APAGADO = {0.22, 0.36, 0.6}, {0.72, 0.26, 0.28}, {1, 0.94, 0.8}, {0.3, 0.33, 0.38}
 
 -- Onde fica cada um, a partir de quem olha e no sentido do relógio: as cartas, a placa com o nome e as fichas, e a aposta.
-local EU = {mao = {0, 140}, vao = 122, escala = 0.86, placa = {-262, 192}, aposta = {-262, 244}, balao = {-60, 20}}
-local ESQUERDA, CANTO_ESQUERDO = {mao = {-262, 54}, placa = {-262, 112}, aposta = {-150, 62}}, {mao = {-262, -290}, placa = {-262, -228}, aposta = {-262, -174}}
+local EU = {mao = {0, 140}, vao = 122, escala = 0.86, placa = {-262, 192}, aposta = {-140, 204}}
+local ESQUERDA, CANTO_ESQUERDO = {mao = {-262, 54}, placa = {-262, 112}, aposta = {-150, 88}}, {mao = {-262, -290}, placa = {-262, -228}, aposta = {-262, -174}}
 local CIMA = {mao = {0, -290}, placa = {0, -228}, aposta = {0, -174}}
-local CANTO_DIREITO, DIREITA = {mao = {262, -290}, placa = {262, -228}, aposta = {262, -174}}, {mao = {262, 54}, placa = {262, 112}, aposta = {150, 62}}
+local CANTO_DIREITO, DIREITA = {mao = {262, -290}, placa = {262, -228}, aposta = {262, -174}}, {mao = {262, 54}, placa = {262, 112}, aposta = {150, 88}}
 local LUGARES = {
   [2] = {EU, CIMA}, [3] = {EU, CANTO_ESQUERDO, CANTO_DIREITO}, [4] = {EU, CANTO_ESQUERDO, CIMA, CANTO_DIREITO},
   [5] = {EU, ESQUERDA, CANTO_ESQUERDO, CANTO_DIREITO, DIREITA}, [6] = {EU, ESQUERDA, CANTO_ESQUERDO, CIMA, CANTO_DIREITO, DIREITA},
@@ -276,6 +276,7 @@ local function mostra_fim()
 end
 
 local function acaba_mao()
+  cartas.cala()
   atualiza()
   textos()
   conta_o_fim()
@@ -298,7 +299,12 @@ end
 local function segue()
   if #abertas == #t.board and not t.result then continua() return end
   recolhe_apostas()
-  if t.result then arruma(0.35) else atualiza() end
+  if t.result then
+    cartas.cala()                                            -- nenhum balão por cima das mãos que se abrem
+    arruma(0.35)
+  else
+    atualiza()
+  end
   mesa.depois(function()
     if #abertas < #t.board then tocar("som/carta.wav") end
     abre_a_mesa()
@@ -354,8 +360,8 @@ function joga(jogada, quanto)                                -- a da pessoa e a 
   apostas()
   local fala = jogada == "fold" and "@fala.sair" or jogada == "check" and "@fala.passar" or pos == antes and "@fala.tudo"
     or jogada == "call" and "@fala.pagar" or (aposta + pos == pos and t.price == quanto and posso.check and "@fala.aposta|" or "@fala.aumenta|") .. quanto
-  local aqui = onde(quem)
-  cartas.fala("fala-" .. quem, fala, aqui.balao and aqui.balao[1] or aqui.mao[1], aqui.balao and aqui.balao[2] or aqui.mao[2] + 2, aqui.mao[1] > 0 and "direita" or "esquerda")
+  local aqui = onde(quem).mao
+  if quem ~= olho then cartas.fala("fala-" .. quem, fala, aqui[1], aqui[2] > 0 and 20 or aqui[2] + 2, aqui[1] > 0 and "direita" or "esquerda") end
   tocar(jogada == "fold" and "som/voltar.wav" or jogada == "check" and "som/peca.wav" or "som/moeda.wav")
   if jogada == "fold" then
     leva(maos[quem], 0, -88)

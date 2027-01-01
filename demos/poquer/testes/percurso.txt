@@ -1,27 +1,86 @@
-# Uma partida inteira contra a máquina, do menu ao fim, saindo no meio. As ordens estão em ferramentas/demo.py.
+# Uma partida inteira a três, curta e no nível fácil, do menu ao fim, com dedo, mouse, teclado e controle, saindo no meio do aumento. As ordens estão em ferramentas/demo.py.
 espera 30
 foto menu
 aperta pular                 # Jogar
 espera 5
+aperta cima cima cima pular  # três à mesa
+aperta direita cima pular    # nível fácil
+aperta baixo baixo baixo cima pular  # partida curta
+espera 5
 foto nova
-aperta pular                 # com o que já vem marcado
-espera 40
-foto jogando
-aperta pular                 # tira um
-espera 120
-aperta pausa
+aperta baixo baixo baixo pular
+espera 60
+foto dando
+espera 400
+foto comeco
+toca 462 686                 # Sair, com o dedo
+espera 900
+aperta pular                 # seguir 1
+espera 900
+aperta pular                 # passar preflop
+espera 900
+botao GPAD_A                 # Passar, com o controle
+espera 900
+aperta pular                 # passar turn
+espera 900
+foto mesa-aberta
+aperta pular                 # passar river
+espera 900
+foto fim-da-mao
+aperta pular                 # seguir 2
+espera 900
+clica 640 686                # Pagar, com o mouse
+espera 900
+aperta pular                 # passar flop
+espera 900
+aperta pular                 # passar turn
+espera 900
+aperta pular                 # passar river
+espera 900
+aperta pular                 # seguir 3
+espera 900
+aperta esquerda pular        # sair preflop
+espera 900
+aperta pular                 # seguir 4
+espera 900
+aperta pular                 # passar preflop
+espera 900
+aperta direita pular         # aumentar flop
+espera 20
+foto aumento
+aperta pausa                 # Esc pausa aqui também, e não aposta
 espera 10
 foto pausa
-aperta pular                 # voltar ao jogo
-reabrir
+reabrir                      # fecha ao escolher o aumento, e volta a ele
 espera 30
 aperta pular                 # Continuar
-espera 40
+espera 60
 foto continuou
-aperta esquerda pular
-espera 120
-aperta pular
-espera 120
-aperta pular
-espera 150
+aperta direita pular         # tudo flop
+espera 900
+aperta baixo pular           # apostar flop
+espera 900
+foto apostou-17
+aperta pular                 # seguir 5
+espera 900
+aperta pular                 # pagar preflop
+espera 900
+aperta direita pular         # aumentar flop
+espera 900
+aperta direita pular         # tudo flop
+espera 900
+aperta baixo pular           # apostar flop
+espera 900
+foto apostou-22
+aperta pular                 # seguir 6
+espera 900
+aperta pular                 # passar preflop
+espera 900
+aperta direita pular         # aumentar flop
+espera 900
+aperta direita pular         # tudo flop
+espera 900
+aperta baixo pular           # apostar flop
+espera 900
+foto apostou-27
 foto fim
