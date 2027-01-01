@@ -1,0 +1,124 @@
+-- SPDX-License-Identifier: MIT
+-- A máquina: não espia, blefa na medida, e cada nível ganha do de baixo. As contas são as de docs/demos.md.
+local common = dofile("demos/truco/testes/comum.lua")
+local rules, machine, equal = common.rules, common.machine, common.equal
+local tests = {}
+
+-- Troca entre si, ao acaso, só as cartas que `player` não vê: as dos outros e as que sobraram no baralho.
+local function swap_hidden(variant, state, player, random)
+  local seen, pool = {}, {}
+  if state.vira then seen[state.vira] = true end
+  for _, trick in ipairs(state.tricks) do for _, play in ipairs(trick.plays) do seen[play.card] = true end end
+  local function visible(other)
+    if state.blind then return false end
+    return other == player or state.shown == rules.team(player) and rules.team(other) == state.shown
+  end
+  for other = 1, 4 do
+    if visible(other) then for _, card in ipairs(state.hands[other]) do seen[card] = true end end
+  end
+  for _, card in ipairs(rules.deck(variant)) do if not seen[card] then pool[#pool + 1] = card end end
+  local changed = false
+  for other = 1, 4 do
+    if not visible(other) then
+      for i, before in ipairs(state.hands[other]) do
+        state.hands[other][i] = table.remove(pool, random(#pool))
+        changed = changed or state.hands[other][i] ~= before
+      end
+    end
+  end
+  return changed
+end
+
+tests["mão escondida: trocar as cartas que a máquina não vê não muda a decisão"] = function()
+  local random, swaps, stages = common.random(99), 0, {}
+  for _, variant in ipairs(common.variants) do
+    for _, level in ipairs(machine.order) do
+      for seed = 1, 25 do
+        common.match(variant, seed, {level, level}, function(state, view)
+          local other = load("return " .. common.text(state))()
+          if not swap_hidden(variant, other, state.turn, random) then return end
+          local first = machine.choose(view, variant, level, common.random(swaps))
+          local second = machine.choose(rules.view(variant, other, state.turn), variant, level, common.random(swaps))
+          equal(common.text(second), common.text(first), variant.name .. ", " .. level .. ", semente " .. seed)
+          swaps = swaps + 1
+          stages[state.blind and "blind" or state.stage] = true
+        end)
+      end
+    end
+  end
+  assert(stages.play and stages.reply and stages.last and stages.blind, "faltou olhar um tipo de decisão")
+  print("        " .. swaps .. " decisões comparadas")
+end
+
+tests["a chance: 1 com as duas maiores cartas, perto de 0 com as menores, e a mesma com a mesma semente"] = function()
+  local variant = common.variants[2]
+  local state = rules.new_game(variant, common.random(1))
+  local function chance(cards, seed)
+    state.hands[state.turn] = cards
+    return (machine.chance(rules.view(variant, state, state.turn), variant, 1000, common.random(seed)))
+  end
+  equal(chance({"4P", "7C", "4O"}, 3), 1, "zape e copas")
+  local weak = chance({"4O", "4C", "5O"}, 3)
+  assert(weak > 0.02 and weak < 1 / 3, "mão fraca: " .. weak)
+  equal(chance({"4O", "4C", "5O"}, 3), weak, "a mesma semente")
+  assert(chance({"3O", "3C", "3P"}, 3) > 0.5, "três de mão")
+end
+
+tests["cada nível faz pelo menos 60 pontos em cem contra o de baixo, trocando de lado"] = function()
+  local weak = {}
+  for _, variant in ipairs(common.variants) do
+    for i = 2, #machine.order do
+      local high, low, points = machine.order[i], machine.order[i - 1], 0
+      for seed = 1, 1000 do
+        local side = seed % 2 + 1
+        local levels = {low, low}
+        levels[side] = high
+        if common.match(variant, seed, levels).score[side] == variant.goal then points = points + 1 end
+      end
+      print(string.format("        %s, %s contra %s: %.1f em cem", variant.name, high, low, points / 10))
+      if points < 600 then weak[#weak + 1] = variant.name .. " " .. high end
+    end
+  end
+  equal(table.concat(weak, ", "), "", "níveis fracos")
+end
+
+-- Olhar um pedido custa mil sorteios. De costume olha um em cada oito; com WHOLE = true num arquivo dado antes, olha todos.
+tests["em mil partidas, de 5% a 30% dos pedidos são blefe"] = function()
+  local wrong = {}
+  for _, variant in ipairs(common.variants) do
+    for _, level in ipairs(machine.order) do
+      local asks, looked, bluffs, random = 0, 0, 0, common.random(7)
+      for seed = 1, 1000 do
+        common.match(variant, seed, {level, level}, function(_, view, action)
+          if action.kind ~= "raise" then return end
+          asks = asks + 1
+          if not WHOLE and asks % 8 ~= 0 then return end
+          looked = looked + 1
+          if machine.chance(view, variant, 1000, random) < 1 / 3 then bluffs = bluffs + 1 end
+        end)
+      end
+      local share = 100 * bluffs / looked
+      print(string.format("        %s, %s: %d pedidos, %d olhados, %.1f%% de blefe", variant.name, level, asks, looked, share))
+      if share < 5 or share > 30 then wrong[#wrong + 1] = variant.name .. " " .. level end
+    end
+  end
+  equal(table.concat(wrong, ", "), "", "fora da medida")
+end
+
+tests["cada decisão cabe no teto de um milhão de instruções do script"] = function()
+  local most = 0
+  for _, variant in ipairs(common.variants) do
+    for seed = 1, 20 do
+      local before
+      common.match(variant, seed, {"hard", "hard"}, function(state, view)
+        before = instructions()
+        machine.choose(view, variant, "hard", common.random(seed))
+        most = math.max(most, instructions() - before)
+      end)
+    end
+  end
+  print("        a mais cara: " .. most)
+  assert(most > 0 and most < 900000, "instruções: " .. most)
+end
+
+return tests
