@@ -53,9 +53,10 @@ class Limits(unittest.TestCase):
 
     def test_told_to_stop_while_the_command_starts(self):
         """O pedido de parar que chega antes de o `Popen` voltar espera: o comando já existe, e sem isso ficaria aberto sozinho."""
-        for number in (signal.SIGTERM, signal.SIGHUP):
+        for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
             self.addCleanup(signal.signal, number, signal.getsignal(number))
         pesado.close_when_told()
+        signal.signal(signal.SIGINT, signal.default_int_handler)  # lançado com &, o shell manda ignorar o Ctrl+C, e aqui ele tem de valer
         for number, stopped in ((signal.SIGTERM, SystemExit), (signal.SIGHUP, SystemExit), (signal.SIGINT, KeyboardInterrupt)):
             born, before = [], signal.getsignal(number)
 
@@ -70,6 +71,14 @@ class Limits(unittest.TestCase):
                 self.run_here("sleep", "60")
             self.assertEqual(born[0].returncode, -signal.SIGKILL, f"{number.name}: o comando ficou aberto")
             self.assertIs(signal.getsignal(number), before, "quem atendia o pedido volta ao lugar")
+
+    def test_told_to_stop_is_heard_again_when_the_command_cannot_start(self):
+        """Qualquer erro ao criar o comando devolve quem atendia o pedido de parar: sem isso o programa ficaria surdo a ele."""
+        self.addCleanup(signal.signal, signal.SIGINT, signal.getsignal(signal.SIGINT))
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+        with self.assertRaises(ValueError):
+            self.run_here("sleep\0", "60")                 # byte nulo no nome: o `Popen` recusa antes de criar, e não com OSError
+        self.assertIs(signal.getsignal(signal.SIGINT), signal.default_int_handler, "quem atendia o pedido volta ao lugar")
 
     def test_missing_program(self):
         self.assertIn("nada-disso", self.run_here("nada-disso")[1])
