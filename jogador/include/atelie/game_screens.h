@@ -25,5 +25,6 @@ private:
     Brush* brush = nullptr;
     std::map<std::string, int, std::less<>> numbers;        // de cada figura já aberta, no pincel; −1 é a que não abre
     bool finger = false;
+    size_t project = 0;                                     // de qual dos que o jogo abriu são as figuras
 };
 }  // namespace atelie
