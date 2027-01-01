@@ -128,8 +128,9 @@ void CardTable::undo() { followed(editor.undo(), true); }
 void CardTable::redo() { followed(editor.redo(), false); }
 bool CardTable::save(const std::string& folder) {
     Flaws flaws;
+    pending.clear();
     if (editor.cards().save(folder, flaws)) return true;
-    refused = true, message = flaws.at(0).say();
+    refused = true, pending = message = flaws.at(0).say();
     return false;
 }
 
@@ -198,6 +199,9 @@ void draw_cards(Brush& brush, const CardTable& t) {
     const std::string where = t.total() ? std::to_string(t.first() + 1) + " a " + std::to_string(last) + " de " + std::to_string(t.total()) : "nenhuma ficha";
     const float taken = brush.measure(where, t.letter).x + 24;
     label(where, faint, {foot.x + foot.w - taken, foot.y, taken, foot.h});
-    label(t.message, t.refused ? wrong : faint, {add.x + add.w + 8, foot.y, foot.w - add.w - taken - 14, foot.h});
+    const std::string& why = t.unsaved();                   // fica à vista até gravar; o motivo dá o lugar a um recado mais novo, e volta quando ele some
+    const float mark = why.empty() ? 0 : brush.measure("não gravado", t.letter, Face::Strong).x + 20, left = add.x + add.w + 8;
+    if (mark > 0) label("não gravado", wrong, {left, foot.y, std::min(mark, foot.x + foot.w - taken - left), foot.h}, Face::Strong);
+    label(t.message.empty() ? why : t.message, t.refused || t.message.empty() ? wrong : faint, {left + mark, foot.y, foot.w - add.w - taken - 14 - mark, foot.h});
 }
 }  // namespace atelie

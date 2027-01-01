@@ -189,6 +189,10 @@ with Screen() as t:
     hand.type("BackSpace", "Return")
     p.expect(lambda: note(p).startswith("recusa heroi.fichas.toml: mudou por fora, e nada foi gravado"), "no mesmo tipo, a recusa aparece no rodapé")
     assert text("heroi") == outside, "recusado, e o arquivo mudou"
+    hand.type("Escape"), hand.click(cell(p, "tomas", "nome")[0])
+    p.expect(lambda: p.last("digita ") == "digita Tomás" and note(p) == "" and p.last("falta gravar ").startswith("falta gravar heroi.fichas.toml: mudou por fora"), "Esc e outra célula apagam o recado, e o aviso de não gravado fica")
+    hand.type("Escape"), t.key("Control_L", True), t.tap("z"), t.key("Control_L", False)
+    p.expect(lambda: p.last("falta gravar ") == "falta gravar -" and shows(p, "lia", "vida") == "95", "desfeita a mudança, não falta gravar nada")
     t.tap("F10")
     p.ends_well()
 

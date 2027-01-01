@@ -146,6 +146,11 @@ static void big(const Cards& start, const std::string& font) {
     const size_t refused = paint(t);
     t.press(CardTable::Key::Escape);
     check(t.message.empty() && refused > paint(t) + 40, "a recusa é desenhada, com o motivo: " + std::to_string(refused) + " retângulos com ela");
+    t.scroll(0);
+    const size_t calm = paint(t);
+    const bool failed = !t.save("/nao/ha/esta/pasta");      // as duas mil só existem aqui: há o que gravar, e não há onde
+    t.press(CardTable::Key::Escape);
+    check(failed && t.message.empty() && paint(t) > calm + 40, "o que não foi gravado continua dito no rodapé, depois do Esc");
     const auto began = std::chrono::steady_clock::now();
     for (int i = 0; i < 200; i++) t.scroll(i % 2 ? 700 : -650), paint(t);
     const double each = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count() / 200;
@@ -169,8 +174,15 @@ static void saving(const std::string& sample) {
     check(life(U"90") && !t.refused && t.message.empty() && read("item.fichas.toml") == items && read("heroi.fichas.toml").find("vida = 90\n") != std::string::npos, "gravar um tipo não desfaz o que outro caminho escreveu no de outro");
     const std::string heroes = add("heroi.fichas.toml");
     check(!life(U"91") && t.refused && t.message.starts_with("heroi.fichas.toml: mudou por fora, e nada foi gravado") && read("heroi.fichas.toml") == heroes && text(t, "lia", "vida") == "91", "no do mesmo tipo, a recusa aparece no rodapé e o arquivo fica intacto: " + t.message);
+    const std::string why = t.message;
+    t.press(CardTable::Key::Escape);
+    check(t.message.empty() && t.unsaved() == why, "Esc apaga o recado, e não o aviso de que falta gravar");
+    tap(t, "tomas", "oficio"), t.press(CardTable::Key::Escape), t.choose("item"), t.choose("heroi");
+    check(t.message.empty() && t.unsaved() == why, "escolher outra célula e outro tipo também não");
+    check(!t.save(folder.string()) && t.unsaved() == why && t.message == why, "e, com a mudança ainda por gravar, gravar de novo diz o mesmo");
     t.undo();
-    check(t.save(folder.string()) && !t.refused && t.message == "desfeito: mudar_ficha" && read("heroi.fichas.toml") == heroes, "desfeita a mudança, não há mais o que recusar: " + t.message);
+    check(t.unsaved() == why, "desfazer, sozinho, ainda não grava");
+    check(t.save(folder.string()) && t.unsaved().empty() && !t.refused && t.message == "desfeito: mudar_ficha" && read("heroi.fichas.toml") == heroes, "desfeita a mudança, não há mais o que recusar: " + t.message);
     fs::remove_all(folder);
 }
 

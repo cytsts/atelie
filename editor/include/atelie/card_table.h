@@ -60,6 +60,8 @@ public:
     void undo(), redo();
     void followed(const std::string& what, bool back);      // quem usa desfez, ou refez, por fora: fecha a célula e diz no rodapé o que foi; vazio, não havia o quê
     bool save(const std::string& folder);                   // as fichas que mudaram; falso se foi recusado, com o motivo em `message`
+    // Por que há mudança que não foi para o disco; vazio, está tudo gravado. Só `save` o muda: Esc e o toque noutra célula apagam `message`, e não isto.
+    const std::string& unsaved() const { return pending; }
 
 private:
     bool run(const std::string& command, const Arguments& with);
@@ -70,7 +72,7 @@ private:
     std::vector<Column> heads;
     std::vector<Row> lines;
     std::vector<Cell> shown;
-    std::string chosen, open_card, open_field, buffer;
+    std::string chosen, open_card, open_field, buffer, pending;
     int top = 0, left = 0, count = 0, fit = 0;              // `left`: a primeira coluna de campo que aparece; `fit`: quantas linhas cabem
 };
 

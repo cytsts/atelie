@@ -50,6 +50,7 @@ public:
             for (const CardTable::Cell& c : cards->cells()) say("celula " + std::to_string(c.row - cards->first()) + " " + (c.field.empty() ? "ficha" : c.field) + " ", middle(c.rect) + (c.open ? " aberta " : " fechada ") + c.text);
             say("digita ", cards->editing() ? cards->typing() : "-");
             say("recado ", (cards->refused ? "recusa " : "") + cards->message);
+            say("falta gravar ", cards->unsaved().empty() ? "-" : cards->unsaved());
             say("desenhou ", std::to_string(brush.quads.size()));
         }
         if (!ready && elapsed > .3f) ready = true, puts("PRONTO");

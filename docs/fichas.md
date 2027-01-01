@@ -211,7 +211,7 @@ Com a janela aberta, as fichas também podem mudar por fora: num editor de texto
 
 - o arquivo de um tipo que você não mexeu aqui fica como está;
 - o de um tipo que mudou dos dois lados é recusado, e o motivo aparece no rodapé: `heroi.fichas.toml: mudou por fora, e nada foi gravado`. Nenhum
-  arquivo é tocado. Desfaça a mudança daqui, ou abra as fichas de novo para partir do que está lá. Arquivo que sumiu ou apareceu também conta.
+  arquivo é tocado, e **não gravado** fica à vista no rodapé enquanto a mudança não for para o disco: fechar a janela assim a perde. Desfaça a mudança daqui, ou abra as fichas de novo para partir do que está lá. Arquivo que sumiu ou apareceu também conta.
 
 A janela não relê a pasta sozinha: o que mudou por fora só aparece ao abrir de novo. Por MCP e em `fichas --fazer` a regra é a mesma.
 
