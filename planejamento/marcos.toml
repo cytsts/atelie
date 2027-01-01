@@ -1004,10 +1004,10 @@ tamanho = "M"
 id = "6.19"
 titulo = "Editor de código na janela"
 valor = "mexer no script sem sair do Ateliê"
-pronto = "um script abre numa aba com cores de Lua e de C++, números de linha, procurar e trocar, desfazer e completar os nomes do Ateliê; erro e ponto de parada do depurador aparecem na linha; usa o ImGuiColorTextEdit (MIT), inteiro em editor/externos e com o crédito, sobre o Dear ImGui que já vem com o The Forge; dedo, teclado e letra do tema continuam valendo; mudança de fora não se perde"
+pronto = "um script abre numa aba com cores de Lua e de C++, números de linha, procurar e trocar, desfazer e completar os nomes do Ateliê; erro e ponto de parada do depurador aparecem na linha; usa o ImGuiColorTextEdit (MIT), inteiro em editor/externos e com o crédito, sobre o Dear ImGui; a versão 1.90, que vem com o The Forge, é antiga para ele: primeiro se decide entre atualizá-la e usar uma versão anterior do editor; dedo, teclado e letra do tema continuam valendo; mudança de fora não se perde"
 depende = ["5.33", "5.37"]
 quem = "qualquer"
-tamanho = "M"
+tamanho = "G"
 
 [[marco]]
 numero = "7"
