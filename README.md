@@ -74,7 +74,7 @@ Quem faz um jogo sozinho ou em grupo pequeno vive pulando entre programas que n�
 - **Pintura onde você gosta.** Krita, GIMP ou PhotoCraft: salvou a textura, a cena atualiza.
 - **Agentes de verdade.** Claude, Codex, DeepSeek e outros trabalham na mesma cena que você. Tudo o que fazem dá para desfazer.
 - **Motor próprio e leve,** sobre o The Forge. O editor é só para Linux; os jogos vão sair para Linux desktop e Android.
-- **Onze jogos para estudar,** o primeiro pronto. Do jogo da velha a um RPG pequeno, com o passo a passo em português. São a [prova do marco 0.5](docs/demos.md).
+- **Onze jogos para estudar,** três prontos: jogo da velha, [damas](demos/damas/README.md) e [xadrez](demos/xadrez/README.md). Do jogo da velha a um RPG pequeno, com o passo a passo em português. São a [prova do marco 0.5](docs/demos.md).
 
 ## Como é por dentro
 

@@ -96,3 +96,6 @@ Jogo da velha, a primeira demo que se joga inteira: três níveis, duas pessoas,
 **Esc** e o **Start** do controle agora pausam, com `pausa()` no script, e só fecham o jogo que não a tem. Numa tela, **Start** também volta.
 Mudar `comeca` de uma tela aberta leva o foco na hora. A câmera 2D aceita `camera.largura`, para a janela em pé, e `camera.livre`, para arte alisada.
 Demo 2048: desliza-se com o dedo, o mouse, as setas ou o controle, com recorde que fica e desfazer que devolve também o sorteio. Veja `demos/2048/README.md`.
+Damas, do menu ao fim: três níveis ou duas pessoas, tocando ou arrastando a peça, a captura obrigatória e a lei da maioria explicadas quando se tenta outro lance, e a tomada em série passo a passo. Veja com `build/jogador/jogador demos/damas`.
+Xadrez, do menu ao fim: três níveis ou duas pessoas, lista dos lances, promoção com escolha, cada fim com o motivo, e a partida guardada e aberta em FEN e PGN. Veja com `build/jogador/jogador demos/xadrez`.
+O percurso de uma demo também arrasta o dedo, com `arrasta X Y X Y`.

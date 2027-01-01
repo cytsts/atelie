@@ -235,8 +235,15 @@ tomada de passagem e promoção:
 Têm teste próprio, no xadrez, o lance de cada peça, roque, tomada de passagem, promoção, mate, afogamento, repetição, cinquenta lances e falta
 de peças; nas damas, captura obrigatória, lei da maioria, dama que anda longe, promoção e empate.
 
+Nas damas, da posição inicial até a profundidade 8, são 907.830 sequências. De onde vem o número, e o que mais se conta: [damas](../demos/damas/README.md#testar).
+
 **Níveis da máquina.** Em cem partidas, trocando de lado, cada nível faz pelo menos 60 pontos contra o de baixo: vitória vale um, empate, meio.
 A máquina pensa por número de contas, não por tempo. Assim ela joga igual num celular mais lento, e a partida gravada se repete.
+
+| Pontos em cem partidas | Médio contra fácil | Difícil contra médio |
+|---|---|---|
+| [damas](../demos/damas/README.md#a-máquina) | 84,5 | 87,5 |
+| [xadrez](../demos/xadrez/README.md#a-máquina) | 98 | 90,5 |
 
 **Mão escondida.** Dominó, truco e pôquer: com a mesma semente, trocam-se só as cartas ou pedras que a máquina não vê. A decisão dela tem de
 ser a mesma. Se mudar, ela está espiando.
