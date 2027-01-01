@@ -2,8 +2,10 @@
 // Sair do programa enquanto a outra thread relê uma imagem grande: ele tem de acabar. Sem placa; quem mede o tempo é o ctest.
 //   atelie_live_exit_test <pasta> sair    volta de `main` na hora, sem parar nada antes, como quem sai no meio de um erro
 //   atelie_live_exit_test <pasta> parar   chama `stop`, como o `close` dos programas: a thread acaba ali, e o que ela leu é largado
+#include <chrono>
 #include <cstdio>
 #include <filesystem>
+#include <thread>
 
 #include "atelie/image.h"
 #include "atelie/live_images.h"
@@ -31,6 +33,7 @@ int main(int argc, char** argv) {
     if (threads() != before + 1) return printf("ERRO: a leitura não começou\n"), 1;
     if (std::string(argv[2]) == "sair") return 0;
     live.stop();
+    for (int i = 0; i < 200 && threads() != before; i++) std::this_thread::sleep_for(std::chrono::milliseconds(1));  // a que acabou ainda aparece na lista do sistema por um instante
     if (threads() != before) return printf("ERRO: depois de parar, a thread que lê continua\n"), fflush(stdout), 1;
     models.files.clear();
     return live.update(models) || !live.broken.empty() ? printf("ERRO: depois de parar, sobrou uma leitura\n"), 1 : 0;
