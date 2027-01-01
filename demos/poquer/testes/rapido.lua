@@ -353,18 +353,21 @@ test("a vez mais cara do nível 3 cabe no teto de um script, em toda rodada de a
   for _, players in ipairs{2, 3, 4, 6, 10} do
     for seed = 1, 8 do
       local t, street = game.new{players = players, chips = 100000, small = 5, big = 10, seed = seed, machine_seed = -seed}, ""
+      local feared = false
       game.start(t)
-      while t.turn > 0 do                                   -- o primeiro de cada rodada aposta duas vezes o pote, e os outros pagam
+      while t.turn > 0 do                                   -- o primeiro de cada rodada aposta duas vezes o pote, ou cinco cegas, e os outros pagam
         local moves, pot, now = game.moves(t), 0, t.street
         for _, seat in ipairs(t.seats) do pot = pot + seat.total end
         local move, amount = moves.check and "check" or "call", nil
-        if now ~= street then move, amount, street = "raise", math.min(t.price + 2 * pot, moves.raise.to), now end
+        if now ~= street then move, amount, street = "raise", math.min(math.max(t.price + 2 * pot, 5 * t.big), moves.raise.to), now end
+        if now == "preflop" and t.price > 4 * t.big then feared = true end  -- aí a máquina sorteia quatro mãos para quem apostou
         most[now] = math.max(most[now], count(function()
           help.bot_move(game, bot, t, 3)                    -- o que ela decidiu não importa: a jogada é a do teste
           assert(game.act(t, move, amount))
         end))
       end
       same(t.street, "over", "até onde foi")
+      assert(feared, "ninguém apostou mais de quatro cegas antes da mesa")
     end
   end
   for _, street in ipairs{"preflop", "flop", "turn", "river"} do
