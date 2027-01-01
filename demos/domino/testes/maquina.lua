@@ -58,15 +58,16 @@ end
 assert(compared > 300, "poucas decisões comparadas: " .. compared)
 print("  mão escondida: " .. compared .. " posições, nos três níveis")
 
--- Cada decisão cabe no teto de um milhão de instruções que o Ateliê dá a um script.
+-- A vez inteira da máquina, com a visão, a decisão e a jogada na mesma chamada, cabe no teto de um milhão de instruções que o Ateliê dá a um
+-- script, e sobra um quinto para o resto da tela.
 local most = 0
 for seed = 1, 20 do
   help.match(seed % 2 == 0 and "pairs" or "single", {1, 1, 1, 1}, seed, function(state)
-    most = math.max(most, count_steps(help.machine.decide, rules.view(state, state.turn), 3, state.machine_seed))
+    most = math.max(most, count_steps(help.turn, load("return " .. help.text(state))(), 3))
   end)
 end
-assert(most > 1000 and most < 1000000, "a decisão mais cara gasta " .. most .. " instruções")
-print("  decisão mais cara: " .. most .. " instruções")
+assert(most > 1000 and most < 800000, "a vez mais cara gasta " .. most .. " instruções")
+print("  vez mais cara: " .. most .. " instruções")
 
 -- Cem partidas em dupla, trocando de lado: pelo menos 60 para o nível de cima.
 for level = 2, machine.LEVELS do

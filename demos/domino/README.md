@@ -49,11 +49,15 @@ Medido em 01/01/2027, com as sementes dos testes:
 
 | O quê | Resultado |
 |---|---|
-| mil partidas, metade em dupla | 7.404 rodadas; 23% trancaram com dono e 2% empataram |
-| mão escondida trocada | 1.361 posições, três níveis, nenhuma decisão mudou |
-| nível 2 contra o 1, cem partidas em dupla | 63 vitórias; em duas mil, fora dos testes, 71% |
-| nível 3 contra o 2, cem partidas em dupla | 85 vitórias; em quatrocentas, fora dos testes, 76% |
-| a decisão mais cara | 738.800 instruções, de um teto de um milhão por [chamada de script](../../docs/scripts.md) |
+| mil partidas, metade em dupla | 7.199 rodadas; 24% trancaram com dono e 2% empataram |
+| mão escondida trocada | 1.224 posições, três níveis, nenhuma decisão mudou |
+| nível 2 contra o 1, cem partidas em dupla | 75 vitórias; em duas mil, fora dos testes, 70% |
+| nível 3 contra o 2, cem partidas em dupla | 74 vitórias; em quatrocentas, fora dos testes, 74% |
+| gravar, abrir e jogar até o fim | 172 partidas, nos três níveis, e todas acabam como a de quem não parou |
+| a vez mais cara | 742.000 instruções; em 77 mil posições, fora dos testes, 753.300 |
+
+A vez é a visão, a decisão e a jogada, na mesma chamada. O teto do Ateliê é de um milhão de instruções por [chamada de script](../../docs/scripts.md), e
+o teste para em oitocentas mil, para sobrar o que a tela gasta.
 
 ## Usar as regras
 
