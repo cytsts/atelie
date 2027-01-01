@@ -54,6 +54,8 @@ da cena sem perder os últimos algarismos.
 guardada, ou em PGN, maior que isso é recusada. O teto do motor é um milhão de instruções por chamada: abrir a guardada desse tamanho gasta cerca
 de 470 mil, e cada fatia de vinte passos do PGN, até 200 mil numa partida ao acaso.
 
+O PGN só é gravado se der para ler de volta: etiqueta repetida, com quebra de linha ou de nome com espaço ou acento é recusada com o motivo.
+
 Do PGN lido, comentários, variantes e notas são pulados, e não voltam ao gravar. Um texto com várias partidas é recusado: lê-se uma por vez.
 
 ## A máquina

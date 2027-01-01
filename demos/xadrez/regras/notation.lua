@@ -195,7 +195,14 @@ end
 local function write(job, saved, tags, result)
   if #saved.moves > Chess.Longest then return nil, too_long end
   local given, known, lines = {}, {Result = true, SetUp = true, FEN = true}, {}
-  for _, tag in ipairs(tags) do given[tag[1]] = tag[2] end
+  if not Results[result] then return nil, "PGN: não existe o resultado " .. result end
+  for _, tag in ipairs(tags) do                             -- só grava o que Chess.read_game lê de volta
+    local name, value = tag[1], tag[2]
+    if not name:find("^[%w_]+$") then return nil, "PGN: nome de etiqueta só tem letra sem acento, número e _, e veio " .. name end
+    if value:find("[\r\n]") then return nil, "PGN: a etiqueta " .. name .. " tem quebra de linha" end
+    if given[name] then return nil, "PGN: a etiqueta " .. name .. " aparece duas vezes" end
+    given[name] = value
+  end
   local function put(name, value) lines[#lines + 1] = ('[%s "%s"]'):format(name, (value:gsub('[\\"]', "\\%0"))) end
   for _, tag in ipairs(Roster) do
     put(tag[1], tag[1] == "Result" and result or given[tag[1]] or tag[2])
@@ -238,10 +245,11 @@ local function read(job, text)
     if not stop then break end
     local value = ""
     while step(job) do                                      -- dentro do valor, \" é aspas e \\ é barra
-      local _, next_stop, part, mark = text:find('^([^"\\\n]*)(["\\])', stop + 1)
+      local _, next_stop, part, mark = text:find('^([^"\\\r\n]*)(["\\])', stop + 1)
       if not next_stop then return nil, "PGN: a etiqueta " .. name .. " não fecha as aspas" end
       value, stop = value .. part, next_stop
       if mark == '"' then break end
+      if text:find("^[\r\n]", stop + 1) then return nil, "PGN: a etiqueta " .. name .. " tem quebra de linha" end
       value, stop = value .. text:sub(stop + 1, stop + 1), stop + 1
     end
     _, stop = text:find("^%s*%]", stop + 1)

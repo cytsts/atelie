@@ -105,6 +105,23 @@ test("PGN errado é recusado, com o motivo", function()
     equal(tostring(why):find(one[2], 1, true) ~= nil, true, one[1] .. ": " .. tostring(why))
   end
 end)
+test("etiqueta e resultado que não se leriam de volta não são gravados", function()
+  local s = play(Chess.read_position(), "e4 e5")
+  local wrong = {
+    {{{"White", "Ana\nBia"}}, nil, "a etiqueta White tem quebra de linha"}, {{{"Opening", "x\r"}}, nil, "a etiqueta Opening tem quebra de linha"},
+    {{{"White", "Ana"}, {"White", "Bia"}}, nil, "a etiqueta White aparece duas vezes"}, {{{"ECO", "C20"}, {"ECO", "C20"}}, nil, "a etiqueta ECO aparece duas vezes"},
+    {{{"Meu nome", "Ana"}}, nil, "nome de etiqueta"}, {{}, "2-0", "não existe o resultado 2-0"},
+  }
+  for i, one in ipairs(wrong) do
+    local text, why = to_pgn(s, one[1], one[2])
+    equal(text, false, "errada " .. i)
+    equal(tostring(why):find(one[3], 1, true) ~= nil, true, "o motivo da " .. i .. ": " .. tostring(why))
+  end
+  local text = to_pgn(s, {{"White", 'Ana \\ "Bia"'}, {"Opening", ""}})
+  local _, tags = from_pgn(text)
+  equal(to_pgn(s, tags), text, "barra, aspas e vazio voltam iguais")
+  equal(select(2, from_pgn('[White "Ana\\\nBia"] *')), "PGN: a etiqueta White tem quebra de linha", "a leitura também recusa")
+end)
 test("o que se guarda é texto e números, e volta inteiro", function()
   local s = play(Chess.read_position(), "Nf3 Nf6 Ng1 Ng8 e4 a6 e5 d5 exd6")
   for name, value in pairs(s) do
