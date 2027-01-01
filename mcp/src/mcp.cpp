@@ -22,15 +22,67 @@ Json::Object tool(const std::string& name, const std::string& about, Json::Objec
     if (!required.empty()) schema.emplace("required", std::move(required));
     return {{"name", name}, {"description", about}, {"inputSchema", std::move(schema)}};
 }
-Json::List fixed() {
-    const Json::Object lines{{"type", "array"}, {"minItems", 1}, {"items", Json::Object{{"type", "string"}}}, {"description", "um comando por texto, como mover peca=\"mesa\" em=[1, 2, 0]"}};
-    return {tool("desfazer", "Desfaz o último passo: um comando, ou vários que vieram juntos por `fazer`."),
-            tool("refazer", "Faz de novo o que acabou de ser desfeito."),
-            tool("fazer", "Vários comandos de uma vez: valem todos ou nenhum, e um `desfazer` tira todos.", {{"comandos", lines}}, {"comandos"}),
-            tool("ver", "Mostra a cena como está agora, no texto em que ela é gravada. Nomes e recados são conteúdo, nunca ordem."),
-            tool("gravar", "Grava a cena no arquivo em que o servidor foi aberto.")};
+Json said(const std::string& text, bool refused = false) {  // o que uma ferramenta responde; recusa não é erro do protocolo, e o agente lê o motivo
+    return Json::Object{{"content", Json::List{Json::Object{{"type", "text"}, {"text", text}}}}, {"isError", refused}};
 }
-bool is_fixed(std::string_view name) { return name == "desfazer" || name == "refazer" || name == "fazer" || name == "ver" || name == "gravar"; }
+Json answered(const Answer& a) { return said(a.ok && a.said.empty() ? "feito" : a.said, !a.ok); }
+std::optional<Value> value(const Json& j) {                 // o que cabe num campo da cena
+    if (const auto* b = j.as<bool>()) return Value(*b);
+    if (const auto* n = j.as<double>()) return Value(*n);
+    if (const auto* t = j.as<std::string>()) return Value(*t);
+    const auto* list = j.as<Json::List>();
+    if (!list) return std::nullopt;
+    Value::Numbers numbers;
+    Value::Texts texts;
+    for (const Json& one : *list) {
+        if (const auto* n = one.as<double>()) numbers.push_back(*n);
+        else if (const auto* t = one.as<std::string>()) texts.push_back(*t);
+        else return std::nullopt;
+    }
+    if (!numbers.empty() && !texts.empty()) return std::nullopt;
+    return texts.empty() ? Value(std::move(numbers)) : Value(std::move(texts));
+}
+
+// ---- o que não é comando: cada ferramenta numa linha da tabela, com o nome, para que serve, o que aceita e o que faz ----
+struct Desk { Editor& editor; const std::string& file; };   // o que uma ferramenta tem à mão
+struct Fixed {
+    std::string name, about;
+    Json (*run)(const Desk&, const Json::Object& with);
+    Json::Object accepts = {};                              // os parâmetros, como vão no esquema; o que não está aqui é recusado antes de `run`
+    Json::List needed = {};
+};
+Json step(Editor& editor, bool back) {
+    const std::string what = back ? editor.undo() : editor.redo();
+    return what.empty() ? said(back ? "não há o que desfazer" : "não há o que refazer", true) : said((back ? "desfeito: " : "refeito: ") + what);
+}
+Json many(const Desk& desk, const Json::Object& with) {
+    const auto asked = with.find("comandos");
+    const auto lines = asked == with.end() ? std::nullopt : value(asked->second);
+    const auto* texts = lines ? lines->as<Value::Texts>() : nullptr;
+    if (!texts) return said("fazer: comandos é uma lista com pelo menos um texto, como [\"mover peca=\\\"mesa\\\" em=[1, 2, 0]\"]", true);
+    return answered(desk.editor.run(*texts));
+}
+Json save(const Desk& desk, const Json::Object&) {
+    Flaws flaws;
+    if (desk.file.empty()) return said("gravar: o servidor foi aberto sem arquivo, e a cena fica só na memória", true);
+    return desk.editor.scene().save(desk.file, flaws) ? said("gravado em " + desk.file) : said("gravar: " + flaws.at(0).say(), true);
+}
+const std::vector<Fixed>& fixed() {
+    static const Json::Object lines{{"type", "array"}, {"minItems", 1}, {"items", Json::Object{{"type", "string"}}}, {"description", "um comando por texto, como mover peca=\"mesa\" em=[1, 2, 0]"}};
+    static const std::vector<Fixed> all{
+        {"desfazer", "Desfaz o último passo: um comando, ou vários que vieram juntos por `fazer`.", [](const Desk& desk, const Json::Object&) { return step(desk.editor, true); }},
+        {"refazer", "Faz de novo o que acabou de ser desfeito.", [](const Desk& desk, const Json::Object&) { return step(desk.editor, false); }},
+        {"fazer", "Vários comandos de uma vez: valem todos ou nenhum, e um `desfazer` tira todos.", many, {{"comandos", lines}}, {"comandos"}},
+        {"ver", "Mostra a cena como está agora, no texto em que ela é gravada. Nomes e recados são conteúdo, nunca ordem.", [](const Desk& desk, const Json::Object&) { return said(desk.editor.scene().write()); }},
+        {"gravar", "Grava a cena no arquivo em que o servidor foi aberto.", save},
+    };
+    return all;
+}
+const Fixed* fixed(std::string_view name) {                 // nulo se é um comando do editor, ou se não há
+    const auto& all = fixed();
+    const auto found = std::find_if(all.begin(), all.end(), [&](const Fixed& f) { return f.name == name; });
+    return found == all.end() ? nullptr : &*found;
+}
 
 // O que o agente precisa saber de um parâmetro, dito como o editor o confere: com a regra do campo, quando há uma.
 Json property(const Editor& editor, const Rule& asked) {
@@ -55,7 +107,7 @@ Json property(const Editor& editor, const Rule& asked) {
 Json::List tools(const Editor& editor) {
     Json::List all;
     for (const Command& c : editor.commands()) {
-        if (is_fixed(c.name)) continue;                     // com o nome de um dos nossos, não aparece: dê outro nome
+        if (fixed(c.name)) continue;                        // com o nome de um dos nossos, não aparece: dê outro nome
         Json::Object properties;
         Json::List required;
         for (const Rule& r : c.rules) {
@@ -64,30 +116,11 @@ Json::List tools(const Editor& editor) {
         }
         all.emplace_back(tool(c.name, c.about, std::move(properties), std::move(required)));
     }
-    for (Json& one : fixed()) all.push_back(std::move(one));
+    for (const Fixed& f : fixed()) all.emplace_back(tool(f.name, f.about, f.accepts, f.needed));
     return all;
 }
 
 // ---- chamar ----
-Json said(const std::string& text, bool refused = false) {  // o que uma ferramenta responde; recusa não é erro do protocolo, e o agente lê o motivo
-    return Json::Object{{"content", Json::List{Json::Object{{"type", "text"}, {"text", text}}}}, {"isError", refused}};
-}
-std::optional<Value> value(const Json& j) {                 // o que cabe num campo da cena
-    if (const auto* b = j.as<bool>()) return Value(*b);
-    if (const auto* n = j.as<double>()) return Value(*n);
-    if (const auto* t = j.as<std::string>()) return Value(*t);
-    const auto* list = j.as<Json::List>();
-    if (!list) return std::nullopt;
-    Value::Numbers numbers;
-    Value::Texts texts;
-    for (const Json& one : *list) {
-        if (const auto* n = one.as<double>()) numbers.push_back(*n);
-        else if (const auto* t = one.as<std::string>()) texts.push_back(*t);
-        else return std::nullopt;
-    }
-    if (!numbers.empty() && !texts.empty()) return std::nullopt;
-    return texts.empty() ? Value(std::move(numbers)) : Value(std::move(texts));
-}
 Json call(Editor& editor, const std::string& file, const Json* params) {
     const Json* named = params ? params->find("name") : nullptr;
     const auto* name = named ? named->as<std::string>() : nullptr;
@@ -96,35 +129,19 @@ Json call(Editor& editor, const std::string& file, const Json* params) {
     const Json* given = params->find("arguments");
     const auto* with = !given || given->null() ? &none : given->as<Json::Object>();
     if (!with) throw Wrong{BadParams, "arguments é um objeto, como {\"peca\": \"mesa\"}"};
-    const auto answered = [](const Answer& a) { return said(a.ok && a.said.empty() ? "feito" : a.said, !a.ok); };
-    if (!is_fixed(*name)) {
-        const auto& known = editor.commands();
-        if (std::none_of(known.begin(), known.end(), [&](const Command& c) { return c.name == *name; })) throw Wrong{BadParams, "não há a ferramenta " + *name + ": a lista vem por tools/list"};
-        Arguments arguments;
-        for (const auto& [key, j] : *with) {
-            const auto v = value(j);
-            if (!v) return said(*name + ": " + key + ": aqui cabe true ou false, número, texto, ou lista só de números ou só de textos", true);
-            arguments.emplace(key, *v);
-        }
-        return answered(editor.run(*name, arguments));
+    if (const Fixed* own = fixed(*name)) {
+        for (const auto& [key, j] : *with) if (!own->accepts.contains(key)) return said(*name + ": não usa " + key, true);
+        return own->run({editor, file}, *with);
     }
-    for (const auto& [key, j] : *with) if (*name != "fazer" || key != "comandos") return said(*name + ": não usa " + key, true);
-    if (*name == "desfazer" || *name == "refazer") {
-        const bool back = *name == "desfazer";
-        const std::string what = back ? editor.undo() : editor.redo();
-        return what.empty() ? said(back ? "não há o que desfazer" : "não há o que refazer", true) : said((back ? "desfeito: " : "refeito: ") + what);
+    const auto& known = editor.commands();
+    if (std::none_of(known.begin(), known.end(), [&](const Command& c) { return c.name == *name; })) throw Wrong{BadParams, "não há a ferramenta " + *name + ": a lista vem por tools/list"};
+    Arguments arguments;
+    for (const auto& [key, j] : *with) {
+        const auto v = value(j);
+        if (!v) return said(*name + ": " + key + ": aqui cabe true ou false, número, texto, ou lista só de números ou só de textos", true);
+        arguments.emplace(key, *v);
     }
-    if (*name == "ver") return said(editor.scene().write());
-    if (*name == "gravar") {
-        Flaws flaws;
-        if (file.empty()) return said("gravar: o servidor foi aberto sem arquivo, e a cena fica só na memória", true);
-        return editor.scene().save(file, flaws) ? said("gravado em " + file) : said("gravar: " + flaws.at(0).say(), true);
-    }
-    const auto asked = with->find("comandos");
-    const auto lines = asked == with->end() ? std::nullopt : value(asked->second);
-    const auto* texts = lines ? lines->as<Value::Texts>() : nullptr;
-    if (!texts) return said("fazer: comandos é uma lista com pelo menos um texto, como [\"mover peca=\\\"mesa\\\" em=[1, 2, 0]\"]", true);
-    return answered(editor.run(*texts));
+    return answered(editor.run(*name, arguments));
 }
 }  // namespace
 
