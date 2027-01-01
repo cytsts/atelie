@@ -87,6 +87,7 @@ def card(name, author, origin, licence, use):
 def create_demo(name, where, kind):
     """A pasta da demo. Numa que já existe só entra o que falta: nada se troca, e só o que veio do molde ganha ficha. Havendo regras nela, as do molde, que são de outro jogo, não entram."""
     folder = place(name, where)
+    named = with_card(folder)                               # antes de trazer qualquer coisa: o que entra sem ficha, na vez seguinte, parece da pessoa
     without = ("regras/jogo.lua", "testes/jogo.lua") if list(folder.glob("regras/*.lua")) else ()
     ours = folder.resolve().is_relative_to(ROOT)
     for mold in reversed(KINDS[kind]):                      # o de cima primeiro: o que ele traz vale mais
@@ -96,10 +97,6 @@ def create_demo(name, where, kind):
     if not file.exists():
         file.write_text("# De quem é cada imagem e cada som: vai nos créditos do pacote exportado.\n", encoding="utf-8")
     text = file.read_text(encoding="utf-8")
-    try:
-        named = {card.get("nome") for card in tomllib.loads(text).get("arquivo", [])}
-    except tomllib.TOMLDecodeError as problem:
-        raise Problem(f"{file} não é um TOML certo: {problem}. Conserte e rode de novo") from None
     if fresh := [card(*fields) for fields in cards if fields[0] not in named]:
         file.write_text(text.rstrip("\n") + "\n\n" * bool(text.strip()) + "\n".join(fresh), encoding="utf-8")
     return folder
@@ -176,9 +173,18 @@ def refresh(folder):
     return done
 
 
+def with_card(folder):
+    """Os nomes que fichas.toml diz de quem são. Sem o arquivo, nenhum."""
+    file = folder / "fichas.toml"
+    try:
+        return {card.get("nome") for card in tomllib.loads(file.read_text(encoding="utf-8")).get("arquivo", [])} if file.exists() else set()
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as problem:
+        raise Problem(f"{file} não é um TOML certo: {problem}. Nada mudou na pasta: conserte e rode de novo") from None
+
+
 def without_card(folder):
     """As imagens e os sons da pasta que fichas.toml não diz de quem são."""
-    named = {card.get("nome") for card in tomllib.loads((folder / "fichas.toml").read_text(encoding="utf-8")).get("arquivo", [])}
+    named = with_card(folder)
     return [name for file in sorted(folder.rglob("*")) if file.suffix in MEDIA and (name := file.relative_to(folder).as_posix()) not in named]
 
 
