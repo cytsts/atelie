@@ -144,6 +144,9 @@ with tempfile.TemporaryDirectory() as folder:
     opens(png(kind=2), "rgb.png", opaque)
     opens(png(kind=0), "cinza.png", gray)
     opens(png(depth=16), "16bits.png")
+    large = bytes(v for i in range(400 * 400) for v in (i % 251, i % 7, 9, 255))  # grande o bastante para o teto de memória contar, em cada jeito de guardar
+    for kind, depth, seen in ((0, 16, (0, 0, 0)), (0, 8, (0, 0, 0)), (2, 16, (0, 1, 2)), (6, 8, (0, 1, 2)), (6, 16, (0, 1, 2))):
+        opens(png(large, 400, 400, kind, depth), f"grande-{kind}-{depth}.png", bytes(255 if k % 4 == 3 else large[k - k % 4 + seen[k % 4]] for k in range(len(large))), 400, 400)
     opens(kra(), "a.kra")
     opens(kra(method=zipfile.ZIP_STORED), "sem-compressao.kra")
     opens(kra(stream=True), "em-fluxo.kra")

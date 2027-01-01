@@ -31,9 +31,10 @@ static Pixels png(const uint8_t* f, size_t n, std::string& why) {
     // O deflate rende no máximo 1032 por 1: quem promete mais pontos do que cabem no arquivo mente, e nem a memória é pedida.
     const uint64_t channels = kind == 2 ? 3 : kind == 4 ? 2 : kind == 6 ? 4 : 1, plain = (width * depth + 7) / 8 * channels * height + height;
     if (plain / 1032 > n) return refuse(why, "o PNG mente o tamanho: não cabe tanto em tão pouco");
-    // O que a leitura pode pedir de memória de uma vez: o dobro do que chegou comprimido e o dobro dos pontos sem compressão, que é como ela cresce.
-    // Com isso, um PNG pequeno que se desdobra em gigabytes para cedo. Abaixo de 1 GB sempre: o stb_image faz essa conta em int.
-    const uint64_t ceiling = std::min<uint64_t>(std::max<uint64_t>({2 * n, 2 * plain, width * height * 4}) + 65536, (uint64_t(1) << 30) - 1);
+    // O que a leitura pode pedir de memória de uma vez: o dobro do que chegou comprimido e o dobro dos pontos sem compressão, que é como ela cresce,
+    // e a imagem em RGBA, que com 16 bits ela monta antes de baixar para 8. Com isso, um PNG pequeno que se desdobra em gigabytes para cedo.
+    // Abaixo de 1 GB sempre: o stb_image faz essa conta em int.
+    const uint64_t ceiling = std::min<uint64_t>(std::max<uint64_t>({2 * n, 2 * plain, width * height * (depth == 16 ? 8 : 4)}) + 65536, (uint64_t(1) << 30) - 1);
     Pixels p = decode_image(f, n, 4, size_t(ceiling));
     if (!p.width) return refuse(why, "o PNG está estragado: os pontos não saem do tamanho que ele diz");
     return p;
