@@ -96,7 +96,7 @@ function letra.tela(nome, mostra, diz, largura)
 end
 
 -- ---- os idiomas ----
--- Um idioma da demo: `diz("@jogo.vez|Ana")` é o texto como aparece. `ditas` guarda cada chave usada, para o teste cobrar que nenhuma ficou de fora.
+-- Um idioma da demo: `diz` recebe a chave e os valores dela, como numa tela, e devolve o texto como aparece. `ditas` guarda cada chave usada, para o teste cobrar que nenhuma ficou de fora.
 function letra.idioma(codigo)
   local chaves, ditas = {["opcoes.titulo"] = codigo == "en" and "Options" or "Opções", ["opcoes.voltar"] = codigo == "en" and "Back" or "Voltar"}, {}
   for linha in ler_texto("idiomas/" .. codigo .. ".idioma.toml"):gmatch("[^\n]+") do
