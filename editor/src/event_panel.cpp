@@ -209,12 +209,15 @@ void EventPanel::move(bool up) {
     refused = true, message = "Não dá para mover: " + why;
 }
 void EventPanel::new_event(const std::string& title, const std::string& piece) {
-    const std::string like = slug(title), id = desk.free_name("evento", like.empty() ? "evento" : like);
+    const auto owner = editor.scene().pieces.find(piece);
+    const std::string asked = owner == editor.scene().pieces.end() ? "" : owner->second.text("evento.nome");  // o que já se escreveu na peça vale mais que o nome dela
+    const std::string like = good_event(asked) ? asked : slug(title), id = desk.free_name("evento", like.empty() ? "evento" : like);
+    const bool links = !piece.empty() && asked != id;
     const std::string fresh = "evento nome=" + quote(id) + " titulo=" + quote(title);
-    if (!piece.empty()) {                                   // com a peça, num passo só: a peça primeiro, e o evento no mesmo passo
+    if (links) {                                            // com a peça, num passo só: a peça primeiro, e o evento no mesmo passo
         if (!say(desk.run({fresh}, true)).empty() || !say(on_scene({"mudar peca=" + quote(piece) + " campo=\"evento.nome\" valor=" + quote(id)})).empty()) return;
     }
-    if (!say(desk.run({fresh}, false, !piece.empty())).empty()) return;
+    if (!say(desk.run({fresh}, false, links)).empty()) return;
     show(id), message = "O evento está em " + Tales::file_of(id), refused = false;
 }
 void EventPanel::new_page() {
@@ -594,7 +597,7 @@ std::string EventPanel::leftover() {
     for (const std::string& text : lost) o += "==== guardado\n" + text + "\n";
     if (draft) o += "==== um comando pela metade em " + Tales::file_of(draft->event) + ", página " + draft->page + "\n" + written(draft->lines) + "\n";
     if (const auto& late = desk.behind(); !late.empty()) {
-        o += "==== " + desk.scene + " não foi gravada depois de uma troca de nome, e aponta para o que não há mais\n";
+        o += "==== " + desk.scene + " não foi gravada depois de uma troca de nome, e no disco o nome é outro\n";
         for (const std::string& l : late) o += l + "\n";
     }
     return o + desk.leftover();
@@ -641,7 +644,7 @@ void EventPanel::paint(Brush& b, Rect body) {
     b.rect(mix(s.background, s.text, .05f), foot.x, foot.y, foot.w, foot.h);
     const float aside = lost.empty() ? 0 : std::min(foot.w * .4f, 420.f), scene_part = desk.behind().empty() ? 0 : std::min(foot.w * .35f, 400.f);
     label(message, refused ? Wrong : with(s.text, .8f), {foot.x, foot.y, foot.w - aside - scene_part, foot.h});
-    if (scene_part > 0) spot("grava-cena", {foot.x + foot.w - aside - scene_part, foot.y, scene_part - 4, foot.h}, "Falta gravar a cena: no disco, ela tem o nome velho", Look::Bad, false, [this] { if (save_scene) save_scene(); });
+    if (scene_part > 0) spot("grava-cena", {foot.x + foot.w - aside - scene_part, foot.y, scene_part - 4, foot.h}, "Falta gravar a cena: no disco, o nome é outro", Look::Bad, false, [this] { if (save_scene) save_scene(); });
     if (aside > 0) {
         const std::string which = lost.size() > 1 ? " " + std::to_string(lost_at + 1) + " de " + std::to_string(lost.size()) : "";
         const Rect box{foot.x + foot.w - aside, foot.y, aside - 100, foot.h};

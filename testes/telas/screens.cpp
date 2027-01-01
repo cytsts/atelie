@@ -447,6 +447,24 @@ static void front() {
     }
 }
 
+// O texto que passa um pouco da largura de um botão encolhe, e não perde o fim; o que passa muito é cortado.
+static void tight() {
+    Screens s;
+    GameScreen t;
+    t.add("q", "caixa", "", {{"largura", 1180}}), t.add("c", "caixa", "q", {{"linha", true}, {"moldura", false}}), t.add("nome", "texto", "c", {{"texto", "Esquerda"}}), t.add("a", "botao", "c"), t.add("b", "botao", "c");
+    s.put("t", t), fit(s, Desk), s.open("t");
+    const auto letters = [&](const std::string& words, const Window& w) {
+        s.find("t")->change("b", "texto", words), fit(s, w), s.update({}), brush.begin(w.w, w.h), draw_screens(brush, s);
+        const Region r = s.shown()[0].find("b")->all;
+        return std::count_if(brush.quads.begin(), brush.quads.end(), [&](const Brush::Quad& q) { return q.textured == 1 && q.center[0] / brush.scale > r.x && q.center[0] / brush.scale < r.x + r.w; });
+    };
+    const Window phone{480, 800, 96 / 25.4f, {}};
+    const std::string words = "Direcional para baixo";
+    check(letters(words, phone) == letters(words, Desk), "o texto inteiro cabe, com a letra menor: " + std::to_string(letters(words, phone)) + " de " + std::to_string(letters(words, Desk)));
+    const std::string big(80, 'm');
+    check(letters(big, phone) < 60, "e o comprido demais continua cortado");
+}
+
 // O script do exemplo: a partida nova começa com o placar zerado.
 static void example(const std::string& folder) {
     Editor e;
@@ -731,7 +749,7 @@ static void cost(const std::string& folder) {
 
 int main(int, char** argv) {
     if (!brush.open({font = argv[1]})) return 1;
-    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), orders(), shrunk(), figures(), boards(), covered(), cut(), example(argv[2]), cost(argv[2]);
+    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), tight(), orders(), shrunk(), figures(), boards(), covered(), cut(), example(argv[2]), cost(argv[2]);
     check(stolen == 0, "os tipos de dentro das telas não se misturam com os de outro módulo: " + std::to_string(stolen) + " chamadas trocadas");
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;

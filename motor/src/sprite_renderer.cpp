@@ -53,6 +53,18 @@ int SpriteRenderer::add_file(const std::string& file, Filter filter) {
     return b.empty() ? -1 : add(decode_image(b.data(), b.size(), 4), filter);
 }
 
+bool SpriteRenderer::change(int at, const std::string& file) {
+    const size_t k = size_t(at), last = sheets.size();
+    if (k >= last || add_file(file, sheets[k].filter) < 0) return false;
+    waitQueueIdle(queue), release(images[k]);
+    const Filter filter = sheets[k].filter;
+    size_t old = size_t(sheets[k].width) * size_t(sheets[k].height) * 4;
+    for (int w = sheets[k].width, h = sheets[k].height; filter == Filter::Linear && (w > 1 || h > 1);) w = std::max(w / 2, 1), h = std::max(h / 2, 1), old += size_t(w) * size_t(h) * 4;
+    images[k] = images[last], sheets[k] = sheets[last], images.pop_back(), sheets.pop_back(), bytes -= old;
+    if (shaders[0]) describe();
+    return true;
+}
+
 // ---- receitas ----
 void SpriteRenderer::add_shaders() {
     for (int point = 0; point < 2; point++) { ShaderLoadDesc s = {}; s.mVert.pFileName = "atelie-sprites.vert", s.mFrag.pFileName = point ? "atelie-sprites-point.frag" : "atelie-sprites.frag", addShader(renderer, &s, &shaders[point]); }

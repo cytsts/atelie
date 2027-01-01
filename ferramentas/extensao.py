@@ -23,6 +23,7 @@ MOLDS = ROOT / "ferramentas/moldes"
 NAME = "nome_da_extensao"                                   # no molde, onde vai o nome, também no nome do arquivo
 LIST = "extensoes-aceitas.txt"                              # o mesmo nome em jogador/src/extensions.cpp
 RULE = r"[a-z][a-z0-9_]{0,39}"                               # o nome: vai para a lista de aceites, uma por linha
+LUA = set("and break do else elseif end false for function goto if in local nil not or repeat return then true until while".split())
 MARK = b"atelie-extensao: "                                 # o selo, de jogador/include/atelie/native.h
 
 
@@ -30,6 +31,8 @@ def create(kind, where, name):
     where = Path(where)
     if not re.fullmatch(RULE, name):
         raise Problem("o nome é de minúsculas sem acento, números e _, e começa com letra, como vento")
+    if name in LUA:
+        raise Problem(f"{name} é palavra da própria Lua, e o script do jogo não conseguiria chamar {name}.alguma_coisa: dê outro nome")
     if not where.is_dir():
         raise Problem(f"não achei a pasta {where}")
     game = (where / "projeto.toml").is_file()

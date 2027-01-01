@@ -2,6 +2,7 @@
 #include "atelie/flat_desk.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <utility>
 
@@ -31,6 +32,7 @@ FlatDesk::FlatDesk(Arrange& a, std::string folder, const std::string& file) : ar
     Flaws flaws;
     if (auto read = Project::load(folder, flaws)) stage.project = std::move(*read);
     else if (std::error_code none; std::filesystem::exists(folder + "/projeto.toml", none)) for (const Flaw& f : flaws) stage.trouble("projeto.toml: " + f.say());
+    of_project = stage.troubles;
     stage.home(std::move(folder), file), stage.check(a.shown());
     // Sem passo dito, a cena anda de meio em meio azulejo; sem mapa, de dez em dez centímetros.
     stage.dress(a.shown());
@@ -42,6 +44,10 @@ FlatDesk::FlatDesk(Arrange& a, std::string folder, const std::string& file) : ar
 void FlatDesk::show(const Scene* playing) {
     if (width < 1 || height < 1) return;
     const Scene& scene = playing ? *playing : seen();
+    bool fresh = false;
+    if (const auto now = std::chrono::steady_clock::now(); now - looked > std::chrono::milliseconds(500)) looked = now, fresh = stage.refresh();
+    if (fresh) opened.clear();
+    if (const size_t now = playing ? size_t(-1) : arrange.commands().changes(); fresh || reviewed != now) reviewed = now, stage.review(scene, of_project);
     stage.dress(scene), stage.sprites = Sprites(), stage.arrange_layers(scene);
     const int w = stage.project.width, h = stage.project.height;
     stage.aim(scene, w, h), game = stage.camera;

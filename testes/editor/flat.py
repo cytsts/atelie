@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """A cena 2D na vista do editor, numa tela virtual: cada gesto com o mouse e o teclado, e o desfazer até o arquivo voltar igual, byte a byte.
 Uso: flat.py <atelie_editor_window> <pasta>"""
-import shutil, sys, tomllib
+import shutil, sys, time, tomllib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "motor"))
@@ -13,7 +13,7 @@ program, folder = sys.argv[1], Path(sys.argv[2]).resolve() / "editor-plana"
 shutil.rmtree(folder, ignore_errors=True)
 for name in ("arte", "mapas", "cenas"):
     (folder / name).mkdir(parents=True)
-RED, scene = (230, 40, 40), folder / "cenas" / "rua.cena.toml"
+RED, BLUE, scene = (230, 40, 40), (40, 60, 230), folder / "cenas" / "rua.cena.toml"
 write_png(folder / "arte" / "folha.png", [[color(y // 16 * 16 + x // 16) for x in range(256)] for y in range(96)])
 write_png(folder / "arte" / "caixa.png", [[RED] * 32 for _ in range(32)])
 (folder / "projeto.toml").write_text('[projeto]\nformato = 1\nnome = "Prova"\ncena = "cenas/rua.cena.toml"\npontos_por_metro = 16\njanela = [320, 240]\n')
@@ -99,8 +99,10 @@ with Screen() as t:
     p.expect(lambda: steps() == "1 6", "e refaz"), chord("Control_L", "z")
 
     middle, mark = where("plana peça caixa"), where("plana quadro")
+    write_png(folder / "arte" / "caixa.png", [[BLUE] * 32 for _ in range(32)])
+    time.sleep(1.5)                                         # a vista olha os arquivos de meio em meio segundo
     click((middle[0] + 60, middle[1] + 30)), t.tap("F10")
     p.ends_well()
     photo = read_png(folder / "janela.png")
-    assert photo[middle[1] + 5][middle[0] + 5] == RED and photo[middle[1] + 30][middle[0] + 60] == color(3), "a foto não mostra a caixa e o chão"
+    assert photo[middle[1] + 5][middle[0] + 5] == BLUE and photo[middle[1] + 30][middle[0] + 60] == color(3), "a foto não mostra a caixa, como outro programa a deixou, e o chão"
 print("a cena 2D se monta na vista, e desfeita volta igual")

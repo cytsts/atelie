@@ -184,7 +184,7 @@ end
 -- A rodada em palavras: que batida foi, de quem, e o que sobrou em cada mão.
 local function conta_da_rodada(tela)
   local fim = jogo.result
-  mudar_na_tela("rodada", "texto", fim.player and texto("rodada." .. fim.kind, nome(fim.player)) or texto("rodada.tie"), tela)
+  mudar_na_tela("rodada", "texto", fim.player and texto("rodada." .. fim.kind, fim.kind == "blocked" and fim.player == EU and texto("jogo.voce_no_meio") or nome(fim.player)) or texto("rodada.tie"), tela)
   local soma = em_dupla() and {fim.pips[1] + fim.pips[3], fim.pips[2] + fim.pips[4]} or fim.pips
   mudar_na_tela("sobrou", "texto", texto("rodada.sobrou") .. "\n" .. em_linhas(soma), tela)
   if tela == "rodada" then mudar_na_tela("vale", "texto", fim.side and texto(fim.points == 1 and "rodada.vale_um" or "rodada.vale", nome_do_lado(fim.side), fim.points) or texto("rodada.nada"), tela) end

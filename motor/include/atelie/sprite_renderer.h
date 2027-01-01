@@ -18,6 +18,7 @@ public:
     // Sobem uma folha e devolvem o número dela, para `Sprite::image`; -1 se não deu. Fora do quadro; fica até `close`. Com 3 ou 4 canais.
     int add(const Pixels&, Filter);
     int add_file(const std::string& png_or_jpeg, Filter);
+    bool change(int at, const std::string& png_or_jpeg);    // põe a de agora no lugar de uma que já subiu; falso se ela não abre, e fica a de antes
     void draw(Cmd*, int frame, const Sprites&, int width, int height);  // depois de `Sprites::arrange`, com a tela já presa; uma vez por quadro
 
     std::vector<Sheet> sheets;                              // uma por folha, para `Sprites::arrange`

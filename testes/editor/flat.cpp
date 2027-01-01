@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <thread>
 
 using namespace atelie;
 namespace atelie {
@@ -170,12 +171,33 @@ static void reads_the_map_again() {
     write("chao.mapa.toml", ground("0, 0, 0")), t.desk.stage.forget_maps();
     check(before == 16 && wide() == 48, "o mapa regravado aparece como ficou");
 }
+// Uma queixa vale enquanto o defeito existe, e o arquivo que outro programa muda aparece sem reabrir.
+static void follows_the_disk() {
+    Table t(Street);
+    const auto said = [&] { t.desk.show(); std::string o; for (const auto& s : t.desk.stage.troubles) o += s + "\n"; return o; };
+    const auto later = [&] { std::this_thread::sleep_for(std::chrono::milliseconds(600)); return said(); };
+    const auto has = [](const std::string& s, const char* what) { return s.find(what) != s.npos; };
+    const auto image = [&](const char* to) { t.arrange.run({std::string("mudar peca=\"baixo\" campo=\"imagem.arquivo\" valor=\"") + to + "\""}); return said(); };
+    check(has(image("arte/nada.png"), "arte/nada.png: não consegui abrir"), "a imagem que não há é dita: " + said());
+    t.arrange.run({"mudar peca=\"cima\" campo=\"lugar.em\" valor=[120, 0]"}), check(has(said(), "arte/nada.png"), "e continua dita depois de outra mudança");
+    check(image("arte/meia.png").empty(), "consertada, a queixa sai: " + said());
+    t.arrange.undo(), check(has(said(), "arte/nada.png"), "desfeito o conserto, ela volta");
+    half_image("arte/nada.png"), check(later().empty(), "e sai quando o arquivo passa a existir: " + said());
+    t.arrange.run({"mudar peca=\"baixo\" campo=\"camera.segue\" valor=\"ninguem\""}), check(!said().empty(), "a câmera sem peça é dita"), t.arrange.undo(), check(said().empty(), "e sai: " + said());
+    const std::vector<uint8_t> dots(64 * 32 * 4, 255);
+    const auto png = encode_png(dots.data(), 64, 32, 4);
+    const auto width = [&] { const auto all = t.desk.outlines("baixo"); return all.empty() ? 0.f : std::round((all[0][1].x - all[0][0].x) / t.desk.stage.camera.zoom); };
+    const size_t pictures = t.desk.stage.pictures.size();
+    check(width() == 32, "a imagem de antes"), save_file(root + "/arte/nada.png", png.data(), png.size()), later();
+    check(width() == 64 && t.desk.stage.pictures.size() == pictures, "a imagem mudada no disco aparece com o tamanho novo, no lugar da outra: " + std::to_string(width()));
+    write("arte/nada.png", "x"), check(has(later(), "arte/nada.png") && width() == 64, "a que ficou pela metade é dita, e a de antes fica"), std::filesystem::remove(root + "/arte/nada.png");
+}
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
     root = std::string(argv[1]) + "/plana";
     std::filesystem::remove_all(root), std::filesystem::create_directories(root + "/arte");
     write("projeto.toml", "[projeto]\nformato = 1\nnome = \"Prova\"\ncena = \"rua.cena.toml\"\npontos_por_metro = 100\njanela = [400, 200]\n"), half_image("arte/meia.png");
-    sees(), chooses(), moves(), changes_while_moving(), reads_the_map_again();
+    sees(), chooses(), moves(), changes_while_moving(), reads_the_map_again(), follows_the_disk();
     if (!errors) puts("tudo certo");
     return errors != 0;
 }

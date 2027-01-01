@@ -133,3 +133,16 @@ teste("pausar no passe e no fim da rodada não joga, e reabrir ali devolve a mes
   end
   error("viu poucas telas: " .. (vistas.passe or 0) .. " passes e " .. (vistas.rodada or 0) .. " rodadas", 0)
 end)
+
+teste("o nome de quem joga no meio da frase vai em letra minúscula", function()
+  math.randomseed(7)
+  nova(1, 1)
+  for tipo, nome in pairs({blocked = "jogo.voce_no_meio", simple = "jogo.voce"}) do
+    local partida = motor.guardada()
+    partida.jogo.estado.phase = "round_over"
+    partida.jogo.estado.result = {kind = tipo, player = 1, side = 1, points = 1, pips = {1, 2, 10, 3}}
+    motor.abre(partida) motor.passos(60)
+    local diz = motor.campo("rodada", "texto", "rodada")
+    confere(diz == "rodada." .. tipo .. "|" .. nome, "a rodada diz " .. tostring(diz))
+  end
+end)

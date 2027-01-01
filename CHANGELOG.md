@@ -109,3 +109,4 @@ No editor, F5 abre o jogo 2D noutra janela, com o que ainda não foi gravado; o 
 Painel **Arquivos** no editor: abre tudo do projeto com um clique, cria, muda o nome e manda para a lixeira do sistema; abrir projeto e guardar como usam a janela do sistema. Trocar de cena ou fechar sem gravar agora pergunta. Veja `docs/paineis.md`.
 No editor, o painel Depurar para os scripts do jogo 2D numa linha ou no erro, mostra a pilha e as variáveis e muda um valor: [docs/scripts.md](docs/scripts.md#depurar).
 No editor, o painel Exportar faz o pacote para Linux do projeto aberto, mostra o que falta e abre a pasta: [docs/exportar.md](docs/exportar.md).
+No editor, a vista 2D mostra na hora a imagem, a folha ou o mapa que outro programa mudou, e a queixa de um defeito sai quando ele é consertado. Num botão, o texto que passa um pouco da largura encolhe em vez de ser cortado.

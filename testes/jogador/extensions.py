@@ -120,6 +120,8 @@ def alone(tmp):
     done = subprocess.run([RULES, tmp / "conta"], capture_output=True, text=True)
     check(done.returncode == 1 and "falta function conta.falta" in done.stdout, "testar diz o que ela prometeu e não tem", done.stdout)
     check(tool("nova", "lua", tmp, "conta").returncode and tool("nova", "lua", tmp, "Não").returncode, "nova não pisa no que há, nem aceita nome ruim")
+    word = tool("nova", "lua", tmp, "end")
+    check(word.returncode and "palavra da própria Lua" in word.stdout + word.stderr and not (tmp / "end").exists(), f"nem palavra reservada, e diz por quê: {word.stdout}{word.stderr}")
 
 
 def why_not(work):
