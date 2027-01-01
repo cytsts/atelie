@@ -44,8 +44,8 @@ começo. O script é [efeitos.lua](../exemplos/efeitos/efeitos.lua). Toda a arte
 | `chuva` | `quanto` | chove até mandar parar: 0 para, 1 é temporal |
 | `poeira` | `onde`, (`quantas`), (`cor`) | levanta um pouco de poeira, em menos de um segundo |
 | `golpe` | `folha`, `onde`, (`toca`), (`aviso`), (`depois`), (`escala`) | toca uma [animação em quadros](animacao-em-quadros.md) por cima da cena, uma vez. Ela precisa de `repete = false` |
-| `cancelar` | (`movimento`) | para onde está, sem aviso, e cancela os que esperavam por ele. Sem dizer qual, todos |
-| `apressar` | (`movimento`), (`vezes`) | acelera, e também os que esperam por ele. Sem `vezes`, acaba no próximo passo. Sem dizer qual, todos |
+| `cancelar_movimento` | (`movimento`) | para onde está, sem aviso, e cancela os que esperavam por ele. Sem dizer qual, todos |
+| `apressar_movimento` | (`movimento`), (`vezes`) | acelera, e também os que esperam por ele. Sem `vezes`, acaba no próximo passo. Sem dizer qual, todos |
 
 Entre parênteses, o que pode faltar. `cor` é `{vermelho, verde, azul}`, de 0 a 1. `onde` é uma peça ou `{x, y}` na cena; o golpe acompanha a peça.
 
@@ -58,7 +58,7 @@ De `deslizar` a `chuva`, depois desses vêm sempre os mesmos quatro, que podem f
 | `aviso` | o nome do evento que os scripts recebem quando acaba. Se o movimento é de uma peça, ela vem junto |
 | `depois` | o número do movimento que tem de acabar antes |
 
-Todas devolvem o número do movimento, menos `poeira`, `cancelar` e `apressar`.
+Todas devolvem o número do movimento, menos `poeira`, `cancelar_movimento` e `apressar_movimento`.
 
 O `girar` dos [comandos](comandos.md) vira a peça na hora; `rodar` a gira aos poucos. Assim também `mover` e `deslizar`, `escalar` e `crescer`.
 
@@ -82,7 +82,7 @@ end
 Dois movimentos no mesmo valor da mesma peça não brigam: fica o que foi pedido por último, mesmo que o outro estivesse esperando e comece depois. O
 que perdeu só conta o tempo, para o aviso sair na hora.
 
-Para pular uma animação com um toque, `apressar()`: tudo chega ao fim no próximo passo, com todos os avisos.
+Para pular uma animação com um toque, `apressar_movimento()`: tudo chega ao fim no próximo passo, com todos os avisos.
 
 ## A tela
 

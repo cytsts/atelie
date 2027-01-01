@@ -118,19 +118,19 @@ static void order() {
 }
 
 static void stops() {
-    World w("a = deslizar{peca = 'heroi', em = {100, 0}, segundos = 1, aviso = 'a'}\ndeslizar{peca = 'heroi', em = {0, 0}, segundos = 1, depois = a, aviso = 'b'}\nrodar{peca = 'inimigo', giro = 90, segundos = 1, aviso = 'c'}\nfunction para() cancelar(a) end");
+    World w("a = deslizar{peca = 'heroi', em = {100, 0}, segundos = 1, aviso = 'a'}\ndeslizar{peca = 'heroi', em = {0, 0}, segundos = 1, depois = a, aviso = 'b'}\nrodar{peca = 'inimigo', giro = 90, segundos = 1, aviso = 'c'}\nfunction para() cancelar_movimento(a) end");
     w.step(30);
     const double middle = w.at("heroi", "lugar.em");
     w.script->send("para"), w.step(120);
     check(middle > 10 && middle < 100 && w.at("heroi", "lugar.em") == middle && w.heard == Heard{"c"}, "cancelado, fica onde está e não avisa, nem quem esperava por ele; o resto segue");
-    World fast("a = deslizar{peca = 'heroi', em = {100, 0}, segundos = 1, aviso = 'a'}\ndeslizar{peca = 'heroi', em = {0, 0}, segundos = 1, depois = a, aviso = 'b'}\napressar(a, 4)");
+    World fast("a = deslizar{peca = 'heroi', em = {100, 0}, segundos = 1, aviso = 'a'}\ndeslizar{peca = 'heroi', em = {0, 0}, segundos = 1, depois = a, aviso = 'b'}\napressar_movimento(a, 4)");
     fast.step(14);
     check(fast.heard.empty(), "quatro vezes mais rápido não é já");
     fast.step(1);
     check(fast.heard == Heard{"a"}, "é em um quarto do tempo");
     fast.step(15);
     check(fast.heard == Heard{"a", "b"} && fast.at("heroi", "lugar.em") == 0, "e quem esperava por ele também se apressa");
-    World skip("a = deslizar{peca = 'heroi', em = {100, 0}, segundos = 9, aviso = 'a'}\ndeslizar{peca = 'heroi', em = {7, 0}, segundos = 9, depois = a, aviso = 'b'}\ngolpe{folha = 'arte/corte.quadros.toml', onde = 'inimigo', aviso = 'c'}\nfunction pula() apressar() end");
+    World skip("a = deslizar{peca = 'heroi', em = {100, 0}, segundos = 9, aviso = 'a'}\ndeslizar{peca = 'heroi', em = {7, 0}, segundos = 9, depois = a, aviso = 'b'}\ngolpe{folha = 'arte/corte.quadros.toml', onde = 'inimigo', aviso = 'c'}\nfunction pula() apressar_movimento() end");
     skip.step(3), skip.script->send("pula"), skip.step();
     check(skip.heard == Heard{"a", "b", "acertou", "c"} && skip.at("heroi", "lugar.em") == 7 && skip.effects.moving() == 0, "apressar sem dizer qual acaba tudo no próximo passo, com todos os avisos");
 
@@ -150,7 +150,7 @@ static void flips() {
     }
     check(least > .009 && least < .02 && before < .15, "a carta fica de lado, nunca com largura zero, e é aí que a imagem troca");
     check(w.at("carta", "imagem.pedaco") == 16 && *w.field("carta", "lugar.escala") == Value(1) && w.heard == Heard{"virou"}, "no fim, do outro lado e do tamanho de antes");
-    World cut("mudar('carta', 'lugar.escala', {2, 1})\nlocal a = virar('carta', {16, 0, 16, 24}, .4)\nfunction para() cancelar(a) end");
+    World cut("mudar('carta', 'lugar.escala', {2, 1})\nlocal a = virar('carta', {16, 0, 16, 24}, .4)\nfunction para() cancelar_movimento(a) end");
     cut.step(10), cut.script->send("para");
     check(cut.at("carta", "lugar.escala") == 2 && cut.at("carta", "lugar.escala", 1) == 1, "cancelada no meio, a carta não fica de lado");
     World again("virar('carta', {16, 0, 16, 24}, .8)");
@@ -349,7 +349,7 @@ static void refuses() {
     wrong("golpe('arte/corte.quadros.toml', 'heroi', 'gira')", "repete sem fim");
     wrong("for i = 1, 2000 do deslizar('heroi', {i, 0}) end", "deslizar: já há 1000 movimentos andando");
     check(w.effects.moving() == Effects::MostMoves, "o teto de movimentos vale");
-    World ok("cancelar(77)\napressar(77, 2)\ncancelar()\napressar()");
+    World ok("cancelar_movimento(77)\napressar_movimento(77, 2)\ncancelar_movimento()\napressar_movimento()");
     Effects early;
     std::vector<ScriptFunction> list;
     early.offer(list);

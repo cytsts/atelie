@@ -49,7 +49,7 @@ function acertou()                                         -- o quadro marcado d
 end
 
 function apressar_tudo()                                   -- a tecla P
-  apressar()
+  apressar_movimento()
 end
 
 function passo(segundos)

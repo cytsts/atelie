@@ -315,8 +315,8 @@ void Effects::offer(std::vector<ScriptFunction>& list) {
               return Value(add(m));
           });
     const Rule which{"movimento", "o número dele; sem isto, todos", Rule::Whole, 1, 2e9, false};
-    teach("cancelar", "Para um movimento onde está, sem aviso, e os que esperavam por ele.", {which}, "", [=, this](A a) -> std::optional<Value> { cancel(int(number(a, "movimento", 0))); return {}; });
-    teach("apressar", "Acelera um movimento, e os que esperam por ele.", {which, {"vezes", "2 é o dobro da velocidade; sem isto, acaba no próximo passo", Rule::Number, .01, 100, false}}, "",
+    teach("cancelar_movimento", "Para um movimento onde está, sem aviso, e os que esperavam por ele.", {which}, "", [=, this](A a) -> std::optional<Value> { cancel(int(number(a, "movimento", 0))); return {}; });
+    teach("apressar_movimento", "Acelera um movimento, e os que esperam por ele.", {which, {"vezes", "2 é o dobro da velocidade; sem isto, acaba no próximo passo", Rule::Number, .01, 100, false}}, "",
           [=, this](A a) -> std::optional<Value> { hurry(int(number(a, "movimento", 0)), number(a, "vezes", 0)); return {}; });
 }
 
