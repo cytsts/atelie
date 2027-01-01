@@ -4,7 +4,9 @@
 // `exemplos/modelos`; o que está tapado, em docs/tapado.md.
 #pragma once
 #include <map>
+#include <utility>
 
+#include "atelie/compress.h"
 #include "atelie/gpu.h"
 #include "atelie/hidden.h"
 #include "atelie/mesh.h"
@@ -15,12 +17,20 @@ struct Daylight { Vec3 to_sun{.4f, -.6f, .7f}, sun{9, 8.4f, 7.4f}, sky{1.1f, 1.5
 // bones: a pose da cópia, na malha com ossos. É o que `skin`, de `animation.h`, devolve: um por osso que puxa a pele. Tem de durar até `draw` voltar; nulo: parada.
 struct Copy { int model = 0; Affine at; const Affine* bones = nullptr; };
 
+// Para que um material usa uma imagem. A mesma pode servir a mais de um: a da cor também diz onde recorta, e a da superfície traz a aspereza e o metal.
+enum ImageUse { ColorImage, CutImage, RoughImage, MetalImage, NormalImage, GlowImage, ImageUses };
+Packed pack_image(const Pixels&, ImageUse);                 // como ela vai para a placa; não precisa dela, e serve em qualquer thread
+
 class Models {
 public:
     void open(Renderer*, Queue*), close();
     void add_shaders(), remove_shaders();
     void add_pipelines(TinyImageFormat color, TinyImageFormat depth, SampleCount = SAMPLE_COUNT_1), remove_pipelines();
     int add(const Mesh&);                                   // leva para a placa, e devolve o número dela para `Copy::model`; fica até `close`. Fora do quadro
+    // Troca a imagem de arquivo `file` (um de `files`) em todos os materiais que a usam, todos no mesmo quadro. Um quadro que a placa ainda faz
+    // continua com a antiga, que só é solta quando nenhum a usa. Falso se ninguém usa. Fora do quadro.
+    bool repaint(const std::string& file, const std::vector<std::pair<ImageUse, Packed>>&);
+    std::map<std::string, uint32_t> files;                  // os arquivos de `Mesh::image_files` que estão na placa, com um bit ligado para cada `ImageUse`
     void draw(Cmd*, int frame, const Camera&, const Daylight&, const std::vector<Copy>&, float width, float height);  // com as telas já presas; uma vez por quadro
     // O mesmo desenho, com a placa escolhendo as cópias e deixando de fora as que estão tapadas. As telas chegam soltas, prontas para o desenho, e
     // saem presas; `start` diz se elas são limpas antes. O que já estiver nelas também tapa. Sem `hide_covered`, sem `skip_unseen` ou com
@@ -40,13 +50,15 @@ public:
     struct Weight { size_t points = 0, faces = 0, images = 0, copies = 0; size_t all() const { return points + faces + images + copies; } } weight;  // bytes na placa
 
 private:
-    struct Look { Buffer* numbers; Texture* images[6]; bool cut, two_sided; };  // um material na placa
+    struct Look { Buffer* numbers; Texture* images[ImageUses]; bool cut, two_sided; };  // um material na placa
     struct Model { Buffer *points, *indices, *pulls; bool small; std::vector<Mesh::Level> levels; int first_look; Vec3 middle; float radius; Box box; uint32_t joints; };  // small: índices de 16 bits; joints: quantos ossos a pose precisa trazer
     struct Instance;
     struct Hiding;
-    Texture* image(const Pixels&, int which);
+    struct Image { Texture* texture; std::string file; ImageUse use; size_t bytes; };  // file: vazio se não veio de um
+    struct Retired { Texture* texture; uint32_t waits; };   // waits: os quadros, um bit cada, que ainda a podem ter na lista
+    Texture* upload(const Packed&, ImageUse);
     void add_look(const Mesh&, const Material&, std::map<std::pair<int, int>, Texture*>& ready);
-    void describe();
+    void describe(), describe(int frame), refresh(int frame);
     void grow_bones(int frame, size_t joints);
     void light(int frame, const Sight&, const Camera&, const Daylight&);
     Count pick(Cmd*, int frame, const Sight&, const Camera&, const std::vector<Copy>&, bool only_boned, float width);
@@ -58,7 +70,9 @@ private:
     Queue* queue = nullptr;
     std::vector<Model> models;
     std::vector<Look> looks;
-    std::vector<Texture*> images;
+    std::vector<Image> images;
+    std::vector<Retired> retired;
+    uint32_t stale = 0;                                     // os quadros, um bit cada, cuja lista de imagens ficou velha
     Texture *white = nullptr, *flat = nullptr;
     Buffer *frames[FramesInFlight] = {}, *chosen[FramesInFlight] = {}, *bones[FramesInFlight] = {};
     size_t room[FramesInFlight] = {}, bone_room[FramesInFlight] = {};  // quantas cópias e quantos ossos cabem

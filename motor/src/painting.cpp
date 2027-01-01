@@ -157,14 +157,39 @@ Pixels decode_painting(const uint8_t* f, size_t n, std::string& why) {
     return refuse(why, n ? "não é PNG, PSD, KRA nem ORA" : "o arquivo está vazio");
 }
 
-Pixels load_painting(const std::string& path, std::string& why) {
+// Vai de trecho em trecho até o começo dos pontos, e dali procura a marca do fim. A miniatura que a câmera guarda no cabeçalho tem a dela, e não conta.
+static bool whole_jpeg(const uint8_t* f, size_t n) {
+    size_t at = 2;
+    while (n - at >= 4 && f[at] == 0xFF && f[at + 1] != 0xDA) {
+        if (f[at + 1] == 0xFF) { at++; continue; }          // enchimento
+        const size_t length = big(f + at + 2, 2);
+        if (length < 2 || length > n - at - 2) return false;
+        at += 2 + length;
+    }
+    static const uint8_t last[] = {0xFF, 0xD9};
+    return std::search(f + at, f + n, last, last + 2) != f + n;
+}
+Pixels decode_picture(const uint8_t* f, size_t n, std::string& why) {
+    if (n < 4 || memcmp(f, "\xFF\xD8\xFF", 3)) return decode_painting(f, n, why);
+    why.clear();
+    if (!whole_jpeg(f, n)) return refuse(why, "o JPEG está cortado");
+    const Pixels size = image_size(f, n);
+    if (size.width <= 0 || size.height <= 0) return refuse(why, "o JPEG está estragado");
+    if (!allowed(uint64_t(size.width), uint64_t(size.height), why)) return {};
+    Pixels p = decode_image(f, n, 4);
+    return p.data.empty() ? refuse(why, "o JPEG está estragado") : p;
+}
+
+static Pixels load(const std::string& path, std::string& why, Pixels (*decode)(const uint8_t*, size_t, std::string&)) {
     std::error_code failed;
     const auto size = std::filesystem::file_size(path, failed);
     if (failed) return refuse(why, "o arquivo não existe ou não se deixa ler");
     if (size > painting_file) return refuse(why, "o arquivo passa do teto de 1 GB");
     const auto file = load_file(path);
     if (file.size() != size) return refuse(why, "o arquivo não se deixa ler");
-    return decode_painting(file.data(), file.size(), why);
+    return decode(file.data(), file.size(), why);
 }
+Pixels load_painting(const std::string& path, std::string& why) { return load(path, why, decode_painting); }
+Pixels load_picture(const std::string& path, std::string& why) { return load(path, why, decode_picture); }
 
 }  // namespace atelie

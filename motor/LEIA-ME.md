@@ -55,7 +55,9 @@ build/motor/atelie_painting textura.kra textura.png    # e grava a imagem em PNG
 - Arquivo estragado ou feito para atacar é recusado com o motivo. Os tetos estão em `painting.h`: 16384 pontos de lado, 8192 × 8192 no total,
   256 MB de PNG e 1 GB de arquivo.
 
-**Falta:** PSD em tons de cinza, CMYK, 16 bits e PSB; zip de mais de 4 GB; e reler sozinho quando o arquivo muda, que é de outra tarefa.
+**Falta:** PSD em tons de cinza, CMYK, 16 bits e PSB; e zip de mais de 4 GB.
+
+`load_picture` abre os mesmos e também o JPEG. Reler sozinho o arquivo que muda é em [textura-viva.md](../docs/textura-viva.md).
 
 ## Ações: teclado, mouse, controle e dedo
 
