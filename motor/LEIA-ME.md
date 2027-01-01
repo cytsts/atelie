@@ -12,13 +12,14 @@ C++20 sobre a [nossa cópia do The Forge](forge/LEIA-ME.md). Hoje roda no Linux:
 | `panel.h` | o painel de ajustes: uma tecla abre e fecha, e nele se mexe em números e se veem os tempos |
 | `proof.h` | provas: a foto e o tempo de lugares e horas fixos, para comparar |
 | `mesh.h`, `models.h` | [modelos](../docs/modelos.md): a malha, as versões de longe e o desenho de milhares de cópias |
+| `view.h` | o céu e a passagem final, que leva a luz para a tela: o que o exemplo dos modelos e a foto da cena têm em comum |
 | `hidden.h` | [o que está tapado](../docs/tapado.md): a caixa de cada peça, onde ela cai na tela e a pirâmide de fundos, só com números |
 | `sprites.h`, `sprite_renderer.h` | [imagens 2D](../docs/imagens-2d.md): pedaços de uma folha, em camadas, vistos por uma câmera que não borra nem treme |
 | `frames.h` | [animação em quadros](../docs/animacao-em-quadros.md): a folha de quadros vira animações com nome, tempo e aviso, tocadas pelo tempo e não pelo número de quadros desenhados |
 | `base.h`, `image.h`, `compress.h` | matemática, tarefas em paralelo, PNG e JPEG, compressão de textura |
 | `painting.h` | arquivos de pintura: `.kra`, `.ora`, `.psd` e `.png` viram pontos sem o programa que os gravou |
 
-As sombras ficam em `shaders/`, a letra em `fonts/` e, em `tools/`, as ferramentas que comprimem imagens, comparam fotos e abrem arquivos de pintura.
+As sombras ficam em `shaders/`, a letra em `fonts/` e, em `tools/`, as ferramentas que comprimem imagens, comparam fotos, abrem arquivos de pintura e tiram a foto de uma cena para o [servidor MCP](../docs/mcp.md#a-foto).
 
 ## O seu primeiro programa
 

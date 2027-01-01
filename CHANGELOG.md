@@ -46,3 +46,4 @@ Desfazer sem perda: cada gesto da janela é um passo, e cem passos desfeitos dev
 No editor, o arrasto solto onde não pode diz por quê, o campo de número vazio mantém o valor, e **Ctrl+S** e **Ctrl+Z** valem com o campo aberto.
 Conferência de peça: furo, face virada, UV, normal, grade e mesma seed, com o índice e o lugar de cada defeito. `build/nucleo/peca` confere um `.glb`. Veja `docs/conferencia-de-peca.md`.
 Peça direto na memória: a malha que o script faz no Blender chega à cena sem arquivo, com `entregar(objeto)`. Doze mil triângulos, em 13 ms. Veja `docs/peca-na-memoria.md`.
+Pelo MCP o agente também vê o que fez: `resumo`, `medidas` e `foto` da cena aberta, e toda resposta tem teto de tamanho.

@@ -35,7 +35,7 @@ endif()
 string(SUBSTRING "${text}" ${from} ${size} text)
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/include/atelie/keys.h" CONTENT "// Gerado de motor/${input}. Não edite aqui.\n#pragma once\n#include <cstdint>\n${text}" @ONLY)
 
-add_library(atelie_engine STATIC src/actions.cpp src/brush_renderer.cpp src/gpu.cpp src/keyboard.cpp src/models.cpp src/mouse.cpp src/panel.cpp src/program.cpp src/proof.cpp src/sprite_renderer.cpp src/text_input.cpp)
+add_library(atelie_engine STATIC src/actions.cpp src/brush_renderer.cpp src/gpu.cpp src/keyboard.cpp src/models.cpp src/mouse.cpp src/panel.cpp src/program.cpp src/proof.cpp src/sprite_renderer.cpp src/text_input.cpp src/view.cpp)
 add_library(atelie::engine ALIAS atelie_engine)
 atelie_defaults(atelie_engine)
 target_include_directories(atelie_engine PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/include" PRIVATE .)
@@ -74,3 +74,11 @@ function(atelie_program target)
   set_target_properties(${target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${P_FOLDER}")
   target_link_libraries(${target} PRIVATE atelie::engine)
 endfunction()
+
+# Quem tira a foto de uma cena para o servidor MCP, que só o chama. Lê a cena e os modelos com o núcleo, montado depois desta pasta.
+if(NOT ANDROID)                                             # como o servidor, é ferramenta de quem faz o jogo
+  add_executable(foto tools/photo.cpp)
+  atelie_defaults(foto)
+  atelie_program(foto FOLDER "${CMAKE_BINARY_DIR}/foto" SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/view/shaders/view.list")
+  target_link_libraries(foto PRIVATE atelie::summary)
+endif()

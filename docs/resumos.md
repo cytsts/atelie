@@ -60,6 +60,8 @@ O **tipo** é o arquivo que a peça mostra: `cena.arquivo`, `malha.arquivo` ou `
 Peça virada conta com a caixa dela virada, que pode ser um pouco maior que a forma. O resumo não cresce com a cena: vão os 200 tipos mais
 numerosos. `perto` traz três nos 24 primeiros, e só o mais próximo nos outros. `quantos_tipos` diz se ficou algum de fora.
 
+O [servidor MCP](mcp.md#ver-e-medir) entrega este mesmo resumo da cena que está aberta, com o que mudou desde o arquivo, e mede peça por peça.
+
 ## O que ele recusa
 
 Cena com defeito e modelo estragado não ganham resumo, e a ferramenta diz por quê. Modelo comprimido com Draco também não: exporte sem isso. Os dados
