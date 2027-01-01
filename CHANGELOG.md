@@ -34,4 +34,5 @@ Contrato de ferramenta: um arquivo diz o nome, o script e cada medida, com limit
 Salvar a partida: vários espaços e um automático; a gravação anterior fica guardada, e arquivo estragado ou cortado é percebido sem derrubar o jogo.
 O que está tapado não é desenhado: a placa de vídeo escolhe as cópias a cada quadro, sem piscar. **T** em `build/modelos/modelos` compara.
 Um agente de IA usa os comandos do editor por MCP: `build/mcp/mcp` abre uma cena e entrega criar, mover, desfazer e os outros. Veja `docs/mcp.md`.
+Blender ao lado, sem janela: roda o script de uma ferramenta, devolve o que ele imprimiu ou o erro com a linha, volta se cair e fecha junto. Veja `docs/programa-ao-lado.md`.
 Animação em quadros: a folha de quadros vira animações com nome, tempo por quadro e aviso no quadro marcado, e dura o mesmo com qualquer número de quadros por segundo.
