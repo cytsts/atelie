@@ -21,6 +21,7 @@ static const std::vector<Field>& fields() {
         {{"imagem.apoio", "o ponto da imagem que fica no lugar da peça: [0, 0] é o canto de cima à esquerda, [0.5, 1] o meio do pé", Rule::Any, -100, 100}, 2},
         {{"imagem.camada", "o número da peça que é a camada", Rule::Text, 0, 80}},
         {{"imagem.ordem", "dentro da camada, a maior fica na frente", Rule::Number}},
+        {{"imagem.cor", "[vermelho, verde, azul], de 0 a 1: multiplica a cor da imagem", Rule::Any, 0, 1}, 3},
         {{"imagem.opacidade", "de 0 a 1", Rule::Number, 0, 1}},
         {{"imagem.espelhada", "vira para o outro lado", Rule::Yes}},
         {{"imagem.visivel", "aparece", Rule::Yes}},
@@ -140,12 +141,16 @@ std::vector<double> Game::numbers(const std::string& id, const Piece& p, std::st
     return otherwise;
 }
 int Game::picture(const std::string& name, Filter filter) {
-    for (size_t i = 0; i < pictures.size(); i++) if (pictures[i].file == name && pictures[i].filter == filter) return int(i);
+    for (size_t i = 0; i < pictures.size(); i++) if (pictures[i].file == name && pictures[i].filter == filter && pictures[i].made.data.empty()) return int(i);
     const bool ours = inside(name);
     const auto bytes = ours ? load_file(path(name)) : std::vector<uint8_t>{};
     const Pixels size = bytes.empty() ? Pixels{} : image_size(bytes.data(), bytes.size());
     if (ours && !size.width) trouble(name + ": não consegui abrir a imagem");
     pictures.push_back({name, filter, size.width, size.height});
+    return int(pictures.size()) - 1;
+}
+int Game::picture(const std::string& name, Pixels made, Filter filter) {
+    pictures.push_back({name, filter, made.width, made.height, std::move(made)});
     return int(pictures.size()) - 1;
 }
 const FrameSheet* Game::sheet(const std::string& name) {

@@ -69,3 +69,4 @@ Telas do jogo: menu, opções e placar em texto ou pelo script, para dedo, mouse
 Tabuleiro e cartas nas telas do jogo: grade de casas iguais, figura que se aciona, mão de cartas, e peça que muda de casa pelo script. Veja `docs/telas.md`.
 No jogador, as telas do projeto abrem pelo script, atendem antes do jogo e ficam nítidas em qualquer nível.
 Opções prontas em todo jogo: imagem, som, teclas e idioma, aplicados na hora e guardados, com `abrir_opcoes()`. Os textos ficam num arquivo por idioma, e `build/nucleo/idiomas` diz o que falta traduzir. Veja `docs/opcoes-e-idiomas.md`.
+Movimentos e efeitos em 2D: a peça desliza, a carta vira, a tela escurece, treme e muda de tom, chove, sobe poeira e o golpe passa por cima, tudo numa linha do script; cada um se desliga sem mudar o jogo. Veja com `build/efeitos/efeitos`. Todo projeto 2D já os tem, e `python3 exemplos/efeitos/criar.py PASTA` cria um jogo pequeno com eles.

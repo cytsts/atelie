@@ -74,6 +74,8 @@ ensina ao editor também vira função, se for ensinado antes de `script_functio
 
 Para abrir e mudar menu, opções e placar há outra lista, em [telas.md](telas.md#no-script).
 
+Num jogo 2D há ainda os [movimentos e efeitos](movimentos-e-efeitos.md), como `deslizar`, `virar`, `tremer` e `chuva`: o programa os põe na lista.
+
 Os argumentos vão na ordem da tabela, ou pelo nome, entre chaves:
 
 ```lua
