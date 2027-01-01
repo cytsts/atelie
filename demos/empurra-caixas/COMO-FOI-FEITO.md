@@ -52,7 +52,7 @@ Em `cenas/menu.cena.toml`, atrás do menu, ponha um armazém: fileiras de chão 
 - `telas/fases.tela.toml`: ao lado da grade, o título, quantas estão feitas e **Pausa**.
 - `telas/placar.tela.toml`: o número e o nome da fase, os passos e o melhor; **Desfazer**, **Recomeçar** e **Pausa**; e, no outro canto, uma `grade` de duas linhas por três colunas com os
   quatro botões de direção, nas casas 2, 4, 5 e 6.
-- `telas/fim.tela.toml`: **Fase seguinte**, **Jogar de novo**, **Fases** e **Ir para o menu**, com o aviso em cima e os botões embaixo, para não tapar o armazém em pé.
+- `telas/fim.tela.toml`: **Fase seguinte**, **Jogar de novo**, **Escolher a fase** e **Ir para o menu**, com o aviso em cima e os botões embaixo, para não tapar o armazém em pé.
   `volta = "menu"`, como no molde: **Esc** e **Start** nunca passam de fase.
 - `telas/pausa.tela.toml`: a do molde, com **Recomeçar** e **Escolher a fase** a mais, que o script esconde quando não há fase aberta.
 

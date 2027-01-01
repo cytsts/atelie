@@ -308,8 +308,8 @@ function acionou(nome, _, tela)
     pede(anda, BOTOES[nome], ANDA)
   elseif nome == "desfazer" then
     pede(desfaz)
-  elseif nome == "recomecar" or nome == "escolher" then      -- no placar, no fim ou na pausa, que pode estar por cima do fim
-    for _, aberta in ipairs({"pausa", "fim"}) do fechar_tela(aberta) end
+  elseif nome == "recomecar" or nome == "escolher" then      -- no placar, no fim ou na pausa
+    fechar_tela("pausa")
     if nome == "escolher" then pede(abre_grade) else pede(abre_fase, fase) end
   elseif nome == "seguinte" then
     abre_fase(fase + 1)

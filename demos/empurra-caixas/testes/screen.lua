@@ -89,6 +89,7 @@ teste("o cartão abre a fase, e as setas a levam até o fim, com o recorde guard
   same({world.open, recuperar().acabou, recuperar().sempre.melhores[1]}, {{fim = true}, true, 3})
   world.press("seguinte", "fim")
   same({world.open, recuperar().jogo.fase, recuperar().acabou}, {{placar = true}, 2, false})
+  world.open.pausa = true
   world.press("escolher", "pausa")
   same({world.open, world.texts["fases.feitas.texto"]}, {{fases = true}, "@fases.feitas|1|20"})
 end)
