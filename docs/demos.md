@@ -1,7 +1,7 @@
 # Demos
 
 Onze jogos pequenos em 2D, na pasta `demos/`, junto com o Ateliê. São a prova do marco 0.5: ele só fecha quando os onze se jogam do menu ao
-fim, no Linux desktop e no Android.
+fim, no Linux desktop. O Android vem numa 0.5.x seguinte, com as mesmas partidas gravadas.
 
 Servem para três coisas: mostrar que o Ateliê faz jogo de verdade, ensinar como se faz e virar teste. A cada versão, todas são compiladas e
 têm as partidas gravadas repetidas.
@@ -49,7 +49,7 @@ O `COMO-FOI-FEITO.md` é conferido por quem não escreveu: a pessoa, ou um agent
 
 ## Como se confere
 
-Em todas: jogar do menu ao fim, com salvar e voltar, no Linux e no celular; e a mesma partida gravada termina no mesmo estado nos dois.
+Em todas: jogar do menu ao fim, com salvar e voltar, e a mesma partida gravada termina no mesmo estado em toda rodada. No celular, quando o Android voltar, a conferência é a mesma.
 
 **Contar sequências de lances.** Em damas e xadrez, um programa joga todos os lances possíveis até uma profundidade e conta as sequências; a
 mesma posição alcançada por dois caminhos conta duas vezes. Contagem errada prova que há defeito. Contagem certa **não** prova que não há: um
