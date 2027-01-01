@@ -146,7 +146,7 @@ set_tests_properties(editor-run PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABEL
 
 # O depurador e o pacote nela: parar num ponto, mudar um valor, parar no erro; e exportar, com a pasta aberta no fim.
 add_test(NAME editor-debug COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/debug.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}")
-set_tests_properties(editor-debug PROPERTIES REQUIRED_FILES "${PROJECT_SOURCE_DIR}/ferramentas/exportar.py" SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;jogador")
+set_tests_properties(editor-debug PROPERTIES REQUIRED_FILES "${PROJECT_SOURCE_DIR}/ferramentas/exportar.py;$<TARGET_FILE:jogador>" SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;jogador")
 
 # O mesmo na placa imitada pelo processador (lavapipe, do Mesa), onde ela está instalada.
 file(GLOB lavapipe /usr/share/vulkan/icd.d/lvp_icd*.json)
@@ -185,5 +185,5 @@ if(lavapipe)
   add_test(NAME editor-run-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/run.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa")
   set_tests_properties(editor-run-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;jogador" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
   add_test(NAME editor-debug-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/debug.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa")
-  set_tests_properties(editor-debug-no-card PROPERTIES REQUIRED_FILES "${PROJECT_SOURCE_DIR}/ferramentas/exportar.py" SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;jogador" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+  set_tests_properties(editor-debug-no-card PROPERTIES REQUIRED_FILES "${PROJECT_SOURCE_DIR}/ferramentas/exportar.py;$<TARGET_FILE:jogador>" SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;jogador" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
 endif()

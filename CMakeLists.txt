@@ -18,7 +18,9 @@ add_compile_options("-fmacro-prefix-map=${PROJECT_SOURCE_DIR}/=")   # o jogo pro
 if(NOT ANDROID)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)     # quem compila as sombras é um script do The Forge
 endif()
-file(CREATE_LINK "${PROJECT_SOURCE_DIR}/ferramentas" "${CMAKE_BINARY_DIR}/ferramentas" SYMBOLIC)   # o editor acha o exportar.py mesmo compilado fora desta pasta
+if(NOT EXISTS "${CMAKE_BINARY_DIR}/ferramentas")
+  file(CREATE_LINK "${PROJECT_SOURCE_DIR}/ferramentas" "${CMAKE_BINARY_DIR}/ferramentas" SYMBOLIC)   # o editor acha o exportar.py mesmo compilado fora desta pasta
+endif()
 add_subdirectory(motor)
 add_subdirectory(animacao)
 add_subdirectory(nucleo)
