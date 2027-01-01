@@ -20,6 +20,7 @@ int main(int argc, char** argv) {
     std::vector<Moment> list;
     std::string why;
     if (const std::string file = argv[3]; file != "-") {
+        if (!std::filesystem::exists(file)) return fprintf(stderr, "%s: o percurso não abriu: não há esse arquivo\n", file.c_str()), 2;
         const auto bytes = load_file(file);
         if (!read_moments({bytes.begin(), bytes.end()}, list, why)) return fprintf(stderr, "%s: %s\n", argv[3], why.c_str()), 2;
     }
