@@ -383,11 +383,16 @@ struct Character2D::Stride {
 
 static std::array<float, 4> spot_of(b2BodyId b) { const b2WorldTransform t = b2Body_GetTransform(b); return {t.p.x, t.p.y, t.q.c, t.q.s}; }
 
-Character2D::Character2D(World2D& w, Vec2 at, float r, float h, int g, Groups m) : world(w), where(at), radius(r), height(h), group(g), meets(m) {
-    if (!(r > 2 * Skin)) throw std::invalid_argument("personagem: o raio é maior que dois centímetros");
-    self = w.add(Shape2D::capsule(r - Skin, h - 2 * Skin),  // mais magro: assim o corpo não empurra por conta própria o que ele só encosta
-                  {.at = {at}, .motion = Motion::Driven, .group = g, .meets = m});
-    b2Body_EnableSleeping(w.inner->all.at(self.id).body, false);
+Character2D::Character2D(World2D& w, Vec2 at, float r, float h, int g, Groups m) : world(w), where(at), radius(0), height(0), group(g), meets(m) { reshape(at, r, h, g, m); }
+void Character2D::reshape(Vec2 place, float r, float h, int g, Groups m) {
+    if (r != radius || h != height || g != group || m != meets) {
+        if (!(r > 2 * Skin)) throw std::invalid_argument("personagem: o raio é maior que dois centímetros");
+        const Body now = world.add(Shape2D::capsule(r - Skin, h - 2 * Skin),  // mais magro: assim o corpo não empurra por conta própria o que ele só encosta
+                                   {.at = {place}, .motion = Motion::Driven, .group = g, .meets = m});
+        b2Body_EnableSleeping(world.inner->all.at(now.id).body, false);
+        world.remove(self), self = now, radius = r, height = h, group = g, meets = m;
+    }
+    if (finite(place)) where = place, world.place(self, {place});
 }
 Character2D::~Character2D() { world.remove(self); }
 

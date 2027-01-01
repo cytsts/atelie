@@ -122,6 +122,7 @@ public:
     Body body() const { return self; }                      // o corpo dele, que os sensores e os raios veem
     Vec2 at() const { return where; }
     void at(Vec2 place);                                    // põe lá de uma vez, parado
+    void reshape(Vec2 place, float radius, float height, int group = 0, Groups meets = Everyone);  // muda de lugar, de tamanho e de grupo sem parar: o pulo, o arranco e o chão continuam
     Vec2 speed() const;
     void speed(Vec2 metres_per_second);                     // pancada, mola, pulo no ar
     void dash(Vec2 metres_per_second, float seconds);       // arranco: por esse tempo vale essa velocidade, sem peso e sem `way`. Pular, descer ou bater o acaba, e não sobra subida

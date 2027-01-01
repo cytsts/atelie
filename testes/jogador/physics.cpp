@@ -358,6 +358,63 @@ static void hears() {
     p.clean("quem nasce");
 }
 
+// Virar, crescer, girar e ser levado pelo pai não param o personagem; só o `mover` para. Cada conta é contra outro que não muda nada.
+static void keeps_going() {
+    build();
+    write("heroi.lua", Walk);
+    const auto hero = [](const std::string& id, const std::string& more) { return "[" + id + "]\n" + Hero + "corpo.encontra = [0]\ncorpo.grupo = 1\npersonagem.velocidade = 80\nscript.arquivo = \"heroi.lua\"\n" + more + "\n"; };
+    scene("[chao]\ncorpo.encontra = [0, 1]\nmapa.arquivo = \"chao.mapa.toml\"\n\n" + hero("livre", "lugar.em = [30, 160]\n") + hero("muda", "lugar.em = [30, 160]\n") + "[carro]\nlugar.em = [20, 100]\nlugar.giro = 90\n\n" + hero("preso", "pai = \"carro\"\nlugar.em = [60, -10]\nlugar.giro = -90\n")
+          + "[zona]\ncorpo.medida = [600, 300]\ncorpo.encontra = [1]\ncorpo.sensor = true\ncorpo.tipo = \"parado\"\nlugar.em = [320, 50]\nscript.arquivo = \"zona.lua\"\n");
+    write("zona.lua", "function saiu(quem) dizer(\"saiu \" .. quem) end\n");
+    Played p;
+    if (!p.good) return;
+    const auto run = [&](const std::string& command) { check(p.g.editor().run(command).ok, command); };
+    const auto together = [&](int steps, const std::function<void(int)>& change, const char* what, double slack) {
+        double most = 0;
+        bool ground = true;
+        for (int i = 0; i < steps; i++) {
+            change(i), p.steps(1);
+            most = std::max({most, std::fabs(double(p.at("muda").x - p.at("livre").x)), std::fabs(double(p.at("muda").y - p.at("livre").y))});
+            ground &= p.g.editor().piece("muda")->yes("diz.chao") == p.g.editor().piece("livre")->yes("diz.chao");
+        }
+        check(most <= slack && ground, std::string(what) + " não muda o passo dele nem o tira do chão: " + num(most) + (ground ? "" : ", fora do chão"));
+    };
+    const auto flip = [&](int i) { run("escalar peca=\"muda\" escala=[" + std::string(i % 2 ? "1" : "-1") + ", 1]"); };
+    const auto spin = [&](int i) { run("girar peca=\"muda\" giro=" + std::to_string(i * 7 % 360)); };
+    const auto grow = [&](int i) { run("escalar peca=\"muda\" escala=" + num(1 + .25 * std::sin(i * .3))); };
+    p.steps(3);
+    const double side = p.at("preso").y - p.at("preso").x;  // o preso anda no mundo, e a cena guarda o lugar dele a partir do carro
+    check(near(p.at("preso").x, 30, .01) && near(p.at("preso").y, 160, .1) && side > 0, "o preso num pai girado fica em pé no chão: " + num(p.at("preso").x) + ", " + num(p.at("preso").y));
+    p.g.hold("direita", 1);
+    together(20, flip, "virar, andando,", .01), together(20, spin, "girar, andando,", .01), together(20, grow, "crescer e encolher, andando,", .15);
+    check(near(p.at("livre").x - 30, 80, 5) && near(p.at("preso").x, p.at("livre").x, .1), "o preso anda igual aos outros: " + num(p.at("preso").x) + " e " + num(p.at("livre").x));
+    run("girar peca=\"muda\" giro=0"), run("escalar peca=\"muda\" escala=1"), p.g.hold("direita", 0), p.steps(30);
+    const auto jumping = [&](const std::function<void(int)>& change, const char* what, double slack) { p.g.hold("direita", 1), p.g.hold("pular", 1), together(12, change, what, slack), p.g.hold("pular", 0), p.g.hold("direita", 0), together(60, [](int) {}, what, slack); };
+    jumping(flip, "virar, no meio do pulo,", .01), jumping(spin, "girar, no meio do pulo,", .01), jumping(grow, "crescer e encolher, no meio do pulo,", .15);
+    check(p.said.end() == std::find(p.said.begin(), p.said.end(), "saiu muda"), "e mudar de tamanho não é sair do sensor em que está: " + all(p.said));
+
+    // O pai anda, e ele vai junto com a velocidade que tinha.
+    p.g.hold("direita", 1), p.steps(10);
+    const double apart = p.at("preso").x - p.at("livre").x;
+    for (int i = 1; i <= 20; i++) run("mover peca=\"carro\" em=[" + std::to_string(20 + i) + ", 100]"), p.steps(1);
+    check(near(p.at("preso").x - p.at("livre").x - apart, 20, .5) && p.g.editor().piece("preso")->yes("diz.chao"), "com o pai que anda, soma os dois passos: " + num(p.at("preso").x - p.at("livre").x - apart));
+    // Só quem é posto em outro lugar para.
+    const auto speed = [&] { return p.g.editor().piece("muda")->find("diz.velocidade")->as<Value::Numbers>()->at(0); };
+    p.steps(5), p.g.hold("direita", 0);
+    Value::Numbers here = *p.g.editor().piece("muda")->find("lugar.em")->as<Value::Numbers>();
+    here[0] += .0005;                                       // o script fez a conta em metros e voltou
+    check(p.g.editor().run("mover", {{"peca", "muda"}, {"em", Value(here)}}).ok, "mover para onde já está"), p.steps(1);
+    check(speed() > 50, "posto onde já estava, ele segue: " + num(speed()));
+    run("mover peca=\"muda\" em=[100, 160]"), p.steps(1);
+    check(speed() == 0 && near(p.at("muda").x, 100, .01), "posto em outro lugar, para: " + num(speed()));
+    // Apoiado no meio, quem cresce sobe do chão em que entrou; e de lado, o corpo vai com a imagem.
+    run("mudar peca=\"muda\" campo=\"imagem.apoio\" valor=[0.5, 0.5]"), run("mover peca=\"muda\" em=[100, 146]"), p.steps(5);
+    for (int i = 1; i <= 20; i++) run("escalar peca=\"muda\" escala=" + num(1 + i * .05)), p.steps(1);
+    check(near(p.at("muda").y, 160 - 28, .3) && p.g.editor().piece("muda")->yes("diz.chao"), "apoiado no meio, cresce para cima: " + num(p.at("muda").y));
+    run("escalar peca=\"muda\" escala=0.0001"), p.steps(2);
+    check(!p.g.troubles.empty() && p.g.troubles[0].find("muda, corpo.tipo: não deu para fazer o corpo") != std::string::npos, "pequeno demais, fica sem corpo e avisa: " + all(p.g.troubles));
+}
+
 // ---- o que se ajusta ----
 static void adjusts() {
     build("fisica.gravidade = 0\n");
@@ -589,7 +646,7 @@ int main(int argc, char** argv) {
     else if (how == "--guia" && argc == 4) guide(argv[2]);
     else if (how == "--medir") measure();
     else if (argc != 2) return 2;
-    else falls(), walks(), rides_and_pushes(), tells(), asks(), carries(), hears(), adjusts(), complains(), lets_go(), repeats();
+    else falls(), walks(), rides_and_pushes(), tells(), asks(), carries(), hears(), keeps_going(), adjusts(), complains(), lets_go(), repeats();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

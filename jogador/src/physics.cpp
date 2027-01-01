@@ -117,6 +117,7 @@ struct Want {                                               // o corpo que a cen
 };
 struct One {                                                // uma peça com corpo
     Want want;
+    std::optional<Value> em;                                // o `lugar.em` que a cena tinha da última vez
     std::string script;                                     // o que ouve por ela
     Body body;                                              // nenhum: o mundo não o aceitou, ou ela saiu do alcance da cena
     std::unique_ptr<Character2D> hero;                      // se for personagem
@@ -131,6 +132,8 @@ struct One {                                                // uma peça com cor
     float late = 0, since = 0;                              // quanto falta para não poder mais pular da beira de que saiu, e há quanto tempo pediu o pulo
 };
 struct Tag { std::string piece; int group; Groups meets; bool one_way, hero; };  // de quem é um corpo
+Tag tag(const std::string& id, const Want& w) { return {id, w.group, w.meets, w.one_way, w.kind == Hero}; }
+float slim(const Want& w) { return std::min(w.w, w.h * .98f) / 2; }  // o raio da cápsula, sempre mais alta que larga: num quadrado, falta um fio de cada lado
 struct Ground {                                             // um mapa da cena, como foi posto no mundo
     std::string piece, script;
     const TileMap* map;
@@ -272,17 +275,16 @@ std::optional<Want> Physics::wanted(const Fields& f, Vec2 times, bool mirror, Ve
 }
 void Physics::make(const Fields& f, One& o, const Place2D& at, Vec2 speed) {
     const Want& w = o.want;
-    const float narrow = std::min(w.w, w.h * .98f) / 2;     // a cápsula é sempre mais alta que larga: num quadrado, falta um fio de cada lado
     try {
         if (w.kind == Hero) {
-            o.hero = std::make_unique<Character2D>(*world, at.at, narrow, w.h, w.group, w.meets);
+            o.hero = std::make_unique<Character2D>(*world, at.at, slim(w), w.h, w.group, w.meets);
             o.hero->speed(speed), o.body = o.hero->body();
         } else {
             Put2D put = w.put(at);
             put.speed = speed;
-            o.body = world->add(w.form == Box ? Shape2D::box({w.w, w.h}) : w.form == Ball ? Shape2D::ball(std::min(w.w, w.h) / 2) : w.form == Capsule ? Shape2D::capsule(narrow, w.h) : Shape2D::ramp({w.w, w.h}, w.left), put);
+            o.body = world->add(w.form == Box ? Shape2D::box({w.w, w.h}) : w.form == Ball ? Shape2D::ball(std::min(w.w, w.h) / 2) : w.form == Capsule ? Shape2D::capsule(slim(w), w.h) : Shape2D::ramp({w.w, w.h}, w.left), put);
         }
-        tags[o.body] = {f.id, w.group, w.meets, w.one_way, w.kind == Hero};
+        tags[o.body] = tag(f.id, w);
     } catch (const std::exception& e) { f.wrong("corpo.tipo", std::string("não deu para fazer o corpo: ") + e.what()); }
 }
 void Physics::remove(One& o) {
@@ -325,14 +327,27 @@ void Physics::sync(Game& game) {
         const Vec2 arm{(.5f - anchor.x) * want->w * (mirror ? -1.f : 1.f), (.5f - anchor.y) * want->h}, far = turned(arm, turn);
         const Place2D to{{at.at.x / metre + far.x, at.at.y / metre + far.y}, turn};
         const bool moved = old != ones.end() && !same(o.seen, at), shifted = old != ones.end() && (arm.x != o.arm.x || arm.y != o.arm.y);
+        std::optional<Value> em;
+        if (const Value* v = p.find("lugar.em")) em = *v;
+        const bool sent = em != o.em;                       // alguém o pôs em outro lugar; sem isto, quem andou foi o pai, ou a imagem em volta do apoio
+        o.em = std::move(em);
         o.flip = p.parent.empty() || !mirrored(scene.place(p.parent)) ? 1.f : -1.f, o.spare = own - o.flip * turn, o.arm = arm, o.seen = at;
-        if (old == ones.end() || *want != o.want) {
+        if (o.hero && want->kind == Hero) {                 // segue como estava, e só quem o põe em outro lugar o para
+            const Vec2 from = o.hero->at();
+            const bool there = std::hypot(to.at.x - from.x, to.at.y - from.y) <= 1e-4f + 1e-6f * (std::fabs(to.at.x) + std::fabs(to.at.y));  // de metros a pontos e de volta, a última casa muda
+            if (*want != o.want || !there) {
+                const Body was = o.body;
+                o.want = *want, o.was = {there ? from : to.at};
+                try { o.hero->reshape(o.was.at, slim(o.want), o.want.h, o.want.group, o.want.meets); } catch (const std::exception& e) { f.wrong("corpo.tipo", std::string("não deu para fazer o corpo: ") + e.what()), remove(o); }
+                if (o.hero && sent && !there) o.hero->at(to.at);
+                if (o.hero && o.hero->body() != was) forget(was), o.body = o.hero->body(), tags[o.body] = tag(id, o.want);
+            }
+        } else if (old == ones.end() || *want != o.want) {
             const Vec2 speed = o.hero ? o.hero->speed() : o.want.kind == Free && o.body ? world->speed(o.body) : Vec2{};
             remove(o), o.want = *want, o.was = to;
             make(f, o, to, speed);
         } else if (moved || shifted) {
             if (!o.body) make(f, o, to, {});                // tinha saído do alcance, e alguém a trouxe de volta
-            else if (o.hero) o.hero->at(to.at);
             else if (const Vec2 from = world->place(o.body).at; o.want.kind == Driven && std::hypot(to.at.x - from.x, to.at.y - from.y) < Jump) world->drive(o.body, to);
             else world->place(o.body, to);
             o.was = to;
@@ -383,7 +398,9 @@ void Physics::write(Game& game) {
         o.was = now;
     }
     for (Move& m : moves) {
-        bool fine = game.editor().run("mover", {{"peca", *m.id}, {"em", Value(std::move(m.at))}}).ok;
+        const Value em(std::move(m.at));
+        bool fine = game.editor().run("mover", {{"peca", *m.id}, {"em", em}}).ok;
+        m.one->em = em;
         if (m.turns) fine = fine && game.editor().run("girar", {{"peca", *m.id}, {"giro", m.turn}}).ok;
         if (!fine) remove(*m.one);                          // caiu para fora do alcance da cena: fica onde está, sem corpo
     }
@@ -402,8 +419,7 @@ void Physics::notice(Game& game) {
     std::set<Pair> now;
     for (const auto& [id, o] : ones) {
         if (!o.hero) continue;
-        const float narrow = std::min(o.want.w, o.want.h * .98f) / 2;
-        for (const Body b : world->touching(Shape2D::capsule(narrow + Near, o.want.h + 2 * Near), {o.hero->at()}, o.want.meets)) {
+        for (const Body b : world->touching(Shape2D::capsule(slim(o.want) + Near, o.want.h + 2 * Near), {o.hero->at()}, o.want.meets)) {
             const auto t = tags.find(b);
             if (b == o.body || t == tags.end() || !(t->second.meets >> o.want.group & 1) || (t->second.one_way && o.hero->ground() != b)) continue;  // a de um lado só conta para quem pisa nela
             now.insert(o.body < b ? Pair{o.body, b, false} : Pair{b, o.body, false});
