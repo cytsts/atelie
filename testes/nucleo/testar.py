@@ -96,6 +96,18 @@ with tempfile.TemporaryDirectory() as folder:
     recording.write_bytes(kept)
     tests.write_text(TESTS, encoding="utf-8")
 
+    # O fim é uma tabela, na função e no arquivo.
+    for value, kind in (("nil", "nil"), ("3", "number")):
+        tests.write_text(TESTS.replace("return jogo\n", f"return {value}\n"), encoding="utf-8")
+        for option in ((), ("--gravar",)):
+            has(run(1, game, *option), "testes/palitos.lua, linha 27: repetir: a função devolve uma tabela, com o fim da partida, e devolveu " + kind)
+    tests.write_text(TESTS, encoding="utf-8")
+    assert recording.read_bytes() == kept
+    recording.write_text('formato = 1\njogo.tabela = "{\\"palitos\\": 7, \\"lances\\": [3, 1, 2], \\"fim\\": 3}"\n', encoding="utf-8")
+    has(run(1, game), "curta.partida.toml: o campo fim da partida não é uma tabela")
+    has(run(0, game, "--gravar"), "1 partida gravada")
+    recording.write_bytes(kept)
+
     # A partida jogada de verdade tem nome e sorteios, que ficam.
     body = kept.decode().split("\n", 1)[1].replace('nome = "curta"', 'nome = "de sexta"').replace("jogo.tabela = ", 'jogo.sorteios = "{}"\njogo.tabela = ')
     real = f'soma = "{zlib.crc32(body.encode()):08x}"\n{body}'

@@ -44,6 +44,7 @@ function repetir(name, run, start)
     local wanted = game.fim
     game.fim = nil
     local got = run(game)
+    if type(got) ~= "table" then error(here .. "repetir: a função devolve uma tabela, com o fim da partida, e devolveu " .. type(got), 0) end
     coroutine.yield()
     local done, kept = pcall(gravar_fim, name, got)
     if not done then error(here .. tostring(kept), 0) end
@@ -113,6 +114,7 @@ struct Runner {
                             piece.name = game;
                             auto data = record && absent && !start.empty() ? read_data(start, why) : fetch(game, piece, why);
                             if (!data) return {std::nullopt, place(game) + ": " + why + (absent ? ". Para gravar, dê o começo a repetir e rode com --gravar" : "")};
+                            if (!record && data->find("fim") && !data->find("fim")->table) return {std::nullopt, place(game) + ": o campo fim da partida não é uma tabela"};
                             if (!record && !data->find("fim")) return {std::nullopt, place(game) + ": a partida não tem o campo fim"};
                             const std::string whole = write_data(*data, game, why);
                             for (size_t i = 0; i < data->pairs.size(); i += 2) if (data->find("fim") == &data->pairs[i + 1]) { data->pairs.erase(data->pairs.begin() + long(i), data->pairs.begin() + long(i) + 2); break; }
