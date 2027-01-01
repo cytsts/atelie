@@ -27,8 +27,8 @@ Sem dinheiro, sem compra e sem prêmio.
 | Uma dupla quase lá | mão de onze: vê as cartas do parceiro; jogar vale 3, correr dá 1 | mão de dez: jogar vale 4, correr dá 2 |
 | As duas quase lá | mão de ferro: ninguém vê as cartas, nem as suas | a mesma coisa |
 
-Na mão de onze, de dez e de ferro ninguém pede truco: o pedido é recusado, em vez de dar a mão ao adversário. Jogar carta encoberta, sinais entre
-parceiros e a queda de 24 pontos ficaram de fora.
+Na mão de onze, de dez e de ferro ninguém pede truco: o pedido é recusado, em vez de dar a mão ao adversário. Jogar carta encoberta, passar ou queimar
+cartas do mão, que é quem joga primeiro, sinais entre parceiros e a queda de 24 pontos ficaram de fora.
 
 ### De onde vêm as regras
 
