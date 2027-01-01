@@ -17,7 +17,7 @@ add_test(NAME summary COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_D
 add_executable(atelie_mesh_test mesh.cpp)
 atelie_defaults(atelie_mesh_test)
 target_link_libraries(atelie_mesh_test PRIVATE atelie::summary)
-add_test(NAME mesh COMMAND atelie_mesh_test)
+add_test(NAME mesh COMMAND atelie_mesh_test ${CMAKE_CURRENT_BINARY_DIR})
 add_executable(atelie_script_test script.cpp)
 atelie_defaults(atelie_script_test)
 target_link_libraries(atelie_script_test PRIVATE atelie::script)

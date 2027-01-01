@@ -21,7 +21,7 @@ if(NOT ANDROID)                                             # ferramenta de quem
   add_library(atelie::summary ALIAS atelie_summary)
   atelie_defaults(atelie_summary)
   target_include_directories(atelie_summary SYSTEM PRIVATE externos/cgltf)
-  target_link_libraries(atelie_summary PUBLIC atelie_core)
+  target_link_libraries(atelie_summary PUBLIC atelie_core atelie::animation)
   add_executable(resumo tools/summary.cpp)
   atelie_defaults(resumo)
   target_link_libraries(resumo PRIVATE atelie_summary)

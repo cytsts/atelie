@@ -211,6 +211,7 @@ static std::vector<Seen> seen(const cgltf_data& data, std::string& why) {  // va
             const auto* at = find(p, cgltf_attribute_type_position);
             if ((drawn += (at ? at->count : 0) + (p.indices ? p.indices->count : 0)) > Much) return why = "o modelo é grande demais", std::vector<Seen>();
         }
+        if (node.skin && node.skin->inverse_bind_matrices && node.skin->inverse_bind_matrices->count < node.skin->joints_count) return why = "o modelo tem mais ossos do que lugares de osso", std::vector<Seen>();
         Seen s{&node, node.skin ? Affine{} : world[size_t(&node - data.nodes)], {}};
         for (size_t k = 0; node.skin && k < node.skin->joints_count; k++) {
             float back[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
@@ -313,75 +314,216 @@ static Material material(const cgltf_data& data, const cgltf_material& m) {
     return out;
 }
 
-std::optional<Mesh> load_mesh(const std::string& path, std::string& why) {
-    const File file = open(path, why);
-    if (!file.data) return std::nullopt;
-    const cgltf_data* const data = file.data.get();
-    for (size_t i = 0; i < data->textures_count; i++) if (const auto& t = data->textures[i]; !t.image && (t.has_basisu || t.has_webp))
-        return why = std::string("o modelo só tem imagem ") + (t.has_basisu ? "KTX2" : "WebP") + ", que o Ateliê ainda não abre: exporte com PNG ou JPEG", std::nullopt;
-    Mesh out;
-    std::map<int, std::vector<uint32_t>> faces;             // por material; -1 é quem não tem
-    const auto all_seen = seen(*data, why);
-    if (!why.empty()) return std::nullopt;
-    for (const Seen& s : all_seen) for (size_t k = 0; k < s.node->mesh->primitives_count; k++) {
-        const cgltf_primitive& p = s.node->mesh->primitives[k];
-        const auto* at = find(p, cgltf_attribute_type_position);
-        if (!at) continue;
-        const auto all = placed(p, *at, s, why);
-        if (!why.empty()) return std::nullopt;
-        const auto [corner_at, across, down, set] = fit(p.material);
-        const auto *normal = find(p, cgltf_attribute_type_normal), *uv = find(p, cgltf_attribute_type_texcoord, set), *color = find(p, cgltf_attribute_type_color);
-        auto normals = normal ? points(*normal) : std::vector<Vec3>();
-        if (auto turns = s.bones; !turns.empty()) { for (Affine& b : turns) b.at = {}; pose(normals, p, turns); }  // o rumo gira, e não anda
-        const auto uvs = uv ? floats(*uv, 2) : std::vector<float>();
-        const size_t channels = color ? cgltf_num_components(color->type) : 0;
-        const auto colors = channels == 3 || channels == 4 ? floats(*color, channels) : std::vector<float>();
+struct Pieces { Mesh mesh; std::map<int, std::vector<uint32_t>> faces; };  // as faces de cada material, antes de virarem trechos; -1 é quem não tem
 
-        // A normal de uma peça esticada não gira como a peça: usa os eixos cruzados.
-        const Vec3 nx = cross(s.at.y, s.at.z), ny = cross(s.at.z, s.at.x), nz = cross(s.at.x, s.at.y);
-        const bool mirrored = dot(s.at.x, nx) < 0;          // peça espelhada: as faces viram do avesso
-        const auto point = [&](size_t i, Vec3 n) {
-            Point q{.p = all[i]};
-            const float l = length(n);
-            for (size_t c = 0; c < 3; c++) q.n[c] = int8_t(std::lround(n[int(c)] / (l > 0 ? l : 1) * 127));
-            if (i * 2 + 1 < uvs.size()) { const float u = uvs[i * 2], v = uvs[i * 2 + 1]; q.uv = {corner_at.x + across.x * u + down.x * v, corner_at.y + across.y * u + down.y * v}; }
-            for (size_t c = 0; c < channels && (i + 1) * channels <= colors.size(); c++) q.color[c] = uint8_t(std::lround(std::clamp(colors[i * channels + c], 0.f, 1.f) * 255));
-            return q;
-        };
-        auto& to = faces[p.material ? int(p.material - data->materials) : -1];
-        const size_t count = p.indices ? p.indices->count : all.size(), first = out.points.size();
-        const auto corner = [&](size_t i) { return p.indices ? cgltf_accessor_read_index(p.indices, i) : i; };
-        const bool given = normals.size() == all.size();
-        if (given) for (size_t i = 0; i < all.size(); i++) { const Vec3 n = normals[i]; out.points.push_back(point(i, upright(nx * n.x + ny * n.y + nz * n.z) * (mirrored ? -1.f : 1.f))); }
-        const auto face = [&](size_t a, size_t b, size_t c) {
-            if (mirrored) std::swap(b, c);
-            if (given) return void(to.insert(to.end(), {uint32_t(first + a), uint32_t(first + b), uint32_t(first + c)}));
-            const Vec3 n = cross(all[b] - all[a], all[c] - all[a]);  // sem normal no arquivo, cada face é chata
-            for (const size_t i : {a, b, c}) to.push_back(uint32_t(out.points.size())), out.points.push_back(point(i, n));
-        };
-        if (p.type == cgltf_primitive_type_triangles) for (size_t i = 0; i + 2 < count; i += 3) face(corner(i), corner(i + 1), corner(i + 2));
-        if (p.type == cgltf_primitive_type_triangle_strip) for (size_t i = 0; i + 2 < count; i++) face(corner(i), corner(i + 1 + i % 2), corner(i + 2 - i % 2));
-        if (p.type == cgltf_primitive_type_triangle_fan) for (size_t i = 1; i + 1 < count; i++) face(corner(0), corner(i), corner(i + 1));
-    }
-    for (size_t i = 0; i < data->materials_count; i++) out.materials.push_back(material(*data, data->materials[i]));
+// Põe na malha um trecho do arquivo, com os pontos já no lugar. `pulls`, na malha com ossos, tem um por ponto.
+static void add_piece(Pieces& to, const cgltf_data& data, const cgltf_primitive& p, const std::vector<Vec3>& all, const Seen& s, const std::vector<Pull>* pulls) {
+    Mesh& out = to.mesh;
+    const auto [corner_at, across, down, set] = fit(p.material);
+    const auto *normal = find(p, cgltf_attribute_type_normal), *uv = find(p, cgltf_attribute_type_texcoord, set), *color = find(p, cgltf_attribute_type_color);
+    auto normals = normal ? points(*normal) : std::vector<Vec3>();
+    if (auto turns = s.bones; !turns.empty()) { for (Affine& b : turns) b.at = {}; pose(normals, p, turns); }  // o rumo gira, e não anda
+    const auto uvs = uv ? floats(*uv, 2) : std::vector<float>();
+    const size_t channels = color ? cgltf_num_components(color->type) : 0;
+    const auto colors = channels == 3 || channels == 4 ? floats(*color, channels) : std::vector<float>();
+
+    // A normal de uma peça esticada não gira como a peça: usa os eixos cruzados.
+    const Vec3 nx = cross(s.at.y, s.at.z), ny = cross(s.at.z, s.at.x), nz = cross(s.at.x, s.at.y);
+    const bool mirrored = dot(s.at.x, nx) < 0;              // peça espelhada: as faces viram do avesso
+    const auto add = [&](size_t i, Vec3 n) {
+        Point q{.p = all[i]};
+        const float l = length(n);
+        for (size_t c = 0; c < 3; c++) q.n[c] = int8_t(std::lround(n[int(c)] / (l > 0 ? l : 1) * 127));
+        if (i * 2 + 1 < uvs.size()) { const float u = uvs[i * 2], v = uvs[i * 2 + 1]; q.uv = {corner_at.x + across.x * u + down.x * v, corner_at.y + across.y * u + down.y * v}; }
+        for (size_t c = 0; c < channels && (i + 1) * channels <= colors.size(); c++) q.color[c] = uint8_t(std::lround(std::clamp(colors[i * channels + c], 0.f, 1.f) * 255));
+        out.points.push_back(q);
+        if (pulls) out.pulls.push_back((*pulls)[i]);
+    };
+    auto& faces = to.faces[p.material ? int(p.material - data.materials) : -1];
+    const size_t count = p.indices ? p.indices->count : all.size(), first = out.points.size();
+    const auto corner = [&](size_t i) { return p.indices ? cgltf_accessor_read_index(p.indices, i) : i; };
+    const bool given = normals.size() == all.size();
+    if (given) for (size_t i = 0; i < all.size(); i++) { const Vec3 n = normals[i]; add(i, upright(nx * n.x + ny * n.y + nz * n.z) * (mirrored ? -1.f : 1.f)); }
+    const auto face = [&](size_t a, size_t b, size_t c) {
+        if (mirrored) std::swap(b, c);
+        if (given) return void(faces.insert(faces.end(), {uint32_t(first + a), uint32_t(first + b), uint32_t(first + c)}));
+        const Vec3 n = cross(all[b] - all[a], all[c] - all[a]);  // sem normal no arquivo, cada face é chata
+        for (const size_t i : {a, b, c}) faces.push_back(uint32_t(out.points.size())), add(i, n);
+    };
+    if (p.type == cgltf_primitive_type_triangles) for (size_t i = 0; i + 2 < count; i += 3) face(corner(i), corner(i + 1), corner(i + 2));
+    if (p.type == cgltf_primitive_type_triangle_strip) for (size_t i = 0; i + 2 < count; i++) face(corner(i), corner(i + 1 + i % 2), corner(i + 2 - i % 2));
+    if (p.type == cgltf_primitive_type_triangle_fan) for (size_t i = 1; i + 1 < count; i++) face(corner(0), corner(i), corner(i + 1));
+}
+
+// Fecha a malha: os materiais, um trecho para cada um, as imagens, e arruma. Falso, com o motivo, se não há o que desenhar.
+static bool wrap(Pieces& from, const cgltf_data& data, const std::string& path, std::string& why) {
+    Mesh& out = from.mesh;
+    for (size_t i = 0; i < data.materials_count; i++) out.materials.push_back(material(data, data.materials[i]));
     out.levels.emplace_back();
-    for (auto& [which, list] : faces) if (!list.empty()) {
+    for (auto& [which, list] : from.faces) if (!list.empty()) {
         if (which < 0) out.materials.push_back({.name = "sem material"});
         out.levels[0].parts.push_back({which < 0 ? int(out.materials.size()) - 1 : which, uint32_t(out.indices.size()), uint32_t(list.size())});
         out.indices.insert(out.indices.end(), list.begin(), list.end());
     }
-    if (out.indices.empty()) return why = "o modelo não tem nenhuma face", std::nullopt;
+    if (out.indices.empty()) return why = "o modelo não tem nenhuma face", false;
     const size_t slash = path.rfind('/');
     std::vector<Packed> closed;
     size_t open = 0;
-    for (size_t i = 0; i < data->images_count; i++) {       // quanto pedem, antes de abrir a primeira
-        const Packed& k = closed.emplace_back(packed(data->images[i], slash == path.npos ? "" : path.substr(0, slash + 1)));
+    for (size_t i = 0; i < data.images_count; i++) {        // quanto pedem, antes de abrir a primeira
+        const Packed& k = closed.emplace_back(packed(data.images[i], slash == path.npos ? "" : path.substr(0, slash + 1)));
         const Pixels size = image_size(k.data, k.size);
-        if ((open += k.own.size() + size_t(size.width) * size_t(size.height) * 4) > Full * 2) return why = "as imagens do modelo, abertas, passam de 4 GB: use imagens menores", std::nullopt;
+        if ((open += k.own.size() + size_t(size.width) * size_t(size.height) * 4) > Full * 2) return why = "as imagens do modelo, abertas, passam de 4 GB: use imagens menores", false;
     }
     out.images.resize(closed.size());
-    parallel(closed.size(), [&](size_t from, size_t to) { for (size_t i = from; i < to; i++) out.images[i] = decode_image(closed[i].data, closed[i].size, 4); }, 1);
+    parallel(closed.size(), [&](size_t from_image, size_t to) { for (size_t i = from_image; i < to; i++) out.images[i] = decode_image(closed[i].data, closed[i].size, 4); }, 1);
     finish(out);
+    return true;
+}
+static std::string no_image(const cgltf_data& data) {       // o motivo, se o modelo só tem imagem que não se abre
+    for (size_t i = 0; i < data.textures_count; i++) if (const auto& t = data.textures[i]; !t.image && (t.has_basisu || t.has_webp))
+        return std::string("o modelo só tem imagem ") + (t.has_basisu ? "KTX2" : "WebP") + ", que o Ateliê ainda não abre: exporte com PNG ou JPEG";
+    return {};
+}
+
+std::optional<Mesh> load_mesh(const std::string& path, std::string& why) {
+    const File file = open(path, why);
+    if (!file.data) return std::nullopt;
+    const cgltf_data& data = *file.data;
+    if (why = no_image(data); !why.empty()) return std::nullopt;
+    const auto all_seen = seen(data, why);
+    if (!why.empty()) return std::nullopt;
+    Pieces all;
+    for (const Seen& s : all_seen) for (size_t k = 0; k < s.node->mesh->primitives_count; k++) {
+        const cgltf_primitive& p = s.node->mesh->primitives[k];
+        const auto* at = find(p, cgltf_attribute_type_position);
+        if (!at) continue;
+        const auto here = placed(p, *at, s, why);
+        if (!why.empty()) return std::nullopt;
+        add_piece(all, data, p, here, s, nullptr);
+    }
+    if (!wrap(all, data, path, why)) return std::nullopt;
+    return std::move(all.mesh);
+}
+
+// ---- o personagem: a malha parada, os ossos e os movimentos ----
+// No glTF, y é para cima. Aqui cada osso já fica com z para cima: o lugar e o eixo do giro viram como um ponto, e o tamanho troca de eixo.
+static Quat upright(Quat q) { const Vec3 v = upright(Vec3{q.x, q.y, q.z}); return {v.x, v.y, v.z, q.w}; }
+static Affine upright(const Affine& a) { return {upright(a.x), -upright(a.z), upright(a.y), upright(a.at)}; }
+static Quat turn_of(Vec3 x, Vec3 y, Vec3 z) {               // o giro que leva os eixos do mundo a estes três, retos entre si e de tamanho um
+    if (const float t = x.x + y.y + z.z; t > 0) { const float s = std::sqrt(t + 1) * 2; return {(y.z - z.y) / s, (z.x - x.z) / s, (x.y - y.x) / s, s / 4}; }
+    if (x.x > y.y && x.x > z.z) { const float s = std::sqrt(1 + x.x - y.y - z.z) * 2; return {s / 4, (y.x + x.y) / s, (z.x + x.z) / s, (y.z - z.y) / s}; }
+    if (y.y > z.z) { const float s = std::sqrt(1 + y.y - x.x - z.z) * 2; return {(y.x + x.y) / s, s / 4, (z.y + y.z) / s, (z.x - x.z) / s}; }
+    const float s = std::sqrt(1 + z.z - x.x - y.y) * 2;
+    return {(z.x + x.z) / s, (z.y + y.z) / s, s / 4, (x.y - y.x) / s};
+}
+static Local local(const cgltf_node& n) {                   // a peça vista do pai, como o arquivo a guarda
+    Local l;
+    if (n.has_matrix) {                                     // escrita como tabela: separa o lugar, o giro e o tamanho
+        const Affine m = affine(n.matrix);
+        l.at = m.at, l.size = {length(m.x), length(m.y), length(m.z)};
+        if (dot(cross(m.x, m.y), m.z) < 0) l.size.x = -l.size.x;  // espelhada
+        if (std::fabs(l.size.x) > 1e-12f && l.size.y > 1e-12f && l.size.z > 1e-12f) l.turn = normalize(turn_of(m.x * (1 / l.size.x), m.y * (1 / l.size.y), m.z * (1 / l.size.z)));
+    } else {
+        if (n.has_translation) l.at = {n.translation[0], n.translation[1], n.translation[2]};
+        if (n.has_rotation) l.turn = normalize(Quat{n.rotation[0], n.rotation[1], n.rotation[2], n.rotation[3]});
+        if (n.has_scale) l.size = {n.scale[0], n.scale[1], n.scale[2]};
+    }
+    return {upright(l.at), upright(l.turn), {l.size.x, l.size.z, l.size.y}};
+}
+static bool sound(const Track& t) {                         // os tempos crescem, e tudo é número
+    for (size_t i = 0; i < t.times.size(); i++) if (!std::isfinite(t.times[i]) || t.times[i] < 0 || (i && t.times[i] < t.times[i - 1])) return false;
+    for (const float v : t.values) if (!std::isfinite(v)) return false;
+    return true;
+}
+
+std::optional<Figure> load_figure(const std::string& path, std::string& why) {
+    const File file = open(path, why);
+    if (!file.data) return std::nullopt;
+    const cgltf_data& data = *file.data;
+    if (why = no_image(data); !why.empty()) return std::nullopt;
+    const auto all_seen = seen(data, why);
+    if (!why.empty()) return std::nullopt;
+    Figure out;
+    // Toda peça do arquivo vira um osso, os pais antes dos filhos: assim vai junto também o que não é pele, como a espada presa na mão.
+    std::vector<int> bone(data.nodes_count, -1);
+    std::vector<const cgltf_node*> order;
+    for (size_t i = 0; i < data.nodes_count; i++) if (!data.nodes[i].parent) order.push_back(&data.nodes[i]);
+    for (size_t i = 0; i < order.size(); i++) {
+        const cgltf_node& n = *order[i];
+        if (order.size() > data.nodes_count) return why = "o modelo repete a mesma peça na cena", std::nullopt;
+        bone[size_t(&n - data.nodes)] = int(i);
+        out.skeleton.bones.push_back({plain(n.name), n.parent ? bone[size_t(n.parent - data.nodes)] : -1, local(n)});
+        order.insert(order.end(), n.children, n.children + n.children_count);
+    }
+    Pieces all;
+    std::map<const cgltf_skin*, size_t> skins;              // onde começam, em `joints`, os ossos de cada pele
+    for (const Seen& s : all_seen) {
+        const cgltf_node& node = *s.node;
+        const cgltf_skin* const skin = node.skin;
+        size_t first = out.skeleton.joints.size();
+        if (!skin) out.skeleton.joints.push_back({bone[size_t(&node - data.nodes)], {}});  // peça dura: vai inteira com o osso dela
+        else if (const auto [at, fresh] = skins.try_emplace(skin, first); !fresh) first = at->second;
+        else for (size_t k = 0; k < skin->joints_count; k++) {
+            float back[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+            if (skin->inverse_bind_matrices) cgltf_accessor_read_float(skin->inverse_bind_matrices, k, back, 16);
+            out.skeleton.joints.push_back({bone[size_t(skin->joints[k] - data.nodes)], upright(affine(back))});
+        }
+        if (out.skeleton.joints.size() > 65536) return why = "o modelo tem ossos demais: o Ateliê lê até 65 mil", std::nullopt;
+        const Seen still{&node, {}, {}};                    // a pele fica como foi feita: quem a põe no lugar são os ossos
+        for (size_t k = 0; k < node.mesh->primitives_count; k++) {
+            const cgltf_primitive& p = node.mesh->primitives[k];
+            const auto* at = find(p, cgltf_attribute_type_position);
+            if (!at) continue;
+            const auto here = placed(p, *at, still, why);
+            if (!why.empty()) return std::nullopt;
+            std::vector<Pull> pulls(here.size(), Pull{{uint16_t(first)}});
+            std::vector<std::pair<const cgltf_accessor*, std::vector<float>>> sets;  // cada grupo de quatro ossos, com os pesos
+            for (int set = 0; skin && set < 4; set++) {
+                const auto *joints = find(p, cgltf_attribute_type_joints, set), *weights = find(p, cgltf_attribute_type_weights, set);
+                if (!joints || !weights) break;
+                sets.emplace_back(joints, floats(*weights, 4));
+            }
+            for (size_t i = 0; i < here.size() && !sets.empty(); i++) {
+                uint16_t which[16];
+                float share[16];
+                size_t n = 0;
+                for (const auto& [joints, weights] : sets) if (i < joints->count && i * 4 + 3 < weights.size()) {
+                    cgltf_uint four[4] = {};
+                    cgltf_accessor_read_uint(joints, i, four, 4);
+                    for (size_t c = 0; c < 4; c++) if (four[c] < skin->joints_count) which[n] = uint16_t(first + four[c]), share[n] = weights[i * 4 + c], n++;
+                }
+                if (n) pulls[i] = pull(which, share, n);
+            }
+            add_piece(all, data, p, here, still, &pulls);
+        }
+    }
+    for (size_t i = 0; i < data.animations_count; i++) {
+        const cgltf_animation& a = data.animations[i];
+        Clip clip{plain(a.name)};
+        for (size_t k = 0; k < a.channels_count; k++) {
+            const cgltf_animation_channel& c = a.channels[k];
+            if (!c.target_node || !c.sampler || !c.sampler->input || !c.sampler->output) continue;
+            Track t{.bone = bone[size_t(c.target_node - data.nodes)]};
+            if (c.target_path == cgltf_animation_path_type_translation) t.what = Track::Place;
+            else if (c.target_path == cgltf_animation_path_type_rotation) t.what = Track::Turn;
+            else if (c.target_path == cgltf_animation_path_type_scale) t.what = Track::Size;
+            else continue;                                  // a troca de forma da malha ainda não se lê
+            t.step = c.sampler->interpolation == cgltf_interpolation_type_step ? Step::Hold : c.sampler->interpolation == cgltf_interpolation_type_cubic_spline ? Step::Curve : Step::Line;
+            const size_t each = t.what == Track::Turn ? 4 : 3;
+            t.times = floats(*c.sampler->input, 1), t.values = floats(*c.sampler->output, each);
+            if (t.bone < 0 || t.times.empty() || t.values.size() != t.times.size() * each * (t.step == Step::Curve ? 3 : 1) || !sound(t)) continue;
+            for (size_t v = 0; v < t.values.size(); v += each) {  // com z para cima, como os ossos
+                float* const f = &t.values[v];
+                if (t.what == Track::Size) std::swap(f[1], f[2]);
+                else { const Vec3 u = upright(Vec3{f[0], f[1], f[2]}); f[0] = u.x, f[1] = u.y, f[2] = u.z; }
+            }
+            clip.seconds = std::max(clip.seconds, t.times.back());
+            clip.tracks.push_back(std::move(t));
+        }
+        out.clips.push_back(std::move(clip));
+    }
+    if (!wrap(all, data, path, why)) return std::nullopt;
+    out.mesh = std::move(all.mesh);
     return out;
 }
 

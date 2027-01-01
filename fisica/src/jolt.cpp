@@ -17,6 +17,7 @@
 #include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
+#include <Jolt/Physics/Collision/Shape/ScaledShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/PhysicsSystem.h>
@@ -108,6 +109,12 @@ Shape Shape::terrain(std::span<const float> heights, int columns, float step) {
     s.mBitsPerSample = s.CalculateBitsPerSampleForError(.002f);
     return Shape(std::make_shared<Inner>(Inner{made(JPH::RotatedTranslatedShapeSettings(JPH::Vec3::sZero(), upright(), made(s, "terreno")), "terreno")}));
 }
+Shape Shape::scaled(Vec3 times) const {
+    const JPH::Vec3 s = out(times);
+    if (!finite(times) || !inner->shape->IsValidScale(s)) throw std::invalid_argument("escala: não pode ser zero, e bola e cápsula crescem igual para todo lado");
+    if (inner->shape->GetSubType() == JPH::EShapeSubType::Scaled) return Shape(std::make_shared<Inner>(Inner{new JPH::ScaledShape(static_cast<const JPH::ScaledShape&>(*inner->shape).GetInnerShape(), static_cast<const JPH::ScaledShape&>(*inner->shape).GetScale() * s)}));
+    return Shape(std::make_shared<Inner>(Inner{new JPH::ScaledShape(inner->shape, s)}));
+}
 
 // ---- grupos ----
 // A camada de um corpo diz se ele se mexe, o grupo dele e com quem bate.
@@ -170,6 +177,8 @@ Body World::add(const Shape& shape, const Put& put) {
     const JPH::Shape* form = shape.inner->shape;
     if (put.motion != Motion::Fixed && form->MustBeStatic()) throw std::invalid_argument("malha e terreno só servem a corpo parado");
     if (!finite(put.at) || !finite(put.speed) || !std::isfinite(put.mass) || put.mass < 0) throw std::invalid_argument("o corpo entra num lugar, com velocidade e massa que sejam números");
+    if (!(put.friction >= 0 && put.friction <= 1) || !(put.bounce >= 0 && put.bounce <= 1)) throw std::invalid_argument("atrito e quique vão de 0 a 1");
+    if (put.group < 0 || put.group > 15) throw std::invalid_argument("o grupo vai de 0 a 15");
     const bool moves = put.motion != Motion::Fixed;
     JPH::BodyCreationSettings s(form, out(put.at.t), out(put.at.r), put.motion == Motion::Free ? JPH::EMotionType::Dynamic : moves ? JPH::EMotionType::Kinematic : JPH::EMotionType::Static, layer(moves, put.group, put.meets));
     s.mFriction = put.friction, s.mRestitution = put.bounce, s.mLinearDamping = 0;  // sem ar: o que se atira cai onde a conta diz
@@ -199,7 +208,7 @@ void World::place(Body b, const Rigid& at) {
     inner->wake_around(real(b)), inner->bodies().SetPositionAndRotation(real(b), out(at.t), out(at.r), JPH::EActivation::Activate);
     if (inner->trips.erase(b.id)) inner->bodies().SetLinearAndAngularVelocity(real(b), {}, {});
 }
-void World::drive(Body b, const Rigid& at, float seconds) { if (has(b) && finite(at) && inner->bodies().GetMotionType(real(b)) == JPH::EMotionType::Kinematic) inner->trips[b.id] = {at, seconds}; }
+void World::drive(Body b, const Rigid& at, float seconds) { if (has(b) && finite(at) && inner->bodies().GetMotionType(real(b)) == JPH::EMotionType::Kinematic) inner->trips[b.id] = {at, seconds > 0 ? seconds : Tick}; }
 Vec3 World::speed(Body b) const { return has(b) ? in(inner->bodies().GetLinearVelocity(real(b))) : Vec3{}; }
 void World::push(Body b, Vec3 impulse) { if (has(b)) inner->bodies().AddImpulse(real(b), out(impulse)); }
 bool World::resting(Body b) const { return has(b) && !inner->bodies().IsActive(real(b)); }
