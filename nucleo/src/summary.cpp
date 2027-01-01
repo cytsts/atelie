@@ -180,7 +180,11 @@ struct Ruler {
         if (mesh.empty() || all.flat) return spot;
         const auto [model, fresh] = models.try_emplace(mesh);
         std::string wrong = "está fora da pasta do projeto";
-        if (fresh && !(inside(mesh) && (model->second = atelie::measure(library.path(mesh), wrong)))) missing.push_back(mesh + ": " + wrong);
+        if (fresh && inside(mesh)) {
+            wrong = library.forbids ? library.forbids(library.path(mesh)) : "";
+            if (wrong.empty()) model->second = atelie::measure(library.path(mesh), wrong);
+        }
+        if (fresh && !model->second) missing.push_back(mesh + ": " + wrong);
         if (!model->second || model->second->box.empty()) return spot;
         const Box& b = model->second->box;
         for (int i = 0; i < 8; i++) {

@@ -5,6 +5,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "atelie/library.h"
@@ -33,6 +34,7 @@ public:
     void remove(const std::string& id);                     // com tudo o que está nela
     void same_changes(const std::string& from, const std::string& to);  // a peça pronta `to` fica com as mesmas diferenças de `from`
     std::string made;                                       // o número da peça que o comando criou, para quem o chamou
+    size_t lost() const { return gone.size(); }             // quantas peças que já havia foram tiradas, com as que estavam nelas; a pronta conta como uma
 
 private:
     friend class Editor;
@@ -41,18 +43,25 @@ private:
     Scene& live;
     Library* library;
     std::map<std::string, std::optional<Piece>> before;
-    std::set<std::string> opened;
+    std::set<std::string> opened, gone;
 };
 
 struct Command {
     std::string name, about;
     std::vector<Rule> rules;                                // conferidas antes de rodar
     std::function<std::string(Change&, const Arguments&)> run;  // devolve por que não deu, ou nada
+    bool code = false;                                      // roda código livre, que alcança mais do que a cena e não se desfaz: um agente só o usa com o sim de uma pessoa
 };
 
 struct Answer {
     bool ok = false;
     std::string said;                                       // o número da peça criada, ou por que não deu
+};
+
+// Quem confere o que vem de um agente. Cada uma devolve por que não pode, ou nada; o que não pode não muda a cena. Desfazer e refazer não passam por aqui.
+struct Guard {
+    std::function<std::string(const Command&)> before;      // antes de um comando rodar
+    std::function<std::string(const Change&)> after;        // depois do pedido inteiro, e antes de ele valer
 };
 
 class Editor {
@@ -64,6 +73,8 @@ public:
     void teach(Command c);                                  // um comando do jogo; com o nome de outro, fica no lugar dele
     void teach(Rule field) { fields.insert_or_assign(field.name, std::move(field)); }  // um campo de peça do jogo, com limites
     const Rule* field(std::string_view name) const { const auto i = fields.find(name); return i == fields.end() ? nullptr : &i->second; }  // nulo se o campo não tem regra
+
+    Guard watch(Guard g) { return std::exchange(guard, std::move(g)); }  // devolve a de antes
 
     // Se um comando não dá certo, ou deixaria a cena com defeito, nada muda.
     Answer run(std::string_view name, const Arguments& with);
@@ -89,6 +100,7 @@ private:
     Library* library;
     std::string file;
     std::vector<Command> known;
+    Guard guard;
     std::map<std::string, Rule, std::less<>> fields;
     std::vector<Step> steps;
     size_t now = 0;                                         // quantos passos valem; os de depois são os desfeitos
