@@ -75,6 +75,24 @@ def ora(**how):
                     ("mergedimage.png", png())], **how)
 
 
+def deflated(data, filler=b"", times=0, **how):
+    """O deflate cru de `data`, com `times` blocos sem byte nenhum na frente."""
+    squeeze = zlib.compressobj(9, zlib.DEFLATED, -15, **how)
+    return filler * times + squeeze.compress(data) + squeeze.flush()
+
+
+# Recheio: blocos do deflate que não dão byte nenhum. Os guardados têm 5 bytes cada um; os de código fixo, 10 bits, e aqui vão de quatro em quatro.
+EMPTY = {"guardados": b"\0\0\0\xff\xff", "fixos": sum(1 << at for at in (1, 11, 21, 31)).to_bytes(5, "little")}
+
+
+def with_packed(name, data, packed, stack):
+    """Um .ora em que o arquivo `name`, que é `data`, está comprimido do jeito que veio em `packed`."""
+    made = archive([("stack.xml", stack.encode()), (name, packed)], method=zipfile.ZIP_STORED)
+    at = listed(made, name.encode())
+    made = patched(made, at + 10, "<H", 8)
+    return patched(made, at + 16, "<III", zlib.crc32(data), len(packed), len(data))
+
+
 def listed(data, name=b"mergedimage.png"):
     """Onde está, na lista do fim do zip, a entrada com este nome."""
     end = data.rfind(b"PK\x05\x06")
@@ -244,18 +262,18 @@ with tempfile.TemporaryDirectory() as folder:
     def layered(stack=STACK, files=(("data/a.png", png()), ("data/b.png", png(small, 3, 2)), ("data/c.png", png(wide_one, 5, 1))), **how):
         return archive([("mimetype", b"image/openraster"), ("stack.xml", stack.encode() if isinstance(stack, str) else stack), *files, ("mergedimage.png", png())], **how)
 
-    def layers_of(data, name="camadas.ora", out=True):
+    def layers_of(data, name="camadas.ora", out=True, patience=60):
         """Devolve (código, as linhas que o programa disse, os pontos de cada camada gravada)."""
         (folder / name).write_bytes(data)
         for old in (folder / "dentro").glob("camada-*.png"):
             old.unlink()
-        done = subprocess.run([TOOL, "--camadas", folder / name] + [folder / "dentro"] * out, capture_output=True, text=True, timeout=60, cwd=folder / "dentro")
+        done = subprocess.run([TOOL, "--camadas", folder / name] + [folder / "dentro"] * out, capture_output=True, text=True, timeout=patience, cwd=folder / "dentro")
         assert done.returncode in (0, 1), f"{name}: o programa caiu, com {done.returncode}: {done.stderr}"
         saved = sorted((folder / "dentro").glob("camada-*.png"), key=lambda each: int(each.stem[7:]))
         return done.returncode, (done.stdout + done.stderr).strip().split("\n"), [read_png(each.read_bytes()) for each in saved]
 
-    def no_layers(data, why, name="camadas-estragadas.ora"):
-        code, said, saved = layers_of(data, name)
+    def no_layers(data, why, name="camadas-estragadas.ora", patience=60):
+        code, said, saved = layers_of(data, name, patience=patience)
         assert code == 1 and said[0].startswith("não abriu: ") and why in said[0] and not saved, (name, why, code, said)
         assert len(said) == 1 and said[0].isprintable(), f"{name}: letra de controle do arquivo chegou ao terminal: {said}"
 
@@ -312,6 +330,18 @@ with tempfile.TemporaryDirectory() as folder:
     for escape in ("&#27;[2J", "&#x1b;]0;oi&#7;", "\x1b[2J", "&#127;", "\x7f", "&#155;2J", "\x9b2J"):
         for place, other in (('name="1" src="data/b.png"', f'name="{escape}"'), ("svg:multiply", "svg:" + escape), ("data/b.png", "data/" + escape)):
             spoiled.append((layered(STACK.replace(place, other)), "stack.xml) está estragada"))
+    # O que entra no deflate também tem teto, e não só o que sai: um ponto em 1 MB de recheio, citado por 4096 camadas, é recusado logo.
+    dot, cited = png(POINTS[:4], 1, 1), f'<image w="9" h="5"><stack>{many.replace(last, "")}</stack></image>'
+    for kind, filler in EMPTY.items():
+        assert zlib.decompress(deflated(dot, filler, 100), -15) == dot, f"o recheio de blocos {kind} não é deflate de verdade"
+        no_layers(with_packed("data/a.png", dot, deflated(dot, filler, 200000), cited), "é maior comprimida do que solta", f"recheio-{kind}.ora", 10)
+    # Nenhum jeito de comprimir de verdade passa do teto: código fixo com bytes que não comprimem, memória mínima, e nem um arquivo de poucos bytes.
+    noise = random.Random(1).randbytes(300 * 200 * 4)
+    for how in ({"strategy": zlib.Z_FIXED}, {"memLevel": 1}, {"strategy": zlib.Z_FIXED, "memLevel": 1}, {"strategy": zlib.Z_HUFFMAN_ONLY}):
+        for points, wide, tall in ((noise, 300, 200), (POINTS, WIDE, TALL)):
+            whole = png(points, wide, tall)
+            code, said, saved = layers_of(with_packed("data/a.png", whole, deflated(whole, **how), '<image w="9" h="5"><stack><layer name="a" src="data/a.png"/></stack></image>'), "de-verdade.ora")
+            assert code == 0 and saved == [(wide, tall, points)], (how, said)
     for number, (data, why) in enumerate(spoiled):
         no_layers(data, why, f"camadas-estragadas-{number}.ora")
     luck, mixed_layers = random.Random(617), 0

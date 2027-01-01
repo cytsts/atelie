@@ -152,6 +152,9 @@ static Found entry(const Zip& z, std::string_view wanted, const std::string& wha
         } else {
             // O deflate rende no máximo 1032 por 1: quem promete mais é bomba, e nem a memória é pedida. A saída é do tamanho dito, e o que passar dele para.
             if (full / 1032 > packed) return broken(what + " mente o tamanho: não cabe tanto em tão pouco");
+            // E nenhum programa que comprime gasta mais que 9 bits por byte, que é o pior do código fixo, e uns poucos no fim: o que passa disso é recheio,
+            // blocos que não dão byte nenhum, e citado por mil camadas prenderia o programa.
+            if (packed > full + full / 8 + 1024) return broken(what + " não se desdobra direito: é maior comprimida do que solta");
             kept = inflate_raw(f + data, packed, full);
             if (kept.size() != full) return broken(what + " não se desdobra no tamanho que o zip diz");
             out = kept.data();
