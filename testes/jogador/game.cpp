@@ -1,0 +1,246 @@
+// SPDX-License-Identifier: MIT
+// O jogo rodando, sem placa nem janela: o projeto, os scripts, a câmera, os quadros, as camadas e os módulos.
+//   atelie_game_test PASTA          monta nela um mundo pequeno e confere
+//   atelie_game_test --novo PASTA   confere o projeto que ferramentas/novo.py criou
+#include "atelie/game.h"
+
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+
+#include "atelie/image.h"
+
+using namespace atelie;
+static int errors = 0;
+static void check(bool right, const std::string& what) { if (!right) errors++, printf("ERRO: %s\n", what.c_str()); }
+static bool near(double a, double b, double slack = .01) { return std::fabs(a - b) <= slack; }
+static std::string root;
+static void write(const std::string& name, const std::string& text) {
+    std::filesystem::create_directories(std::filesystem::path(root + "/" + name).parent_path());
+    check(save_file(root + "/" + name, text.data(), text.size()), "gravar " + name);
+}
+static std::string all(const std::vector<std::string>& list) { std::string s; for (const auto& one : list) s += one + "\n"; return s; }
+static double x_of(Game& g, const char* id = "heroi") { return double(g.scene().place(id).at.x); }
+static std::vector<Sprite> shown(const Game& g, const std::string& file) {
+    std::vector<Sprite> out;
+    for (const Sprite& s : g.sprites.list) if (g.pictures[size_t(s.image)].file == file) out.push_back(s);
+    return out;
+}
+
+static void projects() {
+    Flaws f;
+    const std::string good = "# meu\n[projeto]\nformato = 1\nnome = \"Ilha\"\ncena = \"cenas/a.cena.toml\"\npontos_por_metro = 16 # um azulejo\njanela = [640, 360]\nsom.volume = 0.5\n";
+    const auto p = Project::read(good, f);
+    check(p && p->name == "Ilha" && p->scene == "cenas/a.cena.toml" && p->points_per_metre == 16 && p->width == 640 && p->height == 360 && p->fields.size() == 1, "o projeto se lê inteiro, com o campo de um módulo");
+    const auto refused = [&](const std::string& from, const std::string& to, const std::string& why) {
+        std::string t = good;
+        t.replace(t.find(from), from.size(), to);
+        const bool no = !Project::read(t, f);
+        std::string said;
+        for (const Flaw& one : f) said += one.say() + "\n";
+        check(no && said.find(why) != said.npos, "recusa " + to + " com \"" + why + "\": " + said);
+    };
+    refused("pontos_por_metro = 16", "pontos_por_metro = 0", "linha 6, projeto, pontos_por_metro: é um número de 1 a 10000");
+    refused("pontos_por_metro = 16", "", "pontos_por_metro: falta");
+    refused("cenas/a", "../a", "linha 5, projeto, cena");
+    refused("[640, 360]", "[640]", "linha 7, projeto, janela");
+    refused("nome", "nomi", "linha 4, projeto, nomi: o projeto tem");
+    refused("formato = 1", "formato = 2", "mais novo");
+    refused("[projeto]", "", "antes dos campos vem a linha [projeto]");
+    refused("som.volume = 0.5", "nome = \"B\"", "o campo veio duas vezes");
+}
+
+// Um mundo pequeno: um mapa de 40 × 12 azulejos de 16 pontos, com parede nas pontas.
+static void build() {
+    std::filesystem::remove_all(root);
+    write("projeto.toml", "[projeto]\nformato = 1\nnome = \"Mundo\"\ncena = \"a.cena.toml\"\npontos_por_metro = 16\n");
+    write("a.cena.toml", R"([cena]
+formato = 1
+tipo = "2d"
+script.arquivo = "cena.lua"
+
+[camera]
+camera.altura = 100
+camera.limite = "chao"
+camera.segue = "heroi"
+
+[chao]
+mapa.arquivo = "chao.mapa.toml"
+
+[grupo]
+lugar.em = [100, 0]
+lugar.escala = [-1, 2]
+
+[heroi]
+imagem.apoio = [0.5, 1]
+lugar.em = [100, 176]
+quadros.arquivo = "heroi.quadros.toml"
+script.arquivo = "heroi.lua"
+
+[longe]
+camada.ordem = -2
+camada.paralaxe = [0.5, 1]
+imagem.arquivo = "folha.png"
+imagem.camada = "longe"
+imagem.repete = true
+
+[placa]
+pai = "grupo"
+imagem.apoio = [0, 0]
+imagem.arquivo = "folha.png"
+imagem.pedaco = [0, 0, 8, 16]
+lugar.em = [10, 20]
+
+[vizinho]
+cena.arquivo = "peca.cena.toml"
+lugar.em = [300, 0]
+)");
+    write("b.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[so]\nlugar.em = [7, 8]\n");
+    write("funda.cena.toml", "[cena]\nformato = 1\ntipo = \"3d\"\n");
+    write("peca.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[dentro]\nscript.arquivo = \"dentro.lua\"\n");
+    std::string rows;
+    for (int y = 0; y < 12; y++) for (int part = 0; part < 3; part++) {
+        std::string row;
+        for (int x = part * 16; x < std::min(40, part * 16 + 16); x++) row += std::string(row.empty() ? "" : ", ") + (y == 11 || x == 0 || x == 39 ? "0" : "-1");
+        while (row.ends_with("-1")) row.resize(row.size() > 2 ? row.size() - 4 : 0);
+        if (!row.empty()) rows += "y" + std::to_string(y) + ".x" + std::to_string(part * 16) + " = [" + row + "]\n";
+    }
+    write("chao.mapa.toml", "[mapa]\nformato = 1\nfolha.arquivo = \"folha.png\"\nfolha.azulejo = [16, 16]\nfolha.colunas = 2\nfolha.beira = 0\nfolha.espaco = 0\n\n[terreno.pedra]\nregra = \"um\"\nprimeiro = 0\nsolido = true\n\n[camada.chao]\nordem = 0\n" + rows);
+    write("heroi.quadros.toml", "[folha]\nformato = 1\nimagem = \"heroi.png\"\ngrade.quadro = [16, 16]\ngrade.colunas = 2\n\n[anda]\nquadros = [0, 1]\ntempo = 0.1\naviso.passo = [1]\n\n[para]\nquadros = [0]\ntempo = 1\n");
+    const std::vector<uint8_t> gray(32 * 16 * 4, 128);
+    const auto png = encode_png(gray.data(), 32, 16, 4);
+    for (const char* name : {"folha.png", "heroi.png"}) write(name, std::string(png.begin(), png.end()));
+    write("heroi.lua", R"(
+local eu, passos, pulos = nil, 0, 0
+function comeco(quem) eu = quem; mudar(eu, "quadros.toca", "para") end
+function passo(segundos)
+  local lado = acao("direita") - acao("esquerda")
+  local em = ler(eu, "lugar.em")
+  local x = em[1] + lado * pontos(4) * segundos
+  if lado ~= 0 and not solido(x + 5 * lado, em[2] - 1) then mover(eu, {x, em[2]}) end
+  mudar(eu, "quadros.toca", lado ~= 0 and "anda" or "para")
+  if apertou("pular") then pulos = pulos + 1; mudar(eu, "conta.pulos", pulos) end
+  if apertou("agir") then criar{nome = "Filho", numero = "filho"}; mudar("filho", "script.arquivo", "filho.lua") end
+  if apertou("voltar") then abrir("b.cena.toml") end
+end
+function aviso(nome) passos = passos + 1; mudar(eu, "conta.passos", passos) end
+)");
+    write("filho.lua", "function comeco(quem) mudar(quem, \"vivo.sim\", true) end\n");
+    write("dentro.lua", "function comeco(quem) mudar(quem, \"conta.quem\", quem) end\n");
+    write("cena.lua", "function comeco(quem) mudar(quem, \"conta.sorte\", dobro(21)) end\n");
+}
+// Um módulo como o som ou a física: dá uma função aos scripts e anda junto.
+struct Fake : Module {
+    std::vector<std::string>* log;
+    explicit Fake(std::vector<std::string>* l) : log(l) {}
+    void offer(Game&, std::vector<ScriptFunction>& list) override {
+        list.push_back({"dobro", "Dobra.", {{"numero", "o número", Rule::Number, 0, 100}}, "o dobro", [this](const Arguments& with) { log->push_back("dobro"); return ScriptReply{Value(*with.at("numero").as<double>() * 2), ""}; }});
+    }
+    void open(Game& g) override { log->push_back("abriu com " + std::to_string(g.grounds().size()) + " mapa"); }
+    void step(Game& g, float) override { if (log->size() < 3) log->push_back("passo com " + std::to_string(int(x_of(g)))); }
+    void paint(Game&, Brush& b) override { b.rect({}, 0, 0, 10, 10); }
+};
+static std::vector<std::string> seen;
+static Game make() { std::vector<std::unique_ptr<Module>> list; list.push_back(std::make_unique<Fake>(&seen)); return Game(std::move(list)); }
+static bool start(Game& g) { std::string why; const bool ok = g.open(root, why); check(ok && g.troubles.empty(), "o mundo abre sem defeito: " + why + all(g.troubles)); return ok; }
+
+static void plays() {
+    Game g = make();
+    if (!start(g)) return;
+    check(seen.size() == 2 && seen[0] == "abriu com 1 mapa" && seen[1] == "dobro" && g.editor().scene().self.number("conta.sorte") == 42, "o módulo abre antes dos scripts, e o script da cena usa a função dele: " + all(seen));
+    check(g.scene().pieces.at("vizinho/dentro").text("conta.quem") == "vizinho/dentro", "o script de dentro de uma peça pronta roda, e sabe quem é");
+    g.hold("direita", 1);
+    for (int i = 0; i < 60; i++) g.step();
+    check(near(x_of(g), 164, .05), "quatro metros por segundo são 64 pontos num segundo, e andou de 100 a " + std::to_string(x_of(g)));
+    check(seen.size() == 3 && seen[2] == "passo com 101", "o passo do módulo vem depois do script: " + all(seen));
+    check(g.editor().piece("heroi")->number("conta.passos") == 5, "em um segundo, o quadro marcado avisa o script cinco vezes: " + std::to_string(g.editor().piece("heroi")->number("conta.passos")));
+    check(g.editor().undo().empty(), "jogando, nada se guarda para desfazer");
+    for (int i = 0; i < 600; i++) g.step();
+    check(x_of(g) > 612 && x_of(g) < 619.1, "para na parede, que começa em 624, e não " + std::to_string(x_of(g)));
+    g.hold("direita", 0), g.hold("pular", 1), g.hold("pular", 0), g.step(), g.step();
+    check(g.editor().piece("heroi")->number("conta.pulos") == 1, "a batida mais curta que um passo vale uma vez");
+    g.hold("agir", 1), g.step(), g.step();
+    check(g.editor().piece("filho") && g.editor().piece("filho")->yes("vivo.sim"), "a peça que nasce no jogo ganha o script dela");
+    g.hold("voltar", 1), g.step();
+    check(g.scene().pieces.size() == 1 && x_of(g, "so") == 7 && g.grounds().empty() && g.troubles.empty(), "abrir troca de cena no fim do passo: " + all(g.troubles));
+    check(!g.enter("nada.cena.toml") && !g.enter("funda.cena.toml") && x_of(g, "so") == 7 && g.troubles.size() == 2, "cena que não abre, ou 3D, deixa a de antes: " + all(g.troubles));
+}
+static void keeps_time() {                                  // o mesmo segundo, cortado de três jeitos
+    for (const int rate : {30, 60, 144}) {
+        Game g = make();
+        if (!start(g)) return;
+        g.hold("direita", 1);
+        for (int i = 0; i < rate; i++) g.advance(1 / float(rate));
+        check(near(x_of(g), 164, 1.1), "a " + std::to_string(rate) + " quadros por segundo, um segundo leva ao mesmo lugar: " + std::to_string(x_of(g)));
+    }
+}
+static void shows() {
+    Game g = make();
+    if (!start(g)) return;
+    const auto look = [&](double x, int w = 400, int h = 200) { g.editor().run("mover", {{"peca", "heroi"}, {"em", Value(Value::Numbers{x, 176})}}); g.show(w, h); return g.camera.at; };
+    check(look(300).x == 300 && g.camera.zoom == 2 && g.camera.points_per_metre == 16, "a câmera segue o personagem, com a altura pedida e os pontos por metro do projeto");
+    check(g.camera.at.y == 142, "embaixo, ela para na beira do mapa: 192 menos meia tela, e não " + std::to_string(g.camera.at.y));
+    check(look(20).x == 100 && look(620).x == 540, "nas pontas, ela para na beira do mapa");
+    check(look(300, 3000, 200).x == 320, "num mapa mais estreito que a tela, ela fica no meio dele");
+    look(300);
+    const auto hero = shown(g, "heroi.png"), far = shown(g, "folha.png");
+    check(hero.size() == 1 && hero[0].at.x == 300 && hero[0].region == Region{0, 0, 16, 16} && hero[0].anchor.y == 1, "o personagem aparece com o quadro da animação");
+    g.hold("direita", 1);
+    for (int i = 0; i < 8; i++) g.step();
+    g.show(400, 200);
+    check(shown(g, "heroi.png")[0].region.x == 16, "andando, o quadro muda");
+    const int layer = g.sprites.find_layer("longe");
+    check(layer > 0 && g.sprites.layers[size_t(layer)].order == -2 && g.sprites.layers[size_t(layer)].parallax.x == .5f, "a camada é a da cena");
+    float from = 1e9f, to = -1e9f;
+    for (const Sprite& s : far) if (s.layer == layer) from = std::min(from, s.at.x - 16), to = std::max(to, s.at.x + 16);
+    check(from <= 50 && to >= 250, "a que se repete cobre a tela inteira, também com paralaxe: de " + std::to_string(from) + " a " + std::to_string(to));
+    for (const Sprite& s : far) if (s.region == Region{0, 0, 8, 16}) { check(s.at.x == 90 && s.at.y == 40 && s.size.x == 8 && s.size.y == 32 && s.flip_x && s.turn == 0 && s.anchor.x == 1, "a peça dentro de outra, espelhada e esticada, cai no lugar e sem giro"); return; }
+    check(false, "a placa aparece");
+}
+static void complains() {
+    write("heroi.lua", "function passo()\n  nada.x = 1\nend\n");
+    Game g = make();
+    if (!start(g)) return;
+    g.step(), g.step();
+    check(g.troubles.size() == 1 && g.troubles[0].starts_with("heroi.lua, linha 2: "), "o erro do script aparece uma vez, com a linha, e o jogo segue: " + all(g.troubles));
+    write("a.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[a]\nimagem.arqivo = \"x.png\"\nimagem.arquivo = \"falta.png\"\nimagem.apoio = [1]\nimagem.opacidade = 3\nvida.maxima = 3\nimagem.camada = \"ceu\"\n\n[b]\ncamera.segue = \"c\"\n");
+    Game bad;
+    std::string why;
+    check(bad.open(root, why), "com defeito nas peças, a cena abre");
+    bad.show(400, 200);
+    const std::string said = all(bad.troubles);
+    for (const char* part : {"a, imagem.arqivo: o jogo não conhece", "falta.png: não consegui abrir", "a, imagem.apoio: é uma lista de 2", "a, imagem.opacidade: 3 passa do limite", "não há a camada ceu", "camera.segue: não há peça c"}) check(said.find(part) != said.npos, std::string("diz \"") + part + "\": " + said);
+    check(said.find("vida") == said.npos, "campo que o jogo inventou não é defeito");
+    std::filesystem::remove(root + "/projeto.toml");
+    Game none;
+    check(!none.open(root, why = "") && why.find("projeto.toml: não consegui ler") == 0, "sem projeto.toml, diz o que falta: " + why);
+}
+
+static void fresh_project() {
+    Game g(modules());
+    std::string why;
+    if (!g.open(root, why) || !g.troubles.empty()) return check(false, "o projeto novo abre sem defeito: " + why + all(g.troubles));
+    check(g.project.points_per_metre > 0 && g.grounds().size() == 1, "ele diz quantos pontos valem um metro, e tem chão de azulejos");
+    const auto run = [&](const char* way, int steps) { g.hold("direita", 0), g.hold("esquerda", 0), g.hold(way, 1); for (int i = 0; i < steps; i++) g.step(); g.show(1280, 720); };
+    run("direita", 180);
+    const double middle = x_of(g);
+    check(near(middle, 120 + 4 * 3 * 16, .1) && g.camera.at.x == float(middle), "três segundos a quatro metros por segundo, com a câmera atrás: " + std::to_string(middle));
+    check(shown(g, "arte/heroi.png").size() == 1 && shown(g, "arte/ceu.png").size() > 1 && shown(g, "arte/serras.png").size() > 1 && shown(g, "arte/azulejos.png").size() > 60, "aparecem o personagem, o fundo e o chão");
+    check(!shown(g, "arte/heroi.png")[0].flip_x && g.solid({float(middle), 209}) && !g.solid({float(middle), 207}), "ele anda virado para a frente, com os pés no chão");
+    run("direita", 1200);
+    const double end = x_of(g);
+    check(end < 58 * 16 && end > 57 * 16 && near(g.camera.at.x, 60 * 16 - 160) && g.editor().piece("heroi")->text("quadros.toca") == "para", "na parede ele para, e a câmera não passa da beira do mapa: " + std::to_string(end));
+    run("esquerda", 30);
+    check(x_of(g) < end - 20 && shown(g, "arte/heroi.png")[0].flip_x, "volta virado para trás");
+    check(g.troubles.empty(), all(g.troubles));
+}
+
+int main(int argc, char** argv) {
+    const bool fresh = argc == 3 && std::string(argv[1]) == "--novo";
+    if (argc != 2 && !fresh) return 2;
+    root = argv[argc - 1];
+    if (fresh) fresh_project();
+    else projects(), build(), plays(), keeps_time(), shows(), complains();
+    printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
+    return errors != 0;
+}
