@@ -34,6 +34,8 @@ static void each(const Scene& yard) {
     check(e.scene().pieces.size() == before.pieces.size() + 3 && in.size() == 2 && was.size() == 2, "copiar leva o que está na peça");
     check(*at(twin).find("lugar.em") == Value(Vec3{5, 0, 0}) && *at(twin).find("lugar.giro") == *at("mesa").find("lugar.giro") && at("mesa") == before.pieces.at("mesa"), "a cópia vai para o lugar pedido, e a original fica");
     for (const std::string& child : in) check(std::any_of(was.begin(), was.end(), [&](const std::string& w) { Piece p = before.pieces.at(w); p.parent = twin; return p == at(child); }), "o que está na cópia é igual ao que está na original");
+    const std::string named = does("copiar peca=\"mesa\" nome=\"Mesa 2\"");
+    check(at(named).name == "Mesa 2" && named.starts_with("mesa-de-pedra-") && e.scene().children(named).size() == 2 && at(e.scene().children(named)[0]).name == before.pieces.at(was[0]).name && !e.undo().empty(), "a cópia pode ganhar outro nome, e o que está nela fica com o seu");
     does("apagar peca=\"" + twin + "\"");
     check(e.scene() == before, "apagar leva o que está na peça");
     check(e.undo() == "apagar peca=\"" + twin + "\"" && e.scene().pieces.size() == before.pieces.size() + 3 && e.scene().children(twin) == in, "e desfazer traz tudo de volta");
@@ -203,6 +205,22 @@ static void hundred(const Scene& start, unsigned seed) {
     check(e.run("criar nome=\"Outro rumo\"").ok && e.redo().empty() && !e.undo().empty() && e.scene().write() == seen[60], "um comando novo toma o lugar dos desfeitos");
 }
 
+// O teto de passos guardados: além dele, o mais antigo sai, e os outros continuam valendo.
+static void ceiling(const Scene& yard) {
+    Editor e(yard);
+    check(e.keep == 10000 && e.undoable() == 0 && e.redoable() == 0, "o editor guarda até dez mil passos, e começa sem nenhum");
+    e.keep = 3;
+    std::vector<Scene> seen{yard};
+    for (int i = 1; i <= 5; i++) e.run("mover", {{"peca", "mesa"}, {"em", Vec3{float(i), 0, 0}}}), seen.push_back(e.scene());
+    check(e.undoable() == 3 && e.redoable() == 0, "além do teto, o passo mais antigo sai");
+    check(!e.undo().empty() && e.scene() == seen[4] && !e.undo().empty() && e.scene() == seen[3] && e.undoable() == 1 && e.redoable() == 2, "os que ficaram se desfazem na ordem");
+    check(!e.undo().empty() && e.scene() == seen[2] && e.undo().empty() && e.scene() == seen[2], "e o desfazer para no mais antigo que ficou, sem estragar a cena");
+    check(!e.redo().empty() && !e.redo().empty() && !e.redo().empty() && e.redo().empty() && e.scene() == seen[5], "refazer traz os três de volta");
+    e.undo(), e.undo();
+    e.run("mover", {{"peca", "mesa"}, {"em", Vec3{9, 0, 0}}}), e.run("mover", {{"peca", "mesa"}, {"em", Vec3{8, 0, 0}}}), e.run("mover", {{"peca", "mesa"}, {"em", Vec3{7, 0, 0}}});
+    check(e.undoable() == 3 && e.redoable() == 0 && !e.undo().empty() && !e.undo().empty() && !e.undo().empty() && e.scene() == seen[3] && e.undo().empty(), "o teto vale também depois de desfazer e seguir por outro rumo");
+}
+
 static void big() {
     Scene s;
     for (int i = 0; i < 10000; i++) s.pieces["p" + std::to_string(i)] = {"Peça", i % 10 ? "p" + std::to_string(i - i % 10) : "", "", {{"lugar.em", Vec3{float(i), 0, 0}}}};
@@ -252,7 +270,7 @@ int main(int argc, char** argv) {
     const std::string folder = argv[1];
     const auto yard = Scene::load(folder + "/patio.cena.toml", f), square = Scene::load(folder + "/praca.cena.toml", f);
     if (!yard || !square) return 2;
-    each(*yard), refusals(*yard), together(*yard), taught(*yard), clumsy(*yard);
+    each(*yard), refusals(*yard), together(*yard), taught(*yard), clumsy(*yard), ceiling(*yard);
     for (unsigned seed = 1; seed <= 20; seed++) hundred(seed % 2 ? *yard : *square, seed);
     hundred(Scene{}, 21), big(), tool(folder, argv[2]);
     printf("%d conferências, %d erros\n", done, errors);

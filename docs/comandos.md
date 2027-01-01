@@ -18,7 +18,7 @@ Entre parênteses, o que pode faltar.
 |---|---|---|
 | `criar` | `nome` (`numero`, `pai`, `em`) | cria uma peça e diz o número dela |
 | `usar` | `arquivo` (`nome`, `numero`, `pai`, `em`) | põe outra cena dentro desta, como [peça pronta](pecas-prontas.md) |
-| `copiar` | `peca` (`em`) | faz outra igual, com tudo o que está nela, e diz o número da nova |
+| `copiar` | `peca` (`em`, `nome`) | faz outra igual, com tudo o que está nela, e diz o número da nova; com `nome`, ela ganha esse |
 | `apagar` | `peca` | tira a peça e tudo o que está nela |
 | `mover` | `peca`, `em` | põe num lugar |
 | `girar` | `peca`, `giro` | vira, em graus |
@@ -57,6 +57,9 @@ qualquer valor que caiba no arquivo.
 - Um comando novo depois de desfazer toma o lugar do que se podia refazer.
 
 Os passos ficam na memória e se perdem ao fechar. Guardar a história é papel do git.
+
+**O teto é de dez mil passos.** Além dele, o mais antigo sai a cada passo novo, e não se desfaz mais: os dez mil últimos continuam valendo. No código,
+é `Editor::keep`, e `undoable()` e `redoable()` dizem quantos há para desfazer e para refazer.
 
 ## Num arquivo, sem abrir o editor
 
