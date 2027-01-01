@@ -33,6 +33,13 @@ target_link_libraries(atelie_event_panel_test PRIVATE atelie::event_panel)
 add_test(NAME event_panel COMMAND atelie_event_panel_test "${CMAKE_CURRENT_BINARY_DIR}/event-panel" "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
 set_tests_properties(event_panel PROPERTIES TIMEOUT 60)
 
+# O jogo noutra janela, o registro e os testes do projeto: processos de verdade, com um filho de mentira, e sem tela.
+add_executable(atelie_run_panels_test run_panels.cpp)
+atelie_defaults(atelie_run_panels_test)
+target_link_libraries(atelie_run_panels_test PRIVATE atelie::run_panels)
+add_test(NAME run_panels COMMAND atelie_run_panels_test "${CMAKE_CURRENT_BINARY_DIR}/run-panels" $<TARGET_FILE:testar> "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
+set_tests_properties(run_panels PROPERTIES TIMEOUT 120)
+
 # Jogar uma cópia da cena: scripts, física, começo pedido e erro, também só por contas.
 add_executable(atelie_play_test play.cpp)
 atelie_defaults(atelie_play_test)
@@ -49,6 +56,7 @@ add_test(NAME paint COMMAND atelie_paint_test)
 # A janela do editor, numa tela virtual (Xvfb): nada aparece nem mexe na tela de quem usa.
 add_executable(atelie_editor_window window.cpp)
 atelie_defaults(atelie_editor_window)
+add_dependencies(atelie_editor_window jogador testar)     # o F5 numa cena 2D abre um, e o painel Testes o outro
 atelie_program(atelie_editor_window FOLDER "${CMAKE_BINARY_DIR}/editor-window" SHADERS "${ATELIE_EDITOR_SHADERS}")
 target_include_directories(atelie_editor_window PRIVATE ../motor)
 target_link_libraries(atelie_editor_window PRIVATE atelie::editor)
@@ -101,6 +109,10 @@ set(flat_games "${CMAKE_SOURCE_DIR}/demos/damas" "${CMAKE_SOURCE_DIR}/demos/xadr
 add_test(NAME editor-flat-photos COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/flat_photos.py" $<TARGET_FILE:atelie_editor_window> $<TARGET_FILE:jogador> "${CMAKE_BINARY_DIR}" ${flat_games})
 set_tests_properties(editor-flat-photos PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;jogador")
 
+# O jogo noutra janela, o registro dele e os testes do projeto, com o mouse e o teclado.
+add_test(NAME editor-run COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/run.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}")
+set_tests_properties(editor-run PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;jogador")
+
 # O mesmo na placa imitada pelo processador (lavapipe, do Mesa), onde ela está instalada.
 file(GLOB lavapipe /usr/share/vulkan/icd.d/lvp_icd*.json)
 if(lavapipe)
@@ -131,4 +143,6 @@ if(lavapipe)
   set_tests_properties(editor-flat-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
   add_test(NAME editor-flat-photos-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/flat_photos.py" $<TARGET_FILE:atelie_editor_window> $<TARGET_FILE:jogador> "${CMAKE_BINARY_DIR}/sem-placa" ${flat_games})
   set_tests_properties(editor-flat-photos-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;jogador" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+  add_test(NAME editor-run-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/run.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa")
+  set_tests_properties(editor-run-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;jogador" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
 endif()
