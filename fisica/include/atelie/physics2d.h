@@ -115,7 +115,7 @@ public:
     Character2D(const Character2D&) = delete;
     Character2D& operator=(const Character2D&) = delete;
 
-    Skills skills;                                          // pode mudar a qualquer hora
+    Skills skills;                                          // pode mudar a qualquer hora; o que não serve, step() recusa com std::invalid_argument
     void step(const Intent& wants, float seconds = World2D::Tick);
 
     Body body() const { return self; }                      // o corpo dele, que os sensores e os raios veem

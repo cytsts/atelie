@@ -100,6 +100,8 @@ Os ajustes ficam em `hero.skills`, e podem mudar no meio do jogo, como quando se
 | `late`, `early` | 0,08 e 0,1 s | ainda pula logo depois de sair da beira, e o botão apertado pouco antes do chão vale |
 | `strength` | 600 N | a força para empurrar. Uma caixa de 100 kg com atrito 0,5 pede 490 |
 
+Ajuste negativo ou que não é número, e `steep` fora de 1 a 89, `hero.step` recusa com `std::invalid_argument`, dizendo qual.
+
 Para as habilidades há o que ler e o que mandar. Pulo duplo, mola e pancada: `hero.speed({vx, -7})`. Pulo na parede: `hero.wall()` diz de que lado ela
 está. `grounded()`, `ground()` e `speed()` escolhem a animação.
 

@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstring>
 #include <functional>
+#include <utility>
 
 #include "atelie/physics2d_script.h"
 #include "atelie/tilemap.h"
@@ -267,6 +268,16 @@ static void walks() {
     check(!caught && s.hero.grounded() && near(s.feet(), 0), "na parede feita de blocos também não engancha, pulando e caindo encostado nela");
     s.go({.way = -1}, .1f);
     check(s.hero.wall() == 0 && s.hero.speed().x < 0, "e sai dela");
+
+    const auto wrong = [&](float Skills::* what, float value, const std::string& name) {
+        const float was = std::exchange(s.hero.skills.*what, value);
+        bool why = false;
+        try { s.hero.step({}); } catch (const std::invalid_argument& e) { why = std::string(e.what()).find(name) != std::string::npos; }
+        check(why, "recusa o ajuste e diz qual: " + name + " " + std::to_string(value)), s.hero.skills.*what = was;
+    };
+    for (const auto& [what, name] : std::vector<std::pair<float Skills::*, std::string>>{{&Skills::speed, "speed"}, {&Skills::gain, "gain"}, {&Skills::air_gain, "air_gain"}, {&Skills::jump, "jump"}, {&Skills::fall, "fall"}, {&Skills::steep, "steep"}, {&Skills::late, "late"}, {&Skills::early, "early"}, {&Skills::strength, "strength"}})
+        for (const float value : {NAN, INFINITY, -1.f}) wrong(what, value, name);
+    wrong(&Skills::steep, 0, "steep"), wrong(&Skills::steep, 90, "steep");
 }
 
 static void climbs() {

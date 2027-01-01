@@ -400,7 +400,14 @@ void Character2D::speed(Vec2 v) {
 }
 void Character2D::at(Vec2 place) { if (finite(place)) where = place, along = rise = late = early = 0, on_ground = jumping = dropping = false, side = 0, through.clear(), world.place(self, {place}); }
 
+static void check(const Skills& s) {
+    const auto fits = [](float v, const char* name) { if (!std::isfinite(v) || v < 0) throw std::invalid_argument("personagem: skills." + std::string(name) + " é um número, de zero para cima"); };
+    fits(s.speed, "speed"), fits(s.gain, "gain"), fits(s.air_gain, "air_gain"), fits(s.jump, "jump"), fits(s.fall, "fall");
+    fits(s.late, "late"), fits(s.early, "early"), fits(s.strength, "strength");
+    if (!(s.steep >= 1 && s.steep <= 89)) throw std::invalid_argument("personagem: skills.steep vai de 1 a 89 graus");
+}
 void Character2D::step(const Intent& wants, float seconds) {
+    check(skills);
     if (!(seconds > 0) || !world.has(self)) return;
     if (const int n = parts(seconds); n > 1) { for (int i = 0; i < n; i++) step(wants, seconds / float(n)); return; }
     World2D::Inner& w = *world.inner;
