@@ -40,6 +40,7 @@ static const std::vector<Field>& table() {
     };
     return list;
 }
+static size_t letters(std::string_view s) { return size_t(std::count_if(s.begin(), s.end(), [](char c) { return (uint8_t(c) & 0xC0) != 0x80; })); }
 static bool word_in(std::string_view list, std::string_view word) {
     for (size_t at = 0; at < list.size();) { const size_t end = std::min(list.find(' ', at), list.size()); if (list.substr(at, end - at) == word) return true; at = end + 1; }
     return false;
@@ -57,7 +58,7 @@ static std::string wrong_value(const Field& f, const Value& v) {
         const auto* texts = v.as<Value::Texts>();
         if (!texts && !(numbers && numbers->empty())) return "é uma lista de textos, como [\"Um\", \"Dois\"]";
         if (texts && texts->size() > MostItems) return "tem " + std::to_string(texts->size()) + " linhas, e cabem " + std::to_string(MostItems);
-        if (texts) for (const std::string& t : *texts) if (t.size() > 400 || !utf8(t)) return "cada linha tem até 400 letras, em UTF-8";
+        if (texts) for (const std::string& t : *texts) if (letters(t) > 400 || !utf8(t)) return "cada linha tem até 400 letras, em UTF-8";
         return "";
     }
     if (std::string wrong = fits({f.name, f.about, f.kind, f.least, f.most}, v); !wrong.empty()) return wrong;

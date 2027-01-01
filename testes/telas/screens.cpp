@@ -113,6 +113,8 @@ static void file() {
     }
     GameScreen t = sample();
     check(has(t.add("outra", "caixa", ""), "já há uma caixa em centro") && t.add("outra", "caixa", "", {{"ancora", "cima"}}).empty() && has(t.change("outra", "ancora", "centro"), "já há uma caixa"), "duas caixas no mesmo canto são recusadas");
+    const auto accents = [](int n) { std::string o; while (n--) o += "ã"; return Value(Value::Texts{o}); };
+    check(t.change("fases", "itens", accents(400)).empty() && has(t.change("fases", "itens", accents(401)), "400 letras"), "a linha da lista tem até 400 letras, com acento ou sem");
     GameScreen deep;
     std::string in, why;
     int levels = 0;
