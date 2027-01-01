@@ -24,7 +24,7 @@ local LUGARES = {
 local LINHA, LINHA_DE_CIMA = 326, 262                        -- as duas linhas de botões
 local COLUNAS = {-267, -89, 89, 267}
 
-local partida                                                -- {jogo, acabou, escolhas, placar}: o que se guarda, como diz comum/menu.lua
+local partida                                                -- {jogo, acabou, escolhas, placar}, como diz comum/menu.lua, e mais {aumento, ditas}: o que se guarda
 local t                                                      -- a mesa das regras
 local pessoas, olho, coberta                                 -- quantas pessoas: são os primeiros lugares
 local maos, abertas, visto = {}, {}, {}                      -- as cartas de cada um, as da mesa, e as fichas e a aposta que já se mostraram
@@ -41,19 +41,19 @@ local function visao() return game.view(t, olho) end
 
 -- ---- mostrar ----
 local function atualiza()                                    -- o que a tela mostra passa a ser o que a mesa diz
-  for lugar, um in ipairs(t.seats) do visto[lugar] = {fichas = um.chips, aposta = um.bet} end
+  for lugar, um in ipairs(t.seats) do visto[lugar] = {fichas = um.chips, aposta = um.bet, fora = um.chips == 0 and t.result ~= nil} end
 end
 
 local function placas()
   for lugar, um in ipairs(t.seats) do
     local aqui, vez = onde(lugar).placa, t.turn == lugar
-    local fora = um.folded and (t.turn > 0 or #um.hole == 0)
+    local fora = visto[lugar].fora or um.folded and (t.turn > 0 or #um.hole == 0)   -- perdeu tudo, ou saiu da mão
     local cor = vez and OURO or fora and APAGADO or AZUL
     cartas.fundo("lugar-" .. lugar, "arte/lugar.png", aqui[1], aqui[2], 30, cor)
     local tinta = vez and cartas.tinta or fora and {0.75, 0.77, 0.8} or cartas.branco
     local fichas = visto[lugar].fichas
     cartas.escreve("nome-" .. lugar, nome(lugar), {x = aqui[1], y = aqui[2] - 13, altura = 16, largura = 130, ordem = 31, cor = tinta})
-    cartas.escreve("fichas-" .. lugar, fichas == 0 and (um.folded and "@jogo.sem_fichas" or "@jogo.tudo_na_mesa") or tostring(fichas),
+    cartas.escreve("fichas-" .. lugar, fichas == 0 and (fora and "@jogo.sem_fichas" or "@jogo.tudo_na_mesa") or tostring(fichas),
       {x = aqui[1], y = aqui[2] + 14, altura = 17, largura = 150, ordem = 31, cor = tinta})
     if lugar == t.button then cartas.fundo("dono", "arte/dono.png", aqui[1] + 74, aqui[2] - 28, 35) end
   end
@@ -108,8 +108,9 @@ end
 -- Onde cada carta das mãos está agora, pelo que `olho` vê. `dando`: uma por vez, a partir de quem dá.
 local function arruma(segundos, dando)
   local veem = visao()
+  local mostradas = t.result and t.result.shown              -- no fim, a mão que se mostrou está aberta para todos, também para a dona
   for lugar, mao in ipairs(maos) do
-    local abre = not (coberta and lugar == olho) and veem.seats[lugar].hole or {}
+    local abre = coberta and lugar == olho and not mostradas and {} or veem.seats[lugar].hole
     for i, carta in ipairs(mao) do
       local vez = (lugar - t.button - 1) % #t.seats + (i - 1) * #t.seats
       cartas.poe(carta, lugar_da_carta(lugar, i, abre[i] and hands.text(abre[i])), segundos, dando and vez * 0.08 or nil)
@@ -138,9 +139,9 @@ local function escolhas()
       lista = {
         cartas.botao("minimo", "@jogo.minimo", COLUNAS[1], LINHA_DE_CIMA, AZUL), cartas.botao("metade", "@jogo.metade", COLUNAS[2], LINHA_DE_CIMA, AZUL),
         cartas.botao("o-pote", "@jogo.o_pote", COLUNAS[3], LINHA_DE_CIMA, AZUL), cartas.botao("tudo", "@jogo.tudo", COLUNAS[4], LINHA_DE_CIMA, VINHO),
-        cartas.botao("voltar", "@jogo.voltar", COLUNAS[1], LINHA, CINZA), cartas.botao("menos", "-", COLUNAS[2] - 42, LINHA, AZUL, "arte/botao-curto.png"),
-        cartas.botao("mais", "+", COLUNAS[2] + 46, LINHA, AZUL, "arte/botao-curto.png"),
-        cartas.botao("apostar", (aumento == faixa.to and "@jogo.aposta_tudo|" or t.price == 0 and "@jogo.aposta|" or "@jogo.aumenta|") .. aumento, 178, LINHA, VERDE, "arte/botao-largo.png"),
+        cartas.botao("voltar", "@jogo.voltar", COLUNAS[1], LINHA, CINZA), cartas.botao("menos", "-", COLUNAS[2] - 42, LINHA, AZUL, "arte/botao-curto.png", 80),
+        cartas.botao("mais", "+", COLUNAS[2] + 46, LINHA, AZUL, "arte/botao-curto.png", 80),
+        cartas.botao("apostar", (aumento == faixa.to and "@jogo.aposta_tudo|" or t.price == 0 and "@jogo.aposta|" or "@jogo.aumenta|") .. aumento, 178, LINHA, VERDE, "arte/botao-largo.png", 344),
       }
     else
       if posso.call then
@@ -266,6 +267,14 @@ local function alguem_joga()                                 -- ainda há pessoa
   return false
 end
 
+local function ve_se_acabou()                               -- depois de todo passo da regra: as cegas também acabam uma partida. Conta no placar uma vez só
+  if partida.acabou or not t.result then return end
+  local ganhou = game.winner(t)
+  if not ganhou and alguem_joga() then return end
+  local lado = ganhou and e_pessoa(ganhou) and 1 or 2
+  partida.acabou, partida.placar[lado] = true, partida.placar[lado] + 1
+end
+
 local function mostra_fim()
   local ganhou = game.winner(t)
   fechar_tela("placar")
@@ -297,6 +306,7 @@ end
 
 -- Depois de cada jogada: as fichas vão ao pote, as mãos se abrem se é o fim, e a mesa ganha as cartas que faltavam.
 local function segue()
+  cartas.apaga("aviso")
   if #abertas == #t.board and not t.result then continua() return end
   recolhe_apostas()
   if t.result then
@@ -312,10 +322,24 @@ local function segue()
   end)
 end
 
-local function passa_a_vez()                                 -- a mão já está coberta quando o aparelho muda de mão
-  coberta = true
+local function poe_falas(quantas)                            -- as últimas que os outros disseram desde a vez de `olho`
+  cartas.cala()
+  local ouve = {}
+  for _, uma in ipairs(partida.ditas) do
+    if uma.lugar == olho then ouve = {} else ouve[#ouve + 1] = uma end
+  end
+  for i = math.max(1, #ouve - quantas + 1), #ouve do
+    local aqui = onde(ouve[i].lugar).mao
+    cartas.fala("fala-" .. ouve[i].lugar, ouve[i].frase, aqui[1], aqui[2] > 0 and 20 or aqui[2] + 2, aqui[1] > 0 and "direita" or "esquerda")
+  end
+end
+
+local function passa_a_vez()                                 -- a mesa já gira para quem recebe, com a mão coberta, e nada diz o que há nela
+  olho, coberta = t.turn, true
+  for lugar in ipairs(t.seats) do cartas.tira("aposta-" .. lugar) end
+  poe_falas(#t.seats)                                        -- quem recebe o aparelho vê o que os outros disseram desde a vez dele
+  textos()
   arruma(0)
-  minha_mao()
   mesa.depois(function()
     abrir_tela("passar")
     mudar_na_tela("quem", "texto", "@passar.quem|" .. t.turn, "passar")
@@ -339,29 +363,35 @@ function continua()                                          -- depois que tudo 
   end)
 end
 
+local function o_que_diz(jogada, quanto, tudo, abriu)        -- `abriu`: é a primeira aposta da rodada, e não um aumento
+  if jogada == "fold" then return "@fala.sair" end
+  if jogada == "check" then return "@fala.passar" end
+  if tudo then return "@fala.tudo" end
+  if jogada == "call" then return "@fala.pagar" end
+  return (abriu and "@fala.aposta|" or "@fala.aumenta|") .. quanto
+end
+
+local function anota(quem, frase)                            -- a última fala de cada um nesta mão, na ordem
+  for i, uma in ipairs(partida.ditas) do if uma.lugar == quem then table.remove(partida.ditas, i) break end end
+  table.insert(partida.ditas, {lugar = quem, frase = frase})
+end
+
 function joga(jogada, quanto)                                -- a da pessoa e a da máquina passam por aqui
   local quem, posso, um = t.turn, game.moves(t), t.seats[t.turn]
   local antes, aposta = um.chips, um.bet
   local certo, motivo = game.act(t, jogada, quanto)
   if not certo then tocar("som/erro.wav") dizer(motivo) return end
-  if t.turn == 0 and (game.winner(t) or not alguem_joga()) then
-    local ganhou = game.winner(t)
-    local lado = ganhou and e_pessoa(ganhou) and 1 or 2
-    partida.acabou, partida.placar[lado] = true, partida.placar[lado] + 1
-  end
+  local pos = jogada == "call" and posso.call or jogada == "raise" and quanto - aposta or 0
+  anota(quem, o_que_diz(jogada, quanto, pos == antes, posso.check and aposta == 0))
+  ve_se_acabou()
   aumento = nil
   guarda()
-  cartas.cala()
   cartas.sem_botoes()
   mesa.lugares({})
-  local pos = jogada == "call" and posso.call or jogada == "raise" and quanto - aposta or 0
   visto[quem] = {fichas = antes - pos, aposta = aposta + pos}
   placas()
   apostas()
-  local fala = jogada == "fold" and "@fala.sair" or jogada == "check" and "@fala.passar" or pos == antes and "@fala.tudo"
-    or jogada == "call" and "@fala.pagar" or (aposta + pos == pos and t.price == quanto and posso.check and "@fala.aposta|" or "@fala.aumenta|") .. quanto
-  local aqui = onde(quem).mao
-  if quem ~= olho then cartas.fala("fala-" .. quem, fala, aqui[1], aqui[2] > 0 and 20 or aqui[2] + 2, aqui[1] > 0 and "direita" or "esquerda") end
+  poe_falas(1)
   tocar(jogada == "fold" and "som/voltar.wav" or jogada == "check" and "som/peca.wav" or "som/moeda.wav")
   if jogada == "fold" then
     leva(maos[quem], 0, -88)
@@ -391,6 +421,8 @@ local function nova_mao()
   leva(todas, 0, -88)
   cartas.cala()
   game.start(t)
+  partida.ditas = {}
+  ve_se_acabou()
   coberta = pessoas > 1
   guarda()
   mesa.depois(da_as_cartas)
@@ -404,7 +436,7 @@ end
 -- ---- o que o jogador avisa ----
 function comeco()
   partida = recuperar()
-  partida.placar = partida.placar or {0, 0}
+  partida.placar, partida.ditas = partida.placar or {0, 0}, partida.ditas or {}
   local quantos = partida.escolhas.jogadores + 1
   pessoas = math.min(partida.escolhas.pessoas, quantos)
   olho, coberta = 1, pessoas > 1
@@ -418,14 +450,23 @@ function comeco()
   else
     t, aumento = partida.jogo, partida.aumento              -- fechou ao escolher o aumento: volta a ele
   end
+  ve_se_acabou()
   guarda()
   cartas.imagem("Pano", "arte/pano.png", 0, 0, 0)
   abrir_tela("placar")
-  if nova then da_as_cartas() return end
+  if nova then
+    if partida.escolhas.pessoas > quantos then               -- pediram mais pessoas do que a mesa tem de lugares
+      cartas.escreve("aviso", "@jogo.pessoas_demais|" .. quantos, {x = 0, y = -88, altura = 24, largura = 560, ordem = 45, cor = CREME})
+      cartas.espera(3)
+    end
+    da_as_cartas()
+    return
+  end
   monta()
   atualiza()
   arruma(0)
   abre_a_mesa(true)
+  if not t.result then poe_falas(#t.seats) end
   mesa.depois(continua)
 end
 
@@ -463,10 +504,8 @@ function acionou(nome_do_botao)
   if nome_do_botao ~= "pronto" then return end
   tocar("som/clique.wav")
   fechar_tela("passar")
-  olho, coberta = t.turn, false
-  for lugar in ipairs(t.seats) do cartas.tira("aposta-" .. lugar) end
-  cartas.cala()
-  textos()
+  coberta = false
+  minha_mao()
   arruma(0.25)
   mesa.depois(continua)
 end
