@@ -75,7 +75,7 @@ with Screen() as screen, tempfile.TemporaryDirectory() as folder:
     press("Down", "space"), keeps("video.cheia = true")
     press("F11"), p.expect(lambda: saved.exists() and "video.cheia" in saved.read_text() and "video.cheia = true" not in saved.read_text(), "F11 sai da tela cheia, e a opção acompanha")
     press("Down", "space"), keeps("video.sincronia = false")
-    press("Down", "Up", "space"), p.expect(lambda: "video.sincronia = false" not in saved.read_text(), "e a sincronia volta")
+    press("Up", "Down", "space"), p.expect(lambda: "video.sincronia = false" not in saved.read_text(), "e a sincronia volta")  # por cima: embaixo está a lista dos níveis, que parte do que a placa pede
     press("e", "e", "Down", "space", "j"), keeps('teclas.esquerda = "K_J"')
     press("e", "e", "Down", "Up", "space"), keeps('idioma.atual = "en"')  # passando pela dos efeitos
     press("Escape", "Up", "space")

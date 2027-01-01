@@ -9,8 +9,10 @@ from virtual_screen import Program, Screen
 
 program, compare = sys.argv[1:3]
 folder = Path(sys.argv[3]).resolve() / "textura-viva"
-shutil.rmtree(folder, ignore_errors=True)
-folder.mkdir(parents=True)
+photos = folder.with_name("textura-viva-fotos")             # fora do projeto: o painel dos arquivos mostraria cada foto na seguinte
+for one in (folder, photos):
+    shutil.rmtree(one, ignore_errors=True)
+    one.mkdir(parents=True)
 
 
 def png(color, side=64):
@@ -20,7 +22,7 @@ def png(color, side=64):
 
 
 def changed(a, b):
-    done = subprocess.run([compare, folder / a, folder / b], capture_output=True, text=True)
+    done = subprocess.run([compare, photos / a, photos / b], capture_output=True, text=True)
     assert done.returncode in (0, 1), done.stderr
     found = re.search(r"([\d.]+)%", done.stdout)
     return float(found[1]) if found else 0
@@ -39,7 +41,7 @@ image = folder / "parede.png"
 
 
 def look(t, name, meanwhile=None, placing=False):
-    p = Program(program, t, "--tela", "960x540", folder / "sala.cena.toml", "--foto", folder / name)
+    p = Program(program, t, "--tela", "960x540", folder / "sala.cena.toml", "--foto", photos / name)
     p.expect(lambda: "PRONTO" in p.said(), "o editor abriu", 20)
     if meanwhile:
         meanwhile()
