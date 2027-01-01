@@ -32,6 +32,31 @@ def spoil(image):
     image.write_bytes(data)
 
 
+TURN = """[tela]
+formato = 1
+comeca = "pronto"
+volta = "pausar"
+
+[quadro]
+tipo = "caixa"
+
+[pronto]
+tipo = "botao"
+em = "quadro"
+texto = "@menu.jogar"
+
+[pausar]
+tipo = "botao"
+em = "quadro"
+texto = "@jogo.pausar"
+"""
+
+
+def with_turn(folder, back="pausar"):
+    """Uma tela que prende antes de cada partida, como a de passar o aparelho."""
+    (folder / "telas/passa.tela.toml").write_text(TURN.replace('volta = "pausar"\n', f'volta = "{back}"\n' if back else ""), encoding="utf-8")
+
+
 # O estrago, e um pedaço do motivo que tem de aparecer.
 WRONG = {
     "sem o passo a passo": (lambda d: (d / "COMO-FOI-FEITO.md").unlink(), "falta COMO-FOI-FEITO.md"),
@@ -42,6 +67,8 @@ WRONG = {
     "licença que não serve": (lambda d: change(d / "fichas.toml", "CC0-1.0", "CC-BY-NC-4.0"), "a licença CC-BY-NC-4.0 não serve"),
     "ficha sem arquivo": (lambda d: (d / "som/voltar.wav").unlink(), "som/voltar.wav não está na pasta"),
     "imagem que o pincel não pinta": (lambda d: spoil(d / "arte/palito.png"), "não é o que arte/pintar.py pinta"),
+    "tela que prende sem volta": (lambda d: with_turn(d, None), 'telas/passa.tela.toml: prende, e Esc e Start fazem outra coisa: ponha volta = "pausar"'),
+    "Esc que avança o jogo": (lambda d: with_turn(d, "pronto"), 'ponha volta = "pausar"'),
     "regra que não passa no teste": (lambda d: change(d / "testes/jogo.lua", "== 1 and jogo.vez", "== 2 and jogo.vez"), "os testes das regras"),
     "texto sem tradução": (lambda d: change(d / "idiomas/en.idioma.toml", 'jogo.desfazer = "Undo"\n', ""), "os dois idiomas"),
     "sem sair no meio": (lambda d: change(d / "testes/percurso.txt", "reabrir\n", ""), "falta `reabrir`"),
@@ -83,6 +110,21 @@ with Screen() as screen, tempfile.TemporaryDirectory() as place:
         said = refused(folder)
         assert reason in said, f"{name}: devia recusar com {reason!r}, e disse {said!r}"
         shutil.rmtree(folder.parent)
+
+    # Numa tela que prende, Esc pausa, seguir volta a ela, e nada se joga: a partida acaba como a do molde.
+    def ends(folder, name):
+        runner = demo.Runner(folder / "testes/percurso.txt", dict(screen.environment), place)
+        runner.play(name, [str(BUILD / "jogador/jogador"), str(folder)])
+        return demo.match_of(place / name / "pessoa")
+    folder = place / "com-tela" / "palitos"
+    shutil.copytree(made["mesa"], folder), with_turn(folder)
+    change(folder / "scripts/jogo.lua", '  abrir_tela("placar")\n', '  abrir_tela("placar")\n  abrir_tela("passa")\n')
+    change(folder / "scripts/jogo.lua", "function acionou(nome)\n", 'function acionou(nome)\n  if nome == "pronto" then fechar_tela("passa") partida.sempre = (partida.sempre or 0) + 1 end\n')
+    for photo in ("jogando", "continuou"):
+        change(folder / "testes/percurso.txt", f"foto {photo}\n", "aperta pausa\nespera 5\naperta pular\nespera 5\naperta pular\nespera 5\n")
+    plain, asked = ends(made["mesa"], "sem-tela"), ends(folder, "tela-que-prende")
+    assert asked.pop("sempre") == 2 and asked == plain, f"Esc jogou pela pessoa: {asked}, e não {plain}"
+    assert not demo.check_screens(folder), demo.check_screens(folder)
 
     # Duas pessoas, só com o dedo, até dar velha: desfazer volta um lance só.
     game, route = ROOT / "demos/jogo-da-velha", place / "percurso.txt"

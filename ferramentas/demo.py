@@ -32,6 +32,7 @@ KEYS = {"esquerda": "K_A", "direita": "K_D", "cima": "K_W", "baixo": "K_S", "pul
 NEEDS = ("projeto.toml", "README.md", "COMO-FOI-FEITO.md", "fichas.toml", "cenas/menu.cena.toml", "cenas/jogo.cena.toml", "scripts/jogo.lua", "telas/menu.tela.toml", "telas/pausa.tela.toml", "telas/fim.tela.toml",
          "idiomas/pt-BR.idioma.toml", "idiomas/en.idioma.toml", "arte/pintar.py", "testes/percurso.txt")
 PARTS = {"README.md": ("## As regras", "## Como jogar", "## Testar", "## O que a linguagem precisou", "## Créditos"), "COMO-FOI-FEITO.md": ("## 1.",)}
+BACK = {"menu": None, "nova": "voltar", "pausa": "seguir", "fim": "menu"}  # o que Esc faz nas telas do molde; em toda outra que prende, pausa
 OPEN_ART = ("CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0")
 STEP = "0.016666668"
 SIZE, SEED = "1280x720", "7"
@@ -69,6 +70,7 @@ def check_papers(folder):
     for target, source in novo.shared(folder).items():
         if not target.exists() or body(target) != body(source):
             wrong.append(f"{target.relative_to(folder)}: é igual em todas as demos, e este é outro. Ponha o do molde com: python3 ferramentas/novo.py --comum {folder}")
+    wrong += check_screens(folder)
     cards = {card.get("nome"): card for card in tomllib.loads((folder / "fichas.toml").read_text(encoding="utf-8")).get("arquivo", [])}
     for file in sorted(path for path in folder.rglob("*") if path.suffix in (".png", ".wav", ".ogg", ".ttf", ".otf")):
         name = file.relative_to(folder).as_posix()
@@ -79,6 +81,18 @@ def check_papers(folder):
             wrong.append(f"{name}: a licença {card['licenca']} não serve; use {', '.join(OPEN_ART)}")
     wrong += [f"fichas.toml: {name} não está na pasta" for name in cards]
     return wrong + check_art(folder)
+
+
+def check_screens(folder):
+    """Esc não joga pela pessoa: numa tela que prende, ele pausa."""
+    wrong = []
+    for file in sorted((folder / "telas").glob("*.tela.toml")):
+        screen = tomllib.loads(file.read_text(encoding="utf-8")).get("tela", {})
+        right = BACK.get(file.name.removesuffix(".tela.toml"), "pausar")
+        if screen.get("prende", True) and screen.get("volta") != right:
+            wrong.append(f"telas/{file.name}: prende, e Esc e Start " + (f'fazem outra coisa: ponha volta = "{right}"' if right else "não têm para onde voltar: tire a volta")
+                         + (", e um botão `pausar` nela" if right == "pausar" else ""))
+    return wrong
 
 
 def body(file):
