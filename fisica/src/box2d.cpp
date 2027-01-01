@@ -11,7 +11,7 @@
 namespace atelie {
 static constexpr float Slop = .005f;                        // quanto dois corpos parados entram um no outro: a folga do Box2D
 static constexpr float Skin = .01f;                         // quanto o personagem emagrece para andar: encostado, ele ainda desliza
-static constexpr float Flat = .7f;                          // a plataforma de um lado só segura o que a acerta a menos de 45 graus do topo; o personagem, até o ângulo que ele sobe
+static constexpr float Flat = .7f;                          // a plataforma de um lado só segura o que a acerta a menos de 45 graus do topo; o personagem, até o ângulo que ele sobe, e no máximo 60
 
 static b2Vec2 out(Vec2 v) { return {v.x, v.y}; }
 static Vec2 in(b2Vec2 v) { return {v.x, v.y}; }
@@ -418,7 +418,7 @@ void Character2D::step(const Intent& wants, float seconds) {
     const b2Vec2 up = up_in(w.id), right{-up.y, up.x}, before = out(where);
     const float gravity = b2Length(b2World_GetGravity(w.id)), way = std::isfinite(wants.way) ? std::clamp(wants.way, -1.f, 1.f) : 0;
     const float half = height / 2 - radius, walkable = float(turned(skills.steep).c);
-    Stride stride{w, self.id, through, {uint64_t(1) << group, meets}, {half * up, -half * up, radius}, up, right, std::min(Flat, walkable), walkable, seconds, on_ground, dropping};
+    Stride stride{w, self.id, through, {uint64_t(1) << group, meets}, {half * up, -half * up, radius}, up, right, std::clamp(walkable, .5f, Flat), walkable, seconds, on_ground, dropping};
     b2Vec2 at = before;
 
     // Quem está em cima de algo que se mexeu vai junto com o ponto em que pisa: no que gira, o meio do corpo iria muito mais longe.

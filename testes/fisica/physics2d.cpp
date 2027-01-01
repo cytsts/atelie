@@ -551,6 +551,13 @@ static void drops() {
         s.go({.way = way}, .4f, [&] { back |= s.hero.grounded() && s.feet() < -.1f; });
         check(on && !back, "da inclinada também, subindo ou descendo nela: " + std::to_string(turn) + " " + std::to_string(way));
     }
+    Stage keen({0, -3.2f});                                  // quem sobe quase tudo também para na que está 20 cm abaixo
+    keen.hero.skills.steep = 89;
+    const Body upper = keen.block(-2, -2.4f, 2, -2.35f, {.one_way = true}), under = keen.block(-2, -2.2f, 2, -2.15f, {.one_way = true});
+    keen.go({}, .2f);
+    const bool stood = keen.hero.ground() == upper;
+    keen.go({.drop = true}, 1 / 60.f), keen.go({}, .5f);
+    check(stood && keen.hero.ground() == under, "com steep perto de 90, a plataforma logo abaixo ainda segura");
     Stage s({0, -10.8f});                                    // e da que desce com ele
     const Body lift = s.block(-2, -10, 2, -9.8f, {.motion = Motion::Driven, .one_way = true});
     s.go({}, .2f);
