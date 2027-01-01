@@ -46,8 +46,8 @@ Os quatro são obrigatórios.
 
 ## Medidas
 
-Cada medida começa por `[medidas.nome]`. O nome é como o script a recebe: minúsculas sem acento, algarismos e `_`, começado por letra. A ordem do
-arquivo é a ordem dos controles. Uma ferramenta pode não ter medida nenhuma.
+Cada medida começa por `[medidas.nome]`. O nome é como o script a recebe: minúsculas sem acento, algarismos e `_`, começado por letra, com até 40
+letras. A ordem do arquivo é a ordem dos controles. Uma ferramenta pode não ter medida nenhuma.
 
 | Campo | O que é |
 |---|---|

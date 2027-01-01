@@ -53,6 +53,8 @@ static std::optional<Tool> sample(const std::string& folder) {
     check(tool->find("semente")->name == "semente" && tool->find("semente")->step == 0 && tool->find("fiadas")->about.starts_with("quantas fileiras") && !tool->find("espessura"), "sem nome, vale o da tabela; sem passo, zero");
     check(!Tool::load(folder + "/patio.cena.toml", f) && f.size() == 1 && f[0].what.find(".ferramenta.toml") != std::string::npos, "arquivo com outro nome não é contrato");
     check(!Tool::load(folder + "/nao-ha.ferramenta.toml", f) && f.size() == 1, "nem o que não existe");
+    for (const std::string& bare : {folder + "/.ferramenta.toml", std::string(".ferramenta.toml")})  // a recusa é pelo nome: nem chega a procurar o arquivo
+        check(!Tool::load(bare, f) && f.size() == 1 && f[0].what.find("NOME.ferramenta.toml") != std::string::npos, "nem o que se chama só .ferramenta.toml, sem nome antes");
     return tool;
 }
 
@@ -88,7 +90,10 @@ static void limits(const std::string& text, const Tool& tool) {
           "os defeitos vêm todos juntos, na ordem das linhas");
 }
 
+static const std::string LongName(40, 'a');                 // o nome mais comprido que uma medida pode ter
+
 static void content(const std::string& text) {
+    const std::string longer = "[medidas." + LongName + "a]";
     struct Case { const char* from; const char* to; const char* piece; const char* field; const char* says; const char* at; };  // `at`: o trecho em cuja linha o defeito é apontado; sem ele, a 17
     for (const Case& c : {
              Case{"padrao = 4\n", "padrao = 12.5\n", "medidas.largura", "padrao", "12.5 passa do limite, que vai de 1 a 12", "padrao = 12.5"},
@@ -125,10 +130,12 @@ static void content(const std::string& text) {
              Case{"faz = ", "fez = ", "ferramenta", "fez", "a ferramenta tem formato, nome, faz e script", "fez = "},
              Case{"formato = 1\n", "", "ferramenta", "formato", "falta formato = 1", "[ferramenta]"},
              Case{"formato = 1\n", "formato = 0\n", "ferramenta", "formato", "falta formato = 1", "formato = 0"},
+             Case{"formato = 1\n", "formato = 1.5\n", "ferramenta", "formato", "falta formato = 1", "formato = 1.5"},  // formato quebrado não é de um Ateliê mais novo
              Case{"[ferramenta]\n", "", "", "formato", "antes dos campos vem a linha [ferramenta]", "formato = 1"},
              Case{"[ferramenta]\n", "[medidas.x]\n[ferramenta ]\n", "", "", "a linha é [ferramenta] ou [medidas.nome]", "[ferramenta ]"},
              Case{"[medidas.altura]", "[medidas.largura]", "medidas.largura", "", "já está na linha 9: junte as duas", nullptr},
              Case{"[medidas.altura]", "[medidas.Altura]", "", "", "a linha é [ferramenta] ou [medidas.nome]", "[medidas.Altura]"},
+             Case{"[medidas.altura]", longer.c_str(), "", "", "começa por letra e tem até 40 letras", longer.c_str()},
              Case{"[medidas.altura]", "[altura]", "", "", "a linha é [ferramenta] ou [medidas.nome]", "[altura]"},
              Case{"tipo = \"sim\"\n", "tipo = \"sim\"\ntipo = \"sim\" # de novo\n", "medidas.porta", "tipo", "o campo já está na linha 35", "tipo = \"sim\" # de novo"},
              Case{"padrao = 2.8", "padrao = 2,8", "medidas.altura", "padrao", "sobrou algo depois do valor", "padrao = 2,8"},
@@ -152,6 +159,8 @@ static void writing(const std::string& text) {
     check(Tool::read(windows, f) && f.empty(), "fim de linha do Windows não atrapalha");
     const auto wide = Tool::read(swapped(swapped(text, "de = -15", "de = -1000000"), "ate = 15", "ate = 1000000"), f);
     check(wide && wide->find("inclinacao")->least == -1e6 && wide->find("inclinacao")->most == 1e6, "o limite pode chegar a um milhão, para cima e para baixo");
+    const auto named = Tool::read(swapped(text, "[medidas.altura]", "[medidas." + LongName + "]"), f);
+    check(named && named->find(LongName), "o nome da medida pode ter 40 letras");
     const std::string head = text.substr(0, text.find("\n[medidas."));
     const auto bare = Tool::read(head, f);
     check(bare && bare->measures.empty() && bare->fill({}, f) && !bare->fill({{"largura", 1}}, f), "ferramenta sem medida nenhuma vale, e não aceita valor");

@@ -19,7 +19,8 @@ int main(int argc, char** argv) {
         std::string_view rest = cut == arg.npos ? "" : arg.substr(cut + 1);
         std::string why;
         const auto value = Value::read(rest, why);
-        if (cut == arg.npos || !value || !rest.empty()) flaws.push_back({id, "", cut == arg.npos ? "escreva medida=valor" : value ? "sobrou algo depois do valor" : why});
+        if (cut == arg.npos || id.empty() || id.find_first_of(" \t") != id.npos) flaws.push_back({std::string(arg), "", "escreva medida=valor, sem espaço antes do ="});  // o argumento inteiro: sem nome, não haveria o que dizer
+        else if (!value || !rest.empty()) flaws.push_back({id, "", value ? "sobrou algo depois do valor" : why});
         else if (!given.emplace(id, *value).second) flaws.push_back({id, "", "veio duas vezes"});
     }
     const auto values = tool && flaws.empty() ? tool->fill(given, flaws) : std::nullopt;

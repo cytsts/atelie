@@ -11,6 +11,7 @@ namespace atelie {
 using namespace toml;
 constexpr int Format = 1;
 constexpr size_t MostFlaws = 20;
+constexpr size_t LongestName = 40;                        // o nome da medida vira nome de variável e rótulo de controle
 constexpr double Farthest = 1e6;                            // limite além disto não limita nada; é o mesmo teto dos campos da cena
 constexpr std::array<std::string_view, 6> Kinds{"sim", "inteiro", "numero", "metros", "graus", "escolha"};  // na ordem de Measure::Kind
 constexpr const char* KindsSaid = "sim, inteiro, numero, metros, graus ou escolha";
@@ -56,7 +57,7 @@ struct Field { Value value; int line; };
 struct Table { std::string id; int line = 0; std::map<std::string, Field, std::less<>> fields; };  // linha zero: a tabela não veio
 }  // namespace
 static bool good_name(std::string_view s) {                 // serve de nome de variável no script
-    return !s.empty() && s.size() <= 40 && lower(s[0]) && std::all_of(s.begin(), s.end(), [](char c) { return lower(c) || digit(c) || c == '_'; });
+    return !s.empty() && s.size() <= LongestName && lower(s[0]) && std::all_of(s.begin(), s.end(), [](char c) { return lower(c) || digit(c) || c == '_'; });
 }
 static std::optional<Tool> refused(Flaws& out) {
     std::stable_sort(out.begin(), out.end(), [](const Flaw& a, const Flaw& b) { return a.line < b.line; });
@@ -95,7 +96,7 @@ std::optional<Tool> Tool::read(std::string_view text, Flaws& out) {
             r.space(), table = nullptr, headed = true, id = name;
             if (!closed || !(r.s.empty() || r.s[0] == '#') || !(measure ? good_name(bare) : name == "ferramenta")) {
                 id.clear();
-                wrong("", "a linha é [ferramenta] ou [medidas.nome]; o nome da medida tem só minúsculas sem acento, algarismos e _, e começa por letra");
+                wrong("", "a linha é [ferramenta] ou [medidas.nome]; o nome da medida tem só minúsculas sem acento, algarismos e _, começa por letra e tem até " + std::to_string(LongestName) + " letras");
                 continue;
             }
             const auto same = std::find_if(listed.begin(), listed.end(), [&](const Table& t) { return t.id == bare; });
@@ -148,7 +149,7 @@ std::optional<Tool> Tool::read(std::string_view text, Flaws& out) {
     id = "ferramenta";
     const Value* format = at(self, "formato");
     const double* version = format ? format->as<double>() : nullptr;
-    if (version && *version > Format) {                     // o resto pode ser novidade, e não defeito
+    if (version && *version > Format && *version == std::floor(*version)) {  // o resto pode ser novidade, e não defeito; formato quebrado, como 1.5, não é de Ateliê nenhum
         out.clear();
         wrong("formato", "foi escrito para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Format));
         return std::nullopt;
@@ -214,7 +215,8 @@ std::optional<Tool> Tool::read(std::string_view text, Flaws& out) {
 }
 std::optional<Tool> Tool::load(const std::string& path, Flaws& out) {
     const std::vector<uint8_t> bytes = load_file(path);
-    if (!path.ends_with(".ferramenta.toml")) out = {{"", "", "o contrato se chama NOME.ferramenta.toml"}};
+    const std::string_view file = std::string_view(path).substr(path.find_last_of('/') + 1);  // sem barra, é o caminho inteiro
+    if (!file.ends_with(".ferramenta.toml") || file == ".ferramenta.toml") out = {{"", "", "o contrato se chama NOME.ferramenta.toml"}};
     else if (bytes.empty()) out = {{"", "", "não consegui ler " + path + ", ou está vazio"}};
     else return read({reinterpret_cast<const char*>(bytes.data()), bytes.size()}, out);
     return std::nullopt;

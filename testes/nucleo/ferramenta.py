@@ -40,7 +40,8 @@ def commands():
     code, said = run(SAMPLE, "largura=5.5", "porta=false", 'material="taipa"')
     check(code == 0 and understood(said) == {"largura": 5.5, "altura": 2.8, "fiadas": 12, "porta": False, "inclinacao": 0, "material": "taipa", "semente": 1, "desgaste": 0.2}, f"com valores, diz com quais ela rodaria: {said}")
     for args, says in ((["largura=20"], "largura: 20 passa do limite, que vai de 1 a 12"), (["fiadas=4.5"], "fiadas: 4.5 não é inteiro"), (["espessura=1"], "espessura: a ferramenta não tem esta medida"),
-                       (["material=taipa"], "material: "), (["largura"], "largura: escreva medida=valor"), (["largura=5", "largura=6"], "largura: veio duas vezes"), (["largura=5 6"], "largura: sobrou algo")):
+                       (["material=taipa"], "material: "), (["largura"], "largura: escreva medida=valor"), (["largura=5", "largura=6"], "largura: veio duas vezes"), (["largura=5 6"], "largura: sobrou algo"),
+                       (["=5"], "toml: =5: escreva medida=valor"), (["largura =5"], "toml: largura =5: escreva medida=valor")):   # sem nome, ou com espaço nele, a resposta mostra o argumento inteiro
         code, said = run(SAMPLE, *args)
         check(code == 1 and says in said and "certa" not in said, f"{args} é recusado com o motivo, e não com valores: {said}")
     check(run()[0] == 2 and run("--ajuda")[0] == 2, "sem arquivo, ensina o uso")
@@ -54,6 +55,9 @@ def commands():
         other = Path(folder) / "parede.toml"
         other.write_text(text, encoding="utf-8")
         check(run(other)[0] == 1, "arquivo com outro nome não é contrato")
+        bare = Path(folder) / ".ferramenta.toml"
+        bare.write_text(text, encoding="utf-8")
+        check(run(bare)[0] == 1 and subprocess.run([TOOL, bare.name], cwd=folder).returncode == 1, "nem o que se chama só .ferramenta.toml, sem nome antes")
 
 
 def guide():
