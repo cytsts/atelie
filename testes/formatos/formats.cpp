@@ -16,10 +16,13 @@
 #include "atelie/frames_file.h"
 #include "atelie/image.h"
 #include "atelie/json.h"
+#include "atelie/language.h"
 #include "atelie/material.h"
 #include "atelie/mcp.h"
 #include "atelie/project.h"
 #include "atelie/save.h"
+#include "atelie/screen.h"
+#include "atelie/settings.h"
 #include "atelie/tilemap.h"
 #include "atelie/tool.h"
 
@@ -174,6 +177,33 @@ static std::string said(const CharacterRecipe& r) {
     for (const auto& [part, option] : r.options) s += "parte " + part + ": " + option + "\n";
     for (const auto& [part, c] : r.colors) s += "cor de " + part + ": " + std::to_string(c.r) + ", " + std::to_string(c.g) + ", " + std::to_string(c.b) + "\n";
     return s;
+}
+// A tela: o que cada coisa diz, e onde está. O valor de costume de cada campo também é parte do formato: quem não o escreve conta com ele.
+static std::string said(const GameScreen& screen) {
+    std::string s = "tela\n";
+    for (const char* field : {"fundo", "prende", "comeca", "volta"}) s += "  " + std::string(field) + " = " + screen.read(GameScreen::Itself, field)->write() + "\n";
+    for (const Control& c : screen.controls()) {
+        s += "coisa " + c.id + "\n" + (c.parent.empty() ? "" : "  em: " + c.parent + "\n");
+        std::set<std::string_view> told;                    // o mesmo nome em dois tipos vem duas vezes na lista
+        for (const ControlField& f : control_fields()) if (!told.insert(f.name).second) continue; else if (const auto v = screen.read(c.id, f.name)) s += "  " + std::string(f.name) + " = " + v->write() + (c.find(f.name) ? "" : ", o de costume") + "\n";
+    }
+    return s;
+}
+static std::string said(const Language& l) {
+    std::string s = "idioma " + Value(l.name).write() + "\n";
+    for (const auto& [key, text] : l.texts) s += "  " + key + " = " + Value(text).write() + "\n";
+    return s;
+}
+// As opções só se entendem com o que o jogo oferece. A que ninguém oferece continua no arquivo.
+static std::string options_file(const std::string& text, std::string& why) {
+    Settings s;
+    s.offer({"som.geral", "", Rule::Number, 0, 100}, 100), s.offer({"som.musica", "", Rule::Number, 0, 100}, 100), s.offer({"teclas.pular", "", Rule::Text, 1, 40}, "K_SPACE"), s.offer({"video.cheia", "", Rule::Yes}, false);
+    Flaws flaws;
+    if (!s.read(text, flaws)) return why = flaws.empty() ? "sem motivo" : flaws[0].say(), "";
+    std::string o = "opções\n";
+    for (const char* field : {"som.geral", "som.musica", "teclas.pular", "video.cheia"}) o += "  " + std::string(field) + " vale " + s.value(field).write() + "\n";
+    const std::string again = s.write();
+    return o + "de volta ao arquivo\n" + again.substr(again.find("[opcoes]"));
 }
 static std::string said(const CardType& type) {
     std::string s = "tipo " + type.id + "\n  nome: " + Value(type.name).write() + "\n  sobre: " + Value(type.about).write() + "\n";
@@ -393,6 +423,9 @@ static void files(const fs::path& folder, const fs::path& tmp, const std::string
                           {"tipo", Cards::Format, "Cards::Format (nucleo/include/atelie/cards.h)", [](const std::string& text, std::string& why) { const auto read = hero_files(text, nullptr, why); return read ? said(read->types.at("heroi")) : ""; }},
                           {"fichas", Cards::Format, "Cards::Format (nucleo/include/atelie/cards.h)", [&](const std::string& text, std::string& why) { const auto read = hero_files(heroes, &text, why); return read ? said(*read, "heroi") : ""; }},
                           {"projeto", Project::Format, "Project::Format (nucleo/include/atelie/project.h)", text_file<Project::read>},
+                          {"tela", GameScreen::Format, "GameScreen::Format (nucleo/include/atelie/screen.h)", text_file<GameScreen::read_file>},
+                          {"idioma", Language::Format, "Language::Format (nucleo/include/atelie/language.h)", text_file<Language::read>},
+                          {"opcoes", Settings::Format, "Settings::Format (nucleo/include/atelie/settings.h)", options_file},
                           {"mcp", Mcp::Tools, "Mcp::Tools (mcp/include/atelie/mcp.h)", [&](const std::string& calls, std::string& why) { return talk(calls, why, (tmp / "conversa.cena.toml").string()); }, "o servidor"}};
     for (const Kind& k : kinds) {
         const auto wrong = complaints(k, folder);
@@ -427,6 +460,17 @@ static void files(const fs::path& folder, const fs::path& tmp, const std::string
     const bool recipe = !read_recipe("[personagem]\nformato = " + std::to_string(CharacterRecipe::Format + 1) + "\n" + novelty, flaws);
     const std::string of_recipe = only("linha 2, personagem, formato: foi escrita para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(CharacterRecipe::Format));
     check(recipe && of_recipe.empty(), "a receita de personagem" + of_recipe);
+    const bool screen = !GameScreen::read_file("[tela]\nformato = " + std::to_string(GameScreen::Format + 1) + "\n" + novelty + "\n[dado]\ntipo = \"dado\"\n", flaws);
+    const std::string of_screen = only("linha 2, tela, formato: foi feita para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(GameScreen::Format));
+    check(screen && of_screen.empty(), "a tela do jogo" + of_screen);
+    const std::string table = "foi gravado por um Ateliê mais novo do que este, que lê até o formato ";
+    const bool language = !Language::read("[idioma]\nformato = " + std::to_string(Language::Format + 1) + "\n" + novelty, flaws);
+    const std::string of_language = only("linha 2, idioma, formato: " + table + std::to_string(Language::Format));
+    check(language && of_language.empty(), "o idioma" + of_language);
+    Settings options;
+    const bool refused = !options.read("[opcoes]\nformato = " + std::to_string(Settings::Format + 1) + "\n" + novelty, flaws);
+    const std::string of_options = only("linha 2, opcoes, formato: " + table + std::to_string(Settings::Format));
+    check(refused && of_options.empty(), "e as opções da pessoa" + of_options);
     const std::string newer = "formato = " + std::to_string(Cards::Format + 1) + "\n" + novelty, both = "foi escrito para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Cards::Format), strange = "[fichas]\n" + newer;
     check(!hero_files("[tipo]\n" + newer, nullptr, why) && why == "heroi.tipo.toml: linha 2, tipo, formato: " + both, "o tipo de ficha; disse: " + why);
     check(!hero_files(heroes, &strange, why) && why == "heroi.fichas.toml: linha 2, fichas, formato: " + both, "as fichas; disse: " + why);

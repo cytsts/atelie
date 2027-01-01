@@ -12,3 +12,8 @@ add_executable(atelie_paths_test paths.cpp)
 atelie_defaults(atelie_paths_test)
 target_link_libraries(atelie_paths_test PRIVATE atelie::paths)
 add_test(NAME paths COMMAND atelie_paths_test)
+add_executable(atelie_physics2d_test physics2d.cpp)
+atelie_defaults(atelie_physics2d_test)
+target_compile_options(atelie_physics2d_test PRIVATE -ffp-contract=off)  # o percurso também faz conta: a do elevador
+target_link_libraries(atelie_physics2d_test PRIVATE atelie::physics2d_tiles atelie::physics2d_script)
+add_test(NAME physics2d COMMAND atelie_physics2d_test)

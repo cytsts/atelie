@@ -201,7 +201,7 @@ end)
     # O projeto novo já vem com um teste, que passa e que cai com a conta errada.
     subprocess.run([sys.executable, "-B", ROOT / "ferramentas/novo.py", "Jogo de prova", "--2d", "--em", folder], check=True, timeout=60, capture_output=True)
     fresh = Path(folder, "jogo-de-prova")
-    has(run(0, fresh), "testes/andar.lua", "2 testes, 0 caíram")
-    sums = fresh / "regras/andar.lua"
-    sums.write_text(sums.read_text(encoding="utf-8").replace("lado * distancia", "distancia"), encoding="utf-8")
-    has(run(1, fresh), "CAIU  sem parede", "testes/andar.lua, linha 8")
+    has(run(0, fresh), "testes/animacao.lua", "2 testes, 0 caíram")
+    sums = fresh / "regras/animacao.lua"
+    sums.write_text(sums.read_text(encoding="utf-8").replace("and no_chao ", ""), encoding="utf-8")
+    has(run(1, fresh), "CAIU  parado, no ar", "testes/animacao.lua, linha 11")

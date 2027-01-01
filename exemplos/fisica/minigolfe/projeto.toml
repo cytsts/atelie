@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+[projeto]
+formato = 1
+nome = "Física: minigolfe"
+cena = "cenas/campo.cena.toml"
+pontos_por_metro = 16
+janela = [1280, 720]
+fisica.gravidade = 0

@@ -19,6 +19,9 @@ struct Saved {                                              // o que há num esp
     explicit operator bool() const { return state == Good || state == Restored; }  // há partida para jogar
 };
 
+// Grava tudo ou nada: se a máquina cai no meio, fica o arquivo de antes. Cria a pasta se ela falta.
+bool write_safely(const std::string& path, std::string_view text);
+
 class Saves {
 public:
     static constexpr int Format = 2;                        // a versão do arquivo que este Ateliê grava; lê dela para trás, e converte: docs/formatos.md

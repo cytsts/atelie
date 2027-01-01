@@ -156,8 +156,10 @@ sobra de briga do git e formato mais novo do que o programa conhece. `mapa --arr
 
 ## Sólido
 
-`TileMap::solid(x, y)` diz se há naquele lugar, em alguma camada, um azulejo de terreno com `solido = true`. É o que a colisão por azulejo vai
-perguntar; ainda não está ligado à [física](fisica.md). Azulejo solto que barra a passagem entra num terreno de regra `"um"`.
+`TileMap::solid(x, y)` diz se há naquele lugar, em alguma camada, um azulejo de terreno com `solido = true`. Azulejo solto que
+barra a passagem entra num terreno de regra `"um"`. `TileMap::solid_blocks()` devolve todos eles juntados em retângulos, e `add_solids` os
+põe na [física em 2D](fisica-2d.md#o-mapa-vira-chão): poucas caixas grandes em vez de uma por azulejo, com o chão e o teto sem emenda. Num projeto isso é
+sozinho, e a peça do mapa ainda diz que terrenos são [rampa ou plataforma de um lado só](fisica-na-cena.md#o-mapa).
 
 ## Desenhar
 
@@ -206,7 +208,7 @@ cada pedaço de 16 × 16 com algum azulejo ocupa 1 kB.
 - **No jogo:** a cena aponta para o mapa com `mapa.arquivo`, e o [jogador](projeto.md) o desenha e responde `solido(x, y)` ao script.
 - **Pintar na janela (4.4):** o mouse vira lugar com `camera.to_scene` e divisão pelo tamanho do azulejo, e o pincel chama `MapEditor::run`. O
   desfazer já existe. Um traço arrastado é um lote de comandos, e sai num desfazer só.
-- **Colisão por azulejo:** `solid` responde por lugar. Ligar à física e ao achar caminho fica para quem fizer o jogo andar no mapa.
+- **Colisão por azulejo:** já existe, na [física em 2D](fisica-2d.md). Ligar o mapa ao achar caminho fica para quem fizer o jogo andar nele.
 - **Mapa que o jogo entende (5.23):** passagem por lado, terreno que machuca e porta entram como campos do terreno; o formato tem número de versão
   para isso.
 

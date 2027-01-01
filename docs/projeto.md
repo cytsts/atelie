@@ -9,8 +9,8 @@ python3 ferramentas/novo.py "Meu jogo" --2d --em ~/jogos     # cria ~/jogos/meu-
 build/jogador/jogador ~/jogos/meu-jogo                       # e joga
 ```
 
-**A** e **D**, ou as setas, andam, **F11** enche a tela e **Esc** sai. Mude a velocidade em `scripts/heroi.lua`, rode de novo e veja. Toda a arte do molde
-é feita por código, e o projeto criado é seu, sem precisar dar crédito.
+**A** e **D**, ou as setas, andam, **espaço** pula, **F11** enche a tela e **Esc** sai. Mude `personagem.velocidade` em `cenas/inicio.cena.toml`, rode de novo
+e veja. Toda a arte do molde é feita por código, e o projeto criado é seu, sem precisar dar crédito.
 
 ## A pasta
 
@@ -18,11 +18,13 @@ build/jogador/jogador ~/jogos/meu-jogo                       # e joga
 projeto.toml                 o nome, a primeira cena, a janela e quantos pontos valem um metro
 cenas/inicio.cena.toml       as peças
 mapas/inicio.mapa.toml       o chão de azulejos
-scripts/heroi.lua            como o personagem anda
-regras/andar.lua             a conta de andar, sem tela: o script a inclui
-testes/andar.lua             os testes dela
+scripts/heroi.lua            o que o personagem faz com cada tecla
+regras/animacao.lua          que animação ele toca, sem tela: o script a inclui
+testes/animacao.lua          os testes dela
 arte/                        as imagens, e heroi.quadros.toml, com as animações
 fichas/                      as fichas do jogo, se ele tem: o molde não traz
+telas/                       se houver: menu, placar e as outras telas do jogo
+idiomas/                     se houver: os textos, um arquivo por idioma
 ```
 
 Todo caminho, em qualquer desses arquivos, conta a partir da pasta do projeto.
@@ -53,11 +55,13 @@ São campos como os outros do [arquivo de cena](formato-da-cena.md), e o script 
 | `imagem.tamanho` | `[largura, altura]` na cena; sem ele, o do pedaço |
 | `imagem.apoio` | o ponto da imagem que fica no lugar da peça: `[0, 0]` é o canto de cima à esquerda, `[0.5, 1]` o meio do pé. Sem ele, o meio |
 | `imagem.camada`, `imagem.ordem` | em que camada, e a ordem dentro dela: a maior fica na frente |
+| `imagem.cor` | `[vermelho, verde, azul]`, de 0 a 1: multiplica a cor da imagem. Sem ela, é `[1, 1, 1]` |
 | `imagem.opacidade`, `imagem.visivel`, `imagem.espelhada` | de 0 a 1; `true` ou `false`; `true` ou `false` |
 | `imagem.lisa` | `true` para arte alisada; sem ela, é pixel art |
 | `imagem.repete` | `true` repete a imagem para os lados, na tela inteira: é como se faz um fundo |
 | `quadros.arquivo`, `quadros.toca` | a [folha de quadros](animacao-em-quadros.md) e a animação que toca; sem `toca`, a primeira do arquivo. Vale no lugar de `imagem.arquivo` |
 | `mapa.arquivo` | o [mapa de azulejos](mapa-de-azulejos.md). O lugar da peça é o canto do azulejo `[0, 0]` |
+| `corpo.tipo`, e os outros de `corpo` e `personagem` | a peça cai, bate, para ou anda: [fisica-na-cena.md](fisica-na-cena.md) |
 | `script.arquivo` | o [script](scripts.md) da peça. Em `[cena]`, o da cena inteira |
 | `camada.ordem`, `camada.paralaxe`, `camada.opacidade`, `camada.visivel` | fazem da peça uma camada, e o número dela é o nome que vai em `imagem.camada`. As do mapa também são camadas |
 | `camera.segue`, `camera.desvio` | o número da peça que a câmera segue, e quantos pontos a mais, `[x, y]` |
@@ -84,9 +88,13 @@ Além dos [comandos e perguntas](scripts.md#o-que-o-script-chama) de sempre:
 |---|---|
 | `acao(nome)` | quanto a ação está apertada, de 0 a 1 |
 | `apertou(nome)` | se ela começou neste passo |
+| `dedo(numero)` | onde um dedo, ou o mouse apertado, está na cena, `{x, y}`, ou `nil` se ele não encosta. Sem número, o primeiro; com 2, o segundo |
+| `soltou(numero)` | se esse dedo, ou o botão do mouse, soltou neste passo |
+| `cursor()` | onde o mouse está na cena, também sem apertar; numa tela de dedo, o mesmo que `dedo()` |
 | `pontos(metros)` | os pontos da cena que valem esses metros |
 | `solido(x, y)` | se há ali um azulejo de terreno `solido` |
 | `abrir(cena)` | nada; troca de cena no fim do passo |
+| `fechar_jogo()` | nada; fecha o jogo no fim do passo, como o botão **Sair** de um menu |
 
 E o que vem dos módulos e da pasta do projeto, sem configurar nada:
 
@@ -96,9 +104,11 @@ E o que vem dos módulos e da pasta do projeto, sem configurar nada:
 | [`sortear`, `embaralhar`, `semear`, `relogio`](sorteio-e-conta-longa.md) | a partida | outra semente a cada jogo que abre; a cena seguinte continua os sorteios e o relógio. Com o jogo à espera, o relógio para |
 | [`guardar`, `recuperar`, `espacos`](salvar.md#do-script) | a partida | grava em `~/.local/share/atelie/NOME-DO-JOGO` |
 | [`tocar`, `parar`, `tocando`, `musica`, `volume`](som.md#no-script) | o som | na troca de cena a música continua, e o resto se cala. `em` é em pontos da cena, como `lugar.em`, e quem ouve é a câmera |
+| [`andar`, `pular`, `raio` e as outras](fisica-na-cena.md#o-que-o-script-ganha) | a física | anda depois dos scripts, e avisa com `encostou`, `largou`, `entrou` e `saiu` |
+| [`deslizar`, `virar`, `escurecer`, `tremer` e os outros](movimentos-e-efeitos.md#as-funções) | os efeitos | andam com os passos do jogo; os avisos vão a todos os scripts da cena. Na troca de cena tudo para, e só o escuro fica, até o primeiro passo |
 | [`ficha`, `fichas`](fichas.md) | a pasta `fichas`, se há uma | lê ao abrir. O que um script muda vale até o jogo fechar, também nas outras cenas, e não vai para o disco. Com defeito, o jogo não abre, e diz a linha |
 
-Um exemplo com tudo isso, o script da cena. Falta só dizer qual é, em `[cena]`, com `script.arquivo = "scripts/cena.lua"`, e pôr os sons e as fichas na pasta:
+Um jogo inteiro com quase tudo isso, para copiar, está em [exemplos/moedas](../exemplos/moedas/LEIA-ME.md). E aqui, um exemplo curto, o script da cena. Falta só dizer qual é, em `[cena]`, com `script.arquivo = "scripts/cena.lua"`, e pôr os sons e as fichas na pasta:
 
 ```lua
 local partida
@@ -124,8 +134,17 @@ O teste [new.py](../testes/jogador/new.py) tira este script daqui e o roda num p
 As ações são `esquerda`, `direita`, `cima`, `baixo`, `pular` (espaço), `agir` (E ou Enter) e `voltar` (Backspace), e respondem também ao controle. Com o
 dedo ou o mouse, arrastar e segurar anda para aquele lado, e um toque pula, e também chega à peça tocada. `agir` e `voltar` não têm gesto: num jogo de dedo, são botões na tela.
 
-A peça criada no meio do jogo, com `criar` ou `usar`, ganha o script dela no passo seguinte. Se não se escolhe o número, ele vem em sequência, como
-`bala-00001`, e o mesmo jogo dá sempre os mesmos. A peça apagada no meio do passo não recebe mais nada. Jogando, nada se guarda para desfazer.
+Para [telas](telas.md#no-script), há `abrir_tela` e as outras; para [opções e textos](opcoes-e-idiomas.md), `abrir_opcoes`, `opcao`, `mudar_opcao` e `texto`. Uma tela ou um
+botão avisa todos os scripts da cena com `acionou(nome, valor, tela)`. A pessoa troca a tecla de cada ação na tela de Opções.
+
+`dedo` lê cada um pelo número, que não muda até ele soltar: o dedo parado num botão da tela não conta. O `nil` nem sempre é soltar: o dedo também some
+quando a janela perde a vez ou uma tela por cima fica com ele. Quem age ao soltar pergunta `soltou`. Puxar e soltar, com `dedo`, está no
+[minigolfe](../exemplos/fisica/minigolfe/scripts/bola.lua). Arrastar também vale como `esquerda` e `direita`, e um toque como `pular`: quem usa `dedo`
+deixa essas ações de lado enquanto ele encosta.
+
+A peça criada no meio do jogo, com `criar` ou `usar`, começa o script dela antes do primeiro aviso que receber, e anda a partir do passo seguinte. Se
+não se escolhe o número, ele vem em sequência, como `bala-00001`, e o mesmo jogo dá sempre os mesmos. A peça apagada no meio do passo não recebe mais
+nada. Jogando, nada se guarda para desfazer.
 
 **Os limites.** Cabem mil peças com script: as outras ficam sem, com aviso. E tudo o que o jogo abre fica na pasta do projeto: caminho com `..`, ou por
 um atalho que leva para fora, é recusado. Vale também para a peça pronta, de `cena.arquivo` ou de `usar`.
@@ -144,6 +163,9 @@ build/jogador/jogador meu-jogo --sem-janela --tela 640x360 --foto antes.png --se
 build/jogador/jogador meu-jogo --ensaio janela.png --segura direita --passos 120     # o mesmo, na janela: fotografa e fecha
 ```
 
+`--gravar percurso.txt` guarda num texto tudo o que a pessoa fez, quadro a quadro, e `--sem-janela --repetir percurso.txt` joga de novo, igual, na tela do mesmo
+tamanho. Repita com a mesma `--semente`, as mesmas opções e as mesmas partidas guardadas, ou numa `XDG_DATA_HOME` vazia. Sem janela, `--gravar` guarda o que `--passos` jogou.
+
 `--semente 42` repete os sorteios; sem ela, cada vez que o jogo abre é outra. `--nivel celular`, `medio` ou `alto` escolhe a [qualidade](qualidade.md): a imagem do
 jogo 2D é a mesma nos três, sem ampliar. Sem janela e no ensaio nada se ouve, e a [conta ao lado](sorteio-e-conta-longa.md#conta-longa) chega sempre no passo seguinte.
 
@@ -154,7 +176,7 @@ Para entregar o jogo a outra pessoa: `python3 ferramentas/exportar.py build/joga
 
 ## Ligar um módulo
 
-O som e a partida já são módulos; telas e física 2D entram do mesmo jeito, sem mudar o jogador. Cada um é uma classe com as funções de que precisa, e uma linha em
+O som, a partida, a [física 2D](../jogador/src/physics.cpp), os [efeitos](../jogador/src/game_effects.cpp), as telas e as opções são módulos, e outro entra do mesmo jeito, sem mudar o jogador. Cada um é uma classe com as funções de que precisa, e uma linha em
 [modules.cpp](../jogador/src/modules.cpp):
 
 ```cpp
@@ -181,6 +203,9 @@ list.push_back(std::make_unique<Pause>());         // em modules()
 | `input(game, quadro)` | a cada quadro, antes dos scripts, também com o jogo à espera | as telas leem o dedo, as teclas e o controle |
 | `before(game, segundos)` | a cada passo, antes dos scripts | o relógio do jogo anda |
 | `step(game, segundos)` | a cada passo, depois dos scripts e antes da câmera | a física anda, e move as peças com `game.editor()` |
+| `holds()` | antes de cada passo | dizer que o jogo tem de esperar já, como a tela que um script acabou de abrir |
+| `aim(game)` | ao mostrar, com `game.camera` no lugar e a lista ainda vazia | balançar a câmera |
+| `draw(game, largura, altura)` | ao mostrar, com a cena toda em `game.sprites.list` | pôr mais imagens no fim dela, atrás do que se pinta. A imagem vem de `game.picture` |
 | `paint(game, pincel, tela)` | a cada quadro, por cima da cena | as telas se desenham |
 | `close(game)` | a cena vai sair, ou o jogo vai fechar | largar o que é da cena. Os scripts já saíram, e a cena ainda está lá |
 
@@ -197,11 +222,12 @@ destrutor.
 Use `|=` nas duas: uma tela acima já pode ter respondido.
 
 Um botão só numa parte da tela não precisa de `taken`: a ação ligada a `Source::touch(area)` fica com o dedo que encostar ali, e os outros dedos são do jogo.
+O mouse parado sobre ele ainda chega a `cursor()`: quem não quer esvazia `quadro.mouse`, como fazem as telas.
 
 **Falar com o jogo.** `game.send("heroi", "bateu", {"parede"})` avisa o script de uma peça, e `game.tell("acionou", {"jogar"})` avisa todos. `game.scene().pieces.contains("heroi")` diz se a
 peça ainda está na cena: a que um script apagou já não aparece no `step` do mesmo passo. `game.go("cenas/fim.cena.toml")` troca de cena no fim do passo,
 e se pode chamar de qualquer lugar. `game.over = true` fecha o jogo. `game.trouble` avisa um defeito. `game.project.fields` tem o que é do módulo no
-`projeto.toml`, `game.seed` é a semente da partida, e `game.inside(arquivo)` diz se um caminho fica na pasta do projeto: pergunte antes de abrir `game.path(arquivo)`.
+`projeto.toml`, `game.seed` é a semente da partida, `game.opened()` diz quantos projetos já se abriram, para o módulo largar o que era do anterior, e `game.inside(arquivo)` diz se um caminho fica na pasta do projeto: pergunte antes de abrir `game.path(arquivo)`.
 
 Uma função que o módulo dá aos scripts também pode usar `send` e `tell`. Como há um script rodando, o aviso espera ele voltar, e chega na ordem dos pedidos.
 Cabem dez mil desses num passo; os outros se perdem, com aviso: é o que acontece com dois scripts que se avisam sem parar. Já `open`, `close`, `update` e
@@ -209,9 +235,9 @@ Cabem dez mil desses num passo; os outros se perdem, com aviso: é o que acontec
 
 ## O que ainda não faz
 
-- **Mudar as teclas.** As sete ações e as origens delas são fixas.
+- **Ação nova.** A pessoa troca as teclas, mas as ações são só as sete.
 - **Script mandar evento a outro.** Por enquanto, um escreve num campo e o outro lê.
 - **Recarregar sozinho.** Mudou um arquivo, abra o jogo de novo.
 - **Deslizar entre passos.** Numa tela de mais de 60 quadros por segundo, o movimento continua em 60.
-- **Girar e balançar a câmera.**
+- **Girar a câmera.**
 - **Cena 3D,** que é da tarefa 3.11, e **celular,** que está adiado.

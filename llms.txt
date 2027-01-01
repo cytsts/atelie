@@ -19,6 +19,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/arquitetura.md](docs/arquitetura.md): partes do programa e como se ligam
 - [mapa.json](mapa.json): cada módulo do código, um por linha: para que serve, o que oferece, o que usa e que teste passa por ele
 - [motor/LEIA-ME.md](motor/LEIA-ME.md): partes do motor e como fazer um programa com ele
+- [exemplos/moedas/LEIA-ME.md](exemplos/moedas/LEIA-ME.md): um jogo 2D inteiro, só com texto, para copiar: menu, pausa, opções, física, som, guardar e continuar, dois idiomas, e um percurso gravado que se repete
 - [exemplos/cenas/LEIA-ME.md](exemplos/cenas/LEIA-ME.md): as duas cenas de prova em 3D, com as teclas e onde está cada coisa
 - [docs/modelos.md](docs/modelos.md): ler um modelo, fazer as versões de longe e desenhar milhares de cópias, com os tempos medidos
 - [docs/materiais.md](docs/materiais.md): trazer um glTF de fora para o projeto por comando, o arquivo de material com os limites, dar material a uma peça ou a uma parte, e o que é recusado
@@ -27,6 +28,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/tapado.md](docs/tapado.md): a placa de vídeo deixa de fora as cópias tapadas por outras, sem piscar; como usar, desligar e quanto custa
 - [docs/animacao-em-quadros.md](docs/animacao-em-quadros.md): personagem 2D de folha de quadros: animações com nome, tempo por quadro e aviso no quadro marcado, e o arquivo em texto
 - [docs/personagem-por-partes.md](docs/personagem-por-partes.md): personagem 2D por partes: as camadas de um `.ora` viram partes que se trocam e mudam de cor, a receita em texto, a folha nas quatro direções e a conferência de que nenhuma parte se solta
+- [docs/movimentos-e-efeitos.md](docs/movimentos-e-efeitos.md): deslizar, virar, escurecer, tremer, tom, chuva, poeira e golpe chamados do script; sequência, aviso, ligar e desligar cada um, e quanto custa
 - [docs/mapa-de-azulejos.md](docs/mapa-de-azulejos.md): o mapa de azulejos: pintar, preencher, a borda que se acerta sozinha, o arquivo feito para o git e quanto custa
 - [arte/LEIA-ME.md](arte/LEIA-ME.md): azulejos, personagens, peças, baralho, dominó, ícones, sons e músicas prontos para um jogo, e a ficha que toda arte precisa ter
 - [docs/qualidade.md](docs/qualidade.md): os três níveis, o teto de quadros, a cena menor e como um efeito diz onde cabe
@@ -36,6 +38,8 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/formatos.md](docs/formatos.md): a versão de cada arquivo e das ferramentas do MCP, o que quebra, o conversor que se exige e o teste que cobra
 - [docs/comandos.md](docs/comandos.md): os comandos que mudam uma cena, os limites, o desfazer e como fazer um novo
 - [docs/scripts.md](docs/scripts.md): dar comportamento às peças com um script em Lua, em um arquivo ou vários, os eventos, os tetos e a lista do que o motor oferece
+- [docs/telas.md](docs/telas.md): menu, opções, placar, tabuleiro e cartas: o arquivo da tela, as funções do script, as teclas e como ela se ajeita em qualquer janela
+- [docs/opcoes-e-idiomas.md](docs/opcoes-e-idiomas.md): a tela de Opções pronta ou a do jogo, os textos num arquivo por idioma, a conferência de tradução, as opções de um módulo e o que a letra cobre
 - [docs/sorteio-e-conta-longa.md](docs/sorteio-e-conta-longa.md): a partida que se repete com a mesma semente, o relógio do jogo e a conta que roda ao lado, por número de instruções
 - [docs/testar-o-jogo.md](docs/testar-o-jogo.md): testar as regras de um jogo sem tela, com testes em Lua e partidas gravadas que se repetem
 - [docs/mcp.md](docs/mcp.md): ligar um agente de IA aos comandos, ver a cena por resumo, medidas e foto, o teto de cada resposta, o que pede o sim da pessoa e o que é recusado
@@ -49,6 +53,8 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/salvar.md](docs/salvar.md): guardar a partida de um jogo, também a tabela inteira de um script: espaços, salvamento automático, cópia de segurança e o formato do arquivo
 - [docs/exportar.md](docs/exportar.md): fazer o pacote de um jogo para Linux com um comando, o que vai nele, os créditos e em que computador abre
 - [docs/fisica.md](docs/fisica.md): corpos, colisão, raios e consultas, e como trocar a biblioteca de física
+- [docs/fisica-2d.md](docs/fisica-2d.md): a física em 2D: formas, plataforma de um lado só, sensores, raios, o mapa como chão e o personagem de plataforma
+- [docs/fisica-na-cena.md](docs/fisica-na-cena.md): a física 2D só com cena e script: o corpo e o personagem em campos da peça, o mapa como chão, as funções e os avisos do script
 - [docs/som.md](docs/som.md): tocar, repetir, som num lugar, volumes, troca de música e as funções do script
 - [docs/caminhos.md](docs/caminhos.md): achar caminho pelo chão do mundo, avisar de uma parede nova, o que a grade não vê e quanto custa
 - [docs/paineis.md](docs/paineis.md): a janela do editor, com painéis que se encaixam, e o arquivo que guarda a arrumação

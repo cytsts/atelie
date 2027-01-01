@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
-# atelie::core   a cena, a tabela de dados em texto, as que entram dentro dela, o mapa de azulejos, as fichas do jogo, os comandos que os mudam, o material, a partida guardada, o contrato das ferramentas, a conferência da peça que elas fazem, a folha de quadros em texto e o personagem 2D por partes; não precisa de placa de vídeo nem de janela
-add_library(atelie_core STATIC src/cards.cpp src/character.cpp src/commands.cpp src/data.cpp src/frames_file.cpp src/library.cpp src/material.cpp src/project.cpp src/save.cpp src/scene.cpp src/snap.cpp src/tilemap.cpp src/tilemap_commands.cpp src/tool.cpp src/workpiece.cpp)
+# atelie::core   a cena, a tabela de dados em texto, as que entram dentro dela, o mapa de azulejos, as fichas do jogo, os comandos que os mudam, o material, a partida guardada, o contrato das ferramentas, as telas do jogo, os textos em cada idioma, as opções da pessoa, a conferência da peça que elas fazem, a folha de quadros em texto e o personagem 2D por partes; não precisa de placa de vídeo nem de janela
+add_library(atelie_core STATIC src/cards.cpp src/character.cpp src/commands.cpp src/data.cpp src/frames_file.cpp src/language.cpp src/language_engine.cpp src/library.cpp src/material.cpp src/project.cpp src/save.cpp src/scene.cpp src/screen.cpp src/screen_view.cpp src/screens.cpp src/settings.cpp src/snap.cpp src/tilemap.cpp src/tilemap_commands.cpp src/tool.cpp src/workpiece.cpp)
 add_library(atelie::core ALIAS atelie_core)
 atelie_defaults(atelie_core)
 target_include_directories(atelie_core PUBLIC include)
 target_link_libraries(atelie_core PUBLIC atelie_common)
 
-# atelie::script   o que o motor oferece aos scripts, com os sorteios e o relógio da partida, e o Lua. Só src/lua.cpp o conhece: é o único arquivo que acha os dele
-add_library(atelie_script STATIC src/lua.cpp src/match.cpp src/script.cpp)
+# atelie::script   o que o motor oferece aos scripts, com os sorteios e o relógio da partida, os movimentos e efeitos em 2D que eles chamam, e o Lua. Só src/lua.cpp o conhece: é o único arquivo que acha os dele
+add_library(atelie_script STATIC src/effects.cpp src/lua.cpp src/match.cpp src/screen_script.cpp src/script.cpp)
 add_library(atelie::script ALIAS atelie_script)
 atelie_defaults(atelie_script)
 set_source_files_properties(src/lua.cpp PROPERTIES COMPILE_OPTIONS "-isystem;${CMAKE_CURRENT_SOURCE_DIR}/externos/lua")
@@ -25,6 +25,9 @@ if(NOT ANDROID)                                             # ferramenta de quem
   add_executable(fichas tools/cards.cpp)
   atelie_defaults(fichas)
   target_link_libraries(fichas PRIVATE atelie_core)
+  add_executable(idiomas tools/languages.cpp)
+  atelie_defaults(idiomas)
+  target_link_libraries(idiomas PRIVATE atelie_core)
   add_executable(ferramenta tools/tool.cpp)
   atelie_defaults(ferramenta)
   target_link_libraries(ferramenta PRIVATE atelie_core)

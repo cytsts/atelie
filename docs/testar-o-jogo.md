@@ -18,7 +18,7 @@ testes/palitos.lua
 2 testes, 1 caiu
 ```
 
-O projeto que `novo.py` cria já traz um teste, `testes/andar.lua`. Serve a qualquer pasta que tenha `testes/`, mesmo sem `projeto.toml`.
+O projeto que `novo.py` cria já traz um teste, `testes/animacao.lua`. Serve a qualquer pasta que tenha `testes/`, mesmo sem `projeto.toml`.
 
 ## Escrever um teste
 

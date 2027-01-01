@@ -1,25 +1,20 @@
 // SPDX-License-Identifier: MIT
-#include "atelie/game.h"
+// Os módulos com que o jogador abre um projeto, e em que ordem: a partida, o som, a física, os efeitos, as telas e as opções.
+#include "atelie/game_options.h"
 
-#include <cstdlib>
 #include <utility>
 
+#include "atelie/game_effects.h"
 #include "atelie/sound_script.h"
 
 namespace atelie {
-// A partida: sortear e os outros, o relógio, e guardar e recuperar, na pasta de dados da pessoa.
+// A partida: sortear e os outros, o relógio, e guardar e recuperar, na pasta da pessoa, ao lado das opções dela.
 struct MatchModule : Module {
     Match match;
     std::unique_ptr<Saves> saves;
-    static std::string folder(const std::string& name) {
-        const char *data = std::getenv("XDG_DATA_HOME"), *home = std::getenv("HOME");
-        std::string s = data && *data == '/' ? data : std::string(home ? home : ".") + "/.local/share";
-        s += "/atelie/";
-        for (const char c : name) s += uint8_t(c) >= 0x80 || std::isalnum(uint8_t(c)) ? c : '-';
-        return s;
-    }
+    size_t of = 0;                                          // de qual dos projetos que o jogo já abriu
     void offer(Game& game, std::vector<ScriptFunction>& list) override {
-        if (!saves) saves = std::make_unique<Saves>(folder(game.project.name)), match.sow(game.seed);  // uma vez por jogo: a cena seguinte continua os sorteios
+        if (std::exchange(of, game.opened()) != game.opened()) saves = std::make_unique<Saves>(person_folder(game.project.name)), match = Match(game.seed);  // uma vez por jogo: a cena seguinte continua os sorteios
         for (auto& all : {match_functions(match), save_functions(*saves, match)}) list.insert(list.end(), all.begin(), all.end());
     }
     void before(Game&, float seconds) override { match.clock.step(double(seconds)); }
@@ -29,13 +24,16 @@ struct MatchModule : Module {
 struct SoundModule : Module {
     static constexpr float Away = 5;                        // quantos metros para fora da tela fica quem ouve: o que passa pelo meio não pula de um lado para o outro
     Sound& sound;
-    bool begun = false;
+    size_t of = 0;                                          // como em MatchModule
     explicit SoundModule(Sound& s) : sound(s) {}
     ~SoundModule() override { sound.stop_all(); }
     void offer(Game& game, std::vector<ScriptFunction>& list) override {
-        if (const auto v = game.project.fields.find("som.volume"); !std::exchange(begun, true) && v != game.project.fields.end()) {
-            const double* n = v->second.as<double>();
-            if (n && *n >= 0 && *n <= 4) sound.volume(Bus::All, float(*n)); else game.trouble("projeto.toml: som.volume: é um número de 0 a 4");
+        if (std::exchange(of, game.opened()) != game.opened()) {
+            if (game.opened() > 1) sound.stop_all(), sound.volumes({1, 1, 1, 1, 1});  // a música e o volume do projeto anterior não passam para este
+            if (const auto v = game.project.fields.find("som.volume"); v != game.project.fields.end()) {
+                const double* n = v->second.as<double>();
+                if (n && *n >= 0 && *n <= 4) sound.volume(Bus::All, float(*n)); else game.trouble("projeto.toml: som.volume: é um número de 0 a 4");
+            }
         }
         for (ScriptFunction f : sound_functions(game.editor(), sound, game.path("."))) {
             if (f.name == "tocar") f.run = [&game, run = f.run](const Arguments& with) {
@@ -52,6 +50,9 @@ struct SoundModule : Module {
             list.push_back(std::move(f));
         }
     }
+    // O volume que a pessoa escolheu multiplica o do jogo: já ao abrir, antes do primeiro som de um script, e a cada quadro, também com o jogo à espera.
+    void open(Game& game) override { sound.person(person_volumes(game.settings)); }
+    void input(Game& game, GameFrame&) override { sound.person(person_volumes(game.settings)); }
     void step(Game& game, float seconds) override {
         const Vec2 at = game.camera.at;
         const float metre = game.project.points_per_metre;
@@ -65,8 +66,14 @@ struct SoundModule : Module {
 // A ordem é a dos passos e a do desenho: o de baixo anda depois, pinta por cima e recebe a entrada antes.
 std::vector<std::unique_ptr<Module>> modules(Sound& sound) {
     std::vector<std::unique_ptr<Module>> list;
-    list.push_back(std::make_unique<MatchModule>());
-    list.push_back(std::make_unique<SoundModule>(sound));
+    list.push_back(std::make_unique<MatchModule>());        // a partida, antes de todos: o relógio já está no passo de agora quando os outros andam
+    list.push_back(std::make_unique<SoundModule>(sound));   // o som recebe a entrada depois das opções, e o volume que a pessoa muda vale no mesmo quadro
+    list.push_back(physics());                              // a física: o script já disse o que o personagem quer, e ela escreve na cena onde cada um ficou
+    list.push_back(std::make_unique<GameEffects>());        // os efeitos, depois da física: a chuva, a poeira e o escuro andam com cada peça já no lugar, e se desenham por baixo das telas
+    auto screens = std::make_unique<GameScreens>();
+    auto options = std::make_unique<GameOptions>(*screens);
+    list.push_back(std::move(screens));                     // as telas, por cima do jogo: pintam por último e pegam a entrada antes dele
+    list.push_back(std::move(options));                     // as opções, depois delas: a tecla que se está escolhendo não pode acionar um botão
     return list;
 }
 }  // namespace atelie
