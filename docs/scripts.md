@@ -116,6 +116,20 @@ local mesa = incluir("regras/mesa.lua")
 - Os tetos são os do script inteiro: o que roda ao incluir conta nas instruções daquela chamada, e tudo cabe na mesma memória.
 - A [conta ao lado](sorteio-e-conta-longa.md#conta-longa) usa os mesmos textos que o jogo já leu. Mudou o arquivo? Vale ao carregar o script de novo.
 
+Para o que não é Lua, como uma fase desenhada num `.txt`, há `ler_texto`:
+
+```lua
+local fase = ler_texto("fases/1.txt")
+for linha in fase:gmatch("[^\r\n]+") do dizer(linha) end
+```
+
+| Função | Argumentos | O que devolve |
+|---|---|---|
+| `ler_texto` | `arquivo` | o texto inteiro, como está no arquivo |
+
+O caminho segue as regras de `incluir`, com qualquer fim de nome. Só serve arquivo comum, em UTF-8 e de até 1 MB; o resto é erro, com o motivo. Também é lido uma
+vez por script: o que mudou no disco vale ao carregar de novo. Funciona no jogador, no [`testar`](testar-o-jogo.md), no [pacote exportado](exportar.md) e na conta ao lado.
+
 Quem lê é o motor. Num programa seu, dê a `lua_script` a pasta, ou qualquer função que receba o caminho e dê o texto:
 
 ```cpp
@@ -140,7 +154,7 @@ caixa.lua, linha 3: unexpected symbol near '='
 
 ## O que o script não faz
 
-- **Não alcança arquivo sozinho nem roda programa.** Só há `incluir`, que o motor atende. Não há `io`, `os`, `package`, `debug`, `require`, `dofile` nem `loadfile`: nem são compilados.
+- **Não alcança arquivo sozinho nem roda programa.** Só há `incluir` e `ler_texto`, que o motor atende. Não há `io`, `os`, `package`, `debug`, `require`, `dofile` nem `loadfile`: nem são compilados.
 - **Não carrega código já compilado.** `load` só lê texto, e não há `string.dump`.
 - **Não trava o jogo.** Cada chamada tem um teto de um milhão de instruções. Um laço sem fim vira erro, com a linha, e `pcall` não o segura.
 - **Não enche a memória.** Tudo o que o script guarda cabe em 64 MB; passou, é erro.

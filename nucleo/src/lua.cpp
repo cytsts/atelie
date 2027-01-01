@@ -48,20 +48,21 @@ namespace {
 constexpr int Every = 1000;                                 // de quantas em quantas instruções o teto é conferido
 constexpr size_t Waiting = 16;                              // quantas contas ao lado um script pode ter pedido ao mesmo tempo
 constexpr lua_Integer Longest = 1'000'000'000'000;          // o maior teto que uma conta ao lado pode pedir
-constexpr size_t LongestPath = 200;                         // de um arquivo que o script inclui: menor que LUA_IDSIZE
+constexpr size_t LongestPath = 200;                         // de um arquivo que o script inclui ou lê: menor que LUA_IDSIZE
+constexpr size_t MostText = size_t(1) << 20;                // bytes de um texto que o script lê
 constexpr const char* Included = "atelie.incluidos";        // onde o Lua guarda o que cada arquivo incluído devolveu
 struct Aside;
 
-// Os textos do projeto que o script incluiu. Cada arquivo é lido uma vez: a conta ao lado usa as mesmas regras que o jogo, mesmo que o arquivo mude no disco.
+// Os textos do projeto que o script incluiu ou leu. Cada arquivo é lido uma vez: a conta ao lado usa as mesmas regras que o jogo, mesmo que o arquivo mude no disco.
 struct Shelf {
     Shelf(const ScriptFiles& f, size_t r) : from(f), room(r) {}
     const std::string* take(const std::string& file, std::string& why) {  // o texto fica no lugar enquanto a estante existir
         const std::lock_guard lock(door);
         if (const auto i = texts.find(file); i != texts.end()) return &i->second;
         std::optional<std::string> text;
-        try { if (from) text = from(file, why); else why = "aqui não há pasta de projeto de onde incluir"; } catch (const std::exception& e) { why = e.what(); }
+        try { if (from) text = from(file, why); else why = "aqui não há pasta de projeto de onde ler"; } catch (const std::exception& e) { why = e.what(); }
         if (!text) return nullptr;
-        if (text->size() > room) { why = "os arquivos incluídos passam do teto de memória do script"; return nullptr; }
+        if (text->size() > room) { why = "os arquivos do projeto que ele usa passam do teto de memória do script"; return nullptr; }
         room -= text->size();
         return &texts.emplace(file, std::move(*text)).first->second;
     }
@@ -426,6 +427,22 @@ int include(lua_State* L) {
     lua_createtable(L, 1, 0), lua_pushvalue(L, -2), lua_rawseti(L, -2, 1), lua_setfield(L, 3, file.c_str());  // numa caixa: o que devolveu nada também já rodou
     return 1;
 }
+// ler_texto(arquivo): o que há num arquivo de texto do projeto, como está. A porta é a de `incluir`: o mesmo caminho, e o texto lido uma vez só por script.
+int read_text(lua_State* L) {
+    size_t size = 0;
+    const char* text = luaL_checklstring(L, 1, &size);
+    const std::string file(text, size);
+    const auto refuse = [&](const std::string& why) { return luaL_error(L, "ler_texto: %s: %s", file.c_str(), why.c_str()); };
+    if (!lua_isnoneornil(L, 2)) return refuse("recebe só o caminho");
+    if (size > LongestPath || !toml::inside(file)) return refuse("é o caminho de um arquivo a partir da pasta do projeto, e sem sair dela, como fases/1.txt");
+    std::string why;
+    const std::string* found = machine(L).shelf->take(file, why);
+    if (!found) return refuse(why);
+    if (found->size() > MostText) return refuse("passa de 1 MB");
+    if (!toml::utf8(*found)) return refuse("não é um texto em UTF-8");
+    lua_pushlstring(L, found->data(), found->size());
+    return 1;
+}
 // restam(): quantas instruções ainda cabem nesta chamada, de mil em mil. Não depende da máquina.
 int remaining(lua_State* L) { lua_pushinteger(L, std::max(machine(L).left, 0L)); return 1; }
 
@@ -469,7 +486,7 @@ int begin(lua_State* L) {
     lua_pushcfunction(L, set_metatable), lua_setglobal(L, "setmetatable");
     lua_getglobal(L, LUA_STRLIBNAME), lua_pushnil(L), lua_setfield(L, -2, "dump"), lua_pop(L, 1);  // faria código compilado
     lua_getglobal(L, LUA_MATHLIBNAME), lua_getfield(L, -1, "randomseed"), lua_pushcclosure(L, reseed, 1), lua_pushvalue(L, -1), lua_call(L, 0, 0), lua_setfield(L, -2, "randomseed"), lua_pop(L, 1);  // o mesmo sorteio toda vez
-    lua_register(L, "pensar", ask_aside), lua_register(L, "cancelar", cancel_aside), lua_register(L, "restam", remaining), lua_register(L, "incluir", include);
+    lua_register(L, "pensar", ask_aside), lua_register(L, "cancelar", cancel_aside), lua_register(L, "restam", remaining), lua_register(L, "incluir", include), lua_register(L, "ler_texto", read_text);
     for (size_t i = 0; i < self.functions.size(); i++) {
         const char* name = self.functions[i].name.c_str();
         if (lua_getglobal(L, name) != LUA_TNIL) return luaL_error(L, "o motor oferece duas funções com o nome %s: uma tomaria o lugar da outra", name);

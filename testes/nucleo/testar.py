@@ -103,6 +103,9 @@ end)
     (game / "testes/longos/muitas.lua").write_text("teste('muitas', function() error('demorou') end)\n", encoding="utf-8")
     has(run(0, game), "4 testes, 0 caíram")
     has(run(1, game, "--longos"), "testes/longos/muitas.lua\n  CAIU  muitas", "1 teste, 1 caiu")
+    (game / "fase.txt").write_text("#@.#\n", encoding="utf-8")
+    (game / "testes/longos/texto.lua").write_text("teste('texto', function() assert(ler_texto('fase.txt') == '#@.#\\n') end)\n", encoding="utf-8")
+    has(run(0, game, "--longos", "--so", "texto"), "1 teste, 0 caíram")
 
     # A regra errada de propósito reprova: o teste dela, na linha dele, e a partida gravada, dizendo onde o fim mudou.
     rules.write_text(RULES.replace("3 - jogo.vez", "jogo.vez"), encoding="utf-8")

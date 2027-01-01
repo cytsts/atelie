@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Um script em vários arquivos, e a partida inteira guardada: o que o script inclui vem por uma interface, que aqui é de mentira, e a tabela volta igual.
+#include <sys/stat.h>
+
 #include <atomic>
 #include <cstdio>
 #include <filesystem>
@@ -70,14 +72,31 @@ static void includes() {
     fails({{"jogo.lua", "incluir('a.lua')"}, {"a.lua", "\nwhile true do end"}}, "a.lua", 2, "passou de 20000 instruções", "o teto de instruções vale no arquivo incluído", {.steps = 20'000});
     fails({{"jogo.lua", "incluir('a.lua')"}, {"a.lua", "return ('x'):rep(5000000)"}}, "jogo.lua", 0, "teto de memória", "e o de memória", {.memory = size_t(4) << 20});
     fails({{"jogo.lua", "incluir('a.lua')"}, {"a.lua", std::string(size_t(5) << 20, ' ')}}, "jogo.lua", 1, "teto de memória", "também para o texto dele", {.memory = size_t(4) << 20});
+
+    // ler_texto: o arquivo como está, pela mesma porta.
+    Game level({{"jogo.lua", "local fase = ler_texto('fases/1.txt')\nassert(fase == '#é#\\r\\n#.#\\n' and ler_texto('fases/1.txt') == fase and ler_texto('vazio.txt') == '')\n"
+                             "function conta() return #ler_texto('fases/1.txt') end\nfunction comeco() pensar('conta', nil, function(r, erro) dizer(erro or r) end) end"},
+                {"fases/1.txt", "#é#\r\n#.#\n"}, {"vazio.txt", ""}}, {.wait = true});
+    check(level.load() && level.reads == 2, "o texto vem como está no arquivo, lido uma vez só: " + level.wrong());
+    level.files["fases/1.txt"] = "outra";
+    check(level.script->send(Script::Start) && level.script->send(Script::Step, {.1}) && level.said == std::vector<std::string>{"10"} && level.reads == 2, "e a conta ao lado vê o mesmo: " + level.wrong() + (level.said.empty() ? "" : level.said[0]));
+    for (const char* path : {"../fora.txt", "/tmp/fora.txt", "fases/../../fora.txt", "./a.txt", "fases//a.txt", "fases\\\\a.txt", "a.txt\\0.lua", ""})
+        fails({{"jogo.lua", std::string("\nler_texto('") + path + "')"}, {path, "x"}, {std::string("a.txt\0.lua", 10), "x"}}, "jogo.lua", 2, "sem sair dela", std::string("ler_texto recusa o caminho antes de ler: ") + path);
+    fails({{"jogo.lua", "\nler_texto('sumiu.txt')"}}, "jogo.lua", 2, "ler_texto: sumiu.txt: não há esse arquivo", "texto que não há, na linha de quem pediu");
+    fails({{"jogo.lua", "ler_texto('a.txt', {})"}, {"a.txt", "x"}}, "jogo.lua", 1, "recebe só o caminho", "o que vem a mais é engano");
+    fails({{"jogo.lua", "ler_texto('a.txt')"}, {"a.txt", "caf\xe9"}}, "jogo.lua", 1, "não é um texto em UTF-8", "o que não é texto");
+    fails({{"jogo.lua", "ler_texto('a.txt')"}, {"a.txt", std::string((size_t(1) << 20) + 1, 'x')}}, "jogo.lua", 1, "passa de 1 MB", "o teto de tamanho");
+    Game full({{"jogo.lua", "assert(#ler_texto('a.txt') == 1 << 20)"}, {"a.txt", std::string(size_t(1) << 20, 'x')}});
+    check(full.load(), "e 1 MB cabe: " + full.wrong());
     Editor e;
+    check(has([&] { const auto s = lua_script(script_functions(e)); s->load("ler_texto('a.txt')", "so.lua"); return s->error() ? s->error()->what : ""; }(), "não há pasta de projeto"), "sem quem leia, não há texto");
     const auto alone = lua_script(script_functions(e));
     check(!alone->load("incluir('a.lua')", "so.lua") && has(alone->error()->what, "não há pasta de projeto") && alone->load("assert(require == nil and io == nil and dofile == nil)", "so.lua"), "sem quem leia, o script não alcança arquivo nenhum");
 }
 
 // Um comando vira função do script: o de mesmo nome que outra não toma o lugar dela calado.
 static void names() {
-    for (const char* name : {"incluir", "pensar", "dizer", "mover", "type"}) {
+    for (const char* name : {"incluir", "ler_texto", "pensar", "dizer", "mover", "type"}) {
         Editor e;
         auto list = script_functions(e);
         list.push_back({name, "outra", {}, "", [](const Arguments&) { return ScriptReply{}; }});
@@ -89,14 +108,14 @@ static void names() {
 static void from_disk() {
     fs::remove_all(root), fs::create_directories(root + "/jogo/regras"), fs::create_directories(root + "/jogo-vizinho");
     const auto put = [](const std::string& name, const std::string& text) { std::ofstream(root + "/" + name) << text; };
-    put("jogo/regras/a.lua", "return 1"), put("fora.lua", "return 2"), put("jogo-vizinho/v.lua", "return 3"), put("jogo/vazio.lua", ""), put("jogo/zero.lua", std::string("\0x", 2));
+    put("jogo/regras/a.lua", "return 1"), put("fora.lua", "return 2"), put("jogo-vizinho/v.lua", "return 3"), mkfifo((root + "/jogo/cano.txt").c_str(), 0600), put("jogo/vazio.lua", ""), put("jogo/zero.lua", std::string("\0x", 2));
     fs::create_symlink("../../fora.lua", root + "/jogo/regras/atalho.lua"), fs::create_directory_symlink("../jogo-vizinho", root + "/jogo/pasta"), fs::create_symlink("a.lua", root + "/jogo/regras/dentro.lua");
     fs::create_directories(root + "/jogo/pasta.lua"), fs::create_directory_symlink("jogo", root + "/apelido");
     const auto reads = [](const std::string& folder, const std::string& file) { std::string why; const auto t = project_files(root + "/" + folder)(file, why); return t ? "=" + *t : why; };
     check(reads("jogo", "regras/a.lua") == "=return 1" && reads("jogo", "vazio.lua") == "=" && reads("jogo", "regras/dentro.lua") == "=return 1" && reads("apelido", "regras/a.lua") == "=return 1", "lê os da pasta do projeto, mesmo que ela seja um atalho");
     check(reads("jogo", "zero.lua") == std::string("=\0x", 3), "o que começa com o byte zero não é vazio");
     for (const char* file : {"regras/atalho.lua", "pasta/v.lua", "../fora.lua"}) check(reads("jogo", file) == "sai da pasta do projeto", std::string("o que sai da pasta é recusado: ") + file + ": " + reads("jogo", file));
-    check(has(reads("jogo", "nada.lua"), "não há") && has(reads("jogo", "pasta.lua"), "não é um arquivo"), "o que não há, e o que é pasta, também");
+    check(has(reads("jogo", "nada.lua"), "não há") && has(reads("jogo", "pasta.lua"), "não é um arquivo") && has(reads("jogo", "cano.txt"), "não é um arquivo"), "o que não há, e o que é pasta, também");
 }
 
 static void tables() {

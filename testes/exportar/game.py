@@ -19,16 +19,18 @@ with Screen() as screen, tempfile.TemporaryDirectory() as place:
     place = Path(place)
     subprocess.run([sys.executable, "-B", ROOT / "ferramentas/novo.py", "Ilha do Fim", "--2d", "--em", place], check=True, capture_output=True, timeout=60)
     game = place / "ilha-do-fim"
-    # O que o pacote tem de levar e o molde não usa: as fichas, um som, e a partida guardada na pasta de quem joga.
+    # O que o pacote tem de levar e o molde não usa: as fichas, um som, uma fase em texto, e a partida guardada na pasta de quem joga.
     shutil.copytree(ROOT / "testes/nucleo/fichas", game / "fichas")
     shutil.copy(ROOT / "testes/som/la.ogg", game / "la.ogg")
+    (game / "fases").mkdir()
+    (game / "fases/1.txt").write_text("#@.#\n")
     scene = game / "cenas/inicio.cena.toml"
     scene.write_text(scene.read_text().replace('tipo = "2d"\n', 'tipo = "2d"\nscript.arquivo = "scripts/cena.lua"\n', 1))
     (game / "scripts/cena.lua").write_text("""function comeco()
   musica("la.ogg")
   local antes = recuperar() or {vezes = 0}
   guardar({vezes = antes.vezes + 1})
-  dizer("vez " .. antes.vezes + 1 .. ", " .. #fichas("heroi") .. " heróis, sorte " .. sortear(1, 1000000))
+  dizer("vez " .. antes.vezes + 1 .. ", " .. #fichas("heroi") .. " heróis, sorte " .. sortear(1, 1000000) .. ", fase " .. ler_texto("fases/1.txt"))
 end
 """)
 
@@ -38,7 +40,7 @@ end
         return done.stdout
 
     here = run([player, game, "--sem-janela", "--semente", "7", *WALK, "--foto", place / "aqui.png"], env={**screen.environment, "XDG_DATA_HOME": str(place / "dados")})
-    assert "vez 1, " in here and "vez 1, 0 heróis" not in here, here
+    assert "vez 1, " in here and "vez 1, 0 heróis" not in here and "fase #@.#\n" in here, here
 
     said = io.StringIO()
     with contextlib.redirect_stdout(said):
