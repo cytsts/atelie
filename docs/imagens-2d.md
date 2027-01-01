@@ -12,7 +12,8 @@ build/imagens/imagens --sem-janela --dez-mil foto.png # com dez mil imagens em c
 ```
 
 Na janela, **A** e **D** andam, **W** e **S** mudam o zoom, **Q** e **E** giram a câmera, **Z** liga e desliga o encaixe, para ver a diferença, e **T** solta
-as dez mil imagens. Toda a arte é feita por código; nada foi baixado.
+as dez mil imagens. Andando, o herói troca de quadro e levanta poeira a cada passo: é a [animação em quadros](animacao-em-quadros.md). Toda a arte é feita
+por código; nada foi baixado.
 
 ## Usar no seu programa
 
@@ -109,7 +110,8 @@ As tarefas 3.6 e 3.7 usam o que está aqui:
 
 - **Azulejo:** `cell` dá o pedaço pelo número, com beira e espaço entre vizinhos. Com `anchor = {0, 0}` e lugares inteiros, os vizinhos dividem o
   mesmo canto. Um mapa inteiro de uma folha é um desenho.
-- **Quadro de animação:** é trocar `region` com o tempo, como o personagem do exemplo. `flip_x` vira quem anda para o outro lado.
+- **Quadro de animação:** é trocar `region` com o tempo. Quem faz isso é a [animação em quadros](animacao-em-quadros.md), como no personagem do
+  exemplo. `flip_x` vira quem anda para o outro lado.
 - Folha alisada que vai ser vista de longe pede azulejos de lado 2, 4, 8, 16, 32…, alinhados à grade: é o que mantém cada um separado nas versões menores.
 
 ## O que ainda não faz

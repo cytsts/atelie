@@ -14,7 +14,10 @@ namespace atelie {
 enum class Filter : uint8_t { Point, Linear };              // ponto: pixel art, cada ponto da imagem inteiro; linear: o resto, alisado
 struct Sheet { int width = 0, height = 0; Filter filter = Filter::Point; };  // o que as contas precisam saber de uma imagem que está na placa
 
-struct Region { float x = 0, y = 0, w = 0, h = 0; };       // um pedaço da folha, em pontos dela; vazio: a imagem inteira
+struct Region {                                            // um pedaço da folha, em pontos dela; vazio: a imagem inteira
+    float x = 0, y = 0, w = 0, h = 0;
+    bool operator==(const Region&) const = default;
+};
 // O pedaço de número `index` de uma folha em grade, contado da esquerda para a direita e de cima para baixo. É de onde saem os azulejos de um
 // mapa e os quadros de uma animação. `margin`: a beira da folha; `gap`: o espaço entre dois vizinhos.
 Region cell(int index, int columns, int w, int h, int margin = 0, int gap = 0);
