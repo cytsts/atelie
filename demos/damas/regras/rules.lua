@@ -197,8 +197,21 @@ end
 
 function draughts.moves(game) return draughts.generate(game.board, game.turn) end
 
--- Joga um dos lances que `moves` devolveu.
+local function same_taken(one, other)
+  if not one or type(other) ~= "table" then return one == other end
+  for i = 1, math.max(#one, #other) do if one[i] ~= other[i] then return false end end
+  return true
+end
+
+-- Joga um dos lances que `moves` devolveu: contam a origem, o destino e as peças tomadas. Recusado, devolve false e o porquê, e nada muda.
 function draughts.play(game, move)
+  if type(move) ~= "table" then return false, "o lance é uma tabela, com from e to, e com taken na tomada" end
+  local allowed
+  for _, one in ipairs(draughts.moves(game)) do
+    if one.from == move.from and one.to == move.to and same_taken(one.taken, move.taken) then allowed = one end
+  end
+  if not allowed then return false, "esse lance não se pode jogar agora" end
+  move = allowed                                            -- daqui em diante vale o lance das regras, e não a tabela que veio de fora
   local step = {move = move, kings_only = game.kings_only, balance = game.balance, alone = game.alone, diagonal = game.diagonal, ending = game.ending, on_diagonal = game.on_diagonal}
   step.piece, step.out = draughts.make(game.board, move)
   local man, crowned = step.piece == 1 or step.piece == -1, game.board[move.to] ~= step.piece
@@ -210,6 +223,7 @@ function draughts.play(game, move)
   game.diagonal = (step.out or not (game.on_diagonal and step.on_diagonal)) and 0 or game.diagonal + 1
   step.key = key(game.board, game.turn)
   game.log[#game.log + 1] = step
+  return true
 end
 
 -- Desfaz o último lance. Falso se não há nenhum.

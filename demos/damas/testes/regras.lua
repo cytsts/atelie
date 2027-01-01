@@ -200,6 +200,27 @@ local tests = {
       same(draughts.undo(game), false, "nada mais a desfazer")
     end
   end},
+  {"lance que não pode, malfeito ou nenhum é recusado, com o motivo, e não muda nada", function()
+    for _, position in ipairs{"W:Wc3,g3:Bd4,b6", "W:Wa1,c1:Bh8"} do
+      local game = draughts.new(position, 5)
+      local function state() return table.concat(game.board, " ") .. " " .. game.turn .. " " .. #game.log .. " " .. game.machine_seed .. " " .. game.balance end
+      local before, legal = state(), draughts.moves(game)[1]
+      local wrong = {
+        false, 7, "c3-d4", true, print, {}, {9, 13}, {from = legal.from}, {to = legal.to}, {from = "a1", to = "b2"}, {from = {}, to = {}}, {from = 0, to = 99},
+        {from = legal.to, to = legal.from}, {from = legal.from, to = legal.to, taken = 7}, {from = legal.from, to = legal.to, taken = {}},
+        {from = legal.from, to = legal.to, taken = {1}}, {from = legal.from, to = legal.to, taken = {"13"}},
+      }
+      if legal.taken then wrong[#wrong + 1] = {from = legal.from, to = legal.to} end
+      for i = 1, #wrong + 1 do                              -- o último é nil
+        local done, why = draughts.play(game, wrong[i])
+        same(done, false, "lance errado " .. i)
+        same(type(why), "string", "o motivo do " .. i)
+        same(state(), before, "a partida depois do " .. i)
+      end
+      same(draughts.play(game, {from = legal.from + 0.0, to = legal.to, taken = legal.taken}), true, "o lance certo")
+      same(math.type(game.log[1].move.from), "integer", "fica o lance das regras, e não a tabela que veio de fora")
+    end
+  end},
   {"posição e partida erradas são recusadas", function()
     for _, text in ipairs{"", "W:Wa2:Bb6", "W:Wa1:Ba1", "W:Wc3:Bc3", "W:Wb8:Ba3", "X:Wa1:Bb6"} do
       if draughts.new(text) then error("aceitou " .. text) end
