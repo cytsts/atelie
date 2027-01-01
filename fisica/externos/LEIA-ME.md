@@ -16,4 +16,4 @@ etiqueta `v3.2.0`, no commit `178495ba35695aefe9c321e569d2277f06db3b90`, e o `.t
 `cd fisica/externos/box2d && sha256sum -c SHA256SUMS`.
 
 Só `fisica/src/` pode incluir o que está aqui, e o validador recusa quem fizer isso noutro lugar. Para trocar de biblioteca, veja
-[docs/fisica.md](../../docs/fisica.md#trocar-de-biblioteca).
+[docs/fisica.md](../../docs/fisica.md#trocar-de-biblioteca) e [docs/fisica-2d.md](../../docs/fisica-2d.md#trocar-de-biblioteca).
