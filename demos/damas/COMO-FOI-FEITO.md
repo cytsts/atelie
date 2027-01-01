@@ -65,7 +65,7 @@ Em `scripts/jogo.lua`, com as funções do molde:
 ## 7. As telas e os textos
 
 - `telas/placar.tela.toml`: no alto à esquerda, a vez, as peças e as vitórias; no alto à direita, sem moldura, o recado; embaixo, desfazer e pausa.
-- `telas/pausa.tela.toml` ganha o botão `virar`, e `telas/fim.tela.toml`, a linha `motivo`.
+- `telas/pausa.tela.toml` ganha o botão `virar`, e `telas/fim.tela.toml`, a linha `motivo`. Os botões do fim vão numa caixa própria, embaixo: em pé, o tabuleiro inteiro fica à vista.
 - Em `idiomas/`, um texto para cada motivo: `jogo.porque_most`, `fim.motivo_repetition`. O nome acaba como a regra o chama, e o script só junta os dois pedaços.
 
 ## 8. O som

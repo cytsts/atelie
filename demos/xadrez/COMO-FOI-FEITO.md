@@ -56,7 +56,7 @@ Em `partidas/abrir.txt` vai uma partida pequena de exemplo, em que se pode tomar
 - `telas/placar.tela.toml`: à esquerda, a vez, as vitórias e o recado; à direita, os lances, com o último à vista; embaixo, desfazer e pausa.
 - `telas/promocao.tela.toml`: uma fileira com quatro peças; o script troca a cor delas.
 - `telas/partida.tela.toml`: a posição, todos os lances, e os botões de guardar e abrir.
-- `telas/pausa.tela.toml` ganha `virar` e `texto`, e `telas/fim.tela.toml`, `motivo` e `texto`.
+- `telas/pausa.tela.toml` ganha `virar` e `texto`, e `telas/fim.tela.toml`, `motivo` e `texto`, com os botões numa caixa própria, embaixo.
 
 ## 7. O som
 
