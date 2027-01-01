@@ -393,7 +393,7 @@ std::string GameEvents::load(int slot, bool& found) {
     const auto back = [&](const std::string& why) { return before.changes = story.state.changes + 1, story.state = std::move(before), why; };
     if (!resume || resume->scene.empty()) return back("esta partida não diz em que cena estava: não foi guardada com os eventos");
     const Kept at = *std::exchange(resume, {});
-    if (const std::string why = maps.go({at.scene, at.map, {}, at.place, at.side, hero, 0, true}); !why.empty()) return back("a partida estava num lugar que este jogo não tem mais: " + why);
+    if (const std::string why = maps.go({.scene = at.scene, .map = at.map, .cell = {}, .at = at.place, .side = at.side, .who = hero, .seconds = 0, .again = true}); !why.empty()) return back("a partida estava num lugar que este jogo não tem mais: " + why);
     story.stop();                                           // o que corria era do jogo de antes
     return found = true, "";
 }

@@ -27,7 +27,7 @@ private:
     void ask(const StoryAsk&) override;
     void walk(const StoryRoute&) override;
     bool walking(const std::string& piece) override { return routes.contains(piece); }
-    std::string go(const StoryTrip& t) override { return maps.go({t.scene, t.map, t.cell, t.place, t.side, hero, 0, !t.scene.empty()}); }  // a cena dita abre de novo, mesmo que seja a de agora
+    std::string go(const StoryTrip& t) override { return maps.go({.scene = t.scene, .map = t.map, .cell = t.cell, .at = t.place, .side = t.side, .who = hero, .seconds = 0, .again = !t.scene.empty()}); }  // a cena dita abre de novo, mesmo que seja a de agora
     bool going() override { return maps.going(); }
     std::string call(const std::string& function, const Arguments&) override;
     bool covered(const std::string& screen) override { return screens.screens.is_open(screen); }
