@@ -139,7 +139,7 @@ struct Sound::Inner {
     ma_resource_manager files;
     ma_engine engine;
     std::array<ma_sound_group, Buses> buses;
-    Volumes volumes{1, 1, 1, 1, 1};
+    Volumes volumes{1, 1, 1, 1, 1}, person{1, 1, 1, 1, 1};  // os do jogo, e os que a pessoa escolheu
     std::map<uint64_t, std::unique_ptr<Playing>> voices;
     std::map<std::string, std::string> kept;                // os que já estão na memória: como foram pedidos, e o caminho de verdade, um por arquivo
     uint64_t last = 0;
@@ -276,7 +276,10 @@ bool Sound::music(const std::string& path, float seconds) {
     return true;
 }
 
-void Sound::volume(Bus b, float volume) { ma_sound_group_set_volume(&inner->buses[size_t(b)], inner->volumes[size_t(b)] = between(volume, 0, 4)); }
+void Sound::volume(Bus b, float volume) { inner->volumes[size_t(b)] = between(volume, 0, 4), ma_sound_group_set_volume(&inner->buses[size_t(b)], inner->volumes[size_t(b)] * inner->person[size_t(b)]); }
+void Sound::person(const Volumes& all) {
+    for (size_t i = 0; i < all.size(); i++) if (const float v = between(all[i], 0, 4); v != inner->person[i]) inner->person[i] = v, volume(Bus(i), inner->volumes[i]);
+}
 float Sound::volume(Bus b) const { return inner->volumes[size_t(b)]; }
 Volumes Sound::volumes() const { return inner->volumes; }
 void Sound::volumes(const Volumes& all) { for (size_t i = 0; i < all.size(); i++) volume(Bus(i), all[i]); }

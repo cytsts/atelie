@@ -65,3 +65,7 @@ A partida inteira se guarda com uma chamada do script: `guardar(jogo)` e `recupe
 Testar o jogo sem tela: `build/nucleo/testar PASTA` roda os testes das regras e repete as partidas gravadas; com `--longos`, só os demorados. As sete demos se testam assim. O projeto novo já traz um. Veja `docs/testar-o-jogo.md`.
 Física em 2D, com o Box2D: caixas, rampas, plataformas de um lado só, sensores e raios; o mapa de azulejos vira chão, e há um personagem que anda, pula e empurra. Veja `docs/fisica-2d.md`.
 Física na cena: com `corpo.tipo`, a peça de um projeto 2D cai, bate, é levada ou vira um personagem que anda e pula, sem C++; o script manda nela, sabe quem encostou e lê cada dedo e o mouse em pontos da cena. O projeto novo já usa. Veja `docs/fisica-na-cena.md`.
+Telas do jogo: menu, opções e placar em texto ou pelo script, para dedo, mouse, teclado e controle, sem nada sob o recorte da câmera. Veja com `build/telas/telas`.
+Tabuleiro e cartas nas telas do jogo: grade de casas iguais, figura que se aciona, mão de cartas, e peça que muda de casa pelo script. Veja `docs/telas.md`.
+No jogador, as telas do projeto abrem pelo script, atendem antes do jogo e ficam nítidas em qualquer nível.
+Opções prontas em todo jogo: imagem, som, teclas e idioma, aplicados na hora e guardados, com `abrir_opcoes()`. Os textos ficam num arquivo por idioma, e `build/nucleo/idiomas` diz o que falta traduzir. Veja `docs/opcoes-e-idiomas.md`.

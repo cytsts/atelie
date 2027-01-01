@@ -34,8 +34,9 @@ Copie [exemplos/ola](../exemplos/ola/main.cpp) para outra pasta de `exemplos/`, 
 - `check`: o que fazer quando roda sem janela.
 
 `atelie_program`, no CMake, compila as sombras e monta a pasta de onde o programa roda. Todo programa entende `--sem-janela`,
-`--tela 1280x720` e `--nivel celular`, `medio` ou `alto`: [os níveis de qualidade](../docs/qualidade.md). O exemplo guarda uma foto assim: `build/ola/ola --sem-janela foto.png 18.5`. Para ver um programa maior, com 3D, sombra e reflexo, há as
-[cenas de prova](../exemplos/cenas/LEIA-ME.md).
+`--tela 1280x720` e `--nivel celular`, `medio` ou `alto`: [os níveis de qualidade](../docs/qualidade.md). Com `--recorte 0,60,0,30` a tela perde
+pontos de cada lado, como num celular com recorte de câmera: é o que `safe_area()` devolve. O exemplo guarda uma foto assim:
+`build/ola/ola --sem-janela foto.png 18.5`. Para ver um programa maior, com 3D, sombra e reflexo, há as [cenas de prova](../exemplos/cenas/LEIA-ME.md).
 
 ## Arquivos de pintura
 

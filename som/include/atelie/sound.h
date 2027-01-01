@@ -62,6 +62,7 @@ public:
     float volume(Bus b) const;
     Volumes volumes() const;                                // para guardar antes de uma cena, e devolver depois
     void volumes(const Volumes& all);
+    void person(const Volumes& all);                        // o que a pessoa escolheu nas opções: multiplica o do jogo, que continua sendo o que volume() diz
     void listen(Vec3 at, Vec3 front = {0, 1, 0}, Vec3 up = {0, 0, 1});  // de onde se ouve: quase sempre, a câmera
 
     std::vector<float> mix(double seconds);                 // só em Memory: anda esse tempo e devolve o que se ouviria

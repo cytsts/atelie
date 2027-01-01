@@ -72,6 +72,8 @@ ensina ao editor também vira função, se for ensinado antes de `script_functio
 | `fichas` | `tipo` | a lista dos nomes das fichas desse tipo, em ordem |
 | `dizer` | `recado` | nada. Escreve um recado para quem está fazendo o jogo |
 
+Para abrir e mudar menu, opções e placar há outra lista, em [telas.md](telas.md#no-script).
+
 Os argumentos vão na ordem da tabela, ou pelo nome, entre chaves:
 
 ```lua

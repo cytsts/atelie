@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-#include "atelie/game.h"
+#include "atelie/game_options.h"
 
 #include <cstdlib>
 #include <utility>
@@ -63,14 +63,16 @@ struct SoundModule : Module {
 
 // Cada módulo entra aqui com uma linha, como `list.push_back(std::make_unique<Pause>());`, e com a biblioteca dele no CMakeLists.txt desta pasta.
 // A ordem é a dos passos e a do desenho: o de baixo anda depois, pinta por cima e recebe a entrada antes.
-//   partida: antes de todos, para o relógio já estar no passo de agora quando os outros andam;
-//   som:     não depende de onde fica: ouve da câmera do passo passado, e o que um script toca sai na hora;
-//   física:  anda depois dos scripts, que dizem o que o personagem quer, e escreve na cena onde cada um ficou, antes da câmera.
 std::vector<std::unique_ptr<Module>> modules(Sound& sound) {
     std::vector<std::unique_ptr<Module>> list;
-    list.push_back(std::make_unique<MatchModule>());
-    list.push_back(std::make_unique<SoundModule>(sound));
-    list.push_back(physics());
+    list.push_back(std::make_unique<MatchModule>());        // a partida, antes de todos: o relógio já está no passo de agora quando os outros andam
+    list.push_back(std::make_unique<SoundModule>(sound));   // o som recebe a entrada depois das opções, e o volume que a pessoa muda vale no mesmo quadro
+    list.push_back(physics());                              // a física: o script já disse o que o personagem quer, e ela escreve na cena onde cada um ficou
+    // Aqui entram os movimentos e efeitos: seguem a peça já no lugar que a física deu, e se pintam por baixo das telas.
+    auto screens = std::make_unique<GameScreens>();
+    auto options = std::make_unique<GameOptions>(*screens);
+    list.push_back(std::move(screens));                     // as telas, por cima do jogo: pintam por último e pegam a entrada antes dele
+    list.push_back(std::move(options));                     // as opções, depois delas: a tecla que se está escolhendo não pode acionar um botão
     return list;
 }
 }  // namespace atelie

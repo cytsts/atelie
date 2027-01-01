@@ -45,7 +45,7 @@ static const std::vector<Field>& fields() {
 static const std::string* words(const Piece& p, std::string_view field) { const Value* v = p.find(field); const auto* t = v ? v->as<std::string>() : nullptr; return t && !t->empty() ? t : nullptr; }
 
 Game::Game(std::vector<std::unique_ptr<Module>> m) : parts(std::move(m)) {
-    for (const char* name : Inputs) inputs[name];
+    for (size_t i = 0; i < std::size(Inputs); i++) inputs[Inputs[i]], origins[i] = sources(i);
 }
 Game::~Game() { close(); }
 
@@ -250,7 +250,7 @@ const std::vector<Source>& Game::sources(size_t input) {
     return all[input];
 }
 void Game::bind(Actions& actions) const {
-    for (size_t i = 0; i < std::size(Inputs); i++) actions.bind(int(i), sources(i));
+    for (size_t i = 0; i < std::size(Inputs); i++) actions.bind(int(i), origins[i]);
     actions.bind(Tap, {Source::tap()});
 }
 std::optional<Vec2> Game::finger(size_t number) const { const auto& p = points[number]; return p && !p->stale ? std::optional(in_scene(p->at)) : std::nullopt; }

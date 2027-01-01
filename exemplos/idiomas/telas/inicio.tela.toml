@@ -1,0 +1,27 @@
+[tela]
+formato = 1
+
+[quadro]
+tipo = "caixa"
+largura = 760
+
+[nome]
+tipo = "texto"
+em = "quadro"
+texto = "@jogo.nome"
+tamanho = "titulo"
+
+[total]
+tipo = "texto"
+em = "quadro"
+texto = "@jogo.total|Ana|0"
+
+[colher]
+tipo = "botao"
+em = "quadro"
+texto = "@jogo.colher"
+
+[opcoes]
+tipo = "botao"
+em = "quadro"
+texto = "@opcoes.titulo"

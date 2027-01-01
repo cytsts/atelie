@@ -23,6 +23,8 @@ regras/animacao.lua          que animação ele toca, sem tela: o script a inclu
 testes/animacao.lua          os testes dela
 arte/                        as imagens, e heroi.quadros.toml, com as animações
 fichas/                      as fichas do jogo, se ele tem: o molde não traz
+telas/                       se houver: menu, placar e as outras telas do jogo
+idiomas/                     se houver: os textos, um arquivo por idioma
 ```
 
 Todo caminho, em qualquer desses arquivos, conta a partir da pasta do projeto.
@@ -129,6 +131,9 @@ O teste [new.py](../testes/jogador/new.py) tira este script daqui e o roda num p
 As ações são `esquerda`, `direita`, `cima`, `baixo`, `pular` (espaço), `agir` (E ou Enter) e `voltar` (Backspace), e respondem também ao controle. Com o
 dedo ou o mouse, arrastar e segurar anda para aquele lado, e um toque pula, e também chega à peça tocada. `agir` e `voltar` não têm gesto: num jogo de dedo, são botões na tela.
 
+Para [telas](telas.md#no-script), há `abrir_tela` e as outras; para [opções e textos](opcoes-e-idiomas.md), `abrir_opcoes`, `opcao`, `mudar_opcao` e `texto`. Uma tela ou um
+botão avisa todos os scripts da cena com `acionou(nome, valor, tela)`. A pessoa troca a tecla de cada ação na tela de Opções.
+
 `dedo` lê cada um pelo número, que não muda até ele soltar: o dedo parado num botão da tela não conta. O `nil` nem sempre é soltar: o dedo também some
 quando a janela perde a vez ou uma tela por cima fica com ele. Quem age ao soltar pergunta `soltou`. Puxar e soltar, com `dedo`, está no
 [minigolfe](../exemplos/fisica/minigolfe/scripts/bola.lua). Arrastar também vale como `esquerda` e `direita`, e um toque como `pular`: quem usa `dedo`
@@ -165,7 +170,7 @@ Para entregar o jogo a outra pessoa: `python3 ferramentas/exportar.py build/joga
 
 ## Ligar um módulo
 
-O som, a partida e a [física 2D](../jogador/src/physics.cpp) já são módulos; as telas entram do mesmo jeito, sem mudar o jogador. Cada um é uma classe com as funções de que precisa, e uma linha em
+O som, a partida, a [física 2D](../jogador/src/physics.cpp), as telas e as opções são módulos, e outro entra do mesmo jeito, sem mudar o jogador. Cada um é uma classe com as funções de que precisa, e uma linha em
 [modules.cpp](../jogador/src/modules.cpp):
 
 ```cpp
@@ -220,7 +225,7 @@ Cabem dez mil desses num passo; os outros se perdem, com aviso: é o que acontec
 
 ## O que ainda não faz
 
-- **Mudar as teclas.** As sete ações e as origens delas são fixas.
+- **Ação nova.** A pessoa troca as teclas, mas as ações são só as sete.
 - **Script mandar evento a outro.** Por enquanto, um escreve num campo e o outro lê.
 - **Recarregar sozinho.** Mudou um arquivo, abra o jogo de novo.
 - **Deslizar entre passos.** Numa tela de mais de 60 quadros por segundo, o movimento continua em 60.

@@ -929,6 +929,7 @@ int main(int argc, char** argv) {
     const std::string how = argc == 3 ? argv[1] : "";
     if (argc != 2 && how != "--novo" && how != "--guia" && how != "--medir") return 2;
     root = std::filesystem::absolute(argv[argc - 1]).string();
+    setenv("XDG_DATA_HOME", (root + "/pessoa").c_str(), 1);  // as opções de quem usa esta máquina não entram no teste
     if (how == "--novo") fresh_project();
     else if (how == "--guia") guide();
     else if (how == "--medir") build(), measure();

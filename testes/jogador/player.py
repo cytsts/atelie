@@ -15,6 +15,7 @@ from virtual_screen import Program, Screen  # noqa: E402
 player, compare = sys.argv[1], sys.argv[2]
 with Screen() as screen, tempfile.TemporaryDirectory() as folder:
     folder = Path(folder)
+    screen.environment |= {"XDG_DATA_HOME": str(folder / "pessoa"), "LC_ALL": "pt_BR.UTF-8"}  # as opções de quem usa esta máquina não entram no teste
     subprocess.run([sys.executable, "-B", HERE.parents[1] / "ferramentas" / "novo.py", "Jogo de prova", "--2d", "--em", folder], check=True, timeout=60)
     game = folder / "jogo-de-prova"
 

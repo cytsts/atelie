@@ -14,9 +14,12 @@
 
 #include "atelie/actions.h"
 #include "atelie/frames.h"
+#include "atelie/language.h"
 #include "atelie/match.h"
 #include "atelie/project.h"
+#include "atelie/quality.h"
 #include "atelie/script.h"
+#include "atelie/settings.h"
 #include "atelie/sprites.h"
 #include "atelie/tilemap.h"
 
@@ -24,7 +27,13 @@ namespace atelie {
 class Game;
 class Sound;
 
-struct GameView { int width = 0, height = 0; Area safe; };   // a tela, em pontos dela. `safe`: a parte sem recorte de câmera nem borda de gesto; sem largura, é toda
+struct GameView {
+    int width = 0, height = 0;                              // a tela, em pontos dela
+    Area safe;                                              // a parte sem recorte de câmera nem borda de gesto; sem largura, é toda
+    float mm = 96 / 25.4f;                                  // quantos pontos cabem num milímetro
+    Brush* brush = nullptr;                                 // o que vai pintar: as telas medem a letra por ele antes de saber onde cada coisa cai. Nulo onde não há letra, e aí elas não atendem
+    Level level = Level::High;                              // em que nível o programa desenha agora
+};
 // O que chegou num quadro. Passa por todos os módulos antes de chegar ao jogo.
 struct GameFrame {
     Actions& actions;                                       // dedo, teclas e controle, já lidos. O módulo liga as ações dele com número de `Game::FirstFree` em diante
@@ -67,14 +76,14 @@ public:
     static constexpr size_t MostFingers = 10;               // os que o script lê em `dedo`
     static constexpr int Tap = int(std::size(Inputs));      // a ação do toque que vai para as peças
     static constexpr int FirstFree = 100;                   // as ações antes desta são do jogador
-    static const std::vector<Source>& sources(size_t input);  // de onde vem cada uma das `Inputs`, na ordem. A primeira é uma tecla
+    static const std::vector<Source>& sources(size_t input);  // de onde vem cada uma das `Inputs`, na ordem, enquanto a pessoa não troca. A primeira é uma tecla
 
     explicit Game(std::vector<std::unique_ptr<Module>> modules = {});
     ~Game();
     bool open(const std::string& folder, std::string& why);  // falso se não há projeto ou cena que abra; defeito menor vai em `troubles`
     void go(const std::string& scene) { next = scene; }     // troca de cena no fim do passo; se ela não abre, avisa, e a de antes continua
     void close();                                           // tira os scripts, fecha os módulos e acaba com eles. Chame antes de o motor fechar
-    void bind(Actions&) const;                              // liga as `Inputs`, com os números de 0 em diante
+    void bind(Actions&) const;                              // liga as `Inputs`, com os números de 0 em diante, ao que `origins` diz agora
     void update(GameFrame&);                                // um quadro inteiro: os módulos, a entrada do jogo e os passos. Diz em `taken` e `held` o que eles quiseram
     void hold(std::string_view input, float value);         // quanto uma das `Inputs` está apertada, de 0 a 1; nome que não há é ignorado
     void advance(float seconds);                            // o tempo que passou de verdade: dá os passos inteiros que cabem nele, até `MostSteps`
@@ -101,6 +110,9 @@ public:
     void trouble(const std::string& what);                  // avisa um defeito, uma vez só cada um; o jogo segue
 
     Project project;
+    Settings settings;                                      // o que a pessoa escolheu nas opções. O módulo oferece as dele em `offer` e as lê a cada quadro: docs/opcoes-e-idiomas.md
+    Languages languages;                                    // os textos do jogo no idioma de agora
+    std::vector<Source> origins[std::size(Inputs)];         // as teclas e os botões de cada ação, depois das trocas da pessoa. A primeira é uma tecla
     Sprites sprites;                                        // `Sprite::image` é o lugar em `pictures`
     Camera2D camera;
     std::vector<Picture> pictures;                          // só cresce
