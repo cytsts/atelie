@@ -19,6 +19,7 @@ local pensando = false                                       -- a máquina está
 local trabalho                                               -- o PGN que se lê ou escreve, um pouco por passo: {conta, feito}
 local pendente                                               -- o que fazer assim que nada andar
 local em_pgn                                                 -- a partida em PGN, que a tela mostra
+local trocaria                                               -- a que se abriria no lugar da que está em curso: "abrir" ou "de-fora"
 local pontinhos = 0
 
 local function contra_maquina() return partida.escolhas.adversario == 1 end
@@ -44,14 +45,14 @@ end
 
 -- O lance como se lê na língua da pessoa: as regras escrevem Nf3, e em português é Cf3. Cada letra é um texto de idiomas/.
 local function escritos()
-  local lista, numero, vez = {}, Chess.read_position(jogo.start), nil
-  numero, vez = numero.number, numero.turn
+  local inicio, lista = Chess.read_position(jogo.start), {}
+  local numero, vez = inicio.number, inicio.turn
   for i, lance in ipairs(partida.jogo.escritos) do
     local conta = numero .. (vez == 1 and "." or "…")
-    local antes, vira, fim = lance:match("^(.-)=([NBRQ])(.*)$")
-    local letra = lance:match("^[NBRQK]")
-    if vira then lista[i] = "@lance.vira_" .. vira:lower() .. "|" .. conta .. "|" .. antes .. "|" .. fim
-    elseif letra then lista[i] = "@lance." .. letra:lower() .. "|" .. conta .. "|" .. lance:sub(2)
+    local andou, peca_nova, sinal = lance:match("^(.-)=([NBRQ])(.*)$")  -- exd8=Q+ é exd8, Q e +
+    local peca = lance:match("^[NBRQK]")
+    if peca_nova then lista[i] = "@lance.vira_" .. peca_nova:lower() .. "|" .. conta .. "|" .. andou .. "|" .. sinal
+    elseif peca then lista[i] = "@lance." .. peca:lower() .. "|" .. conta .. "|" .. lance:sub(2)
     else lista[i] = conta .. " " .. lance end
     if vez == -1 then numero = numero + 1 end
     vez = -vez
@@ -308,6 +309,13 @@ function maquina(entrada)                                    -- roda ao lado do 
 end
 
 -- ---- a partida em texto ----
+-- O motivo pode trazer um pedaço do arquivo que se leu: curto, numa linha, e sem byte solto de letra com acento.
+local function nao_deu_por(motivo)
+  motivo = motivo:gsub("[%c|]", " "):gsub("[\x80-\xFF]+", function(letras) return utf8.len(letras) and letras or "?" end)
+  if utf8.len(motivo) > 120 then motivo = motivo:sub(1, utf8.offset(motivo, 121) - 1) .. "…" end
+  return "@partida.nao_deu|" .. motivo
+end
+
 local function abre_texto()                                  -- a tela com a posição, os lances e o que fazer com eles
   local quem = {"Pessoa", contra_maquina() and "Máquina" or "Outra pessoa"}
   local brancas = partida.jogo.brancas
@@ -319,7 +327,8 @@ local function abre_texto()                                  -- a tela com a pos
     mudar_na_tela("todos", "itens", escritos(), "partida")
     mudar_na_tela("todos", "escolhido", jogo.count, "partida")
     mudar_na_tela("todos", "visivel", jogo.count > 0, "partida")
-    mudar_na_tela("feito", "texto", texto and "" or "@partida.nao_deu|" .. motivo:gsub("|", "/"), "partida")
+    mudar_na_tela("feito", "texto", texto and "" or nao_deu_por(motivo), "partida")
+    mudar_na_tela("guardar", "ativo", em_pgn ~= nil, "partida")
     mudar_na_tela("abrir", "ativo", recuperar(GUARDADA) ~= nil, "partida")
   end}
 end
@@ -327,25 +336,16 @@ end
 local function guarda_texto()
   local motivo = guardar({fen = Chess.write_position(jogo), pgn = em_pgn}, GUARDADA, "Xadrez em PGN")
   dizer(em_pgn)                                              -- quem abriu pelo terminal copia daqui
-  mudar_na_tela("feito", "texto", motivo and "@partida.nao_deu|" .. motivo:gsub("|", "/") or "@partida.guardada", "partida")
+  mudar_na_tela("feito", "texto", motivo and nao_deu_por(motivo) or "@partida.guardada", "partida")
   mudar_na_tela("abrir", "ativo", not motivo, "partida")
 end
 
 -- Troca a partida da mesa por outra, lida de um texto: PGN, ou só a posição, em FEN. O placar fica.
-local function abre_outra(texto)
+local function abre_outra(qual)
   local function pronta(outra)
-    local lances, de_novo, escrita = outra.moves, Chess.read_position(outra.start), {}
-    local conta = {work = coroutine.create(function()        -- escrever cada lance também passa do teto de uma chamada
-      for i = 1, outra.count do
-        escrita[i] = Chess.write_move(de_novo, lances[i])
-        Chess.make(de_novo, lances[i])
-        if i % FATIA == 0 then coroutine.yield() end
-      end
-      return true
-    end)}
-    trabalho = {conta = conta, feito = function()
+    trabalho = {conta = Chess.write_moves(outra), feito = function(escritos_dela)
       jogo = outra
-      partida.jogo.escritos, partida.jogo.virando, partida.acabou = escrita, nil, Chess.status(jogo) ~= "playing"
+      partida.jogo.escritos, partida.jogo.virando, partida.acabou = escritos_dela, nil, Chess.status(jogo) ~= "playing"
       guarda()
       if partida.acabou then abrir_tela("placar") end
       continua()
@@ -353,12 +353,21 @@ local function abre_outra(texto)
     end}
   end
   local function nao_deu(motivo)                             -- a que estava na mesa continua
-    local texto_dele = "@partida.nao_deu|" .. motivo:gsub("|", "/")
+    local texto_dele = nao_deu_por(motivo)
     avisa(texto_dele)
     if partida.acabou then
       mostra_fim()
       mudar_na_tela("detalhe", "texto", texto_dele, "fim")
     end
+  end
+  local texto
+  if qual == "abrir" then
+    local guardada = recuperar(GUARDADA)
+    texto = guardada and guardada.pgn or ""
+  else
+    local leu, lido = pcall(ler_texto, DE_FORA)              -- o arquivo é da pessoa: pode faltar, ser grande demais ou não ser UTF-8
+    if not leu then nao_deu(tostring(lido):match("ler_texto: (.*)") or tostring(lido)) return end
+    texto = lido
   end
   if texto:find("^%s*[1-8pnbrqkPNBRQK]+/") then
     local outra, motivo = Chess.read_position(texto)
@@ -431,6 +440,12 @@ function passo(segundos)
   end
 end
 
+local function troca(qual)                                   -- a partida da mesa pela guardada, "abrir", ou pela do arquivo, "de-fora"
+  fechar_tela("partida")
+  abrir_tela("placar")
+  pendente = function() abre_outra(qual) end
+end
+
 function acionou(nome, _, tela)
   if nome == "desfazer" then
     desfaz()
@@ -440,17 +455,24 @@ function acionou(nome, _, tela)
     vira_em(nome)
   elseif nome == "virar" or nome == "texto" then             -- da pausa; a que estava embaixo sai, e volta quando isto acabar
     tocar("som/clique.wav")
-    for _, uma in ipairs{"pausa", "promocao", "partida", "fim"} do fechar_tela(uma) end
+    for _, uma in ipairs{"pausa", "trocar", "partida", "promocao", "fim"} do fechar_tela(uma) end
     pendente = nome == "virar" and vira or abre_texto
   elseif tela == "partida" and nome ~= "todos" then
     tocar("som/clique.wav")
-    if nome == "guardar" then guarda_texto() return end
-    fechar_tela("partida")
-    if nome == "fechar" then
+    if nome == "guardar" then
+      guarda_texto()
+    elseif nome == "fechar" then
+      fechar_tela("partida")
       if partida.acabou then mostra_fim() end
-      return
+    elseif partida.acabou or jogo.count == 0 then
+      troca(nome)
+    else                                                     -- há uma partida em curso, e a outra toma o lugar dela
+      trocaria = nome
+      abrir_tela("trocar")
     end
-    abrir_tela("placar")
-    pendente = function() abre_outra(nome == "abrir" and recuperar(GUARDADA).pgn or ler_texto(DE_FORA)) end
+  elseif tela == "trocar" then
+    tocar("som/clique.wav")
+    fechar_tela("trocar")
+    if nome == "trocar" then troca(trocaria) end
   end
 end

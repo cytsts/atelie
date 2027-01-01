@@ -24,7 +24,7 @@ end
 function motor.guardada(espaco) return guardado[espaco or 0] end
 function motor.campo(nome, campo) return campos[nome .. "." .. campo] end
 function motor.aberta(nome) for _, uma in ipairs(telas) do if uma == nome then return true end end return false end
-function motor.presa() for _, uma in ipairs(telas) do if uma ~= "placar" then return uma end end end
+function motor.presa() return telas[#telas] ~= "placar" and telas[#telas] or nil end  -- a tela de cima, se prende
 
 -- Tudo o que está na mesa, com a imagem e o lugar; `inteira` é falso se está apagada, mesmo que só um pouco.
 function motor.pecas()

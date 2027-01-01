@@ -2,26 +2,31 @@
 -- Um motor de mentira: o que scripts/jogo.lua chama, sem tela, para os testes jogarem por ela. Igual em demos/damas e em demos/xadrez.
 -- Como no motor: com uma tela que prende aberta, não há passos; a conta ao lado demora, e a cancelada não responde; e a peça que não existe é erro.
 local motor = {texto = {}, escritos = {}}
-local pecas, telas, campos, andando, contas, apertadas
+local pecas, telas, campos, andando, contas, apertadas        -- vazios até a primeira partida
 local guardado = {}
 local proximo, ponto, antes = 0, nil, nil
 
 local function numero() proximo = proximo + 1 return proximo end
 local function peca(nome) return pecas[nome] or error("não há a peça " .. tostring(nome), 0) end
 
--- Abre a cena de novo, com esta partida guardada.
+-- Abre uma partida guardada. O motor abriria a cena do zero; aqui o script é o mesmo, e antes se espera tudo parar.
 function motor.abre(partida)
-  pecas, telas, campos, andando, contas, apertadas = {}, {}, {}, {}, {}, {}
-  ponto, antes = nil, nil
+  if pecas then
+    telas, ponto = {"placar"}, nil
+    motor.passos(200)
+    telas = {}
+  else
+    pecas, telas, campos, andando, contas, apertadas = {}, {}, {}, {}, {}, {}
+  end
   if partida then guardado[0] = partida end
   comeco()
 end
 function motor.guardada(espaco) return guardado[espaco or 0] end
 function motor.campo(nome, campo) return campos[nome .. "." .. campo] end
 function motor.aberta(nome) for _, uma in ipairs(telas) do if uma == nome then return true end end return false end
-function motor.presa() for _, uma in ipairs(telas) do if uma ~= "placar" then return uma end end end
+function motor.presa() return telas[#telas] ~= "placar" and telas[#telas] or nil end  -- a tela de cima, se prende
 
--- As peças de arte/`comeca`..., cada uma com a imagem e o lugar; `inteira` é falso se ela está se apagando, maior, ou no meio do caminho.
+-- Tudo o que está na mesa, com a imagem e o lugar; `inteira` é falso se está apagada, mesmo que só um pouco.
 function motor.pecas()
   local lista = {}
   for _, uma in pairs(pecas) do

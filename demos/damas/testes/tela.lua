@@ -169,5 +169,5 @@ teste("partidas ao acaso, mexendo em tudo a qualquer passo", function()
       if motor.guardada().acabou then acabaram = acabaram + 1 break end
     end
   end
-  diz(("        %d conferências, e %d partidas até o fim"):format(feitos, acabaram))
+  diz(("%d conferências, e %d partidas até o fim"):format(feitos, acabaram))
 end)
