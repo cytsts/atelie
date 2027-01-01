@@ -364,10 +364,19 @@ static void opens_dark() {
     const auto dark = [&] { return darkness(p); };
     check(dark() == 1, "a cena que abre escurecida não aparece clara antes do primeiro passo: " + std::to_string(dark()));
     p.frame(), p.frame();
-    check(dark() == 1, "nem enquanto um menu segura o jogo: " + std::to_string(dark()));
+    for (int i = 0; i < 20; i++) p.frame();
+    check(dark() == 0, "e clareia também com um menu que segura o jogo: " + std::to_string(dark()));
     p.screens->screens.close("menu");
     for (int i = 0; i < 40; i++) p.frame();
-    check(dark() == 0, "e depois clareia: " + std::to_string(dark()));
+    check(dark() == 0, "e fica clara: " + std::to_string(dark()));
+
+    // o preto pedido no passo em que a tela abre, ou no de antes, fica atrás dela
+    for (const int after : {0, 1, 3}) {
+        write(game / "cena.lua", "local n = 0 function passo() n = n + 1 if n == 30 then escurecer(1, 0) end if n == " + std::to_string(30 + after) + " then abrir_tela('menu') end end");
+        Person black(game);
+        for (int i = 0; i < 60; i++) black.frame();
+        check(darkness(black) == 1, "o escuro de zero segundo vale já, com a tela aberta " + std::to_string(after) + " passos depois: " + std::to_string(darkness(black)));
+    }
 
     // a cena que saiu no escuro leva a um menu que não pede escuro: ele clareia com o relógio do quadro, sem dar passo
     const auto bytes = load_file((game / "a.cena.toml").string());
@@ -393,8 +402,9 @@ static float shade(Person& p) {
 // Todo par de escuro e tom pedidos no começo de uma cena, venha ela de onde vier, com uma tela que prende e sem ela. Um canal não mexe no outro.
 static void opens_every_way() {
     struct Ask { const char* lua; float held, free; };      // o pedido; o que se vê com a tela aberta; e o que se vê depois
-    const Ask veils[] = {{"", 0, 0}, {"escurecer(0, 0)", 0, 0}, {"escurecer(1, 0)", 1, 1}, {"escurecer(0, .3)", 0, 0}, {"escurecer(1, .3)", 0, 1}};
-    const Ask tones[] = {{"", 1, 1}, {"tom({1, 1, 1}, 0)", 1, 1}, {"tom({.4, 1, 1}, 0)", .4f, .4f}, {"tom({1, 1, 1}, .3)", 1, 1}, {"tom({.4, 1, 1}, .3)", 1, .4f}};
+    const Ask veils[] = {{"", 0, 0}, {"escurecer(0, 0)", 0, 0}, {"escurecer(1, 0)", 1, 1}, {"escurecer(0, .3)", 0, 0}, {"escurecer(1, .3)", 1, 1},
+        {"escurecer{quanto = 0, segundos = .3, depois = escurecer(1, 0)}", 0, 0}, {"escurecer{quanto = 1, segundos = .3, depois = escurecer(0, .1)}", 0, 1}};
+    const Ask tones[] = {{"", 1, 1}, {"tom({1, 1, 1}, 0)", 1, 1}, {"tom({.4, 1, 1}, 0)", .4f, .4f}, {"tom({1, 1, 1}, .3)", 1, 1}, {"tom({.4, 1, 1}, .3)", .4f, .4f}, {"tom{cor = {1, 1, 1}, segundos = .3, depois = tom({.4, 1, 1}, 0)}", 1, 1}};
     const fs::path game = field("pares"), other = root / "outro";
     const std::string figure = "mudar(criar{nome = 'Figura', em = {0, 0}}, 'imagem.arquivo', 'figura.png') ";
     const auto bytes = load_file((game / "a.cena.toml").string());
@@ -423,6 +433,38 @@ static void opens_every_way() {
             for (int i = 0; i < 40; i++) p.frame();
         }
         sees(v.free, t.free, "no fim");
+    }
+}
+// Uma tela que prende abre no meio do caminho. O que se vê vai até o fim do movimento que vale, e ao soltar não volta. A cena anda como se nada fosse.
+static void pauses_halfway() {
+    struct Way { const char* name; const char* lua; float dark, tone; const char* at_24 = ""; };  // o pedido no começo; o que se vê com a tela aberta; e o que se pede no passo em que ela abre
+    const Way ways[] = {
+        {"clareia", "escurecer{quanto = 0, segundos = 1, aviso = 'acabou', depois = escurecer(1, 0)} tom{cor = {1, 1, 1}, segundos = 1, depois = tom({.4, 1, 1}, 0)}", 0, 1},
+        {"escurece", "escurecer{quanto = 1, segundos = 1, aviso = 'acabou'} tom({.4, 1, 1}, 1)", 1, .4f},
+        {"o aviso do escuro abre a tela", "escurecer{quanto = 1, segundos = .1, aviso = 'acabou'} tom({.4, 1, 1}, .1)", 1, .4f},
+        {"clarear superado, e quem ele espera apressado na hora", "escurecer(1, 0) tom({.4, 1, 1}, 0) f = escurecer(1, 1) escurecer{quanto = 0, segundos = .5, depois = f, aviso = 'acabou'} tom{cor = {1, 1, 1}, segundos = .5, depois = f}", 1, .4f,
+            "escurecer(1, 0) tom({.4, 1, 1}, 0) apressar_movimento(f)"},
+        {"clarear depois de quem já acabou", "f = escurecer(1, 0) tom({.4, 1, 1}, 0)", 0, 1, "escurecer{quanto = 0, segundos = .5, depois = f, aviso = 'acabou'} tom{cor = {1, 1, 1}, segundos = .5, depois = f}"},
+        {"clarear na fila de um que leva tempo", "escurecer(1, 0) tom({.4, 1, 1}, 0) local f = escurecer(1, 1) escurecer{quanto = 0, segundos = .5, depois = f, aviso = 'acabou'} tom{cor = {1, 1, 1}, segundos = .5, depois = f}", 1, .4f}};
+    for (const Way& way : ways) {
+        const fs::path game = field("meio");
+        const bool told = std::string(way.name).starts_with("o aviso");
+        const auto script = [&](const std::string& opens) { write(game / "cena.lua", "local n = 0 function comeco() mudar(criar{nome = 'Figura', em = {0, 0}}, 'imagem.arquivo', 'figura.png') " + std::string(way.lua) +
+            " end function passo() n = n + 1 if n == 24 then " + way.at_24 + " " + (told ? "" : opens) + " end end function acabou() dizer('acabou no passo ' .. n) " + (told ? opens : "") + " end"); };
+        const std::string what = std::string(way.name) + ": ";
+        script("");
+        Person straight(game);
+        script("abrir_tela('menu')");
+        Person paused(game);
+        for (int i = 0; i < 70; i++) paused.frame();
+        const auto sees = [&] { return near(darkness(paused), double(way.dark)) && near(shade(paused), double(way.tone)); };
+        check(paused.screens->screens.is_open("menu") && sees(), what + "com a tela aberta, " + std::to_string(darkness(paused)) + " e " + std::to_string(shade(paused)));
+        check(paused.said.size() == size_t(told), what + "sem outro aviso");
+        paused.screens->screens.close("menu");
+        for (int i = 0; i < 10; i++) paused.frame(), check(sees(), what + "ao soltar não volta atrás: " + std::to_string(darkness(paused)) + " e " + std::to_string(shade(paused)));
+        for (int i = 0; i < 120; i++) paused.frame(), straight.frame();
+        check(near(darkness(paused), darkness(straight)) && near(shade(paused), shade(straight)), what + "e acaba como quem não parou");
+        check(all(paused.said) == all(straight.said) && paused.said.size() == 1, what + "com o aviso no mesmo passo: " + all(paused.said) + all(straight.said));
     }
 }
 
@@ -464,7 +506,7 @@ int main(int argc, char** argv) {
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[play ? 3 : 2]}), "a letra abre");
     if (play) return route(fs::absolute(argv[2]), argv[4]), printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors), errors != 0;
-    hears_the_person(), keeps_one_folder(), shares_the_finger(), waits(), keeps_the_order(), moves_bodies(), opens_another(), opens_dark(), opens_every_way();
+    hears_the_person(), keeps_one_folder(), shares_the_finger(), waits(), keeps_the_order(), moves_bodies(), opens_another(), opens_dark(), opens_every_way(), pauses_halfway();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

@@ -38,7 +38,7 @@ float Effects::chance() {                                   // splitmix64: o mes
 void Effects::forget() { seen_veil = {0, 0, 0, 0}, seen_tone = {1, 1, 1}, calm = 1; }
 void Effects::start(Editor& e) {
     editor = &e, moves.clear(), newest.clear(), cards.clear(), motes.clear(), drops.clear(), luck = seed;
-    veil = {0, 0, 0, 0}, tone = {1, 1, 1}, shaking = {}, rain = raining = 0, fresh = true;
+    veil = {0, 0, 0, 0}, tone = {1, 1, 1}, shaking = {}, rain = raining = 0, fresh = true, veil_ahead = tone_ahead = 0;
     for (int i = 0; i < DropsInTile; i++) {
         Drop d;
         d.x = chance(), d.y = chance(), d.speed = 260 + chance() * 140, d.length = 9 + chance() * 7;
@@ -211,20 +211,41 @@ void Effects::chase(double most, const Numbers& to_veil, const Numbers& to_tone)
     if (seen_veil[3] <= 0) std::copy_n(to_veil.begin(), 3, seen_veil.begin());  // o que não se vê pode mudar de cor de uma vez
     follow(seen_veil, to_veil), follow(seen_tone, to_tone);
 }
-void Effects::idle(float seconds) {
-    Numbers to_veil = veil, to_tone = tone;
-    for (const Move& m : moves) {                           // o de zero segundo já conta; o que leva tempo espera onde está, e não prende o que a outra cena deixou
-        if (m.after || m.lost || (plays(m.kind) && m.seconds > 0)) continue;
-        if (m.kind == Tone) to_tone = m.to;
-        if (m.kind == Veil) std::copy(m.to.begin() + (m.to[3] == 0 ? 3 : 0), m.to.end(), to_veil.begin() + (m.to[3] == 0 ? 3 : 0));  // clareia sem mudar de cor no caminho
+// O movimento que vale no escuro, ou no tom: dos que já andam ou começariam no passo seguinte, o último pedido. Zero: nenhum, e vale o valor da cena.
+int Effects::current(Kind kind) const {
+    const auto by = newest.find({"", switches[kind].name});
+    int found = 0;
+    std::set<int> running;                                  // os que ainda não acabam no passo seguinte: quem espera por eles não começa
+    for (const Move& m : moves) {
+        const bool waits = running.contains(m.after);
+        if (waits || m.passed + m.speed / 60 < (plays(m.kind) ? m.seconds : 0) - Slack) running.insert(m.id);
+        if (!waits && m.kind == kind && !m.lost && (by == newest.end() || by->second.empty() || m.id >= *by->second.rbegin())) found = m.id;  // quem já mexeu aqui supera os pedidos antes dele
     }
-    chase(double(Swing * seconds), to_veil, to_tone);
+    return found;
+}
+// O que a tela quer mostrar. `ahead` é o movimento que ela adiantou enquanto o jogo esperava: até a cena chegar onde a tela está, a tela não anda contra o que vale.
+Effects::Numbers Effects::wanted(Kind kind, int& ahead, bool waiting) const {
+    const Numbers& seen = kind == Veil ? seen_veil : seen_tone;
+    Numbers now = kind == Veil ? veil : tone;
+    const auto find = [&] { return std::find_if(moves.begin(), moves.end(), [&](const Move& one) { return one.id == ahead && !one.lost; }); };
+    auto m = find();
+    if (ahead && m == moves.end()) ahead = current(kind), m = find();  // superado por outro pedido: a tela segue adiantada, agora pelo que vale
+    if (m == moves.end()) return ahead = 0, now;
+    Numbers end = m->to;
+    if (kind == Veil && end[3] == 0) std::copy_n(seen.begin(), 3, end.begin());  // clareia sem mudar de cor no caminho
+    if (waiting) return end;
+    for (size_t i = 0; i < now.size(); i++) now[i] = std::clamp(seen[i], std::min(now[i], end[i]), std::max(now[i], end[i]));
+    return now;
+}
+void Effects::idle(float seconds) {
+    veil_ahead = current(Veil), tone_ahead = current(Tone);
+    chase(double(Swing * seconds), wanted(Veil, veil_ahead, true), wanted(Tone, tone_ahead, true)), fresh = false;
 }
 void Effects::after(float seconds) {
     const bool jump = fresh && calm >= .5;                  // cenas abertas uma atrás da outra também não piscam
     const double most = jump ? 1 : double(Swing * seconds);
     calm = jump ? 0 : calm + double(seconds);
-    chase(most, veil, tone), fresh = false;
+    chase(most, wanted(Veil, veil_ahead), wanted(Tone, tone_ahead)), fresh = false;
     if (rain > 0) raining += double(seconds);
     if (!plays(Dust)) motes.clear();
     for (Mote& m : motes) {

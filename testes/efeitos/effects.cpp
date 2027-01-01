@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Os movimentos e efeitos, só com números: o valor no tempo, a sequência, o aviso, cancelar e apressar; a peça apagada no meio; cada efeito desligado
 // com o mesmo fim; a tela que não pisca; a chuva e a poeira com teto e sorteio próprio. E cada exemplo do guia, rodado.
+#include <array>
 #include <chrono>
 #include <cstdio>
+#include <map>
+#include <set>
 
 #include "atelie/effects.h"
 
@@ -574,8 +577,186 @@ static void timed() {
     check(best < 8, "mil peças deslizando cabem em meio quadro");
 }
 
+// Sequências sorteadas de escuro e tom, com uma tela que prende aberta num passo qualquer. O que se deve ver sai de uma conta à parte, aqui, só com o texto do guia.
+struct Dice {
+    uint64_t state;
+    int operator()(int n) { state = state * 6364136223846793005u + 1442695040888963407u; return int((state >> 33) % uint64_t(n)); }
+};
+using Seen = std::array<double, 3>;                         // quanto o escuro cobre; e o tom, no vermelho e no verde
+struct Ask {
+    enum What { Dark, Tint, Other, Hurry, Cancel } what;
+    int at, id;                                             // o passo; e o movimento dela, ou o que ela apressa ou cancela
+    int after = -1;
+    double seconds = 0, times = 0;
+    Seen to{};
+};
+struct Model {
+    struct Job { Ask ask; double passed = 0, speed = 1; Seen from{}; bool begun = false, over = false, lost = false, cancelled = false; };
+    std::vector<Job> jobs;
+    std::array<bool, 3> off{};
+    Seen value{0, 1, 1};
+    std::array<int, 2> last{-1, -1};                        // de cada canal, o que valeu neste passo, mesmo que tenha acabado nele
+    Job* find(int id) { for (Job& j : jobs) if (j.ask.id == id && !j.over) return &j; return nullptr; }
+    void ask(const Ask& a) {
+        if (a.what < Ask::Hurry) return jobs.push_back({a}), void();
+        std::set<int> all;
+        for (Job& j : jobs) if (!j.over && (j.ask.id == a.id || (!j.begun && all.contains(j.ask.after)))) {
+            all.insert(j.ask.id);
+            if (a.what == Ask::Cancel) j.over = j.cancelled = true;
+            else if (a.times > 0) j.speed = a.times;
+            else j.ask.seconds = 0;
+        }
+    }
+    void step() {
+        std::map<int, double> rest;
+        last = {-1, -1};
+        for (Job& j : jobs) {
+            if (j.over) continue;
+            double left = 1 / 60.;
+            const size_t c = size_t(j.ask.what);
+            if (!j.begun) {
+                if (find(j.ask.after)) continue;
+                if (rest.contains(j.ask.after)) left = rest[j.ask.after];
+                j.begun = true, j.from = value;
+                for (Job& o : jobs) if (c < 2 && o.ask.what == j.ask.what && o.begun && !o.cancelled) (o.ask.id > j.ask.id ? j : o).lost |= &o != &j;  // vale o pedido mais novo
+            }
+            const double whole = off[c] ? 0 : j.ask.seconds;
+            j.passed += left * j.speed, j.over = j.passed >= whole - 1e-5;
+            if (j.over) rest[j.ask.id] = std::clamp((j.passed - whole) / j.speed, 0., left);
+            if (c > 1 || j.lost) continue;
+            last[c] = j.ask.id;
+            for (size_t k = c; k < (c ? 3u : 1u); k++) value[k] = j.over ? j.ask.to[k] : j.from[k] + (j.ask.to[k] - j.from[k]) * double(bend(Curve::SlowEnd, float(j.passed / whole)));
+        }
+    }
+    Seen end() const {                                      // onde acaba o que vale, no passo seguinte
+        Model next = *this;
+        next.step();
+        Seen all = value;
+        for (const Job& j : next.jobs) for (size_t c = 0; c < 2; c++) if (next.last[c] >= 0 && j.ask.id == next.last[c]) for (size_t k = c; k < (c ? 3u : 1u); k++) all[k] = j.ask.to[k];
+        return all;
+    }
+};
+static std::vector<Ask> asks(Dice& dice) {
+    std::vector<Ask> list;
+    std::vector<int> ids;
+    const double times[] = {0, 0, .1, .3, .8};
+    for (int i = 0, at = 0, count = 2 + dice(6); i < count; i++) {
+        at += dice(3) ? dice(25) : 0;
+        const int what = dice(10), other = ids.empty() ? -1 : ids[size_t(dice(int(ids.size())))];
+        if (what > 7 && other >= 0) { list.push_back({what == 8 ? Ask::Hurry : Ask::Cancel, at, other, -1, 0, double(dice(2) * 3), {}}); continue; }
+        Ask a{what > 6 ? Ask::Other : dice(2) ? Ask::Tint : Ask::Dark, at, i, dice(2) ? other : -1, times[dice(5)], 0, {}};
+        a.to = {dice(3) * .5, 1 - dice(3) * .3, 1 - dice(3) * .3};
+        list.push_back(a), ids.push_back(i);
+    }
+    return list;
+}
+static std::string told(const std::vector<Ask>& list) {
+    std::string text = "local m, n = {}, 0\nlocal function pede()\n";
+    const auto number = [](double x) { return std::to_string(x); };
+    for (const Ask& a : list) {
+        const std::string me = "m[" + std::to_string(a.id) + "]";
+        text += "  if n == " + std::to_string(a.at) + " then ";
+        if (a.what == Ask::Hurry) text += "apressar_movimento(" + me + (a.times > 0 ? ", 3)" : ")");
+        else if (a.what == Ask::Cancel) text += "cancelar_movimento(" + me + ")";
+        else text += me + " = " + (a.what == Ask::Dark ? "escurecer{quanto = " + number(a.to[0]) : a.what == Ask::Tint ? "tom{cor = {" + number(a.to[1]) + ", " + number(a.to[2]) + ", 1}" : "deslizar{peca = 'heroi', em = {9, 9}") +
+            ", segundos = " + number(a.seconds) + (a.after >= 0 ? ", depois = m[" + std::to_string(a.after) + "]" : "") + ", aviso = 'fim'}";
+        text += " end\n";
+    }
+    return text + "end\npede()\nfunction passo() n = n + 1 pede() end\n";
+}
+static Seen look(World& w) {
+    w.draw();
+    Seen all{0, double(w.sprites.list[0].color.r), double(w.sprites.list[0].color.g)};
+    for (const Sprite& s : w.sprites.list) if (w.sprites.layers[size_t(s.layer)].name == "#escuro") all[0] = double(s.color.a);
+    return all;
+}
+static void held() {
+    World first("m = escurecer(1, .1)\nfunction passo() cancelar_movimento(m) end");  // a tela já abre com a cena, e o primeiro passo desiste do escuro
+    for (int i = 0; i < 20; i++) first.effects.idle(Step);
+    const double black = look(first)[0];
+    first.step();
+    check(near(black, 1) && look(first)[0] > .9, "o primeiro passo depois da espera não muda a tela de uma vez");
+    for (const auto& [text, to] : std::map<std::string, double>{{"escurecer(1, 0)\nlocal n = 0\nfunction passo() n = n + 1 if n == 10 or n == 40 then escurecer(0, 2) end end", 0}, {"local n = 0\nfunction passo() n = n + 1 if n == 10 or n == 40 then escurecer(1, 2) end end", 1}}) {
+        World again(text);                                  // o mesmo pedido, de novo, depois de a tela fechar: o que se vê já está no fim dele
+        again.step(20);
+        for (int i = 0; i < 20; i++) again.effects.idle(Step);
+        double worst = 0;
+        for (int i = 0; i < 200; i++) again.step(), worst = std::max(worst, std::fabs(look(again)[0] - to));
+        check(worst < 1e-5, "o segundo pedido no mesmo sentido não traz a tela de volta: afastou-se " + std::to_string(worst) + " de " + std::to_string(to));
+    }
+    constexpr int Count = 4000, Long = 420, Quarter = 15, Wait = 30;
+    constexpr double Near = 1e-5, Most = double(Effects::Swing * Step) + Near;
+    Dice dice{99};
+    int wrong = 0, moving = 0, notices = 0, scenes = 0;
+    for (int one = 0; one < Count && wrong < 5; one++) {
+        const std::vector<Ask> list = asks(dice), before = asks(dice);
+        const bool second = dice(3) == 0;                   // a cena vem de outra, que deixou o escuro e o tom dela
+        const int stays = dice(50), way = dice(3), pick = dice(1000);
+        Model model;
+        model.off = {dice(8) == 0, dice(8) == 0, false};
+        const std::string text = told(list);
+        World straight, paused;
+        for (World* w : {&straight, &paused}) {
+            w->effects.turn("escurecer", !model.off[0]), w->effects.turn("tom", !model.off[1]);
+            if (second) w->run(told(before)), w->step(stays), w->effects.start(w->editor), w->heard.clear();
+            w->run(text);
+        }
+        std::vector<int> ends;                              // os passos em que sai um aviso: o script abre a tela nele
+        for (int i = 1; i <= Long; i++) if (const size_t n = straight.heard.size(); straight.step(), straight.heard.size() > n) ends.push_back(i);
+        const bool notice = way == 0 && !ends.empty();
+        const int open = notice ? ends[size_t(pick) % ends.size()] : way == 1 ? list[size_t(pick) % list.size()].at : pick % (list.back().at + 30);
+        const auto play = [&](int n) { if (n) model.step(); for (const Ask& a : list) if (a.at == n) model.ask(a); };
+        for (int n = 0; n <= open; n++) play(n);
+        paused.step(open);
+        const Scene still = paused.editor.scene();
+        const size_t heard = paused.heard.size();
+        const Seen end = model.end(), at_open = look(paused);
+        std::string flaw;
+        const auto must = [&](bool ok, const std::string& what, int frame, const Seen& seen) {
+            if (!ok && flaw.empty()) flaw = what + ", no quadro " + std::to_string(frame) + ": " + std::to_string(seen[0]) + " " + std::to_string(seen[1]) + " " + std::to_string(seen[2]) + ", e devia " + std::to_string(end[0]) + " " + std::to_string(end[1]) + " " + std::to_string(end[2]);
+        };
+        const auto same = [&](const Seen& a, const Seen& b, double by) { for (size_t k = 0; k < 3; k++) if (!near(a[k], b[k], by)) return false; return true; };
+        Seen was = at_open;
+        for (int i = 1; i <= Wait; i++) {
+            paused.effects.idle(Step);
+            const Seen now = look(paused);
+            must(same(now, was, Most), "saltou na espera", i, now), must(i < Quarter || same(now, end, Near), "não é o fim do que vale", i, now), was = now;
+        }
+        must(paused.editor.scene() == still && paused.heard.size() == heard, "a cena andou na espera", 0, was);
+        std::array<bool, 2> keeps{true, true};              // a tela nunca anda contra o que vale. Só não conta enquanto ela ainda corre atrás da cena, que mudou mais depressa do que a tela pode
+        for (int n = open + 1; n <= Long; n++) {
+            const Seen scene = model.value;
+            play(n), paused.step();
+            const Seen now = look(paused);
+            must(same(now, was, Most), "saltou ao soltar", n, now);
+            const Seen soon = std::any_of(list.begin(), list.end(), [&](const Ask& a) { return a.at == n; }) ? model.end() : Seen{-1, -1, -1};  // o pedido deste passo já pode valer para a tela, e a cena só o começa no seguinte
+            for (size_t c = 0; c < 2; c++) {
+                const auto job = std::find_if(model.jobs.begin(), model.jobs.end(), [&](const Model::Job& j) { return j.ask.id == model.last[c] && !j.cancelled; });  // cancelado neste passo, vale o valor da cena
+                const bool runs = job != model.jobs.end() && !job->over;
+                const Seen& goal = job != model.jobs.end() ? job->ask.to : model.value;
+                bool behind = false, there = true;
+                for (size_t k = c; k < (c ? 3u : 1u); k++) if (const double from = scene[k] - goal[k], to = model.value[k] - goal[k]; from * to < 0 || std::fabs(to) > std::fabs(from) + Near) keeps[c] = false;  // um pedido de zero segundo levou a própria cena para o outro lado, no mesmo passo
+                for (size_t k = c; k < (c ? 3u : 1u); k++) {
+                    const double far = std::fabs(now[k] - goal[k]);
+                    if (keeps[c]) must(far <= std::fabs(was[k] - goal[k]) + Near || (soon[k] >= 0 && std::fabs(now[k] - soon[k]) < std::fabs(was[k] - soon[k])), "andou contra o que vale", n, now);
+                    behind = behind || std::fabs(model.value[k] - goal[k]) < far - Near, there = there && near(now[k], model.value[k], Near);
+                }
+                keeps[c] = there || (keeps[c] && runs && !behind);
+            }
+            was = now;
+        }
+        must(same(was, look(straight), Near) && same(was, model.value, Near), "acaba diferente", Long, was);
+        must(paused.heard == straight.heard && paused.editor.scene() == straight.editor.scene(), "os avisos ou a cena acabam diferentes", Long, was);
+        moving += !same(at_open, end, .01), notices += notice, scenes += second;
+        if (!flaw.empty()) wrong++, check(false, "sequência " + std::to_string(one) + ", tela no passo " + std::to_string(open) + (model.off[0] ? ", sem escurecer" : "") + (model.off[1] ? ", sem tom" : "") + (second ? ", vinda de outra cena" : "") + ": " + flaw + "\n" + text);
+    }
+    check(!wrong, "com uma tela que prende, vê-se o fim do movimento que vale, sem salto nem volta, e a cena acaba igual");
+    check(moving > Count / 10 && notices > Count / 10 && scenes > Count / 10, "o sorteio passa por todo caso");
+    printf("%d sequências com uma tela que prende: %d mudam na espera, %d abrem no aviso, %d vêm de outra cena\n", Count, moving, notices, scenes);
+}
+
 int main(int, char** argv) {
-    curves(), moves(), order(), stops(), flips(), together(), pairs(), switches(), mixed(), screen(), weather(), strikes(), refuses(), guide(argv[1]), timed();
+    curves(), moves(), order(), stops(), flips(), together(), pairs(), switches(), mixed(), screen(), weather(), strikes(), refuses(), guide(argv[1]), held(), timed();
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors != 0;
 }

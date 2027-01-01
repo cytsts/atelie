@@ -125,9 +125,12 @@ end
 O que se pede já, com zero segundos, está na tela desde o primeiro quadro, mesmo que um menu segure o jogo. Entre uma cena e outra, o escuro fica até o
 primeiro passo. Não há um clarão em nenhum dos dois casos. As telas do projeto se desenham por cima do escuro.
 
-**Um menu não abre aos poucos.** A tela que prende para também os efeitos: o que leva tempo espera. Quem pede `escurecer(1, 0)` e depois clareia fica com o preto atrás
-do menu. Na cena de um menu, não peça o escuro no começo. O escuro e o tom que vêm da cena anterior saem sozinhos, mesmo com a tela aberta, e o pedido com
-zero segundos vale já.
+**Com uma tela que prende**, o jogo para, mas o escuro e o tom vão até o fim do movimento que vale, em até um quarto de segundo. Vale o que já acabou, o que está
+andando ou o que começaria no passo seguinte. Por isso a cena de um menu pode abrir aos poucos, e a pausa no meio de um escurecer fica com o preto atrás. O pedido na
+fila, com `depois`, espera a vez dele. Entre vários, ganha o último pedido. Ao fechar a tela, nada volta atrás: o que se vê fica onde está até a cena chegar
+ali, também se o jogo pede de novo a mesma coisa. Com `cancelar_movimento`, a tela volta aos poucos ao valor em que a cena está.
+
+Os avisos esperam o jogo andar.
 
 - **O tom** só multiplica: escurece e colore. Ele não clareia nem deixa em preto e branco. Para clarear, `escurecer{quanto = 0.3, cor = {1, 1, 1}}`.
 - **O que treme** é a câmera. Camada com paralaxe 0, como o céu, fica parada. Na beira do mapa pode aparecer o que há além dele, também com `camera.limite`.
