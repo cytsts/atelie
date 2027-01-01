@@ -1009,6 +1009,33 @@ depende = ["5.33", "5.37"]
 quem = "qualquer"
 tamanho = "G"
 
+[[marco.tarefa]]
+id = "6.20"
+titulo = "Tela que segue o estado"
+valor = "quem faz a tela diz como ela é, e não como mudá-la"
+pronto = "em Lua, um componente é uma função que devolve a tela a partir dos valores, e funções se combinam; mudou o valor, só o que depende dele é refeito; o foco, a rolagem e o texto em edição continuam onde estavam; é feito sobre as telas de hoje, e as que estão em arquivo seguem valendo; mil linhas mudando cabem no tempo de um quadro"
+depende = ["5.6"]
+quem = "qualquer"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "6.21"
+titulo = "Componentes de tela prontos"
+valor = "HUD, painel e jogo só de telas sem começar do zero"
+pronto = "tabela que ordena e filtra, gráfico de linha e de barras, barra de progresso, abas, janela que se move e se recolhe, dica, aviso que some, campo de texto e arrastar de um lugar a outro; variantes e quatro temas trocados num lugar só; um componente feito com os outros se guarda em arquivo e serve em outro projeto; tudo por dedo, mouse, teclado e controle; um exemplo pequeno de gerenciamento, só de telas, usa todos"
+depende = ["6.20"]
+quem = "qualquer"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "6.22"
+titulo = "SVG e animação Lottie"
+valor = "ícone e enfeite nítidos em qualquer tamanho"
+pronto = "o ThorVG (MIT), inteiro em motor/externos e com o crédito, lê SVG e Lottie e só os transforma em imagem; texto, caixas e botões continuam nas nossas telas, desenhados pelo The Forge; a imagem é refeita quando o tamanho muda, e guardada; arquivo estragado ou que aponte para fora do projeto é recusado"
+depende = ["5.6"]
+quem = "qualquer"
+tamanho = "M"
+
 [[marco]]
 numero = "7"
 versao = "0.7"

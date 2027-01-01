@@ -2,7 +2,7 @@
 
 <!-- Gerado por ferramentas/planejamento.py a partir de planejamento/marcos.toml. Não edite aqui. -->
 
-10 marcos e 132 tarefas. Cada marco é uma versão publicada, com teste de regressão.
+10 marcos e 135 tarefas. Cada marco é uma versão publicada, com teste de regressão.
 
 - **Quem:** "qualquer" é tarefa boa para quem chega, pessoa ou IA: um teste diz se está certa. "Manutenção" mexe em imagem, movimento ou na ligação entre as partes.
 - **Tamanho:** P, até meio dia; M, um ou dois dias; G, mais que isso; dividir se der.
@@ -172,6 +172,9 @@
 | 6.17 | Personagem 2D por partes | muitos personagens sem desenhar cada um | as camadas de um arquivo de pintura viram partes que se trocam e mudam de cor; sai a folha de quadros nas quatro direções, e as partes não se soltam em nenhum quadro | 3.7, 6.12 | qualquer | M |
 | 6.18 | Mapas do Tiled e do LDtk | quem já tem mapas traz todos, sem refazer | `.tmx`, `.tmj` e `.ldtk` viram o nosso mapa, com camadas, folhas, azulejo virado, colisão e objetos, e o nosso mapa sai em `.tmj`; ida e volta não perde o que os dois têm, e o que não couber é dito pelo nome; arquivo estragado não derruba nada; lê-se o formato publicado de cada um, com o crédito, sem trazer o código deles | 5.22 | qualquer | M |
 | 6.19 | Editor de código na janela | mexer no script sem sair do Ateliê | um script abre numa aba com cores de Lua e de C++, números de linha, procurar e trocar, desfazer e completar os nomes do Ateliê; erro e ponto de parada do depurador aparecem na linha; usa o ImGuiColorTextEdit (MIT), inteiro em editor/externos e com o crédito, sobre o Dear ImGui; a versão 1.90, que vem com o The Forge, é antiga para ele: primeiro se decide entre atualizá-la e usar uma versão anterior do editor; dedo, teclado e letra do tema continuam valendo; mudança de fora não se perde | 5.33, 5.37 | qualquer | G |
+| 6.20 | Tela que segue o estado | quem faz a tela diz como ela é, e não como mudá-la | em Lua, um componente é uma função que devolve a tela a partir dos valores, e funções se combinam; mudou o valor, só o que depende dele é refeito; o foco, a rolagem e o texto em edição continuam onde estavam; é feito sobre as telas de hoje, e as que estão em arquivo seguem valendo; mil linhas mudando cabem no tempo de um quadro | 5.6 | qualquer | G |
+| 6.21 | Componentes de tela prontos | HUD, painel e jogo só de telas sem começar do zero | tabela que ordena e filtra, gráfico de linha e de barras, barra de progresso, abas, janela que se move e se recolhe, dica, aviso que some, campo de texto e arrastar de um lugar a outro; variantes e quatro temas trocados num lugar só; um componente feito com os outros se guarda em arquivo e serve em outro projeto; tudo por dedo, mouse, teclado e controle; um exemplo pequeno de gerenciamento, só de telas, usa todos | 6.20 | qualquer | G |
+| 6.22 | SVG e animação Lottie | ícone e enfeite nítidos em qualquer tamanho | o ThorVG (MIT), inteiro em motor/externos e com o crédito, lê SVG e Lottie e só os transforma em imagem; texto, caixas e botões continuam nas nossas telas, desenhados pelo The Forge; a imagem é refeita quando o tamanho muda, e guardada; arquivo estragado ou que aponte para fora do projeto é recusado | 5.6 | qualquer | M |
 
 ## 0.7 — Mundo 3D
 
