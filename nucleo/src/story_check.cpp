@@ -159,7 +159,8 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
     const auto add = [&](const EventUse& at, const char* kind, const std::string& name) { EventUse u = at; u.kind = kind, u.name = name; out.push_back(std::move(u)); };
     // Os lugares de um texto, como {v.limoes}. Os de número, como {1}, são do idioma.
     const auto inside = [&](const EventUse& at, const std::string& text) {
-        for (const std::string& p : places(text)) {
+        const auto each = places(text);
+        for (const std::string& p : std::set<std::string>(each.begin(), each.end())) {  // o que se repete se confere uma vez
             const std::string name = p.substr(p.find('.') + 1);
             if (const bool whole = p.starts_with("eu."), item = p.starts_with("item.eu."), named = p.starts_with("nome.eu."); whole || item || named) {
                 F f;
@@ -248,11 +249,13 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
             out.push_back({"evento", name, file, id, what, line_of_it, "evento.nome", file});
             std::vector<Need> all;
             std::set<std::string> seen, lacks;
+            int nested = 0;
             reach(reach, name, all, seen), into = &all;     // um valor que é um texto, ou um evento, pode pedir outros
             for (size_t i = 0; i < all.size(); i++) {
                 const Need need = all[i];
                 const std::string field = std::string(OwnPart) + need.name;
                 if (need.through.contains(need.name)) { wrong.push_back({id, field, "o texto dela dá a volta: " + need.from + " usa {eu." + need.name + "} de novo", at[id + "|" + field].first, file}); continue; }
+                if (!need.through.empty() && ++nested > Story::MostPlaces) { wrong.push_back({id, field, "há valores demais um dentro do outro: cabem " + std::to_string(Story::MostPlaces), at[id + "|" + field].first, file}); break; }
                 through = need.through, through.insert(need.name);
                 const Value* v = p.find(field);
                 if (!v) { if (lacks.insert(need.name).second) wrong.push_back({id, field, "falta, e quem o usa é " + need.from, line_of_it, file}); continue; }

@@ -167,7 +167,8 @@ bool Story::sell(const std::string& item, long long n, std::optional<long long> 
     if (n < 1 || count(item) < n) return false;
     return give(item, -n), state.money = std::min(GameState::MostMoney, state.money + std::max(0LL, price.value_or(sale_price(item))) * n), state.changes++, true;
 }
-std::string Story::words(const std::string& written, const Arguments& own, int deep) const {
+std::string Story::words(const std::string& written, const Arguments& own) const { int left = MostPlaces; return words(written, own, 0, left); }
+std::string Story::words(const std::string& written, const Arguments& own, int deep, int& left) const {
     const Languages& l = languages ? *languages : tales.languages;
     const std::string text = l.say(written);
     std::string o;
@@ -175,8 +176,10 @@ std::string Story::words(const std::string& written, const Arguments& own, int d
         const size_t end = text[i] == '{' ? text.find('}', i) : text.npos;
         if (end == text.npos) { o += text[i++]; continue; }
         const std::string place = text.substr(i + 1, end - i - 1), short_name = place.substr(place.find('.') + 1), name = short_name.starts_with("eu.") ? only(own, short_name.substr(3)) : short_name;
-        if (const auto v = place.starts_with("eu.") ? own.find(short_name) : own.end(); v != own.end() && deep < MostWords) { const auto* t = v->second.as<std::string>(); const auto* n = v->second.as<double>(); o += t ? words(*t, own, deep + 1) : n ? l.number(*n) : v->second.write(); }
-        else if (place == "dinheiro") o += l.number(double(state.money));
+        if (const auto v = place.starts_with("eu.") ? own.find(short_name) : own.end(); v != own.end() && deep < MostWords && left > 0) {
+            left--;
+            const auto* t = v->second.as<std::string>(); const auto* n = v->second.as<double>(); o += t ? words(*t, own, deep + 1, left) : n ? l.number(*n) : v->second.write();
+        } else if (place == "dinheiro") o += l.number(double(state.money));
         else if (place.starts_with("v.")) o += l.number(state.number(name));
         else if (place.starts_with("item.")) o += l.number(double(count(name)));
         else if (place.starts_with("nome.")) o += l.say(tales.card_name(name));
