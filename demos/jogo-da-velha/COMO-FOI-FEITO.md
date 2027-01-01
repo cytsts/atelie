@@ -9,20 +9,36 @@ Em `regras/rules.lua`, uma tabela de funções que recebem um estado e devolvem 
 - O estado: `{cells = {0, 0, 0, 0, 0, 0, 0, 0, 0}, turn = 1, moves = {}}`. As casas vão de 1 a 9; 1 é o xis, 2 é a bola, 0 é vazia.
 - `new_game(first)`, `legal_moves(game)`, `play(game, cell)`, `undo(game)`.
 - `result(game)`: nada, `{winner = 1, line = {1, 5, 9}}` ou `{winner = 0}`.
-- `new_score()` e `add_result(score, game)`: vitórias de cada um, velhas, e quem começa a próxima.
+- `new_score()` dá o placar, `{wins = {0, 0}, draws = 0, first = 1}`: vitórias do xis e da bola, velhas, e quem começa a próxima.
+- `add_result(score, game)` devolve o placar com a partida somada, e com `first` trocado: quem começa se alterna, ganhe quem ganhar.
 
 Lance que não pode devolve `nil` e o motivo.
 
 ## 2. A máquina
 
-Em `regras/machine.lua`. Ela olha todos os lances, as respostas a cada um, e assim por diante, até um limite de contas: 9 no fácil, 81 no médio e 6.045 no difícil, em que
-cabe a partida inteira. Ganhar cedo vale mais que ganhar tarde. Entre lances iguais, sorteia. Cada lado é um número de nove bits, para não copiar a mesa a cada
-conta.
+Em `regras/machine.lua`, três coisas:
+
+- `machine.levels = {easy = 9, medium = 81, hard = 6045}`: o limite de contas de cada nível. Uma conta é uma posição distinta: a que se alcança por dois caminhos conta uma vez.
+- `machine.best_moves(game, limite)`: a lista dos melhores lances, todos de igual valor, e quantas contas fez.
+- `machine.choose(game, limite, sorteio)`: um deles. `sorteio(n)` vem de fora e devolve um inteiro de 1 a `n`; com a partida acabada, a resposta é `nil`.
+
+**A profundidade se escolhe antes da busca**, e não se corta a busca no meio: assim todos os lances são olhados até a mesma distância. É a função `depth_for`. Com `v` casas vazias,
+as posições a `d` lances daqui são no máximo as do lance de antes vezes `v - d + 1`, divididas por `(d + 1) // 2`, porque a ordem das marcas de um mesmo lado não muda a posição. Da mesa
+vazia: 9, 72, 252, e assim por diante. Somam-se as distâncias enquanto a soma cabe no limite. Por isso 9 é um lance à frente, 81 são dois, e 6.045 é a soma toda, a partida inteira.
+
+A busca olha todos os lances, as respostas a cada um, e assim por diante até essa profundidade, e guarda o valor de cada posição já vista. Quem fecha a linha ganha 10, mais os
+lances que ainda faltavam olhar: ganhar cedo vale mais que ganhar tarde. O valor para um lado é o do outro com o sinal trocado, e onde a busca para sem linha vale 0. Cada lado é um
+número de nove bits, para não copiar a mesa a cada conta.
 
 ## 3. Os testes das regras
 
 Em `testes/rules.lua` e `testes/machine.lua`. Os que mais valem: percorrer as 255.168 partidas possíveis e contar quem ganha, e pôr a difícil contra todos os
-lances do outro lado. Rode `build/nucleo/testar demos/jogo-da-velha`.
+lances do outro lado, começando e jogando depois.
+
+Cada chamada de script tem um teto de um milhão de instruções, e esses dois passam dele: caem com "passou de 1000000 instruções". Chame `coroutine.yield()` de tempos em
+tempos, no primeiro a cada 200 posições novas, no segundo a cada lance da máquina: ali o teto recomeça. É o [teste comprido](../../docs/testar-o-jogo.md#escrever-um-teste).
+
+Rode `build/nucleo/testar demos/jogo-da-velha`.
 
 ## 4. O resto da pasta
 
@@ -51,18 +67,24 @@ Apague `palito.png`, rode `python3 arte/pintar.py` e escreva a ficha de cada uma
 Em `scripts/jogo.lua`, com as funções do molde:
 
 1. `comeco` recupera a partida. Se ainda não há placar, cria um, e começa quem se escolheu no menu. Põe o tabuleiro no meio e as marcas que já havia, cada casa a 194
-   pontos da outra, e deixa o foco no meio.
-2. `lugares` diz à mesa as nove casas, ou nenhuma, se a partida acabou. Casa ocupada também é lugar: escolhê-la só toca o som de erro.
-3. `joga` aplica a regra, soma no placar se acabou, **guarda**, cria a marca fora da tela e a faz deslizar até a casa: o xis entra pela esquerda, a bola, pela direita.
+   pontos da outra, e deixa o foco no meio. A ordem das camadas, de baixo para cima, vai em `imagem.ordem`: o tabuleiro em 0, a casa acesa em 1, as marcas em 2. O foco é da mesa, e fica
+   por cima de tudo.
+2. `lugares` diz à mesa as nove casas, cada uma de 180 por 180, ou nenhuma, se a partida acabou. Casa ocupada também é lugar: escolhê-la só toca o som de erro.
+3. `joga` aplica a regra, soma no placar se acabou, **guarda**, cria a marca fora da tela e a faz deslizar até a casa em 0,4 segundo: o xis vem de
+   1.300 pontos à esquerda do meio, a bola, de 1.300 à direita, na altura do meio. Mais perto, ela apareceria já dentro de uma janela muito larga.
 4. `continua`, quando ela chega: se acabou, `acaba`; se é a vez da máquina, `mesa.pensa` chama `maquina` ao lado do jogo; senão, espera a pessoa.
-5. `acaba` acende as três casas, apaga um pouco as outras marcas e, quando isso acaba, abre a tela `fim`, no canto, para se ver a linha. A tela para o jogo: aberta antes, o
+5. `acaba` acende as três casas, e as marcas delas crescem de 0,8 a 1 em meio segundo, com a curva `mola`; as outras ficam com 0,3 de opacidade, em 0,3 segundo. Quando isso acaba,
+   abre a tela `fim`, nos cantos, para se ver a linha. A tela para o jogo: aberta antes, o
    movimento ficaria no meio.
-6. `desfaz` leva a marca para fora e a apaga; contra a máquina, as duas.
+6. `desfaz` leva a marca para fora, em 0,35 segundo, e a apaga; contra a máquina, as duas. Não se desfaz com a partida acabada, nem sem lance seu na mesa.
 
 ## 7. As telas e os textos
 
-`telas/nova.tela.toml` é a do molde, sem mudança; `telas/placar.tela.toml` ganha uma linha de texto, `velhas`. Em `idiomas/`, troque os textos de `nova.`, `jogo.` e `fim.`, em português e em inglês. O nome
+`telas/nova.tela.toml` é a do molde, sem mudança; `telas/placar.tela.toml` e `telas/fim.tela.toml` ganham uma linha de texto, `velhas`. Em `idiomas/`, troque os textos de `nova.`, `jogo.` e `fim.`, em português e em inglês. O nome
 do texto diz a quem ele serve: `fim.maquina_1` é "Você ganhou!", `fim.pessoa_1`, "O xis ganhou!".
+
+Dois nomes não vêm no molde: `jogo.velhas = "Velhas: {1}"`, com a conta no lugar do `{1}`; e `jogo.vez_maquina_1`, `jogo.vez_maquina_2`, `jogo.vez_pessoa_1` e
+`jogo.vez_pessoa_2`, a frase de quem joga agora: contra a máquina ou contra outra pessoa, e a vez do xis, 1, ou da bola, 2.
 
 ## 8. O som
 
@@ -70,5 +92,7 @@ Os do molde, e mais `erro.wav`, copiado de `arte/sons`, com a ficha.
 
 ## 9. O percurso
 
-Em `testes/percurso.txt`: escolher o nível fácil, jogar com o dedo, desfazer, jogar com o mouse, pausar pelo controle, **sair**, continuar e ganhar. Rode
-`python3 ferramentas/conferir.py demo demos/jogo-da-velha --fotos FOTOS`, olhe as fotos, e de novo com `--tela 480x800` e `--tela 640x360`.
+Em `testes/percurso.txt`: escolher o nível fácil, jogar com o dedo, desfazer, jogar com o mouse, pausar pelo controle, **sair**, continuar e ganhar. A tela `nova` abre com o foco em **Jogar**, abaixo das
+listas: `aperta cima cima` sobe até a lista dos níveis, que vem no médio; `botao GPAD_UP GPAD_A` sobe uma linha e a marca; e `aperta baixo`, repetido, volta a **Jogar**.
+
+Rode `python3 ferramentas/conferir.py demo demos/jogo-da-velha --fotos FOTOS`, olhe as fotos, e de novo com `--tela 480x800` e `--tela 640x360`.
