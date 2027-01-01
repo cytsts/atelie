@@ -21,7 +21,7 @@ float bend(Curve c, float t) {
     }
 }
 
-Effects::Effects(uint64_t s) : seed(s), luck(s), veil{0, 0, 0, 0}, tone{1, 1, 1}, seen_veil(veil), seen_tone(tone) {
+Effects::Effects(uint64_t s) : seed(s), luck(s), veil{0, 0, 0, 0}, tone{1, 1, 1}, seen_veil(veil), seen_tone(tone), due_veil(veil), due_tone(tone) {
     switches = {{"deslizar", "peças que deslizam", true}, {"rodar", "peças que giram", true}, {"crescer", "peças que mudam de tamanho", true}, {"colorir", "peças que mudam de cor", false},
                 {"opacidade", "peças que aparecem e somem aos poucos", false}, {"virar", "cartas que viram", true}, {"escurecer", "tela que escurece aos poucos", false}, {"tom", "cena que muda de tom aos poucos", false},
                 {"tremer", "tela que treme", true}, {"chuva", "chuva", true}, {"poeira", "poeira", true}, {"golpe", "animação de golpe", false}};
@@ -38,7 +38,7 @@ float Effects::chance() {                                   // splitmix64: o mes
 void Effects::forget() { seen_veil = {0, 0, 0, 0}, seen_tone = {1, 1, 1}, calm = 1; }
 void Effects::start(Editor& e) {
     editor = &e, moves.clear(), newest.clear(), cards.clear(), motes.clear(), drops.clear(), luck = seed;
-    veil = {0, 0, 0, 0}, tone = {1, 1, 1}, shaking = {}, rain = raining = 0, fresh = true, veil_ahead = tone_ahead = false;
+    veil = {0, 0, 0, 0}, tone = {1, 1, 1}, due_veil = veil, due_tone = tone, shaking = {}, rain = raining = 0, fresh = true, veil_ahead = tone_ahead = false;
     for (int i = 0; i < DropsInTile; i++) {
         Drop d;
         d.x = chance(), d.y = chance(), d.speed = 260 + chance() * 140, d.length = 9 + chance() * 7;
@@ -165,8 +165,11 @@ void Effects::show(Move& m, float part) {
         break;
     case Tint: between(0, 1), write(m, "imagem.cor", now); break;
     case Fade: between(0, 1), write(m, "imagem.opacidade", now[0]); break;
-    case Veil: between(0, 1), veil = now; break;
-    case Tone: between(0, 1), tone = now; break;
+    case Veil: between(0, 1), veil = now, due_veil = at_once(m) || lighter(Veil, now, due_veil) ? now : due_veil; break;
+    case Tone:
+        between(0, 1), tone = now;
+        for (size_t i = 0; i < now.size(); i++) due_tone[i] = at_once(m) ? now[i] : std::max(due_tone[i], now[i]);
+        break;
     case Rain: between(0, 1), rain = now[0]; break;
     case Shake: {                                           // vai e volta umas dez vezes por segundo, cada vez menos
         const double left = part >= 1 ? 0 : m.to[0] * (1 - double(part)) * (1 - double(part));
@@ -213,7 +216,8 @@ void Effects::chase(double most, const Numbers& to_veil, const Numbers& to_tone)
 }
 // Aonde o escuro, ou o tom, chegaria só com o que já anda ou começaria no passo seguinte, e dele vale o último pedido: o que acaba nesse passo já conta, o que
 // clareia vai até o fim, e o que leva tempo para escurecer fica onde está. Quem espera por outro que ainda não acabou continua esperando.
-Effects::Numbers Effects::goal(Kind kind) const {
+// `due`: até onde dá para escurecer com a tela aberta, que é aonde levou um pedido de zero segundo.
+Effects::Numbers Effects::goal(Kind kind, Numbers& due) const {
     Numbers now = kind == Veil ? veil : tone, value = now;
     const auto by = newest.find({"", switches[kind].name});
     const int touched = by == newest.end() || by->second.empty() ? 0 : *by->second.rbegin();  // o último que já mexeu aqui: os pedidos antes dele estão superados
@@ -226,6 +230,7 @@ Effects::Numbers Effects::goal(Kind kind) const {
         Numbers to = m.to;
         if (kind == Veil && to[3] == 0) std::copy_n(now.begin(), 3, to.begin());  // clareia sem mudar de cor no caminho
         if (instant) now = to;
+        if (at_once(m)) due = to;
         value = lighter(kind, to, now) ? to : now;
     }
     return value;
@@ -235,17 +240,22 @@ bool Effects::lighter(Kind kind, const Numbers& a, const Numbers& b) {
     return a != b && std::equal(a.begin(), a.end(), b.begin(), [](double x, double y) { return x >= y; });
 }
 void Effects::idle(float seconds) {
-    Numbers to_veil = goal(Veil), to_tone = goal(Tone);
+    Numbers veil_due = due_veil, tone_due = due_tone, to_veil = goal(Veil, veil_due), to_tone = goal(Tone, tone_due);
     veil_ahead = tone_ahead = true;                         // `wanted` diz até quando
-    if (!lighter(Veil, to_veil, seen_veil)) to_veil = seen_veil;  // com a tela aberta nada escurece, nem o que ela ainda não tinha alcançado
-    for (size_t i = 0; i < to_tone.size(); i++) to_tone[i] = std::max(to_tone[i], seen_tone[i]);
+    // o que escurece com tempo espera, também no que a tela ainda não tinha alcançado dele
+    if (to_veil[3] > seen_veil[3]) {
+        to_veil[3] = std::min(to_veil[3], veil_due[3]);
+        if (to_veil[3] <= seen_veil[3]) to_veil = seen_veil;
+    }
+    for (size_t i = 0; i < to_tone.size(); i++) if (to_tone[i] < seen_tone[i]) to_tone[i] = std::min(seen_tone[i], std::max(to_tone[i], tone_due[i]));
     chase(double(Swing * seconds), to_veil, to_tone);
 }
 // O que clareou na espera não volta a escurecer: fica onde está até o valor da cena chegar ali.
 const Effects::Numbers& Effects::wanted(Kind kind, bool& ahead) const {
     const Numbers& now = kind == Veil ? veil : tone;
     const Numbers& seen = kind == Veil ? seen_veil : seen_tone;
-    ahead = ahead && lighter(kind, seen, now) && lighter(kind, goal(kind), now);
+    Numbers due = now;
+    ahead = ahead && lighter(kind, seen, now) && lighter(kind, goal(kind, due), now);
     return ahead ? seen : now;
 }
 void Effects::after(float seconds) {

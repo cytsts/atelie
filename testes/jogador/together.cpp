@@ -370,6 +370,14 @@ static void opens_dark() {
     for (int i = 0; i < 40; i++) p.frame();
     check(dark() == 0, "e fica clara: " + std::to_string(dark()));
 
+    // o preto pedido no passo em que a tela abre, ou no de antes, fica atrás dela
+    for (const int after : {0, 1, 3}) {
+        write(game / "cena.lua", "local n = 0 function passo() n = n + 1 if n == 30 then escurecer(1, 0) end if n == " + std::to_string(30 + after) + " then abrir_tela('menu') end end");
+        Person black(game);
+        for (int i = 0; i < 60; i++) black.frame();
+        check(darkness(black) == 1, "o escuro de zero segundo vale já, com a tela aberta " + std::to_string(after) + " passos depois: " + std::to_string(darkness(black)));
+    }
+
     // a cena que saiu no escuro leva a um menu que não pede escuro: ele clareia com o relógio do quadro, sem dar passo
     const auto bytes = load_file((game / "a.cena.toml").string());
     std::string other(bytes.begin(), bytes.end());

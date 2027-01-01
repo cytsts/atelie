@@ -581,7 +581,7 @@ struct Dice {
     uint64_t state;
     int operator()(int n) { state = state * 6364136223846793005u + 1442695040888963407u; return int((state >> 33) % uint64_t(n)); }
 };
-struct Ask { int at; std::string line; int channel = -1; bool queued = false; };
+struct Ask { int at; std::string line; int channel = -1; bool queued = false, zero = false, hurry = false; double dark = 0; };  // `dark`: aonde leva o escuro
 static std::vector<Ask> asks(Dice& dice) {
     std::vector<Ask> list;
     const char* times[] = {"0", "0", ".1", ".3", ".8"};
@@ -593,7 +593,7 @@ static std::vector<Ask> asks(Dice& dice) {
         const int what = dice(10);
         if (what >= 8 && i) {
             const bool hurry = what == 8;
-            list.push_back({at, me + " = " + other + (hurry ? " apressar_movimento(" : " cancelar_movimento(") + other + (hurry && dice(2) ? ", 3)" : ")")});
+            list.push_back({at, me + " = " + other + (hurry ? " apressar_movimento(" : " cancelar_movimento(") + other + (hurry && dice(2) ? ", 3)" : ")"), -1, false, false, true});
             continue;
         }
         const int channel = what == 7 ? -1 : dice(2), level = dice(3), time = dice(5);
@@ -601,7 +601,7 @@ static std::vector<Ask> asks(Dice& dice) {
         const std::string last = std::string(", segundos = ") + times[time] + (queued ? ", depois = " + other : "") + ", aviso = 'fim'}";
         const char* tones[] = {"{1, 1, 1}", "{.7, 1, 1}", "{.4, 1, 1}"};
         const char* veils[] = {"0", ".5", "1"};
-        list.push_back({at, me + " = " + (channel < 0 ? "deslizar{peca = 'heroi', em = {9, 9}" : channel ? std::string("tom{cor = ") + tones[level] : std::string("escurecer{quanto = ") + veils[level]) + last, channel, queued});
+        list.push_back({at, me + " = " + (channel < 0 ? "deslizar{peca = 'heroi', em = {9, 9}" : channel ? std::string("tom{cor = ") + tones[level] : std::string("escurecer{quanto = ") + veils[level]) + last, channel, queued, time < 2, false, channel ? level * .3 : level * .5});
     }
     return list;
 }
@@ -620,7 +620,7 @@ static void held() {
     constexpr int Count = 4000, Long = 420, Wait = 40, Lag = 16;  // `Lag`: em tantos passos a tela alcança qualquer valor
     constexpr double Near = .003, Most = double(Effects::Swing * Step) + Near;
     Dice dice{99};
-    int wrong = 0, clears = 0, stays = 0, queues = 0;
+    int wrong = 0, clears = 0, stays = 0, queues = 0, zeros = 0;
     for (int one = 0; one < Count && wrong < 6; one++) {
         const std::vector<Ask> list = asks(dice);
         const int open = dice(3) ? list[size_t(dice(int(list.size())))].at + dice(2) : dice(list.back().at + 30);
@@ -640,14 +640,26 @@ static void held() {
         for (size_t c = 0; c < 2; c++) {
             const std::string who = c ? "o tom " : "o escuro ";
             const size_t k = size_t(open);
-            bool chained = false;
+            bool chained = false, pushed = false;
+            double zero = 0;                                // o mais escuro que um pedido de zero segundo leva
+            const Ask* last = nullptr;
             size_t next = Long;                             // o primeiro pedido depois da tela: dali em diante a cena pode escurecer de novo
-            for (const Ask& a : list) if (a.at > open) next = std::min(next, size_t(a.at)); else chained |= a.channel == int(c) && a.queued;
+            for (const Ask& a : list) if (a.at > open) next = std::min(next, size_t(a.at)); else {
+                pushed |= a.channel < 0 && a.line.find("_movimento") != a.line.npos;
+                if (a.channel != int(c)) continue;
+                chained |= a.queued, last = &a;
+                if (a.zero) zero = std::max(zero, a.dark);
+            }
+            if (pushed) for (const Ask& a : list) if (a.at <= open && a.channel == int(c)) zero = std::max(zero, a.dark);  // apressado, acaba na hora
             const double at_open = h[0][c], end = h.back()[c];
             size_t fall = k;                                // até onde a cena parada de pedidos só clareia
             while (fall + 1 < q.size() && q[fall + 1][c] <= q[fall][c] + 1e-9) fall++;
             const double low = q[fall][c];
-            for (const auto& v : h) must(v[c] <= at_open + Near, who + "escureceu na espera");
+            double top = at_open;
+            for (size_t i = k; i <= k + Lag; i++) top = std::max(top, q[i][c]);
+            if (q[k + 1][c] - q[k][c] > Most - 3 * Near) top = 1;  // vinha atrás de um valor mais escuro, e na espera o alcança
+            for (const auto& v : h) must(v[c] <= std::max(at_open, std::min(zero, top)) + Near, who + "escureceu na espera");
+            if (last && last->zero && !last->queued && !pushed) zeros++, must(near(end, last->dark, Near), who + "não atendeu já o pedido de zero segundo");
             for (size_t i = 1; i < h.size(); i++) must(std::fabs(h[i][c] - h[i - 1][c]) <= Most, who + "saltou na espera");
             for (size_t i = open ? 1 : 2; i < p.size(); i++) must(std::fabs(p[i][c] - p[i - 1][c]) <= Most, who + "saltou ao soltar");
             const bool lightens = q[k + 1][c] < at_open - 1e-6 && fall > k + 3;  // em menos, é um movimento superado no passo em que começou, e a tela indo atrás
@@ -665,15 +677,15 @@ static void held() {
             for (size_t i = k; i + Lag < s.size(); i++) {
                 double most = end;
                 for (size_t j = i; j <= i + Lag; j++) most = std::max(most, s[j][c]);
-                must(p[i - k][c] <= most + Near, who + "escureceu mais do que a cena pede");
+                must(p[i - k][c] <= most + std::max(0., end - at_open) + Near, who + "escureceu mais do que a cena pede");
             }
             must(near(p.back()[c], s.back()[c], Near), who + "acaba diferente");
         }
         if (!flaw.empty()) wrong++, check(false, "sequência " + std::to_string(one) + ", tela no passo " + std::to_string(open) + ": " + flaw + "\n" + told(list, 1000));
     }
-    check(!wrong, "a tela que prende não muda o fim, não salta, não escurece, e deixa clarear");
-    check(clears > Count / 10 && stays > Count / 10 && queues > Count / 10, "o sorteio passa por todo caso: " + std::to_string(clears) + ", " + std::to_string(stays) + ", " + std::to_string(queues));
-    printf("%d sequências com uma tela que prende: %d clareiam, %d ficam, %d têm fila\n", Count, clears, stays, queues);
+    check(!wrong, "a tela que prende não muda o fim, não salta, só escurece com um pedido de zero segundo, e deixa clarear");
+    check(clears > Count / 10 && stays > Count / 10 && queues > Count / 10 && zeros > Count / 10, "o sorteio passa por todo caso: " + std::to_string(clears) + ", " + std::to_string(stays) + ", " + std::to_string(queues));
+    printf("%d sequências com uma tela que prende: %d clareiam, %d ficam, %d têm fila, %d de zero segundo\n", Count, clears, stays, queues, zeros);
 }
 
 int main(int, char** argv) {
