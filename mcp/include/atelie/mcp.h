@@ -3,8 +3,9 @@
 #pragma once
 #include <cstdio>
 #include <functional>
+#include <memory>
 
-#include "atelie/commands.h"
+#include "atelie/event_desk.h"
 
 namespace atelie {
 
@@ -48,7 +49,9 @@ public:
     void serve(FILE* in, FILE* out);                        // uma mensagem por linha, até a entrada acabar
 
 private:
+    EventDesk& stories();                                   // os eventos da pasta do projeto, abertos na primeira vez que se pede. Os passos deles no editor vivem tanto quanto este servidor
     Editor& editor;
+    std::unique_ptr<EventDesk> desk;
     std::string file;
     Library own;
     Library* library;

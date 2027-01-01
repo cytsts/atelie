@@ -6,7 +6,7 @@ add_library(atelie::mcp ALIAS atelie_mcp)
 atelie_defaults(atelie_mcp)
 target_include_directories(atelie_mcp PUBLIC include)
 target_compile_definitions(atelie_mcp PRIVATE ATELIE_VERSION="${ATELIE_VERSION}")
-target_link_libraries(atelie_mcp PUBLIC atelie_core PRIVATE atelie::summary)
+target_link_libraries(atelie_mcp PUBLIC atelie_script PRIVATE atelie::summary)
 
 add_executable(mcp tools/mcp.cpp)
 atelie_defaults(mcp)

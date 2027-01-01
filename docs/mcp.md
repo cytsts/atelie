@@ -50,7 +50,7 @@ Até agora o servidor foi provado com o cliente de teste do projeto, que faz o q
 Cada comando do editor é uma ferramenta com o nome dele, e cada parâmetro vem com o tipo, os limites e para que serve. A lista sai do editor a cada
 pedido: o [comando que o jogo ensina](comandos.md#um-comando-do-jogo) aparece sem escrever nada no servidor.
 
-Além dos comandos, há oito ferramentas:
+Além dos comandos, há dezesseis ferramentas. As primeiras são da cena:
 
 | Ferramenta | O que faz |
 |---|---|
@@ -62,6 +62,31 @@ Além dos comandos, há oito ferramentas:
 | `refazer` | põe de volta o que foi desfeito |
 | `fazer` | vários comandos de uma vez, em `comandos`, cada um num texto como `mover peca="mesa" em=[1, 2, 0]`: valem todos ou nenhum, e um `desfazer` tira todos |
 | `gravar` | grava a cena no arquivo em que o servidor foi aberto |
+
+E estas são dos [eventos sem código](eventos.md), as mesmas operações do painel Eventos do editor:
+
+| Ferramenta | O que faz |
+|---|---|
+| `eventos_ver` | os eventos, as chaves, as variáveis e os idiomas do projeto; com `evento`, as páginas dele e cada comando com o número da linha; com `comandos=true`, tudo o que uma página aceita |
+| `eventos_mudar` | os comandos de `comandos`: criar e mudar eventos, páginas, chaves, textos e casos de teste. Valem todos ou nenhum, e um `desfazer` tira todos. Responde as linhas que mudaram; com `previa=true`, só as mostra |
+| `eventos_renomear` | troca o nome de uma chave, de uma variável ou de um evento, e de quem usa; também com `previa` |
+| `eventos_onde` | onde uma chave, um item, um texto, um som ou outra coisa é usada, com o arquivo e a linha |
+| `eventos_conferir` | os defeitos de todos os eventos, com o arquivo e a linha |
+| `eventos_testar` | roda os casos de teste, com o que está na memória |
+| `eventos_gravar` | grava no disco o que mudou nos eventos; a cena se grava com `gravar`, e as fichas com `gravar_fichas` |
+| `eventos_comecar` | prepara o projeto que ainda não tem eventos. Grava na hora, e não se desfaz |
+
+Um baú, depois de `eventos_comecar` e de criar a ficha do item com `criar_ficha`:
+
+```
+eventos_mudar comandos=["evento nome=\"bau\" pagina=\"fechado\"",
+                        "por pagina=\"fechado\" texto=\"fala \\\"Um caldo!\\\"\ndar \\\"caldo\\\"\nligar \\\"eu.aberto\\\"\"",
+                        "pagina nome=\"aberto\"", "mudar pagina=\"aberto\" campo=\"chave\" valor=\"eu.aberto\""]
+mudar peca="bau-1" campo="evento.nome" valor="bau"
+eventos_conferir
+```
+
+Para pôr um texto em todos os idiomas, `texto chave="bau.oi" valor="Um caldo!"`, e na fala, `@bau.oi`.
 
 Um comando do jogo com o nome de uma dessas oito não aparece: dê outro nome. Para todo agente aceitar, o nome do comando tem só letras sem acento,
 números, `_` e `-`, e até 64 letras.

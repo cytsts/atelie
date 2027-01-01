@@ -20,7 +20,8 @@ from pathlib import Path
 
 SERVER, SCENE_TOOL, DRAWER, CARDS = (Path(one).resolve() for one in sys.argv[1:5])
 GUIDE = Path(__file__).resolve().parents[2] / "docs" / "mcp.md"
-FIXED = {"desfazer", "refazer", "fazer", "ver", "gravar", "resumo", "medidas", "foto"}  # as ferramentas que não são comando
+FIXED = {"desfazer", "refazer", "fazer", "ver", "gravar", "resumo", "medidas", "foto",
+         "eventos_ver", "eventos_mudar", "eventos_renomear", "eventos_onde", "eventos_conferir", "eventos_testar", "eventos_gravar", "eventos_comecar"}  # as ferramentas que não são comando
 TAUGHT = {"trazer", "revestir"}                             # a ferramenta `cena` os ensina ao editor dela, e o servidor ainda não: docs/materiais.md
 MOST_TEXT = 32768                                           # o teto, em bytes, do texto de uma resposta: o guia diz este número
 START = '# SPDX-License-Identifier: MIT\n[cena]\nformato = 1\ntipo = "3d"\nnome = "Pátio"\n\n[mesa]\nnome = "Mesa de pedra"\nlugar.em = [2, -1.25, 0]\n'

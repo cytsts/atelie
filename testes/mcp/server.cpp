@@ -66,7 +66,8 @@ static std::map<std::string, Json> listed(Mcp& server) {
     if (const auto* list = tools ? tools->as<Json::List>() : nullptr) for (const Json& tool : *list) if (!found.emplace(text(tool.find("name")), tool).second) check(false, "a ferramenta " + text(tool.find("name")) + " veio duas vezes");
     return found;
 }
-static const char* const Fixed[] = {"desfazer", "refazer", "fazer", "ver", "gravar", "resumo", "medidas", "foto"};  // as ferramentas que não são comando
+static const char* const Fixed[] = {"desfazer", "refazer", "fazer", "ver", "gravar", "resumo", "medidas", "foto",
+                                     "eventos_ver", "eventos_mudar", "eventos_renomear", "eventos_onde", "eventos_conferir", "eventos_testar", "eventos_gravar", "eventos_comecar"};  // as ferramentas que não são comando
 static std::string names(const Json* list) { std::string s; if (const auto* all = list ? list->as<Json::List>() : nullptr) for (const Json& one : *all) s += text(&one) + " "; return s; }
 
 // A lista é a do editor: cada comando, com cada parâmetro, e o que ele exige.
