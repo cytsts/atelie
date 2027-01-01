@@ -62,5 +62,6 @@ Só o vigia, sem placa de vídeo, é `FileWatch`, em [file_watch.h](../pontes/pi
 - **Material escolhido na vista do editor:** ela mostra o material que veio no modelo. Quando desenhar o escolhido, a imagem dele já chega viva.
 - **Só a imagem é viva:** mudar o `.material.toml`, o modelo ou a cena pede abrir de novo. A imagem de dentro do `.glb` faz parte do modelo.
 - **Pasta de rede ou partilhada com outro sistema:** o Linux não avisa o que outra máquina grava nela.
+- **Atalho e pasta trocados:** apontar o próprio atalho (link) para outra imagem, ou renomear uma pasta acima da que tem a imagem, não gera aviso.
 - **Imagem nova com outro tamanho:** serve, e assenta na peça pelo mesmo mapa (UV).
 - **Krita, GIMP e PhotoCraft de verdade:** os testes gravam dos dois jeitos que os programas usam, mas nenhum dos três foi aberto.
