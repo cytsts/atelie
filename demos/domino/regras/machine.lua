@@ -1,10 +1,15 @@
 -- SPDX-License-Identifier: MIT
 -- A máquina que joga dominó, em três níveis. Recebe só a visão de um jogador, feita por rules.view, e nunca o estado da partida.
+-- O sorteio dela sai da semente dela, que vem à parte e volta com a jogada; a das pedras ela nunca recebe.
 -- O arquivo devolve uma função que recebe as regras: o Lua dos jogos não tem require.
 return function(rules)
   local machine = {LEVELS = 3, EFFORT = 800}                -- pensa por número de contas, e não por tempo: EFFORT é quantas pedras ela joga na imaginação
 
-  local function pick(moves, draw) return moves[draw(#moves)] end
+  local function pick(moves, seed)
+    local at
+    at, seed = rules.draw(seed, #moves)
+    return moves[at], seed
+  end
 
   -- Nível 2: solta as pedras pesadas e as carroças, e fica com números variados na mão.
   local function sensible(hand, moves)
@@ -53,16 +58,18 @@ return function(rules)
     return list
   end
 
-  -- Uma divisão possível das pedras escondidas, que respeita quantas cada um tem e onde cada um passou. Nem todo sorteio fecha: aí devolve nada.
-  local function imagine(view, list, draw)
+  -- Uma divisão possível das pedras escondidas, que respeita quantas cada um tem e onde cada um passou. Nem todo sorteio fecha: aí devolve
+  -- nil no lugar das mãos. Devolve também a semente seguinte.
+  local function imagine(view, list, seed)
     local hands, room = {}, {}
     for player = 1, rules.PLAYERS do hands[player], room[player] = {}, view.counts[player] end
     hands[view.player] = table.move(view.hand, 1, #view.hand, 1, {})
     for _, one in ipairs(list) do
       local free = 0
       for _, player in ipairs(one.owners) do free = free + room[player] end
-      if free == 0 then return nil end
-      local at = draw(free)                                 -- quem tem mais lugar na mão tem mais chance
+      if free == 0 then return nil, seed end
+      local at
+      at, seed = rules.draw(seed, free)                     -- quem tem mais lugar na mão tem mais chance
       for _, player in ipairs(one.owners) do
         at = at - room[player]
         if at <= 0 then
@@ -72,7 +79,7 @@ return function(rules)
         end
       end
     end
-    return hands
+    return hands, seed
   end
 
   -- Joga até o fim da rodada, todos no nível 2, e diz quantos pontos o lado deste jogador ganhou ou perdeu.
@@ -93,13 +100,13 @@ return function(rules)
   end
 
   -- Nível 3: imagina as mãos que não vê, de muitos jeitos, e fica com a jogada que rende mais na média.
-  local function thoughtful(view, moves, draw)
+  local function thoughtful(view, moves, seed)
     local list, total = suspects(view), {}
     for i = 1, #moves do total[i] = 0 end
     for _ = 1, math.max(1, machine.EFFORT // (#moves * (#list + #view.hand))) do
       local hands
       for _ = 1, 10 do
-        hands = hands or imagine(view, list, draw)
+        if not hands then hands, seed = imagine(view, list, seed) end
       end
       if hands then
         for i, move in ipairs(moves) do total[i] = total[i] + playout(view, hands, move) end
@@ -109,17 +116,17 @@ return function(rules)
     for i, move in ipairs(moves) do
       if #best == 0 or total[i] > best.total then best = {move, total = total[i]} elseif total[i] == best.total then best[#best + 1] = move end
     end
-    return sensible(view.hand, best)
+    return sensible(view.hand, best), seed
   end
 
-  -- A jogada da máquina para quem está na vez. level vai de 1 a 3.
-  function machine.decide(view, level, draw)
+  -- A jogada da máquina para quem está na vez, e a semente seguinte dela. level vai de 1 a 3.
+  function machine.decide(view, level, seed)
     assert(view.turn == view.player, "não é a vez deste jogador")
     local moves = rules.moves(view.hand, view.line, view.round)
-    if #moves == 1 then return moves[1] end
-    if level == 1 then return pick(moves, draw) end
-    if level == 2 then return sensible(view.hand, moves) end
-    return thoughtful(view, moves, draw)
+    if #moves == 1 then return moves[1], seed end
+    if level == 1 then return pick(moves, seed) end
+    if level == 2 then return sensible(view.hand, moves), seed end
+    return thoughtful(view, moves, seed)
   end
 
   return machine

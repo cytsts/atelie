@@ -52,7 +52,7 @@ local kinds, rounds = {}, 0
 for seed = 1, 1000 do
   local mode, levels = seed % 2 == 0 and "pairs" or "single", seed % 4 < 2 and {1, 1, 1, 1} or {2, 1, 2, 1}
   local function before(state) return {line = table.move(state.line, 1, #state.line, 1, {}), score = table.move(state.score, 1, #state.score, 1, {})} end
-  local state = help.match(mode, levels, help.draw(seed), before, function(state, move, kept)
+  local state = help.match(mode, levels, seed, before, function(state, move, kept)
     check_tiles(state)
     if state.phase == "playing" then same(state.score, kept.score, "ponto no meio da rodada") return end
     local sums, side, points = expected(state, kept, move)
@@ -67,21 +67,22 @@ end
 for kind in pairs(rules.POINTS) do assert((kinds[kind] or 0) > 20, "quase não apareceu: " .. kind) end
 print("  1000 partidas, " .. rounds .. " rodadas: " .. help.text(kinds))
 
--- Gravar no meio e abrir de novo: o resto da partida é o mesmo.
-for seed = 1, 40 do
-  local saved, left = nil, 30 + seed
-  local function keep(state)
-    left = left - 1
-    if left == 0 then saved = help.text(state) end
-  end
-  local levels, rest = {2, 2, 2, 2}, {}
-  help.match("pairs", levels, help.draw(seed), keep, function(state) if saved and not rest.done then rest[#rest + 1] = help.text(state) rest.done = state.phase ~= "playing" end end)
-  if saved then
-    local state = load("return " .. saved)()
-    for i = 1, #rest do
-      assert(rules.play(state, help.machine.decide(rules.view(state, state.turn), 2, help.draw(1))))
-      same(help.text(state), rest[i], "a partida gravada tomou outro rumo")
+-- Gravar, abrir e jogar até o fim da partida dá no mesmo que não parar, nos três níveis. Grava-se no meio da primeira rodada e no fim dela:
+-- dali em diante ainda há pedras para dar e jogadas para sortear.
+for level = 1, 3 do
+  local levels, compared = {level, level, level, level}, 0
+  for seed = 1, level == 3 and 6 or 40 do
+    local middle, over
+    local ended = help.match(seed % 2 == 0 and "pairs" or "single", levels, seed, nil, function(state)
+      if #state.line == 5 then middle = middle or help.text(state) end
+      if state.phase == "round_over" then over = over or help.text(state) end
+    end)
+    for _, saved in ipairs{middle, over} do
+      local state = load("return " .. saved)()
+      same(help.finish(state, levels), ended, "nível " .. level .. ", semente " .. seed .. ": a partida gravada tomou outro rumo")
+      compared = compared + 1
     end
-    assert(#rest > 0)
   end
+  print("  gravar e abrir no nível " .. level .. ": " .. compared .. " partidas até o fim")
+  assert(compared >= 12)
 end

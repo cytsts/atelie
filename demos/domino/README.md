@@ -58,17 +58,27 @@ Medido em 01/01/2027, com as sementes dos testes:
 ## Usar as regras
 
 ```lua
-local state = rules.new("pairs", draw)                       -- ou "single"; draw(n) devolve um inteiro de 1 a n
+local state = rules.new("pairs", seed, machine_seed)         -- ou "single"; dois inteiros sorteados fora das regras
 local view = rules.view(state, state.turn)                   -- o que o jogador da vez vê
 for _, move in ipairs(rules.moves(view.hand, view.line, view.round)) do end
 rules.play(state, {tile = 63, side = "left"})                -- ou {pass = true}; recusada, devolve false e o porquê
-rules.play(state, machine.decide(view, 3, draw))             -- a jogada da máquina, no nível 3
-if state.phase == "round_over" then rules.next_round(state, draw) end
+local move, after = machine.decide(view, 3, state.machine_seed)   -- a jogada da máquina, no nível 3
+state.machine_seed = after                                   -- guarde a semente seguinte, e depois rules.play(state, move)
+if state.phase == "round_over" then rules.next_round(state) end
 ```
 
 A pedra é um número de dois algarismos, com o maior na frente: `63` é a de seis e três. Na mesa, os algarismos seguem o desenho, e `36` é a mesma
-pedra virada. O estado é uma tabela só de números, textos e listas, e a partida gravada no meio continua igual. `state.phase` é `playing`,
+pedra virada. O estado é uma tabela só de números, textos e listas. `state.phase` é `playing`,
 `round_over` ou `match_over`; `state.result` diz como a rodada acabou, e `state.winner`, o lado que ganhou a partida.
+
+**As sementes.** Todo sorteio sai de `rules.draw(seed, n)`, que devolve um inteiro de 1 a `n` e a semente seguinte, só com contas de inteiros. Há
+duas, e as duas ficam na partida: `state.seed` dá as pedras, e `state.machine_seed` é da máquina. Por isso a partida gravada no meio e aberta
+depois segue igual até o fim, desde que se guarde a semente que `decide` devolve.
+
+- As duas primeiras vêm de quem cria a partida, que as sorteia uma de cada vez. Uma não pode sair da outra: quem sabe a das pedras sabe a mão de
+  todos. `rules.new` recusa duas iguais, mas não tem como ver uma conta entre elas.
+- A das pedras não vai na visão, e a máquina nunca a recebe.
+- Elas têm 52 bits, porque o Ateliê grava número como `double`: uma de 64 perderia o fim ao gravar, e a partida tomaria outro rumo.
 
 | Arquivo | O que tem |
 |---|---|
@@ -91,11 +101,12 @@ entram no `ctest` nem no validador: rode à mão depois de mexer aqui.
 
 - Devolver mais de um valor: as duas pontas da mesa, ou `false` e o porquê de uma jogada recusada.
 - Estado em tabela: gravar, copiar e comparar saem em poucas linhas.
-- Função como valor: o sorteio vem de fora, e por isso a partida se repete.
+- Conta de inteiros com os bits à mão: o sorteio cabe em cinco linhas, e a partida se repete.
 - Divisão inteira (`//`) e resto: a pedra cabe num número.
 
 **Faltou**
 
+- Um sorteio da linguagem com a semente à vista. O `math.random` a esconde, e a partida gravada precisa dela.
 - Juntar arquivos. O Ateliê não tem `require`: `machine.lua` devolve uma função que recebe as regras, e quem carrega os dois é que os liga.
   O motor hoje abre um arquivo só por script, e a tela vai precisar resolver isso.
 - Tabela que não se muda. A visão precisa ser cópia para a máquina não mexer na partida.

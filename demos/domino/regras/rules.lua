@@ -1,10 +1,17 @@
 -- SPDX-License-Identifier: MIT
 -- As regras do dominó de quatro jogadores: dar as pedras, jogar, passar, bater, trancar e contar os pontos.
--- Não conhece tela, som, arquivo nem hora. O sorteio vem de fora: draw(n) devolve um inteiro de 1 a n.
+-- Não conhece tela, som, arquivo nem hora.
+--
+-- O sorteio é todo por semente, e as sementes ficam na partida: state.seed é a das pedras, e state.machine_seed, a da máquina. Por isso a
+-- partida gravada no meio continua como continuaria. As duas primeiras vêm de fora, e uma não sai da outra: quem soubesse a das pedras saberia
+-- a mão de todos.
 --
 -- A pedra é um número de dois algarismos: 63 é a de seis e três, sempre com o lado maior na frente. Na mesa (line), os algarismos
 -- seguem o desenho: 36 é a mesma pedra, com o três à esquerda. Assim o estado é só número, texto, sim ou não e lista, e se grava.
 local rules = {PLAYERS = 4, HAND = 7, TARGET = 6, POINTS = {simple = 1, double = 2, both = 3, cross = 4, blocked = 1, tie = 0}}
+
+-- A semente tem 52 bits porque o Ateliê grava número como double: com 64, os últimos se perderiam ao gravar.
+local SEED_MASK = (1 << 52) - 1
 
 local function left(tile) return tile // 10 end
 local function right(tile) return tile % 10 end
@@ -15,6 +22,14 @@ local function copy(value)
   local made = {}
   for key, inside in pairs(value) do made[key] = copy(inside) end
   return made
+end
+
+-- O sorteio: um inteiro de 1 a n, e a semente seguinte. Só conta com inteiros, e com a mesma semente responde sempre igual.
+function rules.draw(seed, n)
+  seed = seed + 0x9E3779B97F4A7C15 & SEED_MASK
+  local mixed = (seed ~ seed >> 30) * 0xBF58476D1CE4E5B9
+  mixed = (mixed ~ mixed >> 27) * 0x94D049BB133111EB
+  return ((mixed ~ mixed >> 31) >> 1) % n + 1, seed
 end
 
 function rules.pips(tile) return left(tile) + right(tile) end
@@ -45,10 +60,10 @@ function rules.hand_pips(hand)
   return sum
 end
 
-local function deal(state, draw)
-  local all = rules.tiles()
+local function deal(state)
+  local all, j = rules.tiles(), nil
   for i = #all, 2, -1 do
-    local j = draw(i)
+    j, state.seed = rules.draw(state.seed, i)
     all[i], all[j] = all[j], all[i]
   end
   state.hands, state.passed = {}, {}
@@ -59,11 +74,18 @@ local function deal(state, draw)
   state.line, state.passes, state.result, state.phase = {}, 0, nil, "playing"
 end
 
--- Uma partida nova. mode é "pairs" ou "single"; target, os pontos que ganham a partida.
-function rules.new(mode, draw, target)
+-- Uma partida nova. mode é "pairs" ou "single"; target, os pontos que ganham a partida. As duas sementes são inteiros sorteados fora
+-- daqui, um de cada vez; só contam os 52 bits de baixo.
+function rules.new(mode, seed, machine_seed, target)
   assert(mode == "pairs" or mode == "single", "o modo é pairs ou single")
-  local state = {mode = mode, target = target or rules.TARGET, round = 1, score = mode == "pairs" and {0, 0} or {0, 0, 0, 0}}
-  deal(state, draw)
+  assert(math.type(seed) == "integer" and math.type(machine_seed) == "integer", "as sementes são dois inteiros")
+  seed, machine_seed = seed & SEED_MASK, machine_seed & SEED_MASK
+  assert(seed ~= machine_seed, "a semente da máquina não pode ser a das pedras")
+  local state = {
+    mode = mode, target = target or rules.TARGET, round = 1, score = mode == "pairs" and {0, 0} or {0, 0, 0, 0},
+    seed = seed, machine_seed = machine_seed,
+  }
+  deal(state)
   for player, hand in ipairs(state.hands) do
     for _, tile in ipairs(hand) do
       if tile == 66 then state.starter = player end
@@ -74,11 +96,11 @@ function rules.new(mode, draw, target)
 end
 
 -- A rodada seguinte: sai quem ganhou a anterior; no empate, quem já tinha saído.
-function rules.next_round(state, draw)
+function rules.next_round(state)
   if state.phase ~= "round_over" then return false, "a rodada não acabou, ou a partida já tem dono" end
   state.starter = state.result.player or state.starter
   state.round = state.round + 1
-  deal(state, draw)
+  deal(state)
   state.turn = state.starter
   return true
 end
@@ -182,7 +204,8 @@ function rules.play(state, move)
   return true
 end
 
--- O que um jogador vê: a mão dele, a mesa, quantas pedras cada um tem e em que números cada um passou. É cópia, e a mão dos outros não vai.
+-- O que um jogador vê: a mão dele, a mesa, quantas pedras cada um tem e em que números cada um passou. É cópia, e não
+-- vão a mão dos outros nem as sementes.
 function rules.view(state, player)
   local counts = {}
   for one, hand in ipairs(state.hands) do counts[one] = #hand end
