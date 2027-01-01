@@ -9,7 +9,7 @@ sys.path.insert(0, str(HERE.parent / "comum"))
 sys.dont_write_bytecode = True
 from pincel import Picture, box, line, polygon  # noqa: E402
 
-TILE, GAP = 150, 12                                            # em pontos: as mesmas medidas estão em scripts/jogo.lua
+TILE, GAP = 142, 12                                            # em pontos: as mesmas medidas estão em scripts/jogo.lua
 BOARD = 4 * TILE + 5 * GAP
 DARK, LIGHT = 0x2B2140, 0xFFFFFF
 
@@ -69,7 +69,7 @@ def tile(value):
     if value >= 2048:                                          # as que passam do objetivo têm um filete e quatro brilhos
         for x, y in ((24, 27), (TILE - 24, 27), (24, TILE - 33), (TILE - 24, TILE - 33)):
             p.fill(polygon((x, y - 11), (x + 3, y - 3), (x + 11, y), (x + 3, y + 3), (x, y + 11), (x - 3, y + 3), (x - 11, y), (x - 3, y - 3)), ink, .85)
-    tall, thick = {1: (74, 15), 2: (66, 14), 3: (50, 11.5), 4: (36, 9), 5: (29, 7.5), 6: (26, 6.5)}[len(str(value))]
+    tall, thick = {1: (70, 14.5), 2: (62, 13.5), 3: (47, 11), 4: (34, 8.5), 5: (27.5, 7), 6: (24, 6)}[len(str(value))]
     return p.fill(number(str(value), TILE / 2, TILE / 2 - 3, tall, thick), ink)
 
 

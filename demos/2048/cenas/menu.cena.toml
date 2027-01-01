@@ -29,84 +29,84 @@ imagem.ordem = 1
 
 [peca-1]
 nome = "peca-1"
-lugar.em = [-243, -243]
+lugar.em = [-231, -231]
 imagem.arquivo = "arte/peca-2.png"
 imagem.lisa = true
 imagem.ordem = 2
 
 [peca-2]
 nome = "peca-2"
-lugar.em = [-81, -243]
+lugar.em = [-77, -231]
 imagem.arquivo = "arte/peca-4.png"
 imagem.lisa = true
 imagem.ordem = 2
 
 [peca-3]
 nome = "peca-3"
-lugar.em = [81, -243]
+lugar.em = [77, -231]
 imagem.arquivo = "arte/peca-16.png"
 imagem.lisa = true
 imagem.ordem = 2
 
 [peca-4]
 nome = "peca-4"
-lugar.em = [243, -243]
+lugar.em = [231, -231]
 imagem.arquivo = "arte/peca-2048.png"
 imagem.lisa = true
 imagem.ordem = 2
 
 [peca-5]
 nome = "peca-5"
-lugar.em = [-243, -81]
+lugar.em = [-231, -77]
 imagem.arquivo = "arte/peca-32.png"
 imagem.lisa = true
 imagem.ordem = 2
 
 [peca-8]
 nome = "peca-8"
-lugar.em = [243, -81]
+lugar.em = [231, -77]
 imagem.arquivo = "arte/peca-1024.png"
 imagem.lisa = true
 imagem.ordem = 2
 
 [peca-9]
 nome = "peca-9"
-lugar.em = [-243, 81]
+lugar.em = [-231, 77]
 imagem.arquivo = "arte/peca-64.png"
 imagem.lisa = true
 imagem.ordem = 2
 
 [peca-12]
 nome = "peca-12"
-lugar.em = [243, 81]
+lugar.em = [231, 77]
 imagem.arquivo = "arte/peca-512.png"
 imagem.lisa = true
 imagem.ordem = 2
 
 [peca-13]
 nome = "peca-13"
-lugar.em = [-243, 243]
+lugar.em = [-231, 231]
 imagem.arquivo = "arte/peca-8.png"
 imagem.lisa = true
 imagem.ordem = 2
 
 [peca-14]
 nome = "peca-14"
-lugar.em = [-81, 243]
+lugar.em = [-77, 231]
 imagem.arquivo = "arte/peca-128.png"
 imagem.lisa = true
 imagem.ordem = 2
 
 [peca-15]
 nome = "peca-15"
-lugar.em = [81, 243]
+lugar.em = [77, 231]
 imagem.arquivo = "arte/peca-2.png"
 imagem.lisa = true
 imagem.ordem = 2
 
 [peca-16]
 nome = "peca-16"
-lugar.em = [243, 243]
+lugar.em = [231, 231]
 imagem.arquivo = "arte/peca-256.png"
 imagem.lisa = true
 imagem.ordem = 2

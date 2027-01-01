@@ -6,7 +6,7 @@ prende = false
 
 [quadro-pontos]
 tipo = "caixa"
-largura = 400
+largura = 320
 ancora = "cima-esquerda"
 
 [nome-pontos]
@@ -28,7 +28,7 @@ visivel = false
 
 [quadro-recorde]
 tipo = "caixa"
-largura = 400
+largura = 320
 ancora = "cima-direita"
 
 [nome-recorde]
@@ -44,7 +44,7 @@ tamanho = "titulo"
 
 [canto-desfazer]
 tipo = "caixa"
-largura = 400
+largura = 320
 moldura = false
 ancora = "baixo-esquerda"
 
@@ -55,7 +55,7 @@ texto = "@jogo.desfazer"
 
 [canto-pausar]
 tipo = "caixa"
-largura = 400
+largura = 320
 moldura = false
 ancora = "baixo-direita"
 

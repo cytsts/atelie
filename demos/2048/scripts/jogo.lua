@@ -4,7 +4,7 @@
 local mesa = incluir("comum/mesa.lua")
 local rules = incluir("regras/rules.lua")
 
-local PASSO = 162                                            -- de uma casa à outra, como em arte/pintar.py
+local PASSO = 154                                            -- de uma casa à outra, como em arte/pintar.py
 local GESTO, CURTO = 40, 16                                  -- pontos da cena: o dedo anda isto para valer já, ou isto, se soltou antes
 local LADOS = {{"esquerda", "left"}, {"direita", "right"}, {"cima", "up"}, {"baixo", "down"}}
 local ANDA, CRESCE = 0.11, 0.08                              -- segundos
@@ -62,7 +62,6 @@ local function mostra_fim()                                  -- ganhou ou acabou
     pedido = nil
     tocar("som/vitoria.wav")
     abrir_tela("venceu")
-    mudar_na_tela("detalhe", "texto", "@venceu.detalhe|" .. rules.GOAL, "venceu")
     return
   end
   if not partida.acabou then return end

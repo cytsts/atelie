@@ -59,7 +59,7 @@ local function abre(partida)
     for _, peca in pairs(mundo.pecas) do
       local valor = (peca["imagem.arquivo"] or ""):match("peca%-(%d+)")
       if valor then
-        local casa = math.tointeger((peca.em[2] / 162 + 1.5) * 4 + peca.em[1] / 162 + 2.5)
+        local casa = math.tointeger((peca.em[2] / 154 + 1.5) * 4 + peca.em[1] / 154 + 2.5)
         assert(casa and casas[casa] == 0, "duas peças na mesma casa, ou uma fora do lugar")
         casas[casa] = math.tointeger(valor)
       end
@@ -147,10 +147,8 @@ teste("ganhar abre a tela uma vez, e dá para seguir", function()
 end)
 
 teste("Esc e Start, na tela que prende, pausam, e não decidem nada", function()
-  for _, tela in ipairs({"venceu", "fim"}) do
-    local texto = ler_texto("telas/" .. tela .. ".tela.toml")
-    assert(texto:find('\nvolta = "pausar"\n', 1, true) and texto:find("\n[pausar]\n", 1, true), tela)
-  end
+  local texto = ler_texto("telas/venceu.tela.toml")
+  assert(texto:find('\nvolta = "pausar"\n', 1, true) and texto:find("\n[pausar]\n", 1, true))
 end)
 
 teste("a mesa cheia acaba, e desfazer ali volta ao jogo", function()

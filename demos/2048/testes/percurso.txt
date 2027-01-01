@@ -36,11 +36,6 @@ foto quase
 aperta esquerda               # não cabe mais nada
 espera 60
 foto fim
-aperta pausa                 # Esc pausa aqui também, e não começa outra
-espera 10
-foto pausa-no-fim
-botao GPAD_START             # e Start fecha a pausa
-espera 10
 aperta baixo pular           # desfazer, na tela do fim
 espera 30
 foto desfez-o-fim

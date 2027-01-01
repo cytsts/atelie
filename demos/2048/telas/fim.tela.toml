@@ -4,11 +4,11 @@
 formato = 1
 fundo = 0
 comeca = "de-novo"
-volta = "pausar"
+volta = "menu"
 
 [quadro]
 tipo = "caixa"
-largura = 440
+largura = 320
 ancora = "cima-esquerda"
 
 [resultado]
@@ -24,7 +24,7 @@ texto = ""
 
 [botoes]
 tipo = "caixa"
-largura = 440
+largura = 320
 ancora = "baixo-direita"
 
 [de-novo]
@@ -37,7 +37,7 @@ tipo = "botao"
 em = "botoes"
 texto = "@jogo.desfazer"
 
-[pausar]
+[menu]
 tipo = "botao"
 em = "botoes"
-texto = "@jogo.pausar"
+texto = "@pausa.menu"

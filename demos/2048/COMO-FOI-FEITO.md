@@ -28,8 +28,8 @@ Em `arte/pintar.py`, troque o palito do molde por estas, e apague `palito.png`:
 
 | Imagem | Tamanho | O que é |
 |---|---|---|
-| `mesa.png` | 660 por 660 | roxo escuro, com 16 casas de 150 e 12 de espaço |
-| `peca-2.png` a `peca-131072.png` | 150 por 150 | uma por valor, 17 ao todo: 131072 é a maior que cabe na mesa |
+| `mesa.png` | 628 por 628 | roxo escuro, com 16 casas de 142 e 12 de espaço |
+| `peca-2.png` a `peca-131072.png` | 142 por 142 | uma por valor, 17 ao todo: 131072 é a maior que cabe na mesa |
 | `fundo.png` | 256 por 256 | roxo, mais claro no meio; a cena o estica |
 
 As cores vão do verde-mar claro ao azul, ao roxo e ao vermelho; a de 2048 é dourada, e dela em diante há quatro brilhos. O número é escuro na peça clara e branco na escura.
@@ -45,15 +45,17 @@ Em `cenas/menu.cena.toml`, atrás do menu, ponha a mesa com uma partida adiantad
 - `telas/fim.tela.toml`: a do molde, com **Desfazer** a mais, e em duas caixas: o aviso em cima e os botões embaixo, para a mesa aparecer inteira em pé.
 - `telas/venceu.tela.toml`: nova, com **Seguir jogando** e **Pausa**.
 
-Nas duas que prendem o jogo, `volta = "pausar"`: **Esc** e **Start** pausam ali também, e nunca decidem nada.
+Em `venceu`, `volta = "pausar"`: **Esc** e **Start** pausam ali também, e nunca decidem nada. Em `fim`, como no molde, eles vão para o menu.
 
 Em `idiomas/`, ficam os textos de `menu.`, `jogo.`, `pausa.`, `venceu.` e `fim.`, em português e em inglês.
+
+As caixas dos lados têm 320 de largura: com a mesa de 628, nada se cobre, nem numa janela de 640 por 360.
 
 ## 5. A tela do jogo
 
 Em `scripts/jogo.lua`. De `comum/mesa.lua` só se usa o que anda (`mesa.anda`) e o que espera (`mesa.depois`): não há lugar para escolher.
 
-1. `comeco` recupera a partida, ou começa uma com o recorde guardado em `sempre`. Põe a mesa e uma peça por casa, a 162 pontos uma da outra.
+1. `comeco` recupera a partida, ou começa uma com o recorde guardado em `sempre`. Põe a mesa e uma peça por casa, a 154 pontos uma da outra.
 2. `pelo_gesto` guarda onde o dedo encostou. Quando ele anda 40 pontos, o lance vale, para o lado em que andou mais; o resto daquele gesto não conta. Solto antes,
    valem 16 pontos. O mouse apertado também é um dedo.
 3. `pelas_teclas` lê as quatro setas. O jogador manda o arrasto também como seta: enquanto há dedo, e seis passos depois, elas não contam.

@@ -8,7 +8,7 @@ volta = "pausar"
 
 [quadro]
 tipo = "caixa"
-largura = 440
+largura = 320
 ancora = "baixo-direita"
 
 [resultado]
@@ -16,12 +16,6 @@ tipo = "texto"
 em = "quadro"
 texto = "@venceu.titulo"
 tamanho = "titulo"
-lado = "centro"
-
-[detalhe]
-tipo = "texto"
-em = "quadro"
-texto = ""
 lado = "centro"
 
 [continuar]
