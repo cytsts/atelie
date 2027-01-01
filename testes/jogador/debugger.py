@@ -350,6 +350,17 @@ with Screen() if WINDOW else contextlib.nullcontext() as screen, tempfile.Tempor
         c.event("exited")
     assert output() == same.stdout, "parar mudou o jogo"
 
+    # Uma conta que retoma a corrotina do script não para no ponto que há dentro dela, e o arquivo que o Lua não aguenta ler só não recebe ponto.
+    (game / "fundo.lua").write_text("return " + "(" * 250 + "1" + ")" * 250 + "\n")
+    with opened(5) as p:
+        c = Client(p.address).enter(line("local dobro"), line('dizer("volta'))
+        assert not c.points("fundo.lua", 1)[0]["verified"]
+        c.stopped("breakpoint", line("local dobro"))
+        for _ in range(2):
+            assert c.value("coroutine.resume(rotina, 1)")
+        assert c.value("passos") == "1", "a conta soltou o script"
+        c.points("scripts/caixa.lua"), c.ask("continue", threadId=1), c.event("exited")
+
     # O erro que o script segura, o que ele não segura, ou nenhum: para-se no que foi pedido.
     for filters, stops in ((["seguro"], ["pcall(error"]), (["solto", "seguro"], ["pcall(error", "return nada.campo"]), ([], [])):
         with opened(code=1) as p:

@@ -214,6 +214,7 @@ void Debugger::output(const char* category, const char* kind, const std::string&
 
 // ---- parar ----
 std::optional<ScriptStop> Debugger::here(std::string_view file, int at, ScriptPause& pause) {
+    if (game.over) return std::nullopt;                     // fecharam a janela com o jogo parado: ele vai até o fim sem parar mais
     if (pausing) return ScriptStop::Pause;
     const auto there = points.find(at);
     if (there == points.end()) return std::nullopt;

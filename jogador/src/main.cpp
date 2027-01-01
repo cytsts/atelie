@@ -65,7 +65,7 @@ public:
             if (waited > 1.5f) quit();
             return prepare();
         }
-        listen();
+        attend();
         if (game.over) return prepare(), quit();            // o script fechou o jogo já no começo da primeira cena
         if (actions.pressed(Fullscreen)) game.settings.set("video.cheia", !fullscreen());
         GameFrame now{actions, view(), dt, actions.cursor};
@@ -122,7 +122,7 @@ private:
         set_vsync(game.settings.yes("video.sincronia"));
         if (const std::string now = game.settings.text("video.nivel"); now != std::exchange(level, now)) if (Level l; read_level(now, l)) set_level(l);
     }
-    void listen() { if (debugger) debugger->look(); }
+    void attend() { if (debugger) debugger->look(); }
     void follow(const Order& o) {
         if (o.what == "--segura") down.insert(o.with), game.hold(o.with, 1);
         else if (o.what == "--solta") down.erase(o.with), game.hold(o.with, 0);
@@ -134,7 +134,7 @@ private:
             if (tape.is_open()) tape << write_moment(m, last), last = m;
             actions.read(m);
             GameFrame now{actions, view(), Game::Step};
-            listen(), game.update(now), awake();
+            attend(), game.update(now), awake();
         }
     }
     std::ofstream tape;

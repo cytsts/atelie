@@ -268,7 +268,7 @@ ScriptPlace Machine::at() const {
 void watch(lua_State* L, lua_Debug* at) {
     if (at->event == LUA_HOOKCOUNT) return count(L, at);
     Machine& self = machine(L);
-    if (!self.debugger->on()) return;
+    if (!self.debugger->on() || self.looking) return;       // numa conta do depurador, uma corrotina do script que ela retoma não para de novo
     lua_getinfo(L, "S", at);
     Look look(self, L);
     auto why = self.debugger->here(*at->source == '@' ? at->source + 1 : at->short_src, at->currentline, look);
@@ -277,6 +277,8 @@ void watch(lua_State* L, lua_Debug* at) {
 }
 // Um erro acaba de sair de `L`. Quem o segura é um pcall da mesma corrotina; sem ele, o script vai parar, e é aqui que ainda dá para ver por quê.
 void thrown(lua_State* L) {
+    void* owner = nullptr;
+    if (lua_getallocf(L, &owner); !owner) return;           // o Lua que só conta as linhas de um arquivo não tem script nenhum
     Machine& self = machine(L);
     if (!self.debugger || self.looking || !self.busy || !self.debugger->on() || !lua_checkstack(L, 8)) return;
     bool caught = false;
