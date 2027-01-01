@@ -364,10 +364,11 @@ static void opens_dark() {
     const auto dark = [&] { return darkness(p); };
     check(dark() == 1, "a cena que abre escurecida não aparece clara antes do primeiro passo: " + std::to_string(dark()));
     p.frame(), p.frame();
-    check(dark() == 1, "nem enquanto um menu segura o jogo: " + std::to_string(dark()));
+    for (int i = 0; i < 20; i++) p.frame();
+    check(dark() == 0, "e clareia também com um menu que segura o jogo: " + std::to_string(dark()));
     p.screens->screens.close("menu");
     for (int i = 0; i < 40; i++) p.frame();
-    check(dark() == 0, "e depois clareia: " + std::to_string(dark()));
+    check(dark() == 0, "e fica clara: " + std::to_string(dark()));
 
     // a cena que saiu no escuro leva a um menu que não pede escuro: ele clareia com o relógio do quadro, sem dar passo
     const auto bytes = load_file((game / "a.cena.toml").string());
@@ -393,8 +394,9 @@ static float shade(Person& p) {
 // Todo par de escuro e tom pedidos no começo de uma cena, venha ela de onde vier, com uma tela que prende e sem ela. Um canal não mexe no outro.
 static void opens_every_way() {
     struct Ask { const char* lua; float held, free; };      // o pedido; o que se vê com a tela aberta; e o que se vê depois
-    const Ask veils[] = {{"", 0, 0}, {"escurecer(0, 0)", 0, 0}, {"escurecer(1, 0)", 1, 1}, {"escurecer(0, .3)", 0, 0}, {"escurecer(1, .3)", 0, 1}};
-    const Ask tones[] = {{"", 1, 1}, {"tom({1, 1, 1}, 0)", 1, 1}, {"tom({.4, 1, 1}, 0)", .4f, .4f}, {"tom({1, 1, 1}, .3)", 1, 1}, {"tom({.4, 1, 1}, .3)", 1, .4f}};
+    const Ask veils[] = {{"", 0, 0}, {"escurecer(0, 0)", 0, 0}, {"escurecer(1, 0)", 1, 1}, {"escurecer(0, .3)", 0, 0}, {"escurecer(1, .3)", 0, 1},
+        {"escurecer{quanto = 0, segundos = .3, depois = escurecer(1, 0)}", 0, 0}, {"escurecer{quanto = 1, segundos = .3, depois = escurecer(0, .1)}", 0, 1}};
+    const Ask tones[] = {{"", 1, 1}, {"tom({1, 1, 1}, 0)", 1, 1}, {"tom({.4, 1, 1}, 0)", .4f, .4f}, {"tom({1, 1, 1}, .3)", 1, 1}, {"tom({.4, 1, 1}, .3)", 1, .4f}, {"tom{cor = {1, 1, 1}, segundos = .3, depois = tom({.4, 1, 1}, 0)}", 1, 1}};
     const fs::path game = field("pares"), other = root / "outro";
     const std::string figure = "mudar(criar{nome = 'Figura', em = {0, 0}}, 'imagem.arquivo', 'figura.png') ";
     const auto bytes = load_file((game / "a.cena.toml").string());
@@ -423,6 +425,40 @@ static void opens_every_way() {
             for (int i = 0; i < 40; i++) p.frame();
         }
         sees(v.free, t.free, "no fim");
+    }
+}
+// Uma tela que prende abre no meio do caminho. Na tela, o que clareia acaba e o que escurece espera; e ao soltar nada volta a escurecer. A cena anda como se nada fosse.
+static void pauses_halfway() {
+    struct Way { const char* name; const char* lua; bool clears; };
+    const Way ways[] = {
+        {"clareia", "escurecer{quanto = 0, segundos = 1, aviso = 'acabou', depois = escurecer(1, 0)} tom{cor = {1, 1, 1}, segundos = 1, depois = tom({.4, 1, 1}, 0)}", true},
+        {"escurece", "escurecer{quanto = 1, segundos = 1, aviso = 'acabou'} tom({.4, 1, 1}, 1)", false},
+        {"escurece e depois clareia", "escurecer{quanto = 0, segundos = .5, aviso = 'acabou', depois = escurecer(1, .8)} tom{cor = {1, 1, 1}, segundos = .5, depois = tom({.4, 1, 1}, .8)}", false}};
+    for (const Way& way : ways) {
+        const fs::path game = field("meio");
+        const auto script = [&](const char* at_24) { write(game / "cena.lua", "local n = 0 function comeco() mudar(criar{nome = 'Figura', em = {0, 0}}, 'imagem.arquivo', 'figura.png') " + std::string(way.lua) +
+            " end function passo() n = n + 1 if n == 24 then " + at_24 + " end end function acabou() dizer('acabou no passo ' .. n) end"); };
+        const std::string what = std::string(way.name) + ": ";
+        script("");
+        Person straight(game);
+        script("abrir_tela('menu')");
+        Person paused(game);
+        for (int i = 0; i < 24; i++) paused.frame(), straight.frame();
+        const float dark = darkness(paused), tone = shade(paused);
+        check(dark > .1f && dark < .95f && tone > .41f && tone < .99f, what + "a pausa é no meio do caminho: " + std::to_string(dark) + " " + std::to_string(tone));
+        const std::string still = paused.g->scene().write();
+        for (int i = 0; i < 40; i++) paused.frame();
+        check(near(darkness(paused), way.clears ? 0 : double(dark), .03) && near(shade(paused), way.clears ? 1 : double(tone), .03), what + "com a tela aberta, " + std::to_string(darkness(paused)) + " e " + std::to_string(shade(paused)));
+        check(paused.g->scene().write() == still && paused.said.empty(), what + "sem passo nem aviso");
+        paused.screens->screens.close("menu");
+        float most = darkness(paused), least = shade(paused);
+        for (int i = 0; i < 100; i++) {
+            paused.frame(), straight.frame();
+            most = std::max(most, darkness(paused)), least = std::min(least, shade(paused));
+        }
+        check(!way.clears || (most == 0 && least == 1), what + "ao soltar não escurece de novo: " + std::to_string(most) + " " + std::to_string(least));
+        check(near(darkness(paused), darkness(straight)) && near(shade(paused), shade(straight)), what + "e acaba como quem não parou");
+        check(all(paused.said) == all(straight.said) && paused.said.size() == 1, what + "com o aviso no mesmo passo: " + all(paused.said) + all(straight.said));
     }
 }
 
@@ -464,7 +500,7 @@ int main(int argc, char** argv) {
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[play ? 3 : 2]}), "a letra abre");
     if (play) return route(fs::absolute(argv[2]), argv[4]), printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors), errors != 0;
-    hears_the_person(), keeps_one_folder(), shares_the_finger(), waits(), keeps_the_order(), moves_bodies(), opens_another(), opens_dark(), opens_every_way();
+    hears_the_person(), keeps_one_folder(), shares_the_finger(), waits(), keeps_the_order(), moves_bodies(), opens_another(), opens_dark(), opens_every_way(), pauses_halfway();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

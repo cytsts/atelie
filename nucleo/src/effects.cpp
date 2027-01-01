@@ -38,7 +38,7 @@ float Effects::chance() {                                   // splitmix64: o mes
 void Effects::forget() { seen_veil = {0, 0, 0, 0}, seen_tone = {1, 1, 1}, calm = 1; }
 void Effects::start(Editor& e) {
     editor = &e, moves.clear(), newest.clear(), cards.clear(), motes.clear(), drops.clear(), luck = seed;
-    veil = {0, 0, 0, 0}, tone = {1, 1, 1}, shaking = {}, rain = raining = 0, fresh = true;
+    veil = {0, 0, 0, 0}, tone = {1, 1, 1}, shaking = {}, rain = raining = 0, fresh = true, veil_ahead = tone_ahead = false;
     for (int i = 0; i < DropsInTile; i++) {
         Drop d;
         d.x = chance(), d.y = chance(), d.speed = 260 + chance() * 140, d.length = 9 + chance() * 7;
@@ -211,20 +211,44 @@ void Effects::chase(double most, const Numbers& to_veil, const Numbers& to_tone)
     if (seen_veil[3] <= 0) std::copy_n(to_veil.begin(), 3, seen_veil.begin());  // o que não se vê pode mudar de cor de uma vez
     follow(seen_veil, to_veil), follow(seen_tone, to_tone);
 }
-void Effects::idle(float seconds) {
-    Numbers to_veil = veil, to_tone = tone;
-    for (const Move& m : moves) {                           // o de zero segundo já conta; o que leva tempo espera onde está, e não prende o que a outra cena deixou
-        if (m.after || m.lost || (plays(m.kind) && m.seconds > 0)) continue;
-        if (m.kind == Tone) to_tone = m.to;
-        if (m.kind == Veil) std::copy(m.to.begin() + (m.to[3] == 0 ? 3 : 0), m.to.end(), to_veil.begin() + (m.to[3] == 0 ? 3 : 0));  // clareia sem mudar de cor no caminho
+// Aonde o escuro, ou o tom, chega enquanto o jogo espera: o pedido de zero segundo já conta, e o que clareia também, mesmo com tempo ou na fila.
+// O que escurece espera, e com ele quem espera por ele.
+Effects::Numbers Effects::goal(Kind kind) const {
+    Numbers base = kind == Veil ? veil : tone, value = base;
+    std::set<int> waiting;
+    for (const Move& m : moves) {
+        if (waiting.contains(m.after)) { waiting.insert(m.id); continue; }
+        if (m.kind != kind || m.lost) continue;
+        if (!m.after) value = base;                         // pedido depois, sem esperar: fica com o valor, e o de antes o perde
+        Numbers to = m.to;
+        if (kind == Veil && to[3] == 0) std::copy_n(value.begin(), 3, to.begin());  // clareia sem mudar de cor no caminho
+        if (!m.after && !(plays(kind) && m.seconds > 0)) base = value = to;
+        else if (lighter(kind, to, value)) value = to;
+        else if (to != value) waiting.insert(m.id);
     }
+    return value;
+}
+bool Effects::lighter(Kind kind, const Numbers& a, const Numbers& b) {
+    if (kind == Veil) return a[3] < b[3];
+    return a != b && std::equal(a.begin(), a.end(), b.begin(), [](double x, double y) { return x >= y; });
+}
+void Effects::idle(float seconds) {
+    const Numbers to_veil = goal(Veil), to_tone = goal(Tone);
+    veil_ahead = veil_ahead || lighter(Veil, to_veil, veil), tone_ahead = tone_ahead || lighter(Tone, to_tone, tone);
     chase(double(Swing * seconds), to_veil, to_tone);
+}
+// O que clareou na espera não volta a escurecer: fica onde está até o valor da cena chegar ali.
+const Effects::Numbers& Effects::wanted(Kind kind, bool& ahead) const {
+    const Numbers& now = kind == Veil ? veil : tone;
+    const Numbers& seen = kind == Veil ? seen_veil : seen_tone;
+    ahead = ahead && lighter(kind, seen, now) && lighter(kind, goal(kind), now);
+    return ahead ? seen : now;
 }
 void Effects::after(float seconds) {
     const bool jump = fresh && calm >= .5;                  // cenas abertas uma atrás da outra também não piscam
     const double most = jump ? 1 : double(Swing * seconds);
     calm = jump ? 0 : calm + double(seconds);
-    chase(most, veil, tone), fresh = false;
+    chase(most, Numbers(wanted(Veil, veil_ahead)), Numbers(wanted(Tone, tone_ahead))), fresh = false;
     if (rain > 0) raining += double(seconds);
     if (!plays(Dust)) motes.clear();
     for (Mote& m : motes) {
