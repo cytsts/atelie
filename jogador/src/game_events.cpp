@@ -88,6 +88,12 @@ std::vector<Story::Place> GameEvents::seats() {
     for (const auto& [id, p] : game->scene().pieces) if (p.find("evento.nome")) one(id, p);
     return all;
 }
+std::string GameEvents::begin(const std::string& event) {
+    if (story.busy()) return "ocupado";
+    const auto all = seats();
+    const auto at = std::find_if(all.begin(), all.end(), [&](const Story::Place& p) { return p.event == event; });
+    return story.call(event, at == all.end() ? "" : at->piece) ? "" : "sem_pagina";
+}
 void GameEvents::look() {
     for (Actor& a : actors) a.page = story.page(a.piece);   // ela muda sem que nada mude na cena
     if (seen == game->editor().changes()) return;

@@ -15,7 +15,7 @@
 #include <utility>
 
 #include "atelie/brush_renderer.h"
-#include "atelie/game.h"
+#include "atelie/game_trial.h"
 #include "atelie/program.h"
 #include "atelie/sound.h"
 #include "atelie/sprite_renderer.h"
@@ -29,7 +29,9 @@ class Player : public Program {
 public:
     explicit Player(Output output) : sound(output) {}
     Sound sound;                                            // antes do jogo, e acaba depois dele
-    Game game{modules(sound)};
+    GameEvents* events = nullptr;                           // o do jogo, para a tela de provas
+    Game game{with_events(modules(sound))};
+    std::optional<GameTrial> trial;                         // só na janela, e só ao lado da compilação: docs/eventos.md
     std::vector<Order> orders;
     std::string rehearsal, level;                           // `level`: o último nível das opções que se seguiu
     std::string record;                                     // sem janela, onde gravar o que `--passos` joga; com ela, quem grava é o programa
@@ -38,6 +40,7 @@ public:
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
         on_gpu.open(renderer, queue), words.open(renderer, brush);
         game.bind(actions), actions.bind(Fullscreen, {K_F11}), actions.bind(Quit, {K_ESCAPE, GPAD_START});
+        if (std::error_code none; has_window() && rehearsal.empty() && events && std::filesystem::is_regular_file(program_folder() / GameTrial::Permit, none)) trial.emplace(game, *events);
         return true;
     }
     void close() override { game.close(), words.close(), on_gpu.close(); }
@@ -56,9 +59,11 @@ public:
             return prepare();
         }
         if (game.over) return prepare(), quit();            // o script fechou o jogo já no começo da primeira cena
+        if (trial && trial->open()) return trial->update(actions, view(), dt), off_record = trial->open(), prepare();  // o jogo não vê este quadro, e o percurso também não
         if (actions.pressed(Fullscreen)) game.settings.set("video.cheia", !fullscreen());
         GameFrame now{actions, view(), dt, actions.cursor};
         game.update(now), obey(), prepare();
+        if (trial) trial->watch(actions), off_record = trial->open();
         if (game.over || (actions.pressed(Quit) && !now.taken)) quit();
     }
     // Monta o quadro e sobe as imagens que ele pede. Fora do desenho: é onde a placa aceita imagem nova.
@@ -83,6 +88,7 @@ public:
     void draw_on_top(Cmd* cmd, int frame) override {        // o que os módulos pintam e os avisos: no tamanho da tela, nunca borram
         brush.begin(width(), height());
         game.paint(brush, view());
+        if (trial) trial->paint(brush, view());
         if (has_window()) for (size_t i = 0; i < std::min<size_t>(game.troubles.size(), 8); i++) brush.text(game.troubles[i], hex(0xFFD0C0), 30, 24 + float(i) * 34, 24, Face::Body, Align::Left, true);
         words.draw(cmd, frame, brush, width(), height());
     }
@@ -100,6 +106,7 @@ public:
     }
 
 private:
+    std::vector<std::unique_ptr<Module>> with_events(std::vector<std::unique_ptr<Module>> list) { for (const auto& m : list) if (auto* e = dynamic_cast<GameEvents*>(m.get())) events = e; return list; }
     enum { Fullscreen = Game::Tap + 1, Quit };
     GameView view() { return {width(), height(), safe_area(), rehearsal.empty() ? actions.mm : Moment{}.mm, &brush, quality.level}; }  // o ensaio tem a medida de quando não há janela, para a foto sair igual em qualquer monitor
     void obey() {                                           // a imagem que a pessoa escolheu nas opções, sem reabrir
