@@ -76,6 +76,10 @@ O exemplo inteiro é o [jogo da velha](../demos/jogo-da-velha/COMO-FOI-FEITO.md)
 5. Troque os textos, as fichas, o percurso e os dois documentos, e rode `conferir.py demo` até ele não dizer mais nada. Com `--fotos PASTA` ele guarda as
    fotos do percurso; com `--tela 640x360` e `--tela 480x800`, mostra como fica noutra janela. Olhe todas.
 
+**Toda tela que prende e que a demo cria**, como a do fim da rodada ou a de passar a vez, leva `volta = "pausar"` e um botão `pausar`, com o texto `@jogo.pausar`.
+Assim **Esc** e **Start** pausam, e voltar da pausa cai nela de novo. Ligada ao botão que avança, a `volta` decidiria pela pessoa. Faça a tela num arquivo de
+`telas/`, e não com `criar_tela`: `conferir.py demo` lê os arquivos e recusa a que não tem. As do molde, `nova`, `pausa` e `fim`, ficam como vêm.
+
 Uma tela que prende, como `pausa` e `fim`, para também os movimentos: a animação do fim vem antes, e `abrir_tela("fim")` dentro de `mesa.depois`.
 
 A partida guardada é sempre `{jogo, acabou, escolhas, placar, sempre}`. O menu só olha `jogo` e `acabou`; `sempre` é o que passa de uma partida para outra até pelo
