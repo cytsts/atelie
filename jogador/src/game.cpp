@@ -102,7 +102,8 @@ bool Game::enter(const std::string& scene) {
     file = scene, library = std::make_unique<Library>(folder), library->allows = [this](const std::string& f) { return within(f); };
     live = std::make_unique<Editor>(std::move(*read), library.get(), file), live->counted = 0;
     for (const Field& f : fields()) live->teach(f.rule);
-    seen.reset(), settled.reset(), sprites = Sprites(), offered = functions();
+    seen.reset(), settled.reset(), sprites = Sprites(), touchable.clear(), offered = functions();
+    for (auto& [name, i] : inputs) i.pressed = false;       // a batida foi da cena que saiu
     check(look());
     lay_floors(look());
     for (const auto& part : parts) part->open(*this);

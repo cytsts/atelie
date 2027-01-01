@@ -555,6 +555,26 @@ static void nests_inside() {
         check(told, std::string(who) + name + " é dito: " + said);
     }
 }
+// A batida que troca de cena é da cena que saiu, e o que se tocava nela também.
+static void starts_clean() {
+    struct Door : Module { void offer(Game& g, std::vector<ScriptFunction>& list) override { list.push_back({"porta", "Troca de cena.", {}, "", [&g](const Arguments&) { g.go("outra.cena.toml"); return ScriptReply{}; }}); } };
+    write("pequeno/botao.lua", "function toque() porta() end\n");
+    write("pequeno/conta.lua", "function passo() if apertou(\"pular\") then dizer(\"pulou\") end end\nfunction toque() dizer(\"tocou\") end\n");
+    write("pequeno/outra.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[alvo]\nimagem.arquivo = \"folha.png\"\nscript.arquivo = \"conta.lua\"\n");
+    std::vector<std::unique_ptr<Module>> list;
+    list.push_back(std::make_unique<Door>());
+    Game g(std::move(list));
+    std::string said;
+    g.says = [&](const std::string& line) { said += line + "; "; };
+    if (!small(g, "\n[alvo]\nimagem.arquivo = \"folha.png\"\nscript.arquivo = \"botao.lua\"\n\n[camera]\ncamera.altura = 200\n")) return;
+    Hands h(g);
+    g.show(400, 200), h.fingers = {{1, 205, 103}}, h.frame(), h.fingers.clear(), h.frame();
+    check(g.scene().pieces.size() == 1 && said.empty() && g.troubles.empty(), "o toque trocou de cena, e a nova não o vê como pulo: " + said + all(g.troubles));
+    h.tap(205, 103);
+    check(said == "pulou; " && g.troubles.empty(), "antes de a cena nova aparecer, não há imagem dela para tocar: " + said + all(g.troubles));
+    said.clear(), g.show(400, 200), h.tap(200, 100);
+    check(said == "tocou; pulou; ", "mostrada, o toque chega: " + said);
+}
 static void closes_in_order() {
     struct Part : Module {
         std::vector<std::string>* log;
@@ -631,7 +651,7 @@ int main(int argc, char** argv) {
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), survives_big_numbers(), complains();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), starts_clean(), survives_big_numbers(), complains();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }
