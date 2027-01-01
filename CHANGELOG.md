@@ -23,3 +23,4 @@ Resumo para IA: `build/nucleo/resumo .` escreve ao lado de cada modelo e cena qu
 Física em 3D, com o Jolt: caixas, terreno, malhas, raios e consultas, por uma interface nossa. Ainda não está ligada às cenas.
 Validar não trava mais a máquina: um quarto das threads, prioridade baixa, e uma prova por vez na placa de vídeo.
 Validar demora menos: só roda de novo o que mudou. `validar.py rodar --completa` faz tudo do zero.
+Janela do editor, em `build/atelie/atelie`: painéis que se arrastam, se encaixam e viram abas, e voltam para o lugar ao reabrir. Ainda vazios.

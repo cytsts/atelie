@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // A janela do editor: os painéis encaixados, que se arrastam com o mouse ou o dedo, e a arrumação deles guardada numa pasta, para voltar igual ao
-// reabrir. Os painéis ainda estão vazios: cada tarefa do marco 0.4 enche o seu, em `paint_panel`.
+// reabrir. Os painéis ainda estão vazios: cada tarefa do marco 0.4 enche o seu, em `paint_panel`. Guia em docs/paineis.md.
 #pragma once
 #include <filesystem>
 #include <string>
