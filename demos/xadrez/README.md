@@ -86,6 +86,15 @@ contagens batem com as seis posições de [docs/demos.md](../../docs/demos.md#co
 
 O rápido leva um segundo, e o longo, cinco minutos, num núcleo só de um PC.
 
+## O que falta
+
+Tela, toque, som, menu, e a prova de que a máquina pensa sem a tela perder quadro. Nada disto foi medido num celular.
+
+## Créditos
+
+Regras, máquina e testes são do Ateliê, sob a licença MIT. As seis posições e as contagens vêm da
+[Chess Programming Wiki](https://www.chessprogramming.org/Perft_Results).
+
 ## O que a linguagem precisou
 
 **Foi fácil**
@@ -106,14 +115,6 @@ O rápido leva um segundo, e o longo, cinco minutos, num núcleo só de um PC.
 
 - A velocidade pediu código repetido: chamar função para cada casa custa caro, e cada peça tem o seu laço.
 - Lista começa em 1, e por isso a casa a1 é 22, e não um número que se adivinhe.
-- O teto de um milhão de instruções por chamada obriga a pensar em fatias mesmo em teste. Com 50 contas por fatia, cada uma gastou no máximo 212 mil.
+- O teto de um milhão de instruções por chamada obriga a partir em fatias não só a máquina, mas também ler e gravar uma partida longa em PGN. Com
+  50 contas por fatia, a máquina gastou no máximo 213 mil.
 - `a and b or c` no lugar de escolher entre dois valores.
-
-## O que falta
-
-Tela, toque, som, menu, e a prova de que a máquina pensa sem a tela perder quadro. Nada disto foi medido num celular.
-
-## Créditos
-
-Regras, máquina e testes são do Ateliê, sob a licença MIT. As seis posições e as contagens vêm da
-[Chess Programming Wiki](https://www.chessprogramming.org/Perft_Results).
