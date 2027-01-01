@@ -46,13 +46,13 @@ Mudou a sua regra? Copie `regras/mineiro.lua`, troque os valores e passe a tabel
 
 | Arquivo | O que tem |
 |---|---|
-| `regras/truco.lua` | a partida: dar as cartas, o que se pode fazer, fazer, e o que cada um vê |
+| `regras/rules.lua` | a partida: dar as cartas, o que se pode fazer, fazer, e o que cada um vê |
 | `regras/paulista.lua`, `regras/mineiro.lua` | os dados de cada variante |
-| `regras/maquina.lua` | o adversário, em três níveis: `easy`, `normal` e `hard` |
+| `regras/machine.lua` | o adversário, em três níveis: `easy`, `normal` e `hard` |
 
 ```lua
-local rules = dofile("demos/truco/regras/truco.lua")
-local machine = dofile("demos/truco/regras/maquina.lua")(rules)
+local rules = dofile("demos/truco/regras/rules.lua")
+local machine = dofile("demos/truco/regras/machine.lua")(rules)
 local variant = dofile("demos/truco/regras/paulista.lua")
 
 local state = rules.new_game(variant, math.random)          -- o sorteio vem de fora
@@ -140,7 +140,7 @@ echo 'ONLY = "regras"' > out/so.lua && out/lua out/so.lua demos/truco/testes/rod
 
 **Faltou**
 
-- **Módulos.** O script do Ateliê não tem `require` nem `dofile`. Por isso `maquina.lua` recebe as regras como argumento, e quem for ligar a tela
+- **Módulos.** O script do Ateliê não tem `require` nem `dofile`. Por isso `machine.lua` recebe as regras como argumento, e quem for ligar a tela
   precisa de um jeito de carregar os quatro arquivos.
 - **Jogada com dados, e a conta de todas as opções.** Uma jogada é `{kind = "play", card = "4P"}`. Errar o nome do campo não dá erro: dá `nil`, e
   a recusa não aponta o campo errado. O mesmo vale para `state.stage`.

@@ -1,8 +1,8 @@
 -- SPDX-License-Identifier: MIT
 -- O que os testes dividem: o sorteio com semente, a conferência e a partida de máquina contra máquina.
 local common = {folder = "demos/truco/"}
-common.rules = dofile(common.folder .. "regras/truco.lua")
-common.machine = dofile(common.folder .. "regras/maquina.lua")(common.rules)
+common.rules = dofile(common.folder .. "regras/rules.lua")
+common.machine = dofile(common.folder .. "regras/machine.lua")(common.rules)
 common.variants = {dofile(common.folder .. "regras/paulista.lua"), dofile(common.folder .. "regras/mineiro.lua")}
 local rules, machine = common.rules, common.machine
 
