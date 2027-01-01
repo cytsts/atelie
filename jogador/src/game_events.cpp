@@ -182,7 +182,7 @@ void GameEvents::move_player(float seconds) {
     const double speed = tales.state.number("passo", 4);
     const bool ours = speed > 0 && p->second.text("script.arquivo").empty() && p->second.text("corpo.tipo").empty() && !routes.contains(hero);
     Vec2 to{game->input("direita") - game->input("esquerda"), game->input("baixo") - game->input("cima")};
-    if (story.busy()) to = {};
+    if (story.busy() || maps.going()) to = {};              // na viagem de um script, com a tela escura, também espera
     const float far = std::hypot(to.x, to.y);
     if (ours && far > .05f) {
         const float step = float(speed) * game->project.points_per_metre * seconds / std::max(far, 1.f);
@@ -335,7 +335,9 @@ void GameEvents::step(Game& g, float seconds) {
     if (!tales.any) return;
     game = &g;
     settle_fight(), look();
-    move_player(seconds), move_routes(seconds), look(), meet(true), act(), wander();
+    move_player(seconds), move_routes(seconds), look();
+    if (maps.going()) tapped.clear(); else meet(true), act();  // no escuro, nada começa: nem a porta que mudaria o destino, nem o toque que ninguém viu onde caiu
+    wander();
     story.step(double(seconds)), settle_fight(), look();
     if (talk.open() && !story.waits()) talk.close();        // também a de quem perguntou e sumiu
 }

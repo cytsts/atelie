@@ -342,6 +342,24 @@ static void travels() {                                     // o evento que leva
     check(s.state().on("a") && s.at().x == 40 && s.at().y == 60 && std::none_of(s.g->sprites.list.begin(), s.g->sprites.list.end(), [](const Sprite& one) { return one.size.x >= 300 && one.color.a > .02f; }), "o evento que muda o destino de uma viagem do script chega ao lugar dele, e a tela clareia: " + std::to_string(s.at().x));
     check(s.g->troubles.empty(), all(s.g->troubles));
 }
+static void dark() {                                       // na viagem de um script, com a tela escura, quem joga não anda, não encosta, nem na porta que vem até ele, e não age
+    const auto game = [](const char* trip) {
+        return field({{"a.cena.toml", scene(piece("porta", "porta", "[40, 0]") + piece("gente", "gente", "[0, 22]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"b.cena.toml", scene("")},
+            {"eventos/porta.evento.toml", event("variavel \"n\" soma=1\nir em=[500, 0]", "gatilho = \"encostar\"\npassa = true\n")}, {"eventos/gente.evento.toml", event("variavel \"m\" soma=1")},
+            {"s.lua", std::string("local n = 0\nfunction passo() n = n + 1 if n == 5 then ir{") + trip + ", quem = 'heroi', segundos = 1} end if n == 20 then mover('porta', {8, 0}) end end\n"}});
+    };
+    const auto spot = [](Person& who) { return who.g->camera.to_screen(who.at("gente"), {}, 1280, 720); };
+    Person p(game("cena = 'b.cena.toml', em = {7, 9}"));
+    p.frame(8), check(p.maps->going(), "a viagem começa");
+    p.tap(K_E), p.touch(spot(p)), p.keys = {K_RIGHTARROW}, p.frame(40);
+    check(p.maps->going() && p.at().x == 0 && p.state().number("n") == 0 && p.state().number("m") == 0, "no escuro, quem joga espera: " + std::to_string(p.at().x) + ", " + Value(p.state().number("n")).write() + ", " + Value(p.state().number("m")).write());
+    p.keys = {}, p.frame(40), check(p.g->playing() == "b.cena.toml" && p.at().x == 7 && p.at().y == 9, "e chega aonde o script disse: " + p.g->playing() + " " + std::to_string(p.at().x));
+    p.keys = {K_RIGHTARROW}, p.frame(10), check(p.at().x > 15, "e volta a andar: " + std::to_string(p.at().x));
+    Person q(game("em = {0, 0}"));
+    q.frame(8), q.touch(spot(q)), q.frame(80), check(!q.maps->going() && q.state().number("m") == 0, "o toque dado no escuro não vale na chegada");
+    q.touch(spot(q)), check(q.state().number("m") == 1, "e o de depois vale");
+    check(p.g->troubles.empty() && q.g->troubles.empty(), all(p.g->troubles) + all(q.g->troubles));
+}
 static void rules() {                                       // o que o mapa diz vale para quem anda por evento: lado fechado, balcão e região
     const std::string tiles = "[azulejo.3]\nfecha = [\"direita\"]\n\n[azulejo.4]\nbalcao = true\nfecha = [\"cima\", \"direita\", \"baixo\", \"esquerda\"]\n\n[azulejo.5]\nfecha = [\"baixo\"]\n\n";
     Person p(field({{"folha.png", sheet()}, {"a.cena.toml", scene(piece("p", "vai", "[70, 50]", "[16, 16]") + piece("loja", "vende", "[70, 110]", "[10, 10]") + holds("a.mapa.toml"))},
@@ -554,7 +572,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[2]}), "a letra abre");
-    talks(), nothing_lost(), triggers(), routes(), travels(), rules(), fights(), real_fight(argv[5]), others(), broken(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
+    talks(), nothing_lost(), triggers(), routes(), travels(), dark(), rules(), fights(), real_fight(argv[5]), others(), broken(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }
