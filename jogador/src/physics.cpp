@@ -18,6 +18,7 @@ constexpr const char* Forms[] = {"caixa", "bola", "capsula", "rampa"};
 enum Form { Box, Ball, Capsule, Ramp };
 constexpr float Jump = 2;                                   // em metros: o levado que muda para mais longe que isto num passo só aparece lá, sem empurrar ninguém pelo caminho
 constexpr float Edge = 1e6f;                                // em pontos: o alcance da cena, para cada lado
+constexpr size_t MostRamps = 5000;                          // nos mapas de uma cena: cada azulejo de rampa é um corpo, e um mapa inteiro deles travaria o jogo
 constexpr float Near = .02f;                                // em metros: a esta distância, o personagem encosta
 
 struct Known { Rule rule; int where; };                     // um campo, e em que tipos ele vale
@@ -240,6 +241,7 @@ void Physics::lay(Game& game) {
     if (kept) return;
     for (const Body b : ground) world->remove(b), forget(b);
     ground.clear();
+    size_t ramps = 0;
     for (const Ground& g : grounds) {
         TileMap map = *g.map;                               // uma cópia, para dizer a cada volta que terrenos contam
         const Vec2 origin{g.at.x / metre, g.at.y / metre};
@@ -256,6 +258,7 @@ void Physics::lay(Game& game) {
                 like.one_way = list == 0;
                 if (list == 0) { keep(add_solids(*world, map, metre, origin, like), true); continue; }
                 for (const Cells& c : map.solid_blocks()) for (int y = c.y0; y <= c.y1; y++) for (int x = c.x0; x <= c.x1; x++) {
+                    if (++ramps > MostRamps) { game.trouble(game.playing() + ": " + g.piece + ", mapa.arquivo: passou de " + std::to_string(MostRamps) + " azulejos de rampa, e os outros não seguram ninguém"); break; }
                     like.at = {{origin.x + (float(x) + .5f) * w, origin.y + (float(y) + .5f) * h}};
                     keep({world->add(Shape2D::ramp({w, h}, list == 2), like)}, false);
                 }

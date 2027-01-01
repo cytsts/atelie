@@ -531,6 +531,20 @@ static void lets_go() {
     p.g.editor().run("mover peca=\"so\" em=[0, 0]"), p.steps(30);
     check(p.at("so").y > 10, "e trazida de volta, cai outra vez");
 }
+// Cada azulejo de rampa é um corpo: há um teto, com aviso.
+static void too_many_ramps() {
+    build();
+    std::string rows, row;
+    for (int i = 0; i < 16; i++) row += i ? ", 2" : "2";
+    for (int y = 0; y < 80; y++) for (int x = 0; x < 80; x += 16) rows += "y" + std::to_string(y) + ".x" + std::to_string(x) + " = [" + row + "]\n";
+    write("rampas.mapa.toml", "[mapa]\nformato = 1\nfolha.arquivo = \"folha.png\"\nfolha.azulejo = [16, 16]\nfolha.colunas = 4\nfolha.beira = 0\nfolha.espaco = 0\n\n[terreno.subida]\nregra = \"um\"\nprimeiro = 2\n\n[camada.chao]\nordem = 0\n" + rows);
+    const auto ball = [](const char* id, int y) { return "[" + std::string(id) + "]\ncorpo.forma = \"bola\"\ncorpo.medida = [4, 4]\ncorpo.tipo = \"solto\"\nlugar.em = [1272, " + std::to_string(y) + "]\n\n"; };
+    scene("[morro]\ncorpo.rampa = [\"subida\"]\nmapa.arquivo = \"rampas.mapa.toml\"\n\n" + ball("alta", -10) + ball("baixa", 1186));
+    Played p(false);
+    p.steps(60);
+    check(p.g.troubles.size() == 1 && p.g.troubles[0] == "a.cena.toml: morro, mapa.arquivo: passou de 5000 azulejos de rampa, e os outros não seguram ninguém", "o teto de rampas avisa uma vez: " + all(p.g.troubles));
+    check(p.at("alta").y < 20 && p.at("baixa").y > 1230, "as primeiras seguram, e as que passam do teto não: " + num(p.at("alta").y) + ", " + num(p.at("baixa").y));
+}
 // O que a cena escreve fora do alcance, ou de um tamanho sem sentido, não entra no mundo: uma peça dessas estragaria a conta das outras.
 static void refuses() {
     build();
@@ -683,7 +697,7 @@ int main(int argc, char** argv) {
     else if (how == "--guia" && argc == 4) guide(argv[2]);
     else if (how == "--medir") measure();
     else if (argc != 2) return 2;
-    else falls(), walks(), rides_and_pushes(), tells(), asks(), carries(), hears(), keeps_going(), nests(), adjusts(), complains(), refuses(), lets_go(), repeats();
+    else falls(), walks(), rides_and_pushes(), tells(), asks(), carries(), hears(), keeps_going(), nests(), adjusts(), complains(), too_many_ramps(), refuses(), lets_go(), repeats();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }
