@@ -190,6 +190,8 @@ static void files(const std::filesystem::path& folder) {
     Dock tolerant(Panels, Usual);
     check(tolerant.read("atelie-paineis 1\r\nlado 0.5\r\nabas 0 vista fantasma\r\nabas 1 pecas arquivos conversa\r\n") && tolerant.write() == "atelie-paineis 1\nlado 0.5\n  abas 0 vista propriedades\n  abas 1 pecas arquivos conversa\n",
           "painel que o programa não tem sai, e o que o arquivo não conhecia entra como aba do primeiro lugar");
+    check(tolerant.read("atelie-paineis 1\nlado 0.2\nabas 0 pecas\nlado 0.7\nabas 1 vista arquivos\nabas 0 propriedades\n") && tolerant.write() == "atelie-paineis 1\nlado 0.2\n  abas 0 pecas\n  lado 0.7\n    abas 1 vista arquivos conversa\n    abas 0 propriedades\n",
+          "painel novo que divide o lugar com outro na arrumação padrão vai para junto dele, sem tomar a frente");
     check(tolerant.read("atelie-paineis 1\n\nlado 0.5\n   abas 1 fantasma vista\n\nlado 0.5\nabas 0 sumido\nabas 0 pecas propriedades arquivos conversa\n") && tolerant.write() == "atelie-paineis 1\nlado 0.5\n  abas 0 vista\n  abas 0 pecas propriedades arquivos conversa\n",
           "lugar que fica vazio some, e linha em branco e recuo não contam");
 }

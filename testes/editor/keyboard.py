@@ -54,6 +54,7 @@ with Screen() as t:
     p = Program(program, t, "--tela", "1200x700", "--arrumacao", kept, "--fichas", cards)
     p.expect(lambda: "PRONTO" in p.said() and p.last("tipo heroi "), "o editor abriu com a vista e a tabela à frente", 20)
     hand = Hand(t, p)
+    assert p.last("painel mapa ").split()[2:6] == p.last("painel vista ").split()[2:6] != p.last("painel pecas ").split()[2:6], "o mapa, que esta arrumação guardada não conhecia, devia vir junto da vista, e não na coluna das peças"
     assert p.last("teclado ") == "teclado vista", "com a vista à frente, o teclado começa na cena"
     click("linha parede-1 ")
     p.expect(lambda: p.last("escolhida ") == "escolhida parede-1", "a peça escolhida na lista")

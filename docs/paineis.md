@@ -50,7 +50,8 @@ O arquivo é gravado a cada mudança, inteiro e de uma vez: se o programa cair n
 
 **Arquivo estragado não derruba o editor.** Se a primeira linha é de outra versão, se uma linha não se entende, se falta ou sobra nó, se o mesmo
 painel aparece duas vezes ou se o arquivo passa de 64 KB, vale a arrumação padrão, e a sua volta a ser gravada na primeira mudança. Painel que o
-programa não tem mais é tirado, e painel novo, que o arquivo não conhecia, entra como aba do primeiro lugar.
+programa não tem mais é tirado, e painel novo, que o arquivo não conhecia, entra como aba junto de quem
+divide o lugar com ele na arrumação padrão: o **Mapa** e as **Fichas**, com a **Vista**. Sem nenhum desses, no primeiro lugar.
 
 ## De quem são as teclas
 
