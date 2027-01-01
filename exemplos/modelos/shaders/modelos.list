@@ -1,0 +1,13 @@
+#include "@FORGE@/Common_3/Graphics/FSL/defaults.h"
+
+#vert view.vert
+#include "@HERE@/View.vert.fsl"
+#end
+
+#frag view-sky.frag
+#include "@HERE@/Sky.frag.fsl"
+#end
+
+#frag view-final.frag
+#include "@HERE@/Final.frag.fsl"
+#end

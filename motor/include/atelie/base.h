@@ -69,6 +69,11 @@ inline Quat between(Vec3 a, Vec3 b) {                       // o giro mais curto
     Vec3 c = cross(a, b);
     return normalize(Quat{c.x, c.y, c.z, 1 + d});
 }
+inline Quat from_axes(Vec3 x, Vec3 y) {                     // o giro que leva os eixos x e y a estes dois, já de tamanho um e em esquadro
+    const Quat first = between({1, 0, 0}, x);
+    const Vec3 was = first.rotate({0, 1, 0});
+    return normalize(axis_angle(x, std::atan2(dot(cross(was, y), x), dot(was, y))) * first);
+}
 inline Quat slerp(Quat a, Quat b, float t) {
     float d = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
     if (d < 0) b = {-b.x, -b.y, -b.z, -b.w}, d = -d;
@@ -87,6 +92,13 @@ struct Rigid {                                              // primeiro gira, de
     Rigid operator*(const Rigid& b) const { return {r * b.r, apply(b.t)}; }
 };
 inline Rigid inverse(const Rigid& a) { Quat q = conjugate(a.r); return {q, -q.rotate(a.t)}; }
+
+struct Affine {                                             // giro, escala e lugar juntos: os eixos da peça e a origem dela
+    Vec3 x{1, 0, 0}, y{0, 1, 0}, z{0, 0, 1}, at;
+    Vec3 turn(Vec3 v) const { return x * v.x + y * v.y + z * v.z; }
+    Vec3 apply(Vec3 v) const { return turn(v) + at; }
+    Affine operator*(const Affine& b) const { return {turn(b.x), turn(b.y), turn(b.z), apply(b.at)}; }
+};
 
 // Roda f(primeiro, último) sobre [0, n) num grupo fixo de trabalhadores; quem chama trabalha junto.
 class Pool {

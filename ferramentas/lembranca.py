@@ -25,7 +25,7 @@ def machine():
         said.append(Path("/proc/driver/nvidia/version").read_text(encoding="utf-8"))
     except OSError:
         pass
-    for path in sorted([*Path("/usr/share/vulkan/icd.d").glob("*.json"), *Path("/usr/lib").glob("*-linux-gnu/libvulkan*.so"), *Path("/usr/bin").glob("*g++*"), *Path("/usr/bin").glob("clang*"), *Path("/usr/bin").glob("Xvfb"), *Path("/usr/bin").glob("setxkbmap")]):
+    for path in sorted([*Path("/usr/share/vulkan/icd.d").glob("*.json"), *Path("/usr/lib").glob("*-linux-gnu/libvulkan*.so"), *Path("/usr/bin").glob("*g++*"), *Path("/usr/bin").glob("clang*"), *Path("/usr/bin").glob("Xvfb"), *Path("/usr/bin").glob("setxkbmap"), *Path("/usr/bin").glob("cmake"), *Path("/usr/bin").glob("ninja"), *Path("/usr/bin").glob("git")]):
         if path.exists():
             said.append([str(path), path.stat().st_size, path.stat().st_mtime_ns])
     return said

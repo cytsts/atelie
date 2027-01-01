@@ -45,6 +45,8 @@ licenca = "MIT"
 entra = "dentro"
 origem = "https://github.com/jrouwe/JoltPhysics"
 para = "colisão, pano e corpo mole"
+situacao = "em uso"
+pasta = "fisica/externos/jolt"
 
 [[peca]]
 nome = "Box2D"
@@ -96,6 +98,8 @@ licenca = "MIT"
 entra = "dentro"
 origem = "https://github.com/zeux/meshoptimizer"
 para = "malhas leves e versões de longe"
+situacao = "em uso"
+pasta = "motor/externos/meshoptimizer"
 
 [[peca]]
 nome = "TressFX"
@@ -118,6 +122,7 @@ entra = "dentro"
 origem = "https://www.lua.org"
 para = "script dos jogos"
 situacao = "em uso"
+pasta = "nucleo/externos/lua"
 
 [[peca]]
 nome = "Clay"

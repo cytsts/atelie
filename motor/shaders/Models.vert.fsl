@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: MIT
+#include "Models.srt.h"
+STRUCT(VSInput)
+{
+    DATA(float3, p, POSITION);
+    DATA(float4, n, NORMAL);
+    DATA(float2, uv, TEXCOORD0);
+    DATA(float4, color, TEXCOORD1);
+    DATA(float4, x, TEXCOORD2);                             // os eixos da cópia, e em w onde ela está
+    DATA(float4, y, TEXCOORD3);
+    DATA(float4, z, TEXCOORD4);
+    DATA(float4, how, TEXCOORD5);                           // x: a versão; y: onde começam os ossos da cópia, ou -1 se ela está parada
+#ifdef BONED
+    DATA(uint4, joints, TEXCOORD6);                         // os quatro ossos que puxam o ponto
+    DATA(float4, shares, TEXCOORD7);                        // e quanto cada um: somam um
+#endif
+};
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float3, world, TEXCOORD0);
+    DATA(float3, n, TEXCOORD1);
+    DATA(float2, uv, TEXCOORD2);
+    DATA(float4, color, TEXCOORD3);
+    DATA(FLAT(uint), level, TEXCOORD4);
+};
+#ifdef BONED
+// Onde um osso põe o ponto, e para onde vira o rumo dele. A mesma conta de `posed`, em animation.h.
+float3 pulled(uint bone, float3 p)
+{
+    float4 q = float4(p, 1.0);
+    return float3(dot(gBones[bone * 3u], q), dot(gBones[bone * 3u + 1u], q), dot(gBones[bone * 3u + 2u], q));
+}
+float3 turned(uint bone, float3 n)
+{
+    return float3(dot(gBones[bone * 3u].xyz, n), dot(gBones[bone * 3u + 1u].xyz, n), dot(gBones[bone * 3u + 2u].xyz, n));
+}
+#endif
+ROOT_SIGNATURE(DefaultRootSignature)
+VSOutput VS_MAIN(VSInput In)
+{
+    INIT_MAIN;
+    VSOutput Out;
+    float3 x = In.x.xyz;
+    float3 y = In.y.xyz;
+    float3 z = In.z.xyz;
+    float3 at = In.p;
+    float3 lean = In.n.xyz;
+#ifdef BONED
+    if (In.how.y >= 0.0)
+    {
+        uint first = uint(In.how.y);
+        at = pulled(first + In.joints.x, In.p) * In.shares.x + pulled(first + In.joints.y, In.p) * In.shares.y + pulled(first + In.joints.z, In.p) * In.shares.z + pulled(first + In.joints.w, In.p) * In.shares.w;
+        lean = turned(first + In.joints.x, In.n.xyz) * In.shares.x + turned(first + In.joints.y, In.n.xyz) * In.shares.y + turned(first + In.joints.z, In.n.xyz) * In.shares.z + turned(first + In.joints.w, In.n.xyz) * In.shares.w;
+    }
+#endif
+    float3 p = x * at.x + y * at.y + z * at.z + float3(In.x.w, In.y.w, In.z.w);
+    // A normal de uma peça esticada usa os eixos cruzados; espelhada, eles apontam para dentro.
+    float3 n = cross(y, z) * lean.x + cross(z, x) * lean.y + cross(x, y) * lean.z;
+    Out.clip = mul(gModels.view, float4(p, 1.0));
+    Out.world = p;
+    Out.n = dot(cross(x, y), z) < 0.0 ? -n : n;
+    Out.uv = In.uv;
+    Out.color = In.color;
+    Out.level = uint(In.how.x);
+    RETURN(Out);
+}

@@ -19,7 +19,7 @@ from pathlib import Path
 import pesado
 from comum import ROOT, Problem, git, tip
 
-PROGRAMS = ("ola", "cenas")                                 # os que entendem --provas
+PROGRAMS = ("ola", "cenas", "modelos", "imagens")           # os que entendem --provas
 WORK, OUT = ROOT / "build-comparar", ROOT / "out" / "comparacao"
 FEW_MS, FEW = 0.05, 0.05                                    # menos que isto, em ms ou em parte do tempo, não é diferença que se note
 
@@ -59,10 +59,15 @@ def bring(commit):
     return folder / "fonte", folder / "build"
 
 
-def measure(build, folder, what):
+def those_in(source):
+    """Os exemplos que aquele código já tem: a base pode ser de antes de um deles."""
+    return [name for name in PROGRAMS if (source / "exemplos" / name).is_dir()]
+
+
+def measure(build, folder, what, programs=PROGRAMS):
     """Uma volta: roda as provas de cada exemplo. Devolve o tempo de cada etapa."""
     times = {}
-    for program in PROGRAMS:
+    for program in programs:
         report = folder / program / "tempos.txt"
         report.parent.mkdir(parents=True)
         go([build / program / program, "--sem-janela", "--provas", report.parent], report.parent, f"{what}: '{program}' não fez as provas")
@@ -105,7 +110,7 @@ def run(options):
     try:
         source, old = bring(commit)
         print(f"compila a base ({commit[:12]}) e a pasta como está", flush=True)
-        compile_at(source, old, PROGRAMS, "a base")
+        compile_at(source, old, those_in(source), "a base")
         new = WORK / "agora"
         compile_at(ROOT, new, (*PROGRAMS, "atelie_compare"), "a pasta")
         with tempfile.TemporaryDirectory(prefix="atelie-provas-") as place:
@@ -113,7 +118,7 @@ def run(options):
             for lap in range(options.voltas):               # alternadas, para o calor da placa pesar igual nas duas
                 print(f"volta {lap + 1} de {options.voltas}", flush=True)
                 for side, (build, laps) in sides.items():
-                    laps.append(measure(build, Path(place, side, str(lap)), side))
+                    laps.append(measure(build, Path(place, side, str(lap)), side, those_in(source) if side == "antes" else PROGRAMS))
             photos = {side: same_every_time([Path(place, side, str(lap)) for lap in range(options.voltas)], side) for side in sides}
             return show(photos, {side: laps for side, (_build, laps) in sides.items()}, new)
     finally:
