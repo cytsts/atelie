@@ -38,6 +38,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/salvar.md](docs/salvar.md): guardar a partida de um jogo: espaços, salvamento automático, cópia de segurança e o formato do arquivo
 - [docs/fisica.md](docs/fisica.md): corpos, colisão, raios e consultas, e como trocar a biblioteca de física
 - [docs/fisica-2d.md](docs/fisica-2d.md): a física em 2D: formas, plataforma de um lado só, sensores, raios, o mapa como chão e o personagem de plataforma
+- [docs/fisica-na-cena.md](docs/fisica-na-cena.md): a física 2D só com cena e script: o corpo e o personagem em campos da peça, o mapa como chão, as funções e os avisos do script
 - [docs/caminhos.md](docs/caminhos.md): achar caminho pelo chão do mundo, avisar de uma parede nova, o que a grade não vê e quanto custa
 - [docs/paineis.md](docs/paineis.md): a janela do editor, com painéis que se encaixam, e o arquivo que guarda a arrumação
 - [docs/animacao.md](docs/animacao.md): personagem com ossos: tocar e misturar movimentos, e assentar os pés no chão

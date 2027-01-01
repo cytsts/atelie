@@ -75,7 +75,7 @@ traz a dele no fim. Quem lê os três, e o `.png`, é o motor: [como usar](../mo
 | Pasta | O que tem | Licença |
 |---|---|---|
 | `motor/` | desenho, janela, som e arquivos | MIT |
-| `jogador/` | o programa que abre a pasta de um projeto 2D e roda o jogo, com a lista dos módulos que se ligam a ele: [projeto.md](projeto.md) | MIT |
+| `jogador/` | o programa que abre a pasta de um projeto 2D e roda o jogo, com a lista dos módulos que se ligam a ele: [projeto.md](projeto.md); o primeiro é a [física na cena](fisica-na-cena.md) | MIT |
 | `editor/` | a janela e os painéis que se encaixam: [paineis.md](paineis.md); a vista 3D em que se escolhe, move e alinha: [montar.md](montar.md) | MIT |
 | `nucleo/` | cena, peça pronta, [mapa de azulejos](mapa-de-azulejos.md), comandos, desfazer, resumos para IA, [partida guardada](salvar.md), [scripts](scripts.md), com o Lua escondido num arquivo só, e o [programa ao lado](programa-ao-lado.md); roda sem placa de vídeo | MIT |
 | `fisica/` | colisão, raios e consultas, com o Jolt escondido dentro, em 3D: [fisica.md](fisica.md), e o Box2D, em 2D: [fisica-2d.md](fisica-2d.md); e achar caminho: [caminhos.md](caminhos.md) | MIT |

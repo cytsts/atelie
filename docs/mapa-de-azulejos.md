@@ -158,7 +158,8 @@ sobra de briga do git e formato mais novo do que o programa conhece. `mapa --arr
 
 `TileMap::solid(x, y)` diz se há naquele lugar, em alguma camada, um azulejo de terreno com `solido = true`. Azulejo solto que
 barra a passagem entra num terreno de regra `"um"`. `TileMap::solid_blocks()` devolve todos eles juntados em retângulos, e `add_solids` os
-põe na [física em 2D](fisica-2d.md#o-mapa-vira-chão): poucas caixas grandes em vez de uma por azulejo, com o chão e o teto sem emenda.
+põe na [física em 2D](fisica-2d.md#o-mapa-vira-chão): poucas caixas grandes em vez de uma por azulejo, com o chão e o teto sem emenda. Num projeto isso é
+sozinho, e a peça do mapa ainda diz que terrenos são [rampa ou plataforma de um lado só](fisica-na-cena.md#o-mapa).
 
 ## Desenhar
 

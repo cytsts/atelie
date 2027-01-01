@@ -2,7 +2,8 @@
 
 Corpos que caem, batem e param, sensores, raios, o mapa de azulejos como chão e um personagem de plataforma pronto. O jogo só fala com
 `atelie/physics2d.h`. Quem faz a conta é o [Box2D](https://github.com/erincatto/box2d), que fica escondido e se pode trocar. Em 3D, é a
-[física](fisica.md).
+[física](fisica.md). Num [projeto 2D](projeto.md) nada disto se escreve: a cena e o script bastam, em [fisica-na-cena.md](fisica-na-cena.md). Este guia é para quem
+usa a física direto do C++.
 
 ```cpp
 #include "atelie/physics2d.h"
@@ -79,7 +80,8 @@ std::vector<Body> ground = add_solids(world, map, camera.points_per_metre, {}, {
 ```
 
 No CMake: `atelie::physics2d_tiles`. Cada retângulo de `solid_blocks` do [mapa de azulejos](mapa-de-azulejos.md#sólido) é um corpo parado, e o chão sai
-sem emenda. Se o mapa mudar, tire os corpos que vieram e peça outra vez. Rampa e plataforma de um lado só o mapa ainda não sabe dizer: são corpos à parte.
+sem emenda. Se o mapa mudar, tire os corpos que vieram e peça outra vez. Rampa e plataforma de um lado só são corpos à parte: na cena, é a peça do mapa que
+[diz quais são](fisica-na-cena.md#o-mapa).
 
 ## Personagem
 
@@ -134,8 +136,9 @@ function bateu(caixa)
 end
 ```
 
-São quatro: `corpo_em`, `corpo_velocidade`, `corpo_empurrar` e `raio`. No CMake: `atelie::physics2d_script`. O script conhece o corpo pelo número, que o jogo
-manda no evento: a cena ainda não liga peça e corpo. Criar corpo e mandar no personagem ficam no C++ até essa ligação existir.
+São quatro: `corpo_em`, `corpo_velocidade`, `corpo_empurrar` e `raio`. No CMake: `atelie::physics2d_script`. Servem ao programa em C++ que tem o mundo na
+mão: o script conhece o corpo pelo número, que o jogo manda no evento, e mede em metros. Num projeto, são [outras](fisica-na-cena.md#o-que-o-script-ganha), pela
+peça e em pontos.
 
 ## O mesmo resultado sempre
 
@@ -169,6 +172,5 @@ faça o que `atelie/physics2d.h` diz, mude `fisica/CMakeLists.txt` e passe em `c
 
 ## O que falta
 
-- A cena não cria corpos 2D sozinha: quem chama `add` é o jogo.
 - Juntas, como corda, dobradiça e mola, existem no Box2D e ainda não têm interface nossa.
 - Chão em curva, como morro, se faz com várias formas `convex`. O personagem passa liso nas emendas; uma bola solta pode dar um pulinho.

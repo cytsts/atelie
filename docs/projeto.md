@@ -9,8 +9,8 @@ python3 ferramentas/novo.py "Meu jogo" --2d --em ~/jogos     # cria ~/jogos/meu-
 build/jogador/jogador ~/jogos/meu-jogo                       # e joga
 ```
 
-**A** e **D**, ou as setas, andam, **F11** enche a tela e **Esc** sai. Mude a velocidade em `scripts/heroi.lua`, rode de novo e veja. Toda a arte do molde
-é feita por código, e o projeto criado é seu, sem precisar dar crédito.
+**A** e **D**, ou as setas, andam, **espaço** pula, **F11** enche a tela e **Esc** sai. Mude `personagem.velocidade` em `cenas/inicio.cena.toml`, rode de novo
+e veja. Toda a arte do molde é feita por código, e o projeto criado é seu, sem precisar dar crédito.
 
 ## A pasta
 
@@ -18,7 +18,7 @@ build/jogador/jogador ~/jogos/meu-jogo                       # e joga
 projeto.toml                 o nome, a primeira cena, a janela e quantos pontos valem um metro
 cenas/inicio.cena.toml       as peças
 mapas/inicio.mapa.toml       o chão de azulejos
-scripts/heroi.lua            como o personagem anda
+scripts/heroi.lua            o que o personagem faz com cada tecla
 arte/                        as imagens, e heroi.quadros.toml, com as animações
 ```
 
@@ -54,6 +54,7 @@ São campos como os outros do [arquivo de cena](formato-da-cena.md), e o script 
 | `imagem.repete` | `true` repete a imagem para os lados, na tela inteira: é como se faz um fundo |
 | `quadros.arquivo`, `quadros.toca` | a [folha de quadros](animacao-em-quadros.md) e a animação que toca; sem `toca`, a primeira do arquivo. Vale no lugar de `imagem.arquivo` |
 | `mapa.arquivo` | o [mapa de azulejos](mapa-de-azulejos.md). O lugar da peça é o canto do azulejo `[0, 0]` |
+| `corpo.tipo`, e os outros de `corpo` e `personagem` | a peça cai, bate, para ou anda: [fisica-na-cena.md](fisica-na-cena.md) |
 | `script.arquivo` | o [script](scripts.md) da peça. Em `[cena]`, o da cena inteira |
 | `camada.ordem`, `camada.paralaxe`, `camada.opacidade`, `camada.visivel` | fazem da peça uma camada, e o número dela é o nome que vai em `imagem.camada`. As do mapa também são camadas |
 | `camera.segue`, `camera.desvio` | o número da peça que a câmera segue, e quantos pontos a mais, `[x, y]` |
@@ -84,6 +85,8 @@ Além dos [comandos e perguntas](scripts.md#o-que-o-script-chama) de sempre:
 | `solido(x, y)` | se há ali um azulejo de terreno `solido` |
 | `abrir(cena)` | nada; troca de cena no fim do passo |
 
+E as [da física](fisica-na-cena.md#o-que-o-script-ganha), como `andar`, `pular` e `raio`, com os avisos `encostou`, `largou`, `entrou` e `saiu`.
+
 As ações são `esquerda`, `direita`, `cima`, `baixo`, `pular` (espaço), `agir` (E ou Enter) e `voltar` (Backspace), e respondem também ao controle. Com o
 dedo ou o mouse, arrastar e segurar anda para aquele lado, e um toque pula, e também chega à peça tocada. `agir` e `voltar` não têm gesto: num jogo de dedo, são botões na tela.
 
@@ -112,7 +115,7 @@ Sai com erro se o jogo teve algum defeito. Sem placa nem foto, um teste em C++ u
 
 ## Ligar um módulo
 
-Som, telas, física 2D e sorteio entram sem mudar o jogador. Cada um é uma classe com as funções de que precisa, e uma linha em
+Som, telas e sorteio entram sem mudar o jogador, como já entrou a [física 2D](../jogador/src/physics.cpp). Cada um é uma classe com as funções de que precisa, e uma linha em
 [modules.cpp](../jogador/src/modules.cpp):
 
 ```cpp
