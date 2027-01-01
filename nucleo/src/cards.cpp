@@ -15,7 +15,6 @@
 namespace atelie {
 using namespace toml;
 namespace {
-constexpr int Format = 1;
 constexpr size_t MostFlaws = 20, LongestName = 40, LongestCard = 80;
 constexpr double Farthest = 1e9, LongestText = 10000, MostPointed = 1000;  // limite além disto não limita nada
 constexpr std::array<std::string_view, 7> Kinds{"sim", "inteiro", "numero", "texto", "escolha", "ficha", "fichas"};  // na ordem de CardField::Kind
@@ -306,12 +305,12 @@ bool right_format(const Cards::File& file, const std::vector<Block>& all, std::s
     const auto top = std::find_if(all.begin(), all.end(), [&](const Block& b) { return b.id == header; });
     const Entry* said = top == all.end() ? nullptr : top->at("formato");
     const double* version = said ? said->value.as<double>() : nullptr;
-    if (version && *version > Format && *version == std::floor(*version)) {  // o resto pode ser novidade, e não defeito
+    if (version && *version > Cards::Format && *version == std::floor(*version)) {  // o resto pode ser novidade, e não defeito
         out.resize(from);
-        out.push_back({std::string(header), "formato", "foi escrito para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Format), said->line, file.name});
+        out.push_back({std::string(header), "formato", "foi escrito para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Cards::Format), said->line, file.name});
     } else if (out.size() > from) return false;
-    else if (top == all.end()) out.push_back({"", "", "falta a linha [" + std::string(header) + "], com formato = " + std::to_string(Format) + rest, 1, file.name});
-    else if (!version || *version != Format) out.push_back({std::string(header), "formato", "falta formato = " + std::to_string(Format), said ? said->line : top->line, file.name});
+    else if (top == all.end()) out.push_back({"", "", "falta a linha [" + std::string(header) + "], com formato = " + std::to_string(Cards::Format) + rest, 1, file.name});
+    else if (!version || *version != Cards::Format) out.push_back({std::string(header), "formato", "falta formato = " + std::to_string(Cards::Format), said ? said->line : top->line, file.name});
     return out.size() == from;
 }
 

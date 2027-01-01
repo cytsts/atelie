@@ -43,6 +43,7 @@ class Cards {
 public:
     struct File { std::string name, text; };                // "heroi.tipo.toml" ou "heroi.fichas.toml", e o que há dentro
     using Table = std::map<std::string, Card, std::less<>>; // pelo nome fixo de cada ficha
+    static constexpr int Format = 1;                        // a versão dos dois arquivos, em `formato`; a mais nova do que esta é recusada
     static constexpr const char* TypeFile = ".tipo.toml";
     static constexpr const char* CardsFile = ".fichas.toml";
 
