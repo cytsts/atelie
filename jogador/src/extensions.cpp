@@ -2,12 +2,15 @@
 // As extensões que o projeto.toml liga em `extensoes.usa`: as de Lua rodam num script só delas, e as de C++ são módulos que vêm numa biblioteca.
 // A que falta, erra ou não serve fica de fora com o motivo em `troubles`, e o jogo segue.
 #include <dlfcn.h>
+#include <elf.h>
 #include <sys/mman.h>
 #include <unistd.h>
 
 #include <algorithm>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <map>
 
 #include "atelie/data.h"
 #include "atelie/extension.h"
@@ -43,12 +46,44 @@ int line_of(const std::string& path, std::string_view field) {
 bool accepted(const std::string& sum) {
     std::error_code none;
     const char *config = std::getenv("XDG_CONFIG_HOME"), *home = std::getenv("HOME");
-    const std::string person = (config && *config == '/' ? config : std::string(home ? home : ".") + "/.config") + "/atelie/extensoes-aceitas.txt";
-    for (const std::string& list : {person, (fs::read_symlink("/proc/self/exe", none).parent_path() / "extensoes-aceitas.txt").string()}) {
+    const fs::path person = config && *config == '/' ? fs::path(config) : fs::path(home ? home : "") / ".config";
+    for (const fs::path& list : {person / "atelie/extensoes-aceitas.txt", fs::read_symlink("/proc/self/exe", none).parent_path() / "extensoes-aceitas.txt"}) {
+        if (!list.is_absolute()) continue;                  // a partir da pasta atual, a lista podia ser a de um projeto
         std::ifstream file(list);
         for (std::string line; std::getline(file, line);) if (line.substr(0, line.find(' ')) == sum) return true;
     }
     return false;
+}
+
+// O sim vale para um arquivo só: o que o faria carregar outro, de um lugar que ele mesmo escolhe. Vazio se não há nada disso.
+std::string reaches(std::string_view file) {
+    const auto get = [&](auto& to, uint64_t from) { return from <= file.size() && file.size() - from >= sizeof(to) && std::memcpy(&to, file.data() + from, sizeof(to)); };
+    const std::string broken = "não é uma biblioteca inteira";
+    Elf64_Ehdr head;
+    if (!get(head, 0) || std::memcmp(head.e_ident, ELFMAG, SELFMAG) || head.e_ident[EI_CLASS] != ELFCLASS64 || head.e_phentsize != sizeof(Elf64_Phdr)) return broken;
+    std::vector<Elf64_Phdr> parts(head.e_phnum);
+    for (size_t i = 0; i < parts.size(); i++) if (!get(parts[i], head.e_phoff + i * sizeof(Elf64_Phdr))) return broken;
+    const auto place = [&](uint64_t address) {              // de onde fica na memória para onde está no arquivo
+        for (const Elf64_Phdr& p : parts) if (p.p_type == PT_LOAD && address >= p.p_vaddr && address - p.p_vaddr < p.p_filesz) return p.p_offset + (address - p.p_vaddr);
+        return uint64_t(file.size());
+    };
+    const auto dynamic = std::find_if(parts.rbegin(), parts.rend(), [](const Elf64_Phdr& p) { return p.p_type == PT_DYNAMIC; });  // se há duas, o sistema usa a última
+    if (dynamic == parts.rend()) return broken;
+    std::vector<uint64_t> names;
+    uint64_t texts = 0;
+    Elf64_Dyn one;
+    for (uint64_t at = place(dynamic->p_vaddr);; at += sizeof(one)) {
+        if (!get(one, at)) return broken;
+        if (one.d_tag == DT_NULL) break;
+        if (one.d_tag == DT_RPATH || one.d_tag == DT_RUNPATH) return "diz onde procurar outras bibliotecas (RUNPATH), e o seu sim vale só para este arquivo: compile sem isso";
+        if (one.d_tag == DT_STRTAB) texts = one.d_un.d_ptr;
+        if (one.d_tag == DT_NEEDED || one.d_tag == DT_AUXILIARY || one.d_tag == DT_FILTER) names.push_back(one.d_un.d_val);
+    }
+    for (const uint64_t n : names) {
+        const std::string_view rest = file.substr(std::min<uint64_t>(place(texts + n), file.size())), name = rest.substr(0, rest.find('\0'));
+        if (name.find('/') != name.npos) return "carrega também " + std::string(name) + ", e o seu sim vale só para este arquivo: junte o código a ela";
+    }
+    return "";
 }
 
 class Extensions final : public Module {
@@ -193,16 +228,23 @@ private:
         const auto said = [](std::string_view s) { return std::string(s.substr(native::Mark.size())); };
         if (at == text->npos) return wrong(game, name, file + ": não é uma extensão do Ateliê: falta ATELIE_EXTENSION"), false;
         if (const std::string theirs(text->c_str() + at); theirs != ours) return wrong(game, name, file + ": foi compilada para outro: " + said(theirs) + "; este é: " + said(ours) + ". Compile de novo"), false;
-        if (const std::string sum = sha256({text->begin(), text->end()}); !accepted(sum))
+        if (const std::string other = reaches(*text); !other.empty()) return wrong(game, name, file + ": " + other), false;
+        const std::string sum = sha256({text->begin(), text->end()});
+        if (!accepted(sum))
             return wrong(game, name, file + ": é código nativo, que pode tudo o que você pode nesta máquina, e este arquivo ainda não tem o seu sim. Se confia em quem o fez, rode: python3 ferramentas/extensao.py aceitar PASTA-DO-JOGO " + name), false;
         // Carrega-se a cópia que foi conferida, e não o arquivo, que alguém podia trocar entre uma coisa e outra. Ela fica aberta até o programa fechar: o número dela é o nome da biblioteca, e com outra no mesmo número viria a primeira.
-        const int copy = memfd_create(name.c_str(), MFD_CLOEXEC);
-        size_t done = 0;
-        for (ssize_t n = 1; copy >= 0 && n > 0 && done < text->size(); done += size_t(std::max<ssize_t>(n, 0))) n = write(copy, text->data() + done, text->size() - done);
-        void* library = copy >= 0 && done == text->size() ? dlopen(("/proc/self/fd/" + std::to_string(copy)).c_str(), RTLD_NOW | RTLD_LOCAL) : nullptr;
-        const char* failed = library ? nullptr : dlerror();
-        if (!library && copy >= 0) ::close(copy);
-        if (!library) return wrong(game, name, file + ": não carregou: " + (failed ? failed : "não há memória")), false;
+        // Por isso há uma só de cada soma: abrir o projeto de novo usa a que já está lá.
+        static std::map<std::string, void*> libraries;
+        void*& library = libraries[sum];
+        if (!library) {
+            const int copy = memfd_create(name.c_str(), MFD_CLOEXEC);
+            size_t done = 0;
+            for (ssize_t n = 1; copy >= 0 && n > 0 && done < text->size(); done += size_t(std::max<ssize_t>(n, 0))) n = write(copy, text->data() + done, text->size() - done);
+            library = copy >= 0 && done == text->size() ? dlopen(("/proc/self/fd/" + std::to_string(copy)).c_str(), RTLD_NOW | RTLD_LOCAL) : nullptr;
+            const char* failed = library ? nullptr : dlerror();
+            if (!library && copy >= 0) ::close(copy);
+            if (!library) return wrong(game, name, file + ": não carregou: " + (failed ? failed : "não há memória")), false;
+        }
         const auto entry = reinterpret_cast<const native::Card* (*)()>(dlsym(library, native::Entry));
         const native::Card* card = entry ? entry() : nullptr;
         if (!card || card->stamp != ours) return wrong(game, name, file + ": a entrada dela não é a deste Ateliê: falta ATELIE_EXTENSION"), false;

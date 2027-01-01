@@ -371,7 +371,9 @@ def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
 
     accepted = extensao.carried(inside, program)            # as em C++ são parte do jogo, e o sim delas vai ao lado do programa
     for path in (path for part, path in inside.items() if part.startswith("dados/extensoes/") and part.endswith(".so")):
-        wanted, _places, version = needs(path)
+        wanted, places, version = needs(path)
+        if places:
+            raise Problem(f"a extensão {path.name} procura bibliotecas em {', '.join(places)} (RUNPATH), e o jogador não a carrega: compile sem isso")
         if strange := sorted(set(wanted) - SYSTEM):
             raise Problem(f"a extensão {path.name} pede {', '.join(strange)}, que não é do sistema: junte a biblioteca a ela")
         glibc = ".".join(map(str, max(version, tuple(map(int, glibc.split("."))))))

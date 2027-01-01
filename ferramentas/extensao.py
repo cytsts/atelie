@@ -21,12 +21,13 @@ from comum import ROOT, Problem, read_toml
 MOLDS = ROOT / "ferramentas/moldes"
 NAME = "nome_da_extensao"                                   # no molde, onde vai o nome, também no nome do arquivo
 LIST = "extensoes-aceitas.txt"                              # o mesmo nome em jogador/src/extensions.cpp
+RULE = r"[a-z][a-z0-9_]{0,39}"                               # o nome: vai para a lista de aceites, uma por linha
 MARK = b"atelie-extensao: "                                 # o selo, de jogador/include/atelie/native.h
 
 
 def create(kind, where, name):
     where = Path(where)
-    if not re.fullmatch(r"[a-z][a-z0-9_]{0,39}", name):
+    if not re.fullmatch(RULE, name):
         raise Problem("o nome é de minúsculas sem acento, números e _, e começa com letra, como vento")
     if not where.is_dir():
         raise Problem(f"não achei a pasta {where}")
@@ -54,10 +55,14 @@ def card(folder):
     try:
         read = read_toml(path)["extensao"]
         name, file = read["nome"], read["arquivo"]
-    except (ValueError, KeyError) as wrong:
+    except (ValueError, KeyError, TypeError) as wrong:
         raise Problem(f"{path}: {wrong}") from None
-    if not isinstance(file, str) or not file.endswith(".so"):
-        raise Problem(f"{name}: só a de C++ se compila e se aceita, e o arquivo dela é {file}")
+    if not isinstance(name, str) or not re.fullmatch(RULE, name):
+        raise Problem(f"{path}: o nome {name!r} não serve: é de minúsculas sem acento, números e _, e começa com letra")
+    if name != Path(os.path.abspath(folder)).name:
+        raise Problem(f"{path}: o nome lá é {name}, e a pasta tem de ter o mesmo")
+    if not isinstance(file, str) or not file.isprintable() or not file.endswith(".so"):
+        raise Problem(f"{name}: só a de C++ se compila e se aceita, e o arquivo dela é {file!r}")
     place, home = (Path(folder) / file).resolve(), Path(folder).resolve()
     if not place.is_relative_to(home):
         raise Problem(f"{name}: {file} sai da pasta dela")
@@ -84,13 +89,24 @@ def build(folder, player, accepts=False):
     unfinished.replace(target)
     print(target)
     if accepts:
-        accept(name, target)
+        accept(name, total(target))
 
 
-def accept(name, library):
-    home = os.environ.get("XDG_CONFIG_HOME", "")
-    path = (Path(home) if home.startswith("/") else Path.home() / ".config") / "atelie" / LIST
-    line = f"{hashlib.sha256(library.read_bytes()).hexdigest()} {name}\n"
+def total(library):
+    return hashlib.sha256(library.read_bytes()).hexdigest()
+
+
+def person():
+    """A lista da pessoa, no mesmo lugar em que o jogador a lê. Nunca a partir da pasta atual, que pode ser a de um projeto de fora."""
+    config, home = os.environ.get("XDG_CONFIG_HOME", ""), os.environ.get("HOME", "")
+    if not config.startswith("/") and not home.startswith("/"):
+        raise Problem("não sei onde fica a sua lista de extensões aceitas: HOME não é um caminho inteiro")
+    return (Path(config) if config.startswith("/") else Path(home) / ".config") / "atelie" / LIST
+
+
+def accept(name, seen):
+    """Grava o sim para a soma que a pessoa viu, e não para o que estiver no arquivo agora."""
+    path, line = person(), f"{seen} {name}\n"
     if not path.is_file() or line not in path.read_text(encoding="utf-8").splitlines(keepends=True):
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "a", encoding="utf-8") as file:
@@ -103,25 +119,34 @@ def ask(game, name):
     found, library = card(Path(game) / "extensoes" / name)
     if not library.is_file():
         raise Problem(f"{found}: não há {library.name}: compile antes")
-    print(f"{library}\n  sha256 {hashlib.sha256(library.read_bytes()).hexdigest()}\n  É código nativo: pode ler, mudar e apagar tudo o que você pode, e usar a rede.")
+    seen = total(library)
+    print(f"{library}\n  sha256 {seen}\n  É código nativo: pode ler, mudar e apagar tudo o que você pode, e usar a rede.")
     if not sys.stdin.isatty():
         raise Problem("o sim se dá num terminal, por uma pessoa")
     if input("  Confia em quem fez este arquivo? Escreva sim: ").strip().lower() != "sim":
         raise Problem("não foi aceita")
-    accept(found, library)
+    accept(found, seen)
 
 
 def carried(inside, program):
-    """Para o pacote de um jogo: as somas das extensões em C++ que vão nele. A que não serve para este jogador não passa."""
-    natives = {part: path for part, path in inside.items() if re.fullmatch(r"dados/extensoes/.+\.so", part)}
+    """Para o pacote de um jogo: as somas das extensões em C++ que vão nele. A que não serve para este jogador, ou ainda não tem o sim da pessoa, não passa."""
+    natives = {part: path for part, path in inside.items() if part.startswith("dados/extensoes/") and part.endswith(".so")}
     if not natives:
         return ""
     ours = [found.split(b"\0")[0] for found in program.read_bytes().split(MARK)[1:]]
-    for part, path in natives.items():
+    agreed = {line.split(" ")[0] for line in person().read_text(encoding="utf-8").splitlines()} if person().is_file() else set()
+    lines = []
+    for part, path in sorted(natives.items()):
+        name = part.split("/")[2]
+        if not re.fullmatch(RULE, name):
+            raise Problem(f"{part.removeprefix('dados/')!r} não está na pasta de uma extensão, com o nome dela")
         seal = path.read_bytes().partition(MARK)[2].split(b"\0")[0]
         if not seal or seal not in ours:
             raise Problem(f"{part.removeprefix('dados/')} não foi compilada para este jogador: rode ferramentas/extensao.py compilar")
-    return "".join(f"{hashlib.sha256(path.read_bytes()).hexdigest()} {part.split('/')[2]}\n" for part, path in sorted(natives.items()))
+        if (seen := total(path)) not in agreed:
+            raise Problem(f"{part.removeprefix('dados/')} é código nativo e ainda não tem o seu sim. Se confia em quem o fez, rode: python3 ferramentas/extensao.py aceitar PASTA-DO-JOGO {name}")
+        lines.append(f"{seen} {name}\n")
+    return "".join(lines)
 
 
 def main(args):

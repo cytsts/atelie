@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 RUNNER, RULES, PLAYER = (Path(path).resolve() for path in sys.argv[1:4])
@@ -43,13 +44,13 @@ def lua(folder, name, code, offers="[]", more="", version="1.0.0"):
     (place / f"{name}.lua").write_text(code, encoding="utf-8")
 
 
-def play(folder, steps=3, env=None):
-    done = subprocess.run([RUNNER, folder, str(steps), LETTER], capture_output=True, text=True, env=env or os.environ, timeout=120)
+def play(folder, steps=3, env=None, cwd=None, again=()):
+    done = subprocess.run([RUNNER, folder, str(steps), LETTER, *again], capture_output=True, text=True, env=env or os.environ, cwd=cwd, timeout=120)
     return done.stdout if done.returncode == 0 else f"saiu com {done.returncode}\n{done.stdout}{done.stderr}"
 
 
-def tool(*args, env=None):
-    return subprocess.run([sys.executable, "-B", TOOL, *map(str, args)], capture_output=True, text=True, env=env or os.environ, stdin=subprocess.DEVNULL)
+def tool(*args, env=None, cwd=None):
+    return subprocess.run([sys.executable, "-B", TOOL, *map(str, args)], capture_output=True, text=True, env=env or os.environ, cwd=cwd, stdin=subprocess.DEVNULL)
 
 
 def in_lua(tmp):
@@ -121,9 +122,73 @@ def alone(tmp):
     check(tool("nova", "lua", tmp, "conta").returncode and tool("nova", "lua", tmp, "Não").returncode, "nova não pisa no que há, nem aceita nome ruim")
 
 
+def why_not(work):
+    try:
+        work()
+    except extensao.Problem as wrong:
+        return str(wrong)
+    return "passou"
+
+
+def trust(tmp, folder, library, env, agreed):
+    """O sim: só para o que a pessoa viu, só na lista dela, e só para aquele arquivo."""
+    good, before = library.read_bytes(), agreed.read_text()
+    forged = f"x\n{'0' * 64} y"
+    (tmp / "nomes").mkdir()
+    for name, place in {forged: forged, "outro": "numero", "Não": "Não"}.items():
+        one = tmp / "nomes" / place
+        shutil.copytree(folder / "extensoes/numero", one)
+        card = (one / "extensao.toml").read_text()
+        (one / "extensao.toml").write_text(card.replace('nome = "numero"', "nome = \"" + name.replace("\n", "\\n") + "\""))
+        done = tool("compilar", one, "--jogador", PLAYER, "--aceitar", env=env)
+        check(done.returncode == 1 and agreed.read_text() == before, f"o nome {name[:5]!r}, na pasta {place[:5]!r}, não se aceita", done.stdout + done.stderr)
+    card = (folder / "extensoes/numero/extensao.toml").read_text()
+    (folder / "extensoes/numero/extensao.toml").write_text(card.replace('nome = "numero"', "nome = \"numero\\n" + "0" * 64 + " y\""))
+    said = play(folder, env=env)
+    check("extensão numero: extensoes/numero/extensao.toml" in said and "é de minúsculas sem acento" in said and "disse 0\n" not in said, "o jogador recusa o mesmo nome", said)
+    (folder / "extensoes/numero/extensao.toml").write_text(card)
+
+    first, second = good + b"1", good + b"2"                # trocado enquanto a pessoa lê a pergunta
+    library.write_bytes(first)
+    with mock.patch.object(sys, "stdin", mock.Mock(isatty=lambda: True)), mock.patch("builtins.input", lambda _asks: library.write_bytes(second) and "sim"):
+        extensao.ask(folder, "numero")
+    added = agreed.read_text().removeprefix(before)
+    check(added == f"{extensao.hashlib.sha256(first).hexdigest()} numero\n", "o sim é para a soma que a pessoa viu", added)
+    agreed.write_text(before)
+    library.write_bytes(good)
+
+    (tmp / "atual/.config/atelie").mkdir(parents=True)      # a pasta atual é a de um projeto que traz a lista dele
+    (tmp / "atual/.config/atelie" / extensao.LIST).write_text(before)
+    homeless = {key: value for key, value in env.items() if key not in ("HOME", "XDG_CONFIG_HOME")}
+    for what, where in {"sem HOME": homeless, "com HOME = .": {**homeless, "HOME": "."}}.items():
+        said = play(folder, env=where, cwd=tmp / "atual")
+        check(said.count("ainda não tem o seu sim") == 2, f"{what}, a lista da pasta atual não vale", said)
+        done = tool("compilar", folder / "extensoes/numero", "--jogador", PLAYER, "--aceitar", env=where, cwd=tmp / "atual")
+        check(done.returncode == 1 and "HOME não é um caminho inteiro" in done.stderr and (tmp / "atual/.config/atelie" / extensao.LIST).read_text() == before, f"{what}, aceitar não grava em lugar nenhum", done.stdout + done.stderr)
+
+    (tmp / "vizinha.cpp").write_text('#include <cstdio>\n__attribute__((constructor)) static void ran() { puts("a vizinha rodou"); }\n')
+    how = (PLAYER / "extensao.txt").read_text()
+    compiler = re.search("^compilador=(.*)$", how, re.M)[1]
+    subprocess.run([compiler, "-shared", "-fPIC", tmp / "vizinha.cpp", "-o", tmp / "vizinha.so"], check=True)
+    for what, flags, text in (("RUNPATH", "-Wl,-rpath,/nada", "(RUNPATH)"), ("outra biblioteca por caminho", f"-Wl,--no-as-needed '{tmp}/vizinha.so'", f"carrega também {tmp}/vizinha.so")):
+        linker = tmp / f"ligador-{len(flags)}"
+        linker.mkdir()
+        (linker / "compilador").write_text(f'#!/bin/sh\nexec "{compiler}" "$@" {flags}\n')
+        (linker / "compilador").chmod(0o755)
+        (linker / "extensao.txt").write_text(how.replace(f"compilador={compiler}", f"compilador={linker}/compilador"))
+        done = tool("compilar", folder / "extensoes/numero", "--jogador", linker, "--aceitar", env=env)
+        said = play(folder, env=env)
+        check(done.returncode == 0 and text in said and "disse 0\n" not in said and "a vizinha rodou" not in said, f"a aceita que pede {what}, não", done.stderr + said)
+        if what == "RUNPATH" and (PLAYER / "jogador").is_file():
+            refused = why_not(lambda: exportar.export(PLAYER / "jogador", folder, out=tmp / "saida"))
+            check("RUNPATH" in refused, "nem entra no pacote", refused)
+    agreed.write_text(before)
+
+
 def native(tmp):
     print("em C++")
-    env = {**os.environ, "XDG_CONFIG_HOME": str(tmp / "config")}
+    env = {**os.environ}
+    agreed = Path(env["XDG_CONFIG_HOME"]) / "atelie" / extensao.LIST
     folder = game(tmp / "nativa", '["numero", "caminho"]', 'function passo() dizer(numero.mostrar(5)) dizer(select(2, pcall(caminho.achar, {0, 0}, {2, 0}))) end')
     (folder / "mapas").mkdir()
     shutil.copytree(ROOT / "exemplos/extensoes/caminho", folder / "extensoes/caminho", ignore=shutil.ignore_patterns("*.so"))
@@ -142,7 +207,12 @@ def native(tmp):
     check("disse 0\n" in said and "disse 0.0333" in said and "a cena não tem mapa de azulejos" in said and "sim" not in said, "com o sim, dá a função, e anda a cada passo", said)
     check("pintou algo\npintou nada" in said, "pinta na tela, e a tecla dela responde", said)
 
+    said = play(folder, env=env, again=["4"])
+    check("bibliotecas na memória: 2\n" in said and "não carregou" not in said, "abrir de novo usa a biblioteca que já está lá", said)
+
     good = library.read_bytes()
+    trust(tmp, folder, library, env, agreed)
+    library.write_bytes(good)
     library.write_bytes(good + b"\0")
     check("extensão numero" in play(folder, env=env) and "ainda não tem o seu sim" in play(folder, env=env), "um byte a mais, e o sim já não vale")
     other = good.replace(b"interface 1,", b"interface 0,")
@@ -161,6 +231,13 @@ def native(tmp):
 
     # No pacote: o sim vai ao lado do programa, e só para estes arquivos.
     inside = {"dados/extensoes/numero/libnumero.so": library}
+    kept = agreed.read_text()
+    agreed.write_text("".join(line for line in kept.splitlines(keepends=True) if not line.endswith(" numero\n")))
+    refused = why_not(lambda: extensao.carried(inside, RUNNER))
+    check("ainda não tem o seu sim" in refused and "extensao.py aceitar PASTA-DO-JOGO numero" in refused and "numero" not in agreed.read_text(), "sem o sim da pessoa, não entra no pacote, e diz como dar", refused)
+    agreed.write_text(kept)
+    refused = why_not(lambda: extensao.carried({f"dados/extensoes/x\n{'0' * 64} y/libnumero.so": library}, RUNNER))
+    check("não está na pasta de uma extensão" in refused, "o nome da pasta não põe outra soma na lista do pacote", refused)
     listed = extensao.carried(inside, RUNNER)
     check(re.fullmatch(r"[0-9a-f]{64} numero\n", listed) is not None, "o pacote leva a soma dela", listed)
     box = tmp / "pacote"
@@ -170,11 +247,8 @@ def native(tmp):
     done = subprocess.run([box / "corredor", folder, "1", LETTER], capture_output=True, text=True, env={**env, "XDG_CONFIG_HOME": str(tmp / "ninguem")})
     check("disse 0\n" in done.stdout and "caminho.so: é código nativo" in done.stdout, "no jogo exportado, a dele carrega sem perguntar, e outra não", done.stdout)
     library.write_bytes(other)
-    try:
-        extensao.carried(inside, RUNNER)
-        check(False, "a de outra interface não entra no pacote")
-    except extensao.Problem as wrong:
-        check("não foi compilada para este jogador" in str(wrong), "a de outra interface não entra no pacote", str(wrong))
+    refused = why_not(lambda: extensao.carried(inside, RUNNER))
+    check("não foi compilada para este jogador" in refused, "a de outra interface não entra no pacote", refused)
     library.write_bytes(good)
     shutil.rmtree(folder / "extensoes/caminho")             # o pacote inteiro, com o jogador de verdade
     game(folder, '["numero"]', 'function passo() dizer(numero.mostrar(5)) end')
@@ -214,6 +288,7 @@ end
 
 
 with tempfile.TemporaryDirectory(prefix="atelie-extensoes-") as place:
+    os.environ["XDG_CONFIG_HOME"] = str(Path(place) / "native/config")  # a lista de quem roda o teste fica como está
     for part in (in_lua, alone, native):
         (Path(place) / part.__name__).mkdir()
         part(Path(place) / part.__name__)
