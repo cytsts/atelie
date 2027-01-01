@@ -30,3 +30,11 @@ target_link_libraries(atelie_script_test PRIVATE atelie::script)
 # Além dos dados, o teste olha quem inclui o Lua no núcleo e que nomes a biblioteca deixa para fora.
 add_test(NAME script COMMAND atelie_script_test "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/nucleo" $<TARGET_FILE:atelie_script>)
 set_tests_properties(script PROPERTIES REQUIRED_FILES "${CMAKE_SOURCE_DIR}/docs/scripts.md")
+add_executable(atelie_sidecar_test sidecar.cpp)
+atelie_defaults(atelie_sidecar_test)
+target_link_libraries(atelie_sidecar_test PRIVATE atelie::sidecar)
+add_test(NAME sidecar COMMAND atelie_sidecar_test "${CMAKE_SOURCE_DIR}/docs/programa-ao-lado.md")
+# Com o Blender de verdade, sempre sem janela: pulado onde ele não existe, e um por vez na máquina.
+add_test(NAME sidecar_blender COMMAND atelie_sidecar_test --blender "${CMAKE_SOURCE_DIR}/pontes/blender")
+set_tests_properties(sidecar_blender PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK blender)
+set_tests_properties(sidecar PROPERTIES TIMEOUT 120 REQUIRED_FILES "${CMAKE_SOURCE_DIR}/docs/programa-ao-lado.md")
