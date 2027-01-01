@@ -16,6 +16,8 @@ Não há o que ligar. São vigiadas as imagens de arquivo que a cena usa:
 | a que fica ao lado de um `.gltf` ou `.glb` | atualiza | atualiza |
 | a que está dentro do `.glb` | não | não |
 
+O editor mostra o material que veio no modelo. A [foto do MCP](mcp.md#a-foto) mostra o escolhido e lê a imagem a cada pedido: sai com a última salva.
+
 No material serve PNG, JPEG, `.kra`, `.ora` e `.psd`. Com `imagem.cor = "materiais/pedra.kra"`, basta o **Ctrl+S** do Krita. O GIMP salva em `.xcf`,
 que o Ateliê não lê: nele, exporte por cima do PNG. Do arquivo de pintura vem a imagem [com todas as camadas juntas](../motor/LEIA-ME.md#arquivos-de-pintura).
 
