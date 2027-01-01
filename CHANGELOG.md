@@ -48,3 +48,4 @@ Conferência de peça: furo, face virada, UV, normal, grade e mesma seed, com o 
 Peça direto na memória: a malha que o script faz no Blender chega à cena sem arquivo, com `entregar(objeto)`. Doze mil triângulos, em 13 ms. Veja `docs/peca-na-memoria.md`.
 Pelo MCP o agente também vê o que fez: `resumo`, `medidas` e `foto` da cena aberta, e toda resposta tem teto de tamanho.
 Fichas do jogo: heróis, itens, habilidades e inimigos em tabela, editados na janela, em texto ou por MCP; campo errado é recusado com o motivo. Veja `docs/fichas.md`.
+Movimentos e efeitos em 2D: a peça desliza, a carta vira, a tela escurece, treme e muda de tom, chove, sobe poeira e o golpe passa por cima, tudo numa linha do script; cada um se desliga sem mudar o jogo. Veja com `build/efeitos/efeitos`.

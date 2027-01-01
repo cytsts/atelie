@@ -25,6 +25,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/imagens-2d.md](docs/imagens-2d.md): imagens recortadas de uma folha, camadas com paralaxe e câmera 2D que não borra nem treme, com o teto de tempo
 - [docs/tapado.md](docs/tapado.md): a placa de vídeo deixa de fora as cópias tapadas por outras, sem piscar; como usar, desligar e quanto custa
 - [docs/animacao-em-quadros.md](docs/animacao-em-quadros.md): personagem 2D de folha de quadros: animações com nome, tempo por quadro e aviso no quadro marcado, e o arquivo em texto
+- [docs/movimentos-e-efeitos.md](docs/movimentos-e-efeitos.md): deslizar, virar, escurecer, tremer, tom, chuva, poeira e golpe chamados do script; sequência, aviso, ligar e desligar cada um, e quanto custa
 - [docs/mapa-de-azulejos.md](docs/mapa-de-azulejos.md): o mapa de azulejos: pintar, preencher, a borda que se acerta sozinha, o arquivo feito para o git e quanto custa
 - [docs/plataformas.md](docs/plataformas.md): o que o Linux desktop e o Android exigem, e as regras de desempenho
 - [docs/formato-da-cena.md](docs/formato-da-cena.md): como uma cena se escreve, em 2D e 3D, e como conferir uma

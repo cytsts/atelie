@@ -42,6 +42,9 @@ mesmo com qualquer número de quadros por segundo.
 `build/azulejos/azulejos` é um mapa de azulejos: pinta-se a grama, o caminho e o muro, e a borda se acerta sozinha. O mapa é um arquivo de texto em que
 mudar um azulejo muda uma linha. [Como funciona](docs/mapa-de-azulejos.md).
 
+`build/efeitos/efeitos` mostra os movimentos e efeitos 2D que um script chama numa linha: a peça desliza, a carta vira, a tela escurece e treme, chove e sobe
+poeira. Cada um se desliga sem mudar o jogo. [Como funciona](docs/movimentos-e-efeitos.md).
+
 ## A ideia
 
 Quem faz um jogo sozinho ou em grupo pequeno vive pulando entre programas que não se conhecem. O Ateliê junta tudo em volta de uma cena:

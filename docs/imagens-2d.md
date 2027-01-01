@@ -114,6 +114,8 @@ O [mapa de azulejos](mapa-de-azulejos.md) e a tarefa 3.7 usam o que está aqui:
   exemplo. `flip_x` vira quem anda para o outro lado.
 - Folha alisada que vai ser vista de longe pede azulejos de lado 2, 4, 8, 16, 32…, alinhados à grade: é o que mantém cada um separado nas versões menores.
 
+Tom, chuva, poeira, tela escura e golpe por cima da cena entram nesta mesma lista: são os [movimentos e efeitos](movimentos-e-efeitos.md).
+
 ## O que ainda não faz
 
 - **Cena de arquivo:** desenhar um `.cena.toml` 2D, com `imagem.arquivo`, fica para as tarefas que montam o projeto 2D. As medidas já são as mesmas.
