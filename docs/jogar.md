@@ -14,7 +14,8 @@ Ao parar, a peça escolhida, a câmera e a fila de desfazer estão onde estavam,
 meio é largado ao começar; o que se escrevia numa ficha vale antes de o jogo começar, e se não serve ele não começa.
 
 **F5** e **Parar** funcionam com qualquer painel à frente: com outra aba no lugar da vista, o botão continua no mesmo canto. As teclas do jogo não chegam à
-tabela das fichas, ao mapa nem aos atalhos. O jogo não mostra o mapa de azulejos: por enquanto a cena não aponta para ele.
+tabela das fichas, ao mapa nem aos atalhos. O jogo daqui não mostra o mapa de azulejos
+que a cena diz em `mapa.arquivo`: quem o mostra é o [jogador](projeto.md).
 
 ## O que roda
 
@@ -52,6 +53,7 @@ São campos como os outros, e a versão do [formato](formato-da-cena.md) não mu
 
 A cópia sabe o que o editor sabe:
 
+- **Os outros arquivos do projeto.** `incluir` e `ler_texto` leem da [pasta dele](scripts.md#vários-arquivos), como no jogador.
 - **As fichas.** O script as lê e as muda pelos comandos de sempre, e ao parar as do editor e os arquivos delas estão como antes.
 - **Os comandos e os campos que o jogo ensinou ao editor**, com os limites deles, e as cenas que o editor já tem abertas.
 - **As recusas.** O que não pode no editor não pode no jogo. E, jogando, comando nenhum põe arquivo na pasta do projeto, como faz o `trazer`.
