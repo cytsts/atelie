@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
-# atelie::core   a cena, as que entram dentro dela, os comandos que a mudam, a partida guardada, o contrato das ferramentas e a folha de quadros em texto; não precisa de placa de vídeo nem de janela
-add_library(atelie_core STATIC src/commands.cpp src/frames_file.cpp src/library.cpp src/save.cpp src/scene.cpp src/snap.cpp src/tool.cpp)
+# atelie::core   a cena, as que entram dentro dela, o mapa de azulejos, os comandos que os mudam, a partida guardada, o contrato das ferramentas e a folha de quadros em texto; não precisa de placa de vídeo nem de janela
+add_library(atelie_core STATIC src/commands.cpp src/frames_file.cpp src/library.cpp src/save.cpp src/scene.cpp src/snap.cpp src/tilemap.cpp src/tilemap_commands.cpp src/tool.cpp)
 add_library(atelie::core ALIAS atelie_core)
 atelie_defaults(atelie_core)
 target_include_directories(atelie_core PUBLIC include)
@@ -22,6 +22,9 @@ if(NOT ANDROID)                                             # ferramenta de quem
   add_executable(cena tools/scene.cpp)
   atelie_defaults(cena)
   target_link_libraries(cena PRIVATE atelie_core)
+  add_executable(mapa tools/tilemap.cpp)
+  atelie_defaults(mapa)
+  target_link_libraries(mapa PRIVATE atelie_core)
   add_executable(ferramenta tools/tool.cpp)
   atelie_defaults(ferramenta)
   target_link_libraries(ferramenta PRIVATE atelie_core)
