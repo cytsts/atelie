@@ -79,3 +79,7 @@ Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a past
 Demo do RPG pequeno, só a batalha por turno: heróis, golpes, inimigos e chefe são fichas, e quem troca a ficha muda o jogo. Veja `demos/rpg-pequeno/README.md`.
 Barro e Brasa, o minimetroidvania das demos, do menu ao fim: quinze salas em três áreas, três habilidades, mapa, um chefe e pontos de salvar. Veja `demos/barro-e-brasa/README.md`.
 Um percurso gravado se repete em qualquer projeto sem placa de vídeo, com `atelie_walk_test`, e diz como acabou.
+Molde das demos: `python3 ferramentas/novo.py "Nome" --demo mesa` ou `--demo acao` cria um jogo inteiro, com menu, continuar, opções, pausa, fim, salvar, dois idiomas, testes e documentos, e `python3 ferramentas/conferir.py demo PASTA` o joga do menu ao fim e recusa o que falta, com o motivo. Veja `docs/demos.md`.
+Jogo da velha, a primeira demo que se joga inteira: três níveis, duas pessoas, placar e desfazer, por dedo, mouse, teclado e controle. Veja com `build/jogador/jogador demos/jogo-da-velha`.
+**Esc** e o **Start** do controle agora pausam, com `pausa()` no script, e só fecham o jogo que não a tem. Numa tela, **Start** também volta.
+Mudar `comeca` de uma tela aberta leva o foco na hora. A câmera 2D aceita `camera.largura`, para a janela em pé, e `camera.livre`, para arte alisada.

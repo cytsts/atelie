@@ -48,8 +48,8 @@ O trecho `[tela]` é obrigatório, e diz como ela se porta:
 | `formato` | a versão do formato: `1` | é recusado |
 | `fundo` | quanto escurece o que está atrás, de 0 a 1 | `0.6` |
 | `prende` | fica com todo toque e toda tecla. `false` no placar: só os botões dele recebem, e o jogo segue por baixo | `true` |
-| `comeca` | quem começa com o foco | o primeiro |
-| `volta` | quem o **Esc** e o **B** acionam | fecham a tela, se houver outra por baixo |
+| `comeca` | quem começa com o foco; mudar com a tela aberta leva o foco até ele | o primeiro |
+| `volta` | quem o **Esc**, o **B** e o **Start** acionam | fecham a tela, se houver outra por baixo |
 
 Os outros trechos têm um `tipo` e, em `em`, a caixa em que ficam. Uma coisa fica dentro de até oito outras:
 
@@ -248,7 +248,7 @@ screens.figure = [&](const std::string& name) -> std::optional<Figure> {
 |---|---|---|---|
 | andar entre as coisas | setas ou **W** **A** **S** **D** | direcional ou alavanca | passar por cima, com o mouse |
 | acionar | **Enter** ou **Espaço**; se quem tem o foco não está à vista, a primeira batida só o traz | **A** | tocar e soltar em cima |
-| voltar | **Esc** | **B** | |
+| voltar | **Esc** | **B** ou **Start** | |
 | trocar de aba | **Q**, **E** ou **Tab**; com o foco nelas, as setas | **L1** e **R1** | tocar na aba |
 | mudar o número | setas para os lados | o mesmo | arrastar, ou tocar no trilho |
 | rolar | o foco leva junto; sem foco para onde ir, as setas rolam | o mesmo | arrastar, ou a roda |

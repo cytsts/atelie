@@ -13,7 +13,7 @@ public:
     explicit ScreenKeys(Actions& a, int first = 1 << 20) : actions(a), base(first) {
         a.bind(base + Up, {K_UPARROW, K_W, GPAD_UP, Source::stick(GPAD_LY, 1)}), a.bind(base + Down, {K_DOWNARROW, K_S, GPAD_DOWN, Source::stick(GPAD_LY, -1)});
         a.bind(base + Left, {K_LEFTARROW, K_A, GPAD_LEFT, Source::stick(GPAD_LX, -1)}), a.bind(base + Right, {K_RIGHTARROW, K_D, GPAD_RIGHT, Source::stick(GPAD_LX, 1)});
-        a.bind(base + Confirm, {K_ENTER, K_KP_ENTER, K_SPACE, GPAD_A}), a.bind(base + Back, {K_ESCAPE, GPAD_B});
+        a.bind(base + Confirm, {K_ENTER, K_KP_ENTER, K_SPACE, GPAD_A}), a.bind(base + Back, {K_ESCAPE, GPAD_B, GPAD_START});  // Start abre a pausa, e fecha
         a.bind(base + Previous, {K_Q, GPAD_L1}), a.bind(base + Next, {K_E, K_TAB, GPAD_R1});
         a.bind(base + WheelUp, {MOUSE_WHEEL_UP}), a.bind(base + WheelDown, {MOUSE_WHEEL_DOWN});
     }

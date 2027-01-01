@@ -63,6 +63,9 @@ comandos em português. `build/jogador/jogador ~/vila` a abre. [Como funciona](d
 `build/efeitos/efeitos` mostra os movimentos e efeitos 2D que um script chama numa linha: a peça desliza, a carta vira, a tela escurece e treme, chove e sobe
 poeira. Cada um se desliga sem mudar o jogo. [Como funciona](docs/movimentos-e-efeitos.md).
 
+`build/jogador/jogador demos/jogo-da-velha` é a primeira das [onze demos](docs/demos.md) que se joga inteira: contra a máquina ou outra pessoa, por dedo, mouse,
+teclado ou controle. `python3 ferramentas/novo.py "Meu jogo" --demo mesa` cria outra, que já roda.
+
 ## A ideia
 
 Quem faz um jogo sozinho ou em grupo pequeno vive pulando entre programas que não se conhecem. O Ateliê junta tudo em volta de uma cena:
@@ -71,7 +74,7 @@ Quem faz um jogo sozinho ou em grupo pequeno vive pulando entre programas que n�
 - **Pintura onde você gosta.** Krita, GIMP ou PhotoCraft: salvou a textura, a cena atualiza.
 - **Agentes de verdade.** Claude, Codex, DeepSeek e outros trabalham na mesma cena que você. Tudo o que fazem dá para desfazer.
 - **Motor próprio e leve,** sobre o The Forge. O editor é só para Linux; os jogos vão sair para Linux desktop e Android.
-- **Onze jogos para estudar,** ainda no plano. Do jogo da velha a um RPG pequeno, com o passo a passo em português. São a [prova do marco 0.5](docs/demos.md).
+- **Onze jogos para estudar,** o primeiro pronto. Do jogo da velha a um RPG pequeno, com o passo a passo em português. São a [prova do marco 0.5](docs/demos.md).
 
 ## Como é por dentro
 

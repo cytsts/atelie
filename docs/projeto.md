@@ -10,7 +10,7 @@ build/jogador/jogador ~/jogos/meu-jogo                       # e joga
 ```
 
 **A** e **D**, ou as setas, andam, **espaço** pula, **F11** enche a tela e **Esc** sai. Mude `personagem.velocidade` em `cenas/inicio.cena.toml`, rode de novo
-e veja. Toda a arte do molde é feita por código, e o projeto criado é seu, sem precisar dar crédito.
+e veja. Para um jogo já com menu, pausa, fim e partida guardada, troque `--2d` por `--demo mesa` ou `--demo acao`: [como nasce uma demo](demos.md#como-nasce-uma-demo). Toda a arte do molde é feita por código, e o projeto criado é seu, sem precisar dar crédito.
 
 ## A pasta
 
@@ -66,7 +66,9 @@ São campos como os outros do [arquivo de cena](formato-da-cena.md), e o script 
 | `script.arquivo` | o [script](scripts.md) da peça. Em `[cena]`, o da cena inteira |
 | `camada.ordem`, `camada.paralaxe`, `camada.opacidade`, `camada.visivel` | fazem da peça uma camada, e o número dela é o nome que vai em `imagem.camada`. As do mapa também são camadas |
 | `camera.segue`, `camera.desvio` | o número da peça que a câmera segue, e quantos pontos a mais, `[x, y]` |
-| `camera.altura` | quantos pontos da cena cabem na altura da tela; sem ela, 180. O zoom é sempre inteiro, para nada borrar |
+| `camera.altura` | quantos pontos da cena cabem na altura da tela; sem ela, 180. O zoom é inteiro, para nada borrar |
+| `camera.largura` | quantos têm de caber na largura: numa janela em pé, é ela que manda |
+| `camera.livre` | `true` deixa o zoom ser qualquer um. É para arte alisada, com `imagem.lisa`; pixel art borra |
 | `camera.limite` | o número da peça com o mapa de que a câmera não sai. Num mapa menor que a tela, ela fica no meio |
 
 Campo escrito errado nestas partes, arquivo que falta e valor fora do limite aparecem na tela e no terminal, e o jogo segue: uma imagem que falta vira um
@@ -80,6 +82,7 @@ Cada peça com `script.arquivo` tem um script só dela, que não vê as variáve
 |---|---|
 | `comeco(eu)` | uma vez; `eu` é o número da peça, para usar em `ler` e `mudar` |
 | `passo(segundos)` | 60 vezes por segundo |
+| `pausa()` | **Esc**, ou o **Start** do controle, com nenhuma tela por cima. Vai a todos os scripts; se nenhum tem essa função, o jogo fecha |
 | `toque(x, y)` | um toque ou um clique na imagem da peça, com o lugar em pontos da cena. De várias no mesmo lugar, só a da frente, entre as que têm script |
 | `aviso(nome)` | a animação da peça chegou a um quadro marcado, como `"passo"` |
 
@@ -164,6 +167,7 @@ O que fazer vai na ordem. É assim que se testa um jogo:
 
 ```
 build/jogador/jogador meu-jogo --sem-janela --tela 640x360 --foto antes.png --segura direita --passos 120 --solta direita --foto depois.png
+build/jogador/jogador meu-jogo --sem-janela --segura pausa --passos 1 --solta pausa --passos 5 --foto pausa.png      # Esc
 build/jogador/jogador meu-jogo --ensaio janela.png --segura direita --passos 120     # o mesmo, na janela: fotografa e fecha
 ```
 
@@ -219,7 +223,7 @@ destrutor.
 
 **A entrada.** `input` recebe as [ações](../motor/LEIA-ME.md) já lidas, o tamanho da tela, o cursor e os segundos, e devolve duas respostas:
 
-- `taken`: a entrada deste quadro é do módulo. O jogo não a vê, e Esc não fecha. A tecla que ficou apertada só vale para o jogo depois de solta.
+- `taken`: a entrada deste quadro é do módulo. O jogo não a vê, e Esc não pausa nem fecha. A tecla que ficou apertada só vale para o jogo depois de solta.
 - `held`: o jogo espera. Não há entrada nem passo, e o resto continua: `input`, `paint` e o som. O que um aviso mudar na cena aparece logo, mas a
   peça nova só começa o script no próximo passo, e é nele que a animação avisa.
 

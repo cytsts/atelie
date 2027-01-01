@@ -34,6 +34,8 @@ static const std::vector<Field>& fields() {
         {{"camera.segue", "o número da peça que ela segue", Rule::Text, 0, 200}},
         {{"camera.desvio", "[x, y] a mais, a partir de quem ela segue", Rule::Any}, 2},
         {{"camera.altura", "quantos pontos da cena cabem na altura da tela", Rule::Number, 1, 1e6}},
+        {{"camera.largura", "quantos pontos da cena têm de caber na largura da tela", Rule::Number, 1, 1e6}},
+        {{"camera.livre", "o zoom não precisa ser inteiro: para arte alisada", Rule::Yes}},
         {{"camera.limite", "o número da peça com o mapa de que ela não sai", Rule::Text, 0, 200}},
         {{"camada.ordem", "a maior fica na frente; a da cena é 0", Rule::Whole, -1e6, 1e6}},
         {{"camada.paralaxe", "quanto da câmera ela acompanha, em [x, y]: 1 é o mundo, 0 fica presa na tela", Rule::Any, -100, 100}, 2},
@@ -263,7 +265,7 @@ const std::vector<Source>& Game::sources(size_t input) {
 }
 void Game::bind(Actions& actions) const {
     for (size_t i = 0; i < std::size(Inputs); i++) actions.bind(int(i), origins[i]);
-    actions.bind(Tap, {Source::tap()});
+    actions.bind(Tap, {Source::tap()}), actions.bind(Pause, {K_ESCAPE, GPAD_START});
 }
 std::optional<Vec2> Game::finger(size_t number) const { const auto& p = points[number]; return p && !p->stale ? std::optional(in_scene(p->at)) : std::nullopt; }
 void Game::feed(const GameFrame& f) {
@@ -298,6 +300,7 @@ void Game::update(GameFrame& f) {
     for (auto part = parts.rbegin(); part != parts.rend(); ++part) (*part)->input(*this, f);
     feed(f);
     if (const auto at = f.actions.place(Tap); at && f.actions.pressed(Tap) && !f.taken && !f.held) touch(*at, f.view);
+    if (f.actions.pressed(Pause) && !f.taken) { if (answers("pausa")) tell("pausa"); else over = true; }  // quem não tem pausa fecha
     arrive();
     if (!f.held) advance(f.seconds);
 }
@@ -342,6 +345,7 @@ void Game::tell(std::string_view event, const std::vector<Value>& with) {
     for (const auto& [id, b] : brains) ids.push_back(id);
     for (const std::string& id : ids) send(id, event, with);
 }
+bool Game::answers(std::string_view event) { return std::any_of(brains.begin(), brains.end(), [&](const auto& b) { return b.second.script->hears(event); }); }
 void Game::lay_floors(const Scene& view) {
     floors.clear();
     for (const auto& [id, p] : view.pieces) {

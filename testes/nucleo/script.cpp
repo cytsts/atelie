@@ -31,6 +31,7 @@ static void behaves(const std::string& folder) {
     check(at && at->size() == 3 && std::fabs((*at)[2] - 2) < 1e-9, "e a caixa sobe um metro por segundo");
     check(script->send("pulou", {2.5, "Ana"}) && box().number("pulo.altura") == 2.5 && box().note == "Ana", "atende um evento com nome, e recebe o que veio com ele");
     check(script->send("ninguem_atende") && script->send("criar", {"Intrusa"}) && script->send("type", {"x"}) && e.scene().pieces.size() == 1, "evento sem função não faz nada, e nome de função do motor não é evento");
+    check(script->hears("pulou") && !script->hears("ninguem_atende"), "e dá para perguntar se ele atende, sem mandar nada");
     check(e.scene().flaws().empty() && e.undo() == "anotar" && box().note.empty(), "o que o script fez passou pelos comandos: a cena serve, e desfaz");
 }
 
