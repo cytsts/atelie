@@ -55,6 +55,40 @@ test("partida acabada não tem lance", function()
   Machine.continue(thinking, math.huge)
   equal(thinking.nodes, 0, "sem escolha, não pensa")
 end)
+test("gravar no meio, abrir, e a máquina dá o mesmo lance", function()
+  -- Um campo da cena guarda número como double: o inteiro tem de ir e voltar sem perder algarismo.
+  local function through_double(saved)
+    local moves = {}
+    for i, move in ipairs(saved.moves) do
+      equal(math.type(move), "integer", "lance guardado " .. i)
+      equal(move < 1 << 53 and math.tointeger(move + 0.0), move, "lance guardado " .. i .. ", como double")
+      moves[i] = move + 0.0
+    end
+    return {start = saved.start, moves = moves}
+  end
+  local function same(s, what)
+    for level, budget in ipairs(Machine.Levels) do
+      local thinking = Machine.start(s, budget)
+      Machine.continue(thinking, 7)                         -- grava com a máquina no meio da conta
+      local again = assert(Chess.load(through_double(Chess.save(s))))
+      local move, other = Machine.continue(thinking, math.huge), Machine.start(again, budget)
+      local got
+      repeat got = Machine.continue(other, 50) until got ~= nil
+      equal(got, move, what .. ", nível " .. level .. ", em fatias")
+      equal(other.nodes, thinking.nodes, what .. ", nível " .. level .. ", as mesmas contas")
+      equal(Machine.think(again, budget), move, what .. ", nível " .. level .. ", de uma vez")
+      equal(math.type(again.moves[1]), "integer", "o lance aberto volta a ser inteiro")
+    end
+  end
+  -- Aqui o lance depende do que já passou: só com a posição, sem os lances, a máquina repetiria Nc3.
+  local s = play(Chess.read_position(), "Nc3 Nf6 Nb1 Ng8")
+  equal(Machine.think(s, 600) ~= Machine.think(position(Chess.write_position(s)), 600), true, "a história pesa nesta posição")
+  same(s, "depois de voltar ao começo")
+  s = Chess.read_position()
+  for _ = 1, 40 do Chess.make(s, Machine.think(s, 60)) end
+  same(s, "no meio de uma partida")
+  same(play(position("7k/P7/8/8/8/8/8/K7 w - - 0 1"), "a8=R+ Kg7"), "depois de uma promoção")
+end)
 test("uma fatia cabe no teto de instruções de um script, e a memória também", function()
   local most, slices, memory = 0, 0, 0
   for _, one in ipairs(Known) do
