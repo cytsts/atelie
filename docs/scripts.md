@@ -74,7 +74,8 @@ local vaso = criar{nome = "Vaso", pai = mesa}                -- pelo nome dá pa
 ```
 
 `criar`, `usar` e `copiar` devolvem o número da peça nova. Um valor é sim ou não, número, texto, ou uma lista só de números ou só de textos, como
-num campo da [cena](formato-da-cena.md). Como tudo passa pelos comandos, o que o script fez se desfaz como o que uma pessoa fez.
+num campo da [cena](formato-da-cena.md). Tabela com nome dentro, como `{x = 1}` ou `{1, 2, x = 3}`, não é lista, e é recusada com erro. Como tudo
+passa pelos comandos, o que o script fez se desfaz como o que uma pessoa fez.
 
 ## Quando dá erro
 

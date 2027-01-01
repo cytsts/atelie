@@ -67,6 +67,11 @@ recusa("ler: falta campo", ler, vaso)
 recusa("filhas: pai: não há peça sofa", filhas, "sofa")
 local ok, why = pcall(function() mover("sofa", {1, 2, 3}) end)
 assert(not ok and why == "conversa.lua:28: mover: peca: não há peça sofa", why)
+recusa('mudar: valor: a tabela tem a chave "x", e aqui só cabe lista, como {1, 2, 3}', mudar, vaso, "flor.cores", {"azul", "roxo", x = 3})
+recusa('mudar: valor: a tabela tem a chave "', mudar, vaso, "flor.nomes", {x = 1, y = 2})
+recusa("mover: em: a tabela tem a chave 0, e aqui só cabe lista", mover, mesa, {[0] = 1, 2, 3})
+recusa("mover: em: a tabela tem a chave do tipo boolean", mover, mesa, {1, 2, 3, [true] = 4})
+assert(ler(vaso, "flor.cores")[1] == "rosa" and ler(vaso, "flor.nomes") == nil and ler(mesa, "lugar.em") == nil)
 function depois() apagar(vaso) end
 )";
     check(script->load(text, "conversa.lua"), "o script chama pela ordem ou pelo nome, e lê de volta o que escreveu" + (script->error() ? ": " + script->error()->say() : ""));

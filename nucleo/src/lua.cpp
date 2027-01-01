@@ -106,7 +106,8 @@ void push(lua_State* L, const Value& v) {
     }
 }
 // O que cabe num campo: sim ou não, número, texto, e tabela só de números ou só de textos. O resto não passa.
-std::optional<Value> pull(lua_State* L, int at) {
+// Tabela com chave fora de 1 até o tamanho, como {x = 1}, não é lista: `odd` diz a chave, em vez de ela sumir sem aviso.
+std::optional<Value> pull(lua_State* L, int at, std::string& odd) {
     at = lua_absindex(L, at);
     const auto text = [&](int i) { size_t size = 0; const char* t = lua_tolstring(L, i, &size); return std::string(t, size); };
     switch (lua_type(L, at)) {
@@ -115,6 +116,13 @@ std::optional<Value> pull(lua_State* L, int at) {
     case LUA_TSTRING: return Value(text(at));
     case LUA_TTABLE: {
         const size_t size = size_t(lua_rawlen(L, at));
+        for (lua_pushnil(L); lua_next(L, at); lua_pop(L, 1)) {
+            if (lua_isinteger(L, -2) && lua_tointeger(L, -2) >= 1 && lua_Unsigned(lua_tointeger(L, -2)) <= size) continue;
+            lua_pushvalue(L, -2);                           // numa cópia: virar texto a própria chave atrapalharia o `lua_next`
+            odd = lua_type(L, -1) == LUA_TSTRING ? '"' + text(-1) + '"' : lua_type(L, -1) == LUA_TNUMBER ? text(-1) : std::string("do tipo ") + luaL_typename(L, -1);
+            lua_pop(L, 3);
+            return std::nullopt;
+        }
         Value::Numbers numbers;
         Value::Texts texts;
         for (size_t i = 1; i <= size; i++) {
@@ -135,7 +143,9 @@ int call(lua_State* L) {
     const ScriptFunction& f = machine(L).functions[size_t(lua_tointeger(L, lua_upvalueindex(1)))];
     const auto refuse = [&](const std::string& why) { return luaL_error(L, "%s", why.c_str()); };
     const auto take = [&](const std::string& name, int at) -> Value {
-        auto v = pull(L, at);
+        std::string odd;
+        auto v = pull(L, at, odd);
+        if (!odd.empty()) refuse(f.name + ": " + name + ": a tabela tem a chave " + odd + ", e aqui só cabe lista, como {1, 2, 3}");
         if (!v) refuse(f.name + ": " + name + ": é sim ou não, número, texto, ou lista só de números ou só de textos");
         return *v;
     };
