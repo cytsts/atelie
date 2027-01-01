@@ -44,6 +44,14 @@ teste("o mapa mostra só o que se viu, e diz onde se está", function()
   assert(#two == 3 and two[2].piece == 0 * 27 + 2 * 9 + 1 * 3 + 1 and two[3].piece == 1 * 27 + 1 * 9 + 0 * 3 + 2)
 end)
 
+teste("todo tamanho de sala tem o mapa que limita a câmera", function()
+  for _, id in ipairs(world.order) do
+    local r = world.rooms[id]
+    local map = ler_texto(("mapas/limite-%dx%d.mapa.toml"):format(r.w, r.h))
+    assert(map:find(("y%d.x%d ="):format(r.lines - 1, (r.cols - 1) // 16 * 16), 1, true), id .. ": o mapa não vai até o canto da sala")
+  end
+end)
+
 teste("duas salas não caem na mesma casa do mapa, e todas cabem", function()
   local seen, houses = {}, {}
   for _, id in ipairs(world.order) do seen[id] = true end

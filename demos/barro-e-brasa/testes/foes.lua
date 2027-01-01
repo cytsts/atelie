@@ -75,9 +75,9 @@ teste("cada bicho aguenta o que a ficha diz, e leva o tranco para longe", functi
   end
 end)
 
-teste("todo bicho do desenho tem ficha, e o contrário", function()
+teste("todo bicho do desenho tem ficha, tamanho e quadros, e o contrário", function()
   local rooms = incluir("regras/rooms.lua")
-  local drawn = {}
-  for _, kind in pairs(rooms.foes) do drawn[kind] = true; assert(ficha("bicho", kind, "vida") and foes.size[kind], kind) end
+  local drawn, sheet = {}, ler_texto("arte/bichos.quadros.toml")
+  for _, kind in pairs(rooms.foes) do drawn[kind] = true; assert(ficha("bicho", kind, "vida") and foes.size[kind] and sheet:find("\n[" .. kind .. "]\n", 1, true), kind .. ": falta a ficha, o tamanho ou os quadros") end
   for _, kind in ipairs(fichas("bicho")) do assert(drawn[kind], kind .. " não tem letra no desenho") end
 end)

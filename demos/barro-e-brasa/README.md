@@ -41,9 +41,13 @@ Quinze salas, em três áreas. Cada quadro é uma tela de 20 por 11 azulejos:
 4. Quebra o chão de b2 e cai na Fornalha. Ou, antes ou depois, o de c4, onde há um cântaro e a alavanca C, atalho entre a Cisterna e a Fornalha.
 5. Em f3, no alto da chaminé, a alavanca B abre o alçapão de f2. Embaixo está f4, e ao lado, o chefe.
 
-**Nunca se fica preso.** O teste [route.lua](testes/route.lua) percorre todos os estados possíveis, lugar e o que já se tem, e prova que de cada um se chega ao fim,
-que nenhuma habilidade é precisa antes de se poder pegá-la, e que as salas desenhadas têm as mesmas passagens, portas e coisas do que ele percorre. É
-conta, sem física: que cada pulo cabe, quem prova é o [percurso gravado](#o-percurso).
+**Nunca se fica preso.** O teste [route.lua](testes/route.lua) percorre todos os estados possíveis, lugar e o que já se tem, e prova que de cada um se chega ao fim
+e que nenhuma habilidade é precisa antes de se poder pegá-la. O caminho que ele percorre está em [regras/route.lua](regras/route.lua), e tem duas partes:
+
+- **Portas e peso saem do desenho.** O teste inunda os azulejos de cada ligação com cada porta e cada chão rachado fechado e aberto, na ida e na volta, e
+  compara com o que está escrito. Porta a mais, chão rachado que sumiu ou coisa atrás de uma porta: ele diz em que ligação.
+- **Duplo e garra estão escritos à mão**, porque são pulo, e a conta não tem física. Quem prova que os pulos cabem é o [percurso gravado](#o-percurso). Que não
+  se passa sem a habilidade, ninguém mede: ao mexer numa beira, confira jogando.
 
 ## Como jogar
 
@@ -99,8 +103,55 @@ python3 demos/barro-e-brasa/arte/fazer.py conferir
   | `x` | a grade do chefe | | |
 
   Passagem que não casa com a da sala ao lado, letra desconhecida e bicho boiando: o `testar` diz a sala, a coluna e a fileira.
+- **Uma sala nova** e **um inimigo novo** têm [receita](#receita-uma-sala-nova).
 - **Os números** dos bichos, do chefe e da Moringa estão em `fichas/`, com limite e explicação.
 - **A arte e o som** saem de `arte/fazer.py escrever`, em Python puro. Imagem trocada à mão passa a pedir a própria ficha em `fichas.toml`.
+
+### Receita: uma sala nova
+
+O exemplo é `b6`, à esquerda do Mirante. As pastas são as desta demo.
+
+1. **Escolha o lugar.** O mapa da pausa tem 7 telas de largura e 4 de altura, e cada casa é de uma sala só. Há as de 1 por 1, 2 por 1 e 1 por 2 telas; outro tamanho
+   pede outro `mapas/limite-LARGURAxALTURA.mapa.toml`, que é o que para a câmera na beira. O jogo tem de 12 a 16 salas, e hoje são 15.
+2. **`salas/mundo.txt`:** uma linha: nome, lugar, tamanho e área: `b6  0 0  1 1  barreiro`.
+3. **`salas/b6.txt`:** 11 linhas de 20 letras por tela. Copie uma sala e mude. Ponha `#` em toda a beira, menos na passagem.
+4. **A sala vizinha:** abra a mesma passagem na beira dela, nas mesmas fileiras. Em `b5.txt`, as fileiras 4 a 6, contando do zero, passam a começar com `.`.
+5. **`regras/route.lua`:** em `route.places`, o lugar, com uma casa vazia dele: `b6 = {at = {10, 6}},`. Em `route.links`, a ligação, com o que pede para ir e
+   para voltar: `{"b5", "b6", "", ""},`. Uma parte que só se alcança com habilidade é outro lugar, como `b1.alto`. Cântaro a mais também
+   muda `most_jugs`, em `regras/state.lua`, e pede mais uma brasa em `telas/placar.tela.toml`.
+6. **Confira:** `build/nucleo/testar demos/barro-e-brasa`. Ele diz a sala, a linha e a coluna do que não casa. Depois o `barro.py`, dos comandos acima: a passagem nova
+   pode ter mudado o percurso. E ande até lá, para saber se os pulos cabem.
+
+### Receita: um inimigo novo
+
+O exemplo é o `tatu`, que só anda.
+
+1. **`regras/rooms.lua`:** uma letra livre, em dois lugares: `t = "foe"` em `rooms.legend` e `t = "tatu"` em `rooms.foes`.
+2. **`regras/foes.lua`:** em `foes.size`, a meia largura e a altura, a partir do pé: `tatu = {8, 11}`. E a função do passo dele, junto das outras:
+
+   ```lua
+   function steps.tatu(foe, card, world, _, dt)
+     local ahead = foe.x + foe.way * 9
+     if world.solid(ahead, foe.y - 6) or not world.solid(ahead, foe.y + 4) then foe.way = -foe.way end
+     foe.x = foe.x + foe.way * card.velocidade * dt
+     foe.look = "tatu"                                      -- o nome dos quadros
+   end
+   ```
+
+   Para atirar, ela devolve um tiro, como a da `fuligem`. Todo ataque avisa antes, pelo tempo `aviso` da ficha.
+3. **`fichas/bicho.fichas.toml`:** os números dele. O que não se escreve fica com o padrão de `bicho.tipo.toml`.
+
+   ```toml
+   [tatu]
+   vida = 4
+   velocidade = 20
+   ```
+4. **`arte/pintura.py`:** uma função que desenha um quadro de 24 por 24, com o pé embaixo no meio, virado para a direita. Ela entra **no fim** de `FOES`, e os
+   quadros dela, em `everything`, na lista de `arte/bichos.quadros.toml`: `"tatu": (f(10), 1, True)`. O número é o lugar em `FOES`, do zero. Depois:
+   `python3 demos/barro-e-brasa/arte/fazer.py escrever`.
+5. **Uma sala:** ponha a letra no desenho, com chão embaixo. Se ele voa, ponha a letra ao lado de `p` no teste "o que fica no chão", de `testes/rooms.lua`.
+6. **Confira:** `build/nucleo/testar demos/barro-e-brasa`. Bicho sem ficha, sem tamanho ou sem quadros cai em `testes/foes.lua`. Depois o `barro.py`: numa sala do percurso, ele
+   atrapalha quem joga, e o percurso pede `--refazer`.
 
 | Pasta | O que tem |
 |---|---|
