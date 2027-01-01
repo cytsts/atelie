@@ -15,6 +15,8 @@ Na janela, **A** e **D** andam, **W** e **S** mudam o zoom, **Q** e **E** giram 
 as dez mil imagens. Andando, o herói troca de quadro e levanta poeira a cada passo: é a [animação em quadros](animacao-em-quadros.md). Toda a arte é feita
 por código; nada foi baixado.
 
+Para pôr imagens num `.cena.toml` sem escrever C++, veja o [projeto 2D](projeto.md).
+
 ## Usar no seu programa
 
 ```cpp
@@ -116,7 +118,6 @@ O [mapa de azulejos](mapa-de-azulejos.md) e a tarefa 3.7 usam o que está aqui:
 
 ## O que ainda não faz
 
-- **Cena de arquivo:** desenhar um `.cena.toml` 2D, com `imagem.arquivo`, fica para as tarefas que montam o projeto 2D. As medidas já são as mesmas.
 - **Celular:** nada disto foi medido no Android. A medida das dez mil imagens nele é da tarefa 2.6.
 - **Compressão:** as folhas sobem sem compressão, com quatro bytes por ponto. ASTC e BC7 são da tarefa 2.5, e pixel art não deve ser comprimida.
 - **Luz:** as cores saem como estão no arquivo; não há luz, sombra nem mistura além da transparência comum.

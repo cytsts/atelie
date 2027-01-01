@@ -39,6 +39,8 @@ script->send(Script::Step, {1 / 60.});                      // passo(segundos), 
 script->send("pulou", {2.5, "Ana"});                        // pulou(altura, quem)
 ```
 
+Num projeto 2D nada disso é preciso: a cena diz `script.arquivo`, e o [jogador](projeto.md#o-que-o-script-ganha) carrega, manda os eventos e dá mais funções.
+
 No CMake: `target_link_libraries(jogo PRIVATE atelie::script)`. Não precisa de placa de vídeo nem de janela.
 
 ## Eventos
@@ -52,6 +54,9 @@ O jogo manda um evento com um nome e, se quiser, alguns valores. O script o aten
 | o nome que o jogo quiser | quando o jogo mandar | o que o jogo mandar |
 
 Um evento não pode ter o nome de uma função do motor ou do Lua, como `criar` ou `type`: esse não chega ao script.
+
+Uma função que o script chamou não consegue avisar nem recarregar esse mesmo script: `send` e `load` devolvem falso, e ele segue. No jogador, o aviso vai para
+uma fila e chega quando o script volta.
 
 ## O que o script chama
 
@@ -146,6 +151,6 @@ uma função como `lua_script`, que recebe a mesma lista. O jogo, a cena e os co
 
 ## O que falta
 
-- Cada comando do script vira um passo de desfazer. Num jogo rodando, isso enche a memória: ponha zero em `Editor::keep`, como faz o [jogar no lugar](jogar.md).
-- A cena liga o script à peça por `script.arquivo`, mas só quem joga pelo editor, ou por `atelie::play`, o lê. Fora dali, quem carrega é o programa.
-- Um script não manda evento para outro.
+- Cada comando do script vira um passo de desfazer. Num jogo rodando, isso enche a memória: ponha zero em `Editor::keep`, como fazem o [jogar no lugar](jogar.md) e o [jogador](projeto.md).
+- A cena liga o script à peça por `script.arquivo`, mas só quem joga pelo editor, ou por `atelie::play`, o lê. Fora dali e do [jogador](projeto.md), quem carrega é o programa.
+- Um script não manda evento para outro: no jogo, quem manda é um módulo, com `Game::send`.

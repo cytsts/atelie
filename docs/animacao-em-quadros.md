@@ -119,7 +119,7 @@ save_frames(*moves, "arte/heroi.quadros.toml", flaws);            // recusa a fo
 | Campo | Onde | O que é |
 |---|---|---|
 | `formato` | folha | a versão do formato: hoje, 1. Arquivo de versão mais nova é recusado, dizendo isso |
-| `imagem` | folha | o arquivo da folha; pode faltar |
+| `imagem` | folha | o arquivo da folha; pode faltar. No [projeto 2D](projeto.md), conta a partir da pasta do projeto |
 | `grade.quadro` | folha | `[largura, altura]` de um quadro, em pontos inteiros da folha |
 | `grade.colunas` | folha | quantos quadros por linha |
 | `grade.beira`, `grade.espaco` | folha | a beira da folha e o espaço entre dois vizinhos; sem eles, zero |

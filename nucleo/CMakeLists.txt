@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # atelie::core   a cena, as que entram dentro dela, o mapa de azulejos, as fichas do jogo, os comandos que os mudam, o material, a partida guardada, o contrato das ferramentas, a conferência da peça que elas fazem, a folha de quadros em texto e o personagem 2D por partes; não precisa de placa de vídeo nem de janela
-add_library(atelie_core STATIC src/cards.cpp src/character.cpp src/commands.cpp src/frames_file.cpp src/library.cpp src/material.cpp src/save.cpp src/scene.cpp src/snap.cpp src/tilemap.cpp src/tilemap_commands.cpp src/tool.cpp src/workpiece.cpp)
+add_library(atelie_core STATIC src/cards.cpp src/character.cpp src/commands.cpp src/frames_file.cpp src/library.cpp src/material.cpp src/project.cpp src/save.cpp src/scene.cpp src/snap.cpp src/tilemap.cpp src/tilemap_commands.cpp src/tool.cpp src/workpiece.cpp)
 add_library(atelie::core ALIAS atelie_core)
 atelie_defaults(atelie_core)
 target_include_directories(atelie_core PUBLIC include)

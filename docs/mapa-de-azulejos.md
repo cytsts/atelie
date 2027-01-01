@@ -203,8 +203,7 @@ cada pedaço de 16 × 16 com algum azulejo ocupa 1 kB.
 
 ## Para as próximas tarefas
 
-- **Projeto novo em 2D (3.8):** o chão de azulejos é um `.mapa.toml` ao lado da cena, desenhado com `show`. A cena ainda não aponta para o mapa; é
-  lá que isso entra.
+- **No jogo:** a cena aponta para o mapa com `mapa.arquivo`, e o [jogador](projeto.md) o desenha e responde `solido(x, y)` ao script.
 - **Pintar na janela (4.4):** o mouse vira lugar com `camera.to_scene` e divisão pelo tamanho do azulejo, e o pincel chama `MapEditor::run`. O
   desfazer já existe. Um traço arrastado é um lote de comandos, e sai num desfazer só.
 - **Colisão por azulejo:** `solid` responde por lugar. Ligar à física e ao achar caminho fica para quem fizer o jogo andar no mapa.

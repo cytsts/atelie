@@ -301,10 +301,25 @@ static void unseen(const std::string& library) {
     check(loose == 0, "o Lua não deixa nome para fora: " + std::to_string(loose) + " apareceram");
 }
 
+// Uma função que o script chamou tenta avisar e recarregar esse mesmo script: as duas são recusadas, e nada cai.
+static void reenters() {
+    Editor e;
+    std::unique_ptr<Script> script;
+    int refused = 0;
+    auto list = script_functions(e);
+    list.push_back({"de_novo", "Avisa quem está rodando.", {}, "", [&](const Arguments&) { refused += !script->send("ouve"); return ScriptReply{}; }});
+    list.push_back({"recarrega", "Recarrega quem está rodando.", {}, "", [&](const Arguments&) { refused += !script->load("x = 1", "outro.lua"); return ScriptReply{}; }});
+    script = lua_script(list, {.steps = 100000});
+    check(script->load("recarrega()\nfunction comeco()\n  de_novo()\n  coroutine.wrap(function() de_novo() end)()\n  recarrega()\n  criar{nome = 'Depois'}\nend\nfunction ouve() error('caiu') end\nfunction laco() for i = 1, 200000 do de_novo() end end\n", "volta.lua") && refused == 1, "ao carregar, recarregar por dentro é recusado");
+    check(script->send(Script::Start) && refused == 4 && !script->error() && e.scene().pieces.size() == 1, "a chamada por cima da outra é recusada, e a de fora segue até o fim");
+    check(!script->send("laco") && script->error() && has(script->error()->what, "passou de 100000 instruções"), "e ela não devolve o teto de instruções cheio à de fora");
+    check(script->load("function ouve() criar{nome = 'Ouviu'} end", "volta.lua") && script->send("ouve") && e.scene().pieces.size() == 2, "depois que a de fora volta, avisar e recarregar funcionam como antes");
+}
+
 int main(int argc, char** argv) {
     if (argc != 4) return 2;
     const std::string folder = argv[1];
-    behaves(folder), talks(), cards(folder), inside(folder), fails(folder), limits(), finalizers(), closed(), one_list(folder), hidden(argv[2]), unseen(argv[3]);
+    behaves(folder), talks(), cards(folder), inside(folder), fails(folder), limits(), reenters(), finalizers(), closed(), one_list(folder), hidden(argv[2]), unseen(argv[3]);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

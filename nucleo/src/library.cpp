@@ -22,6 +22,7 @@ static std::string kind(const Scene& s) { return s.flat ? "2D" : "3D"; }
 const Scene* Library::find(const std::string& file, std::string& why) {
     if (const std::string wrong = forbids ? forbids(path(file)) : ""; !wrong.empty()) return why = file + ": " + wrong, nullptr;
     if (const auto i = read.find(file); i != read.end()) return &i->second;
+    if (allows && !allows(file)) { why = file + ": fica fora da pasta do projeto"; return nullptr; }
     Flaws flaws;
     auto scene = Scene::load(path(file), flaws);
     if (scene) return &read.emplace(file, std::move(*scene)).first->second;

@@ -120,6 +120,7 @@ public:
     size_t undoable() const { return now; }                 // quantos passos há para desfazer
     size_t redoable() const { return steps.size() - now; }  // e para refazer
     std::optional<size_t> counted;                          // com valor, a peça nova sem número ganha o próximo da conta, e não um sorteado: o mesmo começo dá os mesmos
+    size_t changes() const { return changed; }              // só cresce, a cada mudança da cena ou das fichas: quem guarda uma conta feita dela sabe quando refazer
     size_t keep = 10000;                                    // o teto de passos guardados: além dele, o mais antigo sai, e não se desfaz mais
 
 private:
@@ -145,6 +146,7 @@ private:
     Guard guard;
     std::map<std::string, Rule, std::less<>> fields;
     std::deque<Step> steps;
+    size_t changed = 0;
     size_t now = 0;                                         // quantos passos valem; os de depois são os desfeitos
 };
 

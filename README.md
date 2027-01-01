@@ -43,6 +43,11 @@ arquivo de pintura viram roupas e cabelos que se trocam e mudam de cor, e sai a 
 `build/azulejos/azulejos` é um mapa de azulejos: pinta-se a grama, o caminho e o muro, e a borda se acerta sozinha. O mapa é um arquivo de texto em que
 mudar um azulejo muda uma linha. [Como funciona](docs/mapa-de-azulejos.md).
 
+![O projeto novo em 2D: o personagem no começo do mapa e no fim dele, com serras ao longe](docs/imagens/projeto.jpg)
+
+`python3 ferramentas/novo.py "Meu jogo" --2d` cria um jogo 2D que já roda, com texto e Lua, sem C++: `build/jogador/jogador meu-jogo` o abre.
+[Como funciona](docs/projeto.md).
+
 ## A ideia
 
 Quem faz um jogo sozinho ou em grupo pequeno vive pulando entre programas que não se conhecem. O Ateliê junta tudo em volta de uma cena:

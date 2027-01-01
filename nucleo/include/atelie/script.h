@@ -48,6 +48,8 @@ public:
     virtual bool load(std::string_view text, const std::string& file) = 0;
     // Avisa um evento. O script o atende se tiver uma função com esse nome; se não tiver, nada acontece. Falso se ele está parado, ou parou agora.
     // O `Step` entrega antes o resultado das contas ao lado que ficaram prontas.
+    // Uma função que o script chamou não avisa nem recarrega esse mesmo script: as duas chamadas são recusadas, com falso, e ele segue. Guarde o
+    // aviso e mande quando o `send` de fora voltar, como faz o jogador.
     virtual bool send(std::string_view event, const std::vector<Value>& with = {}) = 0;
     const std::optional<ScriptError>& error() const { return stopped; }  // por que parou; vazio enquanto está rodando
     bool open(const std::string& path);                     // load() com o que está no arquivo

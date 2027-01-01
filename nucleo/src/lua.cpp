@@ -58,6 +58,7 @@ struct Machine final : Script {
     std::vector<ScriptFunction> functions;
     ScriptLimits limits;
     lua_State* state = nullptr;
+    bool busy = false;                                      // há uma chamada na pilha deste Lua: outra por cima dela não entra
     long left = 0;                                          // instruções que ainda cabem nesta chamada
     size_t used = 0;                                        // bytes que o script guarda agora
     std::string loaded;                                     // o nome que `load` recebeu: vale para o erro que chega sem arquivo, como o do teto de memória
@@ -424,6 +425,7 @@ ScriptError parse(std::string_view text) {                  // "porta.lua:12: o 
 
 // Roda `work` de um jeito que erro nenhum escapa: nem o do script, nem a falta de memória, nem o laço sem fim.
 bool Machine::guarded(lua_CFunction work, void* job) {
+    struct Turn { bool& on; explicit Turn(bool& b) : on(b) { on = true; } ~Turn() { on = false; } } turn(busy);
     left = limits.steps, line = 0, file.clear();
     lua_settop(state, 0);
     lua_sethook(state, count, LUA_MASKCOUNT, Every);
@@ -441,6 +443,7 @@ bool Machine::guarded(lua_CFunction work, void* job) {
     return false;
 }
 bool Machine::load(std::string_view text, const std::string& name) {
+    if (busy) return false;                                 // fecharia o Lua com a chamada de fora ainda na pilha
     close(), stopped.reset(), used = 0, loaded = name, source = text;
     state = lua_newstate(allot, this);
     if (!state) { stopped = ScriptError{name, "não há memória para o script começar"}; return false; }
@@ -449,7 +452,7 @@ bool Machine::load(std::string_view text, const std::string& name) {
 }
 bool Machine::send(std::string_view event, const std::vector<Value>& with) {
     Event job{event, with};
-    if (!state || stopped || (event == Step && !receive())) return false;
+    if (busy || !state || stopped || (event == Step && !receive())) return false;  // `busy` antes: um resultado também é uma chamada
     return guarded(deliver, &job);
 }
 bool Machine::receive() {
