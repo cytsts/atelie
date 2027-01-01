@@ -23,6 +23,18 @@ teste("os sete sinais, o nome e a beira torta", function()
   same({goals, corners}, {{10, 16}, {11, 14, 17, 20, 21}})
 end)
 
+teste("diz que casas são de dentro: o resto sem parede é o lado de fora", function()
+  local level = assert(reader.read("nome: X\n  ####\n###@.#\n# $  #\n# ####\n###"))
+  local seen = ""
+  for cell = 1, level.width * level.height do
+    assert(type(level.inside[cell]) == "boolean", "casa sem resposta")
+    seen = seen .. (level.inside[cell] and "i" or level.walls[cell] and "#" or " ")
+  end
+  same(seen, "  ####" .. "###ii#" .. "#iiii#" .. "#i####" .. "###   ")
+  level = help.level("#######", "#@$.# #", "#######")
+  same({level.inside[13], level.walls[13]}, {false, false}, "buraco fechado, aonde não se chega, não é de dentro")
+end)
+
 teste("fim de linha do Windows e espaço sobrando no fim não mudam a fase", function()
   local plain = assert(reader.read("nome: Igual\n####\n#@ ##\n#$. #\n#####"))
   same(reader.read("nome: Igual\r\n####  \r\n#@ ##\r\n#$. #   \r\n#####\r\n"), plain)

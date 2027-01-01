@@ -62,13 +62,14 @@ end
 
 -- A fase, ou nil e o motivo. Cada lista abaixo vai de 1 a width * height:
 --   walls     onde há parede
+--   inside    o chão de dentro, aonde se chega, também debaixo de caixa; casa que não é dele nem parede é o lado de fora
 --   goals     onde há um lugar de caixa
 --   corners   os cantos fora do lugar: caixa que entra num deles não sai mais
 -- Além delas: name, drawing (o desenho, como veio), width, height, player (a casa da pessoa) e boxes (as casas das caixas).
 function reader.read(text, first)
   local rows, name, top = split(text, first or 1)
   if not rows then return nil, name end
-  local level = {name = name, drawing = table.concat(rows, "\n"), width = 0, height = #rows, walls = {}, goals = {}, corners = {}, boxes = {}}
+  local level = {name = name, drawing = table.concat(rows, "\n"), width = 0, height = #rows, walls = {}, inside = {}, goals = {}, corners = {}, boxes = {}}
   for _, row in ipairs(rows) do level.width = math.max(level.width, #row) end
 
   local places = {}
@@ -106,6 +107,7 @@ function reader.read(text, first)
   end
   if solved then return at(top, "o desenho que começa aqui já está resolvido") end
 
+  for cell = 1, level.width * level.height do level.inside[cell] = reached[cell] or false end
   for cell in pairs(reached) do
     local sides = level.walls[cell - 1] or level.walls[cell + 1]
     local ends = level.walls[cell - level.width] or level.walls[cell + level.width]

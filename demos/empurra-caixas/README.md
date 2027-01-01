@@ -39,6 +39,9 @@ local saved = recuperar()
 game = rules.restore(levels.open(saved.fase), saved.partida) -- estragada, ou a fase mudou: nil e o motivo
 ```
 
+Para desenhar a fase, `level` tem `width`, `height` e listas de sim ou não, uma resposta por casa: `walls`, parede; `inside`, chão de dentro; `goals`,
+lugar. Casa que não é parede nem chão de dentro é o lado de fora.
+
 Toda função devolve outra partida, e a que recebeu continua como era. A partida é só isto:
 
 | Campo | O que é |
