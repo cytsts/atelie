@@ -48,7 +48,8 @@ Antes de começar se escolhem o adversário, o nível e até quantos pontos vai:
 - **Dois dedos ao mesmo tempo ficam para o Android.** No Linux o [motor](../../motor/LEIA-ME.md) só vê o primeiro. A tela já dá cada dedo ao lado da quadra em que ele
   encostou, até soltar, mas isso não foi jogado por ninguém.
 
-A partida é guardada a cada ponto e em cada pausa. Quem fecha a janela no meio de uma troca volta ao começo dela.
+A partida é guardada a cada ponto e em cada pausa. Quem fecha a janela no meio de uma troca volta ao começo dela, ou, se pausou
+naquela troca, ao ponto em que pausou pela última vez.
 
 ### Contra a máquina
 
@@ -221,7 +222,7 @@ O percurso joga com duas pessoas nas teclas, sai para o menu e começa outra con
 guarda está em `testes/partidas/percurso.partida.toml`, e um teste repete só a gravação dela, sem tela: o placar e a partida inteira são os mesmos.
 
 `testes/tela.lua` joga com `scripts/jogo.lua`, num motor de mentira: quem manda em cada raquete, e dez partidas ao acaso em que se pausa, sai e reabre em qualquer passo. No fim de cada uma, a gravação
-repetida dá a mesma partida.
+repetida dá a mesma partida. Mais uma, de trocas longas, confere que a gravação tem cada passo que a tela deu.
 
 ## Exportar
 

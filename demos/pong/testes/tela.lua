@@ -71,3 +71,38 @@ teste("partidas ao acaso, em que se pausa, sai e reabre em qualquer passo", func
     common.same(repete.game, salva.jogo.partida, "a tela e a gravação acabaram diferentes")
   end
 end)
+
+teste("trocas longas pela tela, com pausa e volta: a gravação tem cada passo, e dá a mesma partida", function()
+  local rules = incluir("regras/rules.lua")                  -- a mesma tabela que a tela usa: por ela se vê a partida a cada passo
+  local agora, dados, passo_de_verdade = nil, 0, rules.step
+  rules.step = function(...)
+    local depois, avisos = passo_de_verdade(...)
+    agora, dados = depois, dados + 1
+    return depois, avisos
+  end
+  nova(PESSOA)
+  agora = motor.guardada().jogo.partida
+  local jogam = {common.skilled(11), common.skilled(29)}
+  for vez = 1, 60000 do
+    if motor.presa() == "fim" then break end
+    if agora.winner == 0 then
+      for lado = 1, 2 do                                     -- a ordem deles é um lugar, em décimos de ponto: vira um dedo naquela altura
+        motor.dedo({lado == 1 and -400 or 400, (jogam[lado](common.rules.view(agora, lado)) - 300) / 10 * 4 - 360}, lado)
+      end
+    end
+    motor.passos(1)
+    if vez % 701 == 0 and not motor.presa() then
+      motor.botao("pausar", "placar")
+      if vez % 1402 == 0 then motor.abre() else motor.botao("seguir", "pausa") end
+    end
+    if vez % 50 == 0 then coroutine.yield() end
+  end
+  rules.step = passo_de_verdade
+  local salva = motor.guardada().jogo
+  confere(motor.presa() == "fim" and salva.maior >= 10, "não houve troca longa: a maior teve " .. salva.maior .. " batidas")
+  confere(salva.fita.steps == dados, "a tela deu " .. dados .. " passos, e a gravação tem " .. salva.fita.steps)
+  local repete, acabou = assert(recording.replay(salva.fita)), nil
+  repeat coroutine.yield() acabou = recording.advance(repete, 1000) until acabou ~= false
+  common.same(repete.game, salva.partida, "a tela e a gravação acabaram diferentes")
+  dizer("a troca mais longa: " .. salva.maior .. " batidas, em " .. dados .. " passos")
+end)

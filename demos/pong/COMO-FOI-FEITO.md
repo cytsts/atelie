@@ -32,7 +32,7 @@ A pasta já existia, com as regras: entrou só o que faltava. Apague o que é do
 
 ## 5. O nome e as ações, em `projeto.toml`
 
-O nome da tela fica só em `nome`. Em `telas/menu.tela.toml` o título fica vazio, e `scripts/titulo.lua`, numa peça da cena do menu, lê o arquivo e o escreve ali.
+O nome da tela fica só em `nome`, que é `"Raquetes"`. Em `telas/menu.tela.toml` o título fica vazio, e `scripts/titulo.lua`, numa peça da cena do menu, lê o arquivo e o escreve ali.
 
 `pontos_por_metro` é 100. Cada lado tem duas ações suas: `acoes.sobe_esquerda = ["K_W"]`, `desce_esquerda`, com **S**, e `sobe_direita` e `desce_direita`, com as setas, o
 direcional e a alavanca, que se escreve `"GPAD_LY+"` e `"GPAD_LY-"`.
@@ -103,7 +103,7 @@ De `arte/sons`: `pancada` na raquete, `peca` na tabela, `acerto` e `erro` no pon
 ## 12. O teste da tela
 
 `testes/apoio/motor.lua` é um motor de mentira, igual ao do dominó. Com ele, `testes/tela.lua` confere quem manda em cada raquete e joga dez partidas ao acaso, pausando, saindo e reabrindo; no fim de cada uma, a gravação
-repetida tem de dar a mesma partida. Num laço comprido, `coroutine.yield()` a cada volta: o teto de instruções recomeça.
+repetida tem de dar a mesma partida. Ao acaso quase não há troca: por isso mais uma partida, com os jogadores de `testes/apoio/common.lua` no lugar dos dedos, conta os passos da tela e os da gravação. Num laço comprido, `coroutine.yield()` a cada volta: o teto de instruções recomeça.
 
 ## 13. O percurso
 
