@@ -35,16 +35,20 @@ public:
     bool open() override {
         models.open(renderer, queue);
         over(file, red = picture(200, 20, 20)), blue = picture(20, 20, 200), green = picture(20, 180, 20);
+        const int wall = add_wall(file, red);
+        copies.push_back({wall, {}}), copies.push_back({add_wall(file, red), {.at = {0, -.01f, 0}}});  // duas vezes o mesmo arquivo, a segunda na frente
+        return true;
+    }
+    int add_wall(const std::string& from, const Bytes& bytes) {
         Mesh m;                                             // em pé, de frente para a câmera, maior que a vista
         for (const auto& [x, z] : {std::pair{-4.f, -4.f}, {4.f, -4.f}, {4.f, 4.f}, {-4.f, 4.f}}) { Point p; p.p = {x, 0, z}, p.n[1] = -127, p.uv = {x, z}; m.points.push_back(p); }
         m.indices = {0, 1, 2, 0, 2, 3};
         m.levels.push_back({{{0, 0, 6}}});
-        std::string why;
-        m.images.push_back(decode_image(red.data(), red.size(), 4)), m.image_files.push_back(file);
+        m.images.push_back(decode_image(bytes.data(), bytes.size(), 4)), m.image_files.push_back(from);
         m.materials.push_back({.rough = 1, .metal = 0, .two_sided = true, .color_image = 0});
         m.materials[0].cut = .5f;                           // a mesma imagem em dois usos: a cor e o recorte trocam juntos
-        finish(m), copies.push_back({models.add(m), {}}), copies.push_back({models.add(m), {.at = {0, -.01f, 0}}});  // duas vezes o mesmo arquivo, a segunda na frente
-        return true;
+        finish(m);
+        return models.add(m);
     }
     void close() override { live.stop(), models.close(); }
     void add_shaders() override { models.add_shaders(); }
@@ -119,6 +123,18 @@ public:
             std::thread other([&] { while (!enough) fs::permissions(file, fs::perms::owner_read | fs::perms::owner_write), std::this_thread::sleep_for(std::chrono::milliseconds(1)); });
             start = Clock::now(), over(file, red), arrives('b', 'r', start, "com a permissão mudando");
             enough = true, other.join();
+        }
+
+        // Já estragada quando o modelo abre: a parede fica branca, e a imagem consertada aparece nela, e só nela.
+        {
+            const std::string other = file + "-estragada.png";
+            const Bytes half(red.begin(), red.begin() + long(red.size() / 2));
+            over(other, half);
+            const auto both = std::exchange(copies, {{add_wall(other, half), {}}});
+            expect(watch('?', 'g', Clock::now(), .5, "estragada ao abrir") < 0, "estragada ao abrir: não há imagem para aparecer");
+            start = Clock::now(), over(other, green), arrives('?', 'g', start, "estragada ao abrir, e consertada");
+            expect(live.broken.empty(), "estragada ao abrir, e consertada: o motivo ficou");
+            copies = both, frame(), expect(shown() == 'r', "consertar uma imagem mudou a de outra parede");
         }
 
         // Muitas trocas sem fotografar no meio: a foto espera a placa, e aqui há mesmo dois quadros em andamento. A memória não pode crescer.

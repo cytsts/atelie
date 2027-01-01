@@ -121,11 +121,15 @@ bool Models::repaint(const std::string& file, const std::vector<std::pair<ImageU
 }
 void Models::add_look(const Mesh& mesh, const Material& m, std::map<std::pair<int, int>, Texture*>& ready) {
     const auto get = [&](int index, ImageUse use, Texture* otherwise) {
-        if (index < 0 || size_t(index) >= mesh.images.size() || mesh.images[size_t(index)].data.empty()) return otherwise;
+        if (index < 0 || size_t(index) >= mesh.images.size()) return otherwise;
+        const std::string file = size_t(index) < mesh.image_files.size() ? mesh.image_files[size_t(index)] : "";
+        const bool opened = !mesh.images[size_t(index)].data.empty();
+        if (!opened && file.empty()) return otherwise;
         const auto [at, fresh] = ready.try_emplace({index, use});
         if (fresh) {
-            const Packed p = pack_image(mesh.images[size_t(index)], use);
-            const std::string file = size_t(index) < mesh.image_files.size() ? mesh.image_files[size_t(index)] : "";
+            Pixels plain{4, 4, 4, std::vector<uint8_t>(64, 255)};  // a que não abriu fica como se não houvesse, mas numa textura só dela, que `repaint` troca quando a consertam
+            if (use == NormalImage) for (size_t i = 0; i < 64; i++) if (i % 4 < 2) plain.data[i] = 128;
+            const Packed p = pack_image(opened ? mesh.images[size_t(index)] : plain, use);
             images.push_back({at->second = upload(p, use), file, use, p.data.size()});
             if (!file.empty()) files[file] |= 1u << use;
         }

@@ -27,7 +27,7 @@ que o Ateliê não lê: nele, exporte por cima do PNG. Do arquivo de pintura vem
 4. A imagem sobe inteira para a placa, e só então os materiais passam a usá-la, todos no mesmo quadro. A antiga é solta quando nenhum quadro a usa.
 
 Arquivo cortado ou estragado não troca nada: a cena fica com a imagem antiga, e o nome e o motivo aparecem na vista até ele ser consertado.
-Arquivo apagado também deixa a antiga, sem aviso.
+Arquivo apagado também deixa a antiga, sem aviso. A imagem ao lado do modelo que já estava estragada, ou faltava, quando ele abriu aparece quando é consertada.
 
 ## Quanto demora
 
