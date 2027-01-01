@@ -78,6 +78,7 @@ struct Machine final : Script {
     ~Machine() override;
     bool load(std::string_view text, const std::string& file) override;
     bool send(std::string_view event, const std::vector<Value>& with) override;
+    bool answers(std::string_view event) override;
     bool guarded(lua_CFunction work, void* job);
     bool receive();                                         // entrega ao script as contas ao lado que ficaram prontas
     void close();
@@ -573,6 +574,12 @@ bool Machine::load(std::string_view text, const std::string& name) {
     if (!state) { stopped = ScriptError{name, "não há memória para o script começar"}; return false; }
     Source source{text, "@" + name};
     return guarded(begin, &source);
+}
+bool Machine::answers(std::string_view event) {
+    if (!state || stopped) return false;
+    lua_rawgeti(state, LUA_REGISTRYINDEX, LUA_RIDX_GLOBALS), lua_pushlstring(state, event.data(), event.size()), lua_rawget(state, -2);
+    const bool has = lua_isfunction(state, -1);
+    return lua_pop(state, 2), has;
 }
 bool Machine::send(std::string_view event, const std::vector<Value>& with) {
     Event job{event, with};

@@ -58,7 +58,9 @@ void Game::aim(const Scene& view, int width, int height) {
     const bool any = eye != view.pieces.end();
     const std::string id = any ? eye->first : "";
     const Piece& p = any ? eye->second : None;
-    camera.points_per_metre = project.points_per_metre, camera.zoom = Camera2D::fit(height, float(p.number("camera.altura", 180)));
+    const float tall = float(p.number("camera.altura", 180)), wide = float(p.number("camera.largura"));
+    camera.points_per_metre = project.points_per_metre, camera.zoom = p.yes("camera.livre") ? std::max(.01f, float(height) / tall) : Camera2D::fit(height, tall);
+    if (wide > 0) camera.zoom = std::min(camera.zoom, p.yes("camera.livre") ? std::max(.01f, float(width) / wide) : Camera2D::fit(width, wide));  // em pé, quem manda é a largura
     const std::string who = p.text("camera.segue"), limit = p.text("camera.limite");
     const bool follows = view.pieces.contains(who);
     if (!who.empty() && !follows) trouble(file + ": " + id + ", camera.segue: não há peça " + who);

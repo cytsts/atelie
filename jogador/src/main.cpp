@@ -37,7 +37,7 @@ public:
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
         on_gpu.open(renderer, queue), words.open(renderer, brush);
-        game.bind(actions), actions.bind(Fullscreen, {K_F11}), actions.bind(Quit, {K_ESCAPE, GPAD_START});
+        game.bind(actions), actions.bind(Fullscreen, {K_F11});
         return true;
     }
     void close() override { game.close(), words.close(), on_gpu.close(); }
@@ -59,7 +59,7 @@ public:
         if (actions.pressed(Fullscreen)) game.settings.set("video.cheia", !fullscreen());
         GameFrame now{actions, view(), dt, actions.cursor};
         game.update(now), obey(), prepare();
-        if (game.over || (actions.pressed(Quit) && !now.taken)) quit();
+        if (game.over) quit();
     }
     // Monta o quadro e sobe as imagens que ele pede. Fora do desenho: é onde a placa aceita imagem nova.
     void prepare() {
@@ -100,7 +100,7 @@ public:
     }
 
 private:
-    enum { Fullscreen = Game::Tap + 1, Quit };
+    enum { Fullscreen = Game::Pause + 1 };
     GameView view() { return {width(), height(), safe_area(), rehearsal.empty() ? actions.mm : Moment{}.mm, &brush, quality.level}; }  // o ensaio tem a medida de quando não há janela, para a foto sair igual em qualquer monitor
     void obey() {                                           // a imagem que a pessoa escolheu nas opções, sem reabrir
         if (game.settings.yes("video.cheia") != fullscreen()) toggle_fullscreen();

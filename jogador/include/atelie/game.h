@@ -79,6 +79,7 @@ public:
 
     static constexpr size_t MostFingers = 10;               // os que o script lê em `dedo`
     static constexpr int Tap = int(std::size(Inputs));      // a ação do toque que vai para as peças
+    static constexpr int Pause = Tap + 1;                   // Esc e Start: o evento `pausa`, ou fechar o jogo, se nenhum script o atende
     static constexpr int FirstFree = 100;                   // as ações antes desta são do jogador
     static const std::vector<Source>& sources(size_t input);  // de onde vem cada uma das `Inputs`, na ordem, enquanto a pessoa não troca. A primeira é uma tecla
 
@@ -100,6 +101,7 @@ public:
     size_t hearer(const std::string& piece);                // o número do script que ouve agora por ela; zero se não há, se trocou ou se ainda não começou. O trocado acaba aqui: pôr o arquivo de volta começa outro
     size_t begun() const { return births; }                 // o do último que começou
     void tell(std::string_view event, const std::vector<Value>& with = {});  // a todos os scripts, o da cena também
+    bool answers(std::string_view event);                   // algum script da cena tem uma função com esse nome
     void show(int width, int height);                       // enche `sprites` e põe a câmera no lugar, para uma tela deste tamanho
 
     void paint(Brush& brush, const GameView& view) { for (const auto& part : parts) part->paint(*this, brush, view); }  // o que os módulos desenham por cima, a cada quadro
