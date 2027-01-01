@@ -3,6 +3,9 @@
 -- que só a batalha sabe: o golpe que não faz nada, a fase que volta para si mesma, o inimigo que fica sem ter o que fazer.
 local cards = {}
 
+-- Os lugares em que se veste. Cada um é também o campo do herói com o que ele veste no começo.
+cards.slots = {"arma", "roupa", "amuleto"}
+
 -- O que se lê de cada tipo. Depois do nome do campo:
 --   nada: número inteiro, de zero para cima     ~ número com casas, de zero para cima     - inteiro, que pode ser negativo
 --   = texto, escolha ou sim     > uma ficha do tipo dito     * uma lista delas     ! no fim: não pode ficar vazia
@@ -17,7 +20,7 @@ local FIELDS = {
     .. "resiste*estado",
   classe = "nome=! vida vida_cresce~ folego folego_cresce~ ataque ataque_cresce~ defesa defesa_cresce~ espirito espirito_cresce~ agilidade "
     .. "agilidade_cresce~ xp xp_cresce golpes*golpe",
-  heroi = "nome=! sobre= classe>classe! arma>equipamento roupa>equipamento amuleto>equipamento",
+  heroi = "nome=! sobre= classe>classe! " .. table.concat(cards.slots, ">equipamento ") .. ">equipamento",
   decisao = "golpe>golpe! quando= valor mira= peso",
   fase = "nome=! aviso=! vida_ate decisoes*decisao! ataque~ defesa~ espirito~ agilidade~ elemento>elemento depois>fase",
   inimigo = "nome=! sobre= vida folego ataque defesa espirito agilidade elemento>elemento resiste*estado decisoes*decisao! fase>fase xp dinheiro "
@@ -94,7 +97,7 @@ local CHECK = {
     if card.xp < 1 then flaw("xp", "é de 1 para cima") end
   end,
   heroi = function(all, card, flaw)
-    for _, slot in ipairs({"arma", "roupa", "amuleto"}) do
+    for _, slot in ipairs(cards.slots) do
       local gear = all.equipamento[card[slot]]
       if gear then
         if gear.lugar ~= slot then flaw(slot, card[slot] .. " se veste em " .. gear.lugar) end

@@ -3,10 +3,10 @@
 --   {heroes = {{card = "dalva", level = 1, xp = 0, hp = 29, energy = 12, gear = {arma = "vara-de-acender", roupa = "", amuleto = ""}}},
 --    bag = {caldo = 3}, money = 0}
 -- Vida 0 é herói caído. `xp` é a que ele tem desde o último nível.
-local has = incluir("batalha/cards.lua").has
+local cards = incluir("batalha/cards.lua")
+local has = cards.has
 local party = {}
 
-party.slots = {"arma", "roupa", "amuleto"}
 party.stats_names = {hp = "vida", energy = "folego", attack = "ataque", defense = "defesa", spirit = "espirito", agility = "agilidade"}
 
 -- A confere: inteiro entre os dois limites, e tabela só com estes nomes.
@@ -23,7 +23,7 @@ function party.stats(all, hero)
   local class, stats = all.classe[all.heroi[hero.card].classe], {}
   for stat, field in pairs(party.stats_names) do
     local sum = math.floor(class[field] + class[field .. "_cresce"] * (hero.level - 1))
-    for _, slot in ipairs(party.slots) do
+    for _, slot in ipairs(cards.slots) do
       local gear = all.equipamento[hero.gear[slot]]
       if gear then sum = sum + gear[field] end
     end
@@ -57,7 +57,8 @@ function party.new(all, names, level)
     if not card then return nil, "não há o herói " .. tostring(name) end
     if seen[name] then return nil, name .. " está duas vezes no grupo" end
     seen[name] = true
-    group.heroes[i] = {card = name, level = level, xp = 0, gear = {arma = card.arma, roupa = card.roupa, amuleto = card.amuleto}}
+    group.heroes[i] = {card = name, level = level, xp = 0, gear = {}}
+    for _, slot in ipairs(cards.slots) do group.heroes[i].gear[slot] = card[slot] end
   end
   party.rest(all, group)
   return group
@@ -73,7 +74,7 @@ end
 
 -- Por que este herói não veste isto neste lugar; nada se veste. "" é tirar.
 local function misfit(all, hero, slot, name)
-  if not has(party.slots, slot) then return "não há o lugar " .. tostring(slot) end
+  if not has(cards.slots, slot) then return "não há o lugar " .. tostring(slot) end
   if name == "" then return end
   local gear, class = all.equipamento[name], all.heroi[hero.card].classe
   if not gear then return "não há o equipamento " .. tostring(name) end
@@ -127,8 +128,8 @@ function party.flaw(all, group)
     seen[hero.card] = true
     if not whole(hero.level, 1, all.rules.nivel_maximo) then return at .. ".level: vai de 1 a " .. all.rules.nivel_maximo end
     if not whole(hero.xp, 0, (party.needed(all, hero) or 1) - 1) then return at .. ".xp: não é a deste nível" end
-    if not only(hero.gear, party.slots) then return at .. ".gear: tem arma, roupa e amuleto" end
-    for _, slot in ipairs(party.slots) do
+    if not only(hero.gear, cards.slots) then return at .. ".gear: tem " .. table.concat(cards.slots, ", ") end
+    for _, slot in ipairs(cards.slots) do
       local why = misfit(all, hero, slot, hero.gear[slot])
       if why then return at .. ".gear." .. slot .. ": " .. why end
     end

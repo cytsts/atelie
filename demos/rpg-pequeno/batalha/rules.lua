@@ -87,7 +87,7 @@ function rules.affinity(all, fight, element, i)
   local card, one = all.elemento[element], fighter(fight, i)
   if not card then return end
   if is_hero(fight, i) then
-    for _, slot in ipairs(party.slots) do
+    for _, slot in ipairs(cards.slots) do
       local gear = all.equipamento[one.gear[slot]]
       if gear and has(gear.protege, element) then return "weak" end
     end
@@ -100,7 +100,7 @@ end
 local function resists(all, fight, i, state)
   local one = fighter(fight, i)
   if not is_hero(fight, i) then return has(all.inimigo[one.card].resiste, state) end
-  for _, slot in ipairs(party.slots) do
+  for _, slot in ipairs(cards.slots) do
     local gear = all.equipamento[one.gear[slot]]
     if gear and has(gear.resiste, state) then return true end
   end
