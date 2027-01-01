@@ -47,6 +47,7 @@ python3 ferramentas/novo.py "Jogo da velha" --demo mesa --em demos
 ```
 
 A pasta já existia, com as regras: entrou só o que faltava, com menu, pausa, opções, telas, dois idiomas e sons. `comum/` não se muda.
+O menu já abre. A partida, só depois do passo 6: até lá o script é o do molde, e procura as regras dele, `regras/jogo.lua`.
 
 ## 5. A arte
 
@@ -60,7 +61,10 @@ Em `arte/pintar.py`, troque o palito do molde por cinco imagens:
 | `casa-da-linha.png` | 180 por 180 | a casa acesa, amarela |
 | `fundo.png` | 256 por 256 | azul escuro, mais claro no meio; a cena o estica |
 
-Apague `palito.png`, rode `python3 arte/pintar.py` e escreva a ficha de cada uma em `fichas.toml`.
+O palito do molde sai de três lugares de uma vez: o arquivo `arte/palito.png`, a ficha dele em `fichas.toml` e as dez peças que enfeitam o menu, de `[palito-1]` a
+`[palito-10]`, em `cenas/menu.cena.toml`. Se elas ficam, o menu não abre: "arte/palito.png: não consegui abrir a imagem".
+
+Rode `python3 arte/pintar.py` na pasta da demo e escreva em `fichas.toml` a ficha das quatro que são novas; a de `fundo.png` já veio.
 
 ## 6. A tela do jogo
 
@@ -71,20 +75,27 @@ Em `scripts/jogo.lua`, com as funções do molde:
    por cima de tudo.
 2. `lugares` diz à mesa as nove casas, cada uma de 180 por 180, ou nenhuma, se a partida acabou. Casa ocupada também é lugar: escolhê-la só toca o som de erro.
 3. `joga` aplica a regra, soma no placar se acabou, **guarda**, cria a marca fora da tela e a faz deslizar até a casa em 0,4 segundo: o xis vem de
-   1.300 pontos à esquerda do meio, a bola, de 1.300 à direita, na altura do meio. Mais perto, ela apareceria já dentro de uma janela muito larga.
+   1.360 pontos à esquerda do meio, a bola, de 1.360 à direita, na altura do meio. Mais perto, ela apareceria já dentro de uma janela muito larga.
 4. `continua`, quando ela chega: se acabou, `acaba`; se é a vez da máquina, `mesa.pensa` chama `maquina` ao lado do jogo; senão, espera a pessoa.
 5. `acaba` acende as três casas, e as marcas delas crescem de 0,8 a 1 em meio segundo, com a curva `mola`; as outras ficam com 0,3 de opacidade, em 0,3 segundo. Quando isso acaba,
-   abre a tela `fim`, nos cantos, para se ver a linha. A tela para o jogo: aberta antes, o
+   abre a tela `fim`, que fica nos cantos e deixa ver a linha. A tela para o jogo: aberta antes, o
    movimento ficaria no meio.
 6. `desfaz` leva a marca para fora, em 0,35 segundo, e a apaga; contra a máquina, as duas. Não se desfaz com a partida acabada, nem sem lance seu na mesa.
 
 ## 7. As telas e os textos
 
-`telas/nova.tela.toml` é a do molde, sem mudança; `telas/placar.tela.toml` e `telas/fim.tela.toml` ganham uma linha de texto, `velhas`. Em `idiomas/`, troque os textos de `nova.`, `jogo.` e `fim.`, em português e em inglês. O nome
-do texto diz a quem ele serve: `fim.maquina_1` é "Você ganhou!", `fim.pessoa_1`, "O xis ganhou!".
+`telas/nova.tela.toml` é a do molde, sem mudança; `telas/placar.tela.toml` e `telas/fim.tela.toml` ganham uma linha de texto, `velhas`, na do fim com `lado = "centro"`. Em `idiomas/`, troque os textos de `nova.`, `jogo.` e `fim.`, em português e em inglês. O nome
+do texto diz a quem ele serve: `maquina` é contra a máquina, `pessoa`, contra outra pessoa; 1 é o xis, 2 é a bola. Estes não vêm no molde:
 
-Dois nomes não vêm no molde: `jogo.velhas = "Velhas: {1}"`, com a conta no lugar do `{1}`; e `jogo.vez_maquina_1`, `jogo.vez_maquina_2`, `jogo.vez_pessoa_1` e
-`jogo.vez_pessoa_2`, a frase de quem joga agora: contra a máquina ou contra outra pessoa, e a vez do xis, 1, ou da bola, 2.
+| Nome | O que diz |
+|---|---|
+| `jogo.vez_maquina_1`, `jogo.vez_maquina_2`, `jogo.vez_pessoa_1`, `jogo.vez_pessoa_2` | de quem é a vez |
+| `jogo.velhas` | `"Velhas: {1}"`, com a conta no lugar do `{1}` |
+| `fim.maquina_1`, `fim.maquina_2`, `fim.pessoa_1`, `fim.pessoa_2` | quem ganhou: "Você ganhou!", "Você perdeu", "O xis ganhou!", "A bola ganhou!" |
+| `fim.velha` | "Deu velha" |
+
+Apague os do molde que ficaram sem uso: `jogo.vez_voce`, `jogo.vez_maquina`, `jogo.vez_um`, `jogo.vez_dois`, `fim.ganhou`, `fim.perdeu`, `fim.ganhou_um` e `fim.ganhou_dois`. Em inglês,
+`menu.nome` vem com o nome em português: troque-o.
 
 ## 8. O som
 

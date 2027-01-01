@@ -7,7 +7,7 @@ local rules, machine = incluir("regras/rules.lua"), incluir("regras/machine.lua"
 local NIVEIS = {machine.levels.easy, machine.levels.medium, machine.levels.hard}
 local IMAGEM = {"arte/xis.png", "arte/bola.png"}
 local PASSO, CASA = 194, 180                                 -- de uma casa à outra, e o lado de cada uma: as medidas de arte/pintar.py
-local FORA = 1300                                            -- de onde a marca entra, longe do meio: fora da tela também numa janela de 32 por 9
+local FORA = 1360                                            -- de onde a marca entra, longe do meio: fica toda fora da tela também numa janela de 32 por 9
 
 local partida                                                -- {jogo, acabou, escolhas, placar}: o que se guarda, como diz comum/menu.lua
 local jogo                                                   -- o estado, das regras
