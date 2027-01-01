@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: MIT
 -- A partida: tudo o que se guarda. Não conhece tela, tecla nem cena.
 local state = {
-  version = 1,                                               -- a do formato do que se guarda, e não a do jogo
+  version = 3,                                               -- a do formato do que se guarda, e não a do jogo
   start_life = 4,
   most_jugs = 2,                                             -- quantos cântaros há nas salas. O placar tem lugar para todos
 }
