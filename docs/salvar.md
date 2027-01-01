@@ -42,7 +42,7 @@ de `~/.local/share`; no Android, a que o sistema entrega ao aplicativo. Se a pas
 | `save(espaço, partida, motivo)` | grava, tudo ou nada. Recusa, com o motivo, o número que não se pode gravar e o texto que não é UTF-8 |
 | `load(espaço)` | lê sem mexer no disco. O estado diz o que houve |
 | `list()` | os espaços em que há arquivo, o automático primeiro, cada um já lido: serve para montar a tela de partidas |
-| `erase(espaço)` | apaga a partida e a cópia de segurança dela, a cópia primeiro. Devolve falso, com a partida inteira, se a cópia não sai |
+| `erase(espaço)` | apaga a partida e a cópia de segurança dela |
 
 | Estado | Quer dizer |
 |---|---|

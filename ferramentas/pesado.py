@@ -128,9 +128,6 @@ def run(command, folder, env, seconds, live=False):
         except OSError as problem:
             release()
             return False, str(problem), 0
-        except BaseException:                              # erro de quem chamou, como byte nulo no comando: quem atendia o pedido de parar volta ao lugar
-            release()
-            raise
         end = time.monotonic() + seconds
         try:
             release()                                      # daqui em diante o `finally` fecha o comando
