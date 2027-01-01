@@ -238,6 +238,8 @@ build/motor/atelie_painting --camadas boneco.ora pasta    # e grava cada uma em 
 - **Camadas de `.kra` e de `.psd`:** só o `.ora` tem as camadas lidas. No Krita e no GIMP, salve ou exporte como OpenRaster. Nenhum arquivo gravado
   por eles foi conferido aqui: o de teste é feito por código, seguindo a especificação do formato.
 - **Grupo deslocado:** o lugar dito num grupo do `.ora` não é somado ao das camadas dele. A especificação manda cada camada dizer o seu.
+- **Opacidade de grupo:** é aplicada camada a camada, e não ao grupo já juntado. Onde duas camadas de um grupo meio transparente se cobrem, a de
+  baixo aparece através da de cima, e no programa de pintura não.
 - **Outras misturas** e máscaras: recusadas, ou ignoradas pelo programa de pintura ao gravar o `.ora`.
 - **Junta que dobra:** dentro do encaixe as partes são rígidas. O braço que gira no ombro precisa de um encaixe pequeno, no ponto que não se mexe.
 - **Mais animações:** só parado e andando. Atacar, pular e cair esperam uma convenção com o nome da animação.

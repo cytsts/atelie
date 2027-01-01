@@ -35,7 +35,7 @@ Rgb retone(Rgb point, int base, Rgb to);
 // transparência solta das cores. A conta é exata, e só o resultado é arredondado, para o inteiro mais perto.
 void blend_over(uint8_t* under, const uint8_t* over, int opacity = 255);
 
-struct Joint {                                                // um retângulo do quadro, em pontos
+struct Joint {                                              // um retângulo do quadro, em pontos
     int x = 0, y = 0, w = 0, h = 0;
     bool operator==(const Joint&) const = default;
 };
@@ -53,16 +53,16 @@ struct CharacterPart {
     std::string holder;                                     // a parte que a segura; vazio: nenhuma, como o corpo
     std::vector<PartOption> options;                        // na ordem das camadas, da de baixo para a de cima
     PartOption anchor;                                      // as camadas de `parte/@quem/direcao/quadro`, que marcam o encaixe; não são desenhadas
-    std::vector<Joint> joints;                                // o encaixe de cada quadro, na ordem de `cels`: a caixa dos pontos marcados
+    std::vector<Joint> joints;                              // o encaixe de cada quadro, na ordem de `cels`: a caixa dos pontos marcados
     const PartOption* find(std::string_view option) const;  // nulo se não há
 };
 struct PartSet {
     int width = 0, height = 0;                              // o tamanho de um quadro: é o da imagem
     int frames = 0;                                         // quantos quadros cada direção tem
     std::vector<PaintLayer> layers;                         // as do arquivo, da de baixo para a de cima
-    std::vector<CharacterPart> parts;                                // na ordem em que aparecem, de baixo para cima
+    std::vector<CharacterPart> parts;                       // na ordem em que aparecem, de baixo para cima
     size_t ignored = 0;                                     // quantas camadas ficaram de fora por terem menos de quatro nomes, como um rascunho
-    const CharacterPart* find(std::string_view part) const;          // nulo se não há
+    const CharacterPart* find(std::string_view part) const;  // nulo se não há
 };
 // Em `Flaw`, `piece` é a parte, ou o nome da camada que não segue a convenção, e `field` é `opcao/direcao/quadro` até onde o defeito alcança.
 std::optional<PartSet> read_parts(Layered, Flaws&);
