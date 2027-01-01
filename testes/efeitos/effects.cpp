@@ -235,6 +235,44 @@ static void together() {
     check(!gone.script->error() && gone.heard == Heard{"virou", "cresceu"} && *gone.field("carta", "lugar.escala") == Value(3), "os dois avisam, e a que nasce com o mesmo número acaba no tamanho pedido");
 }
 
+// Cada par de efeitos, nas duas ordens, já ou depois de outro: a cada passo, o que um mostra sozinho é o que mostra com o outro ao lado.
+static void pairs() {
+    const std::pair<const char*, std::string> calls[] = {{"deslizar", "deslizar{peca = 'carta', em = {90, 50}"}, {"rodar", "rodar{peca = 'carta', giro = 30"}, {"crescer", "crescer{peca = 'carta', escala = {2, 3}"}, {"colorir", "colorir{peca = 'carta', cor = {.2, .5, 0}"},
+        {"opacidade", "opacidade{peca = 'carta', quanto = 0"}, {"virar", "virar{peca = 'carta', pedaco = {16, 0, 16, 24}"}, {"escurecer", "escurecer{quanto = .8"}, {"tom", "tom{cor = {.5, .4, 1}"}, {"tremer", "tremer{forca = 5"}, {"chuva", "chuva{quanto = 1"},
+        {"golpe", "golpe{folha = 'arte/corte.quadros.toml', onde = 'inimigo'"}, {"poeira", "poeira{onde = 'inimigo'"}};
+    constexpr size_t Wide = 3, High = 4, ShakeX = 9, ShakeY = 10, Count = 14;
+    const auto look = [](World& w) {
+        w.draw();
+        Camera2D c;
+        w.effects.aim(c);
+        const auto or_else = [&](const char* name, size_t k, double other) { return w.field("carta", name) ? w.at("carta", name, k) : other; };
+        std::vector<double> all{w.at("carta", "lugar.em"), w.at("carta", "lugar.em", 1), or_else("lugar.giro", 0, 0), or_else("lugar.escala", 0, 1), or_else("lugar.escala", 1, 1), or_else("imagem.cor", 0, 1), or_else("imagem.cor", 1, 1), or_else("imagem.opacidade", 0, 1), w.at("carta", "imagem.pedaco"),
+            double(c.at.x), double(c.at.y), double(w.sprites.list[0].color.r), double(w.sprites.list[0].color.g), 0, double(w.drawn("#efeitos", 0)), 0, 0, 0};
+        for (const Sprite& s : w.sprites.list) {
+            if (w.sprites.layers[size_t(s.layer)].name == "#escuro") all[13] = double(s.color.a);
+            else if (s.image == 1) all[15] = double(s.region.x) + 1, all[16] = double(s.color.r), all[17] = double(s.at.x);
+        }
+        return all;
+    };
+    for (const bool wait : {false, true}) for (size_t a = 0; a < std::size(calls); a++) for (size_t b = 0; b < std::size(calls); b++) {
+        if (a == b) continue;
+        const auto line = [&](size_t i) { return calls[i].second + (std::string(calls[i].first) == "poeira" ? "" : std::string(std::string(calls[i].first) == "golpe" ? "" : ", segundos = .4") + (wait ? ", depois = a" : "")) + "}\n"; };
+        const std::string start = wait ? "a = rodar('heroi', 9, .1)\n" : "", names = std::string(calls[a].first) + " e " + calls[b].first + (wait ? ", depois de outro" : "");
+        World idle(start), one(start + line(a)), two(start + line(b)), both(start + line(a) + line(b));
+        const bool dice = names.find("poeira") != names.npos && names.find("tremer") != names.npos;  // os dois sorteiam: o tremor e a vida de cada grão saem outros
+        int wrong = 0;
+        for (int i = 0; i < 36; i++) {
+            idle.step(), one.step(), two.step(), both.step();
+            const auto none = look(idle), x = look(one), y = look(two), z = look(both);
+            for (size_t k = 0; k < z.size(); k++) {
+                if (dice && (k == ShakeX || k == ShakeY || k == Count)) continue;
+                if (!near(z[k], k == Wide || k == High ? x[k] * y[k] : x[k] + y[k] - none[k], 1e-3) && !wrong++) check(false, names + ": no passo " + std::to_string(i) + ", o valor " + std::to_string(k) + " é " + std::to_string(z[k]));
+            }
+        }
+        check(!wrong, names + " andam juntos");
+    }
+}
+
 // Cada efeito ligado, desligado e no movimento reduzido: o mesmo fim e os mesmos avisos, na mesma ordem dentro de cada um.
 static void switches() {
     const std::pair<const char*, const char*> calls[] = {{"deslizar", "deslizar{peca = 'heroi', em = {9, 9}, aviso = 'fim'}"}, {"rodar", "rodar{peca = 'heroi', giro = 30, aviso = 'fim'}"}, {"crescer", "crescer{peca = 'heroi', escala = 2, aviso = 'fim'}"},
@@ -490,7 +528,7 @@ static void timed() {
 }
 
 int main(int, char** argv) {
-    curves(), moves(), order(), stops(), flips(), together(), switches(), mixed(), screen(), weather(), strikes(), refuses(), guide(argv[1]), timed();
+    curves(), moves(), order(), stops(), flips(), together(), pairs(), switches(), mixed(), screen(), weather(), strikes(), refuses(), guide(argv[1]), timed();
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors != 0;
 }
