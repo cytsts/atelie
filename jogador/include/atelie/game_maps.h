@@ -6,7 +6,7 @@
 namespace atelie {
 
 struct Trip {                                               // para onde se vai. O que falta fica como está
-    std::string scene, map;                                 // a cena e o mapa, a partir da pasta do projeto. Só com o mapa, abre-se a cena de mesmo nome, se há: `GameMaps::scene_of`
+    std::string scene, map;                                 // a cena e o mapa, a partir da pasta do projeto. Só com o mapa, abre-se a cena de mesmo nome, se há: `scene_of_map`
     std::optional<std::array<int, 2>> cell;                 // onde se chega, na grade do mapa
     std::optional<Value> at;                                // ou, sem grade: o número de uma peça da cena, ou [x, y] em pontos
     std::string side, who;                                  // para que lado se chega olhando, e quem viaja; sem isto, quem a câmera segue
@@ -26,14 +26,14 @@ public:
     bool going() const { return trip.has_value(); }         // do pedido até a chegada. Até lá, `acao` e `apertou` dizem ao script que nada está apertado
     const TileMap* here() { const Game::Ground* g = ground(); return g ? g->map : nullptr; }                                  // o mapa que responde: o de `camera.limite` ou, sem ele, o primeiro da cena. Nulo se não há
     std::string file();                                     // o arquivo dele; vazio se não há
-    static std::string scene_of(const std::string& map);    // mapas/vila.mapa.toml é o da cena cenas/vila.cena.toml
+    std::array<int, 2> cell_of(const std::string& piece);   // o lugar da grade em que a peça pisa
+    std::function<void(const std::string& who, const std::string& side)> landed;  // quem chegou, e olhando para onde: já no lugar, no mesmo passo. Os eventos o usam
 
 private:
     // Os scripts perguntam muitas vezes num passo: procura-se uma vez, e o passo seguinte olha de novo.
     const Game::Ground* ground();
     std::string traveller(const std::string& asked) const;
     std::array<double, 4> body(const std::string& piece) const;  // do lugar da peça ao pé dela, no meio, em pontos; e a largura e a altura
-    std::array<int, 2> cell_of(const std::string& piece);  // o lugar em que ela pisa
     std::array<int, 2> cell_at(double x, double y);
     Value spot(std::array<int, 2> cell, const std::string& piece);  // o lugar.em de quem pisa ali; sem peça, o meio do azulejo
     void arrive(Game&);                                     // já na cena certa: troca o mapa e põe quem viaja no lugar

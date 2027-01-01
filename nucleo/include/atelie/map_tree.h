@@ -14,6 +14,8 @@
 namespace atelie {
 // Se o arquivo fica dentro da pasta também depois de seguidos os atalhos: um projeto baixado não faz o programa ler o que é de fora dele.
 bool stays_in(const std::filesystem::path& file, const std::filesystem::path& folder);
+// A cena de um mapa, pelo nome: mapas/vila.mapa.toml é o de cenas/vila.cena.toml. Vazio se ele não fica em mapas/. Não olha se ela existe.
+std::string scene_of_map(const std::string& map);
 
 class MapTree {
 public:

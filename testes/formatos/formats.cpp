@@ -198,13 +198,15 @@ static std::string said(const CharacterRecipe& r) {
     return s;
 }
 // A tela: o que cada coisa diz, e onde está. O valor de costume de cada campo também é parte do formato: quem não o escreve conta com ele.
+// Campo que entrou depois dos exemplos, sem subir a versão, só aparece onde está escrito: é o que docs/formatos.md promete.
 static std::string said(const GameScreen& screen) {
     std::string s = "tela\n";
     for (const char* field : {"fundo", "prende", "comeca", "volta"}) s += "  " + std::string(field) + " = " + screen.read(GameScreen::Itself, field)->write() + "\n";
     for (const Control& c : screen.controls()) {
         s += "coisa " + c.id + "\n" + (c.parent.empty() ? "" : "  em: " + c.parent + "\n");
         std::set<std::string_view> told;                    // o mesmo nome em dois tipos vem duas vezes na lista
-        for (const ControlField& f : control_fields()) if (!told.insert(f.name).second) continue; else if (const auto v = screen.read(c.id, f.name)) s += "  " + std::string(f.name) + " = " + v->write() + (c.find(f.name) ? "" : ", o de costume") + "\n";
+        static const std::set<std::string_view> Later{"quebra"};
+        for (const ControlField& f : control_fields()) if (!told.insert(f.name).second || (Later.contains(f.name) && !c.find(f.name))) continue; else if (const auto v = screen.read(c.id, f.name)) s += "  " + std::string(f.name) + " = " + v->write() + (c.find(f.name) ? "" : ", o de costume") + "\n";
     }
     return s;
 }

@@ -7,6 +7,7 @@
 #include <sstream>
 
 #include "atelie/library.h"
+#include "atelie/map_tree.h"
 #include "atelie/project.h"
 #include "atelie/save.h"
 #include "atelie/story.h"
@@ -49,6 +50,12 @@ Tales Tales::load(const std::string& folder, Flaws& flaws, const std::function<b
 
 // ---- o que há em volta, nos testes ----
 static std::map<std::string, Scene> whole_scenes(const std::string& folder, Flaws& out);
+// A cena a que um `ir` leva: a que ele diz, ou a do mapa, se ela existe. Vazia é a de quem o chamou.
+static std::string scene_for(const std::string& asked, const std::map<std::string, Scene>& scenes) {
+    if (!asked.ends_with(".mapa.toml")) return asked;
+    const std::string own = scene_of_map(asked);
+    return scenes.contains(own) ? own : "";
+}
 namespace {
 struct Notes : StoryWorld {                                 // o que há em volta: só anota, e responde com a fila
     Story* story = nullptr;
@@ -60,7 +67,7 @@ struct Notes : StoryWorld {                                 // o que há em volt
     void ask(const StoryAsk& a) override { if (a.kind == StoryAsk::Say || a.kind == StoryAsk::Number) said.push_back(a.text); open = a; }
     void walk(const StoryRoute&) override {}
     bool walking(const std::string&) override { return false; }
-    std::string go(const std::string& s, const Value*, const std::string&) override { if (!s.empty()) scene = s; return ""; }
+    std::string go(const StoryTrip& t) override { if (const std::string to = scene_for(t.scene.empty() ? t.map : t.scene, scenes); !to.empty()) scene = to; return ""; }
     std::string call(const std::string& f, const Arguments& with) override { if (f == "tocar" || f == "musica") played.push_back(only(with, "arquivo")); if (f == "abrir_tela") opened.push_back(only(with, "tela")); return ""; }
     void tell(const std::string&, const std::vector<Value>&) override {}
     std::string save(int slot) override { std::string why; saved[slot] = story->state.write(why); return why; }
@@ -166,7 +173,7 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
         }
     };
     const auto point = [&](const EventUse& at, const F& f, const Value& v, const std::string& scene) {
-        static const std::map<F::Points, const char*> Kinds{{F::Switch, "chave"}, {F::Variable, "variavel"}, {F::Item, "item"}, {F::Hero, "heroi"}, {F::Battle, "batalha"}, {F::Event, "evento"}, {F::SceneFile, "cena"}, {F::OfPiece, "peca"}, {F::Spot, "peca"}, {F::ScreenName, "tela"}, {F::Sound, "som"}, {F::Picture, "imagem"}};
+        static const std::map<F::Points, const char*> Kinds{{F::Switch, "chave"}, {F::Variable, "variavel"}, {F::Item, "item"}, {F::Hero, "heroi"}, {F::Battle, "batalha"}, {F::Event, "evento"}, {F::SceneFile, "cena"}, {F::MapFile, "mapa"}, {F::OfPiece, "peca"}, {F::Spot, "peca"}, {F::ScreenName, "tela"}, {F::Sound, "som"}, {F::Picture, "imagem"}};
         if (f.points == F::Amount) { if (const auto* t = v.as<std::string>()) add(at, "variavel", *t); return; }
         if (f.points == F::Words) {
             const auto* t = v.as<std::string>();
@@ -182,7 +189,7 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
             }
             return;
         }
-        if (const auto kind = Kinds.find(f.points); kind != Kinds.end()) for (const std::string& n : names(v)) if (!n.empty() && n != Story::Me && n != Story::Player) { add(at, kind->second, n); out.back().scene = f.points == F::Spot ? scene : ""; }
+        if (const auto kind = Kinds.find(f.points); kind != Kinds.end()) for (const std::string& n : names(v)) if (!n.empty() && n != Story::Me && n != Story::Player) { add(at, kind->second, n); out.back().scene = f.points == F::Spot ? scene_for(scene, scenes) : ""; }
     };
     const auto field = [&](const EventUse& at, const F& f, const Value& v, const std::string& scene, bool test) {  // um valor escrito: o da peça, ou o que ele aponta
         const std::string own = test ? "" : own_value(f, v);
@@ -195,7 +202,7 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
             const EventCommand* c = event_command(l.name);
             if (!c) continue;
             at.line = l.line, at.command = l.name, at.what = l.write();
-            for (const auto* rules : {&c->rules, c->conditions ? &event_conditions() : nullptr}) if (rules) for (const F& f : *rules) if (const auto v = l.with.find(f.name); v != l.with.end()) field(at, f, v->second, only(l.with, "cena"), c->test);
+            for (const auto* rules : {&c->rules, c->conditions ? &event_conditions() : nullptr}) if (rules) for (const F& f : *rules) if (const auto v = l.with.find(f.name); v != l.with.end()) field(at, f, v->second, l.with.contains("cena") ? only(l.with, "cena") : only(l.with, "mapa"), c->test);
         }
     };
     const auto at_state = [&](const std::string& key) { const auto i = state.places.find(key); return i == state.places.end() ? 0 : i->second; };
@@ -256,7 +263,7 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
                 if (const std::string bad = event_misfit(need.field, *v); !bad.empty()) { wrong.push_back({id, field, bad + " (em " + need.from + ")", n, file}); continue; }
                 const EventUse place{"", "", file, id, written, n, field, ""};
                 const std::string there = need.scene.starts_with("eu.") ? p.text(std::string(OwnPart) + need.scene.substr(3)) : need.scene;
-                point(place, need.field, *v, there.empty() ? file : there);
+                point(place, need.field, *v, scene_for(there, scenes).empty() ? file : there);
                 if (need.named) add(place, "nome", *v->as<std::string>());
                 if (need.field.points == F::Event) reach(reach, *v->as<std::string>(), all, seen);
             }
@@ -329,6 +336,7 @@ Flaws Tales::check() const {
             if (state.text("batalha").empty()) wrong(u, "não há quem faça a batalha: falta batalha = \"scripts/batalha.lua\" em eventos/estado.toml");
         } else if (u.kind == "evento") { if (std::error_code none; !events.contains(n) && !fs::exists(fs::path(folder) / file_of(n), none)) wrong(u, "não há o evento " + n + some(keys(events))); }
         else if (u.kind == "cena") { if (!there(n)) wrong(u, "não há a cena " + n + some(keys(scenes))); }
+        else if (u.kind == "mapa") { if (!there(n)) wrong(u, "não há o mapa " + n + some(files(folder, "", ".mapa.toml"))); }
         else if (u.kind == "tela") { if (n != "opcoes" && !there("telas/" + n + ".tela.toml") && scripts.find("criar_tela(\"" + n + "\"") == scripts.npos && scripts.find("criar_tela \"" + n + "\"") == scripts.npos) wrong(u, "não há a tela " + n); }
         else if (u.kind == "som" || u.kind == "imagem" || u.kind == "script") { if (!there(n)) wrong(u, "não há o arquivo " + n); }
         else if (u.kind == "texto") { if (!languages.has(n)) wrong(u, "não há o texto " + n); }

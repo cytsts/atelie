@@ -15,8 +15,8 @@ namespace atelie {
 
 // Um campo de um comando, ou uma condição: o que cabe nele, e para o que ele aponta.
 struct EventField : Rule {
-    // Nothing: só o valor. Amount: um número, ou o nome de uma variável. Words: um texto, direto ou pela chave do idioma. Spot: uma peça, ou [x, y].
-    enum Points { Nothing, Amount, Switch, Variable, Item, Hero, Battle, Event, SceneFile, OfPiece, Spot, ScreenName, Sound, Picture, Words };
+    // Nothing: só o valor. Amount: um número, ou o nome de uma variável. Words: um texto, direto ou pela chave do idioma. Spot: uma peça, ou [x, y] em pontos. Cell: [x, y], um lugar na grade do mapa.
+    enum Points { Nothing, Amount, Switch, Variable, Item, Hero, Battle, Event, SceneFile, MapFile, Cell, OfPiece, Spot, ScreenName, Sound, Picture, Words };
     Points points = Nothing;
     bool main = false;                                      // vem sem o nome, logo depois do comando, na ordem em que estão aqui
     std::vector<std::string> options = {};                  // se só vale um destes

@@ -99,6 +99,8 @@ ir(recuperar().onde)
 **Na física,** segura por todos os lados o lugar fechado dos quatro, seja por `solido`, por `fecha` ou por duas camadas juntas; e só por cima, como uma plataforma,
 o que só fecha em cima. Veja [o mapa na física](fisica-na-cena.md#o-mapa).
 
+**Num evento sem código,** o comando [`ir`](eventos.md#as-peças-de-um-mapa) faz a mesma viagem, e a partida guarda o mapa sozinha.
+
 **De C++,** um módulo que também leva a pessoa usa `GameMaps::go`, com o mesmo escuro e a mesma chegada. Guia em
 [game_maps.h](../jogador/include/atelie/game_maps.h).
 

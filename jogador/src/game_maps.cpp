@@ -6,6 +6,7 @@
 #include <filesystem>
 
 #include "atelie/data.h"
+#include "atelie/map_tree.h"
 
 namespace atelie {
 static const std::string* text(const Arguments& with, const char* name) { const auto i = with.find(name); return i == with.end() ? nullptr : i->second.as<std::string>(); }
@@ -32,11 +33,6 @@ std::string GameMaps::file() {
     const auto p = g ? game->scene().pieces.find(g->piece) : game->scene().pieces.end();
     return p == game->scene().pieces.end() ? "" : p->second.text("mapa.arquivo");
 }
-std::string GameMaps::scene_of(const std::string& map) {
-    static const std::string From = "mapas/", End = ".mapa.toml";
-    if (!map.starts_with(From) || !map.ends_with(End) || map.size() <= From.size() + End.size()) return "";
-    return "cenas/" + map.substr(From.size(), map.size() - From.size() - End.size()) + ".cena.toml";
-}
 
 // ---- da grade para os pontos, e de volta ----
 std::string GameMaps::traveller(const std::string& asked) const {
@@ -49,7 +45,9 @@ std::array<double, 4> GameMaps::body(const std::string& piece) const {
     const Affine at = game->scene().place(piece);
     const Game::Figure f = game->figure(piece, p);
     std::array<double, 2> size{double(f.size.x), double(f.size.y)};
-    if (const Value* v = p.find("corpo.medida")) if (const auto n = two(*v)) size = *n;  // onde há corpo, quem pisa é ele
+    const Value *v = p.find("corpo.medida"), *own = p.find("evento.tamanho");
+    if (const auto n = v ? two(*v) : std::nullopt) size = *n;  // onde há corpo, quem pisa é ele
+    else if (const auto area = own ? two(*own) : std::nullopt) return {0, (*area)[1] / 2, (*area)[0], (*area)[1]};  // e este é em volta do lugar da peça, sem escala
     size[0] *= double(length(at.x)), size[1] *= double(length(at.y));
     return {(.5 - double(f.anchor.x)) * size[0], (1 - double(f.anchor.y)) * size[1], size[0], size[1]};
 }
@@ -78,7 +76,7 @@ std::string GameMaps::go(Trip t) {
     const Game::Ground* g = ground();
     const std::string map = file();
     if (!t.map.empty() && !there(t.map)) return "mapa: não há o arquivo " + t.map;
-    if (t.scene.empty() && !t.map.empty() && t.map != map) if (const std::string own = scene_of(t.map); !own.empty() && there(own)) t.scene = own;
+    if (t.scene.empty() && !t.map.empty() && t.map != map) if (const std::string own = scene_of_map(t.map); !own.empty() && there(own)) t.scene = own;
     if (!t.scene.empty() && !there(t.scene)) return "cena: não há o arquivo " + t.scene;
     if (!t.side.empty() && side_named(t.side) < 0) return "olha: é cima, direita, baixo ou esquerda, e não " + t.side;
     if (t.at && !t.at->as<std::string>() && !two(*t.at)) return "em: é uma peça, ou {x, y}, em pontos";
@@ -88,7 +86,8 @@ std::string GameMaps::go(Trip t) {
         if ((!t.map.empty() || t.cell) && !g) return "a cena não tem peça com mapa.arquivo";
         if (const std::string who = traveller(t.who); (t.cell || t.at) && !game->scene().pieces.contains(who)) return "quem: não há peça " + who;
     }
-    const bool dark = trip.has_value();                     // mudou de destino no caminho: o escuro continua de onde está
+    const bool dark = trip.has_value();                     // mudou de destino no caminho: o escuro continua de onde está, e clareia também para quem pediu sem ele
+    if (dark) t.seconds = std::max(t.seconds, trip->seconds);
     trip = std::move(t), game->still = true;
     if (!dark) { left = trip->seconds > 0 ? trip->seconds + 2 * double(Game::Step) : 0; if (left > 0) veil(1, trip->seconds); }
     return "";
@@ -128,6 +127,7 @@ void GameMaps::arrive(Game& g) {
     }
     if (const TileMap* m = here(); m && g.scene().pieces.contains(who)) { const auto c = cell_of(who); inside = m->passage_at(c[0], c[1]), walker = who; }
     news = std::vector<Value>{Value(who), Value(t.side), Value(file())};
+    if (landed) landed(who, t.side);
 }
 void GameMaps::open(Game& g) {
     looked = false, news.reset();
