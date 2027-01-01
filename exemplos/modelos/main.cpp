@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Mostra modelos: um .glb, um .gltf, uma cena 3D com os materiais que cada peça escolheu, as mil colunas feitas aqui, ou um boneco que anda numa rampa.
+// Mostra modelos: um .glb, um .gltf, uma cena 3D com os materiais que cada peça escolheu, as mil colunas feitas aqui, um boneco que anda numa rampa, ou a peça que o Blender ao lado entrega pela memória.
 //   modelos [arquivo]                                  abre a janela
 //   modelos --sem-janela <foto.png> [arquivo]          guarda a imagem, e diz quanto custou, com e sem as versões de longe
 //   modelos --ensaio <foto.png> [arquivo]              abre a janela, guarda como ela aparece e fecha
@@ -13,6 +13,8 @@
 //   modelos --sem-janela --boneco --tempo=1.2 <foto>   a foto de um instante, em segundos; serve também com --animar
 //   ... --boneco --sem-pe                              sem assentar os pés: um afunda na rampa e o outro fica no ar
 //   ... --boneco --na-conta                            a pele dobrada pelo processador, e não pela placa: a foto tem de sair igual
+//   modelos --ao-lado <espera.py> <ferramenta>         a peça que a ferramenta faz no Blender ao lado, com as medidas padrão, sem arquivo no meio;
+//                                                      a ferramenta é um .ferramenta.toml, ou um script .py que não pede medidas. Sem janela, diz os tempos
 #include <chrono>
 #include <cstdio>
 #include <string>
@@ -24,6 +26,7 @@
 #include "atelie/models.h"
 #include "atelie/program.h"
 #include "atelie/proof.h"
+#include "atelie/sidecar.h"
 #include "Common_3/Resources/ResourceLoader/Interfaces/IResourceLoader.h"
 #include "Common_3/Graphics/FSL/defaults.h"
 #include "ruins.h"
@@ -39,7 +42,7 @@ static double now_ms() { return std::chrono::duration<double, std::milli>(std::c
 
 class Viewer : public Program {
 public:
-    std::string file, rehearsal;
+    std::string file, rehearsal, bridge;                    // bridge: o script de espera do programa ao lado; com ele, `file` é a ferramenta que faz a peça
     bool proofs = false, walker = false, animate = false, feet = true, by_hand = false, frozen = false;  // frozen: a foto de um instante, sem o tempo andar
     float instant = 0;                                      // o instante da foto, em segundos
     Models models;
@@ -51,12 +54,13 @@ public:
         const double start = now_ms();
         std::string why;
         if (walker) load_walker();
+        else if (!bridge.empty()) { if (!load_beside(why)) return fail(file + ": " + why); }
         else if (file.empty()) load_ruins();
         else if (!load_file(why)) return fail(file + ": " + why);
         loading = now_ms() - start;
         return true;
     }
-    void close() override { models.close(), clock.close(), on_gpu.close(); for (auto*& n : numbers) release(n); }
+    void close() override { beside.reset(), models.close(), clock.close(), on_gpu.close(); for (auto*& n : numbers) release(n); }
     void add_shaders() override {
         models.add_shaders(), on_gpu.add_shaders();
         for (int k = 0; k < 2; k++) { ShaderLoadDesc s = {}; s.mVert.pFileName = "view.vert", s.mFrag.pFileName = k ? "view-final.frag" : "view-sky.frag", addShader(renderer, &s, &shaders[k]); }
@@ -147,6 +151,17 @@ public:
             return prove(*this, clock, {{"colunas", [this] { stand(); }}, {"de-lado", [this, side] { camera = side, yaw = 38, pitch = -3; }}}, requests[0]);
         }
         const float kept = models.slack;
+        if (beside) {                                       // a primeira entrega foi ao abrir; mais nove, uma atrás da outra, para ver quanto leva com o programa já quente
+            tell("primeira entrega", delivered);
+            std::vector<Delivered> rounds;
+            std::string why;
+            for (int i = 0; i < 9; i++) {
+                if (!deliver(why)) return printf("%s\n", why.c_str()), 1;
+                render(), rounds.push_back(delivered);
+            }
+            std::sort(rounds.begin(), rounds.end(), [](const Delivered& a, const Delivered& b) { return a.all() < b.all(); });
+            tell("entrega do meio de nove", rounds[4]), printf("da mais rápida à mais lenta: de %.1f a %.1f ms\n", rounds.front().all(), rounds.back().all());
+        }
         printf("%zu cópias, %.0f ms para fazer ou ler. Na placa: %.1f MB de pontos, %.1f de faces, %.1f de imagens\n", copies.size(), loading, mb(models.weight.points), mb(models.weight.faces), mb(models.weight.images));
         for (float s : {kept > 0 ? 0.f : 1.f, kept}) {      // a última é a da foto
             models.slack = s;
@@ -179,6 +194,48 @@ private:
         day = {.to_sun = {-.80f, -.22f, .40f}, .sun = {15, 11.4f, 7.4f}, .sky = {.26f, .52f, 1.15f}, .ground = {.50f, .38f, .27f}, .haze = {1.25f, 1.12f, 1.0f}, .haze_per_metre = .003f};
         stand();
     }
+    // ---- a peça que o programa ao lado entrega pela memória ----
+    struct Delivered {                                      // de uma entrega: os milissegundos de cada trecho, do pedido enviado à peça pronta para desenhar
+        double asking = 0, reading = 0, uploading = 0;      // no programa ao lado, com a ida e a volta; ler e conferir o bloco; subir para a placa
+        size_t triangles = 0;
+        std::string said;
+        double all() const { return asking + reading + uploading; }
+    } delivered;
+    static void tell(const char* which, const Delivered& d) {
+        printf("%s: %zu triângulos prontos para desenhar em %.1f ms: %.1f no programa ao lado, %.1f para ler e conferir, %.1f para subir à placa\n", which, d.triangles, d.all(), d.asking, d.reading, d.uploading);
+        if (!d.said.empty()) printf("    e o script disse: %s%s", d.said.c_str(), d.said.ends_with("\n") ? "" : "\n");
+    }
+    // Pede a peça e a sobe para a placa, no lugar da que havia. Nenhum arquivo no caminho: o bloco de memória vira malha, e a malha vai para a placa.
+    bool deliver(std::string& why) {
+        const double start = now_ms();
+        const SidecarReply reply = beside->run_file(script, measures);
+        const double answered = now_ms();
+        if (!reply.ok()) return why = reply.say(), false;
+        if (reply.pieces.empty()) return why = "o script rodou e não entregou nenhuma peça: falta chamar entregar(objeto)", false;
+        copies.clear(), delivered = {};
+        for (const Mesh& m : reply.pieces) copies.push_back({models.add(m), {}}), sizes.push_back({m.middle, m.radius}), delivered.triangles += m.indices.size() / 3;
+        delivered.asking = answered - start - reply.reading * 1000, delivered.reading = reply.reading * 1000, delivered.uploading = now_ms() - answered, delivered.said = reply.output;
+        return true;
+    }
+    bool load_beside(std::string& why) {
+        script = file;
+        if (file.ends_with(".ferramenta.toml")) {           // as medidas padrão do contrato, e o script que ele diz, ao lado dele
+            Flaws flaws;
+            const auto tool = Tool::load(file, flaws);
+            const auto filled = tool ? tool->fill({}, flaws) : std::nullopt;
+            if (!filled) return why = flaws.empty() ? "não consegui ler o contrato" : flaws[0].say(), false;
+            script = file.substr(0, file.rfind('/') + 1) + tool->script, measures = *filled;
+        }
+        const auto setup = blender_setup(bridge, why);
+        if (!setup) return false;
+        beside.emplace(*setup);
+        const double start = now_ms();
+        if (why = beside->start(); !why.empty()) return false;  // subir o programa não entra no tempo da peça: ele fica de pé entre um pedido e outro
+        printf("%s %s ao lado, processo %d, de pé em %.2f s\n", setup->name.c_str(), beside->version().c_str(), beside->pid(), (now_ms() - start) / 1000);
+        if (!deliver(why)) return false;
+        return look_at_all(), true;
+    }
+
     // ---- quem se mexe: o boneco, ou o personagem de um arquivo ----
     static constexpr float Tick = 1 / 60.f;
     struct Actor { Figure figure; std::vector<Leg> legs; Mixer mixer; Pose pose; std::vector<Affine> bones; Rigid at; int copy = -1; float clock = 0; } actor;
@@ -252,6 +309,9 @@ private:
             for (const auto& [id, piece] : all.pieces) if (const std::string mesh = piece.text("malha.arquivo"); !mesh.empty()) { const int m = get(mesh, &piece); if (m < 0) return why = id + ", " + mesh + ": " + why, false; copies.push_back({m, all.place(id)}); }
             if (copies.empty()) return why = "nenhuma peça tem malha.arquivo", false;
         }
+        return look_at_all(), true;
+    }
+    void look_at_all() {                                    // a câmera de onde se vê tudo o que há, de cima e de lado
         Vec3 low{INFINITY, INFINITY, INFINITY}, high = -low;
         for (const Copy& c : copies) {
             const auto& [middle, radius] = sizes[size_t(c.model)];
@@ -260,7 +320,6 @@ private:
         }
         const float radius = length(high - low) / 2 / std::sqrt(3.f);
         yaw = -30, pitch = -14, camera.lens = 45, camera.near = radius * .01f, camera.eye = (low + high) * .5f - facing() * (radius / std::sin(std::atan(std::tan(camera.lens * Degree / 2) * float(height()) / float(width())))), pace = radius;
-        return true;
     }
     void paint_words() {
         const Color ink = hex(0xFFF8E7);
@@ -281,6 +340,9 @@ private:
     Daylight day{.to_sun = {-.5f, -.7f, .8f}, .haze = {1.5f, 1.6f, 1.7f}};
     std::vector<Copy> copies;
     std::vector<std::pair<Vec3, float>> sizes;
+    std::optional<Sidecar> beside;                          // o programa ao lado, de pé enquanto a janela estiver aberta
+    std::string script;                                     // o que ele roda a cada entrega, e com que medidas
+    Values measures;
     float yaw = 0, pitch = 0, pace = 2.4f, exposure = .42f, waited = 0;
     double loading = 0, choosing = 0;
     bool words = true, asked = false;
@@ -300,9 +362,11 @@ int main(int argc, char** argv) {
     const auto requests = read_options(argc, argv, options);
     static Viewer viewer;
     std::vector<std::string> photo;
-    bool rehearsal = false;
+    bool rehearsal = false, bridge = false;
     for (auto& r : requests) {
-        if (r == "--ensaio") rehearsal = true;
+        if (bridge) viewer.bridge = std::filesystem::absolute(r).string(), bridge = false;
+        else if (r == "--ao-lado") bridge = true;
+        else if (r == "--ensaio") rehearsal = true;
         else if (r == "--provas") viewer.proofs = true;
         else if (r == "--inteiras") viewer.models.slack = 0;
         else if (r == "--todas") viewer.models.skip_unseen = false;

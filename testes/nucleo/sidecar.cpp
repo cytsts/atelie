@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// O programa ao lado: o canal, o limite de tempo, a volta depois da queda com teto de tentativas e o fechar junto, com um programa de mentira; e o mesmo com o Blender sem janela, onde ele existe.
+// O programa ao lado: o canal, as peças que chegam pela memória, o limite de tempo, a volta depois da queda com teto de tentativas e o fechar junto, com um programa de mentira; e o mesmo com o Blender sem janela, onde ele existe.
 #include <chrono>
 #include <csignal>
 #include <cstdio>
@@ -14,6 +14,7 @@
 #include <unistd.h>
 
 #include "atelie/sidecar.h"
+#include "blocks.h"
 
 using namespace atelie;
 namespace fs = std::filesystem;
@@ -22,6 +23,7 @@ constexpr int Skip = 77;                                    // o código que o c
 static int errors = 0, done = 0;
 static void check(bool ok, const std::string& what) { done++; if (!ok) errors++, printf("ERRO: %s\n", what.c_str()); }
 static bool has(const std::string& text, const std::string& part) { return text.find(part) != text.npos; }
+static bool near(Vec3 a, Vec3 b) { return length(a - b) < 1e-4f; }
 static double since(Clock::time_point start) { return std::chrono::duration<double>(Clock::now() - start).count(); }
 static std::string self() { return fs::read_symlink("/proc/self/exe").string(); }
 static std::string read_all(const std::string& path) { std::ifstream file(path, std::ios::binary); return {std::istreambuf_iterator<char>(file), {}}; }
@@ -46,6 +48,23 @@ static bool ended(int pid, double seconds = 10) {
     return false;
 }
 
+// Quantos arquivos o processo tem abertos, e quantos deles, ou das memórias que ele vê, são blocos de peça.
+static size_t open_files(int pid) {
+    std::error_code failed;
+    size_t count = 0;
+    for (fs::directory_iterator entry("/proc/" + std::to_string(pid) + "/fd", failed), end; !failed && entry != end; entry.increment(failed)) count++;
+    return count;
+}
+static size_t blocks_held(int pid) {
+    std::error_code failed;
+    size_t count = 0;
+    for (fs::directory_iterator entry("/proc/" + std::to_string(pid) + "/fd", failed), end; !failed && entry != end; entry.increment(failed))
+        count += has(fs::read_symlink(entry->path(), failed).string(), "atelie-peca");
+    std::ifstream maps("/proc/" + std::to_string(pid) + "/maps");
+    for (std::string line; std::getline(maps, line);) count += has(line, "atelie-peca");
+    return count;
+}
+
 // ---- o programa de mentira: fala pelo canal como o de verdade, e o script diz o que ele faz ----
 static void note(const std::string& line) {
     if (const char* path = getenv("ATELIE_TESTE_NOTA")) std::ofstream(path, std::ios::app) << line << "\n";
@@ -54,10 +73,29 @@ static void note(const std::string& line) {
 static int fake(const std::string& kind) {
     const int fd = atoi(getenv("ATELIE_CANAL"));
     const auto say = [&](const std::string& body) { const std::string m = wire::pack(body); return write(fd, m.data(), m.size()) == ssize_t(m.size()); };
+    // A mensagem com os blocos de memória junto dela, como o canal pede (SCM_RIGHTS). Os daqui são fechados: o Ateliê fica com os dele.
+    const auto hand = [&](const std::string& body, const std::vector<int>& blocks) {
+        const std::string m = wire::pack(body);
+        alignas(cmsghdr) char beside[CMSG_SPACE(sizeof(int) * 253)] = {};
+        iovec out{const_cast<char*>(m.data()), m.size()};
+        msghdr message{};
+        message.msg_iov = &out, message.msg_iovlen = 1;
+        if (!blocks.empty()) {
+            message.msg_control = beside, message.msg_controllen = CMSG_SPACE(sizeof(int) * blocks.size());
+            cmsghdr* const with = CMSG_FIRSTHDR(&message);
+            with->cmsg_level = SOL_SOCKET, with->cmsg_type = SCM_RIGHTS, with->cmsg_len = CMSG_LEN(sizeof(int) * blocks.size());
+            memcpy(CMSG_DATA(with), blocks.data(), sizeof(int) * blocks.size());
+        }
+        const bool sent = sendmsg(fd, &message, MSG_NOSIGNAL) == ssize_t(m.size());
+        for (const int block : blocks) close(block);
+        return sent;
+    };
+    const auto strips = [](size_t count) { std::vector<int> blocks; for (size_t i = 0; i < count; i++) blocks.push_back(made::shared(made::strip(int(i) + 1))); return blocks; };
     if (kind == "morre") return 5;
     if (kind == "mudo") sleep_forever();
     if (kind == "lixo" && write(fd, "oi, cheguei\n", 12) == 12) sleep_forever();
-    say(kind == "outro-canal" ? "pronto 2 9.9.9" : "pronto 1 " + (kind.starts_with("versao:") ? kind.substr(7) : "9.9.9"));
+    if (kind == "com-bloco") hand("pronto 2 9.9.9", strips(1));  // quem chega já entregando um bloco, antes de qualquer pedido
+    else say(kind == "outro-canal" ? "pronto 3 9.9.9" : "pronto 2 " + (kind.starts_with("versao:") ? kind.substr(7) : "9.9.9"));
     if (kind == "surdo") sleep_forever();                   // subiu, e não lê mais o canal: nem "sair", nem o canal fechado o tiram dali
     std::string buffer;
     for (char part[4096];;) {
@@ -78,9 +116,21 @@ static int fake(const std::string& kind) {
         if (script == "cair") _exit(9);
         if (script == "travar") sleep_forever();
         if (script == "lixo") say("nem certo nem erro");
-        else if (script == "metade") { if (write(fd, "100\ncerto\n", 10) != 10) return 3; }  // promete cem bytes e manda seis
+        else if (script == "metade") { if (write(fd, "100\ncerto 0\n", 12) != 12) return 3; }  // promete cem bytes e manda oito
         else if (script == "errar") say("erro 7 10\nvalor ruimantes do erro\n");
-        else say("certo\n" + std::string(name) + "|" + measures + "|" + script);
+        else if (script.starts_with("pecas ")) hand("certo " + script.substr(6) + "\nentregues", strips(size_t(atoi(script.c_str() + 6))));  // uma fila de um quadrado, outra de dois, ...
+        else if (script == "peca-ruim") {                   // a segunda diz ter mais índices do que traz
+            made::Bytes lying = made::strip(1);
+            made::put<uint32_t>(lying, made::Indices, 9), made::put<uint64_t>(lying, made::Total, lying.size() + 12);
+            hand("certo 2\nantes da peça\n", {made::shared(made::strip(1)), made::shared(lying)});
+        }
+        else if (script == "nao-e-bloco") hand("certo 1\n", {open("/dev/null", O_RDONLY)});
+        else if (script == "falta") hand("certo 2\n", strips(1));
+        else if (script == "sobra") hand("certo 0\n", strips(1));
+        else if (script == "erro-com-bloco") hand("erro 7 10\nvalor ruim", strips(1));
+        else if (script == "demais") hand("certo 65\n", strips(65));
+        else if (script.starts_with("diz:")) say(script.substr(4));  // a resposta que o teste ditar
+        else say("certo 0\n" + std::string(name) + "|" + measures + "|" + script);
     }
 }
 static SidecarSetup fake_setup(const std::string& kind = "bom") {
@@ -174,6 +224,42 @@ static void answers() {
     check(r.what == SidecarReply::Failed && has(r.say(), path) && has(r.why, "não consegui ler") && beside.pid() == pid, "script que não existe é erro, e nada é pedido");
 }
 
+// As peças: cada bloco de memória que chega com a resposta é conferido e vira malha, e nenhum descritor fica aberto.
+static void pieces() {
+    Sidecar beside(fake_setup());
+    SidecarReply r = beside.run("oi", "a.py");
+    check(r.ok() && r.pieces.empty(), "a resposta sem peça continua valendo");
+    const int pid = beside.pid();
+    opened.insert(pid);
+    const size_t mine = open_files(getpid()), theirs = open_files(pid);
+    r = beside.run("pecas 1", "a.py");
+    check(r.ok() && r.output == "entregues" && r.pieces.size() == 1 && r.pieces[0].indices.size() == 6 && r.pieces[0].points.size() == 4 && r.reading > 0 && r.reading < 5, "uma peça chega pela memória, já como malha: " + r.say());
+    r = beside.run("pecas 3", "a.py");
+    check(r.ok() && r.pieces.size() == 3 && r.pieces[0].indices.size() == 6 && r.pieces[1].indices.size() == 12 && r.pieces[2].indices.size() == 18 && std::abs(r.pieces[2].radius - std::sqrt(2.5f)) < 1e-5f, "três peças no mesmo pedido chegam as três, na ordem em que foram entregues: " + r.say());
+    r = beside.run("pecas 64", "a.py");
+    check(r.ok() && r.pieces.size() == wire::MostPieces && r.pieces[63].indices.size() == 64 * 6, "o teto de peças de um pedido chega inteiro: " + r.say());
+    r = beside.run("peca-ruim", "casa.py");
+    check(r.what == SidecarReply::Failed && r.pieces.empty() && r.line == 0 && r.output == "antes da peça\n" && r.say() == "casa.py: a peça 2 chegou estragada: o cabeçalho diz que o bloco tem 260 bytes, e ele tem 248", "uma peça estragada recusa o pedido, com o motivo, e nenhuma das outras vem: " + r.say());
+    r = beside.run("nao-e-bloco", "a.py");
+    check(r.what == SidecarReply::Failed && r.why == "a peça 1 chegou estragada: o que chegou não é um bloco de memória", "o que não é memória também é recusado: " + r.why);
+    check(beside.run("pecas 2", "a.py").pieces.size() == 2 && beside.pid() == pid && beside.starts() == 1, "e depois da peça recusada é o mesmo programa que atende");
+    for (int i = 0; i < 100; i++) r = beside.run("pecas 2", "a.py"), check(r.ok() && r.pieces.size() == 2, "cem pedidos de duas peças");
+    check(beside.run("oi", "a.py").ok() && beside.pid() == pid, "pelo mesmo programa");  // respondeu: o que ele tinha a fechar do pedido anterior já fechou
+    check(open_files(getpid()) == mine && open_files(pid) == theirs && !blocks_held(getpid()) && !blocks_held(pid), "depois de cem pedidos, nenhum descritor a mais e nenhum bloco de memória preso, nem aqui nem lá: " + std::to_string(open_files(getpid())) + " e " + std::to_string(open_files(pid)));
+
+    // Bloco a mais, a menos, ou onde não cabe: a conversa saiu do formato, e o programa é derrubado. Os blocos que chegaram são fechados.
+    for (const char* wrong : {"falta", "sobra", "erro-com-bloco", "demais", "diz:certo\n", "diz:certo 1\n", "diz:certo 01\n", "diz:certo -1\n", "diz:certo 0 \n", "diz:certo 1000\n", "diz:certo 0"}) {
+        check(beside.run("oi", "a.py").ok(), "de pé");
+        const int before = beside.pid();
+        opened.insert(before);
+        r = beside.run(wrong, "a.py");
+        check(r.what == SidecarReply::Down && has(r.why, "fora do formato") && r.pieces.empty() && !state(before), std::string("resposta fora do formato derruba o programa: ") + wrong + ": " + r.why);
+    }
+    check(open_files(getpid()) == mine - 1 && !blocks_held(getpid()), "e nenhum bloco recebido fora do formato fica aberto: " + std::to_string(open_files(getpid())) + " de " + std::to_string(mine));
+    Sidecar early(fake_setup("com-bloco"));
+    check(has(early.start(), "fora do formato") && early.pid() == 0 && !blocks_held(getpid()), "quem entrega um bloco antes de qualquer pedido é derrubado");
+}
+
 static void falls() {
     Sidecar beside(fake_setup());
     check(beside.run("oi", "a.py").ok(), "de pé");
@@ -262,7 +348,7 @@ static void starts(const std::string& guide) {
         check(has(stale.start(), "velho demais"), std::string("a que não serve, não: ") + bad);
     }
     Sidecar other(fake_setup("outro-canal"));
-    check(has(other.start(), "fala a versão 2 do canal") && other.pid() == 0, "programa que fala outra versão do canal é recusado");
+    check(has(other.start(), "fala a versão 3 do canal, e este Ateliê fala a 2") && other.pid() == 0, "programa que fala outra versão do canal é recusado");
 
     Sidecar missing(SidecarSetup{"Sumido", {"/nao/ha/este/programa"}});
     r = missing.run("oi", "a.py");
@@ -364,13 +450,91 @@ static void leaves_alone(const SidecarSetup& setup) {
         if (const ssize_t got = read(pair[0], part, sizeof part); got > 0) buffer.append(part, size_t(got));
         else break;
     }
-    check(hello && hello->starts_with("pronto 1 "), "por fora do Ateliê, o script de espera também diz que está pronto: " + hello.value_or(buffer));
+    check(hello && hello->starts_with("pronto 2 "), "por fora do Ateliê, o script de espera também diz que está pronto: " + hello.value_or(buffer));
     close(pair[0]);
     int status = -1;
     const auto start = Clock::now();
     while (since(start) < 20 && waitpid(made, &status, WNOHANG) == 0) usleep(5000);
     check(WIFEXITED(status) && WEXITSTATUS(status) == 0, "fechado o canal, o script de espera sai sozinho e sem erro, em " + std::to_string(since(start)) + " s");
     if (made > 0 && !WIFEXITED(status) && !WIFSIGNALED(status)) kill_one(made), waitpid(made, &status, 0);
+}
+
+// As peças pela memória, com o Blender de verdade: o que a escrita do bloco tem de acertar, o que ela recusa, e que nada sobra depois de cem pedidos.
+// Devolve o que o teste escreve no fim, com os tempos da peça de doze mil triângulos.
+static std::string blender_pieces(Sidecar& beside, const std::string& folder) {
+    const int pid = beside.pid(), starts = beside.starts();
+    SidecarReply r = beside.run_file(folder + "/testes/pecas.py");
+    check(r.ok() && r.output == "entregues: deslocada, espelhada, fila\n" && r.pieces.size() == 3, "três peças no mesmo pedido chegam as três: " + r.output + r.say());
+    if (r.pieces.size() == 3) {
+        const Mesh &moved = r.pieces[0], &mirrored = r.pieces[1], &row = r.pieces[2];
+        bool placed = moved.points.size() == 3 && moved.indices.size() == 3, mapped = placed;
+        for (const Point& p : moved.points) {
+            placed = placed && p.p.x > 10 - 1e-4f && p.p.x < 11 + 1e-4f && std::abs(p.p.z - 3) < 1e-4f && p.n[0] == 0 && p.n[1] == 0 && p.n[2] == 127;
+            mapped = mapped && std::abs(p.uv.x - (p.p.x - 10)) < 1e-4f && std::abs(p.uv.y - (1 - p.p.y)) < 1e-4f;
+        }
+        check(placed && near(moved.middle, {10.5f, .5f, 3}), "a peça chega onde o objeto está na cena do Blender, em metros e com z para cima");
+        check(mapped, "o UV chega como no glTF, com a origem em cima");
+        bool outward = mirrored.indices.size() == 36 && mirrored.points.size() == 24;
+        for (size_t i = 0; i + 2 < mirrored.indices.size(); i += 3) {
+            const Point &a = mirrored.points[mirrored.indices[i]], &b = mirrored.points[mirrored.indices[i + 1]], &c = mirrored.points[mirrored.indices[i + 2]];
+            const Vec3 face = cross(b.p - a.p, c.p - a.p), told{float(a.n[0]), float(a.n[1]), float(a.n[2])}, middle = (a.p + b.p + c.p) * (1 / 3.f);
+            outward = outward && dot(face, middle) > 0 && dot(told, middle) > 0;  // o meio da caixa é a origem
+        }
+        check(outward && near(mirrored.middle, {}) && std::abs(mirrored.radius - std::sqrt(1.5f)) < 1e-4f, "a peça espelhada e esticada chega do tamanho que tem na cena, com as faces e as normais para fora");
+        check(row.indices.size() == 18 && near(row.middle, {1, 0, 0}), "o modificador já vem aplicado: o quadrado repetido três vezes chega com seis triângulos");
+    }
+
+    const std::string cube = "import bmesh, bpy\nmesh = bpy.data.meshes.new('cubo')\nshape = bmesh.new()\nbmesh.ops.create_cube(shape, size=1)\nshape.to_mesh(mesh)\nshape.free()\ncubo = bpy.data.objects.new('cubo', mesh)\nbpy.context.scene.collection.objects.link(cubo)\n";
+    const std::string twice = cube + "entregar(cubo)\nentregar(cubo)\n";
+    r = beside.run(twice, "a.py");
+    check(r.ok() && r.pieces.size() == 2 && r.pieces[0].indices.size() == 36 && r.pieces[1].points.size() == 24, "o mesmo objeto entregue duas vezes são duas peças: " + r.say());
+    r = beside.run("import bpy\nvazia = bpy.data.objects.new('vazia', bpy.data.meshes.new('vazia'))\nbpy.context.scene.collection.objects.link(vazia)\nprint('antes')\nentregar(vazia)\nprint('depois')\n", "v.py");
+    check(r.what == SidecarReply::Failed && r.line == 5 && r.why == "ValueError: vazia não tem nenhum triângulo" && r.output == "antes\n" && r.pieces.empty(), "a peça vazia é erro do script, com a linha: " + r.say());
+    r = beside.run("import bpy\nnada = bpy.data.objects.new('nada', None)\nbpy.context.scene.collection.objects.link(nada)\nentregar(nada)\n", "v.py");
+    check(r.what == SidecarReply::Failed && r.line == 4 && r.why == "ValueError: nada não tem malha: é EMPTY", "o objeto sem malha também: " + r.say());
+    r = beside.run("import bpy\nentregar(bpy.data.objects.new('solta', bpy.data.meshes.new('solta')))\n", "v.py");
+    check(r.what == SidecarReply::Failed && r.line == 2 && r.why.starts_with("ValueError: solta não está na cena"), "o objeto que não está na cena é recusado, porque chegaria sem os modificadores: " + r.say());
+    r = beside.run("entregar(3)\n", "v.py");
+    check(r.what == SidecarReply::Failed && r.line == 1 && r.why == "TypeError: entregar recebe um objeto do Blender, e não int", "e o que não é objeto: " + r.say());
+    r = beside.run(cube + "entregar(cubo)\nraise ValueError('depois de entregar')\n", "v.py");
+    check(r.what == SidecarReply::Failed && r.line == 10 && r.pieces.empty(), "com erro no script, a peça já entregue não vem: " + r.say());
+    r = beside.run(cube + "import bloco\nkept = bloco.MOST_POINTS\nbloco.MOST_POINTS = 10\ntry:\n    entregar(cubo)\nfinally:\n    bloco.MOST_POINTS = kept\n", "v.py");
+    check(r.what == SidecarReply::Failed && r.line == 13 && r.why == "ValueError: cubo tem 24 pontos e 12 triângulos, e o teto de uma peça é de 10 pontos e 8388608 triângulos", "a peça acima do teto é recusada antes de ser escrita: " + r.say());
+    r = beside.run(cube + "for i in range(65):\n    entregar(cubo)\n", "v.py");
+    check(r.what == SidecarReply::Failed && r.line == 10 && r.why == "ValueError: um pedido entrega até 64 peças" && r.pieces.empty(), "a peça além do teto de um pedido também: " + r.say());
+    r = beside.run(cube + "for i in range(64):\n    entregar(cubo)\n", "v.py");
+    check(r.ok() && r.pieces.size() == wire::MostPieces, "e o teto de um pedido chega inteiro: " + r.say());
+    r = beside.run(cube + "mesh.vertices[0].co.x = float('nan')\nentregar(cubo)\n", "v.py");
+    check(r.what == SidecarReply::Failed && r.why.starts_with("a peça 1 chegou estragada: ") && has(r.why, "não é número") && r.pieces.empty(), "a peça com um ponto que não é número é escrita pelo Blender e recusada aqui, na conferência: " + r.say());
+    check(beside.run("print(1)\n", "v.py").ok() && beside.pid() == pid && beside.starts() == starts, "e depois de todas as recusas é o mesmo Blender que atende");
+
+    // Nada sobra: depois de cem pedidos de duas peças, os mesmos descritores abertos aqui e no Blender, e nenhum bloco de memória preso.
+    const size_t mine = open_files(getpid()), theirs = open_files(pid);
+    for (int i = 0; i < 100; i++) r = beside.run(twice, "a.py"), check(r.ok() && r.pieces.size() == 2, "cem pedidos de duas peças: " + r.say());
+    check(beside.run("print(1)\n", "v.py").ok() && beside.pid() == pid && beside.starts() == starts, "pelo mesmo Blender");  // respondeu: o que ele tinha a fechar do pedido anterior já fechou
+    check(open_files(getpid()) == mine && open_files(pid) == theirs && !blocks_held(getpid()) && !blocks_held(pid), "depois de cem pedidos, nenhum descritor a mais e nenhum bloco de memória preso, nem aqui nem no Blender: " + std::to_string(open_files(getpid())) + " de " + std::to_string(mine) + " e " + std::to_string(open_files(pid)) + " de " + std::to_string(theirs));
+
+    // A peça de doze mil triângulos: do pedido enviado à malha conferida, pronta para a placa. Subir para a placa se mede em testes/modelos/beside.py.
+    // Vale a volta do meio de onze, na melhor de três medidas: outra coisa pode estar usando a máquina.
+    std::vector<std::pair<double, SidecarReply>> rounds;
+    for (int attempt = 0; attempt < 3 && (rounds.empty() || rounds[rounds.size() / 2].first >= .05); attempt++) {
+        rounds.clear();
+        for (int i = 0; i < 11; i++) {
+            usleep(50000);                                  // a limpeza do pedido anterior já acabou
+            const auto start = Clock::now();
+            r = beside.run_file(folder + "/testes/grade.py");
+            const double took = since(start);
+            check(r.ok() && r.pieces.size() == 1 && r.pieces[0].indices.size() == 36000, "a peça de doze mil triângulos chega inteira: " + r.output + r.say());
+            rounds.emplace_back(took, std::move(r));
+        }
+        std::sort(rounds.begin(), rounds.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+    }
+    const auto& [took, middle] = rounds[rounds.size() / 2];
+    check(took < .05, "a peça de doze mil triângulos vai do pedido à malha conferida em menos de 50 ms: levou " + std::to_string(took * 1000) + " ms");
+    char told[400];
+    snprintf(told, sizeof told, "Peça de %zu triângulos, do pedido à malha conferida: %.1f ms na volta do meio de onze (de %.1f a %.1f), dos quais %.1f ms para ler e conferir; nessa volta, o Blender disse: %s",
+             middle.pieces.empty() ? 0 : middle.pieces[0].indices.size() / 3, took * 1000, rounds.front().first * 1000, rounds.back().first * 1000, middle.reading * 1000, middle.output.c_str());
+    return told;
 }
 
 static int blender(const std::string& folder) {
@@ -397,6 +561,7 @@ static int blender(const std::string& folder) {
     check(tool && values, "o contrato do exemplo é aceito");
     if (values) r = beside.run_file(folder + "/exemplos/" + tool->script, *values);
     check(values && r.ok() && r.output == "baú de 2 x 1 x 0.5 m, com 8 vértices e 6 faces\n", "a ferramenta do exemplo roda com as medidas conferidas pelo contrato: " + r.output + r.say());
+    check(r.pieces.size() == 1 && r.pieces[0].indices.size() == 36 && r.pieces[0].points.size() == 24 && near(r.pieces[0].middle, {0, 0, .25f}) && std::abs(r.pieces[0].radius - std::sqrt(1.3125f)) < 1e-4f, "e entrega a caixa pela memória: doze triângulos, do tamanho pedido e apoiada no chão");
 
     r = beside.run("print(medidas[\"largura\"] * 2)\n", "caixa.py", {{"largura", 2.5}});
     check(r.ok() && r.output == "5.0\n", "o pedido de exemplo do guia roda: " + r.output + r.say());
@@ -427,6 +592,7 @@ static int blender(const std::string& folder) {
         check(r.ok() && r.output == "antes: 0 objetos, 0 malhas, 0 materiais\ndepois: 1 objetos, 1 malhas, 1 materiais\n", "cada pedido começa com o Blender vazio: " + r.output + r.say());
     }
     check(beside.run("resto = 1\n", "h.py").ok() && beside.run("print('resto' in globals())\n", "h.py").output == "False\n", "e sem as variáveis do script anterior");
+    const std::string measured = blender_pieces(beside, folder);
 
     // 3. Cai, ou trava além do limite: é derrubado, e o pedido seguinte sobe outro.
     r = beside.run("import os\nos._exit(7)\n", "i.py");
@@ -470,6 +636,7 @@ static int blender(const std::string& folder) {
     leaves_alone(*setup);
     printf("Blender %s: sobe em %.2f s, atende um pedido pequeno em %.2f ms, ou em %.1f ms cada quando vêm em fila, parado ocupa %ld MB (%ld MB só dele) e fecha em %.2f s\n",
            beside.version().c_str(), up, alone * 1000, each * 1000, rss >> 10, own >> 10, down);
+    printf("%s", measured.c_str());
     return 0;
 }
 
@@ -482,7 +649,7 @@ int main(int argc, char** argv) {
     setenv("ATELIE_TESTE_NOTA", notes.c_str(), 1);
     int code = 0;
     if (mode == "--blender") code = blender(arg);
-    else messages(mode), answers(), falls(), ceiling(), starts(mode), closes(notes);
+    else messages(mode), answers(), pieces(), falls(), ceiling(), starts(mode), closes(notes);
     fs::remove(notes);
     usleep(200000);                                         // o que foi derrubado some em seguida; o que sobrasse continuaria aqui
     for (const int pid : opened)

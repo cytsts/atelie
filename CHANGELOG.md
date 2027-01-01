@@ -45,3 +45,4 @@ Criar, duplicar e apagar peças na janela do editor: o painel Peças lista a cen
 Desfazer sem perda: cada gesto da janela é um passo, e cem passos desfeitos devolvem o arquivo igual, byte a byte. O teto é de dez mil passos.
 No editor, o arrasto solto onde não pode diz por quê, o campo de número vazio mantém o valor, e **Ctrl+S** e **Ctrl+Z** valem com o campo aberto.
 Conferência de peça: furo, face virada, UV, normal, grade e mesma seed, com o índice e o lugar de cada defeito. `build/nucleo/peca` confere um `.glb`. Veja `docs/conferencia-de-peca.md`.
+Peça direto na memória: a malha que o script faz no Blender chega à cena sem arquivo, com `entregar(objeto)`. Doze mil triângulos, em 13 ms. Veja `docs/peca-na-memoria.md`.

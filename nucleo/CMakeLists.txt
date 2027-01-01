@@ -14,8 +14,8 @@ set_source_files_properties(src/lua.cpp PROPERTIES COMPILE_OPTIONS "-isystem;${C
 target_link_libraries(atelie_script PUBLIC atelie_core)
 
 if(NOT ANDROID)                                             # ferramenta de quem faz o jogo, e não do jogo
-  # atelie::sidecar   o programa ao lado, que roda scripts noutro processo: hoje, o Blender sem janela. Só o Linux sabe subi-lo assim
-  add_library(atelie_sidecar STATIC src/sidecar.cpp)
+  # atelie::sidecar   o programa ao lado, que roda scripts noutro processo e devolve peças pela memória: hoje, o Blender sem janela. Só o Linux sabe subi-lo assim
+  add_library(atelie_sidecar STATIC src/mesh_block.cpp src/sidecar.cpp)
   add_library(atelie::sidecar ALIAS atelie_sidecar)
   atelie_defaults(atelie_sidecar)
   target_link_libraries(atelie_sidecar PUBLIC atelie_core)
