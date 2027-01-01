@@ -97,6 +97,14 @@ with tempfile.TemporaryDirectory() as folder, Screen() as t:
     p.expect(lambda: 'quem="Bau velho"' in chest(), "ir a outro painel usa o que se escrevia")
     panel("eventos")
 
+    # gravar usa o que ainda está no campo, e fechar também
+    click("linha-1"), click("campo-rosto"), click("campo-quem"), chord("Control_L", "a"), write("Arca"), chord("Control_L", "s")
+    p.expect(lambda: 'quem="Arca"' in chest(), "Ctrl+S usa o campo aberto")
+    click("campo-quem"), chord("Control_L", "a"), write("Bau velho"), t.tap("F10"), p.ends_well()
+    assert 'quem="Bau velho"' in chest(), "fechar perdeu o que estava no campo"
+    p, hand = opened("1-comandos")
+    panel("eventos"), click("evento-bau")
+
     # outro programa muda o arquivo: o defeito aparece, leva ao comando, e se conserta ali
     (game / "eventos/bau.evento.toml").write_text(chest().replace('dar "erva"', 'dar "sumiu"'), encoding="utf-8")
     p.expect(lambda: "(1)" in seen()["ir-defeitos"][3], "o que outro programa gravou entra, e o defeito se conta na aba"), click("ir-defeitos")

@@ -114,6 +114,7 @@ private:
     bool tap_pieces(float x, float y);
     void copy_chosen(), erase_chosen();
     bool save();
+    void keep_events();
     BrushRenderer on_gpu;
     SceneView view;
     TextInput typed;

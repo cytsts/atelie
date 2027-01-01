@@ -10,6 +10,7 @@
 #include "atelie/gpu.h"
 #include "atelie/model.h"
 #include "atelie/project.h"
+#include "atelie/save.h"
 
 namespace atelie {
 // Peças e propriedades dos lados, a vista no meio com o mapa e as fichas atrás dela, e embaixo o que se consulta de vez em quando.
@@ -38,6 +39,7 @@ static Scene starter() {
     return s;
 }
 
+constexpr const char* Leftover = "eventos-sem-gravar.txt";
 EditorWindow::EditorWindow() : dock({{"pecas", "Peças"}, {"vista", "Vista"}, {"mapa", "Mapa"}, {"propriedades", "Propriedades"}, {"arquivos", "Arquivos"}, {"conversa", "Conversa"}, {CardsPanel, "Fichas"}, {EventsPanel, "Eventos"}}, Usual), arrange(std::make_unique<Arrange>(starter())), cards(std::make_unique<CardTable>(arrange->commands())), desks(list_desks()), focus(names(desks)) {}
 
 // A pasta do jogo de uma cena: a primeira, dela para cima, que tem um projeto.toml; sem nenhuma, a da própria cena.
@@ -80,6 +82,7 @@ bool EditorWindow::open() {
         events = std::make_unique<EventPanel>(arrange->commands(), project.string(), scene_path.lexically_relative(project).generic_string());
         events->choose_piece = [this](const std::string& id) { arrange->choose(id); };
         events->run_scene = [this](const std::vector<std::string>& lines) { return arrange->run(lines); };
+        if (!folder.empty() && std::filesystem::exists(folder / Leftover, none)) events->refused = true, events->message = "Da outra vez, algo não pôde ser gravado ao fechar. Está em " + (folder / Leftover).string() + ": apague-o depois de olhar";
     }
     on_gpu.open(renderer, brush), view.open(renderer, queue);
     if (std::string why; !map.open(renderer, queue, why)) return fail(why);
@@ -90,7 +93,17 @@ bool EditorWindow::open() {
     else if (!scene_path.empty() && in_front("mapa") && dock.pane("mapa") == dock.pane("vista")) dock.select("vista");
     return true;
 }
-void EditorWindow::close() { play.reset(), map.close(), view.close(), on_gpu.close(); }
+// Fechar não pergunta: o que se escrevia vale e, se algo não pôde ir para o disco, fica inteiro num arquivo ao lado da arrumação, e a próxima vez avisa.
+void EditorWindow::keep_events() {
+    if (!events) return;
+    events->keep();
+    const std::string left = events->leftover();
+    if (left.empty()) return;
+    fprintf(stderr, "Dos eventos, isto não pôde ser gravado:\n%s", left.c_str());
+    std::string none;
+    if (const std::string file = (folder / Leftover).string(); !folder.empty() && !write_safely(file, read_safely(file, none).value_or("") + left)) fprintf(stderr, "Nem guardado em %s.\n", file.c_str());
+}
+void EditorWindow::close() { keep_events(), play.reset(), map.close(), view.close(), on_gpu.close(); }
 void EditorWindow::add_shaders() { on_gpu.add_shaders(), view.add_shaders(), map.add_shaders(); }
 void EditorWindow::remove_shaders() { map.remove_shaders(), view.remove_shaders(), on_gpu.remove_shaders(); }
 void EditorWindow::add_targets(int w, int h) { image = make_target(renderer, TinyImageFormat_R8G8B8A8_UNORM, w, h, "janela do editor"), view.add_targets(w, h), brush.begin(w, h); }
@@ -104,11 +117,13 @@ bool EditorWindow::in_front(const std::string& panel) const {
 }
 Rect EditorWindow::front_body(const std::string& panel) const { return in_front(panel) ? dock.pane(panel)->body : Rect{}; }
 bool EditorWindow::save() {
+    const std::string left = events ? events->keep() : "";   // o campo aberto dos eventos, e o que eles ainda não gravaram
     if (scene_path.empty()) return notice = "A cena de exemplo não se grava: abra o editor com o caminho de uma cena.", false;
     Flaws why;
     const bool ok = arrange->save(scene_path.string(), why);
     notice = ok ? "Gravada em " + scene_path.filename().string() + "." : "Não gravou: " + (why.empty() ? std::string("não sei por quê") : why[0].say());
-    return ok;
+    if (!left.empty()) notice += " Nos eventos, falta: " + left;
+    return ok && left.empty();
 }
 
 // ---- o teclado: uma mesa por vez o recebe, e só `turn` diz qual ----
@@ -163,6 +178,7 @@ void EditorWindow::let_go() { arrange->cancel(), editing = -1, placing = -1, typ
 // Um passo para trás, ou para a frente, na fila da cena e das fichas: os dois painéis acompanham. O campo de número fecha sem usar o que se escreveu,
 // porque a peça dele pode nem existir mais depois.
 void EditorWindow::step(bool back) {
+    if (events) events->look_outside();                     // desfazer por cima do que outro programa acabou de gravar deixaria os dois brigando
     std::string what;
     const bool did = back ? arrange->undo(&what) : arrange->redo(&what);
     editing = -1, typing.clear();
@@ -340,7 +356,7 @@ void EditorWindow::update(float seconds) {
 bool EditorWindow::start_play(bool from_camera) {
     stop_play(), arrange->cancel(), map.cancel(), dock.cancel();  // um arrasto no meio é largado: a peça volta para o lugar, e o traço do mapa some
     if (!cards->commit()) return broken = "O jogo não começou. A ficha que se estava escrevendo não serve: " + cards->message, notice = "O jogo não começou: o motivo está na vista.", false;
-    if (events) events->leave();
+    if (events) events->leave(), events->desk.save();
     save_cards();                                           // o que se escreveu na célula vale no jogo, e vai para o disco antes dele
     editing = -1, placing = -1, typing.clear(), broken.clear(), drag_in_sight = drag_in_map = false;
     PlayFrom from{.scene = begin.scene, .at = {}, .state = {}};
