@@ -2,6 +2,7 @@
 // Os eventos sem código rodando: o estado do jogo, os eventos de um projeto, e quem os faz passo a passo. Não conhece janela, som nem cena: o que há em
 // volta é um `StoryWorld`. O jogador faz um de verdade, e os testes, um que só anota. O guia é docs/eventos.md.
 #pragma once
+#include <array>
 #include <memory>
 #include <set>
 
@@ -49,7 +50,7 @@ public:
 };
 // O que um evento aponta, ou usa.
 struct EventUse {
-    std::string kind, name;                                 // chave, variavel, item, heroi, batalha, evento, cena, peca, tela, som, imagem ou texto
+    std::string kind, name;                                 // chave, variavel, item, heroi, batalha, evento, cena, mapa, peca, tela, som, imagem ou texto
     std::string file, page, what;                           // `what`: a linha como ela está
     int line = 0;
     std::string command, scene = {};                        // `scene`: da peça, a cena em que ela tem de estar; vazia, a do evento
@@ -103,14 +104,20 @@ struct StoryAsk {
     uint64_t seed = 0;                                      // da batalha; `text` é o grupo
 };
 struct StoryRoute { std::string piece; std::vector<std::string> steps; double speed = 2; bool repeats = false, through = false, waited = false; };
+struct StoryTrip {                                          // aonde `ir` leva; o que falta fica como está
+    std::string scene, map;
+    std::optional<std::array<int, 2>> cell;                 // na grade do mapa
+    std::optional<Value> place;                             // ou uma peça, ou [x, y] em pontos
+    std::string side;
+};
 class StoryWorld {
 public:
     virtual ~StoryWorld() = default;
     virtual void ask(const StoryAsk&) = 0;
     virtual void walk(const StoryRoute&) = 0;
     virtual bool walking(const std::string& piece) = 0;
-    virtual std::string go(const std::string& scene, const Value* place, const std::string& side) = 0;  // por que não deu, ou nada; `scene` vazia é a mesma
-    virtual bool going() { return false; }                  // a cena ainda não trocou
+    virtual std::string go(const StoryTrip&) = 0;           // por que não deu, ou nada
+    virtual bool going() { return false; }                  // ainda não chegou
     virtual std::string call(const std::string& function, const Arguments&) = 0;  // tocar, musica, abrir_tela, e os efeitos, como o script os chama
     virtual bool covered(const std::string& /*tela*/) { return false; }  // a tela que o evento abriu ainda está aberta
     virtual void tell(const std::string& function, const std::vector<Value>&) = 0;

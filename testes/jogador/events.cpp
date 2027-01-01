@@ -10,6 +10,7 @@
 #include <filesystem>
 
 #include "atelie/game_events.h"
+#include "atelie/game_maps.h"
 #include "atelie/image.h"
 #include "atelie/sound.h"
 
@@ -28,6 +29,7 @@ struct Person {
     Sound sound{Output::Memory};
     GameScreens* screens = nullptr;
     GameEvents* events = nullptr;
+    GameMaps* maps = nullptr;
     std::unique_ptr<Game> g;
     Actions actions;
     std::vector<InputEnum> keys;
@@ -40,7 +42,7 @@ struct Person {
     bool typed = true;                                      // letra a letra
     explicit Person(const fs::path& folder, bool letters = true) : typed(letters) {
         auto list = modules(sound);
-        for (auto& m : list) { if (auto* s = dynamic_cast<GameScreens*>(m.get())) screens = s; if (auto* e = dynamic_cast<GameEvents*>(m.get())) events = e; }
+        for (auto& m : list) { if (auto* s = dynamic_cast<GameScreens*>(m.get())) screens = s; if (auto* e = dynamic_cast<GameEvents*>(m.get())) events = e; if (auto* e = dynamic_cast<GameMaps*>(m.get())) maps = e; }
         g = std::make_unique<Game>(std::move(list)), g->says = [this](const std::string& s) { said.push_back(s); }, g->seed = 7;  // a mesma sorte toda vez
         std::string why;
         check(g->open(folder.string(), why), "o jogo abre: " + why);
@@ -304,6 +306,41 @@ static void routes() {
     p.frame(200), check(p.state().on("b") && p.state().on("c") && p.at("p").x > 60, "quem espera desiste do passo barrado em um segundo, e atravessar passa: " + std::to_string(p.at("p").x));
     check(p.g->troubles.empty(), all(p.g->troubles));
 }
+// ---- o mapa ----
+static std::string map(const std::string& more = "", const std::string& rows = "", const std::string& head = "") {  // azulejos de 20, um metro; o 0 é fechado dos quatro lados
+    return "[mapa]\nformato = 1\n" + head + "folha.arquivo = \"folha.png\"\nfolha.azulejo = [20, 20]\nfolha.colunas = 8\n\n[azulejo.0]\nfecha = [\"cima\", \"direita\", \"baixo\", \"esquerda\"]\n\n" + more + "\n[camada.chao]\nordem = 0\n" + (rows.empty() ? "y9.x0 = [0]\n" : rows);
+}
+static std::string holds(const char* file) { return std::string("\n[chao]\nmapa.arquivo = \"") + file + "\"\n"; }
+static std::string sheet() { const std::vector<uint8_t> gray(size_t(160 * 20 * 4), 128); const auto png = encode_png(gray.data(), 160, 20, 4); return {png.begin(), png.end()}; }
+static void travels() {                                     // o evento que leva a outro mapa segue do outro lado, e a partida guarda o mapa
+    const fs::path game = field({{"folha.png", sheet()}, {"a.cena.toml", scene(piece("p", "leva", "[0, -25]") + holds("mapas/a.mapa.toml"))}, {"cenas/b.cena.toml", scene(piece("volta", "conta", "[130, 55]") + holds("mapas/b.mapa.toml"))},
+        {"mapas/a.mapa.toml", map()}, {"mapas/b.mapa.toml", map()}, {"mapas/c.mapa.toml", map()}, {"eventos/conta.evento.toml", event("variavel \"n\" soma=1", "gatilho = \"encostar\"\npassa = true\n")},
+        {"eventos/leva.evento.toml", event("ir mapa=\"mapas/b.mapa.toml\" lugar=[3, 4] olha=\"esquerda\"\nligar \"a\"\nesperar 0.5\nir mapa=\"mapas/c.mapa.toml\" lugar=[6, 2] olha=\"cima\"\nligar \"b\"\nguardar espaco=2\nir lugar=[1, 1]\nligar \"c\"")}});
+    Person p(game);
+    p.frame(3), p.tap(K_UPARROW), p.tap(K_E), p.frame(6);
+    check(p.g->playing() == "cenas/b.cena.toml" && p.maps->file() == "mapas/b.mapa.toml" && std::fabs(p.at().x - 70) < .1f && std::fabs(p.at().y - 95) < .1f && p.events->side() == "esquerda", "só com o mapa, abre-se a cena dele, com os pés no lugar: " + p.g->playing() + " " + std::to_string(p.at().x) + ", " + std::to_string(p.at().y));
+    check(p.state().on("a") && p.events->story.busy(), "e o evento segue do outro lado, prendendo quem joga");
+    p.frame(40);
+    check(p.g->playing() == "cenas/b.cena.toml" && p.maps->file() == "mapas/c.mapa.toml" && p.state().on("b") && p.state().on("c") && std::fabs(p.at().x - 30) < .1f && std::fabs(p.at().y - 35) < .1f && p.events->side() == "cima", "o mapa sem cena entra na de agora, e o lugar sozinho é no mesmo: " + p.maps->file() + " " + std::to_string(p.at().x) + ", " + std::to_string(p.at().y));
+    check(p.state().number("n") == 0 && p.g->troubles.empty(), "quem chega em cima de uma porta não a abre: " + all(p.g->troubles));
+
+    Person q(game);
+    bool found = false;
+    q.frame(3);
+    std::string why = q.events->resume_from(2, found);
+    q.frame(5);
+    check(found && why.empty() && q.g->playing() == "cenas/b.cena.toml" && q.maps->file() == "mapas/c.mapa.toml" && std::fabs(q.at().x - 130) < .1f && std::fabs(q.at().y - 55) < .1f && q.events->side() == "cima" && q.state().on("b") && !q.state().on("c"), "a partida volta ao mapa em que estava, e não ao da cena: " + why + " " + q.maps->file());
+    fs::remove(game / "mapas/c.mapa.toml");
+    Person r(game);
+    r.frame(3), r.state().turn("c", true), why = r.events->resume_from(2, found = false), r.frame(5);
+    check(!found && has(why, "mapas/c.mapa.toml") && r.g->playing() == "a.cena.toml" && r.state().on("c") && !r.state().on("b"), "a de um mapa que o jogo não tem mais não abre, e o de agora fica: " + why);
+
+    Person s(field({{"folha.png", sheet()}, {"a.cena.toml", scene(piece("p", "puxa", "[0, -60]") + holds("mapas/a.mapa.toml") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"mapas/a.mapa.toml", map()}, {"s.lua", "local n = 0\nfunction passo() n = n + 1 if n == 5 then ir{lugar = {2, 2}, quem = 'heroi'} end end\n"},
+        {"eventos/puxa.evento.toml", event("esperar 0.15\nir em=[40, 60]\nligar \"a\"\nesperar 100", "gatilho = \"paralelo\"\n")}}));
+    s.frame(90), s.g->show(1280, 720);
+    check(s.state().on("a") && s.at().x == 40 && s.at().y == 60 && std::none_of(s.g->sprites.list.begin(), s.g->sprites.list.end(), [](const Sprite& one) { return one.size.x >= 300 && one.color.a > .02f; }), "o evento que muda o destino de uma viagem do script chega ao lugar dele, e a tela clareia: " + std::to_string(s.at().x));
+    check(s.g->troubles.empty(), all(s.g->troubles));
+}
 static void fights() {
     Person p(field({{"a.cena.toml", scene(piece("p", "luta", "[0, -25]"))}, {"eventos/luta.evento.toml", event("batalha \"ratos\"\nvitoria\nligar \"a\"\nderrota\nligar \"b\"\nfuga\nligar \"c\"\nfim\nvariavel \"n\" poe=1")}}));
     p.frame(3), p.tap(K_UPARROW), p.tap(K_E), p.frame(10);
@@ -475,7 +512,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[2]}), "a letra abre");
-    talks(), nothing_lost(), triggers(), routes(), fights(), real_fight(argv[5]), others(), broken(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
+    talks(), nothing_lost(), triggers(), routes(), travels(), fights(), real_fight(argv[5]), others(), broken(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

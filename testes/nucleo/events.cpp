@@ -169,7 +169,7 @@ struct World : StoryWorld {
     void ask(const StoryAsk& a) override { asked.push_back(a); if (!replies.empty()) { story->answer(replies.front()); replies.pop_front(); } }
     void walk(const StoryRoute& r) override { log.push_back("anda " + r.piece + " " + r.steps[0]), moving.insert(r.piece); }
     bool walking(const std::string& p) override { return moving.contains(p); }
-    std::string go(const std::string& s, const Value* p, const std::string& side) override { log.push_back("vai " + s + " " + (p ? p->write() : "") + " " + side); if (gone) gone(); return ""; }
+    std::string go(const StoryTrip& t) override { log.push_back("vai " + t.scene + " " + (t.place ? t.place->write() : "") + " " + t.side + (t.map.empty() ? "" : " mapa " + t.map) + (t.cell ? " lugar " + std::to_string((*t.cell)[0]) + "," + std::to_string((*t.cell)[1]) : "")); if (gone) gone(); return ""; }
     bool going() override { return leaving; }
     std::string call(const std::string& f, const Arguments& with) override { std::string line = f; for (const auto& [k, v] : with) line += " " + k + "=" + v.write(); log.push_back(line); return f == "tremer" ? "não deu" : ""; }
     void tell(const std::string& f, const std::vector<Value>& with) override { std::string line = "avisa " + f; for (const Value& v : with) line += " " + v.write(); log.push_back(line); if (gone) gone(); }
@@ -244,6 +244,12 @@ static void commands() {
     check(s.world.log == want && s.story->busy(), "o que se pede ao mundo, na ordem, e ele espera quem anda:\n" + got);
     s.world.moving.clear(), s.story->step(.1), check(!s.story->busy() && st.number("fim") == 1, "e segue quando ela chega");
     s.run("esperar 0.5\nvariavel \"t\" poe=1", 30), check(s.story->busy(), "espera meio segundo"), s.story->step(.1), check(st.number("t") == 1, "e não mais");
+    s.world.log.clear(), s.run("ir mapa=\"mapas/b.mapa.toml\" lugar=[3, -4] olha=\"baixo\"\nir \"cenas/a.cena.toml\" em=\"eu\"");
+    check(s.world.log == std::vector<std::string>{"vai   baixo mapa mapas/b.mapa.toml lugar 3,-4", "vai cenas/a.cena.toml \"p\" "}, "ir leva a um mapa e a um lugar da grade: " + s.world.log.at(0));
+    for (const auto& [line, why] : {std::pair{"ir lugar=[1.5, 2]", "lugar: é [x, y], um lugar na grade do mapa, com números inteiros"}, std::pair{"ir lugar=\"cama\"", "lugar: é [x, y]"}, std::pair{"ir lugar=[1, 2] em=\"cama\"", "é lugar ou em, e não os dois"}, std::pair{"ir", "falta dizer aonde"}, std::pair{"ir lugar=[1, 99999999]", "lugar: "}}) {
+        Flaws bad;
+        check(!EventFile::read(body(line), bad) && has(all(bad), why), std::string(line) + " é recusado: " + all(bad));
+    }
     s.run("guardar espaco=3\nligar \"depois\"\ncontinuar espaco=4\nligar \"vazio\"\ncontinuar espaco=3\nligar \"nunca\"");
     check(!st.on("depois") && !st.on("vazio") && !st.on("nunca") && !s.story->busy(), "guardar e continuar: o que veio depois some, e o evento não segue");
     s.run("ligar \"a\"\nrecomecar"), check(!st.on("a") && st.money == 50, "recomeçar");
@@ -478,7 +484,8 @@ static void folder(const fs::path& root) {
     put("fichas/item.tipo.toml", "[tipo]\nformato = 1\nnome = \"I\"\n\n[campos.nome]\nnome = \"N\"\ntipo = \"texto\"\nate = 9\npadrao = \"\"\n"), put("fichas/item.fichas.toml", "[fichas]\nformato = 1\n\n[caldo]\n");
     put("cenas/a.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[p]\nevento.nome = \"bau\"\n\n[q]\nevento.nome = \"bao\"\n\n[r]\n  evento.nome = \"bie\"\n\n[u]\ncena.arquivo = \"modelos/m.cena.toml\"\n"), put("modelos/m.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[dentro]\nevento.nome = \"bum\"\n"), put("cenas/b.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[so-aqui]\n");
     put("eventos/estado.toml", "[estado]\nformato = 1\n\n[chaves]\nk = \"Uma chave\"\n\n[variaveis]\nn = \"Um número\"\n");
-    put("eventos/bau.evento.toml", body("ligar \"kk\"\ndar \"cado\"\nfala \"@a.ola\"\nfala \"@a.nada\"\nchamar \"x\"\nmover \"so-aqui\" [\"cima 1\"]\nir \"cenas/b.cena.toml\" em=\"so-aqui\"\nir \"cenas/c.cena.toml\"\nir \"cenas/a.cena.toml\" em=\"so-aqui\"\nsom \"a.wav\"\ntela \"t\"\nentra \"ana\"\nbatalha \"r\"\nvitoria\nfim\nloja [\"caldo\"]\nmover \"eu\" [\"cima 1\"]\nvariavel \"m\" poe=\"n\""));
+    put("eventos/bau.evento.toml", body("ligar \"kk\"\ndar \"cado\"\nfala \"@a.ola\"\nfala \"@a.nada\"\nchamar \"x\"\nmover \"so-aqui\" [\"cima 1\"]\nir \"cenas/b.cena.toml\" em=\"so-aqui\"\nir \"cenas/c.cena.toml\"\nir \"cenas/a.cena.toml\" em=\"so-aqui\"\nsom \"a.wav\"\ntela \"t\"\nentra \"ana\"\nbatalha \"r\"\nvitoria\nfim\nloja [\"caldo\"]\nmover \"eu\" [\"cima 1\"]\nvariavel \"m\" poe=\"n\"\nir mapa=\"mapas/b.mapa.toml\" em=\"so-aqui\"\nir mapa=\"mapas/b.mapa.toml\" em=\"ninguem\"\nir mapa=\"mapas/c.mapa.toml\""));
+    put("mapas/b.mapa.toml", "");
     put("eventos/preso.evento.toml", body("fala \"oi\"", "gatilho = \"sozinho\"\n")), put("eventos/vila/x.evento.toml", body("parar"));
     put("eventos/ruim.evento.toml", body("voar"));
     put("scripts/s.lua", "-- chave(\"comentada\")\nif chave(\"k\") then mudar_variavel(\"outra\", 1) end\nminha_chave(\"z\")\n");
@@ -489,7 +496,7 @@ static void folder(const fs::path& root) {
     const std::string got = all(found) + "\n";
     const char* wanted[] = {"cenas/a.cena.toml: linha 9, q, evento.nome: não há o evento bao; há bau, preso, vila/x\n", "cenas/a.cena.toml: linha 12, r, evento.nome: não há o evento bie;", "cenas/a.cena.toml: u/dentro, evento.nome: não há o evento bum;", "eventos/bau.evento.toml: linha 6, uma, ligar: a chave kk não está em eventos/estado.toml\n", "linha 7, uma, dar: não há o item cado; há caldo\n", "linha 9, uma, fala: não há o texto a.nada\n", "linha 10, uma, chamar: não há o evento x;", "linha 11, uma, mover: não há a peça so-aqui em cenas/a.cena.toml\n",
                             "linha 13, uma, ir: não há a cena cenas/c.cena.toml;", "linha 14, uma, ir: não há a peça so-aqui em cenas/a.cena.toml\n", "linha 15, uma, som: não há o arquivo a.wav\n", "linha 16, uma, tela: não há a tela t\n", "linha 17, uma, entra: não há o herói ana\n", "linha 18, uma, batalha: não há a ficha r do tipo grupo\n", "não há quem faça a batalha", "linha 21, uma, loja: caldo não tem preco na ficha\n",
-                            "linha 23, uma, variavel: a variável m não está", "eventos/preso.evento.toml: linha 4, uma, gatilho: nada aqui muda o jogo", "idiomas/pt-BR.idioma.toml: a.ola, fala: a variável sumiu não está", "idiomas/pt-BR.idioma.toml: a.ola, fala: no texto, não há {coisa}", "scripts/s.lua: linha 2, mudar_variavel: a variável outra não está"};
+                            "linha 23, uma, variavel: a variável m não está", "linha 25, uma, ir: não há a peça ninguem em cenas/b.cena.toml\n", "linha 26, uma, ir: não há o mapa mapas/c.mapa.toml; há mapas/b.mapa.toml\n", "eventos/preso.evento.toml: linha 4, uma, gatilho: nada aqui muda o jogo", "idiomas/pt-BR.idioma.toml: a.ola, fala: a variável sumiu não está", "idiomas/pt-BR.idioma.toml: a.ola, fala: no texto, não há {coisa}", "scripts/s.lua: linha 2, mudar_variavel: a variável outra não está"};
     for (const char* w : wanted) check(has(got, w), std::string("a conferência diz \"") + w + "\":" + got);
     check(found.size() == std::size(wanted), "e só isso: " + std::to_string(found.size()) + " de " + std::to_string(std::size(wanted)) + got);
     // Cano e arquivo enorme no lugar de um texto: diz, e não para à espera.

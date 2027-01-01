@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include "atelie/save.h"
+#include "atelie/tilemap.h"
 #include "event_words.h"
 #include "reader.h"
 
@@ -71,7 +72,9 @@ const std::vector<EventCommand>& event_commands() {
             {O::Cura, true, "cura", "Enche a vida e o fôlego do grupo inteiro, ou de um herói.", "grupo", {one("heroi", "só este", Rule::Text, 1, 200, F::Hero, false, true), amount("vida", "só soma isto à vida; negativo machuca", -Big, Big), amount("folego", "só soma isto ao fôlego", -Big, Big)}},
             {O::Mover, false, "mover", "Faz uma peça andar por um caminho.", "cena",
              {name_of("peca", "a peça; \"eu\" é a do evento, e \"quem_joga\", a de quem joga", F::OfPiece), one("caminho", "a lista dos passos", Rule::Any, 0, 200, F::Nothing, true, true), waits, one("velocidade", "metros por segundo; sem isto, 2", Rule::Number, .01, 100), one("repete", "true volta ao começo do caminho", Rule::Yes, 0, 0), one("atravessa", "true passa por parede e por gente", Rule::Yes, 0, 0)}},
-            {O::Ir, true, "ir", "Muda de cena, de lugar, ou os dois.", "cena", {one("cena", "o arquivo; sem isto, na mesma", Rule::Text, 1, 1000, F::SceneFile, false, true), one("em", "onde fica quem joga: uma peça, ou [x, y] em pontos", Rule::Any, -1e6, 1e6, F::Spot), look}},
+            {O::Ir, true, "ir", "Muda de cena, de mapa, de lugar, ou tudo junto. O evento segue do outro lado.", "cena",
+             {one("cena", "o arquivo; sem isto, a do mapa, ou a mesma", Rule::Text, 1, 1000, F::SceneFile, false, true), one("mapa", "o arquivo; sem isto, o da cena", Rule::Text, 1, 1000, F::MapFile), one("lugar", "onde fica quem joga, na grade do mapa: [x, y]", Rule::Any, -MapReach, MapReach - 1, F::Cell),
+              one("em", "ou, no lugar dele, uma peça, ou [x, y] em pontos", Rule::Any, -1e6, 1e6, F::Spot), look}},
             {O::Tela, false, "tela", "Abre uma tela do jogo, e espera ela fechar.", "cena", {name_of("nome", "o nome do arquivo, sem o fim", F::ScreenName)}},
             {O::Efeito, false, "efeito", "Um efeito na tela inteira, ou num lugar dela.", "cena",
              {one("nome", "qual", Rule::Text, 1, 40, F::Nothing, true, true, {"escurecer", "tom", "tremer", "chuva", "poeira", "golpe"}), one("quanto", "de 0 a 1, em escurecer e em chuva; 0 acaba com eles", Rule::Number, 0, 1), one("cor", "[vermelho, verde, azul], de 0 a 1, em escurecer, tom e poeira", Rule::Any, 0, 1),
@@ -163,6 +166,7 @@ static std::string misfit(const F& f, const Value& v) {
         return (t && !t->empty()) || (list && !list->empty()) ? "" : "é um \"nome\", ou uma lista deles";
     }
     if (f.points == F::Spot && !v.as<std::string>()) { const auto* n = v.as<Value::Numbers>(); return n && n->size() == 2 ? fits(f, v) : "é o \"numero\" de uma peça, ou [x, y]"; }
+    if (f.points == F::Cell) { const auto* n = v.as<Value::Numbers>(); return n && n->size() == 2 && (*n)[0] == std::floor((*n)[0]) && (*n)[1] == std::floor((*n)[1]) ? fits(f, v) : "é [x, y], um lugar na grade do mapa, com números inteiros"; }
     if (f.name == "sorteia") { const auto* n = v.as<Value::Numbers>(); return n && n->size() == 2 && (*n)[0] <= (*n)[1] && std::floor((*n)[0]) == (*n)[0] && std::floor((*n)[1]) == (*n)[1] ? "" : "é [de, até], com números inteiros, e o menor primeiro"; }
     if (f.name == "cor") { const auto* n = v.as<Value::Numbers>(); return n && n->size() == 3 ? fits(f, v) : "é [vermelho, verde, azul]"; }
     return fits(f, v);
@@ -231,7 +235,8 @@ static std::string misfit(const EventCommand& c, const EventLine& l) {
     }
     for (const F& f : c.rules) if (f.needed && !l.with.contains(f.name)) return "falta " + f.name + ", " + f.about;
     if (c.conditions && c.name == "se" && l.with.empty()) return "falta uma condição, como chave=\"porta-aberta\"";
-    if (c.name == "ir" && l.with.empty()) return "falta cena, em ou os dois";
+    if (c.name == "ir" && l.with.empty()) return "falta dizer aonde: cena, mapa, lugar ou em";
+    if (c.name == "ir" && l.with.contains("lugar") && l.with.contains("em")) return "é lugar ou em, e não os dois";
     if (c.name == "variavel" && l.with.size() < 2) return "falta poe, soma, vezes ou sorteia";
     if (c.name == "efeito") {
         static const std::map<std::string, std::string, std::less<>> Use{{"escurecer", " quanto cor segundos "}, {"tom", " cor segundos "}, {"tremer", " forca segundos "}, {"chuva", " quanto segundos "}, {"poeira", " onde cor "}, {"golpe", " folha onde "}};

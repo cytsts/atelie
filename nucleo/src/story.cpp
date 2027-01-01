@@ -497,9 +497,10 @@ bool Story::one(Run& r) {
         return r.what = route.piece, wait(Run::Walk);
     }
     case Ir: {
-        const Value* spot = find(l, "em");
-        const std::optional<Value> named = spot && spot->as<std::string>() ? std::optional(Value(piece(*spot->as<std::string>()))) : std::nullopt;
-        if (const std::string why = world.go(only(l.with, "cena"), named ? &*named : spot, only(l.with, "olha")); !why.empty()) return hurt(why), next();
+        StoryTrip to{only(l.with, "cena"), only(l.with, "mapa"), {}, {}, only(l.with, "olha")};
+        if (const Value* cell = find(l, "lugar")) { const auto& n = *cell->as<Value::Numbers>(); to.cell = std::array{int(n[0]), int(n[1])}; }
+        if (const Value* spot = find(l, "em")) to.place = spot->as<std::string>() ? Value(piece(*spot->as<std::string>())) : *spot;
+        if (const std::string why = world.go(to); !why.empty()) return hurt(why), next();
         return wait(Run::Scene);
     }
     case Tela: {

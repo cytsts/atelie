@@ -187,6 +187,19 @@ fazia, sem dar outra volta no `repetir`, e a página nova começa. A peça que u
 **Evento comum** é um arquivo que nenhuma peça usa: outro o chama com `chamar "nome"`. Ele também tem páginas, e vale a última que serve. Para um correr em
 toda cena, ponha o nome dele em `em_toda_cena`, [no estado](#o-estado-do-jogo); para correr numa cena só, ponha `evento.nome` em `[cena]`.
 
+### As peças de um mapa
+
+Cada mapa grande tem as pessoas, os baús e as portas dele numa cena com o mesmo nome: `mapas/vila.mapa.toml` e `cenas/vila.cena.toml`. A cena tem a peça do
+mapa, a de quem joga, a câmera e as peças com evento, e o evento diz só o mapa:
+
+```
+ir mapa="mapas/vila.mapa.toml" lugar=[12, 7] olha="cima"
+```
+
+Abre a cena dele, se ela existe, e quem joga fica com os pés nesse lugar da grade. O mapa que não tem cena entra na de agora, e as peças dela ficam: serve para
+salas iguais. O evento segue do outro lado, na linha de baixo. O escuro é do evento: `efeito "escurecer" quanto=1 espera=true` antes, e `quanto=0` depois. Duas
+cenas podem usar o mesmo mapa, como a vila de dia e a de noite: aí `ir` diz a `cena`.
+
 ### Os comandos
 
 Um por linha: o nome, o valor principal e, depois, `campo=valor`. Texto vai entre aspas. O recuo é para quem lê: quem fecha é o `fim`. Linha que começa com
@@ -248,7 +261,7 @@ Na lista, o campo entre colchetes pode faltar; e o que não tem `=` é o valor p
 | Comando | O que faz | Campos |
 |---|---|---|
 | `mover` | Faz uma peça andar por um caminho. | `peca`: a peça; "eu" é a do evento, e "quem_joga", a de quem joga; `caminho`: a lista dos passos; `[espera=]`: true: o evento só segue depois que acaba; `[velocidade=]`: metros por segundo; sem isto, 2; `[repete=]`: true volta ao começo do caminho; `[atravessa=]`: true passa por parede e por gente |
-| `ir` | Muda de cena, de lugar, ou os dois. | `[cena]`: o arquivo; sem isto, na mesma; `[em=]`: onde fica quem joga: uma peça, ou [x, y] em pontos; `[olha=]`: para que lado quem joga fica virado |
+| `ir` | Muda de cena, de mapa, de lugar, ou tudo junto. O evento segue do outro lado. | `[cena]`: o arquivo; sem isto, a do mapa, ou a mesma; `[mapa=]`: o arquivo; sem isto, o da cena; `[lugar=]`: onde fica quem joga, na grade do mapa: [x, y]; `[em=]`: ou, no lugar dele, uma peça, ou [x, y] em pontos; `[olha=]`: para que lado quem joga fica virado |
 | `tela` | Abre uma tela do jogo, e espera ela fechar. | `nome`: o nome do arquivo, sem o fim |
 | `efeito` | Um efeito na tela inteira, ou num lugar dela. | `nome`: qual; `[quanto=]`: de 0 a 1, em escurecer e em chuva; 0 acaba com eles; `[cor=]`: [vermelho, verde, azul], de 0 a 1, em escurecer, tom e poeira; `[forca=]`: em tremer, quantos pontos; `[onde=]`: em poeira e em golpe: uma peça, ou [x, y]; `[folha=]`: em golpe, a folha de quadros; `[segundos=]`: quanto dura; `[espera=]`: true: o evento só segue depois que acaba |
 | `batalha` | Começa uma batalha. Dentro, `vitoria`, `derrota` e `fuga`, cada uma com o que fazer. | `grupo`: o nome da ficha dos inimigos |
@@ -420,8 +433,8 @@ return {
 }
 ```
 
-**Na partida.** `guardar`, do evento ou do [script](salvar.md#do-script), leva junto o estado inteiro, a cena e o lugar de quem joga. `recuperar`, do script, traz de volta o
-estado e acaba com o evento que corria, que era do jogo de antes; o comando `continuar` faz o mesmo e vai para a cena. Uma partida guardada antes de o jogo ter eventos os começa do começo. O evento que guardou não continua de onde estava: deixe `guardar` por último.
+**Na partida.** `guardar`, do evento ou do [script](salvar.md#do-script), leva junto o estado inteiro, a cena, o mapa e o lugar de quem joga. `recuperar`, do script, traz de volta o
+estado e acaba com o evento que corria, que era do jogo de antes; o comando `continuar` faz o mesmo e vai para a cena. Se o jogo não tem mais a cena ou o mapa, avisa e nada muda. Uma partida guardada antes de o jogo ter eventos os começa do começo. O evento que guardou não continua de onde estava: deixe `guardar` por último.
 
 ## Testar um evento
 

@@ -72,13 +72,14 @@ std::vector<std::unique_ptr<Module>> modules(Sound& sound) {
     auto match = std::make_unique<MatchModule>();
     auto screens = std::make_unique<GameScreens>();
     auto options = std::make_unique<GameOptions>(*screens);
-    auto events = std::make_unique<GameEvents>(*screens, match->match, match->more);
+    auto maps = std::make_unique<GameMaps>();
+    auto events = std::make_unique<GameEvents>(*screens, match->match, match->more, *maps);
     list.push_back(std::move(match));                       // a partida, antes de todos: o relógio já está no passo de agora quando os outros andam
     list.push_back(std::make_unique<SoundModule>(sound));   // o som recebe a entrada depois das opções, e o volume que a pessoa muda vale no mesmo quadro
     list.push_back(physics());                              // a física: o script já disse o que o personagem quer, e ela escreve na cena onde cada um ficou
     list.push_back(std::make_unique<GameEffects>());        // os efeitos, depois da física: a chuva, a poeira e o escuro andam com cada peça já no lugar, e se desenham por baixo das telas
     list.push_back(std::move(events));                      // os eventos sem código, depois de quem toca, treme e guarda: eles chamam os outros. Recebem a entrada depois das telas
-    list.push_back(std::make_unique<GameMaps>());           // o mapa no script e a viagem, depois dos efeitos e da partida: é com eles que escurece e que sorteia
+    list.push_back(std::move(maps));                        // o mapa no script e a viagem, depois dos efeitos e da partida: é com eles que escurece e que sorteia. E depois dos eventos: a viagem que um pede acontece no mesmo passo
     list.push_back(std::move(screens));                     // as telas, por cima do jogo: pintam por último e pegam a entrada antes dele
     list.push_back(std::move(options));                     // as opções, depois delas: a tecla que se está escolhendo não pode acionar um botão
     return list;
