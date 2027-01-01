@@ -37,6 +37,11 @@ tipo = "botao"
 em = "botoes"
 texto = "@fim.de_novo"
 
+[desfazer]
+tipo = "botao"
+em = "botoes"
+texto = "@jogo.desfazer"
+
 [escolher]
 tipo = "botao"
 em = "botoes"

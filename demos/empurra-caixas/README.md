@@ -12,7 +12,7 @@ Empurre cada caixa até um lugar marcado. É uma das [onze demos](../../docs/dem
 
 O que nós decidimos:
 
-- **Desfazer vai até o começo**, um passo por vez, e vale também depois do fim. Recomeçar não se desfaz.
+- **Desfazer vai até o começo**, um passo por vez, e vale também depois do fim, no botão da tela que aparece ali. O recorde daquela vez fica. Recomeçar não se desfaz.
 - **Contam os passos e os empurrões.** Empurrar é também um passo, e passo que não pode não conta.
 - **O aviso de caixa presa** é só para a que parou num canto fora do lugar: dali ela não sai mais. Ele não impede de jogar. Caixas também se
   prendem de outros jeitos, como duas lado a lado na parede, e disso o jogo não avisa.
@@ -28,21 +28,23 @@ Escolha qualquer uma das vinte fases. O cartão verde é o da que você já fez,
 
 | Para | Toque ou mouse | Teclado | Controle |
 |---|---|---|---|
-| andar e empurrar | nos botões de direção, ou arrastar para o lado | setas, ou **W** **A** **S** **D** | direcional, ou a alavanca |
+| andar e empurrar | nos botões de direção, ou arrastar para o lado: cada arrasto é um passo | setas, ou **W** **A** **S** **D** | direcional, ou a alavanca |
 | ir até um lugar | no chão, se o caminho está livre | | |
 | empurrar a caixa encostada | nela | contra ela | contra ela |
 | desfazer | no botão | **Backspace**; segurado, volta até o começo | **B**, também segurado |
 | recomeçar, ou escolher outra fase | no botão, ou na pausa | na pausa | na pausa |
 | pausar | no botão | **Esc** | **Start** |
 
+Na tela do fim, tudo se faz pelos botões, também desfazer.
+
 A caixa muda de cara: madeira, fora do lugar; verde, com um certo, no lugar; cinza, com um xis, presa num canto. Cada passo é guardado: saia quando quiser, e volte em
-**Continuar**. Os recordes ficam, também se você começar outra fase.
+**Continuar**. O que acaba a fase também, com o recorde, antes de as caixas pararem. Os recordes ficam, também se você começar outra fase.
 
 ## Como está feito
 
 | Arquivo | O que oferece |
 |---|---|
-| [regras/rules.lua](regras/rules.lua) | `new_game`, `move`, `undo`, `steps`, `pushes`, `is_solved`, `stuck`, `restore` |
+| [regras/rules.lua](regras/rules.lua) | `new_game`, `move`, `undo`, `steps`, `pushes`, `is_solved`, `stuck`, `restore`, e `distance`, de uma casa à do lado |
 | [regras/reader.lua](regras/reader.lua) | `read`: do texto à fase, ou o motivo de ela não servir |
 | [regras/levels.lua](regras/levels.lua) | `COUNT` e `open(número)` |
 | [regras/path.lua](regras/path.lua) | o caminho mais curto até uma casa, sem empurrar: é o que faz o toque no chão |
@@ -126,6 +128,8 @@ linha do Windows e a marca invisível que alguns editores põem no começo do ar
    fase 21, A minha: falta a solução em testes/apoio/solutions.lua. A mais curta tem 31 passos: rrUUl...
    ```
 
+
+   No jogo, a fase com o arquivo errado não abre: a grade avisa, e o motivo sai no terminal.
 5. Jogue essa solução na cabeça. Curta demais, ou sem nenhuma escolha? Mude uma parede ou um lugar e volte ao passo 4.
 6. Ponha a solução em [testes/apoio/solutions.lua](testes/apoio/solutions.lua), em três campos: `moves`, a solução; `floor`, quantos
    passos ela tem; e `pushes`, quantos empurrões, que são as maiúsculas dela. Rode de novo. As fases ficam em ordem de
@@ -162,7 +166,7 @@ python3 ferramentas/conferir.py demo demos/empurra-caixas    # tudo: também o p
 Os primeiros rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` os roda.
 
 [testes/screen.lua](testes/screen.lua) joga com a tela de verdade e um jogador de mentira: a solução das vinte fases passo a passo, com todas as peças dentro da tela,
-o toque, o desfazer até o começo e o recorde.
+o toque, o arrasto, o desfazer até o começo, o recorde, e cada botão da tela do fim.
 
 ## O que a linguagem precisou
 

@@ -7,8 +7,9 @@ local rules, levels, path = incluir("regras/rules.lua"), incluir("regras/levels.
 local AREA, MAIOR = 630, 96                                  -- a fase inteira cabe neste quadrado, e uma casa não passa disto
 local COLUNAS, CARTAO = 5, 126                               -- os cartões das fases, e a distância entre eles
 local ANDA, CAMINHA, ESPERA = 0.13, 0.08, 0.22               -- segundos: um passo, um passo do caminho tocado, e até a tecla segurada repetir
-local TOQUE = 20                                             -- pontos: o dedo que andou mais que isto não tocou, arrastou
-local LADOS = {{"esquerda", "left"}, {"direita", "right"}, {"cima", "up"}, {"baixo", "down"}}
+local TOQUE = 20                                             -- pontos da cena: o dedo que andou mais que isto não tocou, arrastou
+local FILA = 3                                               -- quantos pedidos esperam a vez, com as peças ainda andando
+local LADOS = {{"esquerda", "left"}, {"direita", "right"}, {"cima", "up"}, {"baixo", "down"}}  -- a ação, que é também o botão da tela, e o nome nas regras
 local PESSOA = {left = "lado", right = "lado", up = "cima", down = "baixo"}
 
 local partida                                                -- {jogo = {fase, partida}, acabou, sempre = {melhores}}: o que se guarda, como diz comum/menu.lua
@@ -17,8 +18,9 @@ local fase, level, game                                      -- o número da fas
 local postas = {}                                            -- as peças da cena, para tirar ao trocar
 local pessoa, caixas, alvo
 local lado_da_casa = MAIOR
-local pedido, caminho                                        -- o que se pediu com as peças ainda andando, e os passos até o lugar tocado
-local encostou_em, ultimo = nil, nil                         -- o toque
+local pedidos, caminho = {}, nil                             -- o que se pediu com as peças ainda andando, em ordem, e os passos até o lugar tocado
+local pronta                                                 -- a fase acabou, e a tela do fim ainda não veio: o melhor que havia antes
+local encostou_em, ultimo, arrastou = nil, nil, false        -- o dedo: onde começou, onde está, e se já valeu um passo
 local segurada, desde = nil, 0                               -- a tecla que continua apertada, e há quanto tempo
 local pe = 1                                                 -- os dois sons de passo se alternam
 
@@ -51,7 +53,7 @@ local function numero(valor, x, y, altura, ordem)
 end
 
 local function guarda()
-  partida.jogo = fase and {fase = fase, partida = game} or partida.jogo
+  partida.jogo, partida.acabou = {fase = fase, partida = game}, rules.is_solved(level, game)
   partida.sempre = {melhores = melhores}
   local motivo = guardar(partida)
   if motivo then dizer("não guardou: " .. motivo) end
@@ -64,7 +66,7 @@ end
 -- ---- a grade das fases ----
 local function abre_grade()
   limpa()
-  fase, pedido, caminho = nil, nil, nil
+  fase, pedidos, caminho, pronta = nil, {}, nil, nil
   for _, tela in ipairs({"placar", "fim"}) do fechar_tela(tela) end
   abrir_tela("fases")
   na_pausa(false)
@@ -87,6 +89,8 @@ local function abre_grade()
   mesa.lugares(lugares)
   mesa.foco("fase-" .. (not partida.acabou and partida.jogo and partida.jogo.fase or primeira or 1))
   mudar_na_tela("feitas", "texto", "@fases.feitas|" .. feitas .. "|" .. levels.COUNT, "fases")
+  mudar_na_tela("estragada", "visivel", false, "fases")
+  mudar_na_tela("dica", "visivel", true, "fases")
 end
 
 -- ---- a fase ----
@@ -109,6 +113,11 @@ local function olha(direcao)
 end
 
 local function textos()
+  mudar_na_tela("fase", "texto", "@jogo.fase|" .. fase, "placar")
+  mudar_na_tela("nome", "texto", "@fases.nome_" .. fase, "placar")
+  mudar_na_tela("melhor", "visivel", melhores[fase] > 0, "placar")
+  mudar_na_tela("melhor", "texto", "@jogo.melhor|" .. melhores[fase], "placar")
+  mudar_na_tela("dica", "visivel", fase == 1 and melhores[1] == 0, "placar")
   mudar_na_tela("passos", "texto", "@jogo.passos|" .. rules.steps(game), "placar")
   mudar_na_tela("desfazer", "ativo", rules.steps(game) > 0, "placar")
   mudar_na_tela("recomecar", "ativo", rules.steps(game) > 0, "placar")
@@ -134,27 +143,31 @@ end
 
 local function abre_fase(n, guardada)
   local nova, motivo = levels.open(n)
-  if not nova then error(motivo, 0) end
-  fase, level, pedido, caminho = n, nova, nil, nil
+  if not nova then                                           -- o arquivo dela está errado: fica na grade, e avisa
+    dizer(motivo)
+    abre_grade()
+    mesa.foco("fase-" .. tostring(n))
+    mudar_na_tela("estragada", "texto", "@fases.estragada|" .. tostring(n), "fases")
+    mudar_na_tela("estragada", "visivel", true, "fases")
+    mudar_na_tela("dica", "visivel", false, "fases")         -- as duas juntas chegariam aos cartões, com a janela em pé
+    tocar{arquivo = "som/erro.wav", volume = 0.5}
+    return
+  end
+  fase, level, pedidos, caminho, pronta = n, nova, {}, nil, nil
   game = guardada and rules.restore(level, guardada) or rules.new_game(level)  -- a estragada, ou de uma fase que mudou, recomeça
-  partida.acabou = rules.is_solved(level, game)
   guarda()
   mesa.lugares({})
   for _, tela in ipairs({"fases", "fim"}) do fechar_tela(tela) end
   abrir_tela("placar")
   na_pausa(true)
-  mudar_na_tela("fase", "texto", "@jogo.fase|" .. n, "placar")
-  mudar_na_tela("nome", "texto", "@fases.nome_" .. n, "placar")
-  mudar_na_tela("melhor", "visivel", melhores[n] > 0, "placar")
-  mudar_na_tela("melhor", "texto", "@jogo.melhor|" .. melhores[n], "placar")
-  mudar_na_tela("dica", "visivel", n == 1 and melhores[1] == 0, "placar")
   monta()
   veste()
   textos()
 end
 
-local function mostra_fim(antes)
-  local passos = rules.steps(game)
+local function mostra_fim()                                  -- a tela para o jogo: só vem com tudo parado, e sem pedido na fila
+  local passos, antes = rules.steps(game), pronta
+  pronta = nil
   fechar_tela("placar")
   abrir_tela("fim")
   mudar_na_tela("detalhe", "texto", (antes == 0 and "@fim.primeira|" or passos < antes and "@fim.recorde|" or "@fim.passos|") .. passos .. "|" .. antes, "fim")
@@ -162,19 +175,12 @@ local function mostra_fim(antes)
   mudar_na_tela("tela", "comeca", fase < levels.COUNT and "seguinte" or "escolher", "fim")
 end
 
-local function acaba()                                       -- as caixas pulam, e só então vem a tela: ela para o jogo
-  local antes = melhores[fase]
-  local passos = rules.steps(game)
-  melhores[fase] = antes == 0 and passos or math.min(antes, passos)
-  partida.acabou = true
-  guarda()
+local function pula()                                        -- a fase acabou, e as caixas comemoram
   tocar("som/vitoria.wav")
   for _, caixa in ipairs(caixas) do
     mudar(caixa, "lugar.escala", {0.75, 0.75})
     mesa.anda(crescer, {peca = caixa, escala = 1, segundos = 0.5, curva = "mola"})
   end
-  pedido, caminho = nil, nil
-  mesa.depois(function() mostra_fim(antes) end)
 end
 
 local function anda(direcao, segundos)                       -- devolve se andou
@@ -182,7 +188,11 @@ local function anda(direcao, segundos)                       -- devolve se andou
   local depois, movimento = rules.move(level, game, direcao)
   if not depois then return false end
   game = depois
-  if not movimento.solved then guarda() end                  -- a que acaba é guardada com o recorde
+  if movimento.solved then
+    pronta = melhores[fase]
+    melhores[fase] = pronta == 0 and rules.steps(game) or math.min(pronta, rules.steps(game))
+  end
+  guarda()                                                   -- já, também o fim e o recorde: o que falta é só a animação
   mesa.anda(deslizar, {peca = pessoa, em = lugar_da(movimento.to), segundos = segundos, curva = "reta"})
   local caixa = movimento.box
   if caixa then
@@ -196,7 +206,7 @@ local function anda(direcao, segundos)                       -- devolve se andou
   mesa.depois(function()
     if caixa then
       veste()
-      if movimento.solved then acaba() return end
+      if movimento.solved then pula() return end
       if level.goals[caixa.to] then tocar("som/acerto.wav") elseif caixa.stuck then tocar("som/aviso.wav") end
     end
   end)
@@ -206,7 +216,7 @@ end
 local function desfaz()
   local depois, movimento = rules.undo(level, game)
   if not depois then return end
-  game = depois
+  game, pronta = depois, nil
   guarda()
   tocar{arquivo = "som/voltar.wav", volume = 0.6}
   mesa.anda(deslizar, {peca = pessoa, em = lugar_da(movimento.to), segundos = CAMINHA, curva = "reta"})
@@ -217,36 +227,42 @@ end
 
 local function pede(funcao, ...)                             -- quem joga depressa não espera: o que anda chega já, e o pedido vem em seguida
   local valores = {...}
-  if mesa.ocupada() then apressar_movimento() end
   caminho = nil
-  pedido = function() funcao(table.unpack(valores)) end
+  if #pedidos < FILA then pedidos[#pedidos + 1] = function() funcao(table.unpack(valores)) end end
 end
 
 -- ---- ouvir ----
-local function tocada()                                      -- a casa do desenho em que se tocou, ao soltar
+local function vai(casa)                                     -- no chão livre, anda até lá; na caixa encostada na pessoa, empurra
+  if casa == game.player then return end
+  for _, lado in ipairs(LADOS) do
+    if casa == game.player + rules.distance(level, lado[2]) then anda(lado[2], ANDA) return end
+  end
+  caminho = path(level, game, casa)
+  if caminho then
+    mover(alvo, lugar_da(casa))
+  else
+    tocar{arquivo = "som/erro.wav", volume = 0.5}
+  end
+end
+
+local function pelo_dedo()                                   -- o mouse apertado também é um dedo. Cada gesto vale uma vez: um passo, ou um toque. Devolve se houve dedo
   local ponto = dedo()
   if ponto then
     encostou_em, ultimo = encostou_em or ponto, ponto
-    return
+    local x, y = ponto[1] - encostou_em[1], ponto[2] - encostou_em[2]
+    if not arrastou and math.max(math.abs(x), math.abs(y)) > TOQUE then
+      arrastou = true
+      if math.abs(x) > math.abs(y) then pede(anda, x < 0 and "left" or "right", ANDA) else pede(anda, y < 0 and "up" or "down", ANDA) end
+    end
+    return true
   end
-  local comeco, fim = encostou_em, ultimo
-  encostou_em = nil
-  if not comeco or not soltou() or math.abs(fim[1] - comeco[1]) + math.abs(fim[2] - comeco[2]) > TOQUE then return end
-  local x, y = math.floor(fim[1] / lado_da_casa + level.width / 2), math.floor(fim[2] / lado_da_casa + level.height / 2)
-  if x >= 0 and x < level.width and y >= 0 and y < level.height then return y * level.width + x + 1 end
-end
-
-local function vai(casa)                                     -- no chão livre, anda até lá; na caixa encostada na pessoa, empurra
-  for _, lado in ipairs({{"left", -1}, {"right", 1}, {"up", -level.width}, {"down", level.width}}) do
-    if casa == game.player + lado[2] then anda(lado[1], ANDA) return end
+  if not encostou_em then return false end
+  if soltou() and not arrastou then
+    local x, y = math.floor(ultimo[1] / lado_da_casa + level.width / 2), math.floor(ultimo[2] / lado_da_casa + level.height / 2)
+    if x >= 0 and x < level.width and y >= 0 and y < level.height then pede(vai, y * level.width + x + 1) end
   end
-  caminho = path(level, game, casa)
-  if caminho and #caminho > 0 then
-    mover(alvo, lugar_da(casa))
-  else
-    caminho = nil
-    tocar{arquivo = "som/erro.wav", volume = 0.5}
-  end
+  encostou_em, arrastou = nil, false
+  return true
 end
 
 local function teclas(segundos)                              -- a batida vale já; segurada, repete
@@ -262,13 +278,16 @@ local function teclas(segundos)                              -- a batida vale j�
 end
 
 local function joga(segundos)
-  local casa = tocada()
-  if casa then pede(vai, casa) else teclas(segundos) end
-  if mesa.ocupada() then return end
-  if pedido then
-    local agora = pedido
-    pedido = nil
+  if pelo_dedo() then segurada = nil else teclas(segundos) end  -- o arrasto chega também como seta, e já foi contado
+  if mesa.ocupada() then
+    if pedidos[1] then apressar_movimento() end
+    return
+  end
+  local agora = table.remove(pedidos, 1)
+  if agora then
     agora()
+  elseif pronta then
+    mostra_fim()
   elseif caminho then
     local direcao = table.remove(caminho, 1)
     if #caminho == 0 then caminho = nil end
@@ -285,7 +304,7 @@ function comeco()
   melhores = partida.sempre and partida.sempre.melhores or {}
   for n = #melhores + 1, levels.COUNT do melhores[n] = 0 end
   local antes = partida.jogo
-  if antes and not partida.acabou and levels.open(antes.fase) then abre_fase(antes.fase, antes.partida) else abre_grade() end
+  if antes and not partida.acabou then abre_fase(antes.fase, antes.partida) else abre_grade() end
 end
 
 function passo(segundos)
@@ -299,18 +318,28 @@ function passo(segundos)
   end
 end
 
-local BOTOES = {esquerda = "left", direita = "right", cima = "up", baixo = "down"}
 local SONS = {recomecar = true, escolher = true, seguinte = true}
 
 function acionou(nome, _, tela)
   if SONS[nome] then tocar("som/clique.wav") end
-  if tela == "placar" and BOTOES[nome] then
-    pede(anda, BOTOES[nome], ANDA)
+  local function troca(funcao)                               -- no fim não há passo para esperar, e está tudo parado; fora dele, as peças chegam antes
+    if tela == "fim" then funcao() else pedidos = {funcao} end
+  end
+  for _, lado in ipairs(LADOS) do
+    if nome == lado[1] and tela == "placar" then pede(anda, lado[2], ANDA) end
+  end
+  if nome == "desfazer" and tela == "fim" then
+    fechar_tela("fim")
+    abrir_tela("placar")
+    desfaz()
   elseif nome == "desfazer" then
     pede(desfaz)
-  elseif nome == "recomecar" or nome == "escolher" then      -- no placar, no fim ou na pausa
+  elseif nome == "recomecar" then                            -- no placar, no fim ou na pausa
     fechar_tela("pausa")
-    if nome == "escolher" then pede(abre_grade) else pede(abre_fase, fase) end
+    troca(function() abre_fase(fase) end)
+  elseif nome == "escolher" then
+    fechar_tela("pausa")
+    troca(abre_grade)
   elseif nome == "seguinte" then
     abre_fase(fase + 1)
   end

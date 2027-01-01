@@ -26,6 +26,12 @@ tipo = "texto"
 em = "quadro"
 texto = "@fases.dica"
 
+[estragada]
+tipo = "texto"
+em = "quadro"
+texto = ""
+visivel = false
+
 [botoes]
 tipo = "caixa"
 largura = 320
