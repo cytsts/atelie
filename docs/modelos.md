@@ -11,6 +11,7 @@ build/modelos/modelos fase.cena.toml               # uma cena 3D
 build/modelos/modelos --sem-janela foto.png        # guarda a foto e diz quanto custou, com e sem as versões de longe
 build/modelos/modelos --animar heroi.glb           # um modelo com ossos, tocando o movimento que veio com ele
 build/modelos/modelos --boneco                     # um boneco feito por código, andando numa rampa
+build/modelos/modelos --ao-lado pontes/blender/espera.py pontes/blender/exemplos/caixa.ferramenta.toml   # a peça que o Blender faz, sem arquivo
 ```
 
 Na janela, **W A S D** andam, **Q** e **E** descem e sobem, **Shift** corre e o botão esquerdo prende o mouse para olhar em volta. **V** pinta cada versão
@@ -62,7 +63,8 @@ copies.push_back({column, {.at = {3, 0, 0}}}); // uma cópia a três metros
 models.draw(cmd, frame, camera, day, copies, width, height);   // ou com as telas, para a placa deixar de fora o que está tapado
 ```
 
-Malha feita por código segue o mesmo caminho: preencha `Mesh`, chame `finish` e depois `add_levels`. O exemplo inteiro é
+Malha feita por código segue o mesmo caminho: preencha `Mesh`, chame `finish` e depois `add_levels`. A que o Blender ao lado entrega
+[pela memória](peca-na-memoria.md) já chega pronta para `models.add`. O exemplo inteiro é
 [exemplos/modelos](../exemplos/modelos/main.cpp), e as colunas estão em [ruins.cpp](../exemplos/modelos/ruins.cpp).
 
 ## O que ainda não faz

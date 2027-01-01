@@ -1,7 +1,8 @@
 # Peça direto na memória
 
 A malha que um script faz no [programa ao lado](programa-ao-lado.md), hoje o Blender sem janela, chega ao Ateliê **sem passar por arquivo**: o script
-a entrega, ela vai num bloco de memória dividida, e o Ateliê confere o bloco inteiro antes de entregar a malha, pronta para desenhar.
+a entrega, ela vai num bloco de memória dividida, o Ateliê confere o bloco inteiro e a peça aparece na cena. Uma peça de 12 mil triângulos leva
+13 ms do pedido à placa de vídeo: [quanto custa](#quanto-custa).
 
 O formato do bloco é simples e está [todo aqui](#o-bloco), para que outro programa possa escrever um.
 
@@ -62,6 +63,16 @@ Cada peça é uma [`Mesh`](modelos.md#usar-no-seu-programa), a mesma que sai de 
 medidos. Não traz as versões de longe: quem as quer chama `add_levels`, que demora mais que o resto todo.
 
 Se um bloco tem defeito, a resposta é `Failed`, com o motivo e o número da peça, e **nenhuma** peça do pedido vem. O programa ao lado segue de pé.
+
+## Ver
+
+```
+build/modelos/modelos --ao-lado pontes/blender/espera.py pontes/blender/exemplos/caixa.ferramenta.toml
+build/modelos/modelos --ao-lado pontes/blender/espera.py pontes/blender/testes/grade.py --sem-janela foto.png
+```
+
+O primeiro abre a janela com a caixa do exemplo, feita com as medidas padrão do [contrato](contrato-de-ferramenta.md). O segundo roda um script que não
+pede medidas, guarda a foto e diz os tempos. Precisa do Blender: [como o Ateliê o acha](programa-ao-lado.md#achar-o-blender).
 
 ## O bloco
 
@@ -135,10 +146,41 @@ Serve também a de `shm_open`, desde que o nome seja apagado em seguida, com `sh
 O que foge disso é conversa fora do formato, e o programa é derrubado: descritor a mais ou a menos do que a resposta diz, junto com um `erro`, ou antes
 de qualquer pedido. O que chega e não é um bloco de memória, como um cano ou um aparelho, é recusado como peça estragada.
 
+## Quanto custa
+
+O relógio começa quando o pedido é **enviado** ao programa ao lado e para quando a peça está **na placa de vídeo, pronta para desenhar**: quando
+`models.add` volta. Fica de fora:
+
+- **subir o Blender**, que leva 0,4 s e acontece uma vez só: ele fica de pé entre um pedido e outro;
+- **desenhar o quadro**: a peça entra no quadro seguinte, e um quadro com ela custa 0,1 ms de placa;
+- **as versões de longe**, que a peça não traz.
+
+Medido em 01/01/2027, com o Blender 5.3.1, numa RTX 3070 com um Ryzen 7 5700G, pelo teste `models_beside`, que escreve os números ao passar. A peça
+é um chão ondulado de 10 × 6 m, com 12 mil triângulos e 24 mil pontos, feito por [grade.py](../pontes/blender/testes/grade.py). São dez entregas
+seguidas, sem pausa: a primeira, com o Blender recém-aberto, e mais nove. O teste roda como tudo o que o validador roda, com um quarto das threads e
+prioridade baixa.
+
+| Trecho | Quem mede | Na entrega do meio |
+|---|---|---|
+| no programa ao lado: ida do pedido, script e volta da resposta | o Ateliê | 10,7 ms |
+| — do qual, fazer a malha | o script | 3,1 ms |
+| — do qual, `entregar`: avaliar a malha, tirar as listas e escrever o bloco | o script | 4,4 ms |
+| ler e conferir o bloco, e juntar os pontos iguais | o Ateliê | 2,1 ms |
+| subir para a placa | o Ateliê | 0,5 ms |
+| **do pedido enviado à peça pronta para desenhar** | | **13,3 ms** |
+
+A primeira entrega levou 16,4 ms, e a mais lenta das nove, 13,9 ms. O teto da tarefa é de 50 ms: o teste reprova se a do meio ou a primeira passar
+dele, na melhor de três medidas.
+
+Os 3 ms que o programa ao lado gasta fora do script são a viagem pelo canal e a espera pela limpeza do pedido anterior, que o Blender faz
+[depois de responder](programa-ao-lado.md#quanto-custa): numa entrega atrás da outra, a seguinte chega antes de ela acabar.
+
+O teste `sidecar_blender` mede o mesmo caminho até a malha conferida, sem placa de vídeo: 14,0 ms na volta do meio de onze.
+
 ## Testar
 
 ```
-ferramentas/pesado.py ferramentas/ctest.py build -R "mesh_block|sidecar"
+ferramentas/pesado.py ferramentas/ctest.py build -R "mesh_block|sidecar|models_beside"
 ```
 
 | Teste | O que confere | Precisa de |
@@ -146,12 +188,14 @@ ferramentas/pesado.py ferramentas/ctest.py build -R "mesh_block|sidecar"
 | `mesh_block` | o formato, com blocos feitos no próprio teste: o certo, e mais de trinta estragados, um defeito por vez. Cada bloco é lido encostado numa página de memória proibida: um byte lido além dele derruba o teste | nada |
 | `sidecar` | um programa de mentira entrega blocos pelo canal: uma, três e 64 peças, peça estragada, descritor a mais e a menos, e cem pedidos sem sobrar descritor | nada |
 | `sidecar_blender` | o Blender de verdade: lugar, escala, peça espelhada, modificador e UV; peça vazia, acima do teto e com um ponto que não é número; cem pedidos sem sobrar descritor nem memória; e o tempo até a malha conferida | Blender |
+| `models_beside` | a caixa que veio pela memória sai na foto igual à mesma caixa lida de um `.gltf`; e o teto de 50 ms, até a placa | Blender e placa de vídeo |
 
-Onde não há Blender, o último é pulado.
+Onde não há Blender, os dois últimos são pulados.
 
 ## O que ainda não faz
 
 - **Material, cor e ossos:** a peça chega com um material liso. Mais de um UV, cor por ponto e ossos, também não.
+- **Trocar a peça que já está na placa:** cada entrega sobe um modelo novo, que fica até o programa fechar. Os controles são a tarefa 6.4.
 - **Conferir a peça:** só o formato. A qualidade é a tarefa 6.5.
-- **Versões de longe:** não vêm prontas.
+- **Versões de longe:** não vêm prontas, e fazê-las não cabe nos 50 ms.
 - **Outros sistemas:** só Linux, como o programa ao lado.
