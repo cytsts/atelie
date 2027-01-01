@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: MIT
 // O servidor MCP: a lista de ferramentas sai dos comandos do editor, um comando novo aparece sozinho, e pedido estragado vira resposta de erro.
-// O resumo e as medidas são da cena como está agora, e nenhuma resposta passa do teto de tamanho.
+// O resumo, as medidas e a foto são da cena como está agora, e nenhuma resposta passa do teto de tamanho. A foto, aqui, é de um fotógrafo de mentira
+// e de programas de uma linha: o de verdade, com a placa de vídeo, está em photo.py.
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <iterator>
 #include <map>
 #include <random>
 #include <stdexcept>
 #include <tuple>
 
+#include "atelie/image.h"
 #include "atelie/json.h"
 #include "atelie/mcp.h"
 
@@ -61,7 +65,7 @@ static std::map<std::string, Json> listed(Mcp& server) {
     if (const auto* list = tools ? tools->as<Json::List>() : nullptr) for (const Json& tool : *list) if (!found.emplace(text(tool.find("name")), tool).second) check(false, "a ferramenta " + text(tool.find("name")) + " veio duas vezes");
     return found;
 }
-static const char* const Fixed[] = {"desfazer", "refazer", "fazer", "ver", "gravar", "resumo", "medidas"};  // as ferramentas que não são comando
+static const char* const Fixed[] = {"desfazer", "refazer", "fazer", "ver", "gravar", "resumo", "medidas", "foto"};  // as ferramentas que não são comando
 static std::string names(const Json* list) { std::string s; if (const auto* all = list ? list->as<Json::List>() : nullptr) for (const Json& one : *all) s += text(&one) + " "; return s; }
 
 // A lista é a do editor: cada comando, com cada parâmetro, e o que ele exige.
@@ -134,6 +138,8 @@ static void list() {
     const auto asks = [&](const char* tool, const char* parameter, const char* key) { return at(tools.at(tool), {"inputSchema", "properties", parameter, key}); };
     check(text(asks("ver", "desde", "type")) == "string" && text(asks("medidas", "pecas", "type")) == "array" && text(asks("medidas", "sozinhas", "type")) == "boolean" && names(at(tools.at("medidas"), {"inputSchema", "required"})) == "pecas ",
           "as que não são comando dizem o que aceitam");
+    check(text(asks("foto", "lugar", "type")) == "array" && number(asks("foto", "alvo", "maxItems")) == 3 && text(asks("foto", "camera", "type")) == "string" && number(asks("foto", "largura", "minimum")) == Mcp::LeastSide &&
+          number(asks("foto", "altura", "maximum")) == Mcp::MostSide && text(asks("foto", "largura", "type")) == "integer" && number(asks("foto", "abertura", "maximum")) == 170, "e a foto diz o teto de cada lado");
 }
 
 static void work() {
@@ -439,8 +445,195 @@ static void ceilings() {
     check(kinds && kinds->size() > 3 && number((*kinds)[0].find("quantas")) == 4 && number((*kinds)[1].find("quantas")) == 3 && number((*kinds)[2].find("quantas")) == 2 && number(kinds->back().find("quantas")) == 1, "e os que ficam são os mais numerosos");
 }
 
+// ---- a foto ----
+struct Picture { bool ok = false; std::string text, mime; std::vector<uint8_t> image; };
+static std::vector<uint8_t> plain(const std::string& coded) {  // desfaz o base64, e volta vazio se há letra de fora ou sobra
+    static const std::string letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::vector<uint8_t> out;
+    if (coded.size() % 4) return out;
+    for (size_t i = 0; i < coded.size(); i += 4) {
+        uint32_t three = 0;
+        int padded = 0;
+        for (size_t k = 0; k < 4; k++) {
+            const size_t at = coded[i + k] == '=' ? (padded++, 0) : letters.find(coded[i + k]);
+            if (at == letters.npos || (padded && (coded[i + k] != '=' || i + 4 != coded.size()))) return {};
+            three = three << 6 | uint32_t(at);
+        }
+        out.push_back(uint8_t(three >> 16));
+        if (padded < 2) out.push_back(uint8_t(three >> 8));
+        if (padded < 1) out.push_back(uint8_t(three));
+    }
+    return out;
+}
+static Picture shoot(Mcp& server, const std::string& arguments) {
+    const Json back = ask(server, "tools/call", "{\"name\":\"foto\",\"arguments\":" + arguments + "}");
+    if (back.find("error")) return {false, "protocolo " + failed(back), "", {}};
+    const Json *content = at(back, {"result", "content"}), *refused = at(back, {"result", "isError"});
+    const auto* list = content ? content->as<Json::List>() : nullptr;
+    if (!list || list->empty() || text(list->front().find("type")) != "text" || !refused || !refused->as<bool>()) return {false, "resultado fora do formato: " + back.write().substr(0, 300), "", {}};
+    Picture p{!*refused->as<bool>(), text(list->front().find("text")), "", {}};
+    if (list->size() == 2 && text((*list)[1].find("type")) == "image") p.mime = text((*list)[1].find("mimeType")), p.image = plain(text((*list)[1].find("data")));
+    if (list->size() != (p.ok ? 2u : 1u) || (p.ok && p.image.empty())) return {false, "resultado fora do formato: " + back.write().substr(0, 300), "", {}};
+    return p;
+}
+static std::vector<uint8_t> painted(int width, int height, bool noise) {  // um PNG liso, ou de chuvisco, que não se comprime
+    std::vector<uint8_t> points(size_t(width) * size_t(height) * 4, 90);
+    std::mt19937 dice(5);
+    if (noise) for (uint8_t& v : points) v = uint8_t(dice());
+    return encode_png(points.data(), width, height, 4);
+}
+static bool close_to(Vec3 a, Vec3 b) { return length(a - b) < 1e-4f; }
+
+static void pictures() {
+    Scene scene = yard();
+    scene.pieces["olho"] = {"Câmera", "", "", {{"lugar.em", Vec3{0, -10, 2}}}};
+    scene.pieces["luneta"] = {"Luneta", "mesa", "", {{"lugar.em", Vec3{0, 0, 1}}, {"lugar.giro", Vec3{0, 0, 90}}, {"camera.abertura", 35.0}}};
+    Editor editor(scene);
+    const char* const from = "{\"lugar\":[6,-8,5],\"alvo\":[1,0.5,1.5]}";
+    {
+        Mcp bare(editor);
+        const Picture none = shoot(bare, from);
+        check(!none.ok && none.text.starts_with("foto: este servidor foi aberto sem o programa que desenha"), "sem quem desenhe, a foto é recusada com o motivo: " + none.text);
+    }
+    // Um fotógrafo de mentira: guarda o que lhe pediram e devolve o que o teste manda.
+    std::string got;
+    Shot asked;
+    int calls = 0;
+    std::vector<uint8_t> back;
+    std::string reason;
+    Mcp server(editor, "", nullptr, [&](const std::string& text, const Shot& shot, std::string& why) { calls++, got = text, asked = shot, why = reason; return back.empty() && reason.empty() ? painted(shot.width, shot.height, false) : back; });
+
+    Picture p = shoot(server, from);
+    const Pixels size = image_size(p.image.data(), p.image.size());
+    check(p.ok && p.mime == "image/png" && p.image == painted(640, 480, false) && size.width == 640 && size.height == 480, "a foto volta como imagem PNG em base64, do tamanho de sempre: " + p.text);
+    check(p.text == "foto de 640 × 480 pontos, de [6, -8, 5] para [1, 0.5, 1.5], com abertura de 60 graus", "e o texto diz de onde ela é: " + p.text);
+    check(calls == 1 && close_to(asked.eye, {6, -8, 5}) && close_to(asked.target, {1, .5f, 1.5f}) && asked.lens == 60 && asked.width == 640 && asked.height == 480 && got == editor.scene().write(), "quem desenha recebe a cena e de onde olhar");
+    check(call(server, "mover", "{\"peca\":\"mesa\",\"em\":[40,0,0]}").ok && shoot(server, from).ok && got == editor.scene().write() && got.find("em = [40, 0, 0]") != got.npos, "a cena que vai é a de agora, com o que acabou de mudar");
+    p = shoot(server, "{\"lugar\":[0,0,9],\"alvo\":[0,0,0],\"largura\":64,\"altura\":1024,\"abertura\":90.5}");
+    check(p.ok && asked.width == 64 && asked.height == 1024 && asked.lens == 90.5 && p.text == "foto de 64 × 1024 pontos, de [0, 0, 9] para [0, 0, 0], com abertura de 90.5 graus" && image_size(p.image.data(), p.image.size()).height == 1024,
+          "com o tamanho e a abertura pedidos, até o teto de cada lado: " + p.text);
+
+    // A câmera é uma peça: olha de onde está, para onde o y dela aponta, com a abertura que ela guarda.
+    p = shoot(server, "{\"camera\":\"olho\"}");
+    check(p.ok && close_to(asked.eye, {0, -10, 2}) && close_to(asked.target, {0, -9, 2}) && asked.lens == 60 && p.text == "foto de 640 × 480 pontos, de [0, -10, 2] para [0, -9, 2], com abertura de 60 graus", "a câmera pelo número fixo: " + p.text);
+    p = shoot(server, "{\"camera\":\"Luneta\"}");
+    const Affine turned = editor.scene().place("luneta");
+    check(p.ok && close_to(asked.eye, {40, 0, 1}) && close_to(asked.target, Vec3{40, 0, 1} + turned.y) && std::fabs(turned.y.x) > .99f && asked.lens == 35, "pelo nome, no lugar que o pai dá, virada com o giro dela e com a abertura do campo: " + p.text);
+    check(shoot(server, "{\"camera\":\"luneta\",\"abertura\":100}").ok && asked.lens == 100, "a abertura pedida vale mais que a da peça");
+    check(call(server, "mudar", "{\"peca\":\"luneta\",\"campo\":\"camera.abertura\",\"valor\":500}").ok, "uma abertura que não existe");
+    p = shoot(server, "{\"camera\":\"luneta\"}");
+    check(!p.ok && p.text == "foto: camera: em luneta, camera.abertura é 500, e a abertura vai de 1 a 170 graus" && shoot(server, "{\"camera\":\"luneta\",\"abertura\":20}").ok, "a abertura fora do que há é recusada, e pedir outra resolve: " + p.text);
+    check(call(server, "criar", "{\"nome\":\"Câmera\",\"numero\":\"outra\"}").ok, "outra câmera com o mesmo nome");
+
+    // O que é recusado antes de desenhar: nada disto chega a quem desenha.
+    calls = 0;
+    const std::pair<const char*, const char*> refused[] = {
+        {"{}", "foto: diga de onde olhar: ou camera, com o número ou o nome de uma peça da cena, ou lugar e alvo"}, {"{\"lugar\":[1,2,3]}", "foto: diga de onde olhar"}, {"{\"alvo\":[1,2,3]}", "foto: diga de onde olhar"},
+        {"{\"camera\":\"olho\",\"lugar\":[1,2,3],\"alvo\":[0,0,0]}", "foto: diga de onde olhar"}, {"{\"camera\":\"olho\",\"alvo\":[0,0,0]}", "foto: diga de onde olhar"},
+        {"{\"camera\":\"sofa\"}", "foto: camera: não há peça sofa"}, {"{\"camera\":\"Câmera\"}", "foto: camera: há 2 peças com o nome Câmera: diga o número de uma, como olho, outra"}, {"{\"camera\":7}", "foto: camera: é um \"texto\""},
+        {"{\"lugar\":[1,2],\"alvo\":[0,0,0]}", "foto: lugar: é um lugar da cena, [x, y, z], em metros"}, {"{\"lugar\":\"aqui\",\"alvo\":[0,0,0]}", "foto: lugar: é um lugar da cena"}, {"{\"lugar\":[1,2,3],\"alvo\":[0,0,0,0]}", "foto: alvo: é um lugar da cena"},
+        {"{\"lugar\":[1,2,3],\"alvo\":[\"a\",\"b\",\"c\"]}", "foto: alvo: é um lugar da cena"}, {"{\"lugar\":[1,2,3],\"alvo\":null}", "foto: alvo: é um lugar da cena"},
+        {"{\"lugar\":[1,2,2000000],\"alvo\":[0,0,0]}", "foto: lugar: 2000000 passa do limite, que vai de -1000000 a 1000000"}, {"{\"lugar\":[1,2,3],\"alvo\":[1,2,3]}", "foto: lugar e alvo são o mesmo ponto"},
+        {"{\"lugar\":[1,2,3],\"alvo\":[0,0,0],\"largura\":1025}", "foto: largura: 1025 passa do limite, que vai de 64 a 1024"}, {"{\"lugar\":[1,2,3],\"alvo\":[0,0,0],\"altura\":63}", "foto: altura: 63 passa do limite, que vai de 64 a 1024"},
+        {"{\"lugar\":[1,2,3],\"alvo\":[0,0,0],\"altura\":100000}", "foto: altura: 100000 passa do limite"}, {"{\"lugar\":[1,2,3],\"alvo\":[0,0,0],\"largura\":100.5}", "foto: largura: é um número inteiro, sem vírgula"},
+        {"{\"lugar\":[1,2,3],\"alvo\":[0,0,0],\"largura\":\"grande\"}", "foto: largura: é um número"}, {"{\"lugar\":[1,2,3],\"alvo\":[0,0,0],\"abertura\":171}", "foto: abertura: 171 passa do limite, que vai de 1 a 170"},
+        {"{\"lugar\":[1,2,3],\"alvo\":[0,0,0],\"abertura\":0.5}", "foto: abertura: 0.5 passa do limite"}, {"{\"lugar\":[1,2,3],\"alvo\":[0,0,0],\"zoom\":2}", "foto: não usa zoom"},
+    };
+    for (const auto& [arguments, why] : refused) { p = shoot(server, arguments); check(!p.ok && p.text.starts_with(why), std::string("foto ") + arguments + " → " + p.text); }
+    check(calls == 0, "e nada disso chegou a quem desenha");
+
+    // O que volta de quem desenha também é conferido: o teto em bytes, e se é mesmo um PNG do tamanho pedido.
+    back = painted(1024, 1024, true);
+    p = shoot(server, "{\"camera\":\"olho\",\"largura\":1024,\"altura\":1024}");
+    check(back.size() > Mcp::MostPhoto && !p.ok && p.text == "foto: a foto de 1024 × 1024 pontos passou do teto de 2097152 bytes: peça uma menor, com largura e altura", "a foto que passa do teto em bytes é recusada, e não cortada: " + p.text);
+    back = painted(320, 240, true);
+    check(back.size() < Mcp::MostPhoto && shoot(server, "{\"camera\":\"olho\",\"largura\":320,\"altura\":240}").ok, "a mesma, menor, passa");
+    p = shoot(server, "{\"camera\":\"olho\"}");
+    check(!p.ok && p.text == "foto: quem desenha não devolveu um PNG de 640 × 480 pontos", "a foto de outro tamanho é recusada: " + p.text);
+    std::vector<uint8_t> points(640 * 480 * 3, 200);
+    back = encode_jpeg(points.data(), 640, 480, 3, 80);
+    check(!back.empty() && !shoot(server, "{\"camera\":\"olho\"}").ok, "e a que não é PNG");
+    back = {'P', 'N', 'G'};
+    check(!shoot(server, "{\"camera\":\"olho\"}").ok, "e o arquivo que mal começa");
+    back.clear(), reason = "a placa de vídeo sumiu";
+    p = shoot(server, "{\"camera\":\"olho\"}");
+    check(!p.ok && p.text == "foto: a placa de vídeo sumiu", "o motivo de quem desenha chega ao agente: " + p.text);
+    reason = std::string(50000, 'x');
+    p = shoot(server, "{\"camera\":\"olho\"}");
+    check(!p.ok && p.text.size() <= Mcp::MostText && p.text.find("… cortado") != p.text.npos, "e tem o teto de todo texto");
+    reason.clear();
+    check(ask(server, "ping").find("result"), "depois de tanta recusa, o servidor continua atendendo");
+    const Scene kept = editor.scene();
+    check(shoot(server, "{\"camera\":\"olho\"}").ok && editor.scene() == kept && editor.undo() == "criar", "a foto não muda a cena nem vira passo do desfazer");
+
+    Scene flat;
+    flat.flat = true;
+    flat.pieces["heroi"] = {"Herói", "", "", {{"lugar.em", Vec2{320, 96}}}};
+    Editor drawing(flat);
+    Mcp pixels(drawing, "", nullptr, [&](const std::string&, const Shot& shot, std::string&) { calls++; return painted(shot.width, shot.height, false); });
+    calls = 0, p = shoot(pixels, from);
+    check(!p.ok && p.text == "foto: esta cena é 2D, e a foto é só das 3D" && calls == 0, "a cena 2D não tem foto: " + p.text);
+}
+
+// O fotógrafo de verdade abre um programa. Aqui o programa é de uma linha, para ver o que ele recebe e o que acontece quando ele falha de cada jeito.
+static void programs() {
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / ("atelie-fotografo-" + std::to_string(std::random_device{}()));
+    fs::create_directories(folder);
+    const auto program = [&](const char* name, const std::string& lines) {
+        const fs::path file = folder / name;
+        std::ofstream(file) << "#!/bin/sh\n" << lines << "\n";
+        fs::permissions(file, fs::perms::owner_all);
+        return file.string();
+    };
+    const auto read = [](const fs::path& file) { const auto all = load_file(file.string()); return std::string(all.begin(), all.end()); };
+    const std::vector<uint8_t> photo = painted(320, 240, false);
+    check(save_file((folder / "pronta.png").string(), photo.data(), photo.size()), "gravei a foto de teste");
+    const Shot shot{{6, -8, 5.5f}, {1, .5f, 1.5f}, 45, 320, 240};
+    std::string why;
+
+    // O que dá certo: o programa recebe a pasta do projeto, de onde olhar, o tamanho, a cena num arquivo e onde gravar.
+    const std::string good = program("bom", "for a in \"$@\"; do last=$a; done\nprintf '%s\\n' \"$@\" > '" + (folder / "pedido.txt").string() + "'\ncp \"$(dirname \"$last\")/foto.cena.toml\" '" + (folder / "cena.txt").string() +
+                                                "'\ncat > '" + (folder / "entrada.txt").string() + "'\necho lixo na saída\necho aviso >&2\ncp '" + (folder / "pronta.png").string() + "' \"$last\"");
+    const auto png = photographer(good, "/pasta/do projeto")("[cena]\nformato = 1\n", shot, why);
+    const std::string asked = read(folder / "pedido.txt");
+    const size_t tail = asked.rfind('\n', asked.size() - 2), before = asked.rfind('\n', tail - 1);
+    const std::string where = asked.substr(tail + 1, asked.size() - tail - 2), scene_file = asked.substr(before + 1, tail - before - 1);
+    check(png == photo && why.empty(), "o programa que grava a foto e sai com zero dá a foto: " + why);
+    check(asked.starts_with("--pasta\n/pasta/do projeto\n--olho\n6,-8,5.5\n--alvo\n1,0.5,1.5\n--abertura\n45\n--tela\n320x240\n") && where.ends_with("/foto.png") && scene_file.ends_with("/foto.cena.toml"), "ele recebe tudo o que precisa, cada coisa num argumento: " + asked);
+    check(read(folder / "cena.txt") == "[cena]\nformato = 1\n" && fs::exists(folder / "entrada.txt") && read(folder / "entrada.txt").empty(), "a cena vai num arquivo, e a entrada dele não é a conversa com o agente");
+    check(!where.empty() && !fs::exists(fs::path(where).parent_path()), "a pasta em que a foto foi feita some depois");
+
+    const std::tuple<const char*, std::string, const char*> failing[] = {
+        {"recusa", "echo primeira linha >&2\necho 'o modelo está estragado' >&2\necho mais lixo\nexit 1", "o modelo está estragado"},
+        {"calado", "echo só na saída\nexit 3", "o programa que desenha saiu com o erro 3, sem dizer por quê"},
+        {"esquecido", "exit 0", "o programa que desenha saiu sem gravar a foto"},
+        {"caido", "kill -SEGV $$", "o programa que desenha caiu no meio da foto, com o sinal 11"},
+    };
+    for (const auto& [name, lines, reason] : failing) {
+        why.clear();
+        check(photographer(program(name, lines), folder.string())("[cena]\n", shot, why).empty() && why == reason, std::string(name) + ": " + why);
+    }
+    why.clear();
+    check(photographer((folder / "nao-ha").string(), folder.string())("[cena]\n", shot, why).empty() && why.starts_with("não achei o programa que desenha, " + (folder / "nao-ha").string()), "o programa que não há: " + why);
+    const auto start = std::chrono::steady_clock::now();
+    why.clear();
+    check(photographer(program("lento", "sleep 30"), folder.string(), 1)("[cena]\n", shot, why).empty() && why == "o programa que desenha passou de 1 segundo, e foi parado", "o programa que não acaba é parado: " + why);
+    check(std::chrono::steady_clock::now() - start < std::chrono::seconds(10), "e quem pediu não fica esperando por ele");
+
+    // Pelo servidor: a falha de quem desenha é resultado com o motivo, e o servidor continua atendendo.
+    Editor editor(yard());
+    Mcp server(editor, "", nullptr, photographer(program("sem-placa", "echo 'não há placa de vídeo' >&2\nexit 1"), folder.string()));
+    const Picture p = shoot(server, "{\"lugar\":[6,-8,5],\"alvo\":[1,0.5,1.5]}");
+    check(!p.ok && p.text == "foto: não há placa de vídeo" && ask(server, "ping").find("result") && call(server, "resumo").ok, "sem placa a foto é recusada, e o resto do servidor segue: " + p.text);
+    Mcp working(editor, "", nullptr, photographer(good, folder.string()));
+    const Picture q = shoot(working, "{\"lugar\":[6,-8,5],\"alvo\":[1,0.5,1.5],\"largura\":320,\"altura\":240}");
+    check(q.ok && q.image == photo && read(folder / "cena.txt") == editor.scene().write(), "e com um programa que desenha, a foto dele chega inteira ao agente: " + q.text);
+    fs::remove_all(folder);
+}
+
 int main() {
-    list(), work(), damaged(), lines(), storm(), looking(), ceilings();
+    list(), work(), damaged(), lines(), storm(), looking(), ceilings(), pictures(), programs();
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

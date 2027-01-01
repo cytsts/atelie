@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // O céu atrás dos modelos e o filme que leva a luz deles para a tela: o que todo programa repete em volta de `Models`. As sombras estão em
-// `view/shaders/view.list`, que o programa junta às dele em `atelie_program`. Exemplo em `exemplos/modelos`.
+// `view/shaders/view.list`, que o programa junta às dele em `atelie_program`. Exemplos em `exemplos/modelos` e `tools/photo.cpp`.
 #pragma once
 #include "atelie/models.h"
 

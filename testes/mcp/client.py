@@ -1,8 +1,12 @@
 # SPDX-License-Identifier: MIT
 """Um agente de fora, de ponta a ponta: abre o servidor MCP, lista as ferramentas, cria uma peça, move, desfaz e confere a cena, só pela entrada e saída padrão.
-Depois confere o que fez sem ler a cena inteira: o resumo e as medidas, com um modelo de tamanho sabido, e o teto de tamanho das respostas."""
+Depois confere o que fez sem ler a cena inteira: o resumo e as medidas, com um modelo de tamanho sabido, e o teto de tamanho das respostas.
+A foto, aqui, é só a recusa de quando não há placa de vídeo: a foto de verdade está em photo.py, que usa o agente daqui.
+
+Uso: client.py <mcp> <cena> <foto>"""
 import base64
 import json
+import os
 import re
 import select
 import struct
@@ -12,9 +16,9 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-SERVER, SCENE_TOOL = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
+SERVER, SCENE_TOOL, DRAWER = (Path(one).resolve() for one in sys.argv[1:4])
 GUIDE = Path(__file__).resolve().parents[2] / "docs" / "mcp.md"
-FIXED = {"desfazer", "refazer", "fazer", "ver", "gravar", "resumo", "medidas"}  # as ferramentas que não são comando
+FIXED = {"desfazer", "refazer", "fazer", "ver", "gravar", "resumo", "medidas", "foto"}  # as ferramentas que não são comando
 MOST_TEXT = 32768                                           # o teto, em bytes, do texto de uma resposta: o guia diz este número
 START = '# SPDX-License-Identifier: MIT\n[cena]\nformato = 1\ntipo = "3d"\nnome = "Pátio"\n\n[mesa]\nnome = "Mesa de pedra"\nlugar.em = [2, -1.25, 0]\n'
 wrong = checks = 0
@@ -30,8 +34,8 @@ def check(good, what):
 
 class Agent:
     """O lado de quem pede: uma mensagem por linha na entrada do servidor, uma resposta por linha na saída dele."""
-    def __init__(self, *arguments):
-        self.server = subprocess.Popen([SERVER, *arguments], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    def __init__(self, *arguments, **environment):
+        self.server = subprocess.Popen([SERVER, *arguments], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={**os.environ, **environment})
         self.asked = 0
 
     def line(self, raw):
@@ -164,7 +168,7 @@ def box(file, wide, deep, tall):
     model = {"asset": {"version": "2.0"}, "buffers": [{"byteLength": len(data), "uri": "data:application/octet-stream;base64," + base64.b64encode(data).decode()}],
              "bufferViews": [{"buffer": 0, "byteLength": 96}, {"buffer": 0, "byteOffset": 96, "byteLength": 72}],
              "accessors": [{"bufferView": 0, "componentType": 5126, "type": "VEC3", "count": 8, "min": [0, 0, -deep], "max": [wide, tall, 0]}, {"bufferView": 1, "componentType": 5123, "type": "SCALAR", "count": 36}],
-             "materials": [{"doubleSided": True, "pbrMetallicRoughness": {"baseColorFactor": [0.8, 0.3, 0.2, 1], "metallicFactor": 0}}],
+             "materials": [{"doubleSided": True, "pbrMetallicRoughness": {"baseColorFactor": [0.9, 0.05, 0.05, 1], "metallicFactor": 0}}],
              "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1, "material": 0}]}], "nodes": [{"mesh": 0}], "scenes": [{"nodes": [0]}], "scene": 0}
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(json.dumps(model), encoding="utf-8")
@@ -227,6 +231,22 @@ def looking(folder):
     check(agent.close() == 0, "fechada a entrada, o servidor sai sem erro")
 
 
+def no_card(folder):
+    """Sem placa de vídeo, nem a imitada, a foto é recusada com o motivo, e o servidor continua de pé: só ela precisa da placa."""
+    nowhere = str(folder / "nao-ha.json")                   # é aqui que o Vulkan procura as placas; não há nenhuma
+    (folder / "caixote.cena.toml").write_text(START + 'malha.arquivo = "modelos/caixa.gltf"\n', encoding="utf-8")
+    for arguments, why in (((), "foto: não há placa de vídeo"), (("--foto", str(DRAWER)), "foto: não há placa de vídeo"), (("--foto", str(folder / "nao-ha")), "foto: não achei o programa que desenha")):
+        agent = Agent("--pasta", str(folder), *arguments, "caixote.cena.toml", VK_DRIVER_FILES=nowhere, VK_ICD_FILENAMES=nowhere)
+        said, good = agent.call("foto", lugar=[6, -8, 5], alvo=[1, 0.5, 1.5])
+        check(not good and said.startswith(why), f"sem placa, ou sem o programa, a foto é recusada com o motivo ({arguments}): {said}")
+        check(agent.ask("ping").get("result") == {} and agent.call("resumo")[1] and agent.call("medidas", pecas=["mesa"])[1], "e o servidor segue: o resumo e as medidas não precisam de placa")
+        said, good = agent.call("foto", lugar=[6, -8, 5], alvo=[1, 0.5, 1.5], largura=4096)
+        check(not good and said == "foto: largura: 4096 passa do limite, que vai de 64 a 1024", f"o teto de cada lado da foto: {said}")
+        check(agent.close() == 0, "fechada a entrada, o servidor sai sem erro")
+    guide = GUIDE.read_text(encoding="utf-8")
+    check("1024" in guide and "2097152" in guide and "`--foto`" in guide, "o guia diz o teto da foto, em pontos e em bytes, e como dizer onde está o programa que desenha")
+
+
 def without_file(folder):
     agent = Agent("--pasta", str(folder))
     lamp, good = agent.call("criar", nome="Lampião")
@@ -250,9 +270,10 @@ def refused_to_open(folder):
 
 def main():
     with tempfile.TemporaryDirectory(prefix="atelie-mcp-") as folder:
-        session(Path(folder)), looking(Path(folder)), without_file(Path(folder)), refused_to_open(Path(folder))
+        session(Path(folder)), looking(Path(folder)), no_card(Path(folder)), without_file(Path(folder)), refused_to_open(Path(folder))
     print(f"{checks} conferências, {wrong} erros")
     sys.exit(1 if wrong else 0)
 
 
-main()
+if __name__ == "__main__":
+    main()

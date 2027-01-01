@@ -65,7 +65,7 @@ traz a dele no fim. Quem lê os três, e o `.png`, é o motor: [como usar](../mo
 
 ### Agentes
 
-- **MCP:** o Ateliê oferece os comandos, a foto da cena e as medidas. Serve para qualquer agente. Os comandos já estão: [mcp.md](mcp.md).
+- **MCP:** o Ateliê oferece os comandos, a foto da cena e as medidas. Serve para qualquer agente. Os comandos, o resumo, as medidas e a foto já estão: [mcp.md](mcp.md). O servidor não desenha: a foto é do programa `foto`, do motor, que ele abre a cada pedido.
 - **ACP:** protocolo aberto para conversar com o agente dentro do editor. Ao abrir a conversa, o editor já entrega o MCP a ele.
 - Ler é livre. Rodar script livre, apagar em massa e sair da pasta do projeto pedem o sim da pessoa.
 
