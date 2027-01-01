@@ -1,11 +1,13 @@
 # Painéis da janela do editor
 
 A janela do editor é dividida em painéis. Cada um tem uma aba com o nome, e você os arruma como quiser: a arrumação é guardada e volta igual ao
-reabrir. Os painéis ainda estão vazios; cada tarefa do marco 0.4 enche o seu.
+reabrir. Quase todos ainda estão vazios; cada tarefa do marco 0.4 enche o seu. O das **Fichas**, atrás da Vista, já tem a tabela das
+[fichas do jogo](fichas.md#na-janela).
 
 ```
 build/atelie/atelie                          # a arrumação fica em ~/.config/atelie
 build/atelie/atelie --arrumacao minha-pasta  # ou na pasta que você disser
+build/atelie/atelie --fichas minhas-fichas   # e as fichas do jogo dessa pasta na aba Fichas
 ```
 
 | Para | Faça |
@@ -31,7 +33,7 @@ lado 0.18
   abas 0 pecas
   pilha 0.74
     lado 0.77
-      abas 0 vista
+      abas 0 vista fichas
       abas 0 propriedades
     abas 0 arquivos conversa
 ```
@@ -56,6 +58,7 @@ A conta e o desenho são separados, e nenhum dos dois precisa de placa de vídeo
 | [dock.h](../editor/include/atelie/dock.h) | a árvore, o encaixe, o arrasto, o tamanho mínimo e o arquivo. Não conhece janela |
 | [dock_view.h](../editor/include/atelie/dock_view.h) | desenha a arrumação com o [pincel](../motor/LEIA-ME.md) e pede a você o miolo de cada painel |
 | [editor_window.h](../editor/include/atelie/editor_window.h) | a janela: liga o mouse à arrumação pelas ações do motor, e guarda quando muda |
+| [card_table.h](../editor/include/atelie/card_table.h) | o miolo do painel das fichas: a tabela, a célula aberta e o desenho. Também não conhece janela |
 
 Para pôr um painel novo, acrescente o nome dele em `EditorWindow`, em [editor_window.cpp](../editor/src/editor_window.cpp), e desenhe o miolo em
 `paint_panel`. O nome que vai para o arquivo não tem espaço nem acento; o título da aba pode ter.
@@ -77,7 +80,8 @@ draw_dock(brush, dock, [&](const std::string& panel, Rect body) { /* o miolo */ 
 | `dock` | encaixe nos quatro lados e como aba, divisória e mínimo, arrasto, arquivo que volta igual, mais de vinte arquivos estragados, e o que o pincel recebe | nada |
 | `editor` | com o mouse: puxa a divisória, arrasta um painel, fecha, reabre e confere o lugar e a foto; arquivo estragado dá a padrão | placa de vídeo e `Xvfb` |
 
-O `editor` usa uma tela virtual: nada aparece nem mexe na sua. Sem placa, roda como `editor-no-card`, na imitada pelo processador.
+O `editor` usa uma tela virtual: nada aparece nem mexe na sua. Sem placa, roda como `editor-no-card`, na imitada pelo processador. Os testes da
+tabela das fichas, `card_table` e `editor_cards`, estão em [fichas.md](fichas.md#testes).
 
 ## Falta
 
