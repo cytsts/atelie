@@ -209,8 +209,8 @@ void Game::refresh() {
     for (const auto& [id, s] : wanted) if (!brains.contains(id)) born.emplace_back(id, s);
     for (const auto& [id, s] : born) {
         Brain& b = brains[id];
-        b.file = s, b.script = lua_script(offered);
-        if (!b.script->open(path(s))) trouble(b.script->error()->say());
+        b.file = s, b.script = lua_script(offered, {}, project_files(folder));
+        if (!b.script->open(path(s), s)) trouble(b.script->error()->say());
         send(id, Script::Start, {id});
     }
 }

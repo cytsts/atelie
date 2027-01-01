@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "atelie/frames.h"
+#include "atelie/match.h"
 #include "atelie/project.h"
 #include "atelie/script.h"
 #include "atelie/sprites.h"
@@ -55,6 +56,7 @@ public:
     void trouble(const std::string& what);                  // avisa um defeito, uma vez só cada um; o jogo segue
 
     Project project;
+    Match match{fresh_seed()};                              // os sorteios e o relógio: outra semente a cada jogo que abre; o teste diz a dele com match.sow()
     Sprites sprites;                                        // `Sprite::image` é o lugar em `pictures`
     Camera2D camera;
     std::vector<Picture> pictures;                          // só cresce
