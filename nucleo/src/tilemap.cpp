@@ -5,8 +5,10 @@
 #include <climits>
 
 #include "atelie/image.h"
+#include "reader.h"
 
 namespace atelie {
+using toml::control, toml::good_id, toml::inside, toml::utf8;
 constexpr int Format = 1;
 constexpr size_t MostFlaws = 20;
 constexpr int Span = TileLayer::Span, Shift = 4;            // o pedaço de um lugar é `lugar >> Shift`, também nos negativos
@@ -167,17 +169,7 @@ void TileMap::replay(const Edits& edits, bool back) {
 }
 
 // ---- conferir ----
-static bool control(char c) { return (uint8_t(c) < 0x20 && c != '\t') || c == 0x7F; }
-static bool good_file(std::string_view s) {                 // um jeito só de escrever cada caminho, e nenhum que saia da pasta do projeto
-    if (!is_utf8(s) || s.find('\\') != s.npos || std::any_of(s.begin(), s.end(), control)) return false;
-    for (;;) {
-        const size_t cut = s.find('/');
-        const std::string_view part = s.substr(0, cut);
-        if (part.empty() || part == "." || part == "..") return false;
-        if (cut == s.npos) return true;
-        s.remove_prefix(cut + 1);
-    }
-}
+static bool good_file(std::string_view s) { return utf8(s) && inside(s); }  // a partir da pasta do projeto
 constexpr const char* BadId = "o número tem só minúsculas sem acento, algarismos, - e _, e começa por letra";
 Flaws TileMap::flaws() const {
     Flaws out;
@@ -185,11 +177,11 @@ Flaws TileMap::flaws() const {
     for (std::string_view left = heading; !left.empty();) {
         const size_t end = left.find('\n');
         const std::string_view line = left.substr(0, end);
-        if (end == left.npos || (!line.empty() && line[0] != '#') || !is_utf8(line) || std::any_of(line.begin(), line.end(), control)) { wrong("", "", "no topo só vão linhas de comentário, começadas por # e em UTF-8"); break; }
+        if (end == left.npos || (!line.empty() && line[0] != '#') || !utf8(line) || std::any_of(line.begin(), line.end(), control)) { wrong("", "", "no topo só vão linhas de comentário, começadas por # e em UTF-8"); break; }
         left.remove_prefix(end + 1);
     }
-    if (!is_utf8(name)) wrong("mapa", "nome", "o texto não é UTF-8");
-    if (!is_utf8(note)) wrong("mapa", "nota", "o texto não é UTF-8");
+    if (!utf8(name)) wrong("mapa", "nome", "o texto não é UTF-8");
+    if (!utf8(note)) wrong("mapa", "nota", "o texto não é UTF-8");
     if (!tiles.file.empty() && !good_file(tiles.file)) wrong("mapa", "folha.arquivo", "é o caminho da folha a partir da pasta do projeto, como \"arte/chao.png\", sem .. nem barra no começo");
     if (tiles.width < 1 || tiles.width > 4096 || tiles.height < 1 || tiles.height > 4096) wrong("mapa", "folha.azulejo", "a largura e a altura vão de 1 a 4096 pontos");
     if (tiles.columns < 1 || tiles.columns > MostTile + 1) wrong("mapa", "folha.colunas", "vai de 1 a " + std::to_string(MostTile + 1));
@@ -197,8 +189,8 @@ Flaws TileMap::flaws() const {
     if (tiles.gap < 0 || tiles.gap > 4096) wrong("mapa", "folha.espaco", "vai de 0 a 4096 pontos");
     std::vector<std::pair<int, std::string_view>> groups;
     for (const auto& [id, t] : terrains) {
-        if (!is_id(id)) wrong("terreno." + id, "", BadId);
-        if (!is_utf8(t.name)) wrong("terreno." + id, "nome", "o texto não é UTF-8");
+        if (!good_id(id)) wrong("terreno." + id, "", BadId);
+        if (!utf8(t.name)) wrong("terreno." + id, "nome", "o texto não é UTF-8");
         if (t.first < 0 || t.first > MostTile + 1 - t.tiles()) wrong("terreno." + id, "primeiro", "vai de 0 a " + std::to_string(MostTile + 1 - t.tiles()) + ": o grupo tem " + std::to_string(t.tiles()) + " azulejos seguidos");
         else groups.emplace_back(t.first, id);
     }
@@ -208,8 +200,8 @@ Flaws TileMap::flaws() const {
         if (before.first + before.tiles() > groups[i].first) wrong("terreno." + std::string(groups[i].second), "primeiro", "os azulejos de " + std::to_string(before.first) + " a " + std::to_string(before.first + before.tiles() - 1) + " já são do terreno " + std::string(groups[i - 1].second));
     }
     for (const auto& [id, layer] : layers) {
-        if (!is_id(id)) wrong("camada." + id, "", BadId);
-        if (!is_utf8(layer.name)) wrong("camada." + id, "nome", "o texto não é UTF-8");
+        if (!good_id(id)) wrong("camada." + id, "", BadId);
+        if (!utf8(layer.name)) wrong("camada." + id, "nome", "o texto não é UTF-8");
         if (layer.order < -MapReach || layer.order > MapReach) wrong("camada." + id, "ordem", "vai de -" + std::to_string(MapReach) + " a " + std::to_string(MapReach));
     }
     return out;
@@ -304,7 +296,7 @@ std::optional<TileMap> TileMap::read(std::string_view text, Flaws& out) {
         const std::string_view whole = s;
         space(s);
         if (s.empty()) { if (lines.empty() && !map.heading.empty()) map.heading += "\n"; continue; }
-        if (!is_utf8(whole)) { wrong("", "a linha não é UTF-8"); continue; }
+        if (!utf8(whole)) { wrong("", "a linha não é UTF-8"); continue; }
         if (s[0] == '#') {
             if (!lines.empty()) wrong("", Lost);
             else if (std::any_of(whole.begin(), whole.end(), control)) wrong("", "há no comentário uma letra de controle");
@@ -318,7 +310,7 @@ std::optional<TileMap> TileMap::read(std::string_view text, Flaws& out) {
             std::string_view after = close == s.npos ? s : s.substr(close + 1);
             space(after), head = false, land = nullptr, layer = nullptr;
             const bool is_land = name.starts_with("terreno."), is_layer = name.starts_with("camada.");
-            if (!after.empty() || !(name == "mapa" || ((is_land || is_layer) && is_id(id)))) {
+            if (!after.empty() || !(name == "mapa" || ((is_land || is_layer) && good_id(id)))) {
                 table.clear(), lines.emplace("?", n);
                 wrong("", "aqui vai uma linha só com [mapa], [terreno.numero-dele] ou [camada.numero-dela]: minúsculas sem acento, algarismos, - e _");
                 continue;

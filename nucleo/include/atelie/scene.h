@@ -51,9 +51,6 @@ struct Piece {
     bool operator==(const Piece&) const = default;
 };
 
-bool is_id(std::string_view text);                          // serve de número fixo: minúsculas sem acento, algarismos, - e _, começado por letra
-bool is_utf8(std::string_view text);
-
 struct Flaw {                                               // o que está errado, onde, e o que fazer
     std::string piece, field, what;
     int line = 0;                                           // zero quando a cena não veio de um arquivo

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // O pedaço do TOML que os arquivos do Ateliê usam: uma [tabela] por coisa, um campo por linha. Quem lê TOML lê os nossos; o contrário nem sempre.
-// Só para o núcleo: a cena e o contrato de ferramenta leem com ele, cada um com as suas regras.
+// Só para o núcleo: a cena e o contrato de ferramenta leem com ele, cada um com as suas regras; o mapa de azulejos usa as contas de letra, de número fixo e de caminho.
 #pragma once
 #include <charconv>
 #include <optional>
@@ -13,6 +13,10 @@ namespace atelie::toml {
 inline bool lower(char c) { return c >= 'a' && c <= 'z'; }
 inline bool digit(char c) { return c >= '0' && c <= '9'; }
 inline bool control(char c) { return (uint8_t(c) < 0x20 && c != '\t') || c == 0x7F; }
+// O número fixo de uma peça, de um terreno ou de uma camada: minúsculas sem acento, algarismos, - e _, começado por letra.
+inline bool good_id(std::string_view s) {
+    return !s.empty() && s.size() <= 80 && lower(s[0]) && std::all_of(s.begin(), s.end(), [](char c) { return lower(c) || digit(c) || c == '-' || c == '_'; });
+}
 // Um caminho a partir de uma pasta: um jeito só de escrever cada um, e nenhum que saia dela.
 inline bool inside(std::string_view s) {
     if (s.find('\\') != s.npos || std::any_of(s.begin(), s.end(), control)) return false;
