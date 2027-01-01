@@ -392,6 +392,13 @@ static void platforms() {
     low.go({.drop = true}, 1 / 60.f), low.go({}, .5f);
     check(on && low.hero.ground() == second, "e para na que está logo embaixo");
 
+    Stage hill({-1, -2.5f});                                // 48 graus, de um lado só
+    hill.block(-20, 0, 20, 1), hill.w.add(Shape2D::ramp({4, 4.4424f}), {.at = {{0, -2.2212f}}, .one_way = true});
+    hill.go({}, .5f);
+    const float from = hill.feet();
+    hill.go({.way = 1}, .2f);
+    check(from < -.9f && hill.hero.grounded() && hill.feet() < from - .5f, "a rampa de um lado só o segura até o mesmo ângulo da inteira: " + std::to_string(from));
+
     Stage ride({0, -1.8f});
     const Body lift = ride.block(-1, -1, 1, -.8f, {.motion = Motion::Driven});
     ride.go({}, .2f);

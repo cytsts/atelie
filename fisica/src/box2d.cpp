@@ -11,7 +11,7 @@
 namespace atelie {
 static constexpr float Slop = .005f;                        // quanto dois corpos parados entram um no outro: a folga do Box2D
 static constexpr float Skin = .01f;                         // quanto o personagem emagrece para andar: encostado, ele ainda desliza
-static constexpr float Flat = .7f;                          // a plataforma de um lado só segura o que a acerta a menos de 45 graus do topo
+static constexpr float Flat = .7f;                          // a plataforma de um lado só segura o que a acerta a menos de 45 graus do topo; o personagem, até o ângulo que ele sobe
 
 static b2Vec2 out(Vec2 v) { return {v.x, v.y}; }
 static Vec2 in(b2Vec2 v) { return {v.x, v.y}; }
@@ -295,7 +295,7 @@ struct Character2D::Stride {
     b2QueryFilter filter;
     b2Capsule body;
     b2Vec2 up, right;
-    float walkable, tick;                                   // o cosseno da rampa mais íngreme que se sobe, e o tempo do passo
+    float flat, walkable, tick;                                   // o cosseno da mais íngreme que segura, sendo de um lado só, o da que se sobe, e o tempo do passo
     bool walking;                                           // com o pé no chão, a rampa íngreme é parede
     bool dropping = false;                                  // começou a descer agora: nenhuma plataforma de um lado só conta
     std::vector<Wall> near{}, hits{};                       // em que se encosta agora, e em que se bateu no caminho
@@ -307,7 +307,7 @@ struct Character2D::Stride {
         if (!o.one_way) return true;
         if (dropping || std::find(through.begin(), through.end(), who) != through.end()) return false;
         const b2Vec2 top = w.over(o);
-        return b2Dot(normal, top) >= Flat && deep <= 4 * Slop + std::max(0.f, b2Dot(b2Body_GetLinearVelocity(o.body), top)) * tick;
+        return b2Dot(normal, top) >= flat && deep <= 4 * Slop + std::max(0.f, b2Dot(b2Body_GetLinearVelocity(o.body), top)) * tick;
     }
     void look(b2Vec2 at) {
         near.clear();
@@ -414,8 +414,8 @@ void Character2D::step(const Intent& wants, float seconds) {
     const auto one = [&](uint64_t who) -> const One* { const auto i = w.all.find(who); return i == w.all.end() ? nullptr : &i->second; };
     const b2Vec2 up = up_in(w.id), right{-up.y, up.x}, before = out(where);
     const float gravity = b2Length(b2World_GetGravity(w.id)), way = std::isfinite(wants.way) ? std::clamp(wants.way, -1.f, 1.f) : 0;
-    const float half = height / 2 - radius;
-    Stride stride{w, self.id, through, {uint64_t(1) << group, meets}, {half * up, -half * up, radius}, up, right, float(turned(skills.steep).c), seconds, on_ground, dropping};
+    const float half = height / 2 - radius, walkable = float(turned(skills.steep).c);
+    Stride stride{w, self.id, through, {uint64_t(1) << group, meets}, {half * up, -half * up, radius}, up, right, std::min(Flat, walkable), walkable, seconds, on_ground, dropping};
     b2Vec2 at = before;
 
     // Quem está em cima de algo que se mexeu vai junto com o ponto em que pisa: no que gira, o meio do corpo iria muito mais longe.
@@ -489,7 +489,7 @@ void Character2D::step(const Intent& wants, float seconds) {
         std::vector<uint64_t> touched = stride.platforms(at);
         if (!dropping) std::erase_if(touched, [&](uint64_t who) { return std::find(through.begin(), through.end(), who) == through.end(); });
         through = std::move(touched), dropped += b2Dot(before - at, up);
-        dropping = dropping && !through.empty() && dropped < radius - Flat * (radius - 4 * Slop);
+        dropping = dropping && !through.empty() && dropped < radius - stride.flat * (radius - 4 * Slop);
     }
     if (b2DistanceSquared(at, before) < 1e-10f) return;     // parado de verdade, sem o resto da conta
     where = in(at);

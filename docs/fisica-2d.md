@@ -44,7 +44,7 @@ O lugar do corpo é o meio da forma, e na rampa é o meio do retângulo em volta
 
 | Campo | O que faz |
 |---|---|
-| `one_way` | segura só quem vem por cima. O lado de cima gira com o corpo |
+| `one_way` | segura só quem vem por cima. O lado de cima gira com o corpo. Em rampa, segura os soltos até 45°, e o personagem até o `steep` dele, se for mais |
 | `sensor` | não segura ninguém, e avisa quem entrou e quem saiu |
 | `upright` | não gira: bom para inimigo e para caixa que não pode tombar |
 | `fast` | para o que é veloz não atravessar outro que se mexe. Parede parada ninguém atravessa, com ou sem isto |
