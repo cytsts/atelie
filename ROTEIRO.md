@@ -48,7 +48,7 @@
 | 2.3 | Entrada única | jogar por toque, controle, mouse ou teclado | a mesma ação responde a toque, mouse, teclado e controle; tocar, arrastar e deslizar com um ou dois dedos; uma gravação de toques se repete em teste, sem aparelho | 1.3 | qualquer | M |
 | 2.4 | Níveis de qualidade | cada efeito sabe onde cabe | níveis celular, médio e alto; efeito sem nível é recusado; o jogo escolhe ao abrir e a pessoa pode trocar; cada nível tem teto de quadros, e a cena pode ser desenhada menor, com os botões na resolução cheia | 2.1 | manutenção | M |
 | 2.5 | Texturas por plataforma | menos memória e carga rápida | ASTC no Android e BC7 no Linux saem da mesma imagem; foto comparada e tamanho medido | 1.5, 2.1 | qualquer | M |
-| 2.6 | Medir no celular | saber se o jogo esquenta ou trava | um comando instala, joga um percurso de dez minutos e traz quadros por segundo, memória e temperatura; acima do teto escrito, reprova; as dez mil imagens em camadas da 3.5 cabem no teto de tempo no celular | 2.1 | qualquer | M |
+| 2.6 | Medir no celular | saber se o jogo esquenta ou trava | um comando instala, joga um percurso de dez minutos e traz quadros por segundo, memória e temperatura; acima do teto escrito, reprova; as dez mil imagens em camadas da 3.5 cabem no teto de tempo no celular; a animação em quadros da 3.7 dura o mesmo no celular | 2.1 | qualquer | M |
 | 2.7 | Exportar com um comando | entregar a outra pessoa | um pacote abre num Linux desktop sem o Ateliê, em janela e em tela cheia, e um APK instala num celular, os dois com os créditos das licenças dentro | 2.1, 2.5 | qualquer | M |
 
 ## 0.3 — Cena em 2D e 3D
@@ -65,7 +65,7 @@
 | 3.4 | Resumo para IA | entender a cena sem abrir arquivo binário | todo modelo e cena ganha resumo gerado; resumo velho é apontado; perguntas de contagem e medida se respondem só com ele | 3.1 | qualquer | M |
 | 3.5 | Imagens, camadas e câmera 2D | a base de um jogo 2D | dez mil imagens em camadas dentro do teto de tempo no Linux; nada borra nem treme ao mover a câmera | 3.1 | manutenção | M |
 | 3.6 | Mapa de azulejos | fazer uma fase rápido | pintar, preencher e acertar a borda sozinho; mudar um azulejo muda só as linhas dele no arquivo | 3.2, 3.5 | qualquer | M |
-| 3.7 | Animação em quadros | personagem 2D que se mexe | uma folha de quadros vira animação com nome, tempo e aviso no quadro marcado; dura o mesmo no Linux e no celular | 3.5 | qualquer | P |
+| 3.7 | Animação em quadros | personagem 2D que se mexe | uma folha de quadros vira animação com nome, tempo e aviso no quadro marcado; dura o mesmo com qualquer número de quadros por segundo | 3.5 | qualquer | P |
 | 3.8 | Projeto novo em 2D | começar criando, não configurando | um comando cria o projeto; a cena abre com fundo, chão de azulejos, personagem que anda e câmera que o segue, e roda nos dois sem edição; o projeto diz quantos pontos valem um metro | 2.3, 3.3, 3.6, 3.7 | qualquer | M |
 | 3.9 | Malhas, materiais e cópias | muitas peças sem pesar | mil cópias com versões de longe; tempo e memória medidos | 1.5, 1.6, 3.1 | manutenção | G |
 | 3.10 | Sol, sombra, céu e nuvens | luz de fora convincente | as cenas de prova usam a mesma luz, com fotos aprovadas nos três níveis de qualidade | 2.4, 3.9 | manutenção | G |
