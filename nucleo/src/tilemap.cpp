@@ -118,14 +118,18 @@ size_t TileMap::paint(std::string_view id, Cells area, int tile, Edits* log) {
     const auto layer = layers.find(id);
     area = reachable(area);
     if (layer == layers.end() || area.count() == 0 || area.count() > MostAtOnce || tile < NoTile || tile > MostTile) return 0;
-    return spread(*this, layer->second, area, [&](int x, int y) { return area.has(x, y); }, tile, nullptr, into(log, id));
+    size_t changed = 0;
+    for (const Cells& part : turned(area)) changed += spread(*this, layer->second, part, [&](int x, int y) { return part.has(x, y); }, tile, nullptr, into(log, id));
+    return changed;
 }
 size_t TileMap::paint_terrain(std::string_view id, Cells area, std::string_view terrain, Edits* log) {
     const auto layer = layers.find(id);
     const auto land = terrains.find(terrain);
     area = reachable(area);
     if (layer == layers.end() || land == terrains.end() || area.count() == 0 || area.count() > MostAtOnce) return 0;
-    return spread(*this, layer->second, area, [&](int x, int y) { return area.has(x, y); }, NoTile, &land->second, into(log, id));
+    size_t changed = 0;
+    for (const Cells& part : turned(area)) changed += spread(*this, layer->second, part, [&](int x, int y) { return part.has(x, y); }, NoTile, &land->second, into(log, id));
+    return changed;
 }
 // Os lugares que o balde alcança dentro de `all`, a partir de um, andando só pelos lados: pelo canto, ele vazaria de uma área fechada.
 struct Soaked {
@@ -151,6 +155,7 @@ template <class Alike> static Soaked soak(Cells all, int x, int y, const Alike& 
 size_t TileMap::flood(std::string_view id, int x, int y, int tile, const Terrain* land, Edits* log) {
     const auto found = layers.find(id);
     const Cells all = bounds();
+    wrap(x, y);
     if (found == layers.end() || !all.has(x, y) || all.count() > MostAtOnce || tile < NoTile || tile > MostTile) return 0;
     TileLayer& layer = found->second;
     const int start = layer.at(x, y);
@@ -179,10 +184,13 @@ static size_t put_zone(TileLayer& grid, Cells box, int zone, Edits* log, const a
 size_t TileMap::paint_zone(Cells box, int zone, Edits* log) {
     box = reachable(box);
     if (box.count() == 0 || box.count() > MostAtOnce || zone < 0 || zone > MostZone) return 0;
-    return put_zone(zoned, box, zone, log, [](int, int) { return true; });
+    size_t changed = 0;
+    for (const Cells& part : turned(box)) changed += put_zone(zoned, part, zone, log, [](int, int) { return true; });
+    return changed;
 }
 size_t TileMap::fill_zone(int x, int y, int zone, Edits* log) {
     const Cells all = bounds();
+    wrap(x, y);
     if (!all.has(x, y) || all.count() > MostAtOnce || zone < 0 || zone > MostZone) return 0;
     Soaked s = soak(all, x, y, [&, start = zoned.at(x, y)](int px, int py) { return zoned.at(px, py) == start; });
     return put_zone(zoned, s.box, zone, log, [&](int px, int py) { return s.mark(px, py) != 0; });

@@ -70,7 +70,8 @@ fica como ele quis.
 
 `volta = ["x"]` liga os lados, `["y"]` liga em cima e embaixo, e os dois juntos fazem um mundo sem beira. Ele precisa de `area`. `show` repete o mapa até
 encher a tela, e todas as perguntas aceitam lugar fora de `area`: valem para o lugar depois da volta. Deixe a pessoa e a câmera seguirem andando, sem
-trazê-las de volta: é o que mantém o fundo sem salto. Para guardar o lugar na partida, `wrap` o traz para dentro.
+trazê-las de volta: é o que mantém o fundo sem salto. Pintar além da emenda, por comando ou na janela, é pintar do outro lado. Para guardar o lugar na
+partida, `wrap` o traz para dentro.
 
 ## Passagens e a árvore
 
@@ -162,6 +163,7 @@ mesma coisa; `formats` guarda um exemplo com todos os campos; `paint` e `editor-
 - **Ponte.** As camadas se somam: por cima de água que barra, a ponte continua barrada. Apague a água embaixo dela.
 - **Plataforma que se sobe por baixo.** O lado fechado barra nos dois sentidos. Use uma marca, e o jogo decide.
 - **A borda do terreno na emenda da volta.** Ela não olha para o outro lado do mapa: acerte a beira com azulejos postos pelo número.
+- **O balde na emenda da volta.** Ele para na beira do mapa, e não segue do outro lado: clique uma vez em cada.
 - **Fundo com imagem grande.** O fundo é feito de azulejos da folha do mapa, e não se repete sozinho: pinte-o do tamanho que a câmera alcança, ou use o
   mapa que dá a volta.
 - **Ligar à [física](fisica.md) e ao [achar caminho](caminhos.md)**, que ainda não leem o mapa.

@@ -44,6 +44,7 @@ static std::string ink(Stroke& s, const Arguments& a, bool erasing, bool bucket)
     if (std::string wrong = corners(a, area); !wrong.empty()) return wrong;
     if (bucket) {
         const Cells all = s.map.bounds();
+        s.map.wrap(area.x0, area.y0);
         if (!all.has(area.x0, area.y0)) return "em: fica fora do mapa, e o balde não teria onde parar: pinte antes um retângulo";
         if (all.count() > MostAtOnce) return "o mapa é grande demais para o balde: " + too_many(all.count());
         if (a.contains("terreno")) s.map.fill_terrain(layer, area.x0, area.y0, land, &s.cells);
@@ -118,6 +119,7 @@ static std::string mark_zone(Stroke& s, const Arguments& a) {
     if (std::string wrong = corners(a, area); !wrong.empty()) return wrong;
     if (bucket != a.end() && *bucket->second.as<bool>()) {
         const Cells all = s.map.bounds();
+        s.map.wrap(area.x0, area.y0);
         if (!all.has(area.x0, area.y0)) return "em: fica fora do mapa, e o balde não teria onde parar";
         if (all.count() > MostAtOnce) return "o mapa é grande demais para o balde: " + too_many(all.count());
         s.map.fill_zone(area.x0, area.y0, zone, &s.cells);

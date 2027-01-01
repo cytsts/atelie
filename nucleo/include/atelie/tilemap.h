@@ -146,6 +146,7 @@ public:
     const Passage* passage_at(int x, int y) const;          // nulo se não há
     bool covers(const Cells&, int x, int y) const;          // se o lugar é do retângulo. No mapa que dá a volta, também numa volta dele: o que passa da emenda continua do outro lado
     bool meet(const Cells&, const Cells&) const;            // se dois retângulos têm um lugar em comum, contando as voltas
+    std::vector<Cells> turned(const Cells&) const;          // o retângulo depois da volta: o mesmo, ou até quatro partes dele, todas dentro de `area`
     void wrap(int& x, int& y) const;                        // no mapa que dá a volta, o mesmo lugar dentro de `area`; nos outros, não muda nada
     TileMap outline() const;                                // o mapa sem os azulejos nem as regiões pintadas: é pequeno, e diz tudo o mais
     void set_outline(const TileMap&);                       // o contrário: fica com os azulejos que tem, e com o resto de lá
@@ -154,7 +155,7 @@ public:
 
     // As operações. Cada uma devolve quantos lugares mudaram e, se `log` vier, junta nele o que mudou, para desfazer com `replay`.
     // Depois de qualquer uma, os vizinhos que são de terreno têm a borda acertada. Camada ou terreno que não há, e mais de `MostAtOnce`
-    // lugares de uma vez: nada muda.
+    // lugares de uma vez: nada muda. No mapa que dá a volta, o lugar além da emenda é o do outro lado, como nas perguntas.
     size_t paint(std::string_view layer, Cells area, int tile, Edits* log = nullptr);  // o mesmo azulejo no retângulo inteiro
     size_t paint_terrain(std::string_view layer, Cells area, std::string_view terrain, Edits* log = nullptr);  // o terreno, já com a borda certa
     size_t erase(std::string_view layer, Cells area, Edits* log = nullptr) { return paint(layer, area, NoTile, log); }

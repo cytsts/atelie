@@ -143,6 +143,26 @@ static void seam() {
             if (a.ok) e.undo();
         }
     }
+    // Pintar por comando além da emenda é pintar do outro lado: nem azulejo nem região fica onde o jogo não pergunta.
+    MapEditor e = room();
+    const TileMap& m = e.map();
+    check(e.run({"limites area=[0, 0, 7, 5] volta=[\"x\", \"y\"]", "regiao numero=1", "regiao numero=2"}).ok, "a sala dá a volta nos dois sentidos");
+    const std::string before = m.write();
+    const Answer marked = e.run("marcar em=[6, 4] ate=[9, 7] regiao=1"), painted = e.run("pintar camada=\"cima\" em=[-1, 5] ate=[0, 6] azulejo=9");
+    const TileLayer& front = m.layers.at("cima");
+    size_t zoned = 0, tiles = 0;
+    for (int y = 0; y < 6; y++) for (int x = 0; x < 8; x++) {
+        const bool in = (x > 5 || x < 2) && (y > 3 || y < 2), corner = (x == 7 || x == 0) && (y == 5 || y == 0);
+        zoned += (m.zone_at(x, y) == 1) == in, tiles += (front.at(x, y) == 9) == corner;
+    }
+    check(marked.ok && marked.said == "16" && zoned == 48 && m.zoned.at(8, 4) == NoTile && m.zoned.at(6, 6) == NoTile, "a região que passa da emenda fica inteira, nas quatro quinas: " + marked.said);
+    check(painted.ok && painted.said == "4" && tiles == 48 && front.at(-1, 5) == NoTile, "e o azulejo também: " + painted.said);
+    check(e.run("marcar em=[-50, 2] ate=[50, 2] regiao=2").said == "8" && m.zone_at(3, 2) == 2, "maior do que o mapa, pinta cada lugar uma vez");
+    check(e.run("marcar em=[11, 3] regiao=2 balde=true").ok && m.zone_at(3, 3) == 2 && e.run("preencher camada=\"chao\" em=[8, 6] azulejo=7").ok && m.layers.at("chao").at(0, 0) == 7, "o balde começa no lugar depois da volta");
+    check(e.run("pintar camada=\"cima\" em=[7, 2] ate=[8, 2] terreno=\"muro\"").said == "2" && m.solid(7, 2) && m.solid(0, 2), "e o terreno também se pinta dos dois lados");
+    for (int i = 0; i < 6; i++) e.undo();
+    check(m.write() == before, "e tudo se desfaz");
+
     MapTree t;
     t.maps["a"].passages["porta"] = {{0, 0, 0, 0}, "b", 17, 0, -1}, t.maps["b"].area = {0, 0, 15, 9};
     const size_t out = t.flaws().size();

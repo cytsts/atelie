@@ -42,6 +42,19 @@ bool TileMap::meet(const Cells& a, const Cells& b) const {  // num sentido, dois
     };
     return !a.empty() && !b.empty() && touch(a.x0, a.x1, b.x0, b.x1, loops_x && !area.empty(), area.x0, area.x1) && touch(a.y0, a.y1, b.y0, b.y1, loops_y && !area.empty(), area.y0, area.y1);
 }
+std::vector<Cells> TileMap::turned(const Cells& c) const {
+    using Span = std::pair<int, int>;
+    const auto parts = [](bool loops, int from, int to, int low, int high) -> std::vector<Span> {
+        if (!loops || (from >= low && to <= high)) return {{from, to}};
+        if (int64_t(to) - from >= int64_t(high) - low) return {{low, high}};  // dá a volta inteira
+        const int first = turn_back(from, low, high), last = turn_back(to, low, high);
+        return first <= last ? std::vector<Span>{{first, last}} : std::vector<Span>{{first, high}, {low, last}};
+    };
+    if (c.empty()) return {};
+    std::vector<Cells> all;
+    for (const auto& [y0, y1] : parts(loops_y && !area.empty(), c.y0, c.y1, area.y0, area.y1)) for (const auto& [x0, x1] : parts(loops_x && !area.empty(), c.x0, c.x1, area.x0, area.x1)) all.push_back({x0, y0, x1, y1});
+    return all;
+}
 TileRules TileMap::rules_of(int tile) const {
     TileRules all;
     if (tile == NoTile) return all;
