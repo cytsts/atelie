@@ -96,8 +96,14 @@ guardar(jogo)
 ir(recuperar().onde)
 ```
 
+O mapa guardado pode ter saído do jogo numa versão nova. `ir` o recusa antes de mexer em qualquer coisa, e `pcall` deixa escolher outro lugar:
+
+```lua
+if not pcall(ir, jogo.onde) then ir("mapas/campo.mapa.toml") end
+```
+
 **Na física,** segura por todos os lados o lugar fechado dos quatro, seja por `solido`, por `fecha` ou por duas camadas juntas; e só por cima, como uma plataforma,
-o que só fecha em cima. Veja [o mapa na física](fisica-na-cena.md#o-mapa).
+o que fecha em cima e deixa algum lado aberto. Veja [o mapa na física](fisica-na-cena.md#o-mapa).
 
 **Num evento sem código,** o comando [`ir`](eventos.md#as-peças-de-um-mapa) faz a mesma viagem, e a partida guarda o mapa sozinha.
 
@@ -126,7 +132,7 @@ mapa; a que o jogo criou antes, com o mesmo nome, fica como ele quis.
 
 `volta = ["x"]` liga os lados, `["y"]` liga em cima e embaixo, e os dois juntos fazem um mundo sem beira. Ele precisa de `area`. `show` repete o mapa até
 encher a tela, ou, de muito longe, 2048 lugares em cada sentido, dentro do [teto de um quadro](mapa-de-azulejos.md#quanto-custa), e todas as perguntas aceitam lugar fora de `area`: valem para o lugar depois da volta.
-Deixe a pessoa e a câmera seguirem andando, sem trazê-las de volta: é o que mantém o fundo sem salto. Pintar além da emenda, por comando ou na janela, é
+Deixe a pessoa e a câmera seguirem andando, sem trazê-las de volta: é o que mantém o fundo sem salto. A [física](fisica-na-cena.md#o-mapa) se repete junto. Pintar além da emenda, por comando ou na janela, é
 pintar do outro lado. Para guardar o lugar na partida, `wrap` o traz para dentro.
 
 ## Passagens e a árvore

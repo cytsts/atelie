@@ -341,6 +341,47 @@ static void travels() {                                     // o evento que leva
     check(s.state().on("a") && s.at().x == 40 && s.at().y == 60 && std::none_of(s.g->sprites.list.begin(), s.g->sprites.list.end(), [](const Sprite& one) { return one.size.x >= 300 && one.color.a > .02f; }), "o evento que muda o destino de uma viagem do script chega ao lugar dele, e a tela clareia: " + std::to_string(s.at().x));
     check(s.g->troubles.empty(), all(s.g->troubles));
 }
+static void rules() {                                       // o que o mapa diz vale para quem anda por evento: lado fechado, balcão e região
+    const std::string tiles = "[azulejo.3]\nfecha = [\"direita\"]\n\n[azulejo.4]\nbalcao = true\nfecha = [\"cima\", \"direita\", \"baixo\", \"esquerda\"]\n\n[azulejo.5]\nfecha = [\"baixo\"]\n\n";
+    Person p(field({{"folha.png", sheet()}, {"a.cena.toml", scene(piece("p", "vai", "[70, 50]", "[16, 16]") + piece("loja", "vende", "[70, 110]", "[10, 10]") + holds("a.mapa.toml"))},
+        {"a.mapa.toml", map(tiles, "y0.x0 = [-1, -1, -1, 3]\ny2.x0 = [-1, -1, -1, 3]\ny3.x0 = [-1, -1, -1, -1, -1, -1, 5, 5, 5]\ny6.x0 = [-1, -1, -1, 4]\n")},
+        {"eventos/vende.evento.toml", event("variavel \"n\" soma=1")}, {"eventos/vai.evento.toml", event("esperar 0.5\nmover \"eu\" [\"direita 3\"] espera=true\nligar \"a\"\nmover \"eu\" [\"direita 3\"] atravessa=true espera=true\nligar \"b\"\nesperar 1000", "gatilho = \"paralelo\"\n")}}));
+    const auto put = [&](float x, float y) { p.g->editor().run("mudar", {{"peca", "heroi"}, {"campo", "lugar.em"}, {"valor", Value::Numbers{double(x), double(y)}}}), p.frame(2); };
+    const auto push = [&](InputEnum key, int frames = 40) { p.keys = {key}, p.frame(frames), p.keys = {}, p.frame(); };
+    put(70, 10), push(K_RIGHTARROW), check(p.at().x <= 75.1f && p.at().x > 73, "o lado fechado segura quem sai: " + std::to_string(p.at().x));
+    put(100, 10), push(K_LEFTARROW), check(p.at().x >= 84.9f && p.at().x < 87, "e quem entra: " + std::to_string(p.at().x));
+    put(70, -20), push(K_DOWNARROW, 20), check(p.at().y > 5, "pelos outros lados se passa: " + std::to_string(p.at().y));
+    put(100, 80), push(K_RIGHTARROW), check(p.at().x <= 115.1f && p.at().x > 113, "com um pé de cada lado de uma beira fechada não se entra: " + std::to_string(p.at().x));
+    put(100, 90), push(K_RIGHTARROW), p.keys = {K_UPARROW}, p.frame(40), p.keys = {}, check(p.at().x > 130 && p.at().y >= 84.9f && p.at().y < 87, "e por baixo dela se anda, sem subir: " + std::to_string(p.at().x) + ", " + std::to_string(p.at().y));
+    check(p.state().on("a") && p.at("p").x > 100 && p.state().on("b"), "a rota também para na beira, e atravessa=true passa: " + std::to_string(p.at("p").x));
+    put(70, 155), p.keys = {K_UPARROW}, p.frame(20), p.keys = {}, p.tap(K_E), p.frame(3);
+    check(p.at().y > 144 && p.state().number("n") == 1, "por cima do balcão se fala, sem dizer o alcance: " + std::to_string(p.at().y) + ", " + Value(p.state().number("n")).write());
+    put(70, 180), p.tap(K_E), p.frame(3), check(p.state().number("n") == 1, "mas de longe dele, não");
+    check(p.g->troubles.empty(), all(p.g->troubles));
+
+    const auto state = [](const char* more) { return std::string("[estado]\nformato = 1\npasso = 10\nbatalha = \"luta.lua\"\nencontro = \"acha\"\n") + more + "\n[chaves]\na = \"\"\n\n[variaveis]\nn = \"\"\n"; };
+    const auto ones = [](int n) { std::string row = "[1"; while (--n) row += ", 1"; return row + "]\n"; };
+    const std::string woods = map("", "y9.x0 = [0]\n", "area = [0, 0, 39, 9]\nvolta = [\"x\"]\n") + "\n[regiao.1]\nnome = \"Mata\"\nencontros = [\"ratos\"]\n\n[regioes]\ny0.x16 = " + ones(16) + "y0.x32 = " + ones(8);
+    const auto walks = [&](const char* more, const std::string& commands, int frames) {  // para a direita, por um mapa que dá a volta, com a mata de 16 a 39
+        auto q = std::make_unique<Person>(field({{"folha.png", sheet()}, {"a.cena.toml", scene(holds("a.mapa.toml"))}, {"a.mapa.toml", woods}, {"eventos/estado.toml", state(more)}, {"eventos/acha.evento.toml", event(commands, "sem_chave = \"a\"\n")}}));
+        q->g->editor().run("mudar", {{"peca", "heroi"}, {"campo", "lugar.em"}, {"valor", Value::Numbers{10, 10}}}), q->keys = {K_RIGHTARROW}, q->frame(frames), q->keys = {};
+        return q;
+    };
+    auto q = walks("encontro_a_cada = 1\n", "variavel \"n\" soma=1", 90);
+    check(q->at().x > 300 && q->at().x < 320 && q->state().number("n") == 0, "fora da região não há encontro: " + std::to_string(q->at().x));
+    q->keys = {K_RIGHTARROW}, q->frame(30), q->keys = {};
+    const double met = q->state().number("n"), cells = std::floor(q->at().x / 20) - 15;
+    check(met == cells && met > 3, "com um, cada lugar novo dela é um: " + Value(met).write() + " em " + Value(cells).write());
+    q->frame(60), check(q->state().number("n") == met, "e parado não conta");
+    q->state().turn("a", true), q->keys = {K_RIGHTARROW}, q->frame(30), q->keys = {}, check(q->state().number("n") == met, "a página que não serve deixa passar");
+    check(q->g->troubles.empty(), all(q->g->troubles));
+    q = walks("encontro_a_cada = 10\n", "variavel \"n\" soma=1", 2400 * 2);
+    const double many = q->state().number("n"), walked = (q->at().x - 10) / 20 * 24 / 40;
+    check(std::fabs(many - walked / 10) < walked / 40, "em média, um a cada dez lugares: " + Value(many).write() + " em " + Value(walked).write());
+    auto one = walks("encontro_a_cada = 5\n", "batalha \"eu.encontro\"\nderrota\nvariavel \"n\" soma=1\nfim", 300), two = walks("encontro_a_cada = 5\n", "batalha \"eu.encontro\"\nderrota\nvariavel \"n\" soma=1\nfim", 300);
+    check(!one->said.empty() && one->said[0] == "ratos integer" && one->state().number("n") >= 1, "o nome da região é o da batalha: " + all(one->said) + all(one->g->troubles));
+    check(one->at().x == two->at().x && one->state().number("n") == two->state().number("n"), "e a mesma semente dá os mesmos encontros");
+}
 static void fights() {
     Person p(field({{"a.cena.toml", scene(piece("p", "luta", "[0, -25]"))}, {"eventos/luta.evento.toml", event("batalha \"ratos\"\nvitoria\nligar \"a\"\nderrota\nligar \"b\"\nfuga\nligar \"c\"\nfim\nvariavel \"n\" poe=1")}}));
     p.frame(3), p.tap(K_UPARROW), p.tap(K_E), p.frame(10);
@@ -512,7 +553,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[2]}), "a letra abre");
-    talks(), nothing_lost(), triggers(), routes(), travels(), fights(), real_fight(argv[5]), others(), broken(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
+    talks(), nothing_lost(), triggers(), routes(), travels(), rules(), fights(), real_fight(argv[5]), others(), broken(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

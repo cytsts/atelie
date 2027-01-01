@@ -200,6 +200,41 @@ Abre a cena dele, se ela existe, e quem joga fica com os pés nesse lugar da gra
 salas iguais. O evento segue do outro lado, na linha de baixo. O escuro é do evento: `efeito "escurecer" quanto=1 espera=true` antes, e `quanto=0` depois. Duas
 cenas podem usar o mesmo mapa, como a vila de dia e a de noite: aí `ir` diz a `cena`.
 
+### O que o mapa diz
+
+As [regras do mapa](mapa-para-o-jogo.md#as-regras) valem para quem joga, no movimento que os eventos dão, e para as peças em `mover`: ninguém passa por um lado fechado, nem sai do tamanho
+do mapa. `atravessa=true` ignora tudo. Com um azulejo de balcão no meio, fala-se com quem está logo depois dele, sem `evento.alcance`. Vale o mapa que responde
+ao script: o de `camera.limite` ou, sem ele, o da primeira peça.
+
+### O encontro
+
+A região do mapa já diz quem aparece nela, em `encontros`. Em `eventos/estado.toml` se diz que evento começa, e ele recebe o nome sorteado em `"eu.encontro"`:
+
+```toml
+encontro = "encontro"
+encontro_a_cada = 20
+```
+
+`eventos/encontro.evento.toml`, um só para todas as regiões de todos os mapas:
+
+```
+[evento]
+formato = 1
+
+[pagina.sempre]
+sem_chave = "repelente"
+faz = '''
+batalha "eu.encontro"
+derrota
+  ir mapa="mapas/vila.mapa.toml" lugar=[12, 7]
+fim
+'''
+```
+
+Conta cada lugar da grade em que quem joga entra, andando, numa região com encontros. Nome repetido na lista sai mais vezes. Parado, levado por uma rota ou no meio de
+outro evento, não conta. Se nenhuma página serve, aquele encontro não acontece. A conferência diz o nome de uma região que o evento não sabe usar, como uma
+batalha sem ficha. Para outro jeito de sortear, deixe `encontro` de fora e chame `comecar_evento` num script.
+
 ### Os comandos
 
 Um por linha: o nome, o valor principal e, depois, `campo=valor`. Texto vai entre aspas. O recuo é para quem lê: quem fecha é o `fim`. Linha que começa com
@@ -373,8 +408,10 @@ peça naquela cena. Nome não declarado é defeito, e por isso uma letra trocada
 | `cabem` | quantos de cada item cabem | `99` |
 | `herois`, `batalhas` | o tipo de ficha dos heróis, e o dos grupos de inimigos | `"heroi"` e `"grupo"` |
 | `quem_joga` | a peça de quem joga, em cada cena | `"heroi"` |
-| `passo` | a quantos metros por segundo ela anda, para os oito lados, sem script, parando em azulejo sólido e em peça com evento. Zero, um `script.arquivo` ou um `corpo.tipo` na peça: quem a move é outro | `4` |
+| `passo` | a quantos metros por segundo ela anda, para os oito lados, sem script, parando no que o mapa fecha e em peça com evento. Zero, um `script.arquivo` ou um `corpo.tipo` na peça: quem a move é outro | `4` |
 | `em_toda_cena` | os eventos que correm em qualquer cena | nenhum |
+| `encontro` | o evento que começa quando quem joga anda numa [região com encontros](#o-encontro) | não há encontro |
+| `encontro_a_cada` | quantos lugares da grade, em média, de um encontro a outro | `30` |
 | `regras` | o script que sabe fazer um herói, como `"regras/grupo.lua"` | o herói novo tem a `vida` e o `folego` da ficha dele |
 | `batalha` | o script da batalha, como `"scripts/batalha.lua"` | não há batalha |
 
@@ -653,6 +690,4 @@ Uma página só é conferida de novo quando uma chave, uma variável ou o grupo 
 ## O que ainda não faz
 
 - **A janela para montar evento**, e os comandos no [MCP](mcp.md). O arquivo, os comandos e a lista que elas vão usar já estão.
-- **Perguntar ao mapa.** Passagem por lado, balcão, região e encontro são da tarefa 5.23. Até ela entrar, só barra o terreno `solido`, e para falar por cima de um
-  balcão se usa `evento.alcance`.
 - **Plural no texto**, como no resto dos [idiomas](opcoes-e-idiomas.md#falta).

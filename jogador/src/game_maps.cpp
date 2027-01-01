@@ -69,6 +69,35 @@ Value GameMaps::spot(std::array<int, 2> c, const std::string& piece) {
     return pair(x - b[0], top + h - b[1]);
 }
 
+// ---- para quem move peças sem física ----
+bool GameMaps::lets(const Area& from, const Area& to) {
+    const Game::Ground* g = ground();
+    if (!g || from.width <= 0) return true;
+    const TileMap& m = *g->map;
+    constexpr float In = .01f;                              // a beira de quem encosta ainda é do lugar dele
+    const bool across = to.x != from.x, more = across ? to.x > from.x : to.y > from.y;
+    const auto front = [&](const Area& a) { const auto c = cell_at(double(a.x + (more ? a.width - In : 0)), double(a.y + (more ? a.height - In : 0))); return c[across ? 0 : 1]; };
+    const auto first = cell_at(double(from.x), double(from.y)), last = cell_at(double(from.x + from.width - In), double(from.y + from.height - In));
+    const auto out = [&](int x, int y) { return m.wrap(x, y), !m.area.empty() && !m.area.has(x, y); };  // quem já está fora do mapa volta para ele
+    const auto go = [&](int x, int y, int to_x, int to_y) { return out(x, y) || m.can_go(x, y, to_x, to_y); };
+    const int step = more ? 1 : -1, side = across ? 1 : 0;
+    for (int at = front(from), end = front(to); at != end; at += step) for (int i = first[size_t(side)]; i <= last[size_t(side)]; i++) {
+        if (across ? !go(at, i, at + step, i) : !go(i, at, i, at + step)) return false;
+        const int x = across ? at + step : i, y = across ? i : at + step, x2 = across ? x : x + 1, y2 = across ? y + 1 : y;
+        if (i < last[size_t(side)] && !out(x2, y2) && !go(x, y, x2, y2)) return false;  // nem entra com um pé de cada lado de uma beira fechada
+    }
+    return true;
+}
+bool GameMaps::over_counter(const std::string& who, const std::string& other, int side) {
+    const TileMap* m = here();
+    if (!m || side < 0 || !game->scene().pieces.contains(who) || !game->scene().pieces.contains(other)) return false;
+    constexpr int Step[4][2] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+    const auto from = cell_of(who);
+    auto there = cell_of(other);
+    m->wrap(there[0], there[1]);
+    return m->here(from[0] + Step[side][0], from[1] + Step[side][1]).counter && m->ahead(from[0], from[1], side) == there;
+}
+
 // ---- a viagem ----
 std::string GameMaps::go(Trip t) {
     if (leaving) return "";                                 // a cena já vai trocar: o pedido de quem está saindo não vale
@@ -109,7 +138,7 @@ void GameMaps::arrive(Game& g) {
     if (const Game::Ground* at = ground(); !t.map.empty()) {
         if (!at) wrong("a cena não tem peça com mapa.arquivo");
         else if (const std::string piece = at->piece; file() != t.map) {
-            if (!g.tilemap(t.map)) return wrong("não deu para abrir " + t.map + ", e tudo fica como estava");  // o motivo já está nos avisos
+            if (!g.tilemap(t.map)) return wrong("não deu para abrir " + t.map + (t.scene.empty() ? ", e tudo fica como estava" : ", e a cena fica com o mapa dela"));  // o motivo já está nos avisos
             else if (const Answer a = g.editor().run("mudar", {{"peca", piece}, {"campo", "mapa.arquivo"}, {"valor", t.map}}); !a.ok) wrong(a.said);
             g.lay_floors(), looked = false;
         }
@@ -118,11 +147,16 @@ void GameMaps::arrive(Game& g) {
     if (t.cell || t.at) {
         std::optional<Value> to;
         if (p == g.scene().pieces.end()) wrong("não há peça " + who);
-        else if (!p->second.parent.empty()) wrong(who + " fica dentro de outra peça, e só viaja quem está solto na cena");
         else if (t.cell) { if (ground()) to = spot(*t.cell, who); else wrong("a cena não tem peça com mapa.arquivo"); }
         else if (const auto* other = t.at->as<std::string>(); !other) to = t.at;
         else if (g.scene().pieces.contains(*other)) { const Vec3 at = g.scene().place(*other).at; to = pair(double(at.x), double(at.y)); }
         else wrong("não há peça " + *other);
+        if (const std::string& parent = p == g.scene().pieces.end() ? std::string() : p->second.parent; to && !parent.empty()) {  // a cena guarda o lugar a partir da peça que a leva
+            const Affine up = g.scene().place(parent);
+            const auto at = *two(*to);
+            const double x = at[0] - double(up.at.x), y = at[1] - double(up.at.y), ax = double(up.x.x), ay = double(up.x.y), bx = double(up.y.x), by = double(up.y.y), size = ax * by - ay * bx;
+            if (size == 0) to.reset(), wrong(who + " fica dentro de uma peça sem tamanho"); else to = pair((x * by - y * bx) / size, (y * ax - x * ay) / size);
+        }
         if (to) if (const Answer a = g.editor().run("mover", {{"peca", who}, {"em", *to}}); !a.ok) wrong(a.said);
     }
     if (const TileMap* m = here(); m && g.scene().pieces.contains(who)) { const auto c = cell_of(who); inside = m->passage_at(c[0], c[1]), walker = who; }
@@ -203,7 +237,8 @@ void GameMaps::offer(Game& g, std::vector<ScriptFunction>& list) {
                         const Passage* p = m->passage_at(c[0], c[1]);
                         if (!p || p == inside) return ScriptReply{Value(false), ""};
                         Trip t;
-                        t.map = p->to, t.cell = std::array{p->x, p->y}, t.who = id;
+                        t.map = p->to, t.cell = std::array{p->x, p->y};
+                        if (const auto* asked = text(with, "quem")) t.who = *asked;  // sem ele, do outro lado é quem a câmera de lá segue
                         if (p->facing >= 0) t.side = SideNames[p->facing];
                         const std::string why = go(std::move(t));
                         return why.empty() ? ScriptReply{Value(true), ""} : no(why);

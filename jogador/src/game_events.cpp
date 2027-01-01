@@ -15,7 +15,7 @@ static Area grow(const Area& a, float by) { return {a.x - by, a.y - by, a.width 
 static Vec2 way(std::string_view side) { return side == "cima" ? Vec2{0, -1} : side == "baixo" ? Vec2{0, 1} : side == "esquerda" ? Vec2{-1, 0} : Vec2{1, 0}; }
 static std::string side_of(Vec2 v) { return std::fabs(v.x) > std::fabs(v.y) ? v.x < 0 ? "esquerda" : "direita" : v.y < 0 ? "cima" : "baixo"; }
 
-GameEvents::GameEvents(GameScreens& all, Match& match, SaveMore& more, GameMaps& places) : story(tales, match, *this), talk(all), screens(all), maps(places) {
+GameEvents::GameEvents(GameScreens& all, Match& chances, SaveMore& more, GameMaps& places) : story(tales, chances, *this), talk(all), match(chances), screens(all), maps(places) {
     maps.landed = [this](const std::string& who, const std::string& side) { landed(who, side); };
     all.first = [this, next = std::move(all.first)](Game& g, const ScreenEvent& e) {
         if (const GameScreen* s = lent == e.screen ? screens.screens.find(lent) : nullptr; s && Value(e.control) == s->read(GameScreen::Itself, "volta")) screens.screens.close(lent);  // quem a abriu foi um evento: pode não haver script que a feche
@@ -46,7 +46,7 @@ GameEvents::GameEvents(GameScreens& all, Match& match, SaveMore& more, GameMaps&
 void GameEvents::offer(Game& g, std::vector<ScriptFunction>& list) {
     game = &g;
     if (std::exchange(project, g.opened()) != g.opened()) { // outro jogo: nada do anterior passa para ele
-        begun = false, story.stop(), talk.close(), worn.clear(), routes.clear(), actors.clear(), fighter.clear(), fought.clear(), resume.reset(), facing = "baixo";
+        begun = false, story.stop(), talk.close(), worn.clear(), routes.clear(), actors.clear(), fighter.clear(), fought.clear(), resume.reset(), pace = 0, facing = "baixo";
         Flaws flaws;
         tales = Tales::load(g.path("."), flaws, [&](const std::string& f) { return g.inside(f); });
         for (const Flaw& f : flaws) g.trouble(f.say());
@@ -68,7 +68,7 @@ void GameEvents::offer(Game& g, std::vector<ScriptFunction>& list) {
 }
 void GameEvents::open(Game& g) {
     if (!tales.any) return;
-    talk.ready(g), worn.clear(), actors.clear(), routes.clear(), seen.reset(), tapped.clear(), hero = tales.state.text("quem_joga", "heroi");
+    talk.ready(g), worn.clear(), actors.clear(), routes.clear(), seen.reset(), tapped.clear(), stood.reset(), hero = tales.state.text("quem_joga", "heroi");
     if (!fighter.empty()) fighter.clear(), fought.clear(), story.answer("fuga");  // a cena trocou no meio dela
     for (const auto& [id, p] : g.scene().pieces) for (const Rule& r : fields()) if (const Value* v = p.find(r.name)) {
         std::string wrong = fits(r, *v);
@@ -150,7 +150,7 @@ void GameEvents::landed(const std::string& who, const std::string& side) {
     if (!tales.any || who != hero) return;
     if (!side.empty()) facing = side;
     if (!game->scene().pieces.contains(hero)) return;
-    turn(hero, facing, false), was = place_of(hero), seen.reset(), look(), meet(false);
+    stood.reset(), turn(hero, facing, false), was = place_of(hero), seen.reset(), look(), meet(false);
 }
 
 // ---- andar ----
@@ -161,6 +161,7 @@ Area GameEvents::below(const Actor& a, const Area& body, bool up) {
     return {body.x, body.y - more, body.width, body.height + more};
 }
 bool GameEvents::blocked(const std::string& id, Area b, bool also_player, bool up) {
+    if (const auto from = feet(id, false); from && !maps.lets(*from, b)) return true;
     const float gap = game->project.points_per_metre / 2;
     const int nx = int(b.width / gap) + 1, ny = int(b.height / gap) + 1;
     for (int i = 0; i <= nx; i++) for (int k = 0; k <= ny; k++) if (game->solid({b.x + (b.width - .01f) * float(i) / float(nx), b.y + (b.height - .01f) * float(k) / float(ny)})) return true;
@@ -284,7 +285,8 @@ void GameEvents::act() {
         if (to.x < 0) ahead.x -= reach;
         if (to.y < 0) ahead.y -= reach;
         if (to.x != 0) ahead.width += reach; else ahead.height += reach;
-        const bool good = tap.empty() ? overlap(ahead, a.box) : a.piece == tap && overlap(grow(*body, reach * 1.5f), a.box);
+        const std::string side = tap.empty() ? facing : side_of({a.box.x + a.box.width / 2 - middle.x, a.box.y + a.box.height / 2 - middle.y});
+        const bool good = (tap.empty() ? overlap(ahead, a.box) : a.piece == tap && overlap(grow(*body, reach * 1.5f), a.box)) || ((tap.empty() || a.piece == tap) && maps.over_counter(hero, a.piece, side_named(side)));
         if (good && far < near) best = &a, near = far;
     }
     if (!best) return;
@@ -293,6 +295,24 @@ void GameEvents::act() {
     if (!tap.empty()) facing = side_of(toward), turn(hero, facing, false);
     if (!best->page->fields.contains("quadros.toca") && !routes.contains(piece)) turn(piece, back, false);  // quem ouve vira para quem fala
     story.start(piece);
+}
+
+void GameEvents::wander() {
+    const std::string event = tales.state.text("encontro");
+    const TileMap* map = event.empty() ? nullptr : maps.here();
+    if (!map || !here(hero)) return stood.reset();
+    auto at = maps.cell_of(hero);
+    map->wrap(at[0], at[1]);
+    const auto from = std::exchange(stood, at);
+    if (!from || *from == at || story.busy() || maps.going() || routes.contains(hero)) return;  // quem é levado não encontra ninguém
+    const auto zone = map->zones.find(map->zone_at(at[0], at[1]));
+    if (zone == map->zones.end() || zone->second.encounters.empty()) return;
+    Dice& dice = match.dice("encontros");
+    const auto usual = int64_t(tales.state.number("encontro_a_cada", 30));
+    if (pace <= 0) pace = dice.between(1, usual) + dice.between(0, usual - 1);  // em média, `usual`, e quase nunca dois seguidos
+    if (--pace > 0) return;
+    const auto& names = zone->second.encounters;
+    story.call(event, {}, Arguments{{"encontro", names[size_t(dice.between(0, int64_t(names.size()) - 1))]}});
 }
 
 // ---- a cada quadro, e a cada passo ----
@@ -315,7 +335,7 @@ void GameEvents::step(Game& g, float seconds) {
     if (!tales.any) return;
     game = &g;
     settle_fight(), look();
-    move_player(seconds), move_routes(seconds), look(), meet(true), act();
+    move_player(seconds), move_routes(seconds), look(), meet(true), act(), wander();
     story.step(double(seconds)), settle_fight(), look();
     if (talk.open() && !story.waits()) talk.close();        // também a de quem perguntou e sumiu
 }

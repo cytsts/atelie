@@ -272,6 +272,20 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
         one("cena", s->second.self);
         for (const auto& [id, p] : s->second.pieces) one(id, p);
     }
+    if (const std::string event = state.text("encontro"); !event.empty()) for (const std::string& file : files(folder, "", ".mapa.toml")) {  // no evento do encontro, eu.encontro é cada nome das regiões
+        Flaws none;
+        const auto map = TileMap::load((fs::path(folder) / file).string(), none);
+        if (!map) continue;
+        std::vector<Need> all;
+        std::set<std::string> seen;
+        reach(reach, event, all, seen);
+        for (const auto& [number, zone] : map->zones) for (const std::string& name : zone.encounters) for (const Need& need : all) if (need.name == "encontro") {
+            const EventUse place{"", "", file, "regiao " + std::to_string(number), "encontros = " + Value(zone.encounters).write(), 0, "encontros", ""};
+            if (const std::string bad = event_misfit(need.field, Value(name)); !bad.empty()) { wrong.push_back({place.page, "encontros", name + ": " + bad + " (em " + need.from + ")", 0, file}); continue; }
+            point(place, need.field, Value(name), "");
+            if (need.named) add(place, "nome", name);
+        }
+    }
     Notes nobody;                                           // só para perguntar que funções há
     Match match(1);
     Story story(*this, match, nobody);
@@ -296,6 +310,7 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
         std::vector<Need> all;
         std::set<std::string> seen;
         reach(reach, u.name, all, seen);
+        if (u.command == "encontro") std::erase_if(all, [](const Need& n) { return n.name == "encontro"; });  // este o jogo lhe dá
         if (!all.empty()) wrong.push_back({u.page, u.command, "o evento " + u.name + " usa eu." + all[0].name + ", que é de uma peça, e aqui não há uma: " + all[0].from, u.line, u.file});
     }
     return out;

@@ -509,7 +509,7 @@ const std::vector<EventField>& StateFile::rules() {
         one("itens", "os tipos de ficha que são item. Os do primeiro vão para a bolsa", Rule::Any, 0, 40), one("cabem", "quantos de cada item cabem", Rule::Whole, 1, 1e6),
         one("herois", "o tipo de ficha dos heróis", Rule::Text, 1, 40), one("batalhas", "o tipo de ficha dos grupos de inimigos", Rule::Text, 1, 40),
         one("quem_joga", "a peça de quem joga, em cada cena", Rule::Text, 1, 80), one("passo", "a quantos metros por segundo ela anda; zero: quem a move é um script", Rule::Number, 0, 100),
-        one("em_toda_cena", "os eventos que correm em qualquer cena", Rule::Any, 0, 200, F::Event), one("regras", "o script que sabe fazer um herói", Rule::Text, 1, 1000), one("batalha", "o script da batalha", Rule::Text, 1, 1000)};
+        one("em_toda_cena", "os eventos que correm em qualquer cena", Rule::Any, 0, 200, F::Event), one("encontro", "o evento que começa quando quem joga anda numa região do mapa que tem encontros", Rule::Text, 1, 200, F::Event), one("encontro_a_cada", "quantos lugares da grade, em média, de um encontro a outro; sem isto, 30", Rule::Whole, 1, 1e6), one("regras", "o script que sabe fazer um herói", Rule::Text, 1, 1000), one("batalha", "o script da batalha", Rule::Text, 1, 1000)};
     return all;
 }
 std::string StateFile::text(std::string_view f, std::string_view otherwise) const { const auto i = fields.find(f); const auto* t = i == fields.end() ? nullptr : i->second.as<std::string>(); return t ? *t : std::string(otherwise); }

@@ -150,7 +150,7 @@ public:
 
     // ---- rodar ----
     bool start(const std::string& piece);                   // começa a página de agora dela, prendendo o jogo; falso se outro já prende, ou se ela não faz nada
-    bool call(const std::string& event, const std::string& piece = {});  // um evento comum, prendendo o jogo
+    bool call(const std::string& event, const std::string& piece = {}, std::optional<Arguments> own = {});  // um evento comum, prendendo o jogo. `own`: os valores dele, no lugar dos da peça
     bool call(const Tales::Code&, const std::string& piece);  // estes comandos, que vivem até ele acabar
     bool automatic = true;                                  // começa sozinho os gatilhos sozinho e paralelo; falso nos testes
     bool busy() const { return main.has_value(); }          // há um que prende

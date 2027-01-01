@@ -191,6 +191,29 @@ static void crosses_scenes() {
     p.clean("de cena em cena");
 }
 // O caminho de quem não é script, como os eventos: a cena, e uma peça dela ou um lugar em pontos.
+static void follows_over() {                                // quem a câmera segue pode ter outro número na outra cena
+    const std::string script = "function passo() if acao(\"direita\") > 0 then atravessar() end end\n", look = "[olho]\ncamera.segue = \"";
+    build(script);
+    write("mapas/a.mapa.toml", room(door("sai", 2, "mapas/b.mapa.toml", 6))), write("mapas/b.mapa.toml", room());
+    std::string other = Hero;
+    other.replace(0, 7, "[bia]");
+    scene("a.cena.toml", holds("mapas/a.mapa.toml") + Hero + look + "heroi\"\n"), scene("cenas/b.cena.toml", holds("mapas/b.mapa.toml") + other + look + "bia\"\n");
+    Person p;
+    p.keys = {K_D};
+    check(p.until([&] { return p.g->playing() == "cenas/b.cena.toml" && !p.maps->going(); }, 90) && near(p.at("bia").x, 104, 1), "atravessar sem quem leva quem a câmera segue em cada cena: " + std::to_string(p.at("bia").x));
+    p.clean("outro número");
+}
+static void inside_others() {                               // quem viaja, e o mapa, dentro de peças prontas
+    build("function passo() if acao(\"direita\") > 0 then atravessar(\"gente/corpo\") end end\nfunction chegou() local o = onde(\"gente/corpo\") dizer(o.mapa .. \" \" .. o.lugar[1] .. \",\" .. o.lugar[2]) end\n");
+    write("a.mapa.toml", room(door("sai", 2, "b.mapa.toml", 6))), write("b.mapa.toml", room());
+    write("prontas/casa.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[mapa]\nmapa.arquivo = \"a.mapa.toml\"\n");
+    write("prontas/gente.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[corpo]\ncorpo.medida = [10, 28]\ncorpo.tipo = \"levado\"\nlugar.em = [0, -14]\n");
+    scene("a.cena.toml", "[casa]\ncena.arquivo = \"prontas/casa.cena.toml\"\n\n[gente]\ncena.arquivo = \"prontas/gente.cena.toml\"\nlugar.em = [40, 80]\nlugar.escala = [2, 1]\n\n[regra]\nscript.arquivo = \"heroi.lua\"\n");
+    Person p;
+    p.frames(3), p.keys = {K_D};
+    check(p.until([&] { return !p.said.empty(); }, 90) && p.told() == "b.mapa.toml 6,4" && near(p.at("gente/corpo").x, 104) && near(p.at("gente/corpo").y, 66), "a peça de dentro chega ao lugar, e o mapa de dentro troca: " + std::to_string(p.at("gente/corpo").x) + ", " + std::to_string(p.at("gente/corpo").y) + all(p.g->troubles));
+    p.clean("dentro");
+}
 static void serves_others() {
     build(Scenes, "a.cena.toml");
     write("a.mapa.toml", room());
@@ -226,6 +249,14 @@ static void keeps_the_map() {                               // mapa com defeito:
     Person p;
     p.tap(K_E), p.frames(60);
     check(p.map() == "a.mapa.toml" && near(p.at().x, 40) && p.told().empty() && !p.g->still && all(p.g->troubles).find("não deu para abrir b.mapa.toml") != std::string::npos, "mapa com defeito não leva a lugar nenhum: " + std::to_string(p.at().x) + all(p.g->troubles));
+}
+static void keeps_the_scenes_map() {                        // e, quando a cena já trocou, o aviso não diz que nada mudou
+    build("");
+    write("a.mapa.toml", room()), write("b.mapa.toml", "[mapa]\nformato = 1\nvolta = 3\n"), scene("a.cena.toml", Hero), scene("b.cena.toml", holds("a.mapa.toml") + Hero);
+    Person p;
+    p.maps->go({.scene = "b.cena.toml", .map = "b.mapa.toml", .seconds = 0}), p.frames(3);
+    const std::string said = all(p.g->troubles);
+    check(p.g->playing() == "b.cena.toml" && p.map() == "a.mapa.toml" && said.find("a cena fica com o mapa dela") != std::string::npos && said.find("como estava") == std::string::npos, "o mapa com defeito numa cena nova: " + said);
 }
 static void yields() {                                      // um script que troca de cena no mesmo passo ganha, e o lugar da viagem não serve a ela
     build("function passo()\n  if not feito then feito = true ir{em = {9, 9}, cena = \"b.cena.toml\", segundos = 0} end\nend\n");
@@ -283,6 +314,7 @@ static void holds_up() {
     check(near(wall->at().y, 48, .5), "e dele não se desce");
     auto shelf = stands("fecha = [\"cima\"]", "", Here);
     check(near(shelf->at().y, 48, .5), "o que só fecha em cima segura quem vem por cima: " + std::to_string(shelf->at().y));
+    for (const char* more : {"direita", "baixo"}) check(near(stands(std::string("fecha = [\"cima\", \"") + more + "\"]", "", Here)->at().y, 48, .5), std::string("o que fecha em cima e de outro lado também: ") + more);
     shelf->tap(K_S), shelf->frames(40);
     check(near(shelf->at().y, 80, .5), "dele se desce: " + std::to_string(shelf->at().y));
     shelf->keys = {K_SPACE}, shelf->frames(150), shelf->keys = {};
@@ -296,6 +328,45 @@ static void holds_up() {
     Person half;
     half.frames(60);
     check(near(half.at().y, 48, .5), "os lados de duas camadas se somam, como nas perguntas: " + std::to_string(half.at().y));
+}
+
+// O mapa que dá a volta se repete também na física: quem passa da emenda segue no chão, e a parede, a plataforma e a rampa estão em todas as voltas.
+static void goes_round() {
+    const std::string Walks = "local eu\nfunction comeco(quem) eu = quem end\nfunction passo() andar(eu, acao(\"direita\") - acao(\"esquerda\")) end\n";
+    const auto round = [&](const char* loops, const std::string& rows, const std::string& more = "") {  // 10 por 10 lugares de 16: uma volta é 160
+        build(Walks);
+        std::string text = room("[azulejo.3]\nfecha = [\"cima\"]\n\n[terreno.ladeira]\nregra = \"um\"\nprimeiro = 5\n\n", rows);
+        text.insert(text.find("folha.arquivo"), std::string("area = [0, 0, 9, 9]\nvolta = ") + loops + "\n");
+        write("a.mapa.toml", text);
+        scene("a.cena.toml", "[mapa]\nmapa.arquivo = \"a.mapa.toml\"\ncorpo.rampa = [\"ladeira\"]\n\n" + Hero + more);
+    };
+    const auto put = [](Person& p, const char* id, double x, double y) { check(p.g->editor().run("mudar", {{"peca", id}, {"campo", "lugar.em"}, {"valor", Value::Numbers{x, y}}}).ok, "põe a peça"); };
+    const std::string Loose = "[caixa]\ncorpo.medida = [10, 10]\ncorpo.tipo = \"solto\"\nlugar.em = [-6330, 60]\n\n";
+    round("[\"x\"]", "", Loose);
+    {
+        Person p;
+        p.frames(60), p.keys = {K_D};
+        float low = 0, slow = 1e9f, x = p.at().x;
+        p.frames(10), x = p.at().x;
+        for (int i = 0; i < 360; i++) { p.frame(); const float now = p.at().x; low = std::max(low, p.at().y), slow = std::min(slow, now - x), x = now; }
+        check(x > 5 * 160 && near(low, 80, .5) && slow > 2, "cinco voltas para a direita, e ele segue no chão, sem tropeçar na emenda: " + std::to_string(x) + ", " + std::to_string(low) + ", o passo menor " + std::to_string(slow));
+        p.keys = {K_A}, p.frames(900);
+        check(p.at().x < -5 * 160 && near(p.at().y, 80, .5), "e para a esquerda também: " + std::to_string(p.at().x) + ", " + std::to_string(p.at().y));
+        check(near(p.at("caixa").y, 75, .5), "e a caixa, quarenta voltas longe, está no chão dela: " + std::to_string(p.at("caixa").y));
+        check(p.g->troubles.empty(), all(p.g->troubles));
+    }
+    round("[\"x\", \"y\"]", "y4.x0 = [-1, -1, -1, -1, -1, -1, -1, 0]\ny3.x0 = [-1, 5, -1, 3, 3, -1, -1, 0]\n");
+    {
+        Person p;
+        p.frames(30), put(p, "heroi", 3 * 160 + 90, 2 * 160 + 80), p.keys = {K_D}, p.frames(90);
+        check(near(p.at().x, 3 * 160 + 107, .6) && near(p.at().y, 2 * 160 + 80, .5), "a parede barra três voltas ao lado e duas abaixo: " + std::to_string(p.at().x) + ", " + std::to_string(p.at().y));
+        p.keys = {}, put(p, "heroi", -2 * 160 + 64, -160 + 20), p.frames(90);
+        check(near(p.at().y, -160 + 48, .5), "a plataforma segura uma volta acima: " + std::to_string(p.at().y));
+        put(p, "heroi", -2 * 160 + 24, -160 + 20), p.frames(40);
+        const float ramp = p.at().y;
+        check(ramp > -160 + 48 && ramp < -160 + 64, "e a rampa também: " + std::to_string(ramp));
+        check(p.g->troubles.empty(), all(p.g->troubles));
+    }
 }
 
 // ---- o jogo de exemplo ----
@@ -354,6 +425,16 @@ static void route(const fs::path& folder, const char* file) {
 
     Person p(folder);                                         // quem volta outro dia continua de onde parou
     check(p.until([&] { return p.map() == "mapas/campo.mapa.toml" && !p.maps->going(); }, 60) && near(p.at().x, 37.5 * 16, 3) && near(p.at().y, 160, .5), "a partida guardada continua no mapa e no lugar: " + std::to_string(p.at().x));
+
+    fs::remove_all(root / "pessoa");                          // e a de um mapa que o jogo não tem mais começa do começo, com o que tinha
+    {
+        Person in(folder);
+        for (size_t i = 0, after = 0; i < list.size() && after < 30; i++) in.play(list[i]), after += in.map() == Cave && !in.maps->going();
+        check(in.map() == Cave, "para na gruta");
+    }
+    fs::remove(folder / Cave);
+    Person q(folder);
+    check(q.until([&] { return q.map() == "mapas/campo.mapa.toml" && !q.maps->going(); }, 60) && !q.said.empty() && q.said[0].starts_with("a partida volta ao começo: ") && q.said[0].find(Cave) != std::string::npos, "a partida de um mapa que sumiu avisa e volta ao começo:\n" + all(q.said) + all(q.g->troubles));
 }
 
 int main(int argc, char** argv) {
@@ -363,7 +444,7 @@ int main(int argc, char** argv) {
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);  // as opções e as partidas de quem usa esta máquina não entram no teste
     if (how == "--percurso") route(fs::absolute(argv[2]), argv[3]);
     else if (how == "--refazer") { const std::string tape = story(fs::absolute(argv[2])); if (!errors) check(save_file(argv[3], tape.data(), tape.size()), "gravar o percurso"); }
-    else asks(), picks_the_map(), meets(), crosses_rooms(), crosses_scenes(), serves_others(), keeps_the_map(), yields(), remembers(), refuses(), holds_up();
+    else asks(), picks_the_map(), meets(), crosses_rooms(), crosses_scenes(), follows_over(), inside_others(), serves_others(), keeps_the_map(), keeps_the_scenes_map(), yields(), remembers(), refuses(), holds_up(), goes_round();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }
