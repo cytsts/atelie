@@ -632,8 +632,114 @@ static void programs() {
     fs::remove_all(folder);
 }
 
+// O que pede o sim da pessoa: sem ele, cada um é recusado com o motivo e com o que ela deve fazer, e nada muda. Nada que o agente mande serve de sim.
+static bool refused(const Said& s, const std::string& start, const char* word) {
+    return !s.ok && s.text.starts_with(start) && s.text.find("pede o sim de uma pessoa. O agente não pode dar esse sim") != s.text.npos && s.text.ends_with(std::string("--liberar ") + word);
+}
+static void mass() {
+    Scene s;
+    for (int i = 0; i < 30; i++) s.pieces["pedra-" + std::to_string(i)] = {"Pedra", i % 10 ? "pedra-" + std::to_string(i / 10 * 10) : "", "", {}};  // três montes de dez
+    s.pieces["solta"] = {"Solta", "pedra-9", "", {}};       // e uma neta, no primeiro
+    Editor editor(s);
+    Mcp server(editor);
+    const std::string three = "{\"comandos\":[\"apagar peca=\\\"pedra-10\\\"\",\"apagar peca=\\\"pedra-21\\\"\"]}";
+    Said said = call(server, "apagar", "{\"peca\":\"pedra-0\"}");
+    check(refused(said, "apagar: apaga 11 peças num pedido, e sem o sim são até 10", "apagar-em-massa") && editor.scene() == s, "apagar uma peça com dez dentro é em massa, contando a neta: " + said.text);
+    said = call(server, "fazer", three);
+    check(refused(said, "fazer: apaga 11 peças num pedido", "apagar-em-massa") && editor.scene() == s, "e dois comandos de uma vez somam: " + said.text);
+    check(call(server, "desfazer").text == "não há o que desfazer", "a recusa não vira passo");
+    for (const char* extra : {"{\"peca\":\"pedra-0\",\"liberar\":\"apagar-em-massa\"}", "{\"peca\":\"pedra-0\",\"confirmar\":true}"}) check(!call(server, "apagar", extra).ok && editor.scene() == s, std::string("o agente não se libera por parâmetro: ") + extra);
+    check(call(server, "apagar", "{\"peca\":\"pedra-10\"}").ok && editor.scene().pieces.size() == 21, "dez ainda é livre");
+    check(call(server, "desfazer").ok && editor.scene() == s && call(server, "refazer").ok && call(server, "desfazer").ok, "e se desfaz");
+
+    // Um comando do jogo que apaga conta do mesmo jeito: a conta é do que saiu, e não do nome do comando.
+    editor.teach(Command{"limpar", "Tira tudo.", {}, [](Change& change, const Arguments&) { while (!change.scene().pieces.empty()) change.remove(change.scene().pieces.begin()->first); return std::string(); }});
+    said = call(server, "limpar");
+    check(refused(said, "limpar: apaga 31 peças num pedido", "apagar-em-massa") && editor.scene() == s, "o comando do jogo que apaga também pede: " + said.text);
+    Mcp freed(editor, "", nullptr, {}, {.erase = true});
+    check(call(freed, "fazer", three).ok && editor.scene().pieces.size() == 20, "liberado, apaga");
+    check(editor.run("limpar", {}).ok && editor.scene().pieces.empty(), "fora do servidor, no editor, a pessoa não precisa liberar nada");
+}
+static void code() {                                        // ainda não há ferramenta que rode código livre: esta é de mentira
+    Editor editor(yard());
+    int ran = 0;
+    editor.teach(Command{"rodar", "Roda um script.", {{"texto", "o script", Rule::Text, 0, 1000}}, [&](Change& change, const Arguments&) { ran++, change.edit("mesa").note = "rodou"; return std::string(); }, true});
+    const Scene before = editor.scene();
+    Mcp server(editor), others(editor, "", nullptr, {}, {.erase = true, .leave = true}), freed(editor, "", nullptr, {}, {.code = true});
+    for (Mcp* closed : {&server, &others}) {
+        Said said = call(*closed, "rodar", "{\"texto\":\"os.exit()\"}");
+        check(refused(said, "rodar: roda código livre", "codigo") && !ran && editor.scene() == before, "código livre pede o sim, e liberar outra coisa não o libera: " + said.text);
+        said = call(*closed, "fazer", "{\"comandos\":[\"nomear peca=\\\"mesa\\\" nome=\\\"Outra\\\"\",\"rodar texto=\\\"1\\\"\"]}");
+        check(refused(said, "comando 2, rodar: roda código livre", "codigo") && !ran && editor.scene() == before, "nem escondido no meio de outros: " + said.text);
+    }
+    check(listed(server).contains("rodar") && call(server, "ver").ok && call(server, "resumo").ok && call(server, "medidas", "{\"pecas\":[\"mesa\"]}").ok && call(server, "mover", "{\"peca\":\"mesa\",\"em\":[0,0,0]}").ok, "a ferramenta aparece na lista, e ler e mudar a cena seguem livres");
+    check(call(freed, "rodar", "{\"texto\":\"1\"}").ok && ran == 1, "liberado, roda");
+}
+static void leaving() {
+    namespace fs = std::filesystem;
+    const fs::path base = fs::temp_directory_path() / ("atelie-sair-" + std::to_string(std::random_device{}())), home = base / "jogo", away = base / "jogo-de-outro";  // o nome de uma começa pelo da outra, e não é dentro
+    fs::create_directories(home / "pecas"), fs::create_directories(away);
+    Scene small;
+    small.pieces["porta"] = {"Porta", "", "", {}};
+    Flaws flaws;
+    check(small.save((away / "porta.cena.toml").string(), flaws) && small.save((home / "pecas" / "boa.cena.toml").string(), flaws), "gravei as cenas de teste");
+    std::ofstream(away / "caixa.gltf") << "{}";
+    fs::create_symlink(away / "porta.cena.toml", home / "pecas" / "porta.cena.toml"), fs::create_symlink("boa.cena.toml", home / "pecas" / "outra.cena.toml");
+    fs::create_directory_symlink("../jogo-de-outro", home / "vizinho"), fs::create_symlink(away / "nova.cena.toml", home / "nova.cena.toml");
+    fs::create_symlink("volta", home / "volta");
+
+    const auto out = [&](const fs::path& p) { return outside(p.string(), home.string()); };
+    check(!out(home) && !out(home / "pecas" / "boa.cena.toml") && !out(home / "nao-ha" / "x") && !out(home / "pecas" / ".." / "x") && !out(home / "pecas" / "outra.cena.toml"), "o que está na pasta, o que ainda não há nela e o atalho que fica nela são de dentro");
+    check(out(away / "x") && out(base) && out("/") && out(home / ".." / "jogo-de-outro" / "x") && out(home / "pecas" / ".." / ".." / "x"), "caminho inteiro e .. para fora são de fora, e pasta de nome parecido também");
+    check(out(home / "pecas" / "porta.cena.toml") && out(home / "vizinho" / "x") && out(home / "nova.cena.toml") && out(home / "volta"), "atalho para fora, pasta que é atalho, atalho para o que não há e atalho em círculo também");
+    check(!outside((home / "x").string(), home.string() + "/") && !outside((home / "x").string(), home.string() + "/."), "a pasta do projeto se escreve de qualquer jeito");
+
+    // Pelo servidor: ler uma cena ou um modelo de fora, e gravar fora.
+    Library library(home.string());
+    Scene start;
+    start.pieces["bom"] = {"Bom", "", "", {{"lugar.em", Vec3{1, 2, 3}}}};
+    const std::string file = (home / "fase.cena.toml").string();
+    Editor editor(start, &library, "fase.cena.toml");
+    int shots = 0;
+    const Photographer fake = [&](const std::string&, const Shot& shot, std::string&) { shots++; return painted(shot.width, shot.height, false); };
+    Mcp server(editor, file, &library, fake);
+    Said said = call(server, "usar", "{\"arquivo\":\"pecas/porta.cena.toml\",\"numero\":\"p\"}");
+    check(refused(said, "usar: p, cena.arquivo: pecas/porta.cena.toml: está fora da pasta do projeto", "fora-da-pasta") && editor.scene() == start, "usar uma cena por atalho para fora: " + said.text);
+    for (const char* path : {"../jogo-de-outro/porta.cena.toml", "/etc/porta.cena.toml"}) check(!call(server, "usar", std::string("{\"arquivo\":\"") + path + "\"}").ok && editor.scene() == start, std::string("com .. ou inteiro, nem chega a valer: ") + path);
+    check(call(server, "usar", "{\"arquivo\":\"pecas/outra.cena.toml\",\"numero\":\"q\"}").ok, "o atalho que fica na pasta é livre");
+    check(call(server, "gravar").ok && fs::exists(file), "e gravar na pasta também");
+
+    const auto model = [&](const char* path) { return call(server, "mudar", std::string("{\"peca\":\"bom\",\"campo\":\"malha.arquivo\",\"valor\":\"") + path + "\"}").ok; };
+    const char* const from = "{\"lugar\":[6,-8,5],\"alvo\":[1,0.5,1.5]}";
+    check(model("vizinho/caixa.gltf"), "escrever o caminho é só mudar a cena");
+    Picture p = shoot(server, from);
+    check(!p.ok && p.text.starts_with("foto: bom, malha.arquivo: vizinho/caixa.gltf: está fora da pasta do projeto, e isso pede o sim") && p.text.ends_with("--liberar fora-da-pasta") && !shots, "a foto não manda ler um modelo de fora: " + p.text);
+    for (const char* tool : {"resumo", "medidas"}) {
+        said = call(server, tool, std::string(tool) == "resumo" ? "{}" : "{\"pecas\":[\"bom\"]}");
+        check(said.ok && said.text.find("vizinho/caixa.gltf: está fora da pasta do projeto, e isso pede o sim") != said.text.npos && said.text.find("--liberar fora-da-pasta\"") != said.text.npos, std::string(tool) + " não lê o modelo de fora, diz por quê, e mede o resto: " + said.text);
+    }
+    check(model("../jogo-de-outro/caixa.gltf") && !shoot(server, from).ok && !shots, "nem com ..");
+
+    // O arquivo da cena vira atalho com o servidor já aberto; e também o que se grava antes de trocar.
+    for (const std::string& trap : {file, file + ".parte"}) {
+        fs::remove(trap), fs::create_symlink(away / "alvo.toml", trap);
+        said = call(server, "gravar");
+        check(refused(said, "gravar: " + trap + ": está fora da pasta do projeto", "fora-da-pasta") && !fs::exists(away / "alvo.toml") && fs::is_symlink(trap), "gravar por atalho para fora: " + said.text);
+        fs::remove(trap);
+    }
+    Mcp far(editor, (away / "fase.cena.toml").string(), &library);
+    said = call(far, "gravar");
+    check(refused(said, "gravar: ", "fora-da-pasta") && !fs::exists(away / "fase.cena.toml"), "gravar num arquivo de fora: " + said.text);
+
+    Mcp freed(editor, (away / "fase.cena.toml").string(), &library, fake, {.leave = true});
+    check(call(freed, "usar", "{\"arquivo\":\"pecas/porta.cena.toml\"}").ok && call(freed, "gravar").ok && fs::exists(away / "fase.cena.toml"), "liberado, lê e grava");
+    check(model("vizinho/caixa.gltf") && shoot(freed, from).ok && shots == 1, "e fotografa");
+    check(!shoot(server, from).ok && shots == 1, "a cena de fora que outro já leu não fica liberada para este");
+    fs::remove_all(base);
+}
+
 int main() {
-    list(), work(), damaged(), lines(), storm(), looking(), ceilings(), pictures(), programs();
+    list(), work(), damaged(), lines(), storm(), looking(), ceilings(), pictures(), programs(), mass(), code(), leaving();
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

@@ -16,6 +16,16 @@ using Photographer = std::function<std::vector<uint8_t>(const std::string& scene
 // modelos. Placa que falta, modelo estragado e programa que não há voltam como motivo, e quem chamou continua de pé.
 Photographer photographer(std::string program, std::string folder, int seconds = 120);
 
+// O que uma pessoa liberou ao abrir o servidor. Sem liberar, cada um destes é recusado, e nada do que o agente manda muda isto.
+struct Permissions {
+    bool code = false;                                      // rodar código livre
+    bool erase = false;                                     // apagar mais de `Mcp::MostErased` peças num pedido
+    bool leave = false;                                     // ler ou gravar arquivo que está fora da pasta do projeto
+};
+// Se `path` leva para fora de `folder`, pelo caminho de verdade: com `..` e com os atalhos seguidos, também o que aponta para o que ainda não há.
+// O que não dá para seguir, como atalho em círculo, conta como fora.
+bool outside(const std::string& path, const std::string& folder);
+
 class Mcp {
 public:
     static constexpr size_t MostMessage = 1 << 20;          // em bytes; uma mensagem maior é recusada sem ser lida
@@ -23,10 +33,14 @@ public:
     static constexpr int LeastSide = 64, MostSide = 1024;   // em pontos; cada lado da foto
     static constexpr size_t MostPhoto = 2 << 20;            // em bytes; o PNG maior que isto é recusado, e não cortado
 
+    static constexpr size_t MostErased = 10;                // peças num pedido, contando as que estão nelas e todos os comandos de `fazer`; mais que isto pede o sim
+
     // O editor vive mais que o servidor. `file` é onde `gravar` escreve; sem ele, a cena fica só na memória.
-    // `library` é a do editor, de onde vêm as peças prontas e os modelos que o resumo e as medidas leem; sem ela, vale a pasta em que o servidor está.
-    // `p` é quem tira a foto; sem ele, a ferramenta `foto` responde que não há quem desenhe.
-    explicit Mcp(Editor& e, std::string f = {}, Library* l = nullptr, Photographer p = {}) : editor(e), file(std::move(f)), library(l ? l : &own), camera(std::move(p)) {}
+    // `library` é a do editor, de onde vêm as peças prontas e os modelos que o resumo e as medidas leem; sem ela, vale a pasta de `file`, se ele é um caminho inteiro, ou a
+    // em que o servidor está. É a pasta dela a do projeto, de onde não se sai sem liberar.
+    // `p` é quem tira a foto; sem ele, a ferramenta `foto` responde que não há quem desenhe. `y` é o que a pessoa liberou: nada, se ela não disse.
+    explicit Mcp(Editor& e, std::string f = {}, Library* l = nullptr, Photographer p = {}, Permissions y = {})
+        : editor(e), file(std::move(f)), own(file.starts_with('/') ? file.substr(0, file.rfind('/') + 1) : "."), library(l ? l : &own), camera(std::move(p)), yes(y) {}
     // Uma mensagem, e a resposta dela numa linha só; nada se era um aviso, que não se responde.
     // Entrada estragada vira resposta de erro, e nunca exceção. A lista de ferramentas sai do editor a cada pedido: comando novo já aparece.
     std::string answer(std::string_view message);
@@ -35,9 +49,10 @@ public:
 private:
     Editor& editor;
     std::string file;
-    Library own{"."};
+    Library own;
     Library* library;
     Photographer camera;
+    Permissions yes;
 };
 
 }  // namespace atelie
