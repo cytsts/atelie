@@ -162,8 +162,10 @@ primeiros; os demorados são à mão, depois de mexer aqui. Entre os níveis sã
 
 O percurso joga com o dedo, tocando e arrastando, o mouse, o teclado e o controle; tenta um lance que a lei da maioria não deixa, sai no meio e volta.
 
-**A tela**, sem placa de vídeo: em [testes/tela.lua](testes/tela.lua), um motor de mentira chama o script do jogo. Trinta partidas ao acaso, em que se desfaz, pausa, vira e arrasta
-a qualquer passo, também com a máquina pensando; depois de cada mexida, as peças da tela são as da partida, e ela ainda anda.
+**A tela**, sem placa de vídeo: em [testes/tela.lua](testes/tela.lua), um motor de mentira chama o script do jogo. Testes com nome conferem
+desfazer, virar, apressar, a volta inteira e os recados. E há sessenta partidas ao acaso, de posições sorteadas com damas e tomadas em série: o dedo encosta, anda e solta aos poucos,
+e no meio se desfaz, pausa e vira, desde antes de a máquina abrir. De tempos em tempos tudo para, e as peças da tela têm de ser as da partida, e ela ainda andar. O sorteio não lê os
+recados: o motivo de um lance recusado só os testes com nome conferem.
 
 **As voltas da tomada**, que a tela mostra, são tantas quantas o segundo gerador acha, em 400 posições sorteadas.
 

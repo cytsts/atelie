@@ -142,7 +142,7 @@ A máquina pensa por número de contas, não por tempo. Assim ela joga igual num
 | Pontos em cem partidas | Médio contra fácil | Difícil contra médio |
 |---|---|---|
 | [damas](../demos/damas/README.md#a-máquina) | 84,5 | 87,5 |
-| [xadrez](../demos/xadrez/README.md#a-máquina) | 98 | 92,5 |
+| [xadrez](../demos/xadrez/README.md#a-máquina) | 98 | 90,5 |
 
 **Mão escondida.** Dominó, truco e pôquer: com a mesma semente, trocam-se só as cartas ou pedras que a máquina não vê. A decisão dela tem de
 ser a mesma. Se mudar, ela está espiando.

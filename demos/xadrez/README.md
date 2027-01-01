@@ -108,7 +108,7 @@ Em cem partidas, cinquenta começos sorteados jogados dos dois lados, medidas em
 |---|---|---|
 | 1, fácil | 60 | — |
 | 2, médio | 600 | 98 pontos: 98 vitórias e 2 derrotas |
-| 3, difícil | 6.000 | 92,5 pontos: 91 vitórias, 3 empates e 6 derrotas |
+| 3, difícil | 6.000 | 90,5 pontos: 87 vitórias, 7 empates e 6 derrotas |
 
 O nível 1 é fraco para outra máquina; se ele é fácil para uma pessoa que está aprendendo, ninguém conferiu ainda.
 
@@ -123,8 +123,9 @@ python3 ferramentas/conferir.py demo demos/xadrez # tudo: também o percurso do 
 O percurso joga com o dedo, tocando e arrastando, o mouse, o teclado e o controle: passa por tomada de passagem, promoção, roque, xeque e mate, guarda a partida em
 texto, abre uma de arquivo, sai no meio e volta.
 
-[testes/tela.lua](testes/tela.lua) joga a tela sem placa de vídeo, com um motor de mentira: aperta cada botão da promoção, da partida em texto e da pergunta antes de trocar, abre textos com defeito, e joga 24 partidas ao
-acaso em que se desfaz, pausa, vira e arrasta a qualquer passo. Depois de cada mexida, as peças da tela são as da partida, e ela ainda anda.
+[testes/tela.lua](testes/tela.lua) joga a tela sem placa de vídeo, com um motor de mentira: aperta cada botão da promoção, da partida em texto e da pergunta antes de trocar,
+abre textos com defeito, e joga 40 partidas ao acaso, do começo ou de posições com promoção, roque e tomada de passagem: o dedo encosta, anda e solta aos poucos, e no meio se desfaz, pausa, vira e abre texto,
+desde antes de a máquina abrir. De tempos em tempos tudo para, e as peças da tela têm de ser as da partida, e ela ainda andar. O sorteio não lê os recados da tela.
 
 Os das regras rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
 primeiros; os demorados são à mão, depois de mexer aqui.

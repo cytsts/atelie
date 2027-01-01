@@ -42,8 +42,8 @@ Em `scripts/jogo.lua`, com as funções do molde:
    `vira_em` escolhe entre eles. Como está guardado, sair na pergunta e voltar mostra a mesma pergunta.
 4. `joga` aplica a regra, escreve o lance, soma no placar se acabou, **guarda**, e anima: a peça, a tomada, a torre no roque e, na chegada, a peça nova.
 5. `continua` confere as peças e as marcas. Se é a vez da máquina, `pede` chama `maquina` ao lado, com `mesa.pensa`: o quadro não trava, e os pontos do texto andam.
-6. `desfaz` volta um lance, ou dois contra a máquina. Se ela ainda pensa, `para` joga fora a conta, e volta só o da pessoa. Confira antes se há
-   lance a desfazer.
+6. `desfaz` volta um lance, ou dois contra a máquina. Se ela ainda pensa, `para` joga fora a conta, e volta só o da pessoa.
+   O dedo que já está na tela também se solta. Confira antes se há lance a desfazer.
 7. `escritos` põe cada lance na língua da pessoa: `Nf3` vira `@lance.n`, que em português é `C`.
 
 ### O que se guarda
@@ -133,8 +133,8 @@ Os do molde, e mais `captura.wav`, `poder.wav`, `erro.wav` e `aviso.wav`, para o
 
 ## 8. Os testes da tela
 
-`testes/apoio/motor.lua` é o motor de mentira das damas, igual. Com ele, `testes/tela.lua` aperta cada botão, abre textos com defeito e joga partidas ao acaso; depois de cada mexida,
-compara as peças da tela com as da partida. Teste comprido chama `coroutine.yield()` entre uma jogada e outra, para não passar do teto de instruções.
+`testes/apoio/motor.lua` é o motor de mentira das damas, igual. Com ele, `testes/tela.lua` aperta cada botão, abre textos com defeito e joga partidas ao acaso,
+com a mão um passo de cada vez (`motor.mexe`); de tempos em tempos, compara as peças da tela com as da partida. Teste comprido chama `coroutine.yield()` entre uma jogada e outra, para não passar do teto de instruções.
 
 ## 9. O percurso
 

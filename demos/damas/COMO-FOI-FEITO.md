@@ -61,8 +61,8 @@ Em `scripts/jogo.lua`, com as funções do molde:
 3. `explica` chama `ways.why` e põe o recado na tela. No meio de uma tomada, a conta é feita com a peça na casa em que ela parou.
 4. `conclui` aplica a regra, soma no placar se acabou, **guarda** e, quando a peça chega, tira as tomadas e mostra a coroação.
 5. `continua` confere as peças, marca o último lance e as que podem jogar e, se é a vez da máquina, chama `maquina` ao lado. A semente dela volta com o lance, e vai na partida.
-6. `desfaz` solta a peça escolhida, se há uma; senão, volta um lance, ou dois contra a máquina. Se ela ainda pensa, `para` joga fora a conta, e volta só o da pessoa. Confira antes se há
-   lance a desfazer: calar a máquina e não desfazer deixa a partida parada.
+6. `desfaz` solta a peça escolhida, se há uma; senão, volta um lance, ou dois contra a máquina. Se ela ainda pensa, `para` joga fora a conta, e volta só o da pessoa.
+   O dedo que já está na tela também se solta: senão, ele escolheria entre os lances de antes. Confira antes se há lance a desfazer: calar a máquina e não desfazer deixa a partida parada.
 7. O que pede a mesa parada, como virar, vai em `pendente`, e `passo` o faz. Com uma tela que prende aberta não há passos: feche-a antes.
 
 ### O que se guarda
@@ -134,7 +134,8 @@ Os do molde, e mais `captura.wav`, `poder.wav` e `erro.wav`, copiados de `arte/s
 ## 9. Os testes da tela
 
 Em `testes/apoio/motor.lua`, um motor de mentira: as funções que o script chama, sem desenhar. Ele não dá passos com uma tela que prende aberta, e demora a responder pela máquina. Com ele,
-`testes/tela.lua` joga partidas ao acaso e, depois de cada mexida, compara as peças da tela com as da partida. Teste comprido chama `coroutine.yield()` entre uma jogada e outra, para
+`testes/tela.lua` joga partidas ao acaso, com a mão um passo de cada vez (`motor.mexe`), e de tempos em tempos compara as peças da tela com as da partida.
+Teste comprido chama `coroutine.yield()` entre uma jogada e outra, para
 não passar do teto de instruções.
 
 ## 10. O percurso
