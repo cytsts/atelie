@@ -159,4 +159,32 @@ test("lance que não pode é recusado, e desfazer volta tudo", function()
   end
   equal(#seen > 100, true, "a partida ao acaso foi longa")
 end)
+test("conferir um lance só diz o mesmo que a lista dos possíveis, para todo número", function()
+  local function agree(s)
+    local known, before, found = {}, Chess.write_position(s), 0
+    for _, move in ipairs(Chess.moves(s)) do known[move] = true end
+    for move = 0, (1 << 17) - 1 do
+      if Chess.play(s, move) then
+        found = found + 1
+        if not known[move] then equal(move, nil, before .. ": aceitou") end
+        Chess.unmake(s)
+      elseif known[move] then
+        equal(nil, move, before .. ": recusou")
+      end
+    end
+    equal(Chess.write_position(s), before, "a posição depois de conferir")
+    return found
+  end
+  local castles = {"r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", "r3k2r/8/8/8/8/8/8/R3K2R b Kq - 0 1", "4k3/8/8/8/8/8/4r3/R3K2R w KQ - 0 1", "1r2k1r1/8/8/8/8/8/8/R3K2R w KQ - 0 1",
+    "rn2k1nr/8/8/8/8/8/8/R3K2R b kq - 0 1", "8/8/8/8/k2Pp2Q/8/8/3K4 b - d3 0 1", "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1"}
+  for _, one in ipairs(Known) do agree(position(one[1])) end
+  for _, fen in ipairs(castles) do agree(position(fen)) end
+  for seed = 1, 4 do                                        -- e em partidas ao acaso, a cada vinte lances
+    local s, total = Chess.read_position(), 0
+    wander(s, 200, seed, function() if s.count % 20 == 0 then total = total + agree(s) end end)
+    equal(total > 50, true, "conferiu lances de verdade")
+  end
+  local s = Chess.read_position()
+  for _, move in ipairs{-1, 1 << 17 | 32 | 42 << 7, 1.5, "e4", {}, false} do equal(Chess.play(s, move), false, "não é um lance: " .. tostring(move)) end
+end)
 finish()

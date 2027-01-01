@@ -62,6 +62,15 @@ local function safe(board, king, us, from, to)
   return good
 end
 
+-- O rei pode fazer o roque para esse lado, 1 o do rei e -1 o da dama? Não passa por casa atacada nem chega em xeque. Quem chama já viu que ele
+-- não está em xeque.
+local function can_castle(s, king, side)
+  local board, us = s.board, s.turn
+  local right = (side == 1 and 1 or 2) << (us == 1 and 0 or 2)
+  return s.rights & right ~= 0 and board[king + side] == 0 and board[king + 2 * side] == 0 and (side == 1 or board[king - 3] == 0)
+    and not attacked(board, king + side, -us) and not attacked(board, king + 2 * side, -us)
+end
+
 -- A tomada de passagem é mesmo possível? Só então ela muda a posição para a conta da repetição.
 local function can_pass(s)
   local board, us, to = s.board, s.turn, s.passing
@@ -247,15 +256,9 @@ function Chess.generate(s, list, noisy)
             n = n + 1; list[n] = from | to << 7
           end
         end
-        local rights = us == 1 and s.rights or s.rights >> 2
-        if not check and not noisy and rights & 3 ~= 0 then -- o rei não sai de xeque, não passa por casa atacada e não chega em xeque
-          if rights & 1 ~= 0 and board[from + 1] == 0 and board[from + 2] == 0
-            and not attacked(board, from + 1, -us) and not attacked(board, from + 2, -us) then
-            n = n + 1; list[n] = from | from + 2 << 7
-          end
-          if rights & 2 ~= 0 and board[from - 1] == 0 and board[from - 2] == 0 and board[from - 3] == 0
-            and not attacked(board, from - 1, -us) and not attacked(board, from - 2, -us) then
-            n = n + 1; list[n] = from | from - 2 << 7
+        if not check and not noisy then
+          for side = 1, -1, -2 do
+            if can_castle(s, from, side) then n = n + 1; list[n] = from | from + 2 * side << 7 end
           end
         end
       else
@@ -286,12 +289,50 @@ function Chess.moves(s, from)
   return list
 end
 
--- Joga, se o lance for possível. Devolve se jogou.
-function Chess.play(s, move)
-  for _, one in ipairs(Chess.moves(s)) do
-    if one == move then Chess.make(s, move); return true end
+-- Este número é um lance possível? Diz o mesmo que procurá-lo na lista de Chess.generate, com uma fração das contas: olha só a peça que anda.
+local function possible(s, move)
+  if not move then return false end
+  local from, to, promotion = move & 127, move >> 7 & 127, move >> 14
+  local board, us = s.board, s.turn
+  local piece, taken = (board[from] or Off) * us, board[to] or Off
+  if piece < 1 or piece > 6 or taken == Off or taken * us > 0 then return false end
+  local walked, king, good = to - from, s.kings[us == 1 and 1 or 2], false
+  if piece == 1 then
+    local up = 10 * us
+    if walked == up then
+      good = taken == 0
+    elseif walked == 2 * up then
+      good = taken == 0 and board[from + up] == 0 and from // 10 == (us == 1 and 3 or 8)
+    elseif walked == up - 1 or walked == up + 1 then
+      good = taken ~= 0 or to == s.passing
+    end
+    if to // 10 == (us == 1 and 9 or 2) then good = good and promotion >= 2 and promotion <= 5; promotion = 0 end
+  elseif piece == 2 then
+    for i = 1, 8 do good = good or walked == Jumps[i] end
+  elseif piece == 6 then
+    if walked == 2 or walked == -2 then return promotion == 0 and can_castle(s, from, walked // 2) and not attacked(board, from, -us) end
+    for i = 1, 8 do good = good or walked == Around[i] end
+    king = to
+  else
+    for _, step in ipairs(Slides[piece]) do
+      local at = from + step
+      while at ~= to and board[at] == 0 do at = at + step end
+      good = good or at == to
+    end
   end
-  return false
+  return good and promotion == 0 and safe(board, king, us, from, to)
+end
+
+-- O maior tamanho de uma partida, em meios lances. Até aí, abrir a guardada cabe numa chamada do motor.
+Chess.Longest = 1000
+
+-- Joga, se o lance for possível. Devolve se jogou e, se não, o motivo.
+function Chess.play(s, move)
+  if s.count >= Chess.Longest then return false, "a partida chegou a " .. Chess.Longest .. " meios lances, e não passa disso" end
+  move = math.tointeger(move)
+  if not possible(s, move) then return false, "não é possível" end
+  Chess.make(s, move)
+  return true
 end
 
 function Chess.in_check(s) return attacked(s.board, s.kings[s.turn == 1 and 1 or 2], -s.turn) end

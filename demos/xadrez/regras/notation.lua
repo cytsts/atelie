@@ -246,13 +246,15 @@ function Chess.read_game(text)
   return s, tags, result
 end
 
--- O que se guarda da partida: onde começou e os lances, só texto e números. Chess.load refaz o resto, conferindo cada lance.
+-- O que se guarda da partida: onde começou e os lances, só texto e números. Chess.load refaz o resto, conferindo cada lance sem gerar os outros.
 function Chess.save(s) return {start = s.start, moves = table.move(s.moves, 1, s.count, 1, {})} end
 function Chess.load(saved)
   local s, wrong = Chess.read_position(saved.start)
   if not s then return nil, wrong end
+  if #saved.moves > Chess.Longest then return nil, ("partida guardada: são %d meios lances, e vai até %d"):format(#saved.moves, Chess.Longest) end
   for i, move in ipairs(saved.moves) do
-    if not Chess.play(s, move) then return nil, "partida guardada: o lance " .. i .. " não é possível" end
+    local played, why = Chess.play(s, move)
+    if not played then return nil, "partida guardada: lance " .. i .. ": " .. why end
   end
   return s
 end

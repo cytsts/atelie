@@ -25,6 +25,18 @@ function play(s, moves)
   return s
 end
 
+-- Joga ao acaso, sempre o mesmo acaso para a mesma semente, até a partida ter `most` meios lances ou não haver lance. Não para nos empates.
+function wander(s, most, seed, each)
+  while s.count < most do
+    local moves = Chess.moves(s)
+    if #moves == 0 then break end
+    seed = seed * 16807 % 2147483647
+    Chess.make(s, moves[seed % #moves + 1])
+    if each then each() end
+  end
+  return s
+end
+
 -- Para onde vai a peça desta casa, em ordem: "d3 d4". Peão que vira peça diz qual.
 function reach(s, square)
   local names = {}

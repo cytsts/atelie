@@ -44,8 +44,11 @@ local text = Chess.write_game(game, {{"White", "Ana"}, {"Black", "Máquina"}})  
 local again, tags, result = Chess.read_game(text)           -- ou nil e o motivo
 ```
 
-Para guardar a partida no meio, `Chess.save(game)` devolve onde ela começou e a lista dos lances, só texto e números, e `Chess.load` a refaz. A
-tabela `game` inteira também é só de números e textos, mas tem inteiros de 64 bits, que não cabem num campo da cena sem perder os últimos algarismos.
+Para guardar a partida no meio, `Chess.save(game)` devolve onde ela começou e a lista dos lances, só texto e números, e `Chess.load` a refaz
+numa chamada só, conferindo cada lance: um arquivo estragado volta `nil` e o motivo. A tabela `game` inteira também é só de números e textos, mas tem inteiros de 64 bits, que não cabem num campo da cena sem perder os últimos algarismos.
+
+**Tamanho:** uma partida vai até 1.000 meios lances, 500 de cada lado. Daí em diante `Chess.play` devolve `false` e o motivo, e uma partida
+guardada maior é recusada. Abrir uma desse tamanho gasta cerca de 470 mil instruções; o teto do motor é um milhão por chamada.
 
 Do PGN lido, comentários, variantes e notas são pulados, e não voltam ao gravar. Um texto com várias partidas é recusado: lê-se uma por vez.
 
