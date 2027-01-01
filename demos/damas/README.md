@@ -88,8 +88,12 @@ Vitória vale um ponto e empate, meio. O mínimo é 60.
 
 Um lance do nível forte não cabe no teto de um milhão de instruções que um script tem por chamada. `machine.thinking(game, contas, semente)` pensa
 aos poucos: devolve uma função que se chama a cada passo do jogo, com quantas contas fazer, e dá o mesmo lance e a mesma semente seguinte.
-Quinhentas contas por passo cabem no teto. Gravada no meio da conta, a partida ainda tem a semente de antes: quem a abre pensa de novo, e chega
-ao mesmo lance.
+Gravada no meio da conta, a partida ainda tem a semente de antes: quem a abre pensa de novo, e chega ao mesmo lance.
+
+Use `machine.SLICE`, de 400 contas por passo. O passo mais caro, com a conta, a jogada, o fim da partida e os lances do outro na mesma chamada,
+gastou 601 mil instruções em doze partidas inteiras do nível 3, medidas fora dos testes, e 626 mil num tabuleiro com doze damas de cada lado,
+que não acontece num jogo. O teste para em 800 mil, para sobrar o que a tela gasta. As regras não têm uma visão à parte: nas damas não há nada
+escondido.
 
 A máquina não sabe das contas de empate: ganhando, ela pode deixar os lances acabarem.
 

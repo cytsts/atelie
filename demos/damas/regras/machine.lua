@@ -5,6 +5,7 @@
 -- O arquivo devolve uma função que recebe as regras, de rules.lua, e devolve a máquina.
 return function(draughts)
   local machine = {LEVELS = {40, 400, 4000}}                -- contas por lance: uma conta é listar os lances de uma posição
+  machine.SLICE = 400                                       -- quantas dessas contas fazer por passo do jogo, com `thinking`: cabe no teto do script
   local generate, make, unmake = draughts.generate, draughts.make, draughts.unmake
   local WIN = 100000
 

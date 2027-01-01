@@ -17,5 +17,5 @@ fi
 "$made" demos/damas regras.lua 100000000000
 "$made" demos/damas gravar.lua 100000000000
 "$made" demos/damas contagem.lua 100000000000
-"$made" demos/damas teto.lua                                # com o teto de instruções que o jogo tem
+"$made" demos/damas teto.lua 800000                         # menos que o milhão que o jogo tem por chamada
 if [ "$1" = longo ]; then "$made" demos/damas longo.lua 100000000000; fi
