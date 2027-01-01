@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Barro e Brasa, de demos/barro-e-brasa, do menu ao fim, pelo percurso gravado.
-Uso: barro.py <atelie_walk_test> <letra.ttf> [--refazer]          o percurso termina igual duas vezes, e também com os efeitos e os sons desligados
+Uso: barro.py <atelie_walk_test> <letra.ttf> [--refazer]          o percurso termina igual duas vezes, e também com os efeitos e os sons desligados; e o começo se joga com o dedo e com o controle
      barro.py <jogador> <atelie_compare> <PASTA DAS FOTOS>        com placa: as fotos, e o mesmo fim no pacote exportado, aberto de outra pasta
 --refazer põe quem joga (testes/apoio/player.lua) numa cópia do jogo, anota as teclas e grava percurso.txt: é o que se faz depois de mudar o jogo de propósito."""
 import contextlib
@@ -99,6 +99,26 @@ def record(program, font, place, longest=60 * 60 * 12):
     raise AssertionError("telas demais")
 
 
+def other_hands(program, font, place):
+    """Sem teclado: começa, anda até o forninho, que guarda a partida, abre o mapa e volta ao menu. Uma vez com o dedo, e outra com o controle."""
+    def touch(x, y, frames=2):
+        return [f" dedo 1 {x} {y}"] * frames + [""] * 4
+
+    def press(*keys):
+        return [line for key in keys for line in (f" tecla {key}", "", "")]
+    drag = [f" dedo 1 {300 + min(i * 12, 120)} 400" for i in range(75)]
+    hands = {
+        "dedo": [""] * 10 + touch(640, 361) + [""] * 50 + drag + [""] * 30 + touch(500, 400) + [""] * 60 + touch(1190, 43) + [""] * 5 + touch(879, 519) + [""] * 20,
+        "controle": [""] * 10 + press("GPAD_A") + [""] * 50 + [" eixo GPAD_LX 1"] * 70 + [""] * 30 + press("GPAD_A") + [""] * 60 + press("GPAD_B", "GPAD_RIGHT", "GPAD_RIGHT", "GPAD_A") + [""] * 20,
+    }
+    for name, lines in hands.items():
+        lines[0] = " tela 1280 720 3.7795277" + lines[0]
+        (place / "maos.txt").write_text("atelie-momentos 1\n" + "".join(f"0.016666668{line}\n" for line in lines))
+        out, _ = run(program, GAME, font, place / "maos.txt", place / name)
+        saved = table(place / name)
+        assert saved["x"] > 100 and "em cenas/menu.cena.toml" in out, f"{name}: não chegou ao forninho, ou não voltou ao menu: {saved}, {out}"
+
+
 def numbers(program, font):
     with tempfile.TemporaryDirectory() as place:
         place = Path(place)
@@ -119,6 +139,7 @@ def numbers(program, font):
         out, _ = run(program, GAME, font, ROUTE, quiet)
         assert b"efeitos.tremer = false" in kept(quiet)["opcoes.toml"] and "opções" not in out, f"as opções desligadas não valeram: {out[:400]}"
         assert table(quiet) == saved, f"sem efeitos e sem som, a partida acabou de outro jeito: {table(quiet)}, e não {saved}"
+        other_hands(program, font, place)
         print(f"{slow.strip()}; {saved['time']:.0f} s de jogo, {len(saved['seen'])} salas, {saved['falls']} quedas")
         print("tudo certo")
 

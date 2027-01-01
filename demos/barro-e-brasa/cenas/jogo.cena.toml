@@ -29,8 +29,15 @@ imagem.arquivo = "arte/fundo-barreiro.png"
 imagem.camada = "fundo"
 imagem.repete = true
 
-[fundo-baixo]
-nome = "Fundo da tela de baixo"
+[fundo-alto]
+nome = "Fundo do alto de um poço"
+imagem.apoio = [0, 0]
+imagem.arquivo = "arte/fundo-barreiro.png"
+imagem.camada = "fundo"
+imagem.repete = true
+
+[fundo-meio]
+nome = "Fundo do meio de um poço"
 imagem.apoio = [0, 0]
 imagem.arquivo = "arte/fundo-barreiro.png"
 imagem.camada = "fundo"

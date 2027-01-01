@@ -115,10 +115,11 @@ function view.build(room, game)
   local built = {things = {}, doors = {}}
   mudar("limite", "mapa.arquivo", ("mapas/limite-%dx%d.mapa.toml"):format(room.w, room.h))
   mover("limite", {room.left, room.top})
-  for i, name in ipairs{"fundo", "fundo-baixo"} do
+  for i, name in ipairs{"fundo", "fundo-meio", "fundo-alto"} do   -- os de cima vão sem o chão pintado, que no meio de um poço parecia água
     mudar(name, "imagem.arquivo", "arte/fundo-" .. room.area .. ".png")
-    mover(name, {0, room.top - 2 + (i - 1) * 176})
-    mudar(name, "imagem.visivel", i <= room.h)
+    mudar(name, "imagem.pedaco", {0, 0, 320, i == 1 and 180 or 146})
+    mover(name, {0, room.bottom - 178 - (i - 1) * 146})
+    mudar(name, "imagem.visivel", i == 1 or room.h > 1)
   end
   walls(room)
   block(room, "=", "tabua", 13, true)
