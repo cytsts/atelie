@@ -31,13 +31,14 @@ struct GameFrame {
 };
 
 // O que se liga ao jogo sem mexer nele: som, telas, física 2D, sorteio. Cada um é um módulo, e a lista está em `jogador/src/modules.cpp`.
-// Numa cena: offer, open, depois input e step quantas vezes for, e close. O módulo nasce antes da primeira e morre depois da última, com o motor ainda aberto.
+// Numa cena: offer, open, depois input, before e step quantas vezes for, e close. O módulo nasce antes da primeira e morre depois da última, com o motor ainda aberto.
 class Module {
 public:
     virtual ~Module() = default;
     virtual void offer(Game&, std::vector<ScriptFunction>&) {}  // põe na lista as funções que os scripts ganham. Os limites delas o jogo confere
     virtual void open(Game&) {}                             // uma cena acabou de abrir, e nenhum script dela rodou ainda
     virtual void input(Game&, GameFrame&) {}                // a cada quadro, antes dos scripts, também com o jogo à espera. Quem pinta por cima recebe antes
+    virtual void before(Game&, float /*segundos*/) {}       // a cada passo, antes dos scripts: é onde o relógio do jogo anda. Com o jogo à espera, não há passo
     virtual void step(Game&, float /*segundos*/) {}         // a cada passo, depois dos scripts e antes da câmera
     virtual void paint(Game&, Brush&, const GameView&) {}   // a cada quadro, por cima da cena
     virtual void close(Game&) {}                            // a cena vai sair, ou o jogo vai fechar: os scripts já saíram, e a cena ainda está lá. O último a abrir fecha primeiro
@@ -84,6 +85,8 @@ public:
     Camera2D camera;
     std::vector<Picture> pictures;                          // só cresce
     std::vector<std::string> troubles;
+    uint64_t seed;                                          // a da partida, para quem sorteia: outra a cada jogo que abre. Para repetir uma partida, ponha a dela antes de `open`
+    ScriptLimits limits;                                    // os de cada script; valem para os que ainda vão abrir
     bool over = false;                                      // alguém pediu para fechar o jogo, como o botão de sair de uma tela: quem tem a janela olha a cada quadro
     std::function<void(const std::string&)> says;           // o que os scripts dizem; sem ela, vai para a saída do programa
 

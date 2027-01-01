@@ -104,6 +104,8 @@ build/jogador/jogador meu-jogo --sem-janela --tela 640x360 --foto antes.png --se
 build/jogador/jogador meu-jogo --ensaio janela.png --segura direita --passos 120     # o mesmo, na janela: fotografa e fecha
 ```
 
+`--semente 42` repete os sorteios de um módulo que use `game.seed`; sem ela, cada vez que o jogo abre é outra.
+
 Sai com erro se o jogo teve algum defeito. Sem placa nem foto, um teste em C++ usa a classe `Game`, em
 [game.h](../jogador/include/atelie/game.h), como em [testes/jogador/game.cpp](../testes/jogador/game.cpp).
 
@@ -134,7 +136,8 @@ list.push_back(std::make_unique<Pause>());         // em modules()
 | `offer(game, lista)` | a cada cena, antes de `open` | as funções que os scripts ganham, com os limites conferidos |
 | `open(game)` | a cena abriu, e nenhum script rodou | a física monta os corpos com `game.scene()` e `game.grounds()` |
 | `input(game, quadro)` | a cada quadro, antes dos scripts, também com o jogo à espera | as telas leem o dedo, as teclas e o controle |
-| `step(game, segundos)` | a cada passo, depois dos scripts e antes da câmera | a física anda, e move as peças com `game.editor()`; o relógio do sorteio conta |
+| `before(game, segundos)` | a cada passo, antes dos scripts | o relógio do jogo anda |
+| `step(game, segundos)` | a cada passo, depois dos scripts e antes da câmera | a física anda, e move as peças com `game.editor()` |
 | `paint(game, pincel, tela)` | a cada quadro, por cima da cena | as telas se desenham |
 | `close(game)` | a cena vai sair, ou o jogo vai fechar | largar o que é da cena. Os scripts já saíram, e a cena ainda está lá |
 
@@ -151,7 +154,7 @@ Um botão só numa parte da tela não precisa de `taken`: a ação ligada a `Sou
 
 **Falar com o jogo.** `game.send("heroi", "bateu", {"parede"})` avisa o script de uma peça. `game.go("cenas/fim.cena.toml")` troca de cena no fim do passo,
 e se pode chamar de qualquer lugar. `game.over = true` fecha o jogo. `game.trouble` avisa um defeito. `game.project.fields` tem o que é do módulo no
-`projeto.toml`, e `game.inside(arquivo)` diz se um caminho fica na pasta do projeto: pergunte antes de abrir `game.path(arquivo)`.
+`projeto.toml`, `game.seed` é a semente da partida, e `game.inside(arquivo)` diz se um caminho fica na pasta do projeto: pergunte antes de abrir `game.path(arquivo)`.
 
 ## O que ainda não faz
 

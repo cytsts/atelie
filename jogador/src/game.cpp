@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <random>
 #include <utility>
 
 #include "atelie/frames_file.h"
@@ -44,7 +45,11 @@ static const std::vector<Field>& fields() {
 // O texto de um campo, sem copiar: nulo se não há, ou se está vazio.
 static const std::string* words(const Piece& p, std::string_view field) { const Value* v = p.find(field); const auto* t = v ? v->as<std::string>() : nullptr; return t && !t->empty() ? t : nullptr; }
 
-Game::Game(std::vector<std::unique_ptr<Module>> m) : parts(std::move(m)) { for (const char* name : Inputs) inputs[name]; }
+Game::Game(std::vector<std::unique_ptr<Module>> m) : parts(std::move(m)) {
+    std::random_device dice;
+    seed = uint64_t(dice()) << 32 | dice();
+    for (const char* name : Inputs) inputs[name];
+}
 Game::~Game() { close(); }
 
 void Game::trouble(const std::string& what) { if (std::find(troubles.begin(), troubles.end(), what) == troubles.end()) troubles.push_back(what); }
@@ -175,7 +180,7 @@ std::vector<ScriptFunction> Game::functions() {
         f.run = [this, name = f.name, rules = f.rules, run = std::move(f.run)](const Arguments& with) {
             std::string wrong = live->check(rules, with);
             ScriptReply r = wrong.empty() ? run(with) : ScriptReply{std::nullopt, std::move(wrong)};
-            if (!r.wrong.empty()) r.wrong = name + ": " + r.wrong;
+            if (!r.wrong.empty() && !r.wrong.starts_with(name + ": ")) r.wrong = name + ": " + r.wrong;
             return r;
         };
         all.push_back(std::move(f));
@@ -279,7 +284,7 @@ void Game::refresh() {
         if (!has_script(id, s)) continue;
         if (brains.size() >= MostScripts) { trouble(file + ": passou de " + std::to_string(MostScripts) + " peças com script, e as outras ficam sem"); break; }
         Brain& b = brains[id];
-        b.file = s, b.script = lua_script(offered);
+        b.file = s, b.script = lua_script(offered, limits);
         if (inside(s) && !b.script->open(path(s))) trouble(b.script->error()->say());
         send(id, Script::Start, {id});
     }
@@ -301,6 +306,7 @@ void Game::animate(float seconds) {
     for (const auto& [id, cue] : cues) send(id, "aviso", {cue});
 }
 void Game::step() {
+    for (const auto& part : parts) part->before(*this, Step);
     refresh();
     std::vector<std::string> ids;
     for (const auto& [id, b] : brains) ids.push_back(id);

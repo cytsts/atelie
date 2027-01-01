@@ -42,6 +42,9 @@ with Screen() as screen, tempfile.TemporaryDirectory() as folder:
     run("--ensaio", folder / "na-janela.png", "--tela", "640x360", *walk)
     assert changed("andou", "na-janela") == 0, "a janela não mostra o mesmo jogo da foto"
     run(*small, "--segura", "voar", code=2)
+    run(*small, "--semente", "18446744073709551615", "--passos", "1")
+    for wrong in ("-1", "7x", "18446744073709551616"):
+        run(*small, "--semente", wrong, code=2)
 
     # Sem --tela, a janela abre do tamanho que o projeto diz. E o que falta aparece com o nome, sem derrubar o jogo.
     settings = game / "projeto.toml"

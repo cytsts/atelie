@@ -348,6 +348,42 @@ static void leaves_later() {
     g.step();
     check(said == "100 abriu " && g.editor().piece("so") && !g.editor().piece("heroi") && g.troubles.empty(), "o script termina, e só então a cena troca: " + said + all(g.troubles));
 }
+// O que o sorteio e o relógio pedem: andar antes dos scripts, a semente da partida, os limites dos scripts e o erro com o nome da função uma vez só.
+static void serves_match() {
+    struct Clock : Module {
+        int ticks = 0;
+        uint64_t seed = 0;
+        void offer(Game&, std::vector<ScriptFunction>& list) override {
+            list.push_back({"relogio", "Diz o passo.", {}, "o passo", [this](const Arguments&) { return ScriptReply{Value(ticks), ""}; }});
+            list.push_back({"sortear", "Não deixa.", {}, "", [](const Arguments&) { return ScriptReply{std::nullopt, "sortear: acabou"}; }});
+            list.push_back({"jogar", "Não deixa.", {}, "", [](const Arguments&) { return ScriptReply{std::nullopt, "acabou"}; }});
+        }
+        void open(Game& g) override { seed = g.seed; }
+        void input(Game&, GameFrame& f) override { f.held = f.mouse.has_value(); }
+        void before(Game&, float) override { ticks++; }
+    };
+    write("heroi.lua", "function passo() dizer(relogio()); if relogio() == 2 then sortear() end end\n");
+    write("cena.lua", "function passo() if relogio() == 2 then jogar() end end\n");
+    write("dentro.lua", "function passo() for i = 1, 20000 do end end\n");
+    auto made = std::make_unique<Clock>();
+    Clock& clock = *made;
+    std::vector<std::unique_ptr<Module>> list;
+    list.push_back(std::move(made));
+    Game g(std::move(list)), other;
+    check(g.seed != other.seed, "cada jogo que abre tem outra semente");
+    std::string said;
+    g.seed = 77, g.limits.steps = 10000, g.says = [&](const std::string& line) { said += line + " "; };
+    if (!start(g)) return;
+    check(clock.seed == 77, "a semente posta antes de abrir chega ao módulo");
+    Actions none;
+    GameFrame runs{none, {}, Game::Step}, waits{none, {}, Game::Step, Vec2{}};
+    g.update(runs), g.update(waits), g.update(waits), g.update(runs);
+    check(said == "1 2 " && clock.ticks == 2, "o relógio anda antes dos scripts, e para com o jogo à espera: " + said);
+    const std::string wrong = all(g.troubles);
+    check(wrong.find(": sortear: acabou") != wrong.npos && wrong.find("sortear: sortear") == wrong.npos && wrong.find(": jogar: acabou") != wrong.npos, "o erro diz o nome da função uma vez: " + wrong);
+    check(wrong.find("dentro.lua") != wrong.npos && g.troubles.size() == 3, "o limite do jogo vale para o script: " + wrong);
+    for (const char* name : {"cena.lua", "dentro.lua"}) write(name, "-- nada\n");  // os testes que vêm depois não têm este módulo
+}
 // O jogo com a entrada de verdade, sem janela: as teclas e os dedos de cada quadro passam pelos módulos.
 struct Hands {
     Game& g;
@@ -488,7 +524,7 @@ int main(int argc, char** argv) {
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), survives_big_numbers(), complains();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), survives_big_numbers(), complains();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

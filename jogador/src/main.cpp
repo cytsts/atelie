@@ -2,7 +2,9 @@
 // O jogador: abre a pasta de um projeto 2D e roda o jogo, na janela ou sem ela.
 //   jogador PASTA                                             abre a janela
 //   jogador PASTA --sem-janela [O QUE FAZER...]               na ordem: --segura AÇÃO, --solta AÇÃO, --passos QUANTOS e --foto ARQUIVO.png
+//   com --semente NÚMERO, os sorteios se repetem
 //   jogador PASTA --ensaio ARQUIVO.png [O QUE FAZER...]       faz o mesmo na janela, guarda como ela aparece e fecha
+#include <charconv>
 #include <cstdio>
 #include <set>
 #include <string>
@@ -109,7 +111,7 @@ private:
     bool asked = false, followed = false;
 };
 int usage(const std::string& why) {
-    fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] ...\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());
+    fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA] [--semente NÚMERO]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] ...\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());
     for (const char* name : Game::Inputs) fprintf(stderr, " %s", name);
     return fprintf(stderr, "\n"), 2;
 }
@@ -123,11 +125,16 @@ int main(int argc, char** argv) {
     for (size_t i = 0; i < rest.size(); i++) {
         const std::string& a = rest[i];
         if (!a.starts_with("--")) { if (!folder.empty()) return usage("só cabe uma pasta: " + folder + " ou " + a); folder = a; continue; }
-        if (a != "--segura" && a != "--solta" && a != "--passos" && a != "--foto" && a != "--ensaio") return usage("não conheço " + a);
+        if (a != "--segura" && a != "--solta" && a != "--passos" && a != "--foto" && a != "--ensaio" && a != "--semente") return usage("não conheço " + a);
         if (i + 1 == rest.size()) return usage("falta o que vem depois de " + a);
         std::string with = rest[++i];
         if ((a == "--segura" || a == "--solta") && !input(with)) return usage("não há a ação " + with);
         if (a == "--passos" && (with.empty() || with.size() > 7 || with.find_first_not_of("0123456789") != with.npos)) return usage("--passos pede um número inteiro");
+        if (a == "--semente") {
+            const auto [end, wrong] = std::from_chars(with.data(), with.data() + with.size(), player.game.seed);
+            if (wrong != std::errc() || end != with.data() + with.size()) return usage("--semente pede um número inteiro, de 0 a 18446744073709551615");
+            continue;
+        }
         if (a == "--foto" || a == "--ensaio") with = std::filesystem::absolute(with).string();
         if (a == "--ensaio") player.rehearsal = with; else player.orders.push_back({a, with});
     }
