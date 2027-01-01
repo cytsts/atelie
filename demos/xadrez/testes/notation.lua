@@ -86,6 +86,17 @@ teste("os lances escritos, em fatias, são os de um por um", function()
   equal(table.concat(list, " "), table.concat(wanted, " "), "os lances")
   equal(slices > 3, true, "em fatias: " .. slices)
   equal(#Chess.continue(Chess.write_moves(Chess.read_position()), 20), 0, "partida sem lance")
+  local function all(text, fen)                              -- joga, e escreve tudo de novo
+    local job, written = Chess.write_moves(play(Chess.read_position(fen), text)), nil
+    repeat written = Chess.continue(job, 2) until written
+    equal(table.concat(written, " "), text, fen or "do começo")
+  end
+  all("f3 e5 g4 Qh4#")
+  all("e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#")
+  all("e4 f5 Qh5+ g6 Qxg6+ hxg6")
+  all("Nbd2 Kd8", "4k3/8/8/8/8/5N2/8/1N2K3 w - - 0 1")       -- dois cavalos chegam lá: diz a coluna
+  all("N1f3 Kd8", "4k3/8/8/6N1/8/8/8/4K1N1 w - - 0 1")       -- na mesma coluna, a fileira
+  all("Qh4e1 Kc8", "1k6/8/8/8/4Q2Q/8/8/K6Q w - - 0 1")       -- três damas: as duas
 end)
 
 teste("PGN lido e gravado de volta igual", function()
