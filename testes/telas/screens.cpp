@@ -1,0 +1,388 @@
+// SPDX-License-Identifier: MIT
+// As telas do jogo sem janela nem placa de vídeo: o arquivo e os defeitos dele, onde cada coisa cai em janelas de todo tamanho, e a mesma tela usada
+// por dedo, mouse, teclado e controle, com a entrada passando pelas ações do motor. E o script, que monta uma tela e recebe o que foi acionado.
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+
+#include "atelie/image.h"
+#include "atelie/screen_keys.h"
+#include "atelie/screen_script.h"
+#include "atelie/screen_view.h"
+
+using namespace atelie;
+static int errors = 0, done = 0;
+static void check(bool ok, const std::string& what) { done++; if (!ok) errors++, printf("ERRO: %s\n", what.c_str()); }
+static bool has(const std::string& text, const std::string& part) { return text.find(part) != text.npos; }
+static std::string slurp(const std::string& path) { const auto b = load_file(path); return {b.begin(), b.end()}; }
+static Brush brush;
+
+static const char* const Sample = R"(# uma de cada
+[tela]
+formato = 1
+comeca = "iniciar"
+volta = "sair"
+
+[caixa]
+tipo = "caixa"
+largura = 800
+
+[titulo]
+tipo = "texto"
+em = "caixa"
+texto = "Ação, João e a Maçã"   # com acento
+tamanho = "titulo"
+
+[iniciar]
+tipo = "botao"
+em = "caixa"
+texto = "Iniciar"
+
+[partes]
+tipo = "abas"
+em = "caixa"
+
+[um]
+tipo = "aba"
+em = "partes"
+texto = "Um"
+
+[fases]
+tipo = "lista"
+em = "um"
+itens = ["Praia", "Gruta", "Morro", "Vila", "Farol", "Cais", "Mangue", "Recife"]
+linhas = 3
+
+[dois]
+tipo = "aba"
+em = "partes"
+texto = "Dois"
+
+[volume]
+tipo = "deslizante"
+em = "dois"
+texto = "Volume"
+de = 0
+ate = 1
+passo = 0.1
+valor = 0.5
+
+[mudo]
+tipo = "ligar"
+em = "dois"
+texto = "Mudo"
+
+[sair]
+tipo = "botao"
+em = "caixa"
+texto = "Sair"
+)";
+
+static GameScreen sample() {
+    Flaws flaws;
+    auto s = GameScreen::read_file(Sample, flaws);
+    for (const Flaw& f : flaws) check(false, "a tela de exemplo: " + f.say());
+    return s.value_or(GameScreen{});
+}
+
+// ---- o arquivo ----
+static void file() {
+    const GameScreen s = sample();
+    check(s.controls().size() == 10 && s.first == "iniciar" && s.back == "sair" && s.find("titulo")->text("texto") == "Ação, João e a Maçã", "o arquivo vira a tela, na ordem, com acento");
+    check(*s.read("volume", "valor") == Value(.5) && *s.read("fases", "escolhido") == Value(0) && *s.read("caixa", "ancora") == Value("centro") && !s.read("titulo", "valor") && *s.read("tela", "prende") == Value(true), "cada campo se lê, e o que ninguém disse vem com o valor de costume");
+    const struct { const char *from, *to, *says; int line; } Wrong[] = {
+        {"formato = 1", "formato = 2", "mais novo", 3},
+        {"comeca = \"iniciar\"", "comeca = \"titulo\"", "se aciona", 4},
+        {"largura = 800", "largura = \"800\"", "é um número", 9},
+        {"largura = 800", "larguro = 800", "não tem este campo; tem", 9},
+        {"tipo = \"texto\"", "tipo = \"texo\"", "o tipo é um destes", 11},
+        {"tamanho = \"titulo\"", "tamanho = \"grande\"", "corpo titulo pequeno", 15},
+        {"em = \"um\"", "em = \"outra\"", "não há antes disto", 31},
+        {"em = \"um\"", "em = \"partes\"", "dentro de abas só vai aba", 31},
+        {"linhas = 3", "linhas = 3.5", "inteiro", 35},
+        {"ate = 1\n", "ate = 0\n", "tem de ser maior", 47},
+        {"valor = 0.5", "valor = 5", "passa do limite", 49},
+        {"[sair]", "[mudo]", "já está na linha", 56},
+        {"texto = \"Sair\"", "texto = \"Sair", "aspas", 59},
+    };
+    for (const auto& w : Wrong) {
+        std::string t = Sample;
+        t.replace(t.find(w.from), std::string(w.from).size(), w.to);
+        Flaws flaws;
+        check(!GameScreen::read_file(t, flaws) && !flaws.empty() && has(flaws[0].say(), w.says) && flaws[0].line == w.line, std::string(w.to) + " é recusado, com a linha: " + (flaws.empty() ? "passou" : flaws[0].say()));
+    }
+    GameScreen t = sample();
+    check(has(t.add("outra", "caixa", ""), "já há uma caixa em centro") && t.add("outra", "caixa", "", {{"ancora", "cima"}}).empty() && has(t.change("outra", "ancora", "centro"), "já há uma caixa"), "duas caixas no mesmo canto são recusadas");
+    check(t.remove("partes").empty() && !t.find("volume") && t.find("sair") && t.remove("sair").empty() && t.back.empty(), "tirar leva o que está dentro, e quem apontava para ele");
+    check(t.change("iniciar", "texto", "\xFF").size() && t.change("iniciar", "texto", 3).size() && t.find("iniciar")->text("texto") == "Iniciar", "o que é recusado não muda nada");
+}
+
+// ---- onde cada coisa cai ----
+struct Window { int w, h; float mm; Region cut; };         // `cut`: quanto se perde à esquerda, em cima, à direita e embaixo
+static void fit(Screens& s, const Window& w) {
+    brush.begin(w.w, w.h);
+    s.space = screen_space(brush, {w.cut.x, w.cut.y, float(w.w) - w.cut.x - w.cut.w, float(w.h) - w.cut.y - w.cut.h}, w.mm);
+}
+static const Window Desk{1920, 1080, 96 / 25.4f, {}};
+static const std::vector<Window> Windows = {
+    Desk, {3840, 2160, 7, {}}, {1280, 720, 3.78f, {}}, {800, 600, 3.78f, {}}, {640, 360, 3.78f, {}}, {450, 900, 3.78f, {0, 60, 0, 30}}, {2400, 1080, 16, {130, 0, 60, 50}}, {1080, 2400, 16, {0, 130, 0, 60}},
+    {300, 300, 3.78f, {20, 20, 20, 20}}, {1000, 240, 3.78f, {}}, {5000, 900, 3.78f, {}},
+};
+static bool in(const Region& a, const Region& b) { return a.x >= b.x - .5f && a.y >= b.y - .5f && a.x + a.w <= b.x + b.w + .5f && a.y + a.h <= b.y + b.h + .5f; }
+static bool meet(const Region& a, const Region& b) { return std::min(a.x + a.w, b.x + b.w) - std::max(a.x, b.x) > .5f && std::min(a.y + a.h, b.y + b.h) - std::max(a.y, b.y) > .5f; }
+
+static void places(const std::string& folder) {
+    for (const Window& w : Windows) for (const std::string name : {"sample", "nine", "inicio", "opcoes", "placar"}) {
+        Screens s;
+        const auto wrong = s.load(folder);
+        check(wrong.empty(), "as telas do exemplo são lidas: " + (wrong.empty() ? "" : wrong[0]));
+        s.put("sample", sample());
+        GameScreen nine;                                    // uma caixa em cada um dos nove lugares
+        for (const char* a : {"centro", "cima", "baixo", "esquerda", "direita", "cima-esquerda", "cima-direita", "baixo-esquerda", "baixo-direita"}) {
+            check(nine.add(a, "caixa", "", {{"ancora", a}, {"largura", 500}, {"linha", a == std::string("baixo")}}).empty(), "uma caixa em cada lugar");
+            for (const char* k : {"-a", "-b", "-c"}) nine.add(std::string(a) + k, "botao", a, {{"texto", "Botão com nome comprido"}});
+        }
+        s.put("nine", nine);
+        fit(s, w), check(s.open(name).empty(), "abre"), s.update({});
+        const std::string where = name + " em " + std::to_string(w.w) + "x" + std::to_string(w.h) + ": ";
+        const auto spots = [&]() -> const std::vector<Screens::Spot>& { return s.shown()[0].spots; };
+        bool safe = true, apart = true, big = true, wide = true;
+        for (const auto& a : spots()) {
+            safe = safe && (a.seen.w <= 0 || in(a.seen, s.space.safe)) && (a.box >= 0 || in(a.all, s.space.safe));
+            if (s.find(name)->find(a.id)->acts()) big = big && a.all.h * s.space.scale >= 9 * w.mm - .5f;
+            if (a.box >= 0) wide = wide && a.all.x >= spots()[size_t(a.box)].view.x - .5f && a.all.x + a.all.w <= spots()[size_t(a.box)].view.x + spots()[size_t(a.box)].view.w + .5f;
+            for (const auto& b : spots()) if (&a != &b && a.box == b.box && a.kind != Control::Tabs && b.kind != Control::Tabs) apart = apart && !meet(a.all, b.all);
+        }
+        check(safe, where + "nada sai da área segura");
+        check(apart, where + "nada passa por cima de outra coisa");
+        check(big, where + "tudo o que se toca tem nove milímetros de altura");
+        check(wide, where + "nada passa dos lados da caixa");
+        if (!s.grabs()) continue;
+        // Só com as setas se chega a tudo, a partir de qualquer um, e o que ganha o foco aparece.
+        std::vector<std::string> reached{s.shown()[0].focus};
+        bool shown = true;
+        for (size_t i = 0; i < reached.size(); i++) for (const auto& [x, y] : {std::pair{0, 1}, std::pair{0, -1}, std::pair{1, 0}, std::pair{-1, 0}}) {
+            if (reached[i].empty()) continue;
+            s.find(name)->change("tela", "comeca", reached[i]), s.open(name), s.update({});
+            for (int k = 0; k < 14; k++) {
+                const std::string was = s.shown()[0].focus;
+                s.update({.x = x, .y = y}), s.update({}), s.arrange();
+                const auto& o = s.shown()[0];
+                const auto* f = o.find(o.focus);
+                if (o.focus == was || !f) continue;
+                shown = shown && f->seen.h >= std::min(f->all.h, s.theme.row * s.unit()) * .5f;
+                if (std::find(reached.begin(), reached.end(), o.focus) == reached.end()) reached.push_back(o.focus);
+            }
+        }
+        for (const auto& a : spots()) if (s.find(name)->find(a.id)->on()) check(std::find(reached.begin(), reached.end(), a.id) != reached.end(), where + "as setas chegam a " + a.id);
+        check(shown, where + "quem tem o foco está à vista");
+    }
+    // O texto: nenhuma linha passa da largura, e nenhuma letra se perde.
+    Screens s;
+    GameScreen t;
+    const std::string words = "A maré sobe às seis. Otorrinolaringologistaçãoquenãocabenumalinhasódetãocomprida, e pronto.\n\nFim.";
+    t.add("c", "caixa", "", {{"largura", 400}}), t.add("t", "texto", "c", {{"texto", words}}), s.put("t", t), fit(s, Desk), s.open("t"), s.arrange();
+    const auto& p = *s.shown()[0].find("t");
+    bool inside = true;
+    std::string all, want;
+    for (const auto& line : p.lines) inside = inside && brush.measure(line, p.letter).x <= p.all.w + 2, all += line;
+    for (const char c : words) if (c != ' ' && c != '\n') want += c;
+    std::erase(all, ' ');
+    check(inside && p.lines.size() > 4 && all == want, "o texto quebra na largura da caixa, sem perder letra nem partir acento");
+}
+
+// ---- usar ----
+// Uma pessoa diante da tela: cada gesto vira momentos, como os que o motor manda, e passa pelas ações.
+struct Person {
+    Screens s;
+    Actions actions;
+    ScreenKeys keys{actions};
+    Moment now;
+    std::vector<ScreenEvent> got;
+    std::optional<Vec2> mouse;
+    enum { GameTap, GameDrag };
+
+    explicit Person(const Window& w = Desk) {
+        s.put("t", sample()), fit(s, w), check(s.open("t").empty(), "abre");
+        now.width = w.w, now.height = w.h, now.mm = w.mm, now.seconds = 1 / 60.f;
+        actions.bind(GameTap, {Source::tap()});
+        frame(), frame();
+    }
+    void frame() { actions.read(now); for (auto& e : s.update(keys.read(s, now.seconds, mouse))) got.push_back(e); s.arrange(); }
+    void tap(InputEnum k) { now.held = {k}, frame(), now.held.clear(), frame(); }
+    void push(InputEnum axis, float v) { now.sticks = {{axis, v}}, frame(), now.sticks.clear(), frame(); }
+    void finger(Vec2 from, Vec2 to, int steps = 1, int id = 1) {
+        const float k = s.space.scale;
+        for (int i = 0; i <= steps; i++) now.fingers = {{id, (from.x + (to.x - from.x) * float(i) / float(steps)) * k, (from.y + (to.y - from.y) * float(i) / float(steps)) * k}}, frame();
+        now.fingers.clear(), frame();
+    }
+    Vec2 middle(const std::string& id) const { const auto* p = s.shown().back().find(id); return p ? Vec2{p->seen.x + p->seen.w / 2, p->seen.y + p->seen.h / 2} : Vec2{-1, -1}; }
+    void touch(const std::string& id) { finger(middle(id), middle(id)); }
+    std::string focus() const { return s.shown().back().focus; }
+    std::string said() { std::string o; for (const auto& e : got) o += e.control + "=" + e.value.write() + " "; got.clear(); return o; }
+    float rolled(const std::string& id) const { const auto& r = s.shown().back().rolled; const auto i = r.find(id); return i == r.end() ? 0 : i->second; }
+};
+
+static void used() {
+    // A mesma volta pela tela inteira, por teclado, por controle e por alavanca: o que se aciona é igual.
+    const std::string Tour = "iniciar=true fases=3 partes=\"dois\" volume=0.6 mudo=true sair=true ";
+    struct Device { const char* name; InputEnum up, down, left, right, ok; bool stick; };
+    for (const Device& w : {Device{"teclado", K_UPARROW, K_DOWNARROW, K_LEFTARROW, K_RIGHTARROW, K_ENTER, false}, Device{"controle", GPAD_UP, GPAD_DOWN, GPAD_LEFT, GPAD_RIGHT, GPAD_A, false}, Device{"alavanca", INPUT_NONE, INPUT_NONE, INPUT_NONE, INPUT_NONE, GPAD_A, true}}) {
+        Person p;
+        const auto down = [&] { if (w.stick) p.push(GPAD_LY, -1); else p.tap(w.down); };
+        const auto right = [&] { if (w.stick) p.push(GPAD_LX, 1); else p.tap(w.right); };
+        check(p.focus() == "iniciar", std::string(w.name) + ": o foco começa em quem o arquivo diz");
+        p.tap(w.ok), down(), check(p.focus() == "partes", std::string(w.name) + ": o foco desce"), down(), down(), down(), p.tap(w.ok);
+        for (int i = 0; i < 3; i++) { if (w.stick) p.push(GPAD_LY, 1); else p.tap(w.up); }
+        right(), down(), right(), down(), p.tap(w.ok), down(), p.tap(w.ok);
+        const std::string said = p.said();
+        check(said == Tour, std::string(w.name) + ": a volta pela tela aciona " + said);
+    }
+    {
+        Person p;
+        p.touch("iniciar"), p.finger({p.middle("fases").x, p.s.shown()[0].find("fases")->view.y + 2.5f * p.s.theme.row}, {p.middle("fases").x, p.s.shown()[0].find("fases")->view.y + 2.5f * p.s.theme.row});
+        const Region tab = p.s.shown()[0].find("partes")->tabs[1].second;
+        p.finger({tab.x + 20, tab.y + 20}, {tab.x + 20, tab.y + 20});
+        const Region k = p.s.track(p.s.shown()[0].find("volume")->all);
+        p.finger({k.x + k.w * .61f, k.y + 2}, {k.x + k.w * .61f, k.y + 2}), p.touch("mudo"), p.touch("sair");
+        const std::string said = p.said();
+        check(said == Tour && !p.s.focused(), "dedo, ou mouse apertado: a mesma volta aciona " + said);
+        p.finger(p.middle("volume"), p.middle("volume")), p.said();
+        p.finger({k.x + k.w * .1f, k.y}, {k.x + k.w * 1.4f, k.y + 3}, 10), check(*p.s.find("t")->read("volume", "valor") == Value(1.) && has(p.said(), "volume=0.5 "), "arrastar o controle deslizante passa pelos valores e para no fim");
+    }
+    {   // o dedo que desiste, o que segura muito e o que sai com a janela
+        Person p;
+        const Vec2 a = p.middle("iniciar");
+        p.finger(a, {a.x, a.y + 400}, 8), check(p.said().empty(), "sair do botão antes de soltar não o aciona");
+        p.finger(a, a, 60), check(p.said() == "iniciar=true ", "segurar um segundo e soltar em cima aciona uma vez");
+        p.now.fingers = {{1, a.x, a.y}}, p.frame(), check(p.s.is_pressed(p.s.shown()[0], "iniciar"), "enquanto o dedo está em cima, o botão está apertado");
+        p.now.lost = true, p.now.fingers.clear(), p.frame(), p.now.lost = false, p.frame(), check(p.said().empty(), "a janela que perde a vez não aciona o que estava apertado");
+    }
+    {   // a lista: arrastar rola e não escolhe; a roda também rola
+        Person p;
+        const Vec2 a = p.middle("fases");
+        p.finger(a, {a.x + 3, a.y - 150}, 10), check(p.said().empty() && std::fabs(p.rolled("fases") - 150) < 1, "arrastar a lista a rola, e não escolhe");
+        p.finger(a, a), check(p.said() == "fases=4 ", "e o toque seguinte escolhe a linha que está ali agora");
+        p.finger(a, {a.x, a.y - 5000}, 10), check(p.rolled("fases") == 5 * p.s.theme.row, "a lista para no fim");
+        p.mouse = Vec2{a.x, a.y}, p.frame(), p.tap(MOUSE_WHEEL_UP), check(p.rolled("fases") == 4 * p.s.theme.row, "a roda do mouse rola o que está debaixo do cursor");
+        p.mouse = Vec2{a.x, a.y + 2}, p.frame(), check(p.focus() == "fases" && p.s.shown()[0].rows.at("fases") == 5 && p.s.focused(), "passar o mouse por cima dá o foco, na linha certa");
+        p.tap(K_ENTER), check(p.said() == "fases=6 ", "e o Enter escolhe ela");
+    }
+    {   // segurar a direção
+        Person p;
+        p.tap(K_DOWNARROW), p.tap(K_DOWNARROW), p.now.held = {K_DOWNARROW};
+        for (int i = 0; i < 20; i++) p.frame();
+        check(p.s.shown()[0].rows.at("fases") == 1, "antes de quatro décimos de segundo, a direção segurada anda uma vez só");
+        for (int i = 0; i < 20; i++) p.frame();
+        const int rows = p.s.shown()[0].rows.at("fases");
+        check(rows >= 3 && rows <= 5 && p.rolled("fases") > 0, "depois, ela se repete, e a lista rola atrás do foco: linha " + std::to_string(rows));
+        p.now.held.clear(), p.frame(), p.tap(K_E), check(p.said() == "partes=\"dois\" " && p.s.shown()[0].find("volume") && !p.s.shown()[0].find("fases"), "E troca de aba, de onde o foco estiver");
+        p.tap(GPAD_L1), check(p.said() == "partes=\"um\" ", "e o L1 volta");
+        p.tap(K_ESCAPE), check(p.said() == "sair=true ", "Esc aciona quem a tela diz");
+    }
+    {   // desligado não se usa nem ganha foco
+        Person p;
+        p.s.find("t")->change("iniciar", "ativo", false), p.frame(), check(p.focus() == "partes", "o que é desligado perde o foco");
+        p.touch("iniciar"), p.tap(K_UPARROW), check(p.said().empty() && p.focus() == "partes", "e não atende a dedo nem a seta");
+    }
+}
+
+// Abrir, fechar e o placar por cima do jogo.
+static void stack() {
+    Person p;
+    GameScreen ask, board;
+    ask.add("c", "caixa", ""), ask.add("sim", "botao", "c", {{"texto", "Sim"}}), p.s.put("pergunta", ask);
+    board.grabs = false, board.add("c", "caixa", "", {{"ancora", "cima-direita"}, {"largura", 300}}), board.add("pausa", "botao", "c", {{"texto", "Pausa"}}), p.s.put("placar", board);
+    p.now.held = {K_ENTER}, p.now.fingers = {{1, 960, 540}};
+    p.frame(), p.got.clear(), p.s.open("pergunta");
+    for (int i = 0; i < 5; i++) p.frame();
+    check(p.got.empty(), "a tecla e o dedo que já estavam apertados quando a tela abriu não a acionam");
+    p.now.held.clear(), p.now.fingers.clear(), p.frame(), check(p.said().empty(), "nem quando soltam"), p.tap(K_ENTER), check(p.said() == "sim=true ", "a batida seguinte, sim");
+    p.tap(K_ESCAPE), check(p.s.top() == "t" && p.said().empty(), "sem dizer quem volta, Esc fecha a de cima e fica a de baixo");
+    p.tap(K_ESCAPE), check(p.said() == "sair=true " && p.s.top() == "t", "e a última não se fecha sozinha");
+    check(p.s.open("nada") == "não há uma tela chamada nada" && !p.s.close("nada"), "tela que não existe não abre nem fecha");
+
+    p.s.close(), p.s.open("placar"), p.frame(), p.frame(), check(!p.s.grabs(), "o placar não prende");
+    const auto touch = [&](Vec2 at) { const float k = p.s.space.scale; bool game = false; p.now.fingers = {{1, at.x * k, at.y * k}}; for (int i = 0; i < 3; i++) p.frame(), game |= p.actions.pressed(Person::GameTap); p.now.fingers.clear(), p.frame(); return game || p.actions.pressed(Person::GameTap); };
+    check(touch({900, 700}) && p.said().empty(), "fora do botão, o toque é do jogo");
+    check(!touch(p.middle("pausa")) && p.said() == "pausa=true ", "no botão do placar, é da tela, e o jogo não o vê");
+    p.tap(K_ENTER), p.tap(K_ESCAPE), check(p.said().empty() && p.s.top() == "placar", "e as teclas continuam do jogo");
+    p.s.open("t"), p.frame(), p.frame(), check(p.s.grabs() && !touch({5, 5}) && !touch(Vec2{1800, 40}) && p.said().empty(), "com uma tela que prende por cima, nem o jogo nem o placar veem o toque");
+}
+
+// ---- o script ----
+static void scripted(const std::string& guide) {
+    Person p;
+    p.s.close();
+    std::vector<std::string> said;
+    Editor e;
+    auto list = script_functions(e, [&](const std::string& line) { said.push_back(line); });
+    for (auto& f : screen_functions(p.s)) list.push_back(std::move(f));
+    const auto names = list;
+    const auto script = lua_script(std::move(list));
+    const char* text = R"(criar_tela("loja")
+por_na_tela("quadro", "caixa")
+)";
+    const bool loaded = script->load(text, "loja.lua");
+    check(!loaded && script->error()->line == 2 && has(script->error()->what, "não há tela aberta"), "sem dizer a tela nem ter uma aberta, o erro diz a linha: " + (loaded ? "passou" : script->error()->say()));
+    const bool built = script->load(R"(
+function comeco()
+  criar_tela("loja")
+  abrir_tela("loja")
+  por_na_tela{nome = "quadro", tipo = "caixa", largura = 700}
+  por_na_tela{nome = "itens", tipo = "lista", em = "quadro", itens = {"Poção", "Maçã"}}
+  por_na_tela("sair", "botao", "quadro")
+  mudar_na_tela("sair", "texto", "Até já")
+  assert(ler_da_tela("sair", "texto") == "Até já" and ler_da_tela("sair", "itens") == nil and tela_aberta() == "loja")
+  local ok, why = pcall(mudar_na_tela, "sair", "ligado", true)
+  assert(not ok and why:find("botao não tem este campo", 1, true), why)
+end
+function acionou(nome, valor, tela)
+  dizer(nome .. " " .. tostring(valor) .. " " .. tela)
+  if nome == "itens" then mudar_na_tela("itens", "itens", {"Maçã"}) end
+  if nome == "sair" then fechar_tela() end
+end
+)", "loja.lua") && script->send(Script::Start);
+    check(built, "o script monta a tela: " + (script->error() ? script->error()->say() : ""));
+    p.frame(), p.frame(), p.tap(K_DOWNARROW), p.tap(K_ENTER), check(send(*script, p.got), "o aviso chega"), p.got.clear();
+    check(p.s.find("loja")->find("itens")->items().size() == 1 && *p.s.find("loja")->read("itens", "escolhido") == Value(0), "e o script muda a tela na hora: a linha que sumiu deixa de estar escolhida");
+    p.frame(), p.tap(K_DOWNARROW), p.tap(K_ENTER), check(send(*script, p.got) && p.s.top().empty(), "e a fecha");
+    check(said == std::vector<std::string>{"itens 2 loja", "sair true loja"}, "acionou recebe o nome, o valor e a tela");
+    // O guia diz tudo o que há.
+    for (const ControlField& f : control_fields()) check(has(guide, "| `" + std::string(f.name) + "` |"), "docs/telas.md não diz o campo " + std::string(f.name));
+    for (const auto& f : names) if (has(f.name, "tela")) check(has(guide, "| `" + f.name + "` |"), "docs/telas.md não diz a função " + f.name);
+    const size_t from = guide.find("```toml\n"), to = guide.find("```", from + 8);
+    Flaws flaws;
+    check(from != guide.npos && GameScreen::read_file(guide.substr(from + 8, to - from - 8), flaws) && flaws.empty(), "o exemplo de docs/telas.md é uma tela que serve" + (flaws.empty() ? "" : ": " + flaws[0].say()));
+}
+
+// O corte do pincel: o que passa da caixa some, e o que fica mostra o mesmo pedaço da folha.
+static void cut() {
+    brush.begin(1920, 1080);
+    brush.rect(hex(0xFFFFFF), 0, 0, 50, 50), brush.rect(hex(0xFFFFFF), 80, 0, 100, 100), brush.rect(hex(0xFFFFFF), 300, 0, 10, 10), brush.symbol(Symbol::Disc, hex(0xFFFFFF), 90, 0, 40, 40), brush.box(hex(0xFFFFFF), 100, 0, 40, 40, 10, true);
+    const auto before = brush.quads;
+    brush.cut(1, 100, 10, 50, 1000);
+    const auto& q = brush.quads;
+    check(q[0].size[0] == 50 && q[1].center[0] == 125 && q[1].size[0] == 50 && q[1].center[1] == 55 && q[1].size[1] == 90, "o corte aparta o retângulo e não mexe no que veio antes");
+    check(q[2].size[0] == 30 && q[2].on_sheet[0] == before[3].on_sheet[0] + 10 && q[2].on_sheet[2] == 30 && q[2].on_sheet[1] == before[3].on_sheet[1] + 10 && q.size() < before.size(), "e a figura cortada continua no lugar certo da folha; a que está toda fora some");
+    brush.begin(1920, 1080), brush.box(hex(0xFFFFFF), 0, 0, 40, 40, 10, true);
+    const auto corner = brush.quads.back();                 // o canto de baixo à direita: espelhado nos dois sentidos
+    brush.cut(0, 0, 0, 35, 40);
+    check(brush.quads.back().on_sheet[0] == corner.on_sheet[0] + 5 && brush.quads.back().on_sheet[2] == 5, "na figura espelhada, o corte tira do outro lado da folha");
+}
+
+// Quanto custa um quadro de uma tela cheia de coisas: é o número de docs/telas.md. Só diz, não reprova: depende da máquina.
+static void cost(const std::string& folder) {
+    Screens s;
+    s.load(folder), fit(s, Desk), s.open("opcoes");
+    const auto start = std::chrono::steady_clock::now();
+    for (int i = 0; i < 2000; i++) brush.begin(1920, 1080), s.update({}), draw_screens(brush, s);
+    printf("um quadro da tela de opções, entrada, contas e desenho: %.1f µs\n", std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start).count() / 2000);
+}
+
+int main(int, char** argv) {
+    if (!brush.open({argv[1]})) return 1;
+    file(), places(argv[2]), used(), stack(), scripted(slurp(argv[3])), cut(), cost(argv[2]);
+    printf("%d conferências, %d erro(s)\n", done, errors);
+    return errors ? 1 : 0;
+}

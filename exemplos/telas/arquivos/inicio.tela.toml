@@ -1,0 +1,56 @@
+# A primeira tela: o nome do jogo em cima, o menu no meio e a versão embaixo.
+[tela]
+formato = 1
+fundo = 0.35
+comeca = "jogar"
+
+[alto]
+tipo = "caixa"
+ancora = "cima"
+moldura = false
+largura = 1100
+
+[nome]
+tipo = "texto"
+em = "alto"
+texto = "Ilha dos Limões"
+tamanho = "titulo"
+lado = "centro"
+
+[menu]
+tipo = "caixa"
+largura = 620
+
+[jogar]
+tipo = "botao"
+em = "menu"
+texto = "Jogar"
+
+[opcoes]
+tipo = "botao"
+em = "menu"
+texto = "Opções"
+
+[recordes]
+tipo = "botao"
+em = "menu"
+texto = "Recordes"
+ativo = false
+
+[sair]
+tipo = "botao"
+em = "menu"
+texto = "Sair"
+
+[pe]
+tipo = "caixa"
+ancora = "baixo-direita"
+moldura = false
+largura = 420
+
+[versao]
+tipo = "texto"
+em = "pe"
+texto = "exemplo do Ateliê"
+tamanho = "pequeno"
+lado = "direita"

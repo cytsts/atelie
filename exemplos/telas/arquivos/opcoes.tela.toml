@@ -1,0 +1,75 @@
+# Três abas. O script lê os valores e os usa: aqui só se diz o que aparece.
+[tela]
+formato = 1
+fundo = 0.6
+volta = "voltar"
+
+[caixa]
+tipo = "caixa"
+largura = 980
+
+[titulo]
+tipo = "texto"
+em = "caixa"
+texto = "Opções"
+tamanho = "titulo"
+
+[partes]
+tipo = "abas"
+em = "caixa"
+
+[imagem]
+tipo = "aba"
+em = "partes"
+texto = "Imagem"
+
+[qualidade]
+tipo = "lista"
+em = "imagem"
+itens = ["Muito leve", "Leve", "Média", "Alta", "Muito alta", "A que esta placa aguentar"]
+escolhido = 3
+linhas = 4
+
+[cheia]
+tipo = "ligar"
+em = "imagem"
+texto = "Tela cheia"
+
+[som]
+tipo = "aba"
+em = "partes"
+texto = "Som"
+
+[musica]
+tipo = "deslizante"
+em = "som"
+texto = "Música"
+valor = 70
+passo = 5
+
+[efeitos]
+tipo = "deslizante"
+em = "som"
+texto = "Efeitos"
+valor = 90
+passo = 5
+
+[mudo]
+tipo = "ligar"
+em = "som"
+texto = "Sem som"
+
+[ajuda]
+tipo = "aba"
+em = "partes"
+texto = "Ajuda"
+
+[como]
+tipo = "texto"
+em = "ajuda"
+texto = "Colha os limões antes que a maré suba. Cada limão vale dez pontos, e o que cai na água não volta.\n\nAs telas atendem igual ao dedo, ao mouse, às setas com Enter e ao controle. Esc volta."
+
+[voltar]
+tipo = "botao"
+em = "caixa"
+texto = "Voltar"
