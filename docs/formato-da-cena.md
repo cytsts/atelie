@@ -103,5 +103,5 @@ Tabela dentro de tabela, lista dentro de lista, data, texto entre aspas simples 
 
 ## O que ainda não faz
 
-O arquivo aceita qualquer campo; o limite de cada um vale nos [comandos](comandos.md). Desenhar a cena é da tarefa 3.5 em diante; o editor já mostra
+O arquivo aceita qualquer campo; o limite de cada um vale nos [comandos](comandos.md). Quem desenha as 2D é o [jogador](projeto.md), que diz lá os campos que entende; o editor já mostra
 as 3D, para [montar](montar.md).

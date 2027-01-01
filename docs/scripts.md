@@ -39,6 +39,8 @@ script->send(Script::Step, {1 / 60.});                      // passo(segundos), 
 script->send("pulou", {2.5, "Ana"});                        // pulou(altura, quem)
 ```
 
+Num projeto 2D nada disso é preciso: a cena diz `script.arquivo`, e o [jogador](projeto.md#o-que-o-script-ganha) carrega, manda os eventos e dá mais funções.
+
 No CMake: `target_link_libraries(jogo PRIVATE atelie::script)`. Não precisa de placa de vídeo nem de janela.
 
 ## Eventos
@@ -140,6 +142,5 @@ ela precisa cumprir.
 
 ## O que falta
 
-- Cada comando do script vira um passo de desfazer. Num jogo rodando, isso enche a memória; a tarefa que puser o jogo para rodar decide o que guardar.
-- O script ainda não é ligado a uma peça pela cena: quem o carrega e manda os eventos é o programa.
+- Cada comando do script vira um passo de desfazer. Num jogo rodando, isso encheria a memória: o [jogador](projeto.md) chama `editor.forget()` a cada passo.
 - Um script não manda evento para outro.
