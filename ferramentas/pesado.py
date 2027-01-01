@@ -14,6 +14,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -101,16 +102,35 @@ def close_when_told():
         signal.signal(number, lambda number, _frame: sys.exit(128 + number))
 
 
+def hold():
+    """Segura o pedido de parar enquanto o comando nasce, e devolve quem o solta. Chegando antes de se saber quem é o comando, ninguém o fecharia."""
+    asked, before = [], {}
+    if threading.current_thread() is threading.main_thread():  # só ela recebe o pedido, e só ela pode trocar quem o atende
+        for number in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            if callable(signal.getsignal(number)):         # o que este programa não atende o derruba na hora, com ou sem espera
+                before[number] = signal.signal(number, lambda number, _frame: asked.append(number))
+
+    def release():
+        for number, handler in before.items():
+            signal.signal(number, handler)
+        for number in asked:
+            signal.raise_signal(number)
+    return release
+
+
 def run(command, folder, env, seconds, live=False):
     """Devolve se deu certo, o que o comando escreveu e o máximo de memória que gastou. Com `live`, ele escreve direto na tela."""
     limit, most, reason = ceiling(), 0, ""
     with tempfile.TemporaryFile() as output:
+        release = hold()
         try:
             process = subprocess.Popen(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=None if live else output, stderr=None if live else subprocess.STDOUT, start_new_session=True)
         except OSError as problem:
+            release()
             return False, str(problem), 0
         end = time.monotonic() + seconds
         try:
+            release()                                      # daqui em diante o `finally` fecha o comando
             while True:
                 try:
                     process.wait(0.2)

@@ -51,6 +51,26 @@ class Limits(unittest.TestCase):
         self.assertTrue(good)
         self.assertFalse(Path("/proc", said).exists() and "Z" not in Path("/proc", said, "stat").read_text().split()[2])
 
+    def test_told_to_stop_while_the_command_starts(self):
+        """O pedido de parar que chega antes de o `Popen` voltar espera: o comando já existe, e sem isso ficaria aberto sozinho."""
+        for number in (signal.SIGTERM, signal.SIGHUP):
+            self.addCleanup(signal.signal, number, signal.getsignal(number))
+        pesado.close_when_told()
+        for number, stopped in ((signal.SIGTERM, SystemExit), (signal.SIGHUP, SystemExit), (signal.SIGINT, KeyboardInterrupt)):
+            born, before = [], signal.getsignal(number)
+
+            def slow(*args, number=number, born=born, real=subprocess.Popen, **more):
+                born.append(real(*args, **more))
+                self.addCleanup(born[0].wait)
+                self.addCleanup(born[0].kill)
+                signal.raise_signal(number)
+                time.sleep(0.01)                           # sem o `hold`, é aqui que o pedido vira saída, e o comando se perde
+                return born[0]
+            with mock.patch.object(subprocess, "Popen", slow), self.assertRaises(stopped):
+                self.run_here("sleep", "60")
+            self.assertEqual(born[0].returncode, -signal.SIGKILL, f"{number.name}: o comando ficou aberto")
+            self.assertIs(signal.getsignal(number), before, "quem atendia o pedido volta ao lugar")
+
     def test_missing_program(self):
         self.assertIn("nada-disso", self.run_here("nada-disso")[1])
 
