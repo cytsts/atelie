@@ -304,6 +304,15 @@ static void after_the_reading() {
         const auto& lines = h.panel.desk.tales().events.at("bau").pages[0].lines;
         check(has(h.file("bau"), "fala \"Um\"\nfala \"Nova\"\nfala \"Dois\"") && h.panel.at() >= 0 && lines[size_t(h.panel.at())].write().starts_with(text), "com um comando novo por gravar, clicar em " + text + " escolhe ele: " + std::to_string(h.panel.at()));
     }
+    for (const std::string before : {"", "bau"}) {          // o botão ao lado do evento de uma peça é o do evento que acabou de ser escrito
+        fresh(), write("eventos/dois.evento.toml", Chest);
+        Hand h;
+        if (!before.empty()) h.editor.run(std::vector<std::string>{"mudar peca=\"bau-1\" campo=\"evento.nome\" valor=\"" + before + "\""}), h.look();
+        h.tap("ir-pecas"), h.tap("peca-bau-1"), h.tap("peca-evento"), h.panel.mark_all(), h.type("dois"), h.tap(before.empty() ? "cria-evento" : "abre-evento");
+        const auto& events = h.panel.desk.tales().events;
+        check(h.editor.scene().pieces.at("bau-1").text("evento.nome") == "dois" && events.size() == 3, "o evento escrito fica, e nenhum outro nasce por cima");
+        check(before.empty() || h.panel.event() == "dois", "e Abrir abre o escrito, e não o de antes: " + h.panel.event());
+    }
     {                                                       // o mesmo, se quem mudou as linhas foi outro programa, e a janela ainda não tinha visto
         fresh();
         Hand h;

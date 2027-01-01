@@ -1172,6 +1172,7 @@ void EventPanel::touch(Spot s) {
     look_outside(), put_at = -1;
     if (s.line >= 0) { EventLines is = lines(); to = line_now(was, is, s.line), was = std::move(is); }
     if (!commit()) return;
+    desk.tales();                                           // o campo de uma peça vai para a cena, e só aqui a mesa vê a mudança
     if (version == desk.changes() && left == lost.size()) return s.act();
     const std::string told = message;
     const bool bad = refused;
