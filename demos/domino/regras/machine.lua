@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: MIT
 -- A máquina que joga dominó, em três níveis. Recebe só a visão de um jogador, feita por rules.view, e nunca o estado da partida.
 -- O sorteio dela sai da semente dela, que vem à parte e volta com a jogada; a das pedras ela nunca recebe.
--- O arquivo devolve uma função que recebe as regras: o Lua dos jogos não tem require.
+-- O arquivo devolve uma função que recebe as regras, de rules.lua, e devolve a máquina.
 return function(rules)
   local machine = {LEVELS = 3, EFFORT = 800}                -- pensa por número de contas, e não por tempo: EFFORT é quantas pedras ela joga na imaginação
 

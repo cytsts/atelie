@@ -1,12 +1,17 @@
 -- SPDX-License-Identifier: MIT
 -- Ler e gravar: a posição em FEN, a partida em PGN e o que o jogo guarda.
-test("FEN lida e gravada de volta igual", function()
+local check = incluir("testes/apoio/comum.lua")
+local Chess = incluir("regras/notation.lua")
+local equal, position, play, wander, to_pgn, from_pgn, spent = check.equal, check.position, check.play, check.wander, check.to_pgn, check.from_pgn, check.spent
+
+teste("FEN lida e gravada de volta igual", function()
   local fens = {"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2", "8/8/8/8/8/8/p7/K6k b - - 73 140", "r3k2r/8/8/8/8/8/8/R3K2R b Kq - 4 9"}
-  for _, one in ipairs(Known) do fens[#fens + 1] = one[1] end
+  for _, one in ipairs(check.known) do fens[#fens + 1] = one[1] end
   for _, fen in ipairs(fens) do equal(Chess.write_position(position(fen)), fen, "FEN") end
   equal(Chess.write_position(position("8/8/8/8/8/8/p7/K6k b - -")), "8/8/8/8/8/8/p7/K6k b - - 0 1", "sem os números")
 end)
-test("FEN errada é recusada, com o motivo", function()
+
+teste("FEN errada é recusada, com o motivo", function()
   local wrong = {
     {"", "são seis partes"}, {"8/8/8/8/8/8/8/K6k w - - 0", "são seis partes"}, {"8/8/8/8/8/8/K6k w - - 0 1", "são oito linhas"},
     {"8/8/8/8/8/8/8/K5k w - - 0 1", "não tem oito casas"}, {"8/8/8/8/8/8/8/K7k w - - 0 1", "casas demais"}, {"8/8/8/8/8/8/8/8/K6k w - - 0 1", "casas demais"},
@@ -21,7 +26,8 @@ test("FEN errada é recusada, com o motivo", function()
     equal(tostring(why):find(one[2], 1, true) ~= nil, true, one[1] .. ": " .. tostring(why))
   end
 end)
-test("o lance como se escreve", function()
+
+teste("o lance como se escreve", function()
   local function write(fen, from, to, becomes) return Chess.write_move(position(fen), Chess.square(from) | Chess.square(to) << 7 | (becomes or 0) << 14) end
   equal(write("7k/8/8/8/8/8/8/R4R1K w - - 0 1", "a1", "d1"), "Rad1", "duas torres na mesma linha: diz a coluna")
   equal(write("R7/6k1/8/8/8/8/8/R6K w - - 0 1", "a1", "a4"), "R1a4", "na mesma coluna: diz a linha")
@@ -39,7 +45,7 @@ test("o lance como se escreve", function()
   equal(Chess.read_move(s, "Kg1"), nil, "roque não se escreve como lance de rei")
 end)
 
-test("lance escrito errado não é lido como outro", function()
+teste("lance escrito errado não é lido como outro", function()
   local function refused(moves, text)
     local s = play(Chess.read_position(), moves)
     local move, why = Chess.read_move(s, text)
@@ -71,7 +77,7 @@ local Short = [=[
 
 1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0
 ]=]
-test("PGN lido e gravado de volta igual", function()
+teste("PGN lido e gravado de volta igual", function()
   local s, tags, result = from_pgn(Short)
   equal(s and to_pgn(s, tags, result), Short, "partida curta")
   equal(Chess.status(s), "mate", "como terminou")
@@ -86,14 +92,16 @@ test("PGN lido e gravado de volta igual", function()
   equal(to_pgn(from_pgn(long)), long, "partida longa")
   equal(s.count > 100, true, "foi longa mesmo")
 end)
-test("PGN de outros programas: comentário, variante, nota e espaço", function()
+
+teste("PGN de outros programas: comentário, variante, nota e espaço", function()
   local text = "\xEF\xBB\xBF[White \"Ana\"]\r\n\r\n% linha de outro programa\r\n1.e4 {o melhor (dizem)} e5 $1 2.Nf3 (2.f4 exf4 (2...d5) 3.Nf3) " ..
     "2...Nc6!? ; resto da linha\n3. Bb5 a6\n1/2-1/2\n\n"
   local s, tags, result = from_pgn(text)
   equal(s and Chess.write_position(s), "r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4", "posição: " .. tostring(tags))
   equal(result, "1/2-1/2", "resultado")
 end)
-test("PGN errado é recusado, com o motivo", function()
+
+teste("PGN errado é recusado, com o motivo", function()
   local wrong = {
     {"1. e4 e5", "falta o resultado"}, {"1. e4 Ke6 *", "lance 1 das pretas: lance que não é possível: Ke6"}, {"1. e4 { e5 *", "comentário não fecha"},
     {"1. e4 ) *", "sem ter aberto"}, {'[White "Ana]\n*', "não fecha as aspas"}, {'[White "Ana" *', "não fecha"}, {'[A "1"][A "2"] *', "duas vezes"},
@@ -105,7 +113,8 @@ test("PGN errado é recusado, com o motivo", function()
     equal(tostring(why):find(one[2], 1, true) ~= nil, true, one[1] .. ": " .. tostring(why))
   end
 end)
-test("etiqueta e resultado que não se leriam de volta não são gravados", function()
+
+teste("etiqueta e resultado que não se leriam de volta não são gravados", function()
   local s = play(Chess.read_position(), "e4 e5")
   local wrong = {
     {{{"White", "Ana\nBia"}}, nil, "a etiqueta White tem quebra de linha"}, {{{"Opening", "x\r"}}, nil, "a etiqueta Opening tem quebra de linha"},
@@ -122,7 +131,8 @@ test("etiqueta e resultado que não se leriam de volta não são gravados", func
   equal(to_pgn(s, tags), text, "barra, aspas e vazio voltam iguais")
   equal(select(2, from_pgn('[White "Ana\\\nBia"] *')), "PGN: a etiqueta White tem quebra de linha", "a leitura também recusa")
 end)
-test("o que se guarda é texto e números, e volta inteiro", function()
+
+teste("o que se guarda é texto e números, e volta inteiro", function()
   local s = play(Chess.read_position(), "Nf3 Nf6 Ng1 Ng8 e4 a6 e5 d5 exd6")
   for name, value in pairs(s) do
     for _, one in pairs(type(value) == "table" and value or {value}) do
@@ -147,13 +157,13 @@ test("o que se guarda é texto e números, e volta inteiro", function()
     equal(tostring(why):find(one[2], 1, true) ~= nil, true, "o motivo da " .. i .. ": " .. tostring(why))
   end
 end)
-test("a partida guardada mais longa abre numa chamada do motor, e maior que isso é recusada", function()
+
+teste("a partida guardada mais longa abre numa chamada do motor, e maior que isso é recusada", function()
   local s = wander(Chess.read_position(), Chess.Longest, 1)
   equal(s.count, Chess.Longest, "a partida ficou do maior tamanho")
-  local saved, before = Chess.save(s), instructions()
-  local again = Chess.load(saved)
-  local spent = instructions() - before
-  print(("  abrir %d meios lances: %d mil instruções"):format(s.count, spent // 1000))
+  local saved, again = Chess.save(s), nil
+  local spent = spent(function() again = Chess.load(saved) end)
+  dizer(("abrir %d meios lances: %d mil instruções"):format(s.count, spent // 1000))
   equal(spent < 600000, true, "bem abaixo do teto de um milhão")
   equal(again and again.key, s.key, "a mesma posição")
   local played, why = Chess.play(s, Chess.moves(s)[1])
@@ -164,17 +174,13 @@ test("a partida guardada mais longa abre numa chamada do motor, e maior que isso
   equal(again, nil, "abrir uma maior")
   equal(tostring(why):find("vai até 1000", 1, true) ~= nil, true, "o motivo ao abrir: " .. tostring(why))
 end)
-test("PGN da partida mais longa, em fatias que cabem no teto do motor", function()
+
+teste("PGN da partida mais longa, em fatias que cabem no teto do motor", function()
   local most, slices
   local function sliced(job)
-    local got
     most, slices = 0, 0
-    repeat
-      local before = instructions()
-      got = table.pack(Chess.continue(job, 20))
-      most, slices = math.max(most, instructions() - before), slices + 1
-    until got[1] ~= nil
-    print(("  até %d mil instruções por fatia de 20, em %d fatias"):format(most // 1000, slices))
+    local got = table.pack(check.write(job, function(spent) most, slices = math.max(most, spent), slices + 1 end))
+    dizer(("até %d mil instruções por fatia de 20, em %d fatias"):format(most // 1000, slices))
     equal(most < 500000, true, "metade do teto de um milhão")
     return table.unpack(got, 1, got.n)
   end
@@ -201,14 +207,14 @@ test("PGN da partida mais longa, em fatias que cabem no teto do motor", function
   equal(game, false, "gravar uma maior")
   equal(why, "PGN: a partida passa de 1000 meios lances", "o motivo ao gravar")
 end)
-test("vinte lances cabem no teto mesmo na posição com mais lances que se conhece", function()
+
+teste("vinte lances cabem no teto mesmo na posição com mais lances que se conhece", function()
   local s = position("R6R/3Q4/1Q4Q1/4Q3/2Q4Q/Q4Q2/pp1Q4/kBNN1KB1 w - - 0 1")
   local moves = Chess.moves(s)
   equal(#moves, 218, "lances")
-  local before = instructions()
-  for i = 1, 20 do Chess.make(s, Chess.read_move(s, Chess.write_move(s, moves[i * 10]))); Chess.unmake(s) end
-  local spent = instructions() - before
-  print(("  escrever e ler vinte: %d mil instruções"):format(spent // 1000))
+  local spent = spent(function()
+    for i = 1, 20 do Chess.make(s, Chess.read_move(s, Chess.write_move(s, moves[i * 10]))); Chess.unmake(s) end
+  end)
+  dizer(("escrever e ler vinte: %d mil instruções"):format(spent // 1000))
   equal(spent < 600000, true, "escrever e ler juntos, abaixo do teto de um milhão")
 end)
-finish()

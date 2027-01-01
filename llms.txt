@@ -31,12 +31,14 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/mapa-para-o-jogo.md](docs/mapa-para-o-jogo.md): passagem por lado, dano, balcão, escada, regiões com encontros, fundo, mapa que dá a volta, passagens e a árvore dos mapas, e o que o jogo e o script perguntam
 - [arte/LEIA-ME.md](arte/LEIA-ME.md): azulejos, personagens, peças, baralho, dominó, ícones, sons e músicas prontos para um jogo, e a ficha que toda arte precisa ter
 - [docs/qualidade.md](docs/qualidade.md): os três níveis, o teto de quadros, a cena menor e como um efeito diz onde cabe
+- [docs/projeto.md](docs/projeto.md): criar um jogo 2D com um comando, o que a cena diz ao jogador, o que o script ganha, testar sem janela e ligar um módulo
 - [docs/plataformas.md](docs/plataformas.md): o que o Linux desktop e o Android exigem, e as regras de desempenho
 - [docs/formato-da-cena.md](docs/formato-da-cena.md): como uma cena se escreve, em 2D e 3D, e como conferir uma
 - [docs/formatos.md](docs/formatos.md): a versão de cada arquivo e das ferramentas do MCP, o que quebra, o conversor que se exige e o teste que cobra
 - [docs/comandos.md](docs/comandos.md): os comandos que mudam uma cena, os limites, o desfazer e como fazer um novo
-- [docs/scripts.md](docs/scripts.md): dar comportamento às peças com um script em Lua, os eventos, os tetos e a lista do que o motor oferece
+- [docs/scripts.md](docs/scripts.md): dar comportamento às peças com um script em Lua, em um arquivo ou vários, os eventos, os tetos e a lista do que o motor oferece
 - [docs/sorteio-e-conta-longa.md](docs/sorteio-e-conta-longa.md): a partida que se repete com a mesma semente, o relógio do jogo e a conta que roda ao lado, por número de instruções
+- [docs/testar-o-jogo.md](docs/testar-o-jogo.md): testar as regras de um jogo sem tela, com testes em Lua e partidas gravadas que se repetem
 - [docs/mcp.md](docs/mcp.md): ligar um agente de IA aos comandos, ver a cena por resumo, medidas e foto, o teto de cada resposta, o que pede o sim da pessoa e o que é recusado
 - [docs/fichas.md](docs/fichas.md): fichas do jogo (heróis, itens, habilidades, inimigos): declarar um tipo, o arquivo, os comandos, a tabela na janela e o teto
 - [docs/pecas-prontas.md](docs/pecas-prontas.md): pôr uma cena dentro de outra, e o que cada cópia tem de diferente
@@ -45,7 +47,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/programa-ao-lado.md](docs/programa-ao-lado.md): rodar um script no Blender sem janela, o que volta, queda e volta, o canal e quanto custa
 - [docs/peca-na-memoria.md](docs/peca-na-memoria.md): a malha do Blender chega à cena sem arquivo: como o script entrega, o formato do bloco de memória, o que é conferido e quanto custa
 - [docs/resumos.md](docs/resumos.md): contar e medir um modelo ou uma cena sem abrir o arquivo
-- [docs/salvar.md](docs/salvar.md): guardar a partida de um jogo: espaços, salvamento automático, cópia de segurança e o formato do arquivo
+- [docs/salvar.md](docs/salvar.md): guardar a partida de um jogo, também a tabela inteira de um script: espaços, salvamento automático, cópia de segurança e o formato do arquivo
 - [docs/exportar.md](docs/exportar.md): fazer o pacote de um jogo para Linux com um comando, o que vai nele, os créditos e em que computador abre
 - [docs/fisica.md](docs/fisica.md): corpos, colisão, raios e consultas, e como trocar a biblioteca de física
 - [docs/som.md](docs/som.md): tocar, repetir, som num lugar, volumes, troca de música e as funções do script
@@ -57,6 +59,8 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/montar-2d.md](docs/montar-2d.md): pintar o mapa de azulejos na janela do editor: pincel, borracha, balde, camadas e grade, e as regras, regiões e passagens, com desfazer, e o que é um passo
 - [docs/cenas.md](docs/cenas.md): cenas em 2D e 3D e os jeitos de criar
 - [docs/demos.md](docs/demos.md): os onze jogos do marco 0.5 e o que cada um prova
+- [demos/empurra-caixas/README.md](demos/empurra-caixas/README.md): fase em arquivo de texto: o formato, o que é recusado e como fazer uma nova
+- [demos/pong/README.md](demos/pong/README.md): as regras do Pong, a entrada de cada lado, os três níveis medidos e a gravação que se repete
 - [docs/comparacao-rpg-maker.md](docs/comparacao-rpg-maker.md): o que ele oferece e onde o plano cobre
 - [docs/seriema.md](docs/seriema.md): o que a linguagem Seriema precisa ter para servir ao projeto; nada dela entra ainda
 - [docs/versao-final.md](docs/versao-final.md): assinatura e proteção do jogo pronto

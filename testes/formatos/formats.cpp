@@ -18,6 +18,7 @@
 #include "atelie/json.h"
 #include "atelie/material.h"
 #include "atelie/mcp.h"
+#include "atelie/project.h"
 #include "atelie/save.h"
 #include "atelie/tilemap.h"
 #include "atelie/tool.h"
@@ -175,6 +176,11 @@ static std::string said(const FrameSheet& sheet) {
             s += "  " + (frame.cell < 0 ? "pedaço" : "quadro " + std::to_string(frame.cell)) + " em [" + number(r.x) + ", " + number(r.y) + "], de " + number(r.w) + " x " + number(r.h) + ", por " + number(frame.seconds) + " s" + (frame.cue.empty() ? "" : ", avisa " + frame.cue) + "\n";
         }
     }
+    return s;
+}
+static std::string said(const Project& p) {
+    std::string s = "projeto " + Value(p.name).write() + "\n  começa em: " + Value(p.scene).write() + "\n  um metro vale: " + number(p.points_per_metre) + " pontos\n  janela: " + std::to_string(p.width) + " x " + std::to_string(p.height) + "\n";
+    for (const auto& [field, value] : p.fields) s += "  " + field + " = " + value.write() + "\n";
     return s;
 }
 static std::string said(const CharacterRecipe& r) {
@@ -404,6 +410,7 @@ static void files(const fs::path& folder, const fs::path& tmp, const std::string
                           {"personagem", CharacterRecipe::Format, "CharacterRecipe::Format (nucleo/include/atelie/character.h)", text_file<read_recipe>},
                           {"tipo", Cards::Format, "Cards::Format (nucleo/include/atelie/cards.h)", [](const std::string& text, std::string& why) { const auto read = hero_files(text, nullptr, why); return read ? said(read->types.at("heroi")) : ""; }},
                           {"fichas", Cards::Format, "Cards::Format (nucleo/include/atelie/cards.h)", [&](const std::string& text, std::string& why) { const auto read = hero_files(heroes, &text, why); return read ? said(*read, "heroi") : ""; }},
+                          {"projeto", Project::Format, "Project::Format (nucleo/include/atelie/project.h)", text_file<Project::read>},
                           {"mcp", Mcp::Tools, "Mcp::Tools (mcp/include/atelie/mcp.h)", [&](const std::string& calls, std::string& why) { return talk(calls, why, (tmp / "conversa.cena.toml").string()); }, "o servidor"}};
     for (const Kind& k : kinds) {
         const auto wrong = complaints(k, folder);
@@ -432,6 +439,9 @@ static void files(const fs::path& folder, const fs::path& tmp, const std::string
     const bool frames = !read_frames("[folha]\nformato = " + std::to_string(FramesFormat + 1) + "\n" + novelty, flaws);
     const std::string of_frames = only("linha 2, folha, formato: foi gravada por um Ateliê mais novo do que este, que lê até o formato " + std::to_string(FramesFormat));
     check(frames && of_frames.empty(), "a folha de quadros" + of_frames);
+    const bool project = !Project::read("[projeto]\nformato = " + std::to_string(Project::Format + 1) + "\n" + novelty, flaws);
+    const std::string of_project = only("linha 2, projeto, formato: foi gravado por um Ateliê mais novo do que este, que lê até o formato " + std::to_string(Project::Format));
+    check(project && of_project.empty(), "o projeto" + of_project);
     const bool recipe = !read_recipe("[personagem]\nformato = " + std::to_string(CharacterRecipe::Format + 1) + "\n" + novelty, flaws);
     const std::string of_recipe = only("linha 2, personagem, formato: foi escrita para um Ateliê mais novo do que este, que lê até o formato " + std::to_string(CharacterRecipe::Format));
     check(recipe && of_recipe.empty(), "a receita de personagem" + of_recipe);

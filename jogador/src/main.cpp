@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: MIT
+// O jogador: abre a pasta de um projeto 2D e roda o jogo, na janela ou sem ela.
+//   jogador PASTA                                             abre a janela
+//   jogador PASTA --nivel celular|medio|alto                  a qualidade; sem isto, a que a placa pede
+//   jogador PASTA --semente NÚMERO                            a mesma partida toda vez, para teste; sem isto, outra a cada vez
+//   jogador PASTA --sem-janela [O QUE FAZER...]               na ordem: --segura AÇÃO, --solta AÇÃO, --passos QUANTOS e --foto ARQUIVO.png
+//   jogador PASTA --ensaio ARQUIVO.png [O QUE FAZER...]       faz o mesmo na janela, guarda como ela aparece e fecha
+#include <algorithm>
+#include <charconv>
+#include <cstdio>
+#include <set>
+#include <string>
+#include <utility>
+
+#include "atelie/brush_renderer.h"
+#include "atelie/game.h"
+#include "atelie/program.h"
+#include "atelie/sound.h"
+#include "atelie/sprite_renderer.h"
+
+using namespace atelie;
+namespace {
+struct Order { std::string what, with; };                   // um item de O QUE FAZER
+static bool input(std::string_view name) { for (const char* one : Game::Inputs) if (name == one) return true; return false; }
+
+class Player : public Program {
+public:
+    explicit Player(Output output) : sound(output) {}
+    Sound sound;                                            // antes do jogo, e acaba depois dele
+    Game game{modules(sound)};
+    std::vector<Order> orders;
+    std::string rehearsal;
+
+    bool open() override {
+        if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
+        on_gpu.open(renderer, queue), words.open(renderer, brush);
+        game.bind(actions), actions.bind(Fullscreen, {K_F11}), actions.bind(Quit, {K_ESCAPE, GPAD_START});
+        return true;
+    }
+    void close() override { game.close(), words.close(), on_gpu.close(); }
+    void add_shaders() override { on_gpu.add_shaders(), words.add_shaders(); }
+    void remove_shaders() override { words.remove_shaders(), on_gpu.remove_shaders(); }
+    void add_targets(int w, int h) override { image = make_target(renderer, TinyImageFormat_R8G8B8A8_UNORM, w, h, "imagem pronta"); }
+    void remove_targets() override { release(renderer, image); }
+    void add_pipelines() override { on_gpu.add_pipelines(), words.add_pipelines(); }
+    void remove_pipelines() override { words.remove_pipelines(), on_gpu.remove_pipelines(); }
+
+    void update(float dt) override {
+        if (!rehearsal.empty()) {
+            if (!std::exchange(followed, true)) for (const Order& o : orders) follow(o);
+            if ((waited += dt) > 1 && !asked) photograph_window(rehearsal), asked = true;
+            if (waited > 1.5f) quit();
+            return prepare();
+        }
+        if (actions.pressed(Fullscreen)) toggle_fullscreen();
+        GameFrame now{actions, view(), dt, Vec2{Mouse::x(), Mouse::y()}};
+        game.update(now), prepare();
+        if (game.over || (actions.pressed(Quit) && !now.taken)) quit();
+    }
+    // Monta o quadro e sobe as imagens que ele pede. Fora do desenho: é onde a placa aceita imagem nova.
+    void prepare() {
+        game.show(scene_width(), scene_height());           // do tamanho da tela em todo nível: o jogo 2D não pede a cena menor, e a pixel art não se amplia
+        for (size_t i = on_gpu.sheets.size(); i < game.pictures.size(); i++) {
+            const Game::Picture& p = game.pictures[i];
+            if (p.width && on_gpu.add_file(game.path(p.file), p.filter) >= 0) continue;
+            if (p.width) game.trouble(p.file + ": não consegui abrir a imagem");
+            on_gpu.add({1, 1, 4, {255, 0, 255, 255}}, Filter::Point);  // um quadrado rosa no lugar: o número de cada imagem é o lugar dela na lista
+        }
+        game.sprites.arrange(game.camera, on_gpu.sheets, scene_width(), scene_height());
+        for (; told < game.troubles.size(); told++) fprintf(stderr, "%s\n", game.troubles[told].c_str());
+    }
+    RenderTarget* draw(Cmd* cmd, int frame) override {
+        transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
+        on_gpu.draw(cmd, frame, game.sprites, scene_width(), scene_height());
+        unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}});
+        return image;
+    }
+    void draw_on_top(Cmd* cmd, int frame) override {        // o que os módulos pintam e os avisos: no tamanho da tela, nunca borram
+        brush.begin(width(), height());
+        game.paint(brush, view());
+        if (has_window()) for (size_t i = 0; i < std::min<size_t>(game.troubles.size(), 8); i++) brush.text(game.troubles[i], hex(0xFFD0C0), 30, 24 + float(i) * 34, 24, Face::Body, Align::Left, true);
+        words.draw(cmd, frame, brush, width(), height());
+    }
+    int check(const std::vector<std::string>&) override {
+        int errors = 0;
+        for (const Order& o : orders) {
+            follow(o);
+            if (o.what != "--foto") continue;
+            prepare(), render();
+            if (!save_photo(o.with)) fprintf(stderr, "A foto não saiu: %s\n", o.with.c_str()), errors++;
+        }
+        prepare();
+        return errors + int(game.troubles.size());
+    }
+
+private:
+    enum { Fullscreen = Game::Tap + 1, Quit };
+    GameView view() const { return {width(), height(), {0, 0, float(width()), float(height())}}; }
+    void follow(const Order& o) {
+        if (o.what == "--segura") down.insert(o.with), game.hold(o.with, 1);
+        else if (o.what == "--solta") down.erase(o.with), game.hold(o.with, 0);
+        else if (o.what == "--passos") for (int i = std::stoi(o.with); i > 0 && !game.over; i--) {  // pelo mesmo caminho da janela, como se a tecla estivesse apertada: os módulos também veem
+            Moment m;
+            m.seconds = Game::Step, m.width = width(), m.height = height();
+            for (size_t k = 0; k < std::size(Game::Inputs); k++) if (down.contains(Game::Inputs[k])) m.held.push_back(Game::sources(k)[0].input);
+            actions.read(m);
+            GameFrame now{actions, view(), Game::Step};
+            game.update(now);
+        }
+    }
+    std::set<std::string> down;                             // as ações que O QUE FAZER segura
+    SpriteRenderer on_gpu;
+    Brush brush;
+    BrushRenderer words;
+    RenderTarget* image = nullptr;
+    size_t told = 0;
+    float waited = 0;
+    bool asked = false, followed = false;
+};
+int usage(const std::string& why) {
+    fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA] [--nivel celular|medio|alto] [--semente NÚMERO]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] ...\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());
+    for (const char* name : Game::Inputs) fprintf(stderr, " %s", name);
+    return fprintf(stderr, "\n"), 2;
+}
+}  // namespace
+
+int main(int argc, char** argv) {
+    Options first, options;
+    std::string folder;
+    const auto rest = read_options(argc, argv, first);
+    const bool quiet = first.headless || std::find(rest.begin(), rest.end(), "--ensaio") != rest.end();  // é teste: nada se ouve, e duas voltas dão o mesmo
+    static Player player(quiet ? Output::Memory : Output::Speaker);
+    for (size_t i = 0; i < rest.size(); i++) {
+        const std::string& a = rest[i];
+        if (!a.starts_with("--")) { if (!folder.empty()) return usage("só cabe uma pasta: " + folder + " ou " + a); folder = a; continue; }
+        if (a != "--segura" && a != "--solta" && a != "--passos" && a != "--foto" && a != "--ensaio" && a != "--semente") return usage("não conheço " + a);
+        if (i + 1 == rest.size()) return usage("falta o que vem depois de " + a);
+        std::string with = rest[++i];
+        if ((a == "--segura" || a == "--solta") && !input(with)) return usage("não há a ação " + with);
+        if (a == "--passos" && (with.empty() || with.size() > 7 || with.find_first_not_of("0123456789") != with.npos)) return usage("--passos pede um número inteiro");
+        if (a == "--semente") {
+            const auto [end, wrong] = std::from_chars(with.data(), with.data() + with.size(), player.game.seed);
+            if (wrong != std::errc() || end != with.data() + with.size()) return usage("--semente pede um número inteiro, de 0 a 18446744073709551615");
+            continue;
+        }
+        if (a == "--foto" || a == "--ensaio") with = std::filesystem::absolute(with).string();
+        if (a == "--ensaio") player.rehearsal = with; else player.orders.push_back({a, with});
+    }
+    if (folder.empty()) return usage("falta a pasta do projeto");
+    if (!first.headless && player.rehearsal.empty() && !player.orders.empty()) return usage(player.orders[0].what + " só vale com --sem-janela ou --ensaio");
+    player.game.limits.wait = quiet;                 // a conta ao lado chega sempre no passo seguinte
+    std::string why;
+    if (!player.game.open(std::filesystem::absolute(folder).string(), why)) return fprintf(stderr, "%s\n", why.c_str()), 1;
+    options = first, options.name = player.game.project.name, options.width = player.game.project.width, options.height = player.game.project.height;
+    read_options(argc, argv, options);                      // --tela vale mais que o projeto
+    return run(argc, argv, player, options);
+}

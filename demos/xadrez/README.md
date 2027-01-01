@@ -8,7 +8,7 @@ e a partida lida e gravada em texto. Tudo é Lua, escrito do zero.
 | `regras/board.lua` | tabuleiro, lances possíveis, fazer, desfazer, mate e empates |
 | `regras/notation.lua` | posição em FEN, partida em PGN, lance como se escreve, e o que se guarda |
 | `regras/machine.lua` | a máquina |
-| `testes/` | um teste por regra, as contagens de sequências e as cem partidas entre os níveis |
+| `testes/` | um teste por regra e as contagens de sequências; em `longos/`, as contagens cheias e as partidas entre os níveis |
 
 ## As regras
 
@@ -30,12 +30,13 @@ qualquer posição em que o mate é impossível, como a de peões todos travados
 Sem tela, joga-se por script:
 
 ```lua
+local Chess, Machine = incluir("regras/notation.lua"), incluir("regras/machine.lua")
 local game = Chess.read_position()                          -- do começo; ou de uma posição, em FEN
 Chess.play(game, Chess.read_move(game, "e4"))               -- devolve false se o lance não é possível
 local moves = Chess.moves(game, Chess.square("e7"))         -- para onde pode ir a peça tocada
 local from, to, promotion = Chess.parts(moves[1])           -- as casas do lance; Chess.name(to) dá "e5"
 Chess.unmake(game)                                          -- desfaz
-print(Chess.status(game))                                   -- playing, mate, stalemate, material, repetition ou fifty
+dizer(Chess.status(game))                                   -- playing, mate, stalemate, material, repetition ou fifty
 
 local thinking = Machine.start(game, Machine.Levels[2])     -- a máquina, no nível médio
 local move = Machine.continue(thinking, 50)                 -- a cada quadro, até vir o lance
@@ -77,14 +78,17 @@ O nível 1 é fraco para outra máquina; se ele é fácil para uma pessoa que es
 ## Testes
 
 ```
-ferramentas/pesado.py demos/xadrez/testes/rodar.sh rapido   # cada regra, FEN, PGN, a máquina e as contagens menores
-ferramentas/pesado.py demos/xadrez/testes/rodar.sh longo    # as contagens cheias e as cem partidas entre os níveis
+build/nucleo/testar demos/xadrez                  # cada regra, FEN, PGN, a máquina e as contagens menores, em 6 segundos
+build/nucleo/testar demos/xadrez --longos         # as contagens cheias e as partidas entre os níveis, em um minuto
 ```
 
-O script compila o Lua do projeto em `out/xadrez/`, com um programa mínimo em volta, e junta as regras num arquivo só, `out/xadrez/xadrez.lua`. As
-contagens batem com as seis posições de [docs/demos.md](../../docs/demos.md#como-se-confere), em todas as profundidades até a da tabela.
+Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
+primeiros; os demorados são à mão, depois de mexer aqui.
 
-O rápido leva um segundo, e o longo, cinco minutos, num núcleo só de um PC.
+Entre os níveis são 16 partidas de cada vez. As cem da tabela levam sete minutos: ponha `GAMES = 100` em
+[testes/longos/levels.lua](testes/longos/levels.lua), e rode assim ao mexer na máquina.
+
+As contagens batem com as seis posições de [docs/demos.md](../../docs/demos.md#como-se-confere), em todas as profundidades até a da tabela.
 
 ## O que falta
 
@@ -106,7 +110,6 @@ Regras, máquina e testes são do Ateliê, sob a licença MIT. As seis posiçõe
 
 **Faltou**
 
-- Vários arquivos. Um script do motor não chama outro, e as regras são juntadas num texto antes de abrir. Os nomes `Chess` e `Machine` são globais por isso.
 - Constante de verdade e enumeração: as peças são números de 1 a 6, e o código tem `piece == 6` onde queria dizer rei.
 - Pular uma volta do laço: sem `continue`, o gerador de lances ficou com um `if` dentro do outro.
 - Tipo conferido antes de rodar: um nome de campo errado só aparece como `nil`, longe de onde nasceu.

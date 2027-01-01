@@ -16,7 +16,7 @@ sound.music("musicas/floresta.ogg");                           // a de antes som
 
 sound.listen(eye, front);                                      // a cada quadro: de onde se ouve
 sound.stop(rain, 3);                                           // some em três segundos
-sound.stop_all();                                              // cala tudo, e a música também
+sound.stop_all();                                              // cala tudo, e a música também; stop_all(.02f, false) a deixa tocando
 ```
 
 No CMake: `target_link_libraries(jogo PRIVATE atelie::sound)`. Não precisa de placa de vídeo nem de janela. Use sempre da mesma linha de execução.
@@ -81,7 +81,7 @@ for (auto& f : sound_functions(editor, sound, "meu-jogo")) list.push_back(std::m
 auto script = lua_script(list);
 ```
 
-No CMake: `atelie::sound_script`. O script ganha estas funções, chamadas como as [outras](scripts.md#o-que-o-script-chama):
+O [jogador](projeto.md#o-que-o-script-ganha) já faz isso, e lá `em` é em pontos da cena. No CMake: `atelie::sound_script`. O script ganha estas funções, chamadas como as [outras](scripts.md#o-que-o-script-chama):
 
 | Função | Argumentos | O que devolve |
 |---|---|---|

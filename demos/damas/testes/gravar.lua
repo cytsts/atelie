@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: MIT
 -- Gravar no meio, abrir e jogar até o fim dá no mesmo que não parar, nos três níveis, também quando a máquina estava no meio da conta.
-local draughts = load(arquivo("regras/rules.lua"), "=rules.lua")()
-local machine = load(arquivo("regras/machine.lua"), "=machine.lua")()(draughts)
+local help = incluir("testes/apoio/comum.lua")
+local draughts, machine = help.rules, help.machine
 
 -- A partida em texto, com as chaves em ordem. Recusa o que não se grava, e o inteiro que perderia o fim no double em que o Ateliê grava.
 local function text(value)
@@ -27,35 +27,38 @@ local function finish(game, counts, slice, watch)
       repeat
         move, after = think(slice)
         if not after and watch then watch(game, true) end
+        coroutine.yield()
       until after
     else
       move, after = machine.choose(game, counts, game.machine_seed)
     end
     game.machine_seed = after
     assert(draughts.play(game, move))
+    coroutine.yield()
     if watch then watch(game, false) end
   end
   return text(game)
 end
 
-for level, rounds in ipairs{20, 10, 2} do
-  local counts, compared = machine.LEVELS[level], 0
-  for seed = 1, rounds do
-    local saved = {}
-    local ended = finish(draughts.new(nil, seed), counts, counts // 3, function(game, thinking)
-      local plies = #game.log
-      if plies >= 9 and thinking and not saved[1] then saved[1] = text(game) end      -- no meio da conta
-      if plies == 14 and not thinking then saved[2], saved[3] = text(game), text(draughts.record(game)) end
-    end)
-    for i = 1, 3 do
-      local game = load("return " .. saved[i])()
-      if i == 3 then game = assert(draughts.replay(game)) end
-      if finish(game, counts, i == 2 and 500 or nil) ~= ended then
-        error("nível " .. level .. ", semente " .. seed .. ", gravada " .. i .. ": a partida tomou outro rumo", 0)
+teste("gravar, abrir e jogar até o fim dá no mesmo que não parar, nos três níveis", function()
+  for level, rounds in ipairs{20, 10, 2} do
+    local counts, compared = machine.LEVELS[level], 0
+    for seed = 1, rounds do
+      local saved = {}
+      local ended = finish(draughts.new(nil, seed), counts, math.min(counts // 3, machine.SLICE), function(game, thinking)
+        local plies = #game.log
+        if plies >= 9 and thinking and not saved[1] then saved[1] = text(game) end      -- no meio da conta
+        if plies == 14 and not thinking then saved[2], saved[3] = text(game), text(draughts.record(game)) end
+      end)
+      for i = 1, 3 do
+        local game = load("return " .. saved[i])()
+        if i == 3 then game = assert(draughts.replay(game)) end
+        if finish(game, counts, i == 2 and 250 or level == 3 and 150 or nil) ~= ended then  -- o do nível forte não cabe numa chamada
+          error("nível " .. level .. ", semente " .. seed .. ", gravada " .. i .. ": a partida tomou outro rumo", 0)
+        end
+        compared = compared + 1
       end
-      compared = compared + 1
     end
+    dizer("gravar e abrir no nível " .. level .. ": " .. compared .. " partidas até o fim")
   end
-  dizer("gravar e abrir no nível " .. level .. ": " .. compared .. " partidas até o fim")
-end
-fim()
+end)

@@ -39,6 +39,8 @@ script->send(Script::Step, {1 / 60.});                      // passo(segundos), 
 script->send("pulou", {2.5, "Ana"});                        // pulou(altura, quem)
 ```
 
+Num projeto 2D nada disso é preciso: a cena diz `script.arquivo`, e o [jogador](projeto.md#o-que-o-script-ganha) carrega, manda os eventos e dá mais funções.
+
 No CMake: `target_link_libraries(jogo PRIVATE atelie::script)`. Não precisa de placa de vídeo nem de janela.
 
 ## Eventos
@@ -52,6 +54,9 @@ O jogo manda um evento com um nome e, se quiser, alguns valores. O script o aten
 | o nome que o jogo quiser | quando o jogo mandar | o que o jogo mandar |
 
 Um evento não pode ter o nome de uma função do motor ou do Lua, como `criar` ou `type`: esse não chega ao script.
+
+Uma função que o script chamou não consegue avisar nem recarregar esse mesmo script: `send` e `load` devolvem falso, e ele segue. No jogador, o aviso vai para
+uma fila e chega quando o script volta.
 
 ## O que o script chama
 
@@ -86,6 +91,56 @@ passa pelos comandos, o que o script fez se desfaz como o que uma pessoa fez.
 
 Sorteio com semente, relógio do jogo e conta que roda ao lado, com `pensar`, têm um guia só deles: [sorteio e conta longa](sorteio-e-conta-longa.md).
 
+## Vários arquivos
+
+`incluir` roda outro `.lua` do projeto e dá o que ele devolveu com `return`:
+
+```lua
+-- regras/mesa.lua
+local mesa = {}
+function mesa.nova() return {casas = {0, 0, 0}} end
+return mesa
+```
+```lua
+-- scripts/jogo.lua
+local mesa = incluir("regras/mesa.lua")
+```
+
+| Função | Argumentos | O que devolve |
+|---|---|---|
+| `incluir` | `arquivo` | o que o arquivo devolveu com `return`, ou `nil` |
+
+- O caminho conta a partir da pasta do projeto, sem `.` nem `..`. O que sai dela, também por um atalho do disco, é recusado.
+- **Cada arquivo roda uma vez por script.** Incluído de novo, por qualquer outro, dá a mesma tabela. Dois scripts não dividem nada.
+- O arquivo não recebe argumentos, e `...` é vazio ali: ele roda uma vez só, para todos. Precisa de algo de quem o inclui? Devolva uma função que receba isso.
+- Em [teste](testar-o-jogo.md#regras-que-não-usam-nada-de-fora), `incluir` aceita também o ambiente em que o arquivo roda.
+- O erro diz o arquivo e a linha em que aconteceu, com o caminho inteiro: `regras/mesa.lua, linha 2: ...`.
+- Dois arquivos que se incluem um ao outro são recusados, com a volta que deram.
+- Os tetos são os do script inteiro: o que roda ao incluir conta nas instruções daquela chamada, e tudo cabe na mesma memória.
+- A [conta ao lado](sorteio-e-conta-longa.md#conta-longa) usa os mesmos textos que o jogo já leu. Mudou o arquivo? Vale ao carregar o script de novo.
+
+Para o que não é Lua, como uma fase desenhada num `.txt`, há `ler_texto`:
+
+```lua
+local fase = ler_texto("fases/1.txt")
+for linha in fase:gmatch("[^\r\n]+") do dizer(linha) end
+```
+
+| Função | Argumentos | O que devolve |
+|---|---|---|
+| `ler_texto` | `arquivo` | o texto inteiro, como está no arquivo |
+
+O caminho segue as regras de `incluir`, com qualquer fim de nome. Só serve arquivo comum, em UTF-8 e de até 1 MB; o resto é erro, com o motivo. Também é lido uma
+vez por script: o que mudou no disco vale ao carregar de novo. Funciona no jogador, no [`testar`](testar-o-jogo.md), no [pacote exportado](exportar.md) e na conta ao lado.
+
+Quem lê é o motor. Num programa seu, dê a `lua_script` a pasta, ou qualquer função que receba o caminho e dê o texto:
+
+```cpp
+auto script = lua_script(list, {}, project_files("jogos/velha"));
+```
+
+Duas funções com o mesmo nome são recusadas ao carregar o script, com o nome delas. Vale para um comando seu com o nome de outra função, daqui ou do Lua.
+
 ## Quando dá erro
 
 Erro no script não derruba a cena. O script para, e `script->error()` diz o arquivo, a linha e o que houve:
@@ -102,7 +157,7 @@ caixa.lua, linha 3: unexpected symbol near '='
 
 ## O que o script não faz
 
-- **Não abre arquivo nem roda programa.** Não há `io`, `os`, `package`, `debug`, `require`, `dofile` nem `loadfile`: nem são compilados.
+- **Não alcança arquivo sozinho nem roda programa.** Só há `incluir` e `ler_texto`, que o motor atende. Não há `io`, `os`, `package`, `debug`, `require`, `dofile` nem `loadfile`: nem são compilados.
 - **Não carrega código já compilado.** `load` só lê texto, e não há `string.dump`.
 - **Não trava o jogo.** Cada chamada tem um teto de um milhão de instruções. Um laço sem fim vira erro, com a linha, e `pcall` não o segura.
 - **Não enche a memória.** Tudo o que o script guarda cabe em 64 MB; passou, é erro.
@@ -149,6 +204,7 @@ uma função como `lua_script`, que recebe a mesma lista. O jogo, a cena e os co
 
 ## O que falta
 
-- Cada comando do script vira um passo de desfazer. Num jogo rodando, isso enche a memória: ponha zero em `Editor::keep`, como faz o [jogar no lugar](jogar.md).
-- A cena liga o script à peça por `script.arquivo`, mas só quem joga pelo editor, ou por `atelie::play`, o lê. Fora dali, quem carrega é o programa.
-- Um script não manda evento para outro.
+- Cada comando do script vira um passo de desfazer. Num jogo rodando, isso enche a memória: ponha zero em `Editor::keep`, como fazem o [jogar no lugar](jogar.md) e o [jogador](projeto.md).
+- A cena liga o script à peça por `script.arquivo`, mas só quem joga pelo editor, ou por `atelie::play`, o lê. Fora dali e do [jogador](projeto.md), quem carrega é o programa.
+- Um script não manda evento para outro: no jogo, quem manda é um módulo, com `Game::send`.
+- `incluir` não lê de dentro de um pacote: isso é do exportar.

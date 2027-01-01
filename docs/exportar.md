@@ -4,7 +4,8 @@ Um comando faz o pacote que se entrega a outra pessoa. Por enquanto, só para Li
 
 ```
 python3 ferramentas/exportar.py build/imagens/imagens --nome "Vila"               # um programa que já traz o jogo dentro
-python3 ferramentas/exportar.py PROGRAMA PASTA --nome "Meu jogo" --icone icone.png  # um programa que abre a pasta de um jogo
+python3 ferramentas/exportar.py build/jogador/jogador ~/jogos/meu-jogo             # um projeto 2D do novo.py, com o jogador
+python3 ferramentas/exportar.py PROGRAMA PASTA --nome "Meu jogo" --icone icone.png  # outro programa que abre a pasta de um jogo
 ```
 
 O programa já tem de estar compilado, na pasta em que foi: copiado sem as sombras compiladas ou as letras, ele é recusado. Com `PASTA`, ela vai inteira no pacote, menos o que começa com ponto, e o programa a recebe como primeiro

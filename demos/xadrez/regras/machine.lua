@@ -6,7 +6,8 @@
 --
 --   local thinking = Machine.start(game, Machine.Levels[2])
 --   local move = Machine.continue(thinking, 50)            -- a cada quadro, até vir o lance
-Machine = {Levels = {60, 600, 6000}}                        -- contas por lance: fácil, médio e difícil
+local Chess = incluir("regras/board.lua")
+local Machine = {Levels = {60, 600, 6000}}                        -- contas por lance: fácil, médio e difícil
 
 local Mate, Deepest = 30000, 60
 local Worth = {[0] = 0, 100, 320, 330, 500, 900, 0}
@@ -188,3 +189,5 @@ end
 
 -- Pensa de uma vez só. Serve para teste; num jogo, trava o quadro.
 function Machine.think(game, budget) return Machine.continue(Machine.start(game, budget), math.huge) end
+
+return Machine

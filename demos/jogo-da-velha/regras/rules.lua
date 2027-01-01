@@ -3,7 +3,7 @@
 -- Toda função recebe um estado e devolve outro, sem mexer no que recebeu. Um estado é só dado: dá para gravar.
 --
 -- As casas vão de 1 a 9, da esquerda para a direita e de cima para baixo. Quem joga é 1 (xis) ou 2 (bola); casa vazia é 0.
-rules = {}
+local rules = {}
 
 rules.lines = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}, {1, 4, 7}, {2, 5, 8}, {3, 6, 9}, {1, 5, 9}, {3, 5, 7}}
 
@@ -75,3 +75,5 @@ function rules.add_result(score, game)
   end
   return after
 end
+
+return rules

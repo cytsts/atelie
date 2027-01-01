@@ -46,9 +46,10 @@ São quatro arquivos em [Lua](../../docs/scripts.md), em `regras/`. Não conhece
 | `machine.lua` | `decide(visão, nível, semente, contas)`, a jogada; `chance(visão, contas, semente)`, a parte do pote que se espera ganhar. |
 | `draw.lua` | `draw(semente, n)`, um inteiro de 1 a `n` e a semente seguinte |
 
-`table.lua` recebe as mãos e o sorteio de quem o carrega, e `machine.lua` também. `decide` e `chance` devolvem, por último, a semente seguinte.
+`table.lua` e `machine.lua` incluem as mãos e o sorteio. `decide` e `chance` devolvem, por último, a semente seguinte.
 
 ```lua
+local game, bot = incluir("regras/table.lua"), incluir("regras/machine.lua")
 local t = game.new{players = 3, chips = 1000, small = 10, big = 20,
   seed = seed, machine_seed = machine_seed}                 -- dois inteiros sorteados fora, um de cada vez
 while not game.winner(t) do
@@ -86,11 +87,12 @@ número de contas, não por tempo: uma conta é a mão de um rival num sorteio.
 ## Testes
 
 ```
-ferramentas/pesado.py demos/poquer/testes/rodar.sh rapido   # as regras, uma a uma, e a mão escondida
-ferramentas/pesado.py demos/poquer/testes/rodar.sh longo    # as 2.598.960 mãos, mil partidas e os níveis da máquina
+build/nucleo/testar demos/poquer                  # as regras, uma a uma, e a mão escondida, em 10 segundos
+build/nucleo/testar demos/poquer --longos         # as 2.598.960 mãos, mil partidas e os níveis da máquina, em um minuto
 ```
 
-Na primeira vez, o `rodar.sh` compila em `out/` o Lua que mora no projeto. Os dois ainda não entram no validador: rode à mão.
+Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
+primeiros; os demorados são à mão, depois de mexer aqui.
 
 Medido em 1/1/2027, num PC de 16 threads, usando uma:
 
@@ -116,13 +118,9 @@ Medido em 1/1/2027, num PC de 16 threads, usando uma:
 **Faltou**
 
 - **Sorteio que se possa guardar.** O `math.random` esconde o estado, e a partida aberta de novo sairia outra. Aqui o sorteio é do jogo.
-- **Vários arquivos.** No motor não há `require`, e um script abre um arquivo só. Aqui cada arquivo devolve uma tabela e recebe as outras de que
-  precisa por `...`; quem junta é quem carrega. É o requisito S4 da [Seriema](../../docs/seriema.md).
 - **Tipo conferido antes de rodar** (S9). Ficha quebrada, como 20,5, só é percebida na hora, por uma conferência escrita à mão.
 - **Valor com nomes fixos** (S2). Jogada e rodada são textos: `"fold"` escrito errado só aparece quando roda.
 - **Tabela que não se pode mudar.** Para entregar a visão sem risco, foi preciso copiar tudo.
-- **Gravar uma tabela.** O teste traz o próprio jeito de escrever e ler; a partida guardada do motor é de campos soltos, não de listas
-  dentro de listas.
 
 **Ficou feio**
 

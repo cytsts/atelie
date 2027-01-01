@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
-# atelie::core   a cena, as que entram dentro dela, o mapa de azulejos, o que o jogo entende dele e a árvore dos mapas, as fichas do jogo, os comandos que os mudam, o material, a partida guardada, o contrato das ferramentas, a conferência da peça que elas fazem, a folha de quadros em texto e o personagem 2D por partes; não precisa de placa de vídeo nem de janela
-add_library(atelie_core STATIC src/cards.cpp src/character.cpp src/commands.cpp src/frames_file.cpp src/library.cpp src/map_tree.cpp src/material.cpp src/save.cpp src/scene.cpp src/snap.cpp src/tilemap.cpp src/tilemap_commands.cpp src/tilemap_rules.cpp src/tool.cpp src/workpiece.cpp)
+# atelie::core   a cena, a tabela de dados em texto, o projeto, as que entram dentro dela, o mapa de azulejos, o que o jogo entende dele e a árvore dos mapas, as fichas do jogo, os comandos que os mudam, o material, a partida guardada, o contrato das ferramentas, a conferência da peça que elas fazem, a folha de quadros em texto e o personagem 2D por partes; não precisa de placa de vídeo nem de janela
+add_library(atelie_core STATIC src/cards.cpp src/character.cpp src/commands.cpp src/data.cpp src/frames_file.cpp src/library.cpp src/map_tree.cpp src/material.cpp src/project.cpp src/save.cpp src/scene.cpp src/snap.cpp src/tilemap.cpp src/tilemap_commands.cpp src/tilemap_rules.cpp src/tool.cpp src/workpiece.cpp)
 add_library(atelie::core ALIAS atelie_core)
 atelie_defaults(atelie_core)
 target_include_directories(atelie_core PUBLIC include)
@@ -31,6 +31,15 @@ if(NOT ANDROID)                                             # ferramenta de quem
   add_executable(personagem tools/character.cpp)
   atelie_defaults(personagem)
   target_link_libraries(personagem PRIVATE atelie_core)
+  add_executable(testar tools/rules.cpp)
+  atelie_defaults(testar)
+  target_link_libraries(testar PRIVATE atelie_script)
+  # atelie_rules_test(velha "${CMAKE_SOURCE_DIR}/demos/jogo-da-velha"): os testes das regras e as partidas gravadas de um projeto, no ctest. Não precisa de placa
+  function(atelie_rules_test name folder)
+    add_test(NAME ${name} COMMAND testar "${folder}")
+    file(GLOB_RECURSE inside CONFIGURE_DEPENDS "${folder}/*.lua" "${folder}/testes/partidas/*")
+    set_tests_properties(${name} PROPERTIES TIMEOUT 600 REQUIRED_FILES "${inside}")
+  endfunction()
   # atelie::summary   o que lê modelos: a malha para desenhar, o resumo, e os comandos que trazem um modelo de fora e lhe dão material
   add_library(atelie_summary STATIC src/import.cpp src/model.cpp src/summary.cpp)
   add_library(atelie::summary ALIAS atelie_summary)

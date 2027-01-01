@@ -1,0 +1,8 @@
+projeto "A ilha do fim"
+  começa em: "cenas/praia.cena.toml"
+  um metro vale: 10000 pontos
+  janela: 64 x 16384
+  mundo.gravidade = [0, -9.8]
+  mundo.noite = true
+  som.volume = 0.8
+  telas.letra = "grande"

@@ -6,7 +6,7 @@
 --
 -- São dois sorteios, e o estado de cada um é um inteiro na mesa: `seed` embaralha as cartas, e `machine_seed` é o da máquina. Nenhum sai em
 -- `view`, e as primeiras vêm de fora, uma sem sair da outra: quem soubesse a das cartas saberia a mão de todos.
-local hands, draw = ...
+local hands, draw = incluir("regras/hands.lua"), incluir("regras/draw.lua")
 local game = {}
 
 local cards_of = {flop = 3, turn = 1, river = 1}

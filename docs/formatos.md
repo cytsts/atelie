@@ -16,6 +16,7 @@ número inteiro, que só sobe quando uma mudança quebra o que já existe. Este 
 | personagem | `.personagem.toml`: [receita de personagem por partes](personagem-por-partes.md#a-receita) | `formato`, em `[personagem]` | `CharacterRecipe::Format`, em `atelie/character.h` | 1 |
 | tipo | `.tipo.toml`: [tipo de ficha do jogo](fichas.md) | `formato`, em `[tipo]` | `Cards::Format`, em `atelie/cards.h` | 1 |
 | fichas | `.fichas.toml`: [fichas do jogo](fichas.md) | `formato`, em `[fichas]` | `Cards::Format`: os dois arquivos sobem juntos | 1 |
+| projeto | `projeto.toml`: [projeto 2D](projeto.md#a-pasta) | `formato`, em `[projeto]` | `Project::Format`, em `atelie/project.h` | 1 |
 | mcp | as ferramentas do [servidor MCP](mcp.md) | `_meta`, na resposta do `initialize` | `Mcp::Tools`, em `atelie/mcp.h` | 1 |
 
 O Ateliê grava sempre na versão de hoje e lê dela para trás. Arquivo de uma versão **mais nova** é recusado por isso, com um motivo só, que diz até
@@ -83,6 +84,7 @@ testes/formatos/
   cena/1/patio.cena.toml               um arquivo da versão 1, com tudo o que ela aceita e os limites na beira
   cena/1/patio.cena.toml.esperado      o que o leitor de hoje entende dele, em texto
   contrato/1/…   partida/1/…   partida/2/…   material/1/…   mapa/1/…   quadros/1/…   personagem/1/…   tipo/1/…   fichas/1/…
+  projeto/1/…
   mcp/1/conversa.txt                   uma chamada de cada ferramenta da primeira foto, com todos os parâmetros
   mcp/1/conversa.txt.esperado          a cena em que o servidor acaba
   mcp/ferramentas.txt                  a foto: cada ferramenta e cada parâmetro, com o que exige, o tipo e o limite

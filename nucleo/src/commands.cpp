@@ -386,7 +386,7 @@ Answer Editor::attempt(Change& change, const std::string& what, const std::funct
         if (after != p) step.pieces.emplace(id, std::pair{std::move(p), std::move(after)});
     }
     if (!step.pieces.empty() || !step.cards.empty()) {                      // o que não mudou nada não vira passo, e não mexe nos que há
-        steps.resize(now), steps.push_back(std::move(step)), now++;
+        steps.resize(now), steps.push_back(std::move(step)), now++, changed++;
         while (steps.size() > keep) steps.pop_front(), now--;  // além do teto, o passo mais antigo sai
     }
     return {true, change.made};
@@ -421,6 +421,7 @@ void Editor::put(const CardId& id, const std::optional<Card>& c) {
 std::string Editor::undo() {
     if (!now) return "";
     const Step& s = steps[--now];
+    changed++;
     for (const auto& [id, p] : s.pieces) put(id, p.first);
     for (const auto& [id, c] : s.cards) put(id, c.first);
     return s.what;
@@ -428,6 +429,7 @@ std::string Editor::undo() {
 std::string Editor::redo() {
     if (now == steps.size()) return "";
     const Step& s = steps[now++];
+    changed++;
     for (const auto& [id, p] : s.pieces) put(id, p.second);
     for (const auto& [id, c] : s.cards) put(id, c.second);
     return s.what;

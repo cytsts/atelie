@@ -57,12 +57,12 @@ mesma semente responde sempre igual. A semente tem 52 bits porque o motor grava 
 ## Testes
 
 ```
-python3 ferramentas/pesado.py sh demos/2048/testes/rodar.sh              # todos, em menos de um minuto
-python3 ferramentas/pesado.py sh demos/2048/testes/rodar.sh regras       # um só: regras ou partidas
+build/nucleo/testar demos/2048                    # todos, em 15 segundos
+build/nucleo/testar demos/2048 --longos           # mil partidas inteiras, em um minuto
 ```
 
-Na primeira vez ele compila, em `out/2048/`, um interpretador com o Lua do projeto. Precisa só de um compilador C. Estes testes ainda não
-entram no `ctest` nem no validador: rode à mão depois de mexer aqui.
+Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
+primeiros; os demorados são à mão, depois de mexer aqui.
 
 Em mil partidas sorteadas, depois de cada lance, a soma das peças na mesa é a das que foram sorteadas, e os pontos são os que aquelas peças
 valem. As duas contas são do teste, e não das regras.

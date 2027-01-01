@@ -87,6 +87,21 @@ static void edits(const std::string& folder) {
     check(alone.run("copiar peca=\"poste-2\"").ok && !alone.run("mover peca=\"poste-1/haste\" em=[0, 0, 0]").ok && alone.run("mover peca=\"poste-1\" em=[0, 0, 0]").ok, "sem a biblioteca, só não se mexe no que está dentro");
 }
 
+// Quem abre o projeto dos outros pode recusar um caminho: a cena de lá não entra, e o que já está na memória não depende disso.
+static void refuses_paths(const std::string& folder) {
+    Library lib(folder);
+    std::vector<std::string> asked;
+    lib.allows = [&](const std::string& file) { asked.push_back(file); return file != "poste.cena.toml"; };
+    Flaws f;
+    std::string why;
+    const Scene street = *Scene::load(folder + "/rua.cena.toml", f);
+    check(!lib.find("poste.cena.toml", why) && why == "poste.cena.toml: fica fora da pasta do projeto" && lib.refuses(street, "rua.cena.toml", "poste.cena.toml") == why, "a recusada não se lê, e diz por quê: " + why);
+    lib.whole(street, "rua.cena.toml", f);
+    check(!f.empty() && f[0].say().find("fica fora da pasta") != std::string::npos, "a cena que a pede abre sem ela, com o defeito dito");
+    check(lib.find("rua.cena.toml", why) && asked.back() == "rua.cena.toml", "a permitida se lê");
+    lib.put("poste.cena.toml", Scene());
+    check(lib.find("poste.cena.toml", why), "a que já está aberta não vem do disco");
+}
 static void mixed() {
     Library lib("");
     Flaws f;
@@ -185,7 +200,7 @@ static void big() {
 
 int main(int argc, char** argv) {
     if (argc != 2) return 2;
-    street(argv[1]), edits(argv[1]), mixed(), loops(), random_projects(), big();
+    street(argv[1]), edits(argv[1]), refuses_paths(argv[1]), mixed(), loops(), random_projects(), big();
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

@@ -3,7 +3,7 @@
 --
 -- Pensa por número de contas, não por tempo: a mesma visão, com a mesma semente, dá a mesma jogada em qualquer aparelho. A semente é a da
 -- máquina, `machine_seed` da mesa, e volta no fim da resposta, já andada: quem chama a guarda.
-local hands, draw = ...
+local hands, draw = incluir("regras/hands.lua"), incluir("regras/draw.lua")
 local bot = {}
 
 -- work: quantas contas por decisão, quando quem chama não diz. Uma conta é a mão de um rival num sorteio: contra nove, são nove
