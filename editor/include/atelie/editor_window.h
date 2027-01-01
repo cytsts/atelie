@@ -39,7 +39,7 @@ public:
     // Jogar no lugar: enquanto `play` existe, a vista mostra a cópia que roda, e nem a cena de `arrange`, nem as fichas, nem o mapa se editam ou gravam.
     std::unique_ptr<Play> play;
     struct { std::string scene, at; std::vector<std::string> state; } begin;  // de onde se joga: outra cena do projeto, "camera" ou "x,y,z", e arquivos de partida ou `campo=valor`
-    std::string broken;                                     // por que o último jogo não começou, ou parou sozinho; fica na vista até o próximo clique
+    std::string broken;                                     // por que o último jogo não começou, ou parou sozinho; fica na vista até o próximo clique com ela à frente
     bool start_play(bool from_camera = false);              // falso se não deu para começar: o motivo fica em `broken`
     void stop_play();                                       // joga a cópia fora
 

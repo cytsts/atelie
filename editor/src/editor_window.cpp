@@ -261,7 +261,7 @@ void EditorWindow::update(float seconds) {
         const PlayButtons buttons = play_buttons(play_corner());
         const bool here = buttons.here.has(x, y), paints = front_body("mapa").has(x, y), edits = paints || table.has(x, y) || front_body("propriedades").has(x, y) || front_body("pecas").has(x, y);
         int field = -1;
-        broken.clear();
+        if (body.w > 0) broken.clear();                     // `body` é a de antes do clique: se a vista estava atrás de outra aba, ninguém leu ainda por que o jogo parou
         for (size_t i = 0; i < fields.size(); i++) if (fields[i].box.has(x, y)) field = int(i);
         if (here || buttons.play.has(x, y)) { if (play) stop_play(); else start_play(here); }
         else if (play) { if (edits) notice = Locked; }

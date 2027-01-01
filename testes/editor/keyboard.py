@@ -138,5 +138,16 @@ with Screen() as t:
     assert heroes() == file and life(p) == "127" and p.last("digita ") == "digita -" and steps(p) == (0, 0), "parar não devolveu as fichas, ou o clique em Parar chegou à tabela"
     t.tap("F5"), p.expect(lambda: p.last("jogando ") == "jogando sim", "joga outra vez")
     t.tap("F5"), p.expect(lambda: p.last("jogando ") == "jogando não", "e F5 para")
+
+    # Com a tabela na frente da vista, o motivo de o jogo não começar espera a pessoa chegar à vista para ler.
+    tab = lambda panel: tuple(int(v) for v in p.last(f"painel {panel} ").split()[7:9])
+    click("celula 0 vida "), t.tap("9"), t.tap("9"), t.tap("F5")
+    p.expect(lambda: p.last("parou ").startswith("parou O jogo não começou. "), "com a célula que não serve, F5 não joga")
+    hand.to(*tab("vista")), t.button(1)
+    p.expect(lambda: p.last("painel vista ").endswith(" frente") and p.last("teclado ") == "teclado vista", "um clique na aba traz a vista")
+    assert p.last("parou ").startswith("parou O jogo não começou. "), "o clique que trouxe a vista apagou o motivo antes de dar para ler"
+    place = [int(v) for v in p.last("painel vista ").split()[2:6]]
+    hand.to(place[0] + place[2] / 2, place[1] + place[3] * .8), t.button(1)
+    p.expect(lambda: p.last("parou ") == "parou -", "e o clique seguinte o apaga")
     t.tap("F10")
     p.ends_well()
