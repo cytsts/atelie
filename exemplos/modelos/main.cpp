@@ -19,6 +19,7 @@
 
 #include "atelie/brush_renderer.h"
 #include "atelie/library.h"
+#include "atelie/live_images.h"
 #include "atelie/material.h"
 #include "atelie/model.h"
 #include "atelie/models.h"
@@ -96,6 +97,7 @@ public:
             if (waited > 1.5f) quit();
             return;
         }
+        live.update(models);                                // a imagem que se salvou noutro programa aparece aqui
         if (keyboard.pressed(K_ESCAPE)) { if (mouse.captured) capture_mouse(false); else quit(); }
         if (keyboard.pressed(K_F11)) toggle_fullscreen();
         if (keyboard.pressed(K_H)) words = !words;
@@ -264,6 +266,7 @@ private:
     }
     void paint_words() {
         const Color ink = hex(0xFFF8E7);
+        if (!live.broken.empty()) brush.text(std::filesystem::path(live.broken.begin()->first).filename().string() + ": " + live.broken.begin()->second, hex(0xF0B060), 36, 124, 22, Face::Body, Align::Left, true);
         char text[200];
         snprintf(text, sizeof text, "%zu cópias, %zu à vista    %.2f milhões de triângulos, de %.1f    %.1f ms na placa    %.0f MB", copies.size(), models.count.copies, double(models.count.triangles) / 1e6, double(models.count.whole) / 1e6, clock.total(), mb(models.weight.all()));
         brush.text(text, with(ink, .95f), 36, 28, 24, Face::Body, Align::Left, true);
@@ -280,6 +283,7 @@ private:
     Camera camera;
     Daylight day{.to_sun = {-.5f, -.7f, .8f}, .haze = {1.5f, 1.6f, 1.7f}};
     std::vector<Copy> copies;
+    LiveImages live;
     std::vector<std::pair<Vec3, float>> sizes;
     float yaw = 0, pitch = 0, pace = 2.4f, exposure = .42f, waited = 0;
     double loading = 0, choosing = 0;

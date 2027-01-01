@@ -107,6 +107,7 @@ void SceneView::sync(const Arrange& a) {
     const auto [at, fresh] = grounds.try_emplace(step, -1);
     if (fresh) at->second = models.add(floor(float(step)));
     ground = at->second;
+    live.update(models);
 }
 void SceneView::draw(Cmd* cmd, int f, const Arrange& a, Rect px) {
     copies.clear();
