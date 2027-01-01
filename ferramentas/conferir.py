@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 """As regras do projeto que uma máquina consegue cobrar.
 
-    conferir.py licencas            aviso no topo dos arquivos, licença de cada peça de fora e CREDITOS.md em dia
+    conferir.py licencas            aviso no topo dos arquivos, licença de cada peça de fora, ficha de cada arte e som, e CREDITOS.md em dia
     conferir.py creditos            escreve o CREDITOS.md a partir de licencas.toml
     conferir.py ligacoes            nenhum link quebrado entre os documentos
     conferir.py privado             nenhum segredo, e-mail ou caminho de máquina
@@ -14,6 +14,7 @@ import ast
 import json
 import re
 import sys
+import tomllib
 import unicodedata
 from pathlib import Path
 
@@ -32,6 +33,11 @@ ALLOWED = {
 }
 FOREIGN = ("motor/forge/", "motor/sistema/", "motor/externos/", "nucleo/externos/", "fisica/externos/")
 BEHIND = "/externos/"                                       # o que está em MODULO/externos fica atrás da nossa interface: só MODULO/src o inclui
+# Imagem, som, letra e modelo: cada um precisa de ficha. As fotos da documentação são nossas e ficam com a licença do projeto.
+MEDIA = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tga", ".svg", ".psd", ".kra", ".ora", ".xcf", ".ktx", ".dds", ".exr", ".hdr",
+         ".wav", ".ogg", ".mp3", ".flac", ".opus", ".mid", ".ttf", ".otf", ".woff", ".woff2", ".glb", ".gltf", ".fbx", ".blend", ".mp4", ".webm")
+LETTERS = (".ttf", ".otf", ".woff", ".woff2")
+CARDS, NO_CARD = "fichas.toml", ("docs/",)
 SECRETS = {
     "chave privada": r"-----BEGIN [A-Z ]*PRIVATE KEY",
     "senha do GitHub": r"\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}",
@@ -92,8 +98,51 @@ def check_pieces(root=ROOT):
     return problems
 
 
+def check_art(root=ROOT):
+    """Cada arte, som e letra tem autor, origem e licença aberta num fichas.toml da pasta dele ou de uma de cima; sem isso, é recusado."""
+    problems, carded = [], set()
+    for path in files(root, CARDS):
+        if path.name != CARDS:
+            continue
+        where = path.relative_to(root).as_posix()
+        try:
+            entries = read_toml(path).get("arquivo", [])
+        except (tomllib.TOMLDecodeError, UnicodeDecodeError) as problem:
+            problems.append(f"{where}: não se lê: {problem}")
+            continue
+        if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
+            problems.append(f"{where}: cada ficha é um [[arquivo]]")
+            continue
+        for entry in entries:
+            values = {field: entry[field].strip() if isinstance(entry.get(field), str) else "" for field in ("nome", "autor", "origem", "licenca", "para")}
+            label = f"{where}: {values['nome'] or 'ficha sem nome'}"
+            missing = [field for field, value in values.items() if not value]
+            problems += [f"{label}: falta '{field}'" for field in missing]
+            if not values["nome"]:
+                continue
+            target = path.parent / values["nome"]
+            if ".." in Path(values["nome"]).parts or Path(values["nome"]).is_absolute() or not target.is_file():
+                problems.append(f"{label}: não há esse arquivo na pasta da ficha, nem dentro dela")
+                continue
+            if target in carded:
+                problems.append(f"{label}: tem duas fichas")
+            carded.add(target)
+            kind = "letra" if target.name.lower().endswith(LETTERS) else "arte"
+            if values["licenca"] and values["licenca"] not in ALLOWED[kind]:
+                problems.append(f"{label}: a licença {values['licenca']} não pode entrar como '{kind}'")
+            # De onde veio: uma página, ou o programa deste repositório que o fez.
+            if values["origem"] and not re.match(r"https?://\S+$", values["origem"]) and (".." in values["origem"] or not (root / values["origem"]).is_file()):
+                problems.append(f"{label}: a origem é um endereço, com https://, ou o arquivo do repositório que o fez")
+    skipped = foreign(root) + NO_CARD
+    for path in files(root):
+        name = path.relative_to(root).as_posix()
+        if name.lower().endswith(MEDIA) and not name.startswith(skipped) and path not in carded:
+            problems.append(f"{name}: sem ficha: diga autor, origem e licença num {CARDS} da pasta dele ou de uma de cima")
+    return problems
+
+
 def check_licenses(root=ROOT):
-    problems = check_pieces(root)
+    problems = check_pieces(root) + check_art(root)
     outside = foreign(root)
     for path in files(root, *CODE):
         name = path.relative_to(root).as_posix()

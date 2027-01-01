@@ -156,6 +156,68 @@ class Licenses(Folder):
         self.assertIn("velho", conferir.check_licenses(self.root)[0])
 
 
+CARD = '[[arquivo]]\nnome = "{}"\nautor = "{}"\norigem = "{}"\nlicenca = "{}"\npara = "{}"\n'
+
+
+class Art(Folder):
+    GOOD = ("bola.png", "Ana", "https://exemplo.org/bola", "CC0-1.0", "a bola")
+
+    def problems(self, *values, name="bola.png"):
+        self.write(f"arte/{name}", "pontos")
+        self.write("arte/fichas.toml", CARD.format(*(values or self.GOOD)))
+        return conferir.check_art(self.root)
+
+    def test_file_without_a_card_is_refused(self):
+        self.write("demos/jogo/som/pulo.WAV", "som")
+        self.write("arte/bola.png", "pontos")
+        self.assertEqual([problem.split(":")[0] for problem in conferir.check_art(self.root)], ["arte/bola.png", "demos/jogo/som/pulo.WAV"])
+        self.assertEqual(len(self.problems()), 1)
+        self.write("demos/fichas.toml", CARD.format("jogo/som/pulo.WAV", "Rui", "demos/som.py", "CC-BY-4.0", "pulo"))
+        self.write("demos/som.py", "# SPDX-License-Identifier: MIT\n")
+        self.assertEqual(conferir.check_art(self.root), [])
+        self.write("licencas.toml", PIECE.format("MIT", "dentro"))
+        self.write("CREDITOS.md", conferir.render_credits(self.root))
+        self.assertEqual(conferir.check_licenses(self.root), [])
+        self.write("demos/jogo/nova.ogg", "som")
+        self.assertIn("nova.ogg", " ".join(conferir.check_licenses(self.root)))  # é a etapa das licenças que cobra
+
+    def test_every_field_is_needed(self):
+        for at, field in enumerate(("nome", "autor", "origem", "licenca", "para")):
+            with self.subTest(field=field):
+                values = list(self.GOOD)
+                values[at] = " "
+                self.assertIn(f"falta '{field}'", " ".join(self.problems(*values)))
+
+    def test_only_open_licenses(self):
+        for name, license, good in (("bola.png", "CC-BY-SA-4.0", True), ("bola.png", "CC-BY-NC-4.0", False), ("bola.png", "todos os direitos", False),
+                                    ("bola.png", "OFL-1.1", False), ("letra.ttf", "OFL-1.1", True), ("letra.ttf", "CC-BY-4.0", False)):
+            with self.subTest(name=name, license=license):
+                self.assertEqual(not self.problems(name, "Ana", self.GOOD[2], license, "teste", name=name), good)
+                (self.root / "arte" / name).unlink()
+
+    def test_origin_is_an_address_or_a_file_of_ours(self):
+        for origin in ("achei por aí", "arte/sumiu.py", "../fora.py", "ftp://exemplo.org/a"):
+            with self.subTest(origin=origin):
+                self.assertIn("a origem é", " ".join(self.problems("bola.png", "Ana", origin, "CC0-1.0", "a bola")))
+
+    def test_bad_cards(self):
+        self.assertIn("não há esse arquivo", " ".join(self.problems("sumiu.png", *self.GOOD[1:])))
+        self.assertIn("não há esse arquivo", " ".join(self.problems("../arte/bola.png", *self.GOOD[1:])))
+        self.write("arte/fichas.toml", CARD.format(*self.GOOD) * 2)
+        self.assertIn("duas fichas", " ".join(conferir.check_art(self.root)))
+        for text, said in (("[[arquivo]\n", "não se lê"), ("[arquivo]\nnome = 1\n", "cada ficha"), ("[[arquivo]]\nnome = 1\n", "falta 'nome'")):
+            self.write("arte/fichas.toml", text)
+            self.assertIn(said, " ".join(conferir.check_art(self.root)))
+
+    def test_what_needs_no_card(self):
+        """As fotos da documentação, e o que veio junto com um código de fora declarado."""
+        self.write("docs/imagens/foto.jpg", "pontos")
+        self.write("motor/forge/fora/logo.png", "pontos")
+        self.assertEqual(len(conferir.check_art(self.root)), 1)
+        self.write("licencas.toml", PIECE.format("MIT", "dentro") + 'pasta = "motor/forge/fora"\n')
+        self.assertEqual(conferir.check_art(self.root), [])
+
+
 class Texts(Folder):
     def test_links(self):
         self.write("a.md", "[bom](b.md#parte) [fora](https://exemplo.org) `[codigo](nada.md)`")
