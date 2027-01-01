@@ -91,6 +91,7 @@ static void brings() {
     for (const char* file : {"banco.gltf", "dados/banco.bin", "imagens/cor.png"}) check(read(project / "modelos" / file) == read(outside / file) && !read(outside / file).empty(), std::string("e leva o que fica ao lado dele: ") + file);
     const auto bench_mesh = load_mesh((project / "modelos/banco.gltf").string(), why);
     check(bench_mesh && bench_mesh->images.size() == 1 && bench_mesh->images[0].width == 3, "de lá ele abre com a imagem: " + why);
+    check(bench_mesh && bench_mesh->image_files == std::vector<std::string>{(project / "modelos/imagens/cor.png").string()}, "e a malha diz de que arquivo ela veio, para quem a relê quando muda");
     check(listing(project).find(".parte") == std::string::npos, "nenhum arquivo pela metade fica na pasta");
     fs::copy_file(outside / "mesa.glb", outside / "MESA 2.GLB");
     a = e.run("trazer", {{"arquivo", (outside / "MESA 2.GLB").string()}});
@@ -365,6 +366,7 @@ static void coats() {
     check(top.color.x == .5f && top.color.y == .25f && top.rough == .75f && top.metal == 0 && top.name == "Pedra clara" && top.color_image < 0 && rest.color.x == .5f && rest.name == "Pedra clara", "o material da peça inteira vale nas partes que não escolheram");
     check(legs.color.x == .25f && legs.rough == .5f && legs.metal == 1 && legs.name == "Pés", "e a parte que escolheu fica com o dela; sem nome no arquivo, continua a se chamar como no modelo");
     check(out.images.size() == 2 && legs.color_image == 0 && legs.normal_image == 1 && legs.surface_image < 0 && out.images[0].width == 4 && out.images[0].height == 2 && out.images[0].channels == 4 && out.images[0].data[0] == 200, "as imagens do material entram na malha");
+    check(out.image_files == std::vector<std::string>(2, (project / "materiais/cor.png").string()), "e com o arquivo de que cada uma veio");
     check(out.points.size() == mesh->points.size() && out.indices == mesh->indices && out.levels[0].parts.size() == 3, "a forma não muda");
     Piece odd = dressed.pieces.at("mesa");
     odd.fields.insert_or_assign("material.parte_4", "materiais/pedra.material.toml");

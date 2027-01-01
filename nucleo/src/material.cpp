@@ -3,7 +3,7 @@
 
 #include <charconv>
 
-#include "atelie/image.h"
+#include "atelie/painting.h"
 #include "reader.h"
 
 namespace atelie {
@@ -119,9 +119,12 @@ std::optional<MaterialFile> MaterialFile::load(const std::string& folder, const 
     for (size_t k = 0; k < 4; k++) if (const std::string& image = m->images[k]; !image.empty()) {
         const auto closed = load_file(root + image);
         if (closed.empty()) return refuse(std::string(ImageNames[k]) + ": não há " + image + " na pasta do projeto, ou está vazia");
-        if (closed.size() > Heaviest) return refuse(std::string(ImageNames[k]) + ": " + image + " passa de 64 MB");
-        const Pixels size = image_size(closed.data(), closed.size());
-        if (size.width <= 0 || size.height <= 0) return refuse(std::string(ImageNames[k]) + ": " + image + " não é PNG nem JPEG");
+        const std::string_view start(reinterpret_cast<const char*>(closed.data()), std::min<size_t>(closed.size(), 4));
+        const bool plain = start == "\x89PNG" || start.starts_with("\xFF\xD8\xFF");
+        if (plain && closed.size() > Heaviest) return refuse(std::string(ImageNames[k]) + ": " + image + " passa de 64 MB");
+        std::string reason;                                 // o arquivo de pintura só diz o tamanho depois de aberto, e pesa mais, com as camadas: o teto dele é o de painting.h
+        const Pixels size = plain ? image_size(closed.data(), closed.size()) : decode_painting(closed.data(), closed.size(), reason);
+        if (size.width <= 0 || size.height <= 0) return refuse(std::string(ImageNames[k]) + ": " + image + " não é PNG nem JPEG" + (plain ? " inteiro" : ", nem pintura que se abra: " + reason));
         if (std::max(size.width, size.height) > Widest) return refuse(std::string(ImageNames[k]) + ": " + image + " tem " + std::to_string(size.width) + " × " + std::to_string(size.height) + " pontos, e o limite é " + std::to_string(Widest) + " de lado");
     }
     return m;
@@ -154,9 +157,11 @@ bool dress(Mesh& mesh, const Piece& piece, const std::string& folder, std::strin
             at->second = m->look;
             int* const slots[4] = {&at->second.color_image, &at->second.surface_image, &at->second.normal_image, &at->second.glow_image};
             for (size_t k = 0; k < 4; k++) if (!m->images[k].empty()) {
-                const auto closed = load_file((folder.empty() ? "" : folder + "/") + m->images[k]);
-                Pixels open = decode_image(closed.data(), closed.size(), 4, size_t(MaterialFile::Widest) * MaterialFile::Widest * 4 + (size_t(1) << 20));
-                if (open.data.empty()) return why = file + ", " + ImageNames[k] + ": não consegui abrir " + m->images[k], false;
+                const std::string path = (folder.empty() ? "" : folder + "/") + m->images[k];
+                std::string reason;
+                Pixels open = load_picture(path, reason);
+                if (open.data.empty()) return why = file + ", " + ImageNames[k] + ": não consegui abrir " + m->images[k] + ": " + reason, false;
+                mesh.image_files.resize(mesh.images.size()), mesh.image_files.push_back(path);
                 *slots[k] = int(mesh.images.size()), mesh.images.push_back(std::move(open));
             }
         }

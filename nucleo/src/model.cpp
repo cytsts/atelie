@@ -385,7 +385,8 @@ static bool wrap(Pieces& from, const cgltf_data& data, const std::string& path, 
         const Pixels size = image_size(k.data, k.size);
         if ((open += k.own.size() + size_t(size.width) * size_t(size.height) * 4) > Full * 2) return why = "as imagens do modelo, abertas, passam de 4 GB: use imagens menores", false;
     }
-    out.images.resize(closed.size());
+    out.images.resize(closed.size()), out.image_files.resize(closed.size());
+    for (size_t i = 0; i < data.images_count; i++) if (const std::string name = data.images[i].buffer_view ? "" : beside(data.images[i].uri); !name.empty()) out.image_files[i] = (slash == path.npos ? "" : path.substr(0, slash + 1)) + name;
     parallel(closed.size(), [&](size_t from_image, size_t to) { for (size_t i = from_image; i < to; i++) out.images[i] = decode_image(closed[i].data, closed[i].size, 4); }, 1);
     finish(out);
     return true;

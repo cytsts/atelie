@@ -14,7 +14,7 @@ struct MaterialFile {
     std::string images[4];                                  // cor, superfície, relevo e brilho: o caminho a partir da pasta do projeto, ou vazio
 
     static std::optional<MaterialFile> read(std::string_view text, Flaws& flaws);  // só o texto, com os limites; não olha as imagens
-    // O arquivo `file`, a partir da pasta do projeto, com cada imagem conferida: está na pasta, é PNG ou JPEG e cabe. Nada, com o motivo, se não serve.
+    // O arquivo `file`, a partir da pasta do projeto, com cada imagem conferida: está na pasta, é PNG, JPEG ou arquivo de pintura, e cabe. Nada, com o motivo, se não serve.
     static std::optional<MaterialFile> load(const std::string& folder, const std::string& file, std::string& why);
 };
 
