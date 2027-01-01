@@ -19,6 +19,7 @@ public:
     std::vector<std::string> unread;                        // os que não abriram, com o motivo
 
     static MapTree load(const std::string& root);           // as pastas que começam por ponto ficam de fora
+    bool within(std::string file, const std::string& other) const;  // se `file` é o outro, ou fica dentro dele em qualquer altura; num círculo, para
     std::vector<Line> lines() const;                        // os filhos logo depois do pai. Quem não tem pai, ou diz um que não há, fica solto
     std::vector<std::string> flaws() const;                 // pai que não há ou que dá a volta, e passagem que leva a mapa que não há ou para fora dele
 };

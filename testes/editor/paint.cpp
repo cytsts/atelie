@@ -236,6 +236,20 @@ static void meaning() {
     while (d.redo()) {}
     check(d.map().write() == end, "e, refeito, igual ao do fim");
 }
+// A árvore com defeito: dois mapas, um dentro do outro, em círculo, e este de fora dele. Nada do que anda por ela pode ficar preso.
+static const Rect Panel{100, 40, 1000, 800};
+static bool press_on(MapDesk& d, const std::string& id) {
+    const MapDesk::Tray t = d.tray(Panel);
+    for (const auto* rows : {&t.buttons, &t.files}) for (const auto& r : *rows) if (r.id == id) return d.tap_tray(t, r.box.x + 5, r.box.y + 5);
+    return false;
+}
+static void circle() {
+    MapDesk d = desk();
+    MapTree tree;
+    tree.maps["a.mapa.toml"].parent = "b.mapa.toml", tree.maps["b.mapa.toml"].parent = "a.mapa.toml";
+    d.belongs("fase.mapa.toml", tree), d.turn_to(MapDesk::Maps);
+    check(press_on(d, "dentro") && press_on(d, "a.mapa.toml") && d.map().parent == "a.mapa.toml", "pôr o mapa dentro de um que está num círculo de outros não trava");
+}
 // Quem recebe o teclado: a mesa do último painel tocado, enquanto ele estiver à frente.
 static void keyboard() {
     Dock dock({{"pecas", "P"}, {"vista", "V"}, {"mapa", "M"}, {"conversa", "C"}}, "atelie-paineis 1\nlado 0.2\nabas 0 pecas conversa\nabas 0 vista mapa\n");
@@ -258,7 +272,7 @@ static void keyboard() {
 }
 
 int main() {
-    strokes(), bucket(), layers_and_grid(), view(), column(), meaning(), keyboard();
+    strokes(), bucket(), layers_and_grid(), view(), column(), meaning(), circle(), keyboard();
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

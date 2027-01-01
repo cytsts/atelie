@@ -24,6 +24,14 @@ MapTree MapTree::load(const std::string& root) {
     }
     return tree;
 }
+bool MapTree::within(std::string file, const std::string& other) const {
+    std::set<std::string> passed;
+    for (auto at = maps.find(file); at != maps.end() && passed.insert(file).second; at = maps.find(file)) {
+        if (file == other) return true;
+        file = at->second.parent;
+    }
+    return false;
+}
 std::vector<MapTree::Line> MapTree::lines() const {
     std::map<std::string, std::vector<std::string>> inside;
     std::vector<std::string> loose;
@@ -43,11 +51,7 @@ std::vector<std::string> MapTree::flaws() const {
     std::vector<std::string> wrong = unread;
     for (const auto& [file, map] : maps) {
         if (!map.parent.empty() && !maps.contains(map.parent)) wrong.push_back(file + ": o pai, " + map.parent + ", não está no projeto");
-        std::set<std::string> passed{file};
-        for (auto up = maps.find(map.parent); up != maps.end(); up = maps.find(up->second.parent)) {
-            if (up->first == file) { wrong.push_back(file + ": ele fica dentro de si mesmo na árvore, por " + map.parent); break; }
-            if (!passed.insert(up->first).second) break;    // o círculo é de outros, e quem está nele já diz
-        }
+        if (within(map.parent, file)) wrong.push_back(file + ": ele fica dentro de si mesmo na árvore, por " + map.parent);  // o círculo de outros, quem está nele já diz
         for (const auto& [id, p] : map.passages) {
             const auto to = p.to.empty() ? maps.find(file) : maps.find(p.to);
             if (to == maps.end()) wrong.push_back(file + ", passagem." + id + ": leva a " + p.to + ", que não está no projeto");

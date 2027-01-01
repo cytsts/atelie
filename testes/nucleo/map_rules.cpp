@@ -153,6 +153,10 @@ static void tree() {
     const auto says = [&](const char* what) { return std::any_of(wrong.begin(), wrong.end(), [&](const std::string& w) { return w.find(what) != w.npos; }); };
     check(says("chega em [2, 8], fora do tamanho de casas/ferreiro.mapa.toml") && says("leva a torre.mapa.toml, que não está no projeto") && says("vila.mapa.toml: ele fica dentro de si mesmo") && t.lines().size() == 3, "passagem para fora, mapa que não há e círculo na árvore são ditos, e todos os mapas aparecem");
     std::filesystem::remove_all(folder);
+
+    MapTree ring;                                           // a e b em círculo, e c pendurado nele, por fora
+    ring.maps["a"].parent = "b", ring.maps["b"].parent = "a", ring.maps["c"].parent = "a";
+    check(ring.flaws().size() == 2 && ring.lines().size() == 3 && ring.within("c", "b") && ring.within("a", "a") && !ring.within("a", "c") && !ring.within("nenhum", "a"), "quem anda pela árvore não fica preso num círculo de que não faz parte");
 }
 static void file() {
     const std::string top = "[mapa]\nformato = 1\n\n";       // três linhas

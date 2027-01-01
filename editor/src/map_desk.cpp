@@ -149,10 +149,7 @@ bool MapDesk::hang(const std::string& to) {
 }
 bool MapDesk::choose_file(const std::string& to) {
     if (!hanging) return wanted = to, true;
-    for (auto up = tree.maps.find(to); to != file && up != tree.maps.end(); up = tree.maps.find(up->second.parent)) {
-        if (up->first == file) return hanging = false, notice = to + " já fica dentro deste mapa.", true;
-        if (up->second.parent == up->first) break;
-    }
+    if (to != file && tree.within(to, file)) return hanging = false, notice = to + " já fica dentro deste mapa.", true;
     return hang(to), true;
 }
 
