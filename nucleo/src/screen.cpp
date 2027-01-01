@@ -205,6 +205,7 @@ std::optional<GameScreen> GameScreen::read_file(std::string_view text, Flaws& ou
             const auto was = std::find_if(parts.begin(), parts.end(), [&](const Part& p) { return p.id == in; });
             if (close == r.s.npos || !good_id(in) || !(r.s.empty() || r.s[0] == '#')) in.clear(), wrong("", "cada coisa começa por uma linha só com [nome-dela], com minúsculas sem acento, algarismos, - e _");
             else if (was != parts.end()) wrong("", "este nome já está na linha " + std::to_string(was->line) + ": dê outro a um dos dois");
+            else if (parts.size() > MostControls) { wrong("", "a tela já tem " + std::to_string(MostControls) + " coisas, que é o máximo"); break; }
             else parts.push_back({in, n, {}}), open = true;
             continue;
         }

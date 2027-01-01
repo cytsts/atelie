@@ -126,6 +126,10 @@ static void file() {
     check(has(t.add("outra", "caixa", ""), "já há uma caixa em centro") && t.add("outra", "caixa", "", {{"ancora", "cima"}}).empty() && has(t.change("outra", "ancora", "centro"), "já há uma caixa"), "duas caixas no mesmo canto são recusadas");
     const auto accents = [](int n) { std::string o; while (n--) o += "ã"; return Value(Value::Texts{o}); };
     check(t.change("fases", "itens", accents(400)).empty() && has(t.change("fases", "itens", accents(401)), "400 letras"), "a linha da lista tem até 400 letras, com acento ou sem");
+    std::string crowd = "[tela]\nformato = 1\n";
+    for (int i = 0; i < 20000; i++) crowd += "[n" + std::to_string(i) + "]\n";
+    Flaws much;
+    check(!GameScreen::read_file(crowd, much) && much.size() == 1 && has(much[0].say(), "500 coisas"), "o arquivo com trechos demais para na hora, com um defeito só: " + std::to_string(much.size()));
     GameScreen deep;
     std::string in, why;
     int levels = 0;
