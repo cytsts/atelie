@@ -22,6 +22,9 @@ from comum import ROOT, Problem, read_toml
 
 # O que o motor procura ao lado do programa. Shaders/ fica de fora: é o texto das sombras, e o motor só lê as compiladas.
 BESIDE = ("CompiledShaders", "CompiledMaterials", "Textures", "Meshes", "Fonts", "Animation", "Audio", "GPUCfg", "Scripts", "gpu.data", "PathStatement.txt")
+# Sem isto o motor não abre. O programa que usa o motor se reconhece pelo nome da lista de pastas, que o strip não tira.
+ENGINE = {"as sombras compiladas, em CompiledShaders": ("CompiledShaders/", ".spv"), "as letras, em Fonts": ("Fonts/", (".ttf", ".otf")), "PathStatement.txt": ("PathStatement.txt", ""),
+          "gpu.data": ("gpu.data", ""), "GPUCfg": ("GPUCfg/", ".cfg")}
 WRITTEN = ("Debug", "Logs", "PipelineCaches")               # onde ele escreve: vão vazias
 # O que todo Linux de mesa já tem. Levar junto atrapalharia: o driver da placa precisa das dele, e não das nossas.
 SYSTEM = {"libc.so.6", "libm.so.6", "libdl.so.2", "libpthread.so.0", "librt.so.1", "ld-linux-x86-64.so.2", "libstdc++.so.6", "libgcc_s.so.1",
@@ -255,6 +258,9 @@ def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
         if path.is_symlink():
             own(program.parent, part, "ao lado do programa")
         inside |= tree(path, f"programa/{part}") if path.is_dir() else {f"programa/{part}": path} if path.is_file() else {}
+    if b"PathStatement.txt" in program.read_bytes():
+        if lacks := [what for what, (start, end) in ENGINE.items() if not any(part.startswith(f"programa/{start}") and part.endswith(end) for part in inside)]:
+            raise Problem(f"ao lado do programa falta: {'; '.join(lacks)}. Ele foi copiado sozinho? Use o que está na pasta em que foi compilado")
     inside |= {f"programa/lib/{library}": path for library, path in carried.items()}
     if game:
         inside |= tree(game, "dados")

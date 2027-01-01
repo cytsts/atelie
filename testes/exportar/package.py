@@ -80,6 +80,22 @@ with tempfile.TemporaryDirectory() as place:
         shutil.copytree(probe.parent, moved), (moved / beside).symlink_to(to)
         refuses(f"ao lado do programa: '{beside}' passa por um atalho", moved / probe.name, game, out=place)
 
+    # Programa do motor copiado sem o que fica ao lado dele. Este só parece um: traz escrito o nome da lista de pastas.
+    alone = place / "sozinho"
+    shutil.copytree(probe.parent, alone)
+    with open(alone / probe.name, "ab") as binary:
+        binary.write(b"PathStatement.txt")
+    beside = {"CompiledShaders/VULKAN/a.spv": "as sombras compiladas", "Fonts/a.ttf": "as letras", "PathStatement.txt": "PathStatement.txt", "gpu.data": "gpu.data", "GPUCfg/gpu.cfg": "GPUCfg"}
+    refuses("falta: as sombras compiladas, em CompiledShaders; as letras, em Fonts; PathStatement.txt; gpu.data; GPUCfg.", alone / probe.name, game, out=place)
+    for part in beside:
+        (alone / part).parent.mkdir(parents=True, exist_ok=True), (alone / part).write_text("x")
+    (game / "licencas.toml").write_text(DRAWING + LIBRARY + LIBRARY.replace("libatelie_probe_lib.so", "a.ttf"))
+    quietly(alone / probe.name, game, out=place)
+    for part, what in beside.items():
+        (alone / part).unlink()
+        refuses(f"ao lado do programa falta: {what}", alone / probe.name, game, out=place)
+        (alone / part).write_text("x")
+
     # Um licencas.toml mal escrito dá uma frase, e não uma pilha de erros do Python.
     for wrong, why in (("[[peca]\n", "licencas.toml: não se lê"), ("nome = 'sem aspas\n", "licencas.toml: não se lê"), ("", "licencas.toml: falta [[peca]]"), ("peca = 3\n", "licencas.toml: falta [[peca]]"), ("peca = [3]\n", "licencas.toml: falta [[peca]]"),
                        (DRAWING.replace('"arte"', '["arte"]'), "'entra' é um texto"), (DRAWING + "texto = 3\n", "'texto' é um arquivo"), (DRAWING + "texto = [3]\n", "'texto' é um arquivo"), (DRAWING + "simbolo = '('\n", "'simbolo' não se lê")):

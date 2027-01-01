@@ -7,7 +7,7 @@ python3 ferramentas/exportar.py build/imagens/imagens --nome "Vila"             
 python3 ferramentas/exportar.py PROGRAMA PASTA --nome "Meu jogo" --icone icone.png  # um programa que abre a pasta de um jogo
 ```
 
-O programa já tem de estar compilado. Com `PASTA`, ela vai inteira no pacote, menos o que começa com ponto, e o programa a recebe como primeiro
+O programa já tem de estar compilado, na pasta em que foi: copiado sem as sombras compiladas ou as letras, ele é recusado. Com `PASTA`, ela vai inteira no pacote, menos o que começa com ponto, e o programa a recebe como primeiro
 parâmetro. O pacote sai em `out/pacotes/`, ou onde `--para` disser, menos dentro
 da própria `PASTA`.
 
