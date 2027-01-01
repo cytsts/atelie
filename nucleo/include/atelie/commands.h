@@ -36,6 +36,7 @@ public:
     void same_changes(const std::string& from, const std::string& to);  // a peça pronta `to` fica com as mesmas diferenças de `from`
     Card& card(const std::string& type, const std::string& name);  // a ficha, para mudar; cria se não há. Depois do comando, ela é conferida
     void remove_card(const std::string& type, const std::string& name);
+    bool together = false;                                  // veio com outros, que valem todos ou nenhum: o que não se desfaz, como gravar, recusa
     std::string made;                                       // o que o comando responde a quem o chamou: o número da peça que criou, ou o texto pedido
 
 private:

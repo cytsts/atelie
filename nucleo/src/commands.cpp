@@ -318,6 +318,7 @@ Answer Editor::run(std::string_view name, const Arguments& with) { Change c(live
 Answer Editor::run(std::string_view line) { return run(std::vector<std::string>{std::string(line)}); }
 Answer Editor::run(const std::vector<std::string>& lines) {
     Change c(live, library, &held);
+    c.together = lines.size() > 1;
     std::string wrong, what;
     for (size_t i = 0; i < lines.size() && wrong.empty(); i++) {
         wrong = apply(c, lines[i]), what += (i ? "; " : "") + lines[i];

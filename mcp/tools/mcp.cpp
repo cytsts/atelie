@@ -42,7 +42,8 @@ int main(int argc, char** argv) {
     }
     Editor editor(std::move(scene), &library, file, std::move(cards));
     // Gravar as fichas é um comando que só este programa ensina: assim o agente o encontra na lista, e o script de um jogo não escreve no disco.
-    if (with_cards) editor.teach(Command{"gravar_fichas", "Grava as fichas do jogo na pasta fichas do projeto. Não se desfaz: quem guarda a história é o git.", {}, [](Change& change, const Arguments&) {
+    if (with_cards) editor.teach(Command{"gravar_fichas", "Grava as fichas do jogo na pasta fichas do projeto. Não se desfaz: quem guarda a história é o git. Vai sozinho, e não junto de outros em `fazer`.", {}, [](Change& change, const Arguments&) {
+        if (change.together) return std::string("não vai junto de outros comandos: se um deles fosse recusado, o arquivo ficaria com o que foi desfeito. Chame depois");
         Flaws flaws;
         if (!change.cards().save(CardsFolder, flaws)) return flaws.at(0).say();
         change.made = std::string("gravado em ") + CardsFolder;

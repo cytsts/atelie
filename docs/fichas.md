@@ -220,7 +220,7 @@ Não é uma planilha: não há copiar e colar, ordenar, filtrar, procurar, nem e
 ## Por MCP
 
 `build/mcp/mcp` abre as fichas da pasta `fichas` do projeto, se ela existir, e o agente ganha os cinco comandos como ferramentas, além de
-`gravar_fichas`, que grava na pasta. `ver_fichas` é como ele lê. `desfazer`, `refazer` e `fazer` valem para as fichas como para a cena. Veja
+`gravar_fichas`, que grava na pasta e não vai junto de outros num `fazer`. `ver_fichas` é como ele lê. `desfazer`, `refazer` e `fazer` valem para as fichas como para a cena. Veja
 [mcp.md](mcp.md).
 
 ## No script

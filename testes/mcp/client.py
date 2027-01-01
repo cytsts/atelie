@@ -212,6 +212,8 @@ def cards(folder):
     check(not good and said.startswith("comando 2, mudar_ficha: rui, vida: 0 passa do limite") and heroes() == changed, f"de vários juntos, um recusado desfaz todos: {said}")
 
     before = (kept / "heroi.fichas.toml").read_text(encoding="utf-8")
+    said, good = agent.call("fazer", comandos=['mudar_ficha tipo="heroi" nome="rui" campo="vida" valor=65', "gravar_fichas", 'mudar_ficha tipo="heroi" nome="rui" campo="vida" valor=0'])
+    check(not good and said.startswith("comando 2, gravar_fichas: não vai junto de outros comandos") and heroes() == changed and (kept / "heroi.fichas.toml").read_text(encoding="utf-8") == before, f"gravar junto de outros é recusado, e o disco não fica com o que foi desfeito: {said}")
     said, good = agent.call("gravar_fichas")
     saved = tomllib.loads((kept / "heroi.fichas.toml").read_text(encoding="utf-8"))
     check(good and said == "gravado em fichas" and saved == changed and "[rui]" not in before and (kept / "item.fichas.toml").read_bytes() == (CARDS / "item.fichas.toml").read_bytes(), f"nada vai para o disco antes de gravar_fichas, e ele grava só o que mudou: {said}")
