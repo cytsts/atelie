@@ -1,14 +1,9 @@
 # Xadrez
 
-Xadrez completo, contra outra pessoa ou contra a máquina, em três níveis. **Por enquanto só existem as regras**, sem tela: o tabuleiro, a máquina,
-e a partida lida e gravada em texto. Tudo é Lua, escrito do zero.
+Xadrez completo, do menu ao fim: contra a máquina, em três níveis, ou contra outra pessoa no mesmo aparelho, com a lista dos lances, desfazer, placar, a partida em
+FEN e PGN, e dois idiomas. Regras, máquina e peças são nossas, escritas e desenhadas do zero.
 
-| Arquivo | O que tem |
-|---|---|
-| `regras/board.lua` | tabuleiro, lances possíveis, fazer, desfazer, mate e empates |
-| `regras/notation.lua` | posição em FEN, partida em PGN, lance como se escreve, e o que se guarda |
-| `regras/machine.lua` | a máquina |
-| `testes/` | um teste por regra e as contagens de sequências; em `longos/`, as contagens cheias e as partidas entre os níveis |
+![O peão chegou ao fim, e a tela pergunta em que peça ele vira](../../docs/imagens/xadrez.jpg)
 
 ## As regras
 
@@ -22,12 +17,52 @@ e a partida lida e gravada em texto. Tudo é Lua, escrito do zero.
   e falta de peças: rei contra rei, com um cavalo ou um bispo só, ou com bispos que andam todos na mesma cor.
 
 Na regra oficial, a terceira repetição e os cinquenta lances só empatam se um jogador pedir. Aqui `Chess.status` já diz que empatou, e quem decide
-parar é o jogo. `Chess.play` continua aceitando lances depois disso, para ler partidas em que ninguém pediu. A regra oficial também empata
+parar é o jogo: a tela para na hora, e diz o motivo. `Chess.play` continua aceitando lances depois disso, para ler partidas em que ninguém pediu. A regra oficial também empata
 qualquer posição em que o mate é impossível, como a de peões todos travados; isso não é reconhecido.
 
 ## Como jogar
 
-Sem tela, joga-se por script:
+```
+build/jogador/jogador demos/xadrez
+```
+
+| Para | Toque ou mouse | Teclado | Controle |
+|---|---|---|---|
+| escolher a peça, e depois a casa | nela, ou arrastando a peça até a casa | setas, e **espaço** ou **Enter** | direcional, e **A** |
+| soltar a peça escolhida | nela de novo | **Backspace** | **B** |
+| desfazer | no botão | **Backspace** | **B** |
+| pausar, virar o tabuleiro, partida em texto | no botão | **Esc** | **Start** |
+
+- As peças com a beira verde podem jogar. A escolhida fica com a beira laranja; a bolinha é para onde ela vai, e a beira vermelha, o que ela toma.
+- **Roque:** leve o rei duas casas para o lado; a torre vai sozinha. **Tomada de passagem:** leve o peão à casa em diagonal, que está vazia e marcada de vermelho.
+- **Promoção:** o peão chega ao fim, e a tela pergunta em que peça ele vira. Dá para voltar atrás.
+- **Xeque:** a casa do rei fica vermelha, e o lado avisa.
+- Quem começa joga de brancas. Se não é você, o tabuleiro já vem virado. Em **Jogar de novo**, quem começa se alterna.
+- Contra a máquina, desfazer tira o lance dela e o seu. A partida é guardada a cada lance: saia quando quiser, e volte em **Continuar**.
+
+**A partida em texto**, na pausa e no fim, mostra a posição em FEN e todos os lances:
+
+- **Guardar esta partida** grava o FEN e o PGN no espaço 1 da [pasta de partidas](../../docs/salvar.md), `~/.local/share/atelie/Xadrez/espaco-1.partida.toml`, e escreve o PGN no terminal: é dele
+  que se copia. O script ainda não alcança a área de transferência do sistema, nem escreve um `.pgn` solto.
+- **Abrir a guardada** põe essa partida na mesa, no lugar da que está lá.
+- **Abrir partidas/abrir.txt** lê o arquivo [partidas/abrir.txt](partidas/abrir.txt), na pasta do jogo. Troque o texto dele por um PGN ou por uma posição em FEN, e abra o jogo de novo.
+
+O texto com defeito é recusado com o motivo, em português, e a partida da mesa continua.
+
+## Como está feito
+
+| Arquivo | O que tem |
+|---|---|
+| [regras/board.lua](regras/board.lua) | tabuleiro, lances possíveis, fazer, desfazer, mate e empates |
+| [regras/notation.lua](regras/notation.lua) | posição em FEN, partida em PGN, lance como se escreve, e o que se guarda |
+| [regras/machine.lua](regras/machine.lua) | a máquina |
+| [scripts/jogo.lua](scripts/jogo.lua) | a tela: escolhe, anima, pergunta a promoção, escreve os lances, chama a máquina ao lado e diz como acabou |
+| [scripts/tabuleiro.lua](scripts/tabuleiro.lua) | o tabuleiro de oito por oito: peças que andam, marcas, virar e arrastar. Igual nas [damas](../damas/README.md) |
+| [arte/pintar.py](arte/pintar.py), [arte/tabuleiro.py](arte/tabuleiro.py) | as peças, o tabuleiro e as marcas, pintados por programa. O segundo é igual nas damas |
+| `comum/` | o menu, a pausa, a mesa e o pincel, iguais em todas as demos |
+| `testes/` | um teste por regra e as contagens de sequências; em `longos/`, as contagens cheias e as partidas entre os níveis |
+
+## As regras no seu script
 
 ```lua
 local Chess, Machine = incluir("regras/notation.lua"), incluir("regras/machine.lua")
@@ -75,14 +110,18 @@ Em cem partidas, cinquenta começos sorteados jogados dos dois lados, medidas em
 
 O nível 1 é fraco para outra máquina; se ele é fácil para uma pessoa que está aprendendo, ninguém conferiu ainda.
 
-## Testes
+## Testar
 
 ```
 build/nucleo/testar demos/xadrez                  # cada regra, FEN, PGN, a máquina e as contagens menores, em 6 segundos
 build/nucleo/testar demos/xadrez --longos         # as contagens cheias e as partidas entre os níveis, em um minuto
+python3 ferramentas/conferir.py demo demos/xadrez # tudo: também o percurso do menu ao fim, nos dois idiomas, e o pacote exportado
 ```
 
-Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
+O percurso joga com o dedo, tocando e arrastando, o mouse, o teclado e o controle: passa por tomada de passagem, promoção, roque, xeque e mate, guarda a partida em
+texto, abre uma de arquivo, sai no meio e volta.
+
+Os das regras rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
 primeiros; os demorados são à mão, depois de mexer aqui.
 
 Entre os níveis são 16 partidas de cada vez. As cem da tabela levam sete minutos: ponha `GAMES = 100` em
@@ -92,11 +131,22 @@ As contagens batem com as seis posições de [docs/demos.md](../../docs/demos.md
 
 ## O que falta
 
-Tela, toque, som, menu, e a prova de que a máquina pensa sem a tela perder quadro. Nada disto foi medido num celular.
+- Copiar e colar pela área de transferência: o motor a tem, e o script não.
+- A máquina responde sempre igual aos mesmos lances, porque não sorteia nada.
+- Nada disto foi medido num celular.
+
+## Exportar
+
+```
+python3 ferramentas/exportar.py build/jogador/jogador demos/xadrez
+```
+
+Sai um pacote que abre em outra máquina, sem instalar nada: [como exportar](../../docs/exportar.md).
 
 ## Créditos
 
-Regras, máquina e testes são do Ateliê, sob a licença MIT. As seis posições e as contagens vêm da
+Regras, máquina, telas e testes são do Ateliê, sob a licença MIT. A arte sai de [arte/pintar.py](arte/pintar.py), e os sons são os do Ateliê, todos em CC0: cada arquivo tem a sua ficha
+em [fichas.toml](fichas.toml). As seis posições e as contagens vêm da
 [Chess Programming Wiki](https://www.chessprogramming.org/Perft_Results).
 
 ## O que a linguagem precisou
@@ -121,3 +171,5 @@ Regras, máquina e testes são do Ateliê, sob a licença MIT. As seis posiçõe
 - O teto de um milhão de instruções por chamada obriga a partir em fatias não só a máquina, mas também ler e gravar uma partida longa em PGN. Com
   50 contas por fatia, a máquina gastou no máximo 213 mil.
 - `a and b or c` no lugar de escolher entre dois valores.
+- Duas escritas do mesmo lance: a regra diz `Nf3`, e a tela, `Cf3`. Cada letra de peça virou um texto de `idiomas/`.
+- Uma tela aberta para o jogo, e com ele o PGN que se escreve em fatias: a tela só abre quando o texto está pronto.

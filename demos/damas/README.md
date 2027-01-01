@@ -3,7 +3,7 @@
 Damas brasileiras, do menu ao fim: contra a máquina, em três níveis, ou contra outra pessoa no mesmo aparelho, com desfazer, placar, partida guardada e dois
 idiomas. Quem tenta um lance que não vale fica sabendo na hora se é a captura obrigatória ou a lei da maioria.
 
-![Uma tomada de duas pedras, com a próxima parada marcada](../../docs/imagens/damas.png)
+![A dama no meio de uma tomada, com as duas paradas possíveis marcadas](../../docs/imagens/damas.jpg)
 
 ## As regras
 

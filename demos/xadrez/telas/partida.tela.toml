@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+comeca = "guardar"
+volta = "fechar"
+
+[quadro]
+tipo = "caixa"
+largura = 900
+
+[titulo]
+tipo = "texto"
+em = "quadro"
+texto = "@partida.titulo"
+tamanho = "titulo"
+lado = "centro"
+
+[nome-posicao]
+tipo = "texto"
+em = "quadro"
+texto = "@partida.posicao"
+tamanho = "pequeno"
+
+[posicao]
+tipo = "texto"
+em = "quadro"
+texto = ""
+
+[todos]
+tipo = "lista"
+em = "quadro"
+itens = []
+linhas = 5
+
+[guardar]
+tipo = "botao"
+em = "quadro"
+texto = "@partida.guardar"
+
+[abrir]
+tipo = "botao"
+em = "quadro"
+texto = "@partida.abrir"
+
+[de-fora]
+tipo = "botao"
+em = "quadro"
+texto = "@partida.de_fora"
+
+[fechar]
+tipo = "botao"
+em = "quadro"
+texto = "@pausa.seguir"
+
+[feito]
+tipo = "texto"
+em = "quadro"
+texto = ""
+tamanho = "pequeno"
