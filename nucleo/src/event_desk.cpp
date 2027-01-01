@@ -429,6 +429,7 @@ bool EventDesk::refresh() {
     return true;
 }
 std::string EventDesk::leftover() const { std::string o; for (const auto& [file, h] : held) if (h.now != h.disk) o += "==== " + file + (h.now ? "\n" + *h.now : " (apagado)\n"); return o; }
+std::map<std::string, std::optional<std::string>> EventDesk::pending() const { std::map<std::string, Text> all; for (const auto& [file, h] : held) if (h.now != h.disk) all.emplace(file, h.now); return all; }
 std::vector<std::string> EventDesk::unsaved() const { std::vector<std::string> all; for (const auto& [file, h] : held) if (h.now != h.disk) all.push_back(file); return all; }
 Answer EventDesk::save() {
     std::string names;

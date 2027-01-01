@@ -121,6 +121,7 @@ public:
     Settings settings;                                      // o que a pessoa escolheu nas opções. O módulo oferece as dele em `offer` e as lê a cada quadro: docs/opcoes-e-idiomas.md
     Languages languages;                                    // os textos do jogo no idioma de agora
     std::vector<Source> origins[std::size(Inputs)];         // as teclas e os botões de cada ação, depois das trocas da pessoa. A primeira é uma tecla
+    std::string first;                                      // a cena em que o próximo `open` começa; vazia, a do projeto
     uint64_t seed = fresh_seed();                           // a da partida, para quem sorteia: outra a cada jogo que abre. Para repetir uma partida, ponha a dela antes do primeiro `open`
     ScriptLimits limits;                                    // os de cada script; valem para os que ainda vão abrir
     bool still = false;                                     // quem joga está a caminho de outro mapa: `acao`, `apertou` e `dedo` dizem ao script que nada está apertado. O que segue apertado volta a valer na chegada

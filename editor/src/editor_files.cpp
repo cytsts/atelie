@@ -17,6 +17,7 @@ static bool holds(const std::string& folder, const std::string& file) { return f
 
 void EditorWindow::wire_files() {
     files.open = [this](const std::string& file) { open_file(file); };
+    log.open_file = tests.open_file = [this](const std::string& file, int line) { open_file(file, line); };
     files.does = [this](const std::string& button) { do_files(button); };
 }
 bool EditorWindow::files_say(const std::string& why) { return files.say(why, true), notice = why, false; }

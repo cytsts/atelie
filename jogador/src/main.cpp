@@ -6,6 +6,11 @@
 //   jogador PASTA --sem-janela [O QUE FAZER...]               na ordem: --segura AÇÃO, --solta AÇÃO, --passos QUANTOS e --foto ARQUIVO.png
 //                                                             --repetir PERCURSO joga o que --gravar PERCURSO guardou, na janela ou aqui
 //   jogador PASTA --depurar PORTA|SOQUETE                     espera um depurador, que entra com a senha de ATELIE_DEPURAR_SENHA: docs/scripts.md
+//   jogador PASTA --registro                                  cada aviso e cada coisa dita sai numa linha para outro programa ler: docs/jogar.md
+//   jogador PASTA --cena CENA                                 começa nesta cena, e não na do projeto
+//   jogador PASTA --mudo                                      sem som
+//   jogador PASTA --guardar-em PASTA                          as partidas e as opções ficam aqui, longe das de quem joga
+//   jogador PASTA --atalhos-de PROJETO                        PASTA é feita de atalhos para PROJETO: é como o editor joga o que ainda não gravou
 //   jogador PASTA --ensaio ARQUIVO.png [O QUE FAZER...]       faz o mesmo na janela, guarda como ela aparece e fecha
 #include <algorithm>
 #include <charconv>
@@ -19,6 +24,8 @@
 #include "atelie/game_trial.h"                               // antes dos da placa: o X11 deles faz de None um número
 #include "atelie/brush_renderer.h"
 #include "atelie/debugger.h"
+#include "atelie/log_line.h"
+#include "atelie/map_tree.h"
 #include "atelie/program.h"
 #include "atelie/sound.h"
 #include "atelie/sprite_renderer.h"
@@ -40,6 +47,8 @@ public:
     std::string record;                                     // sem janela, onde gravar o que `--passos` joga; com ela, quem grava é o programa
 
     Debugger* debugger = nullptr;                           // só com --depurar
+    bool registry = false;                                  // --registro
+    static void write(const LogLine& l) { printf("%s\n", l.write().c_str()), fflush(stdout); }
 
     bool rest() {                                           // o script está parado: a imagem fica como estava, e a janela atende
         if (!std::exchange(resting, true)) sound.hold(true);
@@ -82,7 +91,7 @@ public:
         game.show(scene_width(), scene_height());           // do tamanho da tela em todo nível: o jogo 2D não pede a cena menor, e a pixel art não se amplia
         game.upload(on_gpu);
         game.sprites.arrange(game.camera, on_gpu.sheets, scene_width(), scene_height());
-        for (; told < game.troubles.size(); told++) fprintf(stderr, "%s\n", game.troubles[told].c_str());
+        for (; told < game.troubles.size(); told++) if (!registry) fprintf(stderr, "%s\n", game.troubles[told].c_str());
     }
     RenderTarget* draw(Cmd* cmd, int frame) override {
         kept = std::exchange(drawn, true) && resting;
@@ -159,19 +168,25 @@ int usage(const std::string& why) {
 
 int main(int argc, char** argv) {
     Options first, options;
-    std::string folder, debug;
+    std::string folder, debug, original;
     const auto rest = read_options(argc, argv, first);
     const bool quiet = first.headless || std::find(rest.begin(), rest.end(), "--ensaio") != rest.end();  // é teste: nada se ouve, e duas voltas dão o mesmo
-    static Player player(quiet ? Output::Memory : Output::Speaker);
+    const bool mute = quiet || std::find(rest.begin(), rest.end(), "--mudo") != rest.end();
+    static Player player(mute ? Output::Memory : Output::Speaker);
     for (size_t i = 0; i < rest.size(); i++) {
         const std::string& a = rest[i];
+        if (a == "--registro") { player.registry = true; continue; }
+        if (a == "--mudo") continue;
         if (!a.starts_with("--")) { if (!folder.empty()) return usage("só cabe uma pasta: " + folder + " ou " + a); folder = a; continue; }
-        if (a != "--segura" && a != "--solta" && a != "--passos" && a != "--foto" && a != "--repetir" && a != "--ensaio" && a != "--semente" && a != "--depurar") return usage("não conheço " + a);
+        if (a != "--segura" && a != "--solta" && a != "--passos" && a != "--foto" && a != "--repetir" && a != "--ensaio" && a != "--semente" && a != "--depurar" && a != "--cena" && a != "--guardar-em" && a != "--atalhos-de") return usage("não conheço " + a);
         if (i + 1 == rest.size()) return usage("falta o que vem depois de " + a);
         std::string with = rest[++i];
         if ((a == "--segura" || a == "--solta") && !input(with)) return usage("não há a ação " + with);
         if (a == "--passos" && (with.empty() || with.size() > 7 || with.find_first_not_of("0123456789") != with.npos)) return usage("--passos pede um número inteiro");
         if (a == "--depurar") { debug = with; continue; }
+        if (a == "--cena") { player.game.first = with; continue; }
+        if (a == "--guardar-em") { setenv("XDG_DATA_HOME", std::filesystem::absolute(with).c_str(), 1); continue; }
+        if (a == "--atalhos-de") { original = with; continue; }
         if (a == "--semente") {
             const auto [end, wrong] = std::from_chars(with.data(), with.data() + with.size(), player.game.seed);
             if (wrong != std::errc() || end != with.data() + with.size()) return usage("--semente pede um número inteiro, de 0 a 18446744073709551615");
@@ -181,6 +196,12 @@ int main(int argc, char** argv) {
         if (a == "--ensaio") player.rehearsal = with; else player.orders.push_back({a, with});
     }
     if (folder.empty()) return usage("falta a pasta do projeto");
+    if (!original.empty()) plays_copy_of(folder, original);
+    if (player.registry && !debug.empty()) return usage("--registro e --depurar não vão juntos: o depurador já recebe tudo");
+    if (player.registry) {
+        player.game.says = [](const std::string& said) { const ScriptPlace at = player.game.place(); Player::write({LogLine::Said, said, at.file, at.line}); };
+        player.game.warns = [](const std::string& what, const ScriptPlace& at, bool fell) { LogLine l{fell ? LogLine::Error : LogLine::Warning, what, at.file, at.line}; l.find_place(), Player::write(l); };
+    }
     if (!first.headless && player.rehearsal.empty() && !player.orders.empty()) return usage(player.orders[0].what + " só vale com --sem-janela ou --ensaio");
     if (!first.headless) for (const Order& o : player.orders) if (o.what == "--repetir") return usage("--repetir só vale com --sem-janela");
     if (first.headless) player.record = first.record;
@@ -197,7 +218,8 @@ int main(int argc, char** argv) {
         debugger->idle = [] { return player.rest(); };
     }
     if (!player.game.open(std::filesystem::absolute(folder).string(), why)) {
-        fprintf(stderr, "%s\n", why.c_str());
+        if (player.registry) { LogLine l{LogLine::Error, "O jogo não abriu. " + why, "", 0}, place{LogLine::Error, why, "", 0}; place.find_place(), l.file = place.file, l.line = place.line, Player::write(l); }
+        else fprintf(stderr, "%s\n", why.c_str());
         if (debugger) debugger->finish(1);
         return 1;
     }

@@ -66,6 +66,17 @@ public:
             std::replace(all.begin(), all.end(), '\n', ' ');
             say("eventos ", all), say("evento aberto ", events->event() + "/" + events->page() + " " + std::to_string(events->at())), say("recado dos eventos ", (events->refused ? "recusa " : "") + events->message);
         }
+        for (const auto& [name, panel] : {std::pair<const char*, const RunPanel*>{"registro", &log}, {"testes", &tests}}) if (in_front(name)) {  // para `run.py`
+            std::string all;
+            for (const RunPanel::Spot& o : panel->spots()) {
+                snprintf(line, sizeof line, " %.0f %.0f", double((o.box.x + o.box.w / 2) * s), double((o.box.y + o.box.h / 2) * s));
+                all += o.id + line + (o.lit ? " * " : " - ") + o.text + "\t";
+            }
+            say(std::string(name) + " ", all), say(std::string(name) + " abre ", panel->notice);
+        }
+        std::string states;
+        for (const TestsDesk::Test& t : tests.desk.tests) states += std::string(1, "-rcX"[t.state]) + t.name + " ";
+        say("provas ", states + (tests.desk.busy() ? "rodando" : "parado")), say("fora ", outside ? "jogando" : "-"), say("registro tem ", std::to_string(log.desk.total()));
         if (!ready && elapsed > .3f) ready = true, puts("PRONTO");
         if (keyboard.pressed(K_F10) && !leaving) {
             if (!shot.empty()) photograph_window(shot);
@@ -206,6 +217,7 @@ private:
 
 int main(int argc, char** argv) {
     static Watched window;
+    window.mute = true;                                     // o jogo que um teste abre não faz som
     std::vector<char*> rest;
     for (int i = 0; i < argc; i++) {
         if (std::string(argv[i]) == "--foto" && i + 1 < argc) window.shot = std::filesystem::absolute(argv[++i]).string();

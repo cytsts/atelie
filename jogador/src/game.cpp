@@ -43,7 +43,7 @@ bool Game::open(const std::string& where, std::string& why) {
     sown = seed, project = std::move(*read), dealt = std::move(cards);
     forget(), still = false, troubles.clear(), notices.clear(), next.clear(), over = false, left = 0;
     read_own();
-    if (enter(project.scene)) return true;
+    if (enter(first.empty() ? project.scene : first)) return true;
     for (const std::string& t : troubles) why += (why.empty() ? "" : "\n") + t;
     return false;
 }

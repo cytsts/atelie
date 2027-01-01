@@ -122,6 +122,11 @@ void MapPanel::stop_arriving() {
 // O passo que volta ou que vem pode tirar a passagem que esperava a chegada: quem desfaz desiste de apontar.
 void MapPanel::undo() { if (stop_arriving(); desk) desk->notice = desk->undo() ? "Desfeito." : "Não há o que desfazer."; }
 void MapPanel::redo() { if (stop_arriving(); desk) desk->notice = desk->redo() ? "Refeito." : "Não há o que refazer."; }
+std::map<std::string, std::string> MapPanel::pending() const {
+    std::map<std::string, std::string> all;
+    for (const auto& [name, one] : opened) if (one.desk->changed()) all.emplace((root / name).lexically_normal().string(), one.desk->map().write());
+    return all;
+}
 void MapPanel::save() { if (desk) save(file); }
 bool MapPanel::save(const std::string& name) {
     auto& [one, sheet, text] = opened.at(name);

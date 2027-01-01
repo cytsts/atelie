@@ -39,6 +39,7 @@ public:
     std::string save_all();                                 // por que um deles não foi gravado, ou nada
     void forget();                                          // fecha todos, e a pasta do projeto: o que não foi gravado se perde. As folhas ficam na placa até `close`
     const std::filesystem::path& project() const { return root; }
+    std::map<std::string, std::string> pending() const;     // os que mudaram e não foram gravados, pelo caminho inteiro, com o texto
     bool only_middle() const { return tiles.only_middle; }  // de tão longe, no último quadro o mapa não coube inteiro
     std::function<void()> saved;                            // depois de gravar um
     bool writing() const { return desk && !desk->writing.empty(); }
