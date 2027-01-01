@@ -31,3 +31,4 @@ Animação: o personagem com ossos toca e mistura os movimentos do modelo, e ass
 Script em Lua: cria e muda peças pelos mesmos comandos, atende eventos, e o erro dele diz a linha sem derrubar a cena. Veja `docs/scripts.md`.
 Arquivo de pintura abre sem o programa que o gravou: `.kra`, `.ora`, `.psd` e `.png`. `build/motor/atelie_painting` diz o tamanho ou grava o PNG.
 Contrato de ferramenta: um arquivo diz o nome, o script e cada medida, com limite e padrão. `build/nucleo/ferramenta` confere, e recusa medida sem limite.
+Blender ao lado, sem janela: roda o script de uma ferramenta, devolve o que ele imprimiu ou o erro com a linha, volta se cair e fecha junto. Veja `docs/programa-ao-lado.md`.
