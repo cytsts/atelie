@@ -179,9 +179,16 @@ void Game::hold(std::string_view input, float value) {
     if (value > .5f && i->second.value <= .5f) i->second.pressed = true;  // fica até o próximo passo: batida mais curta que ele também vale
     i->second.value = value;
 }
+// No meio do passo, um script pode ter apagado a peça de outro, ou trocado o script dela: a lista de quem roda só se acerta no passo seguinte.
+bool Game::has_script(const std::string& piece, const std::string& script) const {
+    if (piece == "cena") return true;
+    if (piece.find('/') == piece.npos) { const auto p = live->scene().pieces.find(piece); return p != live->scene().pieces.end() && p->second.text("script.arquivo") == script; }
+    const auto p = live->piece(piece);
+    return p && p->text("script.arquivo") == script;
+}
 void Game::send(const std::string& piece, std::string_view event, const std::vector<Value>& with) {
     const auto i = brains.find(piece);
-    if (i == brains.end() || i->second.script->error()) return;
+    if (i == brains.end() || i->second.script->error() || !has_script(piece, i->second.file)) return;
     if (!i->second.script->send(event, with) && i->second.script->error()) trouble(i->second.script->error()->say());
 }
 void Game::lay_floors(const Scene& view) {
@@ -206,6 +213,7 @@ void Game::refresh() {
     std::erase_if(bodies, [&](const auto& b) { return !view.pieces.contains(b.first); });
     for (const auto& [id, s] : wanted) if (!brains.contains(id)) born.emplace_back(id, s);
     for (const auto& [id, s] : born) {
+        if (!has_script(id, s)) continue;
         Brain& b = brains[id];
         b.file = s, b.script = lua_script(offered);
         if (!b.script->open(path(s))) trouble(b.script->error()->say());

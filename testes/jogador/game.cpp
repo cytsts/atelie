@@ -216,6 +216,33 @@ static void complains() {
     check(!none.open(root, why = "") && why.find("projeto.toml: não consegui ler") == 0, "sem projeto.toml, diz o que falta: " + why);
 }
 
+// Outro mundo, só com esta cena, ao lado dos arquivos do primeiro.
+static bool small(Game& g, const std::string& scene) {
+    write("pequeno/projeto.toml", "[projeto]\nformato = 1\nnome = \"Pequeno\"\ncena = \"a.cena.toml\"\npontos_por_metro = 16\n");
+    write("pequeno/a.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n" + scene);
+    std::filesystem::copy_file(root + "/folha.png", root + "/pequeno/folha.png", std::filesystem::copy_options::overwrite_existing);
+    std::string why;
+    const bool ok = g.open(root + "/pequeno", why);
+    check(ok, "o mundo pequeno abre: " + why);
+    return ok;
+}
+// Uma peça apagada no meio do passo não recebe mais nada: nem o passo, nem o começo, nem o aviso da animação.
+static void removes() {
+    write("pequeno/apaga.lua", "function comeco() apagar(\"c\") end\nfunction passo() if ler(\"b\", \"lugar.em\") then apagar(\"b\") end end\n");
+    write("pequeno/vive.lua", "local eu\nfunction comeco(quem) eu = quem; mudar(eu, \"conta.vez\", 1) end\nfunction passo() mudar(eu, \"conta.vez\", 2) end\n");
+    write("pequeno/avisa.lua", "function aviso() if achar(\"Dois\") then apagar(\"dois\") end; if achar(\"Um\") then apagar(\"um\") end end\n");
+    write("pequeno/heroi.quadros.toml", "[folha]\nformato = 1\nimagem = \"folha.png\"\ngrade.quadro = [16, 16]\ngrade.colunas = 2\n\n[anda]\nquadros = [0, 1]\ntempo = 0.01\naviso.passo = [0, 1]\n");
+    Game g;
+    if (!small(g, "\n[a]\nscript.arquivo = \"apaga.lua\"\n\n[b]\nlugar.em = [1, 1]\nscript.arquivo = \"vive.lua\"\n\n[c]\nscript.arquivo = \"vive.lua\"\n")) return;
+    check(!g.editor().piece("c") && g.editor().piece("b")->number("conta.vez") == 1 && g.troubles.empty(), "apagada no começo de outra, a peça não começa: " + all(g.troubles));
+    g.step();
+    check(!g.editor().piece("b") && g.troubles.empty(), "apagada no passo de outra, a peça não dá o dela: " + all(g.troubles));
+    Game cue;
+    if (!small(cue, "\n[dois]\nnome = \"Dois\"\nquadros.arquivo = \"heroi.quadros.toml\"\nscript.arquivo = \"avisa.lua\"\n\n[um]\nnome = \"Um\"\nquadros.arquivo = \"heroi.quadros.toml\"\nscript.arquivo = \"avisa.lua\"\n")) return;
+    for (int i = 0; i < 3; i++) cue.step();
+    check(cue.scene().pieces.empty() && cue.troubles.empty(), "apagada no aviso de outra, a peça não recebe o dela: " + all(cue.troubles));
+}
+
 static void fresh_project() {
     Game g(modules());
     std::string why;
@@ -236,11 +263,11 @@ static void fresh_project() {
 }
 
 int main(int argc, char** argv) {
-    const bool fresh = argc == 3 && std::string(argv[1]) == "--novo";
-    if (argc != 2 && !fresh) return 2;
-    root = argv[argc - 1];
-    if (fresh) fresh_project();
-    else projects(), build(), plays(), keeps_time(), shows(), complains();
+    const std::string how = argc == 3 ? argv[1] : "";
+    if (argc != 2 && how != "--novo") return 2;
+    root = std::filesystem::absolute(argv[argc - 1]).string();
+    if (how == "--novo") fresh_project();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), complains();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

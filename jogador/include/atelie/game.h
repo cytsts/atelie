@@ -68,6 +68,7 @@ private:
     const Scene& look();
     void check(const Scene&);
     void refresh();
+    bool has_script(const std::string& piece, const std::string& script) const;
     void lay_floors(const Scene&);
     void animate(float seconds);
     void aim(const Scene&, int width, int height);
