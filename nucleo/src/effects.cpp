@@ -211,20 +211,22 @@ void Effects::chase(double most, const Numbers& to_veil, const Numbers& to_tone)
     if (seen_veil[3] <= 0) std::copy_n(to_veil.begin(), 3, seen_veil.begin());  // o que não se vê pode mudar de cor de uma vez
     follow(seen_veil, to_veil), follow(seen_tone, to_tone);
 }
-// Aonde o escuro, ou o tom, chega enquanto o jogo espera: o pedido de zero segundo já conta, e o que clareia também, mesmo com tempo ou na fila.
-// O que escurece espera, e com ele quem espera por ele.
+// Aonde o escuro, ou o tom, chega enquanto o jogo espera. Só conta o que já anda ou começaria no passo seguinte, e dele, o último pedido: o de zero
+// segundo vale já, o que clareia vai até o fim, e o que leva tempo para escurecer fica onde está. Quem espera por outro continua esperando.
 Effects::Numbers Effects::goal(Kind kind) const {
-    Numbers base = kind == Veil ? veil : tone, value = base;
-    std::set<int> waiting;
+    Numbers now = kind == Veil ? veil : tone, value = now;
+    const auto by = newest.find({"", switches[kind].name});
+    const int touched = by == newest.end() || by->second.empty() ? 0 : *by->second.rbegin();  // o último que já mexeu aqui: os pedidos antes dele estão superados
+    std::set<int> over{0};                                  // os que acabam logo que o passo começa: quem espera por eles começa junto
     for (const Move& m : moves) {
-        if (waiting.contains(m.after)) { waiting.insert(m.id); continue; }
-        if (m.kind != kind || m.lost) continue;
-        if (!m.after) value = base;                         // pedido depois, sem esperar: fica com o valor, e o de antes o perde
+        if (!over.contains(m.after)) continue;
+        const bool instant = !(plays(m.kind) && m.seconds > 0);
+        if (instant) over.insert(m.id);
+        if (m.kind != kind || m.lost || m.id < touched) continue;
         Numbers to = m.to;
-        if (kind == Veil && to[3] == 0) std::copy_n(value.begin(), 3, to.begin());  // clareia sem mudar de cor no caminho
-        if (!m.after && !(plays(kind) && m.seconds > 0)) base = value = to;
-        else if (lighter(kind, to, value)) value = to;
-        else if (to != value) waiting.insert(m.id);
+        if (kind == Veil && to[3] == 0) std::copy_n(now.begin(), 3, to.begin());  // clareia sem mudar de cor no caminho
+        if (instant) now = to;
+        value = lighter(kind, to, now) ? to : now;
     }
     return value;
 }

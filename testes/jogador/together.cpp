@@ -429,15 +429,20 @@ static void opens_every_way() {
 }
 // Uma tela que prende abre no meio do caminho. Na tela, o que clareia acaba e o que escurece espera; e ao soltar nada volta a escurecer. A cena anda como se nada fosse.
 static void pauses_halfway() {
-    struct Way { const char* name; const char* lua; bool clears; };
+    struct Way { const char* name; const char* lua; bool clears; const char* at_20 = nullptr; const char* at_24 = ""; };  // o que se pede pouco antes da pausa, e no passo dela; com `at_20`, a tela está toda escura
     const Way ways[] = {
         {"clareia", "escurecer{quanto = 0, segundos = 1, aviso = 'acabou', depois = escurecer(1, 0)} tom{cor = {1, 1, 1}, segundos = 1, depois = tom({.4, 1, 1}, 0)}", true},
         {"escurece", "escurecer{quanto = 1, segundos = 1, aviso = 'acabou'} tom({.4, 1, 1}, 1)", false},
-        {"escurece e depois clareia", "escurecer{quanto = 0, segundos = .5, aviso = 'acabou', depois = escurecer(1, .8)} tom{cor = {1, 1, 1}, segundos = .5, depois = tom({.4, 1, 1}, .8)}", false}};
+        {"escurece e depois clareia", "escurecer{quanto = 0, segundos = .5, aviso = 'acabou', depois = escurecer(1, .8)} tom{cor = {1, 1, 1}, segundos = .5, depois = tom({.4, 1, 1}, .8)}", false},
+        {"clarear na fila, superado por um escuro mais novo", "escurecer(1, 0) tom({.4, 1, 1}, 0) local f = escurecer(1, 1) escurecer{quanto = 0, segundos = .5, depois = f, aviso = 'acabou'} tom{cor = {1, 1, 1}, segundos = .5, depois = f}", false, "escurecer(1, 0) tom({.4, 1, 1}, 0)"},
+        {"clarear superado, e quem ele espera apressado na hora", "escurecer(1, 0) tom({.4, 1, 1}, 0) f = escurecer(1, 1) escurecer{quanto = 0, segundos = .5, depois = f, aviso = 'acabou'} tom{cor = {1, 1, 1}, segundos = .5, depois = f}", false, "escurecer(1, 0) tom({.4, 1, 1}, 0)", "apressar_movimento(f)"},
+        {"dois na fila do mesmo, e o último escurece", "escurecer(1, 0) tom({.4, 1, 1}, 0) local f = escurecer(1, 1) escurecer{quanto = 0, segundos = .5, depois = f} escurecer{quanto = 1, segundos = .5, depois = f, aviso = 'acabou'} "
+            "tom{cor = {1, 1, 1}, segundos = .5, depois = f} tom{cor = {.4, 1, 1}, segundos = .5, depois = f}", false, ""},
+        {"clarear na fila de um que leva tempo", "escurecer(1, 0) tom({.4, 1, 1}, 0) local f = escurecer(1, 1) escurecer{quanto = 0, segundos = .5, depois = f, aviso = 'acabou'} tom{cor = {1, 1, 1}, segundos = .5, depois = f}", false, ""}};
     for (const Way& way : ways) {
         const fs::path game = field("meio");
         const auto script = [&](const char* at_24) { write(game / "cena.lua", "local n = 0 function comeco() mudar(criar{nome = 'Figura', em = {0, 0}}, 'imagem.arquivo', 'figura.png') " + std::string(way.lua) +
-            " end function passo() n = n + 1 if n == 24 then " + at_24 + " end end function acabou() dizer('acabou no passo ' .. n) end"); };
+            " end function passo() n = n + 1 if n == 20 then " + (way.at_20 ? way.at_20 : "") + " end if n == 24 then " + way.at_24 + " " + at_24 + " end end function acabou() dizer('acabou no passo ' .. n) end"); };
         const std::string what = std::string(way.name) + ": ";
         script("");
         Person straight(game);
@@ -445,18 +450,20 @@ static void pauses_halfway() {
         Person paused(game);
         for (int i = 0; i < 24; i++) paused.frame(), straight.frame();
         const float dark = darkness(paused), tone = shade(paused);
-        check(dark > .1f && dark < .95f && tone > .41f && tone < .99f, what + "a pausa é no meio do caminho: " + std::to_string(dark) + " " + std::to_string(tone));
+        check(way.at_20 ? near(dark, 1) && near(tone, .4) : dark > .1f && dark < .95f && tone > .41f && tone < .99f, what + "a pausa é onde devia: " + std::to_string(dark) + " " + std::to_string(tone));
         const std::string still = paused.g->scene().write();
         for (int i = 0; i < 40; i++) paused.frame();
         check(near(darkness(paused), way.clears ? 0 : double(dark), .03) && near(shade(paused), way.clears ? 1 : double(tone), .03), what + "com a tela aberta, " + std::to_string(darkness(paused)) + " e " + std::to_string(shade(paused)));
         check(paused.g->scene().write() == still && paused.said.empty(), what + "sem passo nem aviso");
         paused.screens->screens.close("menu");
-        float most = darkness(paused), least = shade(paused);
+        float most = darkness(paused), least = shade(paused), apart = 0;
         for (int i = 0; i < 100; i++) {
             paused.frame(), straight.frame();
             most = std::max(most, darkness(paused)), least = std::min(least, shade(paused));
+            apart = std::max({apart, std::fabs(darkness(paused) - darkness(straight)), std::fabs(shade(paused) - shade(straight))});
         }
         check(!way.clears || (most == 0 && least == 1), what + "ao soltar não escurece de novo: " + std::to_string(most) + " " + std::to_string(least));
+        check(way.clears || apart < .03f, what + "ao soltar, cada quadro é o de quem não parou: " + std::to_string(apart));
         check(near(darkness(paused), darkness(straight)) && near(shade(paused), shade(straight)), what + "e acaba como quem não parou");
         check(all(paused.said) == all(straight.said) && paused.said.size() == 1, what + "com o aviso no mesmo passo: " + all(paused.said) + all(straight.said));
     }
