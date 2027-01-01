@@ -6,6 +6,8 @@
 #include <cstdio>
 #include <deque>
 #include <filesystem>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "atelie/image.h"
 #include "atelie/story.h"
@@ -117,6 +119,38 @@ static void edits() {
     Flaws f;
     check(StateFile::read(s.file().write(), f) == s.file() && !s.undo().empty() && s.file().fields.empty(), "volta igual, e se desfaz");
     check(!StateFile::read("[estado]\nformato = 1\nmoedas = 3\n", f) && has(all(f), "linha 3, estado, moedas: não há este campo"), "campo que não há:" + all(f));
+}
+
+// O que o editor aceita, o leitor abre igual: textos sorteados, com tudo o que fecha aspas, bloco, lista ou linha.
+static void any_text() {
+    Match luck(11);
+    const auto pick = [&](int n) { return int(luck.dice("t").between(0, n - 1)); };
+    const std::string bits[] = {"'''", "'", "\"", "\\", "\n", "\r", "\t", "#", "@", "{", "}", "[", "]", "=", ",", " ", "a", "é", "😀", "\x01", "|", "fim", "\\n"};
+    const auto text = [&] { std::string s; for (int i = pick(7); i >= 0; i--) s += bits[pick(int(std::size(bits)))]; return s; };
+    const auto said = [&] { return Value(text()).write(); };
+    EventEditor e(file(Chest));
+    StateEditor s;
+    int fine = 0, tried = 0;
+    Flaws f;
+    for (int i = 0; i < 3000; i++) {
+        const std::string lines[] = {"fala " + said() + " quem=" + said(), "escolha\nopcao " + said() + "\nfim", "#" + text(), "parar #" + text(), "\n\nfala " + said() + "\n\n\n", "loja [" + said() + ", " + said() + "]", "script \"f\" com=[" + said() + "]", "ligar " + said()};
+        const std::string asks[] = {"por pagina=\"fechado\" texto=" + Value(lines[pick(8)]).write(), "trocar pagina=\"fechado\" linha=1 texto=" + Value(lines[pick(8)]).write(), "mudar campo=\"nome\" valor=" + said(), "mudar campo=\"quem\" valor=" + said(), "mudar pagina=\"aberto\" campo=\"item\" valor=[" + said() + "]", "mudar pagina=\"aberto\" campo=\"texto.frase\" valor=" + said(), "tirar pagina=\"fechado\" linha=1", "tirar pagina=\"fechado\" linha=" + std::to_string(e.file().pages[0].lines.size())};
+        const std::string& ask = asks[pick(8)];
+        tried++;
+        if (!e.run(ask).ok) continue;
+        fine++;
+        const auto back = EventFile::read(e.file().write(), f);
+        if (!(back == e.file())) { check(false, "o editor aceitou, e o leitor não abre igual: " + ask + all(f) + "\n" + e.file().write()); break; }
+        if (e.file().pages[0].lines.size() > 60) while (!e.undo().empty()) {}
+        if (s.run("chave nome=\"c" + std::to_string(pick(20)) + "\" sobre=" + said()).ok && !(StateFile::read(s.file().write(), f) == s.file())) { check(false, "o estado não volta igual:" + all(f) + s.file().write()); break; }
+    }
+    check(fine > tried / 2, "o editor aceita a maior parte: " + std::to_string(fine) + " de " + std::to_string(tried));
+    EventEditor big(file(Chest));
+    std::string many;
+    for (int i = 0; i < 9000; i++) many += "parar\n";
+    check(big.run("por pagina=\"fechado\" texto=" + Value(many).write()).ok && big.run("por pagina=\"fechado\" texto=" + Value(many).write()).ok, "nove mil linhas cabem");
+    const Answer more = big.run("por pagina=\"fechado\" texto=" + Value(many).write());
+    check(!more.ok && has(more.said, "cabem 20000 linhas"), "e o que o leitor não abriria, o editor recusa: " + more.said);
 }
 
 // ---- rodar ----
@@ -328,6 +362,25 @@ static void folder(const fs::path& root) {
                             "linha 23, uma, variavel: a variável m não está", "eventos/preso.evento.toml: linha 4, uma, gatilho: nada aqui muda o jogo", "idiomas/pt-BR.idioma.toml: a.ola, fala: a variável sumiu não está", "idiomas/pt-BR.idioma.toml: a.ola, fala: no texto, não há {coisa}", "scripts/s.lua: linha 2, mudar_variavel: a variável outra não está"};
     for (const char* w : wanted) check(has(got, w), std::string("a conferência diz \"") + w + "\":" + got);
     check(found.size() == std::size(wanted), "e só isso: " + std::to_string(found.size()) + " de " + std::to_string(std::size(wanted)) + got);
+    // Cano e arquivo enorme no lugar de um texto: diz, e não para à espera.
+    for (const char* name : {"eventos/estado.toml", "eventos/bau.evento.toml", "scripts/s.lua", "cenas/b.cena.toml", "testes/t.eventos.toml", "idiomas/pt-BR.idioma.toml"}) {
+        const fs::path at = root / name, kept = root / "guardado";
+        const bool was = fs::exists(at), other = !fs::path(name).string().starts_with("testes/") && !fs::path(name).string().starts_with("idiomas/");  // destes dois, quem diz é `testar` e `idiomas`
+        fs::create_directories(at.parent_path());
+        if (was) fs::rename(at, kept);
+        check(mkfifo(at.c_str(), 0600) == 0, "o cano se cria"), alarm(20);  // quem o abre não volta: o teste acaba aqui, e não prende a bateria
+        Flaws first;
+        const Tales odd = Tales::load(root.string(), first);
+        for (Flaw& w : odd.check()) first.push_back(std::move(w));
+        check(!other || has(all(first), std::string(name) + ": não é um arquivo comum"), std::string("o cano em ") + name + " é dito:" + all(first));
+        fs::remove(at);
+        write(at, ""), fs::resize_file(at, uintmax_t(5) << 30);
+        const Tales huge = Tales::load(root.string(), first);
+        for (Flaw& w : huge.check()) first.push_back(std::move(w));
+        check(!other || has(all(first), std::string(name) + ": o arquivo é grande demais"), std::string("o enorme em ") + name + " é dito:" + all(first));
+        fs::remove(at), alarm(0);
+        if (was) fs::rename(kept, at);
+    }
     size_t uses = 0;
     for (const EventUse& u : t.uses()) uses += u.kind == "variavel" && u.name == "n";
     check(uses == 1, "a quantidade que é uma variável conta como uso");
@@ -373,7 +426,7 @@ int main(int argc, char** argv) {
     const std::string what = argc > 1 ? argv[1] : "";
     if (what.empty()) return fprintf(stderr, "uso: atelie_events_test PASTA | --tempo\n"), 2;
     if (what == "--tempo") return times() ? 1 : 0;
-    writes(), edits(), commands(), pages(), loops(), ends(), keeps(), folder(what);
+    writes(), edits(), any_text(), commands(), pages(), loops(), ends(), keeps(), folder(what);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

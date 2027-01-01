@@ -2,9 +2,6 @@
 #include "atelie/event.h"
 
 #include <algorithm>
-#include <filesystem>
-#include <fstream>
-#include <sstream>
 
 #include "atelie/save.h"
 #include "reader.h"
@@ -12,7 +9,7 @@
 namespace atelie {
 using F = EventField;
 constexpr double Big = 1e9;
-constexpr size_t MostLines = 20000;                         // de um arquivo: mais que isto é engano
+constexpr size_t MostLines = 20000, MostBytes = size_t(4) << 20;  // de um arquivo: mais que isto é engano
 
 // ---- a lista ----
 static F one(const char* name, const char* about, Rule::Kind kind, double least, double most, F::Points points = F::Nothing, bool needed = false, bool main = false, std::vector<std::string> options = {}) {
@@ -106,6 +103,7 @@ std::string EventLine::write() const {
     const auto rest = [&](const std::vector<F>& all) { for (const F& f : all) if (const auto v = with.find(f.name); !f.main && v != with.end()) put(f.name + "=" + v->second.write()); };
     if (c && c->conditions) rest(event_conditions());
     if (c) rest(c->rules);
+    for (size_t i = 0; (i = o.find("'''", i)) != o.npos;) o.replace(i + 2, 1, "\\u0027");  // só um texto entre aspas os tem, e na linha eles fechariam o bloco
     if (!comment.empty()) put("#" + comment);
     return o;
 }
@@ -238,8 +236,9 @@ Flaws event_flaws(const EventLines& lines, bool test) {
     std::vector<Open> open;
     for (size_t i = 0; i < lines.size(); i++) {
         const EventLine& l = lines[i];
-        if (l.name.empty()) continue;
         const auto wrong = [&](const std::string& what) { out.push_back({"", l.name, what, l.line ? l.line : int(i) + 1}); };
+        if (l.comment.find("'''") != l.comment.npos || !toml::utf8(l.comment) || std::any_of(l.comment.begin(), l.comment.end(), toml::control)) wrong("o comentário não pode ter ''', que fecha o bloco, nem letra de controle");
+        if (l.name.empty()) continue;
         const EventCommand* c = event_command(l.name);
         if (!c) { wrong("não há este comando"); continue; }
         if (c->test && !test) { wrong("só serve nos casos de teste"); continue; }
@@ -351,13 +350,12 @@ static std::string write_lines(const EventLines& lines) {
     }
     return o + "'''\n";
 }
-static std::string slurp(const std::string& path, Flaws& out) {
-    std::error_code none;
-    std::ifstream in(path, std::ios::binary);
-    if (!in || !std::filesystem::is_regular_file(path, none) || std::filesystem::file_size(path, none) > 4u << 20) { out = {{"", "", "não consegui ler o arquivo"}}; return ""; }
-    std::ostringstream all;
-    all << in.rdbuf();
-    return all.str();
+template <class File>
+static std::optional<File> load_as(const std::string& path, Flaws& out) {
+    std::string why;
+    const auto text = read_safely(path, why, MostBytes);
+    if (!text) return out = {{"", "", why}}, std::nullopt;
+    return File::read(*text, out);
 }
 std::string EventPage::trigger() const { const auto i = fields.find("gatilho"); const auto* t = i == fields.end() ? nullptr : i->second.as<std::string>(); return t ? *t : Triggers[0]; }
 const EventPage* EventFile::find(std::string_view page) const { for (const EventPage& p : pages) if (p.name == page) return &p; return nullptr; }
@@ -429,11 +427,8 @@ std::optional<EventFile> EventFile::read(std::string_view text, Flaws& out) {
     std::stable_sort(out.begin(), out.end(), [](const Flaw& a, const Flaw& b) { return a.line < b.line; });
     return out.empty() ? std::optional(std::move(e)) : std::nullopt;
 }
-std::optional<EventFile> EventFile::load(const std::string& path, Flaws& out) {
-    out.clear();
-    const std::string text = slurp(path, out);
-    return out.empty() ? read(text, out) : std::nullopt;
-}
+std::optional<EventFile> EventFile::load(const std::string& path, Flaws& out) { return load_as<EventFile>(path, out); }
+std::optional<StateFile> StateFile::load(const std::string& path, Flaws& out) { return load_as<StateFile>(path, out); }
 bool EventFile::save(const std::string& path, Flaws& out) const {
     out = flaws();
     if (out.empty() && !write_safely(path, write())) out = {{"", "", "não consegui gravar em " + path}};
@@ -605,6 +600,7 @@ std::string EventEditor::apply(EventFile& f, std::string_view line) const {
         lines.erase(lines.begin() + long(at) - 1, lines.begin() + long(end));
         if (name == "mover") lines.insert(lines.begin() + long(to > at ? to - moved.size() : to) - 1, moved.begin(), moved.end());
     }
+    while (!lines.empty() && lines.back().name.empty() && lines.back().comment.empty()) lines.pop_back();  // as vazias do fim, o leitor não guarda
     return "";
 }
 template <>
@@ -624,6 +620,7 @@ Answer FileEditor<File>::run(const std::vector<std::string>& lines) {
     File next = live;
     for (const std::string& l : lines) if (std::string wrong = apply(next, l); !wrong.empty()) return {false, wrong};
     for (Flaw f : next.flaws()) { f.line = 0; return {false, f.say()}; }
+    if (const std::string text = next.write(); text.size() > MostBytes || size_t(std::count(text.begin(), text.end(), '\n')) > MostLines) return {false, "o arquivo ficaria grande demais para abrir de novo: cabem " + std::to_string(MostLines) + " linhas e " + std::to_string(MostBytes >> 20) + " MB"};
     if (next == live) return {true, "nada mudou"};
     steps.resize(now), steps.push_back({lines.empty() ? "" : lines[0], live, next}), now++, live = std::move(next);
     return {true, ""};

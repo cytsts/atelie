@@ -4,18 +4,18 @@
 #include <cmath>
 #include <deque>
 #include <filesystem>
-#include <fstream>
 #include <sstream>
 
 #include "atelie/library.h"
 #include "atelie/project.h"
+#include "atelie/save.h"
 #include "atelie/story.h"
 #include "reader.h"
 
 namespace atelie {
 namespace fs = std::filesystem;
 using F = EventField;
-static std::string slurp(const fs::path& p) { std::ifstream in(p, std::ios::binary); std::ostringstream all; all << in.rdbuf(); return all.str(); }
+static std::string slurp(const fs::path& p) { std::string why; return read_safely(p.string(), why, uintmax_t(16) << 20).value_or(""); }  // o que não se lê, `check` diz
 static std::vector<std::string> files(const std::string& folder, const std::string& under, std::string_view ending) {  // a partir da pasta do projeto, em ordem
     std::vector<std::string> out;
     std::error_code none;
@@ -35,7 +35,7 @@ Tales Tales::load(const std::string& folder, Flaws& flaws, const std::function<b
     if (!(t.any = fs::is_directory(fs::path(folder) / "eventos", none))) return t;
     const auto keep = [&](Flaws& from, const std::string& file) { for (Flaw& f : from) { if (f.file.empty()) f.file = file; flaws.push_back(std::move(f)); } from.clear(); };
     Flaws some;
-    if (const std::string file = std::string("eventos/") + StateFile::Name; fs::exists(fs::path(folder) / file, none) && (!may || may(file))) { if (auto read = StateFile::read(slurp(fs::path(folder) / file), some)) t.state = std::move(*read); else keep(some, file); }
+    if (const std::string file = std::string("eventos/") + StateFile::Name; fs::exists(fs::path(folder) / file, none) && (!may || may(file))) { if (auto read = StateFile::load(folder + "/" + file, some)) t.state = std::move(*read); else keep(some, file); }
     if (fs::is_directory(fs::path(folder) / "fichas", none)) { if (auto read = Cards::load(folder + "/fichas", some)) t.cards = std::move(*read); else keep(some, "fichas"); }
     if (const auto project = Project::load(folder, some)) if (const auto b = project->fields.find("idioma.base"); b != project->fields.end()) if (const auto* code = b->second.as<std::string>()) t.languages.base = *code;
     t.languages.load(folder, may), t.languages.use("");
@@ -152,11 +152,17 @@ Flaws Tales::check() const {
     Library library(folder);
     for (const std::string& file : files(folder, "cenas", ".cena.toml")) {
         Flaws bad;
-        if (auto s = Scene::load(folder + "/" + file, bad)) scenes.emplace(file, library.whole(*s, file, bad)); else for (Flaw& f : bad) f.file = file, out.push_back(std::move(f));
+        std::string why;
+        const auto text = read_safely(folder + "/" + file, why, uintmax_t(64) << 20);
+        if (!text) { out.push_back({"", "", why, 0, file}); continue; }
+        if (auto s = Scene::read(*text, bad)) scenes.emplace(file, library.whole(*s, file, bad)); else for (Flaw& f : bad) f.file = file, out.push_back(std::move(f));
     }
     std::set<std::string> called;
     std::string scripts;
-    for (const std::string& file : files(folder, "", ".lua")) scripts += slurp(fs::path(folder) / file);
+    for (const std::string& file : files(folder, "", ".lua")) {
+        std::string why;
+        if (const auto text = read_safely(folder + "/" + file, why, uintmax_t(16) << 20)) scripts += *text; else out.push_back({"", "", why, 0, file});
+    }
     const auto all = uses();
     for (const EventUse& u : all) if (u.kind == "evento") { if (u.scene.empty()) called.insert(u.name); else with[u.name].insert(u.scene); }
     const auto wrong = [&](const EventUse& u, const std::string& what) { out.push_back({u.page, u.command, what, u.line, u.file}); };

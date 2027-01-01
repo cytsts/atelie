@@ -101,6 +101,7 @@ struct StateFile {
     std::vector<std::string> texts(std::string_view field) const;
     std::string write() const;
     Flaws flaws() const;
+    static std::optional<StateFile> load(const std::string& path, Flaws& out);
     static std::optional<StateFile> read(std::string_view text, Flaws&);
 };
 

@@ -16,7 +16,6 @@
 
 using namespace atelie;
 namespace fs = std::filesystem;
-static std::string slurp(const std::string& p) { const auto b = load_file(p); return {b.begin(), b.end()}; }
 static std::string cell(std::string s) { for (size_t i = 0; (i = s.find('|', i)) != s.npos; i += 2) s.insert(i, "\\"); return s; }
 static std::string field(const EventField& f) { const std::string name = f.name + (f.main ? "" : "="); return "`" + (f.needed ? name : "[" + name + "]") + "`: " + f.about; }
 static void table() {
@@ -46,7 +45,7 @@ static int change(const std::string& path, const std::vector<std::string>& lines
 static int edit(const std::string& path, const std::vector<std::string>& lines) {
     Flaws flaws;
     std::error_code none;
-    if (fs::path(path).filename() == StateFile::Name) return change<StateEditor>(path, lines, fs::exists(path, none) ? StateFile::read(slurp(path), flaws) : std::optional(StateFile{}), flaws);
+    if (fs::path(path).filename() == StateFile::Name) return change<StateEditor>(path, lines, fs::exists(path, none) ? StateFile::load(path, flaws) : std::optional(StateFile{}), flaws);
     if (!path.ends_with(EventFile::Ending)) return fprintf(stderr, "%s: o arquivo se chama NOME.evento.toml, ou estado.toml\n", path.c_str()), 2;
     return change<EventEditor>(path, lines, fs::exists(path, none) ? EventFile::load(path, flaws) : lines.empty() ? std::nullopt : std::optional(EventFile{}), flaws);
 }
@@ -79,7 +78,10 @@ int main(int argc, char** argv) {
         std::sort(files.begin(), files.end());
         for (const std::string& f : files) {
             printf("testes/%s\n", f.c_str());
-            const EventReport r = run_event_tests(tales, "testes/" + f, slurp(a[0] + "/testes/" + f), a.size() > 2 ? a[2] : "", [](const std::string& line) { printf("%s\n", line.c_str()); });
+            std::string why;
+            const auto text = read_safely(a[0] + "/testes/" + f, why);
+            if (!text) { printf("  CAIU  %s\n", why.c_str()), all.fell++; continue; }
+            const EventReport r = run_event_tests(tales, "testes/" + f, *text, a.size() > 2 ? a[2] : "", [](const std::string& line) { printf("%s\n", line.c_str()); });
             all.ran += r.ran, all.fell += r.fell;
         }
         printf("%d testes, %d caíram\n", all.ran, all.fell);
