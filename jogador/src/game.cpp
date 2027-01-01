@@ -74,7 +74,7 @@ bool Game::enter(const std::string& scene) {
     if (read && !read->flat) trouble(scene + ": esta cena é 3D, e o jogador só roda as 2D"), read.reset();
     if (!read) return false;
     brains.clear(), bodies.clear(), offered.clear(), live.reset();  // os scripts usam o editor: saem antes dele
-    file = scene, library = std::make_unique<Library>(folder), live = std::make_unique<Editor>(std::move(*read), library.get(), file);
+    file = scene, library = std::make_unique<Library>(folder), live = std::make_unique<Editor>(std::move(*read), library.get(), file), live->counted = 0;
     for (const Field& f : fields()) live->teach(f.rule);
     sprites = Sprites(), offered = functions();
     check(look());

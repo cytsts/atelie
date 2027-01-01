@@ -29,12 +29,13 @@ std::string fits(const Rule& rule, const Value& v);
 // A cena na mão de um comando. Guarda cada peça como estava antes de mexer nela: por isso todo comando se desfaz, sem escrever como.
 class Change {
 public:
-    explicit Change(Scene& s, Library* l = nullptr) : live(s), library(l) {}
+    explicit Change(Scene& s, Library* l = nullptr, size_t* last = nullptr) : live(s), library(l), counted(last) {}
     const Scene& scene() const { return live; }
     // Cria se não há; "cena" é a cena inteira. A de dentro de uma peça pronta vem inteira, e só o que mudar fica guardado.
     // Não use a referência depois de tirar a peça com remove().
     Piece& edit(const std::string& id);
     void remove(const std::string& id);                     // com tudo o que está nela
+    std::string new_id(std::string_view name) const { return counted ? live.new_id(name, *counted) : live.new_id(name); }  // para a peça que se vai criar
     void same_changes(const std::string& from, const std::string& to);  // a peça pronta `to` fica com as mesmas diferenças de `from`
     std::string made;                                       // o número da peça que o comando criou, para quem o chamou
 
@@ -44,6 +45,7 @@ private:
     std::string trim();                                     // das que vieram inteiras, deixa só a diferença
     Scene& live;
     Library* library;
+    size_t* counted;
     std::map<std::string, std::optional<Piece>> before;
     std::set<std::string> opened;
 };
@@ -80,6 +82,7 @@ public:
 
     std::string undo();                                     // o que foi desfeito, ou nada se não havia o que desfazer
     std::string redo();
+    std::optional<size_t> counted;                          // com valor, a peça nova sem número ganha o próximo da conta, e não um sorteado: o mesmo começo dá os mesmos
     void forget() { steps.clear(), now = 0; }               // larga o que havia para desfazer: é como o jogo rodando não enche a memória
 
 private:

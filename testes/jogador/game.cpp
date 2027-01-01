@@ -263,6 +263,21 @@ static void stays_inside() {
     for (const Game::Picture& p : g.pictures) check((p.width > 0) == (p.file == "perto.png"), p.file + ": só a de dentro abre, também por um atalho");
     check(g.grounds().empty() && !g.editor().piece("cena")->find("conta.fora") && g.editor().piece("g"), "nem mapa, nem script, nem cena de fora");
 }
+// O mesmo jogo, duas vezes, cria as mesmas peças na mesma ordem.
+static void counts() {
+    write("pequeno/cria.lua", "function passo() for i = 1, 3 do local n = criar(\"Bala\"); mudar(n, \"script.arquivo\", \"nasce.lua\") end end\n");
+    write("pequeno/nasce.lua", "function comeco(quem) local c = ler(\"cena\", \"conta.ordem\") or \"\"; if #c < 400 then mudar(\"cena\", \"conta.ordem\", c .. quem .. \" \") end end\n");
+    std::string first;
+    for (int turn = 0; turn < 2; turn++) {
+        Game g;
+        if (!small(g, "\n[bala-00002]\nnome = \"da cena\"\n\n[mae]\nscript.arquivo = \"cria.lua\"\n")) return;
+        for (int i = 0; i < 3; i++) g.step();
+        const std::string order = g.scene().self.text("conta.ordem");
+        check(order.starts_with("bala-00001 bala-00003 bala-00004 bala-00005 ") && g.editor().piece("bala-00002")->name == "da cena" && g.troubles.empty(), "os números vão em sequência, sem repetir o da cena: " + order + all(g.troubles));
+        check(!turn || order == first, "duas voltas criam na mesma ordem");
+        first = order;
+    }
+}
 
 static void fresh_project() {
     Game g(modules());
@@ -288,7 +303,7 @@ int main(int argc, char** argv) {
     if (argc != 2 && how != "--novo") return 2;
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), complains();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), complains();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }
