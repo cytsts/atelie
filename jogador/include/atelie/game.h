@@ -55,6 +55,7 @@ public:
     static constexpr int MostSteps = 5;                     // de uma vez: se a máquina não dá conta, o jogo anda mais devagar, e não trava
     static constexpr size_t MostScripts = 1000;             // peças com script: a partir daí, as outras ficam sem, com aviso
     static constexpr size_t MostNotices = 10000;            // num passo, dos que nascem de dentro de um script: uma porta que avisa a outra, que avisa a primeira, não prende o jogo
+    static constexpr int MostSwaps = 10;                    // de script, para a mesma peça entre dois passos: dois que se trocam um pelo outro não prendem o jogo
     static constexpr const char* Inputs[] = {"esquerda", "direita", "cima", "baixo", "pular", "agir", "voltar"};  // o que o script pergunta em `acao`
     struct Picture { std::string file; Filter filter; int width, height; };  // `width` zero: não abriu
     struct Ground { std::string piece; const TileMap* map; Vec2 at; Cells bounds; };  // um mapa de azulejos da cena, e onde fica o lugar 0 0 dele
@@ -78,7 +79,10 @@ public:
     void step();                                            // um passo
     // Ao script daquela peça, se ela tem um; o que ainda não começou começa antes de ouvir. Chamado por uma função que um script usou, o aviso espera: chega logo que esse script volta, na ordem
     // dos pedidos. De lá também não se abre, não se fecha nem se anda o jogo, que avisa e não faz; para trocar de cena há o `go`.
-    void send(const std::string& piece, std::string_view event, const std::vector<Value>& with = {});
+    // Devolve quem ouviu: cada script que começa tem um número só dele. Zero: ninguém, ou o aviso ainda espera.
+    size_t send(const std::string& piece, std::string_view event, const std::vector<Value>& with = {});
+    size_t hearer(const std::string& piece);                // o número do script que ouve agora por ela; zero se não há, se trocou ou se ainda não começou. O trocado acaba aqui: pôr o arquivo de volta começa outro
+    size_t begun() const { return births; }                 // o do último que começou
     void tell(std::string_view event, const std::vector<Value>& with = {});  // a todos os scripts, o da cena também
     void show(int width, int height);                       // enche `sprites` e põe a câmera no lugar, para uma tela deste tamanho
 
@@ -107,9 +111,9 @@ public:
 private:
     struct Input { float value = 0; bool pressed = false, stale = false; };  // `stale`: já estava apertada quando um módulo ficou com a entrada
     struct Point { int id; Vec2 at; bool here = true, seen = false, stale = false; };  // um dedo, em pontos da tela. `here`: ainda encosta; `seen`: um passo já o viu; `stale`: um módulo ficou com ele, até soltar
-    struct Brain { std::string file; std::unique_ptr<Script> script; };
+    struct Brain { std::string file; std::unique_ptr<Script> script; size_t number = 0; };
     struct Body { std::string file; FramePlayer player; };
-    struct Notice { std::string piece, event; std::vector<Value> with; };
+    struct Notice { std::string piece, event; std::vector<Value> with; size_t* heard = nullptr; };  // `heard`: onde dizer quem ouviu
     struct Chart { TileMap map; Cells bounds; };             // a beira se mede uma vez: é preciso varrer o mapa
     const Scene& look();
     bool enter(const std::string& scene);                   // troca já, e joga fora os scripts: nunca de dentro de um
@@ -155,6 +159,8 @@ private:
     std::map<std::string, std::unique_ptr<FrameSheet>> sheets;  // nulo: não abriu
     std::map<std::string, std::unique_ptr<Chart>> maps;
     std::deque<Notice> notices;                             // os que esperam o script que está rodando voltar
+    std::map<std::string, int, std::less<>> swaps;          // quantas vezes um aviso fez começar o script de cada peça neste passo
+    size_t births = 0;
     size_t asked = 0;                                       // quantos já esperaram neste passo
     bool running = false;                                   // há um script rodando
     std::vector<Ground> floors;

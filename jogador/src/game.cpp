@@ -276,17 +276,26 @@ void Game::feed(const GameFrame& f) {
 }
 void Game::update(GameFrame& f) {
     if (busy("update")) return;
-    asked = 0;
+    asked = 0, swaps.clear();
     for (auto part = parts.rbegin(); part != parts.rend(); ++part) (*part)->input(*this, f);
     feed(f);
     if (const auto at = f.actions.place(Tap); at && f.actions.pressed(Tap) && !f.taken && !f.held) touch(*at, f.view);
     arrive();
     if (!f.held) advance(f.seconds);
 }
-void Game::send(const std::string& piece, std::string_view event, const std::vector<Value>& with) {
-    if (running && ++asked > MostNotices) return trouble(file + ": passou de " + std::to_string(MostNotices) + " avisos entre scripts num passo só, e os outros se perderam: dois deles se avisam sem parar?");
-    notices.push_back({piece, std::string(event), with});
+size_t Game::hearer(const std::string& piece) {
+    const auto i = brains.find(piece);
+    if (i == brains.end()) return 0;
+    if (i->second.file == script_of(piece)) return i->second.number;
+    if (!running) brains.erase(i);
+    return 0;
+}
+size_t Game::send(const std::string& piece, std::string_view event, const std::vector<Value>& with) {
+    if (running && ++asked > MostNotices) return trouble(file + ": passou de " + std::to_string(MostNotices) + " avisos entre scripts num passo só, e os outros se perderam: dois deles se avisam sem parar?"), 0;
+    size_t heard = 0;
+    notices.push_back({piece, std::string(event), with, running ? nullptr : &heard});  // sem script rodando, a fila acaba antes de voltar daqui
     deliver();
+    return heard;
 }
 void Game::deliver() {
     while (!running && !notices.empty()) {
@@ -295,12 +304,14 @@ void Game::deliver() {
         const std::string script = script_of(n.piece);
         auto i = brains.find(n.piece);
         if (i == brains.end() || i->second.file != script) {  // nasceu, ou trocou de script, neste passo: começa agora, para não perder o aviso. O passo dele é o próximo
-            if (script.empty() || n.event == Script::Step) continue;
+            if (script.empty() || n.event == Script::Step || n.event == Script::Start) continue;  // o começo é de quem o pediu: o novo tem o dele
+            if (++swaps[n.piece] > MostSwaps) { trouble(file + ": " + n.piece + ": trocou de script mais de " + std::to_string(MostSwaps) + " vezes num passo só, e perdeu avisos: dois deles se trocam um pelo outro?"); continue; }
             notices.push_front(n);
             if (!begin(n.piece, script)) notices.pop_front();
             continue;
         }
         if (i->second.script->error()) continue;
+        if (n.heard) *n.heard = i->second.number;
         running = true;
         const bool fine = i->second.script->send(n.event, n.with);
         running = false;
@@ -364,7 +375,7 @@ bool Game::begin(const std::string& id, const std::string& s) {
     brains.erase(id);                                       // o que ela tinha antes
     if (brains.size() >= MostScripts) return trouble(file + ": passou de " + std::to_string(MostScripts) + " peças com script, e as outras ficam sem"), false;
     Brain& b = brains[id];
-    b.file = s, b.script = lua_script(offered, limits);
+    b.file = s, b.script = lua_script(offered, limits), b.number = ++births;
     running = true;                                         // ler já roda o que está fora das funções
     if (inside(s) && !b.script->open(path(s))) trouble(b.script->error()->say());
     running = false;
@@ -382,7 +393,7 @@ void Game::animate(float seconds) {
 }
 void Game::step() {
     if (busy("step")) return;
-    asked = 0;
+    asked = 0, swaps.clear();
     for (const auto& part : parts) part->before(*this, Step);
     refresh();
     tell(Script::Step, {Step});

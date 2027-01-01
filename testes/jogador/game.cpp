@@ -536,6 +536,23 @@ static void points() {
     is(frame({{-1, 240, 100}}), "1120,500 - - 1120,500; ", "e apertado de novo, vale");
     check(g.troubles.empty(), all(g.troubles));
 }
+// Dois scripts que se trocam um pelo outro no começo, com um aviso à espera: o passo termina, com aviso, e o que se acerta em poucas trocas ouve.
+static void swaps_forever() {
+    struct Bell : Module { void step(Game& g, float) override { g.send("a", "sino"), g.send("b", "sino"); } };
+    std::vector<std::unique_ptr<Module>> list;
+    list.push_back(std::make_unique<Bell>());
+    const auto swap = [](const char* to) { return "mudar(\"a\", \"script.arquivo\", \"" + std::string(to) + "\")\n"; };
+    write("pequeno/um.lua", "function comeco() " + swap("dois.lua") + " end\nfunction sino() dizer(\"um\") end\n"), write("pequeno/dois.lua", swap("um.lua") + "function sino() dizer(\"dois\") end\n");  // o segundo, já ao ser lido
+    write("pequeno/vai.lua", "function comeco() dizer(\"vai\"); mudar(\"b\", \"script.arquivo\", \"fica.lua\") end\n"), write("pequeno/fica.lua", "function comeco() dizer(\"fica\") end\nfunction sino() dizer(\"ouviu\") end\n");
+    Game g(std::move(list));
+    std::string said;
+    g.says = [&](const std::string& line) { said += line + "; "; };
+    if (!small(g, "\n[a]\nscript.arquivo = \"um.lua\"\n\n[b]\nscript.arquivo = \"fica.lua\"\n")) return;
+    said.clear(), g.editor().run("mudar peca=\"b\" campo=\"script.arquivo\" valor=\"vai.lua\""), g.step();
+    check(said == "vai; fica; ouviu; ", "a que se acerta numa troca ouve, e cada começo vem uma vez: " + said);
+    g.step(), g.step();
+    check(g.troubles.size() == 1 && g.troubles[0].find("a: trocou de script mais de") != std::string::npos, "a que não se acerta avisa, e o jogo segue: " + all(g.troubles));
+}
 // Scripts que se avisam: o aviso espera quem está rodando voltar, chega na ordem, e quem cai ou não para não derruba o resto.
 static void waits_turn() {
     struct Post : Module {
@@ -749,7 +766,7 @@ int main(int argc, char** argv) {
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), points(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), points(), swaps_forever(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }
