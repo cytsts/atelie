@@ -251,12 +251,12 @@ Voice Sound::Inner::play(const std::string& path, const Play& how, Seat seat) {
 }
 
 void Sound::stop(Voice v, float seconds) { if (Playing* p = inner->find(v); p && Inner::alive(*p)) ma_sound_stop_with_fade_in_milliseconds(&p->sound, milliseconds(seconds)); }
-void Sound::stop_all(float seconds) {
+void Sound::stop_all(float seconds, bool song) {
     inner->sweep();
     const ma_uint64 until = ma_engine_get_time_in_milliseconds(&inner->engine) + milliseconds(seconds);
-    for (auto& [id, p] : inner->voices) if (p->seat != Seat::Leaving || until < p->until) stop({id}, seconds), p->seat = Seat::Leaving, p->until = until;  // quem já sumia pode acabar antes, e não depois
+    for (auto& [id, p] : inner->voices) if ((song || p->seat != Seat::Music) && (p->seat != Seat::Leaving || until < p->until)) stop({id}, seconds), p->seat = Seat::Leaving, p->until = until;  // quem já sumia pode acabar antes, e não depois
     for (size_t over = inner->seated(Seat::Leaving); over > inner->most + Songs; over--) inner->drop_first(Seat::Leaving);  // chamado sem parar, não junta
-    inner->song = {}, inner->song_path.clear();
+    if (song) inner->song = {}, inner->song_path.clear();
 }
 bool Sound::playing(Voice v) const { const Playing* p = inner->find(v); return p && Inner::alive(*p); }
 size_t Sound::size() const { inner->sweep(); return inner->voices.size(); }

@@ -258,6 +258,9 @@ static void all_stop() {
     sound.volume(Bus::All, 0), sound.volume(Bus::Music, 3), sound.volumes(game);
     sound.mix(.1);
     check(sound.volumes() == game && near_to(hear(sound.mix(.2), 300, 0, .2).loud, .25, .005), "os volumes voltam ao que eram, e se ouve");
+    sound.play(la, {.repeat = true}), sound.mix(.1), sound.stop_all(.02f, false), sound.mix(.1);
+    const auto kept = sound.mix(.2);
+    check(near_to(hear(kept, 300, 0, .2).loud, .25, .005) && hear(kept, 440, 0, .2).loud < .001 && sound.size() == 1, "ou calar tudo, menos a música, que nem recomeça");
     sound.stop_all(.4f);
     const auto fading = sound.mix(.5);
     check(near_to(hear(fading, 300, .19, .21).loud, .125, .02) && peak(fading, .41, .5) == 0, "ou some aos poucos");

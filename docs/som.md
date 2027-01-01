@@ -16,7 +16,7 @@ sound.music("musicas/floresta.ogg");                           // a de antes som
 
 sound.listen(eye, front);                                      // a cada quadro: de onde se ouve
 sound.stop(rain, 3);                                           // some em três segundos
-sound.stop_all();                                              // cala tudo, e a música também
+sound.stop_all();                                              // cala tudo, e a música também; stop_all(.02f, false) a deixa tocando
 ```
 
 No CMake: `target_link_libraries(jogo PRIVATE atelie::sound)`. Não precisa de placa de vídeo nem de janela. Use sempre da mesma linha de execução.
