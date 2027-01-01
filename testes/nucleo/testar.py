@@ -77,6 +77,26 @@ with tempfile.TemporaryDirectory() as folder:
     has(run(0, game, "--so", "vez"), "1 teste, 0 caíram")
     has(run(1, game, "--so", "não há"), "não há nenhum teste")
 
+    # As fichas do projeto chegam ao teste, e o que um teste muda nelas não passa para o outro. Com defeito, nada roda.
+    sheets, more = game / "fichas", game / "testes/fichas.lua"
+    sheets.mkdir()
+    (sheets / "bicho.tipo.toml").write_text('[tipo]\nformato = 1\nnome = "Bichos"\n\n[campos.vida]\ntipo = "inteiro"\nde = 1\nate = 99\npadrao = 5\n', encoding="utf-8")
+    (sheets / "bicho.fichas.toml").write_text("[fichas]\nformato = 1\n\n[sapo]\nvida = 7\n", encoding="utf-8")
+    seen = """teste("%s", function()
+  assert(#fichas("bicho") == 1 and ficha("bicho", "sapo", "vida") == 7, "não vi o sapo")
+  mudar_ficha("bicho", "sapo", "vida", 9)
+end)
+"""
+    more.write_text(seen % "as fichas" + seen % "as fichas de novo", encoding="utf-8")
+    has(run(0, game, "--so", "as fichas"), "2 testes, 0 caíram")
+    (sheets / "bicho.fichas.toml").write_text("[fichas]\nformato = 1\n\n[sapo]\nvida = -7\n", encoding="utf-8")
+    refused = run(1, game)
+    has(refused, "fichas/bicho.fichas.toml: linha 5, sapo, vida: -7 passa do limite")
+    assert "ok" not in refused, refused
+    more.unlink()
+    for file in sheets.iterdir(): file.unlink()
+    sheets.rmdir()
+
     # Os demorados ficam à parte: só rodam quando se pede, e sozinhos.
     has(run(1, game, "--longos"), "testes/longos: não há nenhum teste")
     (game / "testes/longos").mkdir()

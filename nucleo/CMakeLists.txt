@@ -37,7 +37,7 @@ if(NOT ANDROID)                                             # ferramenta de quem
   # atelie_rules_test(velha "${CMAKE_SOURCE_DIR}/demos/jogo-da-velha"): os testes das regras e as partidas gravadas de um projeto, no ctest. Não precisa de placa
   function(atelie_rules_test name folder)
     add_test(NAME ${name} COMMAND testar "${folder}")
-    file(GLOB_RECURSE inside CONFIGURE_DEPENDS "${folder}/*.lua" "${folder}/testes/partidas/*")
+    file(GLOB_RECURSE inside CONFIGURE_DEPENDS "${folder}/*.lua" "${folder}/testes/partidas/*" "${folder}/fichas/*.toml")
     set_tests_properties(${name} PROPERTIES TIMEOUT 600 REQUIRED_FILES "${inside}")
   endfunction()
   # atelie::summary   o que lê modelos: a malha para desenhar, o resumo, e os comandos que trazem um modelo de fora e lhe dão material
