@@ -44,7 +44,8 @@ with Screen() as screen, tempfile.TemporaryDirectory() as folder:
     shoot("imagem", *size, *opens, "--nivel", "medio")
     shoot("teclas", *size, *keys)
     shoot("teclas-en", *size, *keys, language="en_US.UTF-8")
-    shoot("idioma-em-pe", "--tela", "450x900", "--recorte", "0,60,0,30", *keys, *taps("agir"))
+    shoot("efeitos", *size, *keys, *taps("agir"))
+    shoot("idioma-em-pe", "--tela", "450x900", "--recorte", "0,60,0,30", *keys, *taps("agir", "agir"))
     assert changed("menu", "imagem") > 5 and changed("imagem", "teclas") > 2, "as telas não aparecem na foto"
     assert changed("teclas", "teclas-en") > .5, "em inglês a tela é a mesma"
     for level in ("celular", "medio", "alto"):
@@ -76,7 +77,7 @@ with Screen() as screen, tempfile.TemporaryDirectory() as folder:
     press("Down", "space"), keeps("video.sincronia = false")
     press("Down", "Up", "space"), p.expect(lambda: "video.sincronia = false" not in saved.read_text(), "e a sincronia volta")
     press("e", "e", "Down", "space", "j"), keeps('teclas.esquerda = "K_J"')
-    press("e", "Down", "Up", "space"), keeps('idioma.atual = "en"')
+    press("e", "e", "Down", "Up", "space"), keeps('idioma.atual = "en"')  # passando pela dos efeitos
     press("Escape", "Up", "space")
     p.expect(lambda: p.last("You") == "You have 2 lemons, Ana.", "o jogo fala inglês sem reabrir")
     p.p.terminate(), p.p.wait()
