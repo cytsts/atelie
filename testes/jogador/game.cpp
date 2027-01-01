@@ -697,7 +697,7 @@ static void plays_a_match() {
         Game g(modules());
         std::string why;
         said.clear(), g.says = [&](const std::string& line) { said.push_back(line); };
-        if (seed) g.match.sow(*seed);
+        if (seed) g.seed = *seed;
         check(g.open(root, why) && g.troubles.empty(), "abre: " + why + all(g.troubles));
         g.step(), g.step();
         check(g.troubles == std::vector<std::string>{"scripts/a.lua, linha 3: sortear: de é maior que ate"}, "o erro diz o caminho e a função, uma vez: " + all(g.troubles));
@@ -706,8 +706,21 @@ static void plays_a_match() {
     };
     const auto one = play(7), two = play(7), other = play({}), another = play({});
     check(one[0] == two[0] && one[0] != other[0] && other[0] != another[0], "a semente é a que o teste diz; sem ela, outra a cada jogo");
-    check(one[1] == "1 0" && two[1] == "2 0" && other[1] == "3 0", "a partida guardada passa de um jogo para o outro: " + two[1]);
+    check(one[1] == "1 0" && two[1] == "2 0" && other[1] == "3 0", "a partida guardada passa de um jogo para o outro, com o relógio dela: " + two[1]);
     check(std::filesystem::exists(root + "/dados/atelie/Jogo-----1/automatico.partida.toml"), "na pasta de dados da pessoa, e o nome do jogo não sai dela");
+
+    // A semente é do jogo, e não da cena: a seguinte continua os sorteios e o relógio de onde estavam.
+    write("b.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\nscript.arquivo = \"scripts/b.lua\"\n");
+    write("scripts/a.lua", "function comeco() dizer(sortear(1, 1000000000)) end\nfunction passo() if relogio() > .04 then abrir('b.cena.toml') end end");
+    write("scripts/b.lua", "function comeco() dizer(sortear(1, 1000000000)) dizer(math.floor(relogio() * 60 + .5)) end");
+    Game g(modules());
+    std::string why, heard;
+    g.seed = 18446744073709551615u, g.says = [&](const std::string& line) { heard += line + " "; };
+    check(g.open(root, why), why);
+    for (int i = 0; i < 4; i++) g.step();
+    Match same(18446744073709551615u);
+    const std::string first = std::to_string(same.dice().between(1, 1000000000)), second = std::to_string(same.dice().between(1, 1000000000));
+    check(heard == first + " " + second + " 3 " && g.troubles.empty(), "duas cenas, uma partida só: " + heard + all(g.troubles));
 }
 
 static void fresh_project() {

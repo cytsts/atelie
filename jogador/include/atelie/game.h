@@ -89,12 +89,11 @@ public:
     void trouble(const std::string& what);                  // avisa um defeito, uma vez só cada um; o jogo segue
 
     Project project;
-    Match match{fresh_seed()};                              // os sorteios e o relógio: outra semente a cada jogo que abre; o teste diz a dele com match.sow()
     Sprites sprites;                                        // `Sprite::image` é o lugar em `pictures`
     Camera2D camera;
     std::vector<Picture> pictures;                          // só cresce
     std::vector<std::string> troubles;
-    uint64_t seed;                                          // a da partida, para quem sorteia: outra a cada jogo que abre. Para repetir uma partida, ponha a dela antes de `open`
+    uint64_t seed = fresh_seed();                                          // a da partida, para quem sorteia: outra a cada jogo que abre. Para repetir uma partida, ponha a dela antes de `open`
     ScriptLimits limits;                                    // os de cada script; valem para os que ainda vão abrir
     bool over = false;                                      // alguém pediu para fechar o jogo, como o botão de sair de uma tela: quem tem a janela olha a cada quadro
     std::function<void(const std::string&)> says;           // o que os scripts dizem; sem ela, vai para a saída do programa

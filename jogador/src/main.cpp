@@ -140,6 +140,7 @@ int main(int argc, char** argv) {
     }
     if (folder.empty()) return usage("falta a pasta do projeto");
     if (!first.headless && player.rehearsal.empty() && !player.orders.empty()) return usage(player.orders[0].what + " só vale com --sem-janela ou --ensaio");
+    player.game.limits.wait = first.headless || !player.rehearsal.empty();  // a conta ao lado chega sempre no passo seguinte: duas voltas dão o mesmo
     std::string why;
     if (!player.game.open(std::filesystem::absolute(folder).string(), why)) return fprintf(stderr, "%s\n", why.c_str()), 1;
     options = first, options.name = player.game.project.name, options.width = player.game.project.width, options.height = player.game.project.height;

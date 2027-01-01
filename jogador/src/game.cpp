@@ -5,7 +5,6 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
-#include <random>
 #include <utility>
 
 #include "atelie/frames_file.h"
@@ -46,8 +45,6 @@ static const std::vector<Field>& fields() {
 static const std::string* words(const Piece& p, std::string_view field) { const Value* v = p.find(field); const auto* t = v ? v->as<std::string>() : nullptr; return t && !t->empty() ? t : nullptr; }
 
 Game::Game(std::vector<std::unique_ptr<Module>> m) : parts(std::move(m)) {
-    std::random_device dice;
-    seed = uint64_t(dice()) << 32 | dice();
     for (const char* name : Inputs) inputs[name];
 }
 Game::~Game() { close(); }
@@ -281,10 +278,10 @@ void Game::deliver() {
         const bool fine = i->second.script->send(n.event, n.with);
         running = false;
         if (!fine && i->second.script->error()) trouble(i->second.script->error()->say());
-    if (running && asked > MostNotices) return;             // já se avisou que passou: com mil scripts, nem a lista deles se monta
     }
 }
 void Game::tell(std::string_view event, const std::vector<Value>& with) {
+    if (running && asked > MostNotices) return;             // já se avisou que passou: com mil scripts, nem a lista deles se monta
     std::vector<std::string> ids;
     for (const auto& [id, b] : brains) ids.push_back(id);
     for (const std::string& id : ids) send(id, event, with);
