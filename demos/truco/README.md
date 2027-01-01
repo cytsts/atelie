@@ -1,11 +1,32 @@
 # Truco
 
-Truco em dupla, com pedido, aumento, mão de onze e blefe, contra a máquina. O paulista e o mineiro saem do mesmo código: muda só um arquivo de
-dados. **Por enquanto são só as regras, a máquina e os testes.** Ainda não há tela, som, menu nem partida salva em disco.
+Truco em dupla, com pedido, aumento, mão de onze e blefe, do menu ao fim: uma pessoa com a máquina nos outros lugares, ou duas no mesmo aparelho. O paulista
+e o mineiro saem do mesmo código: muda só um arquivo de dados, e se escolhe ao começar.
 
-Sem dinheiro, sem compra e sem prêmio.
+Sem dinheiro, sem compra, sem anúncio e sem prêmio.
 
-## Como se joga
+![Uma mão de truco, com a virada e as manilhas à direita](../../docs/imagens/truco.jpg)
+
+## Como jogar
+
+```
+build/jogador/jogador demos/truco
+```
+
+| Para | Toque ou mouse | Teclado | Controle |
+|---|---|---|---|
+| jogar uma carta, ou apertar um botão da mesa | nele | setas, e **espaço** ou **Enter** | direcional, e **A** |
+| pedir, aceitar, correr e aumentar | nos botões em cima da mão | **seta para cima** chega a eles | o mesmo |
+| apressar o que está andando | em qualquer lugar | **espaço** | **A** |
+| pausar | no botão | **Esc** | **Start** |
+
+- Você fica embaixo. Zefa, em cima, é a sua dupla; Tonho, à direita, e Nico, à esquerda, são a outra. A placa amarela diz de quem é a vez.
+- No alto, à direita, está a carta virada, e sob ela as quatro manilhas, da mais forte à mais fraca. Toda manilha que você vê ganha uma estrela.
+- No alto, à esquerda, um disco por vaza, da cor de quem a fez, e quanto a mão vale.
+- **Duas pessoas** jogam em dupla ou uma contra a outra. Entre a vez de uma e a da outra, as cartas se viram para baixo, e uma tela pede para passar o aparelho.
+- A partida é guardada a cada jogada: saia quando quiser, e volte em **Continuar**. Não há desfazer: a carta jogada já foi vista.
+
+## As regras
 
 - Quatro jogadores, em duas duplas: 1 e 3 contra 2 e 4. Baralho de 40 cartas, sem 8, 9 e 10. Três cartas para cada um.
 - A mão tem até três vazas. Em cada uma, cada jogador joga uma carta, e a maior ganha. A dupla que faz duas vazas ganha a mão.
@@ -46,6 +67,19 @@ concordam em tudo, e cada mesa tem a sua regra. Onde divergem, o projeto escolhe
 
 Mudou a sua regra? Copie `regras/mineiro.lua`, troque os valores e passe a tabela nova às funções. O código não conhece nenhuma variante pelo nome.
 Não apague `iron` sem querer: sem ele não há mão de ferro, e com as duas duplas quase lá a mão é comum, com as cartas à vista e com pedido.
+
+## A tela
+
+| Arquivo | O que faz |
+|---|---|
+| [scripts/jogo.lua](scripts/jogo.lua) | põe a partida na mesa, escuta a pessoa, chama a máquina, guarda e diz como cada mão acabou |
+| [scripts/cartas.lua](scripts/cartas.lua) | cartas que andam e viram, textos na cena, botões e balões; igual no [pôquer](../poquer/README.md) |
+| [arte/baralho.py](arte/baralho.py), [arte/pintar.py](arte/pintar.py) | o baralho, as letras e a mesa, pintados por programa; o primeiro é igual no pôquer |
+| `telas/`, `idiomas/` | as escolhas do começo, a passagem do aparelho e os textos |
+| `comum/` | o menu, a pausa, a mesa e o pincel, iguais em todas as demos |
+
+**Ninguém vê o que não pode, nem a tela.** Nenhuma carta aparece direto da partida: ela se abre pelo que `rules.view` diz que quem está olhando vê, e à máquina vai só a
+visão dela e a semente dela. Uma carta que ninguém viu é o verso, e a folha só troca de pedaço quando ela se abre.
 
 ## As regras em Lua
 
@@ -110,16 +144,29 @@ Medido com as contas de [docs/demos.md](../../docs/demos.md), em mil partidas ca
 - A vez mais cara medida, com a visão, a decisão e a jogada, gastou 167 mil instruções. O teto do script é um milhão, e o teste para em 800 mil.
 - Ela não lembra como cada adversário joga, não combina nada com o parceiro e não desconfia mais de quem pediu.
 
-## Testes
+## Testar
 
 ```
-build/nucleo/testar demos/truco                   # as regras, a mão escondida, gravar e abrir, em meio minuto
+python3 ferramentas/conferir.py demo demos/truco  # tudo: também o percurso do menu ao fim, nos dois idiomas, e o pacote exportado
+build/nucleo/testar demos/truco                   # as regras, a mão escondida, gravar e abrir, e a tela, em meio minuto
 build/nucleo/testar demos/truco --longos          # os níveis e os blefes, em mil partidas cada: três testes de um a dois minutos
 build/nucleo/testar demos/truco --longos --so mineiro   # um só, pelo nome
 ```
 
 Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
 primeiros; os demorados são à mão, depois de mexer aqui.
+
+`testes/tela.lua` joga partidas inteiras com `scripts/jogo.lua`, num motor de mentira, nas duas variantes e com uma e duas pessoas. A cada passo olha as cartas da mesa:
+nenhuma está aberta para quem não pode vê-la, nenhuma fica aberta enquanto o aparelho passa de mão, e a máquina recebeu a visão dela e nada mais. Também fecha e
+abre a partida no meio de quarenta jogadas.
+
+## Exportar
+
+```
+python3 ferramentas/exportar.py build/jogador/jogador demos/truco
+```
+
+Sai um pacote que abre em outra máquina, sem instalar nada: [como exportar](../../docs/exportar.md).
 
 ## O que a linguagem precisou
 
@@ -135,8 +182,18 @@ primeiros; os demorados são à mão, depois de mexer aqui.
   a recusa não aponta o campo errado. O mesmo vale para `state.stage`.
 - **Tabela que não muda.** Nada impede a máquina de mexer na visão. O que protege a partida é a cópia.
 - **Comparar e copiar tabela.** `==` compara só o endereço. Os dois foram escritos à mão.
+- **Dizer que um valor é segredo.** A tela tem a partida inteira na mão; só um teste garante que ela passe pela visão.
+- **Esperar.** "Mostre a vaza por um segundo, recolha e siga" vira três funções, uma dentro da outra.
 
 **Ficou feio**
 
 - Lista que começa em 1 com jogador que dá a volta: `player % 4 + 1`, `(player - 1) % 2 + 1`.
 - Campo que não existe e campo vazio são a mesma coisa, e `nil` no meio de uma lista a corta.
+- A função que pensa ao lado e a que ouve um aviso têm de ser globais, e se chamam pelo nome, entre aspas.
+
+Do motor, faltou **escrever na cena**: só as telas têm letras, e elas não ficam ao lado de uma carta. Por isso esta demo desenha as suas.
+
+## Créditos
+
+Código do Ateliê, com licença MIT. A arte e as letras saem de [arte/pintar.py](arte/pintar.py), e os sons são os do Ateliê, todos em CC0. Cada arquivo tem a sua ficha em
+[fichas.toml](fichas.toml).

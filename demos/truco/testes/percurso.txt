@@ -1,0 +1,60 @@
+# Uma partida inteira de truco paulista, no nível fácil, do menu ao fim, com dedo, mouse, teclado e controle, saindo no meio. As ordens estão em ferramentas/demo.py.
+espera 30
+foto menu
+aperta pular                 # Jogar
+espera 5
+aperta cima cima pular       # o nível: fácil
+foto nova
+aperta baixo baixo baixo pular
+espera 20
+foto dando
+espera 400
+foto pedido                  # Nico pediu truco
+aperta pausa                 # Esc pausa o pedido, e não o responde
+espera 10
+aperta pausa
+espera 10
+toca 450 485                 # Aceitar, com o dedo
+espera 20
+foto resposta
+espera 800
+clica 656 622                # o cinco de ouros, com o mouse
+espera 10
+foto clicou
+espera 800
+botao GPAD_A                 # a dama, com o controle
+espera 800
+foto meio
+aperta pausa
+espera 10
+foto pausa
+reabrir
+espera 30
+aperta pular                 # Continuar
+espera 60
+foto continuou
+aperta pular                 # o rei
+espera 800
+foto fim-da-mao
+botao GPAD_START             # Start pausa aqui também, e não passa de mão
+espera 10
+foto pausa-no-fim-da-mao
+botao GPAD_A
+espera 10
+reabrir                      # e a partida fechada aqui volta ao mesmo aviso
+espera 30
+aperta pular                 # Continuar
+espera 60
+foto fim-da-mao-de-novo
+aperta pular                 # Próxima mão
+espera 800
+aperta direita pular         # o seis de paus
+espera 800
+aperta pular                 # Próxima mão
+espera 800
+aperta direita pular
+espera 800
+foto vale-doze
+aperta direita pular
+espera 800
+foto fim

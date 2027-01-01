@@ -66,6 +66,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [demos/empurra-caixas/README.md](demos/empurra-caixas/README.md): fase em arquivo de texto: o formato, o que é recusado e como fazer uma nova
 - [demos/pong/README.md](demos/pong/README.md): as regras do Pong, a entrada de cada lado, os três níveis medidos e a gravação que se repete
 - [demos/rpg-pequeno/README.md](demos/rpg-pequeno/README.md): a batalha por turno feita de fichas, com um inimigo e um golpe novos só em texto
+- [demos/truco/README.md](demos/truco/README.md): o truco inteiro: as duas variantes em tabelas, a tela que só mostra o que se pode ver, e o baralho pintado por script
 - [docs/comparacao-rpg-maker.md](docs/comparacao-rpg-maker.md): o que ele oferece e onde o plano cobre
 - [docs/seriema.md](docs/seriema.md): o que a linguagem Seriema precisa ter para servir ao projeto; nada dela entra ainda
 - [docs/versao-final.md](docs/versao-final.md): assinatura e proteção do jogo pronto
