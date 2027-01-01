@@ -63,11 +63,16 @@ public:
     const std::vector<Command>& commands() const { return known; }
     void teach(Command c);                                  // um comando do jogo; com o nome de outro, fica no lugar dele
     void teach(Rule field) { fields.insert_or_assign(field.name, std::move(field)); }  // um campo de peça do jogo, com limites
+    const Rule* field(std::string_view name) const { const auto i = fields.find(name); return i == fields.end() ? nullptr : &i->second; }  // nulo se o campo não tem regra
 
     // Se um comando não dá certo, ou deixaria a cena com defeito, nada muda.
     Answer run(std::string_view name, const Arguments& with);
     Answer run(std::string_view line);                      // mover peca="mesa" em=[1, 2, 0]
     Answer run(const std::vector<std::string>& lines);      // todos ou nenhum, e um desfazer tira todos
+
+    // Para quem oferece mais do que comandos, como as perguntas de um script: os mesmos limites, e a peça como ela está.
+    std::string check(const std::vector<Rule>& rules, const Arguments& with) const;  // por que `with` não serve, ou nada
+    std::optional<Piece> piece(const std::string& id) const;  // "cena" é a cena inteira; a de dentro de uma peça pronta vem inteira
 
     std::string undo();                                     // o que foi desfeito, ou nada se não havia o que desfazer
     std::string redo();

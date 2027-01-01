@@ -138,6 +138,34 @@ static void carrying() {
     check(!narrow.aim_at("conversa", pieces.x + 30, 500).valid && narrow.aim_at("conversa", pieces.x + 80, 1050).valid && narrow.aim_at("conversa", pieces.x + 80, 1050).side == Side::Bottom, "num lugar estreito não cabem dois lado a lado, mas cabem um em cima do outro");
     check(!narrow.aim_at("nada", 500, 500).valid, "o que não existe não cai em lugar nenhum");
 }
+// A aba de trás vem para a frente só enquanto é levada. Se o arrasto não muda nada, volta a que estava: a tela fica igual ao que foi guardado.
+static void returning() {
+    for (const bool escaped : {false, true}) {
+        Dock d(Panels, Usual);
+        d.place(Window);
+        const Rect tab = d.pane("conversa")->tab(1);
+        const bool told = d.drag(true, middle_x(tab), middle_y(tab), middle_x(tab), middle_y(tab)) || d.drag(true, middle_x(tab), middle_y(tab), middle_x(tab) + 3, middle_y(tab));
+        const bool came = front(d, "arquivos") == "conversa";
+        if (escaped) d.cancel();
+        const bool dropped = d.drag(false, 0, 0, 0, 0);
+        check(came && !told && !dropped && front(d, "arquivos") == "arquivos" && d.write() == Usual, escaped ? "largado com Esc, volta para a frente a aba que estava, e nada há para guardar" : "solta no próprio lugar, volta para a frente a aba que estava, e nada há para guardar");
+    }
+    Dock d(Panels, Usual);
+    d.place(Window);
+    d.dock("pecas", "arquivos", Side::Middle);              // três abas, e a última à frente
+    const std::string three = d.write();
+    Rect tab = d.pane("arquivos")->tab(0);
+    d.drag(true, middle_x(tab), middle_y(tab), middle_x(tab), middle_y(tab));
+    const bool came = front(d, "pecas") == "arquivos";
+    d.cancel(), d.drag(false, 0, 0, 0, 0);
+    check(came && front(d, "arquivos") == "pecas" && d.write() == three, "quem volta é a que estava à frente, e não a primeira");
+    tab = d.pane("arquivos")->tab(2);
+    d.drag(true, middle_x(tab), middle_y(tab), middle_x(tab), middle_y(tab)), d.cancel(), d.drag(false, 0, 0, 0, 0);
+    check(front(d, "arquivos") == "pecas" && d.write() == three, "pegar e largar a que já está à frente não muda nada");
+    const Rect view = at(d, "vista");
+    tab = d.pane("arquivos")->tab(0);
+    check(pull(d, middle_x(tab), middle_y(tab), view.x + view.w * .9f, middle_y(view)) && d.pane("arquivos") != d.pane("pecas") && front(d, "conversa") == "pecas", "solta em outro lugar, a aba sai, e onde ela morava continua à frente a que estava");
+}
 static std::string slurp(const std::filesystem::path& file) { std::ifstream in(file, std::ios::binary); std::stringstream all; all << in.rdbuf(); return all.str(); }
 static void spit(const std::filesystem::path& file, const std::string& text) { std::ofstream(file, std::ios::binary) << text; }
 static void files(const std::filesystem::path& folder) {
@@ -254,7 +282,7 @@ static void view(const std::string& font) {
 int main(int argc, char** argv) {
     const auto folder = std::filesystem::temp_directory_path() / ("atelie-dock-" + std::to_string(std::hash<std::string>{}(std::filesystem::current_path().string())));
     std::filesystem::remove_all(folder), std::filesystem::create_directories(folder);
-    standard(), docking(), dividers(), carrying(), files(folder), broken(folder / "estragados"), small();
+    standard(), docking(), dividers(), carrying(), returning(), files(folder), broken(folder / "estragados"), small();
     if (argc > 1) view(argv[1]);
     std::filesystem::remove_all(folder);
     printf("%d conferências, %d erros\n", done, errors);

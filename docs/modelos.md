@@ -9,14 +9,17 @@ build/modelos/modelos                              # as colunas da foto, na jane
 build/modelos/modelos casa.glb                     # um modelo seu
 build/modelos/modelos fase.cena.toml               # uma cena 3D
 build/modelos/modelos --sem-janela foto.png        # guarda a foto e diz quanto custou, com e sem as versões de longe
+build/modelos/modelos --animar heroi.glb           # um modelo com ossos, tocando o movimento que veio com ele
+build/modelos/modelos --boneco                     # um boneco feito por código, andando numa rampa
 ```
 
 Na janela, **W A S D** andam, **Q** e **E** descem e sobem, **Shift** corre e o botão esquerdo prende o mouse para olhar em volta. **V** pinta cada versão
-de uma cor, e **L** desliga as versões de longe, para comparar. Toda a arte das colunas é feita por código; nada foi baixado.
+de uma cor, **L** desliga as versões de longe e **T** desenha também as cópias tapadas, para comparar. Toda a arte das colunas é feita por código; nada foi baixado.
 
 ## O que ele lê
 
-`.glb` e `.gltf`, com materiais, imagens PNG e JPEG, folha recortada, peça espelhada e a pose em que os ossos foram salvos. Malha comprimida com meshopt
+`.glb` e `.gltf`, com materiais, imagens PNG e JPEG, folha recortada, peça espelhada e a pose em que os ossos foram salvos. Os ossos e os movimentos
+se leem com `load_figure`: veja [animacao.md](animacao.md). Malha comprimida com meshopt
 também abre. Draco, imagem KTX2 e WebP, não: o programa diz qual falta, e basta exportar sem ela. Imagem de fora da pasta do modelo não é lida.
 
 As imagens de um material assentam todas do mesmo jeito: se cada uma tiver escala ou giro próprio (`KHR_texture_transform`), vale o da cor.
@@ -27,11 +30,12 @@ Cada versão guarda quanto a forma dela se afasta da original, em metros. A cada
 distância da cópia, e fica com a mais leve que não passa de um ponto. Uma lente mais fechada ou uma tela maior pedem versões melhores sozinhas.
 
 São até oito, cada uma com perto da metade dos triângulos da anterior. Onde dois materiais se encontram, nada se move: não abre fresta. Cópia fora da
-tela, ou menor que um ponto, não é desenhada.
+tela, ou menor que um ponto, não é desenhada. A que está tapada por outra, também não: veja [tapado.md](tapado.md).
 
 ## Quanto custa
 
-Medido em 31/12/2026, numa RTX 3070 com um Ryzen 7 5700G: 2.084 cópias de sete modelos, 1.808 delas à vista, com quatro amostras por ponto.
+Medido em 31/12/2026, numa RTX 3070 com um Ryzen 7 5700G: 2.084 cópias de sete modelos, 1.808 delas à vista, com quatro amostras por ponto. As
+tapadas também foram desenhadas, com `--tapadas`: o que muda sem elas está em [tapado.md](tapado.md#quanto-custa).
 
 | Tela | Versões | Placa de vídeo | Triângulos | Desenhos |
 |---|---|---|---|---|
@@ -55,7 +59,7 @@ add_levels(*mesh);                            // as versões de longe
 int column = models.add(*mesh);               // sobe para a placa
 copies.push_back({column, {.at = {3, 0, 0}}}); // uma cópia a três metros
 
-models.draw(cmd, frame, camera, day, copies, width, height);
+models.draw(cmd, frame, camera, day, copies, width, height);   // ou com as telas, para a placa deixar de fora o que está tapado
 ```
 
 Malha feita por código segue o mesmo caminho: preencha `Mesh`, chame `finish` e depois `add_levels`. O exemplo inteiro é
@@ -66,5 +70,5 @@ Malha feita por código segue o mesmo caminho: preencha `Mesh`, chame `finish` e
 - **Sombra:** o sol ilumina, mas uma coluna não faz sombra na outra. É a tarefa 3.10.
 - **Abrir rápido:** as versões e a compressão das imagens são refeitas toda vez. Um modelo com 180 MB de imagens leva alguns segundos.
 - **Vidro:** transparência é tratada como recorte: o ponto aparece ou não.
-- **Movimento:** a malha com ossos fica parada.
+- **Movimento:** `load_mesh` deixa a malha com ossos parada. Quem a mexe é `load_figure`, com a [animação](animacao.md).
 - **Celular:** nada disto foi medido no Android, e as imagens usam uma compressão que ele não tem.

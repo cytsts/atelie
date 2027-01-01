@@ -23,8 +23,17 @@ Resumo para IA: `build/nucleo/resumo .` escreve ao lado de cada modelo e cena qu
 Física em 3D, com o Jolt: caixas, terreno, malhas, raios e consultas, por uma interface nossa.
 A cena vira colisão sozinha: o que se vê é o que para quem anda. `build/fisica/colisao` mostra o que cada cena tem.
 Achar caminho em 3D: bichos e pessoas desviam de parede, sobem rampa e degrau, e o caminho se refaz quando uma parede entra ou sai.
+Imagens 2D: pedaços de uma folha, em camadas com paralaxe, vistos por uma câmera que não borra nem treme. Veja com `build/imagens/imagens`.
 Validar não trava mais a máquina: um quarto das threads, prioridade baixa, e uma prova por vez na placa de vídeo.
 Validar demora menos: só roda de novo o que mudou. `validar.py rodar --completa` faz tudo do zero.
 Janela do editor, em `build/atelie/atelie`: painéis que se arrastam, se encaixam e viram abas, e voltam para o lugar ao reabrir. Ainda vazios.
+Animação: o personagem com ossos toca e mistura os movimentos do modelo, e assenta os pés no chão inclinado. Veja com `build/modelos/modelos --boneco`.
+Script em Lua: cria e muda peças pelos mesmos comandos, atende eventos, e o erro dele diz a linha sem derrubar a cena. Veja `docs/scripts.md`.
+Arquivo de pintura abre sem o programa que o gravou: `.kra`, `.ora`, `.psd` e `.png`. `build/motor/atelie_painting` diz o tamanho ou grava o PNG.
+Contrato de ferramenta: um arquivo diz o nome, o script e cada medida, com limite e padrão. `build/nucleo/ferramenta` confere, e recusa medida sem limite.
+Salvar a partida: vários espaços e um automático; a gravação anterior fica guardada, e arquivo estragado ou cortado é percebido sem derrubar o jogo.
+O que está tapado não é desenhado: a placa de vídeo escolhe as cópias a cada quadro, sem piscar. **T** em `build/modelos/modelos` compara.
+Um agente de IA usa os comandos do editor por MCP: `build/mcp/mcp` abre uma cena e entrega criar, mover, desfazer e os outros. Veja `docs/mcp.md`.
+Blender ao lado, sem janela: roda o script de uma ferramenta, devolve o que ele imprimiu ou o erro com a linha, volta se cair e fecha junto. Veja `docs/programa-ao-lado.md`.
 Montar a cena no editor: a vista mostra a cena em 3D, e a peça escolhida se move e gira por alças ou por número, para na grade e gruda nos pontos de encaixe.
 Dois módulos grudados não deixam fresta: giro de 90 em 90 graus sai exato, e as faces ficam no mesmo plano, bit a bit.

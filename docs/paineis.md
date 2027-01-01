@@ -17,7 +17,7 @@ build/atelie/atelie --arrumacao minha-pasta  # ou na pasta que você disser
 | pôr na borda da janela | solte junto da borda dela: o painel fica com um quarto da janela, de ponta a ponta |
 | juntar como abas | solte no meio de outro painel, ou na faixa das abas dele |
 | trazer uma aba para a frente | clique nela |
-| desistir no meio do arrasto | **Esc** |
+| desistir no meio do arrasto | **Esc**: o painel fica onde estava, e a aba que estava à frente volta para a frente |
 
 Nenhum painel fica menor que 160 × 120, fora a faixa das abas, na unidade do pincel (uma janela de 16 por 9 tem 1920 × 1080 delas): a divisória
 para ali, e um painel não cai onde não cabem dois. **F11** põe a janela em tela cheia.

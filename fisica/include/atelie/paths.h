@@ -27,6 +27,7 @@ public:
     ~Paths();
 
     // Uma parede entrou, saiu ou mudou: diga a caixa em que ela cabe, e só essa região é olhada de novo. Mudou de lugar: diga a de antes e a de depois.
+    // Caixa que não é número lança std::invalid_argument, como ao criar.
     void changed(Vec3 low, Vec3 high);
 
     // Do chão mais perto de `from` ao mais perto de `to`; os dois são pontos do pé, e não do meio do corpo. Sem valor: não há por onde ir.

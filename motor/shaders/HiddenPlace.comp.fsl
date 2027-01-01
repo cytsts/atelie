@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MIT
+// Com as cópias de cada gaveta contadas, diz onde cada gaveta começa na lista e preenche as ordens de desenho. Uma linha só faz tudo: são poucas gavetas.
+#include "Hidden.srt.h"
+ROOT_SIGNATURE(ComputeRootSignature)
+NUM_THREADS(1, 1, 1)
+void CS_MAIN(SV_DispatchThreadID(uint3) thread)
+{
+    INIT_MAIN;
+    uint drawers = gHidden.drawers;
+    uint next = gHidden.pass == 0u ? 0u : gTally[2u * drawers];  // a segunda passada escreve depois da primeira
+    for (uint k = 0u; k < drawers; k++)
+    {
+        gTally[drawers + k] = next;
+        gCounted[gHidden.pass * drawers + k] = gTally[k];
+        next += gTally[k];
+    }
+    gTally[2u * drawers] = next;
+    for (uint d = 0u; d < gHidden.draws; d++)
+    {
+        uint order = (gHidden.pass * gHidden.draws + d) * 5u;
+        gOrders[order + 1u] = gTally[gDrawers[d]];
+        gOrders[order + 4u] = gTally[drawers + gDrawers[d]];
+    }
+    for (uint e = 0u; e < drawers; e++) gTally[e] = 0u;
+    RETURN();
+}
