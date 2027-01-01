@@ -12,7 +12,8 @@ local function peca(nome) return pecas[nome] or error("não há a peça " .. tos
 -- Abre uma partida guardada. O motor abriria a cena do zero; aqui o script é o mesmo, e antes se espera tudo parar.
 function motor.abre(partida)
   if pecas then
-    telas, ponto = {"placar"}, nil
+    telas = {"placar"}
+    motor.larga()
     motor.passos(200)
     telas = {}
   else
@@ -119,6 +120,39 @@ function motor.arrasta(de, para)
   ponto = nil motor.passos(2)
 end
 function motor.aperta(nome) if not motor.presa() then apertadas[nome] = true motor.passos(1) end end
+
+-- ---- a mão, um passo de cada vez ----
+-- motor.gesto põe na fila um toque, sem `para`, ou um arrasto. Cada motor.mexe faz uma coisa só: encosta, anda um pouco, ou solta; entre uma e outra, o teste faz o que quiser.
+local gestos, agora = {}, nil
+function motor.anda() return #andando > 0 end                -- alguma peça se mexe?
+function motor.marcada(imagem)
+  for _, uma in pairs(pecas) do if uma["imagem.arquivo"] == imagem then return true end end
+  return false
+end
+function motor.gesto(de, para) gestos[#gestos + 1] = {de = de, para = para or de, partes = math.random(2, 6), feitas = 0} end
+function motor.larga() gestos, agora, ponto = {}, nil, nil end
+function motor.parada() return not agora and #gestos == 0 end
+function motor.mexe()
+  if motor.presa() then return end
+  if not agora then
+    agora = table.remove(gestos, 1)
+    if not agora then motor.passos(1) return end
+    ponto = agora.de
+    local andava = motor.anda()
+    motor.passos(1)
+    agora.apressou = andava and motor.anda()                 -- encostou com a peça no ar
+  elseif agora.feitas < agora.partes then
+    agora.feitas = agora.feitas + 1
+    local quanto = agora.feitas / agora.partes
+    ponto = {agora.de[1] + (agora.para[1] - agora.de[1]) * quanto, agora.de[2] + (agora.para[2] - agora.de[2]) * quanto}
+    motor.passos(1)
+  else
+    local quieto, apressou = not motor.anda() and not motor.marcada("arte/escolhida.png"), agora.apressou
+    agora, ponto = nil, nil
+    motor.passos(1)
+    if quieto and apressou and motor.marcada("arte/escolhida.png") then error("o toque que apressou a peça também escolheu outra", 0) end
+  end
+end
 
 -- O botão de uma tela, como a pessoa o aperta: só se está aberta e ativo. A pausa de comum/pausa.lua está aqui.
 function motor.botao(nome, tela)

@@ -17,24 +17,20 @@ local function jogo()
 end
 local function quantos() return #motor.guardada().jogo.lances - 2 end
 local function em(casa) return tabuleiro.lugar(casa) end
-local function marcada(imagem)
-  for _, uma in ipairs(motor.pecas()) do if uma.imagem == imagem then return true end end
-  return false
-end
-local function nova(adversario, posicao, comeca)
+local function nova(adversario, posicao, comeca, passos)
   local brancas = comeca or 1
   motor.abre{escolhas = {adversario = adversario, nivel = 1, comeca = brancas}, jogo = posicao and {brancas = brancas, virado = brancas == 2, lances = draughts.record(draughts.new(posicao, 5))}}
-  motor.passos(60)
+  motor.passos(passos or 60)
 end
 
 -- Tudo parado: o que se vê é o que está na partida, peça por peça, sem sobra.
 local function parado(o_que)
-  motor.dedo(nil)
+  motor.larga()
   for _ = 1, 8 do
     if motor.presa() == "pausa" then motor.botao("seguir", "pausa") end
     motor.passos(60)
   end
-  if marcada("arte/escolhida.png") then motor.aperta("voltar") motor.passos(60) end
+  if motor.marcada("arte/escolhida.png") then motor.aperta("voltar") motor.passos(60) end
   local agora, vistas, esperadas = jogo(), 0, 0
   for _, uma in ipairs(motor.pecas()) do
     for at = 1, 32 do
@@ -97,7 +93,7 @@ teste("dois caminhos para a mesma casa: pede a próxima parada", function()
   motor.arrasta(em("a7"), em("f2")) motor.passos(60)
   confere(quantos() == 0 and motor.campo("aviso", "texto") == "@jogo.escolha", "arrastando, disse " .. tostring(motor.campo("aviso", "texto")))
   motor.toca(em("c5")) motor.passos(200)
-  confere(quantos() == 1 or marcada("arte/escolhida.png"), "não seguiu")
+  confere(quantos() == 1 or motor.marcada("arte/escolhida.png"), "não seguiu")
 end)
 
 teste("cada recusa chega à tela com o motivo", function()
@@ -117,54 +113,108 @@ teste("o botão que pausa no fim, e virar dali", function()
   confere(motor.presa() == "fim" and motor.guardada().jogo.virado, "virar no fim")
 end)
 
--- Uma coisa qualquer que a pessoa pode fazer agora. Devolve o nome dela, para dizer onde foi.
-local function qualquer(agora)
+teste("desfazer com o dedo já na tela: ele não joga enquanto as peças voltam", function()
+  nova(CONTRA_MAQUINA, "W:Wa1,b2,c3:Bb8,h8")
+  motor.toca(em("c3")) motor.toca(em("d4")) motor.passos(200)
+  confere(quantos() == 2, "a máquina não respondeu")
+  motor.dedo(em("b2")) motor.passos(2)                        -- encostou, e ainda não andou
+  motor.aperta("voltar")
+  motor.dedo(em("c3")) motor.passos(2)
+  motor.dedo(nil) motor.passos(200)
+  parado("depois de desfazer")
+  confere(quantos() == 0, "jogou: " .. quantos())
+end)
+
+teste("o toque que apressa a peça só apressa: não escolhe outra", function()
+  nova(PESSOA)
+  motor.toca(em("c3")) motor.toca(em("d4")) motor.passos(3)
+  confere(motor.anda(), "a peça já chegou")
+  motor.dedo(em("d6")) motor.passos(40)                      -- a das pretas, que jogam agora: o dedo fica, e a peça chega
+  confere(not motor.anda(), "ainda anda")
+  motor.dedo(nil) motor.passos(5)
+  confere(not motor.marcada("arte/escolhida.png"), "escolheu")
+  motor.toca(em("d6"))
+  confere(motor.marcada("arte/escolhida.png"), "o toque seguinte não escolhe")
+end)
+
+-- ---- ao acaso ----
+local ESPECIAIS = {"W:Wd2:Bc3,c5,e3,e5,h8", "W:WKa7:Bb2,e3,g5,b6", "W:Wa1,h4:Bb2,b4,g5,e7,c7"}  -- a volta inteira, dois caminhos, e duas tomadas em série
+-- Uma posição sorteada, com damas dos dois lados e, duas vezes em três, com uma tomada de mais de uma peça.
+local function sorteada(volta)
+  if volta % 5 == 0 then return ESPECIAIS[math.random(#ESPECIAIS)] end
+  while true do
+    local livres, lados = {}, {{}, {}}
+    for at = 1, 32 do livres[at] = at end
+    for lado = 1, 2 do
+      for i = 1, math.random(3, 7) do
+        local at = table.remove(livres, math.random(#livres))
+        local dama = i == 1 or at > 28 or at < 5             -- nas pontas só dama, que pedra ali já teria virado
+        lados[lado][i] = (dama and "K" or "") .. ways.name(at)
+      end
+    end
+    local posicao = "W:W" .. table.concat(lados[1], ",") .. ":B" .. table.concat(lados[2], ",")
+    local lances = draughts.moves(draughts.new(posicao))
+    if #lances > 0 and (volta % 3 == 0 or lances.most > 1) then return posicao end
+    coroutine.yield()
+  end
+end
+
+-- Os gestos de um lance possível, tocando ou arrastando a cada parada; ou um gesto à toa.
+local function pede()
+  local agora = jogo()
+  local lances = draughts.moves(agora)
+  if math.random(5) == 1 or #lances == 0 then
+    motor.gesto(em(ways.name(math.random(32))), math.random(2) == 1 and em(ways.name(math.random(32))) or nil)
+    return "à toa"
+  end
+  local lance = lances[math.random(#lances)]
+  local voltas = ways.all(agora.board, lance)
+  local casa, arrasta = ways.name(lance.from), math.random(2) == 1
+  if not arrasta then motor.gesto(em(casa)) end
+  for _, parada in ipairs(voltas[math.random(#voltas)]) do
+    parada = ways.name(parada)
+    motor.gesto(em(arrasta and casa or parada), em(parada))
+    casa = parada
+  end
+  return (arrasta and "arrasta " or "toca ") .. draughts.text(lance)
+end
+
+-- Um passo: a mão faz uma parte do gesto e, às vezes, outra coisa vem no meio dele.
+local function passo_ao_acaso()
   if motor.presa() == "pausa" then
     local qual = math.random(2) == 1 and "virar" or "seguir"
     motor.botao(qual, "pausa")
     return qual
   end
-  if motor.presa() then return "fim" end
-  local sorte = math.random(12)
-  local moves = draughts.moves(agora)
-  if sorte <= 6 and #moves > 0 then
-    local move = moves[math.random(#moves)]
-    local paths = ways.all(agora.board, move)
-    local casa = ways.name(move.from)
-    for _, parada in ipairs(paths[math.random(#paths)]) do
-      if math.random(2) == 1 then motor.toca(em(casa)) motor.toca(em(ways.name(parada))) else motor.arrasta(em(casa), em(ways.name(parada))) end
-      motor.passos(math.random(0, 25))
-      casa = ways.name(parada)
-    end
-    return "lance " .. draughts.text(move)
-  elseif sorte == 7 then motor.aperta("voltar") return "voltar"
-  elseif sorte == 8 then motor.botao("desfazer", "placar") return "desfazer"
-  elseif sorte == 9 then motor.botao("pausar", "placar") return "pausar"
-  elseif sorte == 10 then motor.dedo(em(ways.name(math.random(32)))) motor.passos(math.random(0, 3)) return "encosta"
-  elseif sorte == 11 then motor.dedo(nil) motor.passos(1) return "solta"
-  end
-  motor.toca(em(ways.name(math.random(32))))
-  return "toca"
+  local fez
+  local sorte = math.random(60)
+  if motor.presa() then return "fim"
+  elseif sorte == 1 then fez = "voltar" motor.aperta("voltar")
+  elseif sorte == 2 then fez = "desfazer" motor.botao("desfazer", "placar")
+  elseif sorte == 3 then fez = "pausar" motor.botao("pausar", "placar") return fez
+  elseif sorte < 16 and motor.parada() then fez = pede() end
+  motor.mexe()
+  return fez
 end
 
-teste("partidas ao acaso, mexendo em tudo a qualquer passo", function()
+teste("partidas ao acaso: aperta, move e solta, com desfazer, pausar e virar no meio", function()
   math.randomseed(71)
   local acabaram, feitos = 0, 0
-  for volta = 1, 30 do
-    nova(volta % 2 == 0 and CONTRA_MAQUINA or PESSOA, nil, volta % 4 < 2 and 1 or 2)
-    local fez = {}
-    for vez = 1, 60 do
-      local agora = jogo()
-      for _ = 1, math.random(4) do fez[#fez + 1] = qualquer(agora) motor.passos(math.random(0, 20)) end
+  for volta = 1, 60 do
+    local contra = volta % 2 == 0
+    nova(contra and CONTRA_MAQUINA or PESSOA, volta % 4 > 0 and sorteada(volta) or nil, math.random(2), 0)
+    local fez = {"abriu"}
+    for vez = 1, 12 do
+      for _ = 1, math.random(5, 90) do fez[#fez + 1] = passo_ao_acaso() end
       local onde = ("partida %d, vez %d, depois de %s"):format(volta, vez, table.concat(fez, ", ", math.max(1, #fez - 6)))
-      agora = parado(onde)
+      local agora = parado(onde)
       feitos = feitos + 1
       if motor.guardada().acabou then acabaram = acabaram + 1 break end
       -- e ela anda: a vez é da pessoa, e um lance possível se joga
       local antes, move = quantos(), draughts.moves(agora)[1]
-      local brancas = motor.guardada().jogo.brancas == 1
-      confere(volta % 2 == 1 or (agora.turn == 1) == brancas, onde .. ": a máquina parou")
-      for _, parada in ipairs(ways.all(agora.board, move)[1]) do motor.toca(em(ways.name(move.from))) motor.toca(em(ways.name(parada))) motor.passos(60) end
+      confere(not contra or (agora.turn == 1) == (motor.guardada().jogo.brancas == 1), onde .. ": a máquina parou")
+      motor.toca(em(ways.name(move.from)))
+      for _, parada in ipairs(ways.all(agora.board, move)[1]) do motor.toca(em(ways.name(parada))) motor.passos(60) end
       parado(onde .. ", e um lance")
       confere(quantos() > antes, onde .. ": não joga " .. draughts.text(move) .. ", e diz " .. tostring(motor.campo("aviso", "texto")))
       if motor.guardada().acabou then acabaram = acabaram + 1 break end

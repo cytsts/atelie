@@ -296,8 +296,8 @@ local function arrasta(casa) return not vez_da_maquina() and (escolha and escolh
 
 local function desfaz()
   if mesa.ocupada() and not pensando then return end
+  tabuleiro.solta()                                          -- o dedo que já está na tela não escolhe entre os lances de antes
   if escolha then                                            -- primeiro, solta a peça escolhida, também a que está no dedo
-    tabuleiro.solta()
     larga()
     convida()
     return

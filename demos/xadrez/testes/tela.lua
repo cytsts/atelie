@@ -18,20 +18,16 @@ local function jogo()
 end
 local function quantos() return #motor.guardada().jogo.salvo.moves end
 local function em(casa) return tabuleiro.lugar(casa) end
-local function marcada(imagem)
-  for _, uma in ipairs(motor.pecas()) do if uma.imagem == imagem then return true end end
-  return false
-end
-local function nova(adversario, posicao, comeca)
+local function nova(adversario, posicao, comeca, passos)
   local brancas = comeca or 1
   motor.abre{escolhas = {adversario = adversario, nivel = 1, comeca = brancas},
     jogo = posicao and {brancas = brancas, virado = brancas == 2, escritos = {}, salvo = Chess.save(Chess.read_position(posicao))}}
-  motor.passos(60)
+  motor.passos(passos or 60)
 end
 
 -- Tudo parado: o que se vê é o que está na partida, peça por peça, sem sobra.
 local function parado(o_que)
-  motor.dedo(nil)
+  motor.larga()
   for _ = 1, 8 do
     local tela = motor.presa()
     if tela == "pausa" then motor.botao("seguir", tela)
@@ -40,7 +36,7 @@ local function parado(o_que)
     elseif tela == "promocao" then motor.botao("dama", tela) end
     motor.passos(60)
   end
-  if marcada("arte/escolhida.png") then motor.aperta("voltar") motor.passos(60) end
+  if motor.marcada("arte/escolhida.png") then motor.aperta("voltar") motor.passos(60) end
   local agora, no_lugar, na_tela, na_partida = jogo(), 0, 0, 0
   for _, uma in ipairs(motor.pecas()) do
     if uma.imagem:find("%-branco") or uma.imagem:find("%-preto") then na_tela = na_tela + 1 end
@@ -166,9 +162,57 @@ teste("o botão que pausa no fim, e virar dali", function()
   confere(motor.presa() == "fim" and motor.guardada().jogo.virado, "virar no fim")
 end)
 
--- Uma coisa qualquer que a pessoa pode fazer agora. Devolve o nome dela, para dizer onde foi.
-local BOTOES = {pausa = {"seguir", "virar", "texto"}, promocao = {"dama", "cavalo", "voltar", "pausar"}, partida = {"guardar", "abrir", "de-fora", "fechar", "pausar"}, trocar = {"ficar", "ficar", "trocar", "pausar"}}
-local function qualquer(agora)
+teste("desfazer com o dedo já na tela: ele não joga enquanto as peças voltam", function()
+  nova(CONTRA_MAQUINA)
+  motor.toca(em("e2")) motor.toca(em("e4")) motor.passos(200)
+  confere(quantos() == 2, "a máquina não respondeu")
+  motor.dedo(em("d2")) motor.passos(2)                        -- encostou, e ainda não andou
+  motor.aperta("voltar")
+  motor.dedo(em("d4")) motor.passos(2)
+  motor.dedo(nil) motor.passos(200)
+  parado("depois de desfazer")
+  confere(quantos() == 0, "jogou: " .. quantos())
+end)
+
+teste("o toque que apressa a peça só apressa: não escolhe outra", function()
+  nova(PESSOA)
+  motor.toca(em("e2")) motor.toca(em("e4")) motor.passos(3)
+  confere(motor.anda(), "a peça já chegou")
+  motor.dedo(em("e7")) motor.passos(40)                      -- a das pretas, que jogam agora: o dedo fica, e a peça chega
+  confere(not motor.anda(), "ainda anda")
+  motor.dedo(nil) motor.passos(5)
+  confere(not motor.marcada("arte/escolhida.png"), "escolheu")
+  motor.toca(em("e7"))
+  confere(motor.marcada("arte/escolhida.png"), "o toque seguinte não escolhe")
+end)
+
+-- ---- ao acaso ----
+local POSICOES = {
+  "4k3/P6p/8/8/8/8/p6P/4K3 w - - 0 1",                       -- promoção à mão
+  "r3k2r/pppq1ppp/8/8/8/8/PPPQ1PPP/R3K2R w KQkq - 0 1",      -- os quatro roques
+  "4k3/3p4/8/4P3/2p5/8/1P6/4K3 w - - 0 1",                   -- tomada de passagem
+  "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1",  -- mate em um
+}
+local TEXTOS = {POSICOES[1], "1. e4 a6 2. e5 d5 *", false, "1. \xE9 *", "", "1. e4 e4 *"}  -- falta, não é UTF-8, vazio, e com lance impossível
+
+-- Os gestos de um lance possível, tocando ou arrastando; ou um gesto à toa.
+local function qualquer_casa() return em(Chess.name(Chess.squares[math.random(64)])) end
+local function pede()
+  local lances = Chess.moves(jogo())
+  if math.random(5) == 1 or #lances == 0 then
+    motor.gesto(qualquer_casa(), math.random(2) == 1 and qualquer_casa() or nil)
+    return "à toa"
+  end
+  local from, to = Chess.parts(lances[math.random(#lances)])
+  local de, para, arrasta = em(Chess.name(from)), em(Chess.name(to)), math.random(2) == 1
+  motor.gesto(de, arrasta and para or nil)
+  if not arrasta then motor.gesto(para) end
+  return (arrasta and "arrasta " or "toca ") .. Chess.name(from) .. Chess.name(to)
+end
+
+-- Um passo: a mão faz uma parte do gesto e, às vezes, outra coisa vem no meio dele.
+local BOTOES = {pausa = {"seguir", "virar", "texto"}, promocao = {"dama", "cavalo", "voltar", "pausar"}, partida = {"guardar", "abrir", "de-fora", "fechar", "pausar"}, trocar = {"ficar", "trocar", "trocar", "pausar"}}
+local function passo_ao_acaso()
   local tela = motor.presa()
   if tela == "fim" then return "fim" end
   if tela then
@@ -176,39 +220,33 @@ local function qualquer(agora)
     motor.botao(qual, tela)
     return tela .. ":" .. qual
   end
-  local sorte, moves = math.random(13), Chess.moves(agora)
-  if sorte <= 7 and #moves > 0 then
-    local from, to = Chess.parts(moves[math.random(#moves)])
-    local de, para = em(Chess.name(from)), em(Chess.name(to))
-    if math.random(2) == 1 then motor.toca(de) motor.toca(para) else motor.arrasta(de, para) end
-    return "lance " .. Chess.name(from) .. Chess.name(to)
-  elseif sorte == 8 then motor.aperta("voltar") return "voltar"
-  elseif sorte == 9 then motor.botao("desfazer", "placar") return "desfazer"
-  elseif sorte == 10 then motor.botao("pausar", "placar") return "pausar"
-  elseif sorte == 11 then motor.dedo(em(Chess.name(Chess.squares[math.random(64)]))) motor.passos(math.random(0, 3)) return "encosta"
-  elseif sorte == 12 then motor.dedo(nil) motor.passos(1) return "solta"
-  end
-  motor.toca(em(Chess.name(Chess.squares[math.random(64)])))
-  return "toca"
+  local fez
+  local sorte = math.random(60)
+  if sorte == 1 then fez = "voltar" motor.aperta("voltar")
+  elseif sorte == 2 then fez = "desfazer" motor.botao("desfazer", "placar")
+  elseif sorte == 3 then fez = "pausar" motor.botao("pausar", "placar") return fez
+  elseif sorte < 16 and motor.parada() then fez = pede() end
+  motor.mexe()
+  return fez
 end
 
-teste("partidas ao acaso, mexendo em tudo a qualquer passo", function()
+teste("partidas ao acaso: aperta, move e solta, com desfazer, pausar e virar no meio", function()
   math.randomseed(71)
-  motor.texto[DE_FORA] = "4k3/P6p/8/8/8/8/p6P/4K3 w - - 0 1" -- com promoção à mão
   local acabaram, feitos = 0, 0
-  for volta = 1, 24 do
-    nova(volta % 2 == 0 and CONTRA_MAQUINA or PESSOA, volta % 3 == 0 and motor.texto[DE_FORA] or nil, volta % 4 < 2 and 1 or 2)
-    local fez = {}
-    for vez = 1, 40 do
-      local agora = jogo()
-      for _ = 1, math.random(4) do fez[#fez + 1] = qualquer(agora) motor.passos(math.random(0, 20)) end
+  for volta = 1, 40 do
+    local contra = volta % 2 == 0
+    motor.texto[DE_FORA] = TEXTOS[math.random(#TEXTOS)] or nil
+    nova(contra and CONTRA_MAQUINA or PESSOA, volta % 3 > 0 and POSICOES[math.random(#POSICOES)] or nil, math.random(2), 0)
+    local fez = {"abriu"}
+    for vez = 1, 12 do
+      for _ = 1, math.random(5, 90) do fez[#fez + 1] = passo_ao_acaso() end
       local onde = ("partida %d, vez %d, depois de %s"):format(volta, vez, table.concat(fez, ", ", math.max(1, #fez - 6)))
-      agora = parado(onde)
+      local agora = parado(onde)
       feitos = feitos + 1
       if motor.guardada().acabou then acabaram = acabaram + 1 break end
       -- e ela anda: a vez é da pessoa, e um lance possível se joga
-      local antes, brancas = quantos(), motor.guardada().jogo.brancas == 1
-      confere(volta % 2 == 1 or (agora.turn == 1) == brancas, onde .. ": a máquina parou")
+      local antes = quantos()
+      confere(not contra or (agora.turn == 1) == (motor.guardada().jogo.brancas == 1), onde .. ": a máquina parou")
       local from, to = Chess.parts(Chess.moves(agora)[1])
       joga(Chess.name(from) .. Chess.name(to))
       parado(onde .. ", e um lance")
