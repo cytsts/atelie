@@ -34,8 +34,14 @@ local function abre(partida)
   incluir("scripts/jogo.lua", env)
   env.comeco()
 
+  local function parado()                                     -- com uma tela que prende aberta, o jogador não dá passo nem move nada
+    for nome in pairs(mundo.abertas) do
+      if not ler_texto("telas/" .. nome .. ".tela.toml"):find("\nprende = false\n", 1, true) then return true end
+    end
+  end
   function mundo.passos(quantos)
     for _ = 1, quantos do
+      if parado() then return end
       local avisos = mundo.avisos
       mundo.avisos, mundo.relogio = {}, mundo.relogio + 1
       for _, aviso in ipairs(avisos) do
@@ -114,6 +120,31 @@ teste("quem pede depressa não perde o lance, e a mesa que se vê é a das regra
   same(mundo.mesa(), jogo.cells)
 end)
 
+teste("três teclas em três passos valem as três, em ordem", function()
+  local mundo = abre(guardada(DUAS))
+  local jogo = help.at(DUAS)
+  for _, par in ipairs({{"esquerda", "left"}, {"baixo", "down"}, {"direita", "right"}}) do
+    mundo.tecla(par[1])
+    jogo = assert(rules.slide(jogo, par[2]))
+  end
+  mundo.passos(30)
+  same(recuperar().jogo, jogo)
+end)
+
+teste("a seta que o arrasto manda não conta, e a tecla logo depois dele conta", function()
+  local mundo = abre(guardada(DUAS))
+  mundo.teclas.baixo = true
+  mundo.dedo = {0, 0}
+  mundo.passos(1)
+  mundo.dedo = {-60, 30}
+  mundo.passos(1)
+  mundo.dedo, mundo.soltou, mundo.teclas.baixo = nil, true, true
+  mundo.passos(1)
+  mundo.tecla("baixo")
+  mundo.passos(30)
+  same(recuperar().jogo, rules.slide(rules.slide(help.at(DUAS), "left"), "down"))
+end)
+
 teste("desfazer devolve mesa, pontos, recorde e sorteio, também no que se vê", function()
   local mundo = abre(guardada(DUAS, 100, 100))
   local antes = recuperar().jogo
@@ -160,4 +191,7 @@ teste("a mesa cheia acaba, e desfazer ali volta ao jogo", function()
   mundo.aciona("desfazer", "fim")
   same({recuperar().acabou, mundo.abertas}, {false, {placar = true}}, "não voltou")
   same(mundo.mesa(), quase)
+  mundo.tecla("esquerda")
+  mundo.passos(20)
+  same({recuperar().acabou, mundo.abertas}, {true, {fim = true}}, "depois de desfazer, não seguiu")
 end)

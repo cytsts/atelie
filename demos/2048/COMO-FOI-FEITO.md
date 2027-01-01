@@ -8,8 +8,17 @@ Em `regras/rules.lua`, funções que recebem uma partida e devolvem outra, sem m
 
 - A partida: `cells`, as 16 casas, com 0 na vazia; `score`, `best`, `won`, `seed` e `past`, os lances que se podem desfazer.
 - `new_game(seed, best)`, `slide(game, direction)`, `undo(game)`, `legal_moves(game)` e `is_over(game)`.
-- `slide` devolve também o movimento: de onde para onde foi cada peça, quais se juntaram e qual nasceu. É tudo o que a tela precisa para animar.
+- `slide` devolve a partida depois e o movimento, que é tudo o que a tela precisa para animar; recusado, `nil` e o motivo. `undo` devolve a de antes, ou `nil` e o motivo.
 - O sorteio é nosso, só com inteiros, e a semente fica na partida: desfazer a devolve junto.
+
+As casas vão de 1 a 16, da esquerda para a direita e de cima para baixo. Os campos do movimento:
+
+| Campo | O que é |
+|---|---|
+| `moves` | uma entrada por peça que estava na mesa, também a que ficou parada: `{from, to, value}`, com o valor de antes de juntar |
+| `merges` | uma por peça que nasceu de duas: `{at, value, from}`. `value` é o dobro, e `from`, as duas casas de onde elas vieram: a que parou ali e a que chegou |
+| `born` | a peça sorteada: `{at, value}` |
+| `points`, `won` | os pontos do lance, e se foi ele que fez a peça de 2048 |
 
 Os testes estão em `testes/regras.lua`, `testes/partidas.lua` e, os demorados, em `testes/longos/`. Rode `build/nucleo/testar demos/2048`.
 
@@ -58,13 +67,25 @@ Em `scripts/jogo.lua`. De `comum/mesa.lua` só se usa o que anda (`mesa.anda`) e
 1. `comeco` recupera a partida, ou começa uma com o recorde guardado em `sempre`. Põe a mesa e uma peça por casa, a 154 pontos uma da outra.
 2. `pelo_gesto` guarda onde o dedo encostou. Quando ele anda 40 pontos, o lance vale, para o lado em que andou mais; o resto daquele gesto não conta. Solto antes,
    valem 16 pontos. O mouse apertado também é um dedo.
-3. `pelas_teclas` lê as quatro setas. O jogador manda o arrasto também como seta: enquanto há dedo, e seis passos depois, elas não contam.
-4. `pede` guarda o lance. Se há peça andando, `apressar_movimento` a leva ao fim, e o lance vem em seguida.
+3. `pelas_teclas` lê as quatro setas. O jogador manda o arrasto também como seta, até o passo em que o dedo solta: ali elas não contam, e no passo seguinte já contam.
+4. `pede` põe o lance numa fila de três. Enquanto há algum, `apressar_movimento` leva ao fim o que anda, e eles vêm em ordem.
 5. `desliza` aplica a regra, **guarda** e manda cada peça para onde o movimento diz. Quando todas chegam, `chegaram` apaga a segunda de cada par, troca a imagem da
    primeira, que cresce um instante, e faz nascer a peça sorteada.
 6. Depois disso, e só então, abre a tela `venceu` ou a `fim`: tela que prende para o jogo, e uma peça ficaria no meio do caminho.
    Quem ganhou e fechou o jogo ali, sem seguir, encontra a mesma tela ao voltar: é o campo `venceu` da partida guardada.
-7. `desfaz` volta a partida e refaz a mesa do estado. Vale também na tela do fim.
+7. `desfaz` volta a partida e refaz a mesa do estado. Vale também na tela do fim, no botão dela, que antes fecha a tela: com ela aberta não há passo.
+
+| O que anda | Segundos | Escala, de onde até 1 |
+|---|---|---|
+| a peça que desliza | 0,11 | |
+| a que nasceu de duas | 0,08 | 1,18 |
+| a sorteada | 0,08 | 0,3 |
+| a que mudou ao desfazer | 0,08 | 0,7 |
+
+Em `imagem.ordem`, a mesa fica na camada 0 e as peças na 2.
+
+O que se guarda, a cada lance, é `{jogo, acabou, venceu, sempre = {recorde}}`: a partida das regras, inteira, com os lances que se podem desfazer; se ela acabou, e então o menu não oferece
+**Continuar**; se a tela de quem ganhou está à espera; e o recorde. `comum/menu.lua` mantém `sempre` quando se começa outra partida.
 
 ## 6. O som
 

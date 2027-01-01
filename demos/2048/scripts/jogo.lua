@@ -7,13 +7,14 @@ local rules = incluir("regras/rules.lua")
 local PASSO = 154                                            -- de uma casa à outra, como em arte/pintar.py
 local GESTO, CURTO = 40, 16                                  -- pontos da cena: o dedo anda isto para valer já, ou isto, se soltou antes
 local LADOS = {{"esquerda", "left"}, {"direita", "right"}, {"cima", "up"}, {"baixo", "down"}}
+local FILA = 3                                               -- quantos pedidos esperam a vez
 local ANDA, CRESCE = 0.11, 0.08                              -- segundos
 
 local partida                                                -- {jogo, acabou, venceu, sempre = {recorde}}: o que se guarda, como diz comum/menu.lua; `venceu`, com a tela de quem ganhou à espera
 local jogo                                                   -- o estado, das regras
 local pecas = {}                                             -- a peça da cena que está em cada casa
-local pedido                                                 -- o que a pessoa pediu enquanto as peças ainda andavam
-local inicio, ultimo, gasto, calado = nil, nil, false, 0     -- o gesto: onde começou, onde está, se já valeu, e os passos sem ouvir tecla depois dele
+local pedidos = {}                                           -- o que a pessoa pediu enquanto as peças ainda andavam, em ordem
+local inicio, ultimo, gasto = nil, nil, false                -- o gesto: onde começou, onde está, e se já valeu
 
 -- ---- mostrar ----
 local function lugar_da(casa) return {((casa - 1) % 4 - 1.5) * PASSO, ((casa - 1) // 4 - 1.5) * PASSO} end
@@ -59,13 +60,13 @@ end
 
 local function mostra_fim()                                  -- ganhou ou acabou. A tela para o jogo: só se abre com tudo parado
   if partida.venceu then
-    pedido = nil
+    pedidos = {}
     tocar("som/vitoria.wav")
     abrir_tela("venceu")
     return
   end
   if not partida.acabou then return end
-  pedido = nil
+  pedidos = {}
   tocar("som/derrota.wav")
   fechar_tela("placar")
   abrir_tela("fim")
@@ -115,7 +116,7 @@ local function desfaz()
 end
 
 local function pede(funcao, valor)                           -- quem joga depressa não espera: o que anda chega já, e o pedido vem em seguida
-  pedido = function() funcao(valor) end
+  if #pedidos < FILA then pedidos[#pedidos + 1] = function() funcao(valor) end end
 end
 
 -- ---- ouvir ----
@@ -126,28 +127,30 @@ local function lado_do_gesto(minimo)
   return y < 0 and "up" or "down"
 end
 
-local function pelo_gesto()                                  -- o mouse apertado também é um dedo. Cada gesto vale uma vez
-  local lado
-  ultimo = dedo()
-  if ultimo then
-    if not inicio then inicio, gasto = ultimo, false end
+local function pelo_gesto()                                  -- o mouse apertado também é um dedo. Cada gesto vale uma vez. Devolve se houve dedo
+  local ponto, lado = dedo(), nil
+  if ponto then
+    if not inicio then inicio, gasto = ponto, false end
+    ultimo = ponto
     lado = not gasto and lado_do_gesto(GESTO)
-    inicio.fim = ultimo
   elseif inicio then
-    ultimo = inicio.fim
     lado = soltou() and not gasto and lado_do_gesto(CURTO)
-    inicio, calado = nil, 6
+  else
+    return false
   end
-  if lado then gasto = true end
-  return lado
+  if lado then
+    gasto = true
+    pede(desliza, lado)
+  end
+  if not ponto then inicio = nil end
+  return true
 end
 
-local function pelas_teclas()                                -- arrastar também chega como seta, e o gesto já foi contado
-  if inicio then return end
-  if calado > 0 then calado = calado - 1 return end
+local function pelas_teclas()
   for _, lado in ipairs(LADOS) do
-    if apertou(lado[1]) then return lado[2] end
+    if apertou(lado[1]) then pede(desliza, lado[2]) end
   end
+  if apertou("voltar") then pede(desfaz) end
 end
 
 -- ---- o que o jogador avisa ----
@@ -164,19 +167,12 @@ function comeco()
 end
 
 function passo(segundos)
-  local lado = pelo_gesto() or pelas_teclas()
+  if not pelo_gesto() then pelas_teclas() end                -- arrastar também chega como seta, até o passo em que o dedo solta, e o gesto já foi contado
   mesa.passo(segundos)
-  if lado then
-    pede(desliza, lado)
-  elseif apertou("voltar") then
-    pede(desfaz)
-  end
-  if pedido and mesa.ocupada() then
-    apressar_movimento()                                     -- a cada passo: depois de andar, as peças ainda crescem
-  elseif pedido then
-    local agora = pedido
-    pedido = nil
-    agora()
+  if mesa.ocupada() then
+    if pedidos[1] then apressar_movimento() end              -- a cada passo: depois de andar, as peças ainda crescem
+  elseif pedidos[1] then
+    table.remove(pedidos, 1)()
   end
 end
 

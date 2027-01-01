@@ -32,6 +32,8 @@ build/jogador/jogador demos/2048
 | desfazer | no botão | **Backspace** | **B** |
 | pausar | no botão | **Esc** | **Start** |
 
+Na tela do fim, tudo se faz pelos botões, também desfazer.
+
 Cada gesto vale um lance, e vale assim que o dedo anda um pouco: não é preciso soltar. Quem joga depressa não espera: o lance seguinte apressa as peças que
 ainda andam.
 
