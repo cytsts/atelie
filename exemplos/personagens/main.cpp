@@ -56,9 +56,9 @@ public:
         walk(dt);
     }
     RenderTarget* draw(Cmd* cmd, int frame) override {
-        stage(), sprites.arrange(camera, on_gpu.sheets, width(), height());
+        stage(), sprites.arrange(camera, on_gpu.sheets, scene_width(), scene_height());
         transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
-        on_gpu.draw(cmd, frame, sprites, width(), height());
+        on_gpu.draw(cmd, frame, sprites, scene_width(), scene_height());
         unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}});
         return image;
     }
@@ -68,7 +68,7 @@ public:
         render();
         for (int who = 0; who < 2; who++)
             for (int facing = 0; facing < 4; facing++) {      // o quadro da folha que a animação escolheu, e onde o canto dele caiu na foto
-                const Vec2 corner = camera.to_screen(place(who, facing), sprites.layers[0], width(), height());
+                const Vec2 corner = camera.to_screen(place(who, facing), sprites.layers[0], scene_width(), scene_height());
                 printf("%s %s: quadro %d da folha, em %.0f %.0f, com zoom %.0f\n", DollNames[who], facing_names[size_t(facing)], walkers[who][facing].clip()->frames[size_t(walkers[who][facing].frame())].cell, double(corner.x), double(corner.y), double(camera.zoom));
             }
         printf("%d avisos de passo em %.2f s\n", steps_heard, double(seconds));
@@ -87,9 +87,9 @@ private:
     }
     // Uma linha por personagem e uma coluna por direção, na ordem da folha: baixo, esquerda, direita e cima.
     void stage() {
-        camera.zoom = Camera2D::fit(height(), Tall), camera.at = {0, 0}, camera.points_per_metre = 16;
+        camera.zoom = Camera2D::fit(scene_height(), Tall), camera.at = {0, 0}, camera.points_per_metre = 16;
         sprites.list.clear();
-        sprites.list.push_back({.image = blank, .size = {float(width()), float(height())}, .color = hex(0x20263A)});
+        sprites.list.push_back({.image = blank, .size = {float(scene_width()), float(scene_height())}, .color = hex(0x20263A)});
         for (int who = 0; who < 2; who++) {
             sprites.list.push_back({.image = blank, .at = {-84, -38 + float(who) * Step}, .size = {168, 36}, .anchor = {0, 0}, .color = hex(who ? 0x4A4458 : 0x3F5148), .order = 1});
             for (int facing = 0; facing < 4; facing++) sprites.list.push_back({.image = sheets[who], .region = walkers[who][facing].region(), .at = place(who, facing), .anchor = {0, 0}, .order = 2});

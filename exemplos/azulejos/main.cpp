@@ -20,7 +20,7 @@
 
 using namespace atelie;
 static constexpr float Tall = 256;                          // quantos pontos da cena cabem na altura da tela: dezesseis azulejos
-static constexpr Effect Tiles{"azulejos", Level::Phone}, Words{"letras", Level::Phone};
+static constexpr Effect Tiles{"azulejos", Level::Phone};
 static double now_ms() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 // A folha, os terrenos e as camadas, de trás para a frente. A grama e o caminho têm a beira transparente, e o que está embaixo aparece.
@@ -116,22 +116,24 @@ public:
     }
     RenderTarget* draw(Cmd* cmd, int frame) override {
         const double start = now_ms();
-        camera.zoom = far ? 1 : std::max(1.f, Camera2D::fit(height(), Tall) + float(nearer)), camera.at = at, camera.points_per_metre = 16;  // um azulejo vale um metro
+        camera.zoom = far ? 1 : std::max(1.f, Camera2D::fit(scene_height(), Tall) + float(nearer)), camera.at = at, camera.points_per_metre = 16;  // um azulejo vale um metro
         sprites.list.clear();
-        const size_t shown = show(editor().map(), sprites, camera, width(), height(), sheet);
+        const size_t shown = show(editor().map(), sprites, camera, scene_width(), scene_height(), sheet);
         choosing = now_ms() - start;
         if (has_window() && rehearsal.empty()) sprites.list.push_back({.image = sheet, .layer = marks, .region = cell(Mark, 16, 16, 16), .at = {std::floor(at.x / 16) * 16, std::floor(at.y / 16) * 16}, .anchor = {0, 0}});
-        sprites.arrange(camera, on_gpu.sheets, width(), height());
+        sprites.arrange(camera, on_gpu.sheets, scene_width(), scene_height());
         seen = shown;
         clock.begin(cmd, frame);
         transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
-        clock.measure(cmd, Tiles, [&] { on_gpu.draw(cmd, frame, sprites, width(), height()); });
+        clock.measure(cmd, Tiles, [&] { on_gpu.draw(cmd, frame, sprites, scene_width(), scene_height()); });
         arranging = now_ms() - start;
-        brush.begin(width(), height());
-        if (has_window() && rehearsal.empty()) paint_words();
-        clock.measure(cmd, Words, [&] { words.draw(cmd, frame, brush, width(), height()); });
         unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}}), clock.end(cmd);
         return image;
+    }
+    void draw_on_top(Cmd* cmd, int frame) override {        // as letras, no tamanho da tela: não borram com a cena menor
+        brush.begin(width(), height());
+        if (has_window() && rehearsal.empty()) paint_words();
+        words.draw(cmd, frame, brush, width(), height());
     }
     int check(const std::vector<std::string>& requests) override {
         if (requests.empty()) return 1;

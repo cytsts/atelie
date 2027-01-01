@@ -40,7 +40,7 @@ public:
     void remove_pipelines() override { view.remove_pipelines(), models.remove_pipelines(); }
 
     RenderTarget* draw(Cmd* cmd, int f) override {
-        view.look(f, camera, day, float(width()), float(height()));
+        view.look(f, camera, day, float(scene_width()), float(scene_height()));
         transition(cmd, {{light, Read, Paint}, {depth, Read, Sink}});
         models.draw(cmd, f, camera, day, copies, light, depth);  // limpa as telas e as deixa presas
         view.sky(cmd, f);
