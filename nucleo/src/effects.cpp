@@ -223,11 +223,13 @@ int Effects::current(Kind kind) const {
     }
     return found;
 }
-// O que a tela quer mostrar. `ahead` é o movimento que ela adiantou enquanto o jogo esperava: até a cena chegar onde a tela está, a tela não volta.
+// O que a tela quer mostrar. `ahead` é o movimento que ela adiantou enquanto o jogo esperava: até a cena chegar onde a tela está, a tela não anda contra o que vale.
 Effects::Numbers Effects::wanted(Kind kind, int& ahead, bool waiting) const {
     const Numbers& seen = kind == Veil ? seen_veil : seen_tone;
     Numbers now = kind == Veil ? veil : tone;
-    const auto m = std::find_if(moves.begin(), moves.end(), [&](const Move& one) { return one.id == ahead && !one.lost; });
+    const auto find = [&] { return std::find_if(moves.begin(), moves.end(), [&](const Move& one) { return one.id == ahead && !one.lost; }); };
+    auto m = find();
+    if (ahead && m == moves.end()) ahead = current(kind), m = find();  // superado por outro pedido: a tela segue adiantada, agora pelo que vale
     if (m == moves.end()) return ahead = 0, now;
     Numbers end = m->to;
     if (kind == Veil && end[3] == 0) std::copy_n(seen.begin(), 3, end.begin());  // clareia sem mudar de cor no caminho

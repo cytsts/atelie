@@ -127,7 +127,8 @@ primeiro passo. Não há um clarão em nenhum dos dois casos. As telas do projet
 
 **Com uma tela que prende**, o jogo para, mas o escuro e o tom vão até o fim do movimento que vale, em até um quarto de segundo. Vale o que já acabou, o que está
 andando ou o que começaria no passo seguinte. Por isso a cena de um menu pode abrir aos poucos, e a pausa no meio de um escurecer fica com o preto atrás. O pedido na
-fila, com `depois`, espera a vez dele. Ao fechar a tela, nada volta atrás: o que se vê fica onde está até a cena chegar ali.
+fila, com `depois`, espera a vez dele. Entre vários, ganha o último pedido. Ao fechar a tela, nada volta atrás: o que se vê fica onde está até a cena chegar
+ali, também se o jogo pede de novo a mesma coisa. Com `cancelar_movimento`, a tela volta aos poucos ao valor em que a cena está.
 
 Os avisos esperam o jogo andar.
 

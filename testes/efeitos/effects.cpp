@@ -676,6 +676,14 @@ static void held() {
     const double black = look(first)[0];
     first.step();
     check(near(black, 1) && look(first)[0] > .9, "o primeiro passo depois da espera não muda a tela de uma vez");
+    for (const auto& [text, to] : std::map<std::string, double>{{"escurecer(1, 0)\nlocal n = 0\nfunction passo() n = n + 1 if n == 10 or n == 40 then escurecer(0, 2) end end", 0}, {"local n = 0\nfunction passo() n = n + 1 if n == 10 or n == 40 then escurecer(1, 2) end end", 1}}) {
+        World again(text);                                  // o mesmo pedido, de novo, depois de a tela fechar: o que se vê já está no fim dele
+        again.step(20);
+        for (int i = 0; i < 20; i++) again.effects.idle(Step);
+        double worst = 0;
+        for (int i = 0; i < 200; i++) again.step(), worst = std::max(worst, std::fabs(look(again)[0] - to));
+        check(worst < 1e-5, "o segundo pedido no mesmo sentido não traz a tela de volta: afastou-se " + std::to_string(worst) + " de " + std::to_string(to));
+    }
     constexpr int Count = 4000, Long = 420, Quarter = 15, Wait = 30;
     constexpr double Near = 1e-5, Most = double(Effects::Swing * Step) + Near;
     Dice dice{99};
@@ -715,16 +723,27 @@ static void held() {
             must(same(now, was, Most), "saltou na espera", i, now), must(i < Quarter || same(now, end, Near), "não é o fim do que vale", i, now), was = now;
         }
         must(paused.editor.scene() == still && paused.heard.size() == heard, "a cena andou na espera", 0, was);
-        const std::array<int, 2> valid = [&] { Model next = model; next.step(); return next.last; }();
-        std::array<bool, 2> keeps{true, true};              // até o movimento acabar, ou a cena pedir outra coisa
+        std::array<bool, 2> keeps{true, true};              // a tela nunca anda contra o que vale. Só não conta enquanto ela ainda corre atrás da cena, que mudou mais depressa do que a tela pode
         for (int n = open + 1; n <= Long; n++) {
+            const Seen scene = model.value;
             play(n), paused.step();
             const Seen now = look(paused);
-            must(same(now, was, Most), "saltou ao soltar", n, now), was = now;
+            must(same(now, was, Most), "saltou ao soltar", n, now);
+            const Seen soon = std::any_of(list.begin(), list.end(), [&](const Ask& a) { return a.at == n; }) ? model.end() : Seen{-1, -1, -1};  // o pedido deste passo já pode valer para a tela, e a cena só o começa no seguinte
             for (size_t c = 0; c < 2; c++) {
-                keeps[c] = keeps[c] && model.last[c] == valid[c] && std::none_of(list.begin(), list.end(), [&](const Ask& a) { return a.at == n; });
-                for (size_t k = c; keeps[c] && k < (c ? 3u : 1u); k++) must(near(now[k], end[k], Near), "voltou atrás ao soltar", n, now);
+                const auto job = std::find_if(model.jobs.begin(), model.jobs.end(), [&](const Model::Job& j) { return j.ask.id == model.last[c] && !j.cancelled; });  // cancelado neste passo, vale o valor da cena
+                const bool runs = job != model.jobs.end() && !job->over;
+                const Seen& goal = job != model.jobs.end() ? job->ask.to : model.value;
+                bool behind = false, there = true;
+                for (size_t k = c; k < (c ? 3u : 1u); k++) if (const double from = scene[k] - goal[k], to = model.value[k] - goal[k]; from * to < 0 || std::fabs(to) > std::fabs(from) + Near) keeps[c] = false;  // um pedido de zero segundo levou a própria cena para o outro lado, no mesmo passo
+                for (size_t k = c; k < (c ? 3u : 1u); k++) {
+                    const double far = std::fabs(now[k] - goal[k]);
+                    if (keeps[c]) must(far <= std::fabs(was[k] - goal[k]) + Near || (soon[k] >= 0 && std::fabs(now[k] - soon[k]) < std::fabs(was[k] - soon[k])), "andou contra o que vale", n, now);
+                    behind = behind || std::fabs(model.value[k] - goal[k]) < far - Near, there = there && near(now[k], model.value[k], Near);
+                }
+                keeps[c] = there || (keeps[c] && runs && !behind);
             }
+            was = now;
         }
         must(same(was, look(straight), Near) && same(was, model.value, Near), "acaba diferente", Long, was);
         must(paused.heard == straight.heard && paused.editor.scene() == straight.editor.scene(), "os avisos ou a cena acabam diferentes", Long, was);
