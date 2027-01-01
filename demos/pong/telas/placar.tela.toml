@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+# Os números do placar estão pintados na quadra, e quem os põe é scripts/jogo.lua.
+[tela]
+formato = 1
+fundo = 0
+prende = false
+
+[faixa]
+tipo = "caixa"
+ancora = "cima"
+largura = 1660
+linha = true
+moldura = false
+
+[esquerda]
+tipo = "texto"
+em = "faixa"
+texto = ""
+
+[meio]
+tipo = "texto"
+em = "faixa"
+texto = ""
+lado = "centro"
+
+[direita]
+tipo = "texto"
+em = "faixa"
+texto = ""
+lado = "direita"
+
+[pausar]
+tipo = "botao"
+em = "faixa"
+texto = "@jogo.pausar"

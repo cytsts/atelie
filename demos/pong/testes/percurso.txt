@@ -1,0 +1,69 @@
+# Duas pessoas nas teclas; depois, contra a máquina, com o dedo, o mouse e as teclas, saindo no meio. As ordens estão em ferramentas/demo.py.
+# Com a semente da conferência a partida é sempre esta: os passos de cada tecla foram contados para ela.
+espera 30
+foto menu
+aperta pular                 # Jogar
+espera 5
+foto nova
+aperta cima cima pular       # 3 pontos
+aperta cima cima baixo pular # duas pessoas
+espera 5
+foto escolhas
+aperta baixo baixo baixo baixo pular
+espera 30
+foto comeco
+botao K_UPARROW K_UPARROW K_UPARROW K_UPARROW
+aperta baixo baixo baixo     # cada um na sua raquete
+espera 20
+foto duas-pessoas
+aperta pausa
+espera 5
+foto pausa
+aperta baixo baixo pular     # para o menu
+espera 40
+aperta baixo pular           # Jogar
+espera 5
+aperta cima cima cima pular  # contra a máquina, no nível fácil
+aperta baixo baixo baixo baixo baixo baixo baixo baixo pular
+espera 60
+toca 300 560                 # o dedo
+toca 300 560
+toca 300 560
+foto dedo
+clica 300 300                # e o mouse
+espera 20
+botao GPAD_START
+espera 5
+reabrir
+espera 30
+foto continuar
+aperta pular                 # Continuar
+espera 90
+segura cima
+espera 9
+solta cima
+espera 23
+segura baixo
+espera 7
+solta baixo
+espera 160
+foto batida
+espera 48
+foto troca
+espera 62
+segura cima
+espera 12
+solta cima
+espera 225
+segura baixo
+espera 1
+solta baixo
+espera 170
+segura baixo
+espera 22
+solta baixo
+espera 195
+espera 20
+foto ponto
+espera 130
+foto fim

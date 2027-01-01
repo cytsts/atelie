@@ -1,0 +1,9 @@
+soma = "e98b9174"
+formato = 2
+# Partida guardada pelo Ateliê. Mudada à mão, a soma deixa de bater e o jogo volta à cópia de segurança.
+
+[partida]
+
+[dados]
+jogo.sorteios = "{\"relogio\": \"21500001720\", \"semente\": \"7\", \"sorteios\": {\"\": \"18298308604622314261\"}}"
+jogo.tabela = "{\"acabou\": true, \"escolhas\": {\"adversario\": 1, \"nivel\": 1, \"pontos\": 1}, \"fim\": [3, 0], \"jogo\": {\"fita\": {\"goal\": 3, \"orders\": \"AAAABBadAAADAAAAADadAAADAAAAADadAAADAAAABAABWUAJAAWUAPAAYgAIDJYgAHAAYgAJAAasAYAAc3AYAAcEAYAAAAB4AAZxAYAAZDAYAAYVAVABYVADABXoAJAAXoAPAAAAB4AARRAYAAPFAYAAM5AYAAKuASDJKuABAAKuAFAAIiAYAAAAB4AAR9AVDJR9ADDJReATAAReAFAAQ_AYAAQgAYAAQBAYAAAABgAAg0AYAAeWAYAAa4AYAAXaAF\", \"rules\": 1, \"seed\": 426566515854388, \"steps\": 1133}, \"maior\": 3, \"maquina\": {\"coming\": true, \"error\": 355, \"left\": 20, \"level\": \"easy\", \"order\": 1498, \"seed\": 1771667172412051, \"seen\": {\"vx\": -2800, \"vy\": -926, \"x\": 11400, \"y\": 89604}}, \"partida\": {\"ball\": {\"vx\": 0, \"vy\": 0, \"x\": 160000, \"y\": 90000}, \"goal\": 3, \"hits\": 0, \"paddles\": [162000, 122000], \"receiver\": 1, \"score\": [3, 0], \"seed\": 1644904773054663, \"wait\": 0, \"winner\": 1}}}"

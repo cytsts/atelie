@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+fundo = 0.4
+comeca = "de-novo"
+volta = "menu"
+
+[quadro]
+tipo = "caixa"
+largura = 600
+
+[resultado]
+tipo = "texto"
+em = "quadro"
+texto = ""
+tamanho = "titulo"
+lado = "centro"
+
+[detalhe]
+tipo = "texto"
+em = "quadro"
+texto = ""
+lado = "centro"
+
+[de-novo]
+tipo = "botao"
+em = "quadro"
+texto = "@fim.de_novo"
+
+[menu]
+tipo = "botao"
+em = "quadro"
+texto = "@pausa.menu"

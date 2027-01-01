@@ -1,9 +1,12 @@
 # Pong
 
 Duas raquetes, uma bola e duas tabelas. É uma das [onze demos](../../docs/demos.md), e prova o tempo real: dois jogando no mesmo passo, e a mesma
-gravação que dá o mesmo jogo.
+gravação que dá o mesmo jogo. Contra a máquina, em três níveis, ou contra outra pessoa no mesmo aparelho.
 
-**Por enquanto só as regras, a máquina que joga e a gravação.** Ainda não há tela, toque, som nem menu: não dá para jogar com a mão.
+![Uma troca, com o rastro curto da bola e o anel da batida](../../docs/imagens/pong.jpg)
+
+Na tela ele se chama **Raquetes**, por enquanto. O nome está num lugar só, `nome`, em [projeto.toml](projeto.toml): mude ali, e mudam a janela, o menu e a pasta
+das partidas guardadas.
 
 ## As regras
 
@@ -23,11 +26,28 @@ O que nós decidimos:
 
 ## Como jogar
 
-Cada lado manda com o dedo, com a tecla ou com os dois:
+```
+build/jogador/jogador demos/pong
+```
 
-- **Dedo:** a raquete vai até a altura dele. Não salta: anda na mesma velocidade da tecla, 240 pontos por segundo, e cruza a quadra em 0,6 segundo.
+Antes de começar se escolhem o adversário, o nível e até quantos pontos vai: 3, 7 ou 11.
+
+| Para mandar na raquete | Contra a máquina | Duas pessoas: esquerda | Duas pessoas: direita |
+|---|---|---|---|
+| teclado | **W** e **S**, ou as setas | **W** e **S** | setas |
+| mouse | mova, sem apertar | | mova, sem apertar |
+| controle | direcional ou alavanca | | direcional ou alavanca |
+| dedo | encoste onde a raquete deve ir | | |
+
+**Esc**, **Start** ou o botão pausam. Ao voltar, há um segundo para achar a bola, e uma seta diz para onde ela vai.
+
+- **Dedo e mouse:** a raquete vai até a altura deles. Não salta: anda na mesma velocidade da tecla, 240 pontos por segundo, e cruza a quadra em 0,6 segundo.
 - **Tecla ou alavanca:** sobe e desce. A alavanca pela metade anda metade.
-- Com os dois ao mesmo tempo vale a tecla; ao soltá-la, a raquete volta a seguir o dedo.
+- Com os dois ao mesmo tempo vale a tecla. Ao soltá-la, a raquete volta a seguir o dedo; o mouse só volta a mandar quando se move.
+- **Dois dedos ao mesmo tempo ficam para o Android.** No Linux o [motor](../../motor/LEIA-ME.md) só vê o primeiro. A tela já dá cada dedo ao lado da quadra em que ele
+  encostou, até soltar, mas isso não foi jogado por ninguém.
+
+A partida é guardada a cada ponto e em cada pausa. Quem fecha a janela no meio de uma troca volta ao começo dela.
 
 ### Contra a máquina
 
@@ -64,6 +84,11 @@ O bom vê com um quinto de segundo, sabe onde ela chega, devolve com a beira e e
 | [regras/rules.lua](regras/rules.lua) | `new_game`, `order`, `step`, `view`, `restore`, e as medidas da quadra |
 | [regras/machine.lua](regras/machine.lua) | `new`, `play`, `restore` e `levels` |
 | [regras/recording.lua](regras/recording.lua) | `new`, `add`, `save`, `open`, `replay`, `advance` |
+| [scripts/jogo.lua](scripts/jogo.lua) | a tela: ouve cada lado, chama as regras a cada passo, grava, mostra, toca e guarda |
+| [scripts/titulo.lua](scripts/titulo.lua) | põe no menu o nome que está em `projeto.toml` |
+| [arte/pintar.py](arte/pintar.py) | a quadra, as raquetes, a bola e os números, pintados por programa |
+| `telas/`, `idiomas/` | os botões e os textos |
+| `comum/` | o menu, a pausa e o pincel, iguais em todas as demos |
 
 ```lua
 local game = rules.new_game(semente, 7)                      -- a semente, de sortear(0, 1000000000000000)
@@ -108,12 +133,33 @@ pontos, o que a câmera mostra numa tela de 16 por 9. `paddles` e `ball` dão o 
 | `point` | `side`, de quem é, e `y`, a altura em que a bola saiu |
 | `over` | `side`: quem ganhou. Vem logo depois do `point` |
 
+### O som na hora
+
+O som da batida é pedido no mesmo passo em que as regras dizem que ela houve, e antes de o quadro aparecer. De pedir até se ouvir, medido em 01/01/2027 com
+`atelie_sound_delay_test`, que mistura na memória, sem placa de som:
+
+| Som | Ler do disco, só na primeira vez | A chamada, depois | Até a primeira amostra que se ouve |
+|---|---|---|---|
+| raquete | 0,1 ms | menos de 0,01 ms | 0,3 ms |
+| tabela | 0,1 ms | menos de 0,01 ms | 0,2 ms |
+| ponto | 0,1 ms | menos de 0,01 ms | 0,5 ms |
+
+A cena lê os quatro do disco ao abrir, tocando-os sem volume. O que se soma a isso:
+
+- **O passo.** As regras andam de 1/60 em 1/60 de segundo: a batida é percebida até 17 ms depois do instante exato dela. A imagem espera o mesmo.
+- **A placa de som,** que pede o som aos pedaços. **Falta medir:** só com a placa, filmando a tela e gravando o som, e contando os quadros entre a bola na raquete e o
+  estalo. Um fone sem fio costuma somar bem mais que todo o resto.
+
+### A batida e o rastro
+
+Na batida a raquete recua e engorda, abre-se um anel e sobe poeira, mais forte quanto mais depressa vem a bola. No ponto, a tela treme de leve. É tudo enfeite: as regras não o veem, e
+o fim é o mesmo sem ele. Em **Opções**, na aba **Efeitos**, cada um se desliga; o rastro e o anel saem com a poeira, e também com **Menos movimento**.
+
 ### O que a tela decide
 
-- **De que lado é cada dedo:** do lado da quadra em que ele encostou, até soltar, mesmo que atravesse o meio.
-- **Dois dedos do mesmo lado:** vale o que encostou primeiro. O outro só passa a valer quando esse solta. `rules.order` recebe um dedo só: quem
-  escolhe é a tela.
-- **Fita cheia:** `recording.add` devolve `nil` e o motivo, e daí em diante recusa tudo. O jogo segue; mostre uma vez que a gravação parou ali. O que
+- **De que lado é cada dedo:** do lado da quadra em que ele encostou, até soltar, mesmo que atravesse o meio. Contra a máquina, todo dedo é seu.
+- **Dois dedos do mesmo lado:** vale o que encostou primeiro. O outro só passa a valer quando esse solta.
+- **Fita cheia:** `recording.add` devolve `nil` e o motivo, e daí em diante recusa tudo. O jogo segue, e o alto da tela diz que a gravação parou. O que
   já está nela se guarda e se repete, até aquele passo.
 - **Repetir em blocos:** para mostrar, um passo de `advance` por passo do jogo. Para pular adiante, no máximo 2.000 por chamada, que gastam uns 600 mil
   do milhão de instruções; menos, se a função que você passa fizer muita conta. O resto fica para o passo seguinte do jogo.
@@ -161,7 +207,8 @@ recusadas, apague `testes/partidas/simples-contra-medio.partida.toml` e grave ou
 ## Testar
 
 ```
-build/nucleo/testar demos/pong                    # todos, em 20 segundos
+build/nucleo/testar demos/pong                    # as regras, a máquina e a gravação, em 20 segundos
+python3 ferramentas/conferir.py demo demos/pong   # tudo: também o percurso do menu ao fim, nos dois idiomas, e o pacote exportado
 ```
 
 Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` os roda. As regras abrem num
@@ -169,13 +216,24 @@ ambiente que só tem contas com inteiros: se usarem `math.sin`, o sorteio do Lua
 
 Um passo com duas máquinas e a gravação gasta 460 instruções, de um teto de um milhão por chamada. Repetir mil passos de uma gravação, 298 mil.
 
+O percurso joga com duas pessoas nas teclas, sai para o menu e começa outra contra a máquina, com o dedo, o mouse e as teclas; fecha no meio, volta e ganha. A partida que ele
+guarda está em `testes/partidas/percurso.partida.toml`, e um teste repete só a gravação dela, sem tela: o placar e a partida inteira são os mesmos.
+
+## Exportar
+
+```
+python3 ferramentas/exportar.py build/jogador/jogador demos/pong
+```
+
+Sai um pacote que abre em outra máquina, sem instalar nada: [como exportar](../../docs/exportar.md).
+
 ## O que falta
 
-- **A tela:** desenho, menu, pausa, som, opções e exportar. E o passo a passo, `COMO-FOI-FEITO.md`.
-- **Dois dedos.** As regras aceitam um de cada lado no mesmo passo. Mas o script ainda não recebe o lugar de cada dedo, e, no Linux, o
-  [motor](../../motor/LEIA-ME.md) só vê o primeiro.
-- **Duas pessoas no teclado.** As ações `cima` e `baixo` são uma só para W e S e para as setas: faltam duas para cada lado.
-- **O atraso do som,** que só se mede com a tela.
+- **Dois dedos,** no Android: [Como jogar](#como-jogar).
+- **Dois controles.** O motor só lê o primeiro.
+- **Trocar as teclas de cada lado.** A tela de Opções só troca as sete ações de sempre; as de cada lado estão em `projeto.toml`.
+- **O atraso da placa de som,** que só se mede nela.
+- **Gente jogando:** se os níveis estão bem postos, e se a batida se sente, só uma pessoa diz.
 - Conferir a gravação em outro processador: só rodou em x86-64.
 
 ## O que a linguagem precisou
@@ -195,8 +253,10 @@ Um passo com duas máquinas e a gravação gasta 460 instruções, de um teto de
 **Ficou feio**
 
 - Copiar o estado à mão, campo por campo. Um campo novo esquecido em `copy` some no passo seguinte.
+- A tela procura cada dedo de 1 a 10 em todo passo: não há quem diga quais encostam.
 - A ordem é um número com faixas, para tecla e para dedo, e só o comentário diz quais são.
 
 ## Créditos
 
-Escrito do zero para o Ateliê, com licença MIT. O jogo de duas raquetes vem do *Pong*, da Atari, de 1972; nada dele foi copiado. Ainda não há arte nem som.
+Escrito do zero para o Ateliê, com licença MIT. O jogo de duas raquetes vem do *Pong*, da Atari, de 1972; nada dele foi copiado.
+A arte sai de [arte/pintar.py](arte/pintar.py), e os sons são os do Ateliê, todos em CC0. Cada arquivo tem a sua ficha em [fichas.toml](fichas.toml).
