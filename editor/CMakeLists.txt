@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # atelie::dock     a arrumação dos painéis e o desenho dela com o pincel; não precisa de placa de vídeo nem de janela
 # atelie::arrange  escolher, mover e alinhar as peças da cena: só as contas, também sem placa nem janela
+# atelie::play     jogar uma cópia da cena, com os scripts e a física: também sem placa nem janela
 # atelie::editor   a janela do editor, por cima do motor
 add_library(atelie_dock STATIC src/dock.cpp src/dock_view.cpp)
 add_library(atelie::dock ALIAS atelie_dock)
@@ -8,7 +9,7 @@ atelie_defaults(atelie_dock)
 target_include_directories(atelie_dock PUBLIC include)
 target_link_libraries(atelie_dock PUBLIC atelie_common)
 
-add_library(atelie_arrange STATIC src/arrange.cpp src/handles.cpp src/sight.cpp)
+add_library(atelie_arrange STATIC src/arrange.cpp src/handles.cpp src/shapes.cpp src/sight.cpp)
 add_library(atelie::arrange ALIAS atelie_arrange)
 atelie_defaults(atelie_arrange)
 target_link_libraries(atelie_arrange PUBLIC atelie_dock atelie::core)
@@ -19,11 +20,17 @@ add_library(atelie::card_table ALIAS atelie_card_table)
 atelie_defaults(atelie_card_table)
 target_link_libraries(atelie_card_table PUBLIC atelie_dock atelie_core)
 
+add_library(atelie_play STATIC src/play.cpp)
+add_library(atelie::play ALIAS atelie_play)
+atelie_defaults(atelie_play)
+target_include_directories(atelie_play PUBLIC include)
+target_link_libraries(atelie_play PUBLIC atelie::script PRIVATE atelie::solids)
+
 add_library(atelie_editor STATIC src/editor_window.cpp src/scene_view.cpp)
 add_library(atelie::editor ALIAS atelie_editor)
 atelie_defaults(atelie_editor)
 target_include_directories(atelie_editor PRIVATE .)
-target_link_libraries(atelie_editor PUBLIC atelie_arrange atelie_card_table atelie::engine atelie::live PRIVATE atelie::summary)
+target_link_libraries(atelie_editor PUBLIC atelie_arrange atelie_card_table atelie_play atelie::engine atelie::live PRIVATE atelie::summary)
 
 # Todo programa que abre a janela do editor leva as sombras dela: atelie_program(... SHADERS "${ATELIE_EDITOR_SHADERS}").
 set(ATELIE_EDITOR_SHADERS "${CMAKE_CURRENT_SOURCE_DIR}/shaders/editor.list" CACHE INTERNAL "")

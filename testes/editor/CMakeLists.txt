@@ -20,6 +20,13 @@ atelie_defaults(atelie_card_table_test)
 target_link_libraries(atelie_card_table_test PRIVATE atelie::card_table)
 add_test(NAME card_table COMMAND atelie_card_table_test "${CMAKE_SOURCE_DIR}/testes/nucleo/fichas" "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
 
+# Jogar uma cópia da cena: scripts, física, começo pedido e erro, também só por contas.
+add_executable(atelie_play_test play.cpp)
+atelie_defaults(atelie_play_test)
+target_link_libraries(atelie_play_test PRIVATE atelie::arrange atelie::play)
+add_test(NAME play COMMAND atelie_play_test "${CMAKE_CURRENT_BINARY_DIR}")
+set_tests_properties(play PROPERTIES TIMEOUT 60)
+
 # A janela do editor, numa tela virtual (Xvfb): nada aparece nem mexe na tela de quem usa.
 add_executable(atelie_editor_window window.cpp)
 atelie_defaults(atelie_editor_window)
@@ -35,6 +42,9 @@ set_tests_properties(editor-assemble PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 
 # O último argumento é o número de voltas, de onze passos cada: nove dão cem. Sem placa bastam três, que são 34: cada quadro lá custa muito mais.
 add_test(NAME editor-undo COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/undo.py" $<TARGET_FILE:atelie_editor_window> $<TARGET_FILE:atelie_compare> "${CMAKE_BINARY_DIR}" 9)
 set_tests_properties(editor-undo PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
+# Jogar nela: F5, a cena mexe pelo script e pela física, F5 de novo, e o arquivo gravado é igual; de outro lugar e estado; e o script com erro.
+add_test(NAME editor-play COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/play.py" $<TARGET_FILE:atelie_editor_window> $<TARGET_FILE:atelie_compare> "${CMAKE_BINARY_DIR}")
+set_tests_properties(editor-play PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
 
 # A tabela das fichas na mesma janela: escolher o tipo, escrever numa célula, ver a recusa, criar, apagar, desfazer e rolar.
 add_test(NAME editor_cards COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/cards.py" $<TARGET_FILE:atelie_editor_window> $<TARGET_FILE:atelie_compare> "${CMAKE_BINARY_DIR}" "${CMAKE_SOURCE_DIR}/testes/nucleo/fichas")
@@ -58,4 +68,6 @@ if(lavapipe)
   set_tests_properties(editor-assemble-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
   add_test(NAME editor-undo-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/undo.py" $<TARGET_FILE:atelie_editor_window> $<TARGET_FILE:atelie_compare> "${CMAKE_BINARY_DIR}/sem-placa" 3)
   set_tests_properties(editor-undo-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+  add_test(NAME editor-play-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/play.py" $<TARGET_FILE:atelie_editor_window> $<TARGET_FILE:atelie_compare> "${CMAKE_BINARY_DIR}/sem-placa")
+  set_tests_properties(editor-play-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
 endif()

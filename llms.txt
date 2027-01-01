@@ -50,6 +50,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/paineis.md](docs/paineis.md): a janela do editor, com painéis que se encaixam, e o arquivo que guarda a arrumação
 - [docs/animacao.md](docs/animacao.md): personagem com ossos: tocar e misturar movimentos, e assentar os pés no chão
 - [docs/montar.md](docs/montar.md): criar, duplicar, apagar, escolher, mover e girar peças na janela do editor, o desfazer sem perda e o teto dele, a grade e os pontos de encaixe
+- [docs/jogar.md](docs/jogar.md): jogar uma cópia da cena dentro do editor e parar sem mudar nada; começar de outra cena, lugar ou partida, e o script de cada peça
 - [docs/cenas.md](docs/cenas.md): cenas em 2D e 3D e os jeitos de criar
 - [docs/demos.md](docs/demos.md): os onze jogos do marco 0.5 e o que cada um prova
 - [docs/comparacao-rpg-maker.md](docs/comparacao-rpg-maker.md): o que ele oferece e onde o plano cobre

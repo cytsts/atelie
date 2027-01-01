@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 // A janela do editor: os painéis encaixados, que se arrastam com o mouse ou o dedo, e a arrumação deles guardada numa pasta, para voltar igual ao
 // reabrir. A vista mostra a cena em 3D, e nela se escolhe, move e gira cada peça; as propriedades mostram os números da escolhida; as peças listam
-// a cena em árvore, e é por ali que se cria, duplica e apaga; as fichas do jogo têm a tabela delas. Os outros painéis ainda estão vazios:
-// cada tarefa do marco 0.4 enche o seu, em `paint_panel`. Guias em docs/paineis.md, docs/montar.md e docs/fichas.md.
+// a cena em árvore, e é por ali que se cria, duplica e apaga; as fichas do jogo têm a tabela delas. F5 joga uma cópia da cena, na própria vista.
+// Os outros painéis ainda estão vazios: cada tarefa do marco 0.4 enche o seu, em `paint_panel`. Guias em docs/paineis.md, docs/montar.md,
+// docs/fichas.md e docs/jogar.md.
 #pragma once
 #include <filesystem>
 #include <memory>
@@ -13,6 +14,7 @@
 #include "atelie/brush_renderer.h"
 #include "atelie/card_table.h"
 #include "atelie/dock.h"
+#include "atelie/play.h"
 #include "atelie/program.h"
 #include "atelie/scene_view.h"
 #include "atelie/text_input.h"
@@ -28,6 +30,13 @@ public:
     std::unique_ptr<Arrange> arrange;                       // a cena e quem a monta; é dele o `Editor` da janela, com as fichas e a fila de desfazer
     std::string notice;                                     // o último aviso a quem usa: o que se gravou, ou por que não deu
     std::unique_ptr<CardTable> cards;                       // o miolo do painel "fichas", sobre o mesmo `Editor`
+
+    // Jogar no lugar: enquanto `play` existe, a vista mostra a cópia que roda, e a cena de `arrange` não se edita nem se grava.
+    std::unique_ptr<Play> play;
+    struct { std::string scene, at; std::vector<std::string> state; } begin;  // de onde se joga: outra cena do projeto, "camera" ou "x,y,z", e arquivos de partida ou `campo=valor`
+    std::string broken;                                     // por que o último jogo não começou, ou parou sozinho; fica na vista até o próximo clique
+    bool start_play(bool from_camera = false);              // falso se não deu para começar: o motivo fica em `broken`
+    void stop_play();                                       // joga a cópia fora
 
     bool open() override;
     void close() override;
@@ -62,6 +71,10 @@ protected:
     PieceList piece_list(Rect body) const;                  // onde fica cada coisa, com as peças neste miolo
     PieceList list;                                         // a deste quadro
     int placing = -1;                                       // o que o próximo clique na vista cria, de `Arrange::offers`; -1 se nada
+    struct PlayButtons { Rect play, here; };                // na vista; durante o jogo só o primeiro, que para. Sem tamanho se não couberam
+    PlayButtons play_buttons(Rect body) const;
+    std::vector<Target> stage;                              // o que se vê do jogo
+    Viewpoint watching;                                     // a câmera dele: a do editor fica onde estava
     Brush brush;
 
 private:
@@ -71,6 +84,9 @@ private:
     std::vector<char32_t> read_letters();                   // as deste quadro: lidas uma vez só, e sempre, para as de antes não caírem no campo que abrir depois
     void shortcuts(), keys(float seconds), type(const std::vector<char32_t>& letters), card_keys(const std::vector<char32_t>& letters);
     void step(bool back), save_cards();
+    void look_around(Viewpoint&, float seconds);            // a roda e as teclas que andam com a câmera
+    void play_frame(float seconds), show_play(), paint_play(Rect body);
+    std::vector<std::string> lines_of(const std::string& text, float height, float width);
     bool tap_pieces(float x, float y);
     void copy_chosen(), erase_chosen();
     bool save();
@@ -80,6 +96,8 @@ private:
     RenderTarget* image = nullptr;
     bool dragging = false, drag_in_sight = false, in_cards = false;  // `in_cards`: o último clique foi na tabela das fichas
     int cards_kept = 0;                                     // as mudanças de `cards` que já se mandou gravar
+    Vec2 dragged;                                           // onde o ponteiro estava no quadro passado, para girar a câmera do jogo
+    std::optional<Vec3> hero_was;
 };
 
 // Lê as opções e abre a janela: as de `read_options`, `--arrumacao PASTA`, `--fichas PASTA` e o caminho de uma cena, que acaba em .cena.toml. Sem a

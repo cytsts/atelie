@@ -97,27 +97,26 @@ void SceneView::add_pipelines() {
 }
 void SceneView::remove_pipelines() { for (auto* p : pipelines) removePipeline(renderer, p); models.remove_pipelines(); }
 
-void SceneView::sync(const Arrange& a) {
-    if (synced != &a) known.clear(), synced = &a;           // outra cena: as malhas dela são outras
-    for (const Target& t : a.targets()) if (t.mesh && !known.contains(t.mesh)) {
+void SceneView::sync(const Shapes& from, const std::vector<Target>& targets, double grid) {
+    if (synced != &from) known.clear(), synced = &from;           // outra cena: as malhas dela são outras
+    for (const Target& t : targets) if (t.mesh && !known.contains(t.mesh)) {
         Mesh with_levels = *t.mesh;
         add_levels(with_levels), known.emplace(t.mesh, models.add(with_levels));
     }
-    const double step = a.grid.step > 0 ? a.grid.step : .5;
+    const double step = grid > 0 ? grid : .5;
     const auto [at, fresh] = grounds.try_emplace(step, -1);
     if (fresh) at->second = models.add(floor(float(step)));
     ground = at->second;
     live.update(models);
 }
-void SceneView::draw(Cmd* cmd, int f, const Arrange& a, Rect px) {
+void SceneView::draw(Cmd* cmd, int f, const std::vector<Target>& targets, const Viewpoint& s, Rect px) {
     copies.clear();
     if (ground >= 0) copies.push_back({ground, {}});
-    for (const Target& t : a.targets()) {
+    for (const Target& t : targets) {
         if (const auto k = t.mesh ? known.find(t.mesh) : known.end(); k != known.end()) { copies.push_back({k->second, t.place}); continue; }
         const Vec3 size = t.high - t.low;
         copies.push_back({t.marker ? mark : box, t.place * Affine{{size.x, 0, 0}, {0, size.y, 0}, {0, 0, size.z}, (t.low + t.high) * .5f}});
     }
-    const Viewpoint& s = a.sight;
     const float wide = std::tan(s.lens * Degree / 2);
     SightNumbers n = {};
     n.front = as4(s.front(), Exposure), n.right = as4(s.right() * wide, 0), n.up = as4(s.up() * (wide * px.h / px.w), 0), n.sky = as4(Day.sky, 0), n.ground = as4(Day.ground * .9f, 0), n.haze = as4(Day.haze, 0);

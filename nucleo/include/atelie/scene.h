@@ -75,6 +75,7 @@ public:
                                                             // "porta/trinco" guarda só o que esta porta tem de diferente da original
 
     std::string new_id(std::string_view name) const;        // "Árvore grande" vira algo como "arvore-grande-k3f9q", que ninguém usa
+    std::string new_id(std::string_view name, size_t& last) const;  // sem sorteio: "arvore-grande-00008", o primeiro livre depois de `last`, que anda até ele
     std::vector<std::string> children(std::string_view id) const;  // "" dá as que não têm pai
     std::map<std::string, Piece, std::less<>> remove(const std::string& id);  // ela e tudo o que está nela; devolve o que saiu
     Affine place(std::string_view id) const;                // na cena, com o lugar dos pais; em graus no arquivo, aqui já girado

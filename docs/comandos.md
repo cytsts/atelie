@@ -73,6 +73,9 @@ Os passos ficam na memória e se perdem ao fechar. Guardar a história é papel 
 **O teto é de dez mil passos.** Além dele, o mais antigo sai a cada passo novo, e não se desfaz mais: os dez mil últimos continuam valendo. No código,
 é `Editor::keep`, e `undoable()` e `redoable()` dizem quantos há para desfazer e para refazer.
 
+A peça criada sem `numero` ganha um sorteado. Com `Editor::counted = 0`, ganha o próximo de uma conta, e os mesmos comandos dão sempre os mesmos
+números: é o que usa o [jogar no lugar](jogar.md).
+
 ## Num arquivo, sem abrir o editor
 
 ```

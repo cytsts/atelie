@@ -13,6 +13,7 @@ namespace atelie {
 // Peças e propriedades dos lados, a vista no meio com as fichas atrás dela, e embaixo o que se consulta de vez em quando.
 static const char* const Usual = "atelie-paineis 1\nlado 0.18\n  abas 0 pecas\n  pilha 0.74\n    lado 0.77\n      abas 0 vista fichas\n      abas 0 propriedades\n    abas 0 arquivos conversa\n";
 static const char* const CardsPanel = "fichas";
+static const char* const Locked = "Jogando: pare com F5 para editar ou gravar.";
 static const Color AxisColor[3] = {hex(0xE2574C), hex(0x7CC04B), hex(0x4C93E2)};  // x, y e z, como em todo programa de 3D
 
 // Sem cena dita, o editor abre com três paredes de 4 m e um piso, que se encaixam: dá para experimentar antes de ter um projeto.
@@ -61,7 +62,7 @@ bool EditorWindow::open() {
     in_cards = !in_front("vista");                          // aberta com a tabela no lugar da vista, é ela que recebe o teclado, antes de qualquer clique
     return true;
 }
-void EditorWindow::close() { view.close(), on_gpu.close(); }
+void EditorWindow::close() { play.reset(), view.close(), on_gpu.close(); }
 void EditorWindow::add_shaders() { on_gpu.add_shaders(), view.add_shaders(); }
 void EditorWindow::remove_shaders() { view.remove_shaders(), on_gpu.remove_shaders(); }
 void EditorWindow::add_targets(int w, int h) { image = make_target(renderer, TinyImageFormat_R8G8B8A8_UNORM, w, h, "janela do editor"), view.add_targets(w, h), brush.begin(w, h); }
@@ -118,16 +119,20 @@ void EditorWindow::shortcuts() {
 }
 void EditorWindow::keys(float seconds) {
     Arrange& a = *arrange;
-    const bool ctrl = keyboard.down(K_LCTRL) || keyboard.down(K_RCTRL), shift = keyboard.down(K_LSHIFT) || keyboard.down(K_RSHIFT);
+    const bool ctrl = keyboard.down(K_LCTRL) || keyboard.down(K_RCTRL);
     if (keyboard.pressed(K_DEL)) erase_chosen();
     if (ctrl && keyboard.pressed(K_D)) copy_chosen();
-    if (front_body("vista").w <= 0) return;                 // a câmera é da vista: atrás de outra aba, não se mexe
-    if (const float turn = float(keyboard.down(MOUSE_WHEEL_UP)) - float(keyboard.down(MOUSE_WHEEL_DOWN)); turn != 0) a.sight.zoom(turn);
+    look_around(a.sight, seconds);
+    if (!ctrl && in_front("vista") && keyboard.pressed(K_F)) a.look_at(a.chosen);  // enquadra a peça escolhida; sem nenhuma, a cena toda
+}
+void EditorWindow::look_around(Viewpoint& sight, float seconds) {
+    const bool ctrl = keyboard.down(K_LCTRL) || keyboard.down(K_RCTRL), shift = keyboard.down(K_LSHIFT) || keyboard.down(K_RSHIFT);
+    if (!in_front("vista")) return;                        // a câmera é da vista: atrás de outra aba, não se mexe
+    if (const float turn = float(keyboard.down(MOUSE_WHEEL_UP)) - float(keyboard.down(MOUSE_WHEEL_DOWN)); turn != 0) sight.zoom(turn);
     if (ctrl) return;                                       // Ctrl+S grava e Ctrl+D duplica, e não andam para trás nem para o lado
     const auto held = [&](InputEnum one, InputEnum other) { return float(keyboard.down(one) || keyboard.down(other)); };
-    const float pace = std::max(a.sight.distance, 1.f) * .8f * seconds * (shift ? 3.f : 1.f);  // de longe, anda mais a cada passo
-    a.sight.walk((held(K_W, K_UPARROW) - held(K_S, K_DOWNARROW)) * pace, (held(K_D, K_RIGHTARROW) - held(K_A, K_LEFTARROW)) * pace, (held(K_E, K_PGUP) - held(K_Q, K_PGDN)) * pace);
-    if (keyboard.pressed(K_F)) a.look_at(a.chosen);         // enquadra a peça escolhida; sem nenhuma, a cena toda
+    const float pace = std::max(sight.distance, 1.f) * .8f * seconds * (shift ? 3.f : 1.f);  // de longe, anda mais a cada passo
+    sight.walk((held(K_W, K_UPARROW) - held(K_S, K_DOWNARROW)) * pace, (held(K_D, K_RIGHTARROW) - held(K_A, K_LEFTARROW)) * pace, (held(K_E, K_PGUP) - held(K_Q, K_PGDN)) * pace);
 }
 void EditorWindow::copy_chosen() {
     const std::string why = arrange->duplicate();
@@ -179,20 +184,23 @@ void EditorWindow::save_cards() {
 void EditorWindow::update(float seconds) {
     const float s = brush.scale;                            // o ponteiro vem em pontos da janela, e os painéis estão na unidade do pincel
     dock.place({0, 0, float(width()) / s, float(height()) / s});
-    view.sync(*arrange);
     fields = number_fields(front_body("propriedades")), list = piece_list(front_body("pecas"));
     if (editing >= int(fields.size())) editing = -1;
     if (placing >= int(arrange->offers().size())) placing = -1;
-    const std::vector<char32_t> letters = read_letters();
+    const std::vector<char32_t> letters = read_letters();   // jogando, também se leem, e se largam
     const Rect table = front_body(CardsPanel);
     if (table.w > 0) cards->place(table);
     const bool for_cards = cards_hear(), carrying = !dock.carried().empty();  // com uma aba sendo levada, o Esc é dela
     if (actions.pressed(Cancel) || !keyboard.focused) dock.cancel();
-    if ((actions.pressed(Cancel) && !for_cards) || !keyboard.focused) arrange->cancel(), editing = -1, placing = -1;
-    shortcuts();
-    if (for_cards) { if (!carrying) card_keys(letters); }
-    else if (editing >= 0) type(letters);
-    else keys(seconds);
+    if (!play && ((actions.pressed(Cancel) && !for_cards) || !keyboard.focused)) arrange->cancel(), editing = -1, placing = -1;
+    if (keyboard.pressed(K_F5)) { if (play) stop_play(); else start_play(keyboard.down(K_LSHIFT) || keyboard.down(K_RSHIFT)); }
+    if (play) play_frame(seconds);
+    else {
+        shortcuts();
+        if (for_cards) { if (!carrying) card_keys(letters); }
+        else if (editing >= 0) type(letters);
+        else keys(seconds);
+    }
     if (actions.pressed(Fullscreen)) toggle_fullscreen();
 
     const Actions::Drag& d = actions.drag;
@@ -201,19 +209,29 @@ void EditorWindow::update(float seconds) {
     bool changed = dock.drag(d.fingers > 0, from.x, from.y, at.x, at.y);
     if (d.fingers > 0 && !dragging) {                       // a vista fica com o arrasto que não é dos painéis: o que começa dentro dela, longe das divisórias
         const float edge = dock.grip + 1;
-        hear_from(from.x, from.y);
+        if (!play) hear_from(from.x, from.y);
         drag_in_sight = dock.carried().empty() && Rect{body.x + edge, body.y + edge, body.w - 2 * edge, body.h - 2 * edge}.has(from.x, from.y);
     }
     dragging = d.fingers > 0;
     const bool ctrl = keyboard.down(K_LCTRL) || keyboard.down(K_RCTRL), shift = keyboard.down(K_LSHIFT) || keyboard.down(K_RSHIFT);
-    if (arrange->drag(dragging && drag_in_sight, from, at, body, shift, ctrl)) notice.clear();
+    if (play) {
+        if (dragging && drag_in_sight) { if (shift) watching.pan(at.x - dragged.x, at.y - dragged.y, body); else watching.orbit(at.x - dragged.x, at.y - dragged.y); }
+    }
+    else if (arrange->drag(dragging && drag_in_sight, from, at, body, shift, ctrl)) notice.clear();
     else if (!arrange->refused.empty()) notice = std::exchange(arrange->refused, {});  // o lugar em que a peça foi solta não serve: diz por quê
+    dragged = at;
     if (const auto where = actions.place(Choose); where && actions.pressed(Choose)) {
         const float x = where->x / s, y = where->y / s;
-        changed |= dock.tap(x, y), hear_from(x, y);         // depois da aba, que pode ter trocado quem está à frente
+        changed |= dock.tap(x, y);
+        if (!play) hear_from(x, y);                         // depois da aba, que pode ter trocado quem está à frente
+        const PlayButtons buttons = play_buttons(body);
+        const bool here = buttons.here.has(x, y), edits = front_body("propriedades").has(x, y) || front_body("pecas").has(x, y);
         int field = -1;
+        broken.clear();
         for (size_t i = 0; i < fields.size(); i++) if (fields[i].box.has(x, y)) field = int(i);
-        if (field >= 0) { editing = field, typing.clear(), notice.clear(); }
+        if (here || buttons.play.has(x, y)) { if (play) stop_play(); else start_play(here); }
+        else if (play) { if (edits) notice = Locked; }
+        else if (field >= 0) { editing = field, typing.clear(), notice.clear(); }
         else if (table.has(x, y)) cards->tap(x, y);
         else if (tap_pieces(x, y)) editing = -1;
         else if (body.has(x, y) && placing >= 0) {          // há o que criar: a peça nasce onde o clique aponta no chão, e fica escolhida
@@ -224,7 +242,102 @@ void EditorWindow::update(float seconds) {
         else if (body.has(x, y)) editing = -1, arrange->tap(x, y, body);
     }
     if (changed && !folder.empty() && !dock.save(folder)) fprintf(stderr, "Não deu para guardar a arrumação dos painéis em %s\n", folder.string().c_str());
-    save_cards();
+    if (!play) save_cards();
+    show_play();
+}
+
+// ---- jogar no lugar ----
+bool EditorWindow::start_play(bool from_camera) {
+    stop_play(), arrange->cancel(), dock.cancel();          // um arrasto no meio é largado, e a peça volta para o lugar
+    editing = -1, placing = -1, typing.clear(), broken.clear(), drag_in_sight = false;
+    PlayFrom from{.scene = begin.scene, .at = {}, .state = {}};
+    std::string why;
+    for (const std::string& what : begin.state) if (why.empty()) why = add_state(from.state, what);
+    if (from_camera || begin.at == "camera") from.at = arrange->sight.eye();
+    else if (!begin.at.empty() && why.empty()) why = read_place(from.at, begin.at);
+    if (why.empty()) play = Play::start(arrange->scene(), scene_path.parent_path().string(), scene_path.filename().string(), from, why, [this](const std::string& file, std::string& reason) {
+        const Shapes::One& s = arrange->shapes().find(file);
+        return s.ok ? std::optional(s.mesh) : (reason = s.why, std::nullopt);
+    });
+    if (!play) return broken = "O jogo não começou. " + why, notice = "O jogo não começou: o motivo está na vista.", false;
+    watching = arrange->sight, hero_was.reset(), notice = "Jogando uma cópia: a cena não muda.";
+    if (!play->hero().empty()) watching.target = *(hero_was = play->shown().place(play->hero()).at);
+    return true;
+}
+void EditorWindow::stop_play() {
+    if (!play) return;
+    play.reset(), stage.clear(), drag_in_sight = false;     // o arrasto que girava a câmera do jogo não passa a mexer numa peça
+    notice = "O jogo parou. A cena está como antes.";
+}
+void EditorWindow::play_frame(float seconds) {
+    const bool ctrl = keyboard.down(K_LCTRL) || keyboard.down(K_RCTRL);
+    if (keyboard.pressed(K_DEL) || (ctrl && (keyboard.pressed(K_S) || keyboard.pressed(K_Z) || keyboard.pressed(K_Y) || keyboard.pressed(K_D)))) notice = Locked;
+    look_around(watching, seconds);
+    if (!play->update(seconds)) {
+        broken = "O jogo parou. " + play->error();
+        stop_play(), notice = "O jogo parou por erro: o motivo está na vista. A cena está como antes.";
+    } else if (!play->hero().empty()) {                     // a câmera vai junto do herói
+        const Vec3 now = play->shown().place(play->hero()).at;
+        if (hero_was) watching.target += now - *hero_was;
+        hero_was = now;
+    }
+}
+// O que a vista vai mostrar no próximo quadro, já com as malhas na placa.
+void EditorWindow::show_play() {
+    Flaws unseen;                                           // o modelo que não abre já é dito pela cena que se monta
+    if (play) stage = targets_of(play->shown(), arrange->shapes(), unseen);
+    view.sync(arrange->shapes(), play ? stage : arrange->targets(), arrange->grid.step);
+}
+EditorWindow::PlayButtons EditorWindow::play_buttons(Rect body) const {
+    constexpr float Wide = 92, Here = 122, Tall = 30, Edge = 12;
+    PlayButtons found;
+    if (body.h < 120 || body.w < Wide + Here + 3 * Edge) return found;
+    found.play = {body.x + body.w - Edge - Wide, body.y + Edge, Wide, Tall};
+    if (!play) found.here = {found.play.x - 8 - Here, body.y + Edge, Here, Tall};
+    return found;
+}
+std::vector<std::string> EditorWindow::lines_of(const std::string& text, float height, float width) {
+    std::vector<std::string> lines;
+    std::string line, word;
+    const auto put = [&] {
+        if (word.empty()) return;
+        if (!line.empty() && brush.measure(line + " " + word, height).x > width) lines.push_back(std::exchange(line, {}));
+        line += (line.empty() ? "" : " ") + std::exchange(word, {});
+    };
+    for (const char c : text) if (c == ' ' || c == '\n' || c == '\t') put(); else word += c;
+    put();
+    if (!line.empty()) lines.push_back(std::move(line));
+    for (std::string& l : lines) l = brush.shorten(l, height, width);  // palavra sozinha maior que a linha
+    return lines;
+}
+// Por cima da vista: os botões, a moldura de que está jogando, os recados do jogo, e por que ele parou.
+void EditorWindow::paint_play(Rect body) {
+    const Style& style = brush.style;
+    const PlayButtons buttons = play_buttons(body);
+    for (const auto& [r, name] : {std::pair<Rect, const char*>{buttons.here, "Jogar daqui"}, {buttons.play, play ? "Parar" : "Jogar"}}) if (r.w > 0) {
+        brush.box(play ? mix(style.background, style.accent, .7f) : with(style.background, .85f), r.x, r.y, r.w, r.h, 5, true), brush.outline(style.accent, r.x, r.y, r.w, r.h);
+        brush.text(name, style.text, r.x + r.w / 2, r.y + (r.h - brush.measure(name, 16).y) / 2, 16, Face::Body, Align::Center);
+    }
+    constexpr float Letter = 17, Step = 24;
+    if (play) {
+        for (int k = 0; k < 3; k++) brush.outline(style.accent, body.x + float(k), body.y + float(k), body.w - 2 * float(k), body.h - 2 * float(k));
+        if (body.h < 120) return;
+        const std::vector<std::string> lines = lines_of(notice, Letter, buttons.play.w > 0 ? buttons.play.x - body.x - 40 : body.w - 48);  // sem passar por baixo do botão
+        float wide = 0, y = body.y + 20;
+        for (const std::string& line : lines) wide = std::max(wide, brush.measure(line, Letter).x);
+        brush.box(with(style.background, .85f), body.x + 12, body.y + 12, wide + 20, float(lines.size()) * Step + 10, 5, true);
+        for (const std::string& line : lines) brush.text(line, notice == Locked ? hex(0xF0B060) : style.accent, body.x + 22, y, Letter), y += Step;
+        y += 10;
+        for (const float top = y; const Flaw& f : play->flaws()) { if (y > top + 2 * Step) break; brush.text(brush.shorten(f.say(), 15, body.w - 32), hex(0xF0B060), body.x + 16, y, 15, Face::Body, Align::Left, true), y += Step; }
+        y = body.y + body.h - 40 - Step * float(play->said().size());
+        for (const std::string& line : play->said()) { if (y > body.y + 120) brush.text(brush.shorten(line, Letter, body.w - 32), style.text, body.x + 16, y, Letter, Face::Body, Align::Left, true); y += Step; }
+    } else if (!broken.empty() && body.w > 120) {
+        const std::vector<std::string> lines = lines_of(broken, Letter, body.w - 56);
+        const float tall = std::min(float(lines.size()) * Step + 20, body.h - 70), top = body.y + 54;
+        if (tall < Step) return;
+        brush.box(with(hex(0x3A1512), .95f), body.x + 14, top, body.w - 28, tall, 6, true);
+        for (size_t i = 0; i < lines.size() && float(i + 1) * Step <= tall; i++) brush.text(lines[i], style.text, body.x + 28, top + 12 + float(i) * Step, Letter);
+    }
 }
 
 // ---- o desenho ----
@@ -235,9 +348,9 @@ RenderTarget* EditorWindow::draw(Cmd* cmd, int frame) {
     const float s = brush.scale;                            // a vista em pontos da tela, inteiros, para a cena cair no mesmo lugar do painel
     const float left = std::round(body.x * s), top = std::round(body.y * s), right = std::min(std::round((body.x + body.w) * s), float(width())), bottom = std::min(std::round((body.y + body.h) * s), float(height()));
     const Rect pixels{left, top, right - left, bottom - top};
-    const bool shown = pixels.w >= 1 && pixels.h >= 1 && !arrange->shown().flat;
+    const bool shown = pixels.w >= 1 && pixels.h >= 1 && !(play ? play->shown() : arrange->shown()).flat;
     draw_dock(brush, dock, [this](const std::string& panel, Rect inside) { paint_panel(panel, inside); }, shown ? "vista" : "");
-    if (shown) view.draw(cmd, frame, *arrange, pixels);
+    if (shown) view.draw(cmd, frame, play ? stage : arrange->targets(), play ? watching : arrange->sight, pixels);
     transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
     if (shown) view.show(cmd, frame, pixels);
     on_gpu.draw(cmd, frame, brush, width(), height());
@@ -245,10 +358,16 @@ RenderTarget* EditorWindow::draw(Cmd* cmd, int frame) {
     return image;
 }
 void EditorWindow::paint_panel(const std::string& panel, Rect body) {
-    if (panel == "vista") return paint_sight(body);
-    if (panel == "propriedades") return paint_properties(body);
-    if (panel == "pecas") return paint_pieces(body);
-    if (panel == CardsPanel) return cards->place(body), draw_cards(brush, *cards);
+    if (panel == "vista") return paint_sight(body), paint_play(body);
+    if (panel == "propriedades" || panel == "pecas" || panel == CardsPanel) {
+        if (panel == "pecas") paint_pieces(body);
+        else if (panel == "propriedades") paint_properties(body);
+        else cards->place(body), draw_cards(brush, *cards);
+        if (!play) return;
+        brush.rect(with(brush.style.background, .7f), body.x, body.y, body.w, body.h);  // apagado: durante o jogo não se edita
+        if (body.h > 60) brush.text(brush.shorten("Jogando: F5 para", 18, body.w - 24), brush.style.accent, body.x + body.w / 2, body.y + body.h / 2 - 9, 18, Face::Body, Align::Center);
+        return;
+    }
     const std::string title = brush.shorten(dock.title(panel), 30, body.w - 24, Face::Title);  // vazio, por enquanto: só o nome, apagado, no meio
     if (body.h > 60) brush.text(title, with(brush.style.text, .22f), body.x + body.w / 2, body.y + body.h / 2 - 18, 30, Face::Title, Align::Center);
 }
@@ -271,10 +390,11 @@ static bool clip(Rect r, Vec2& a, Vec2& b) {
 void EditorWindow::paint_sight(Rect body) {
     const Arrange& a = *arrange;
     const Style& style = brush.style;
-    if (a.shown().flat) {
+    if (play ? play->shown().flat : a.shown().flat) {
         if (body.h > 60) brush.text(brush.shorten("Esta cena é 2D: a vista ainda mostra só as 3D.", 20, body.w - 24), with(style.text, .6f), body.x + body.w / 2, body.y + body.h / 2 - 12, 20, Face::Body, Align::Center);
         return;
     }
+    if (play) return;                                       // as alças e a escolha são da cena que se monta
     const auto line = [&](Vec3 from, Vec3 to, Color c, float thick) {
         auto p = a.sight.project(from, body), q = a.sight.project(to, body);
         if (p && q && clip(body, *p, *q)) brush.stroke(c, p->x, p->y, q->x, q->y, thick);
@@ -315,7 +435,7 @@ void EditorWindow::paint_sight(Rect body) {
         warn(std::filesystem::path(file).filename().string() + ": " + why);
     }
     const char* const hint = placing >= 0 ? "[Clique] no chão põe a peça  [Esc] desistir"
-                             : a.chosen.empty() ? "[Clique] escolher  [Arrastar] girar a câmera  [Shift] andar com ela  [Roda] aproximar"
+                             : a.chosen.empty() ? "[Clique] escolher  [Arrastar] girar a câmera  [Shift] andar com ela  [Roda] aproximar  [F5] jogar"
                              : "[Seta] mover  [Arco] girar  [Ctrl] soltar da grade  [Del] apagar  [Ctrl] [D] duplicar  [Ctrl] [Z] desfazer";
     if (body.h > 120 && brush.measure_phrase(hint, Letter) < body.w - 28) brush.phrase(hint, with(style.text, .85f), body.x + 14, body.y + body.h - 22, Letter, Align::Left, true);
 }
@@ -369,7 +489,7 @@ void EditorWindow::paint_properties(Rect body) {
     }
     y += 10;
     words("Grade: " + (a.grid.step > 0 ? shown_number(a.grid.step) + " m" : std::string("solta")) + "; giro de " + shown_number(a.grid.turn) + " em " + shown_number(a.grid.turn) + " graus", with(style.text, .45f), Small);
-    if (!notice.empty()) words(notice, hex(0xF0B060), Small);
+    if (!notice.empty() && !play) words(notice, hex(0xF0B060), Small);  // jogando, este painel está apagado, e o aviso fica na vista
 }
 
 // As peças, de cima para baixo: um título e uma linha para cada coisa que se cria, os dois botões, outro título e a lista.
@@ -428,7 +548,7 @@ void EditorWindow::paint_pieces(Rect body) {
 
 int EditorWindow::check(const std::vector<std::string>& requests) {
     if (requests.size() > 1 && !replay(requests[1])) return 1;
-    view.sync(*arrange);
+    show_play();
     for (int i = 0; i < 3; i++) render();
     return !requests.empty() && save_photo(requests[0]) ? 0 : 1;
 }
@@ -446,7 +566,13 @@ int run_editor(int argc, char** argv, EditorWindow& window) {
     for (size_t i = 0; i < rest.size(); i++) {
         if (rest[i] == "--arrumacao" && i + 1 < rest.size()) window.folder = std::filesystem::absolute(rest[++i]);
         else if (rest[i] == "--fichas" && i + 1 < rest.size()) window.cards_folder = std::filesystem::absolute(rest[++i]);
-        else if (rest[i].rfind("--", 0) == 0) { fprintf(stderr, "Não conheço a opção %s. Há --arrumacao PASTA, --fichas PASTA, --tela LARGURAxALTURA, --sem-janela e --gravar ARQUIVO.\n", rest[i].c_str()); return 2; }
+        else if (rest[i] == "--comeco-cena" && i + 1 < rest.size()) window.begin.scene = rest[++i];
+        else if (rest[i] == "--comeco-em" && i + 1 < rest.size()) window.begin.at = rest[++i];
+        else if (rest[i] == "--comeco-estado" && i + 1 < rest.size()) {
+            const std::string& what = rest[++i];            // o arquivo se resolve já: o programa entra na pasta dele antes de abrir
+            window.begin.state.push_back(what.ends_with(".partida.toml") ? std::filesystem::absolute(what).string() : what);
+        }
+        else if (rest[i].rfind("--", 0) == 0) { fprintf(stderr, "Não conheço a opção %s. Há --arrumacao PASTA, --fichas PASTA, --comeco-cena CENA, --comeco-em X,Y,Z, --comeco-estado PARTIDA, --tela LARGURAxALTURA, --sem-janela e --gravar ARQUIVO.\n", rest[i].c_str()); return 2; }
         else if (rest[i].ends_with(".cena.toml")) window.scene_path = std::filesystem::absolute(rest[i]);
         else requests.push_back(std::filesystem::absolute(rest[i]).string());  // o programa entra na pasta dele antes de abrir
     }

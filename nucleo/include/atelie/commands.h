@@ -32,13 +32,14 @@ std::string fits(const Rule& rule, const Value& v);
 // A cena e as fichas na mão de um comando. Guarda cada peça e cada ficha como estava antes de mexer nela: por isso todo comando se desfaz, sem escrever como.
 class Change {
 public:
-    explicit Change(Scene& s, Library* l = nullptr, Cards* c = nullptr) : live(s), library(l), set(c ? *c : spare) {}
+    explicit Change(Scene& s, Library* l = nullptr, Cards* c = nullptr, size_t* last = nullptr) : live(s), library(l), counted(last), set(c ? *c : spare) {}
     const Scene& scene() const { return live; }
     const Cards& cards() const { return set; }
     // Cria se não há; "cena" é a cena inteira. A de dentro de uma peça pronta vem inteira, e só o que mudar fica guardado.
     // Não use a referência depois de tirar a peça com remove().
     Piece& edit(const std::string& id);
     void remove(const std::string& id);                     // com tudo o que está nela
+    std::string new_id(std::string_view name) const { return counted ? live.new_id(name, *counted) : live.new_id(name); }  // para a peça que se vai criar
     void same_changes(const std::string& from, const std::string& to);  // a peça pronta `to` fica com as mesmas diferenças de `from`
     Card& card(const std::string& type, const std::string& name);  // a ficha, para mudar; cria se não há. Depois do comando, ela é conferida
     void remove_card(const std::string& type, const std::string& name);
@@ -58,6 +59,7 @@ private:
     using CardId = std::pair<std::string, std::string>;
     Scene& live;
     Library* library;
+    size_t* counted;
     std::map<std::string, std::optional<Piece>> before;
     std::set<std::string> opened, gone;
     std::vector<std::function<void()>> outside;
@@ -117,6 +119,7 @@ public:
     std::string redo();
     size_t undoable() const { return now; }                 // quantos passos há para desfazer
     size_t redoable() const { return steps.size() - now; }  // e para refazer
+    std::optional<size_t> counted;                          // com valor, a peça nova sem número ganha o próximo da conta, e não um sorteado: o mesmo começo dá os mesmos
     size_t keep = 10000;                                    // o teto de passos guardados: além dele, o mais antigo sai, e não se desfaz mais
 
 private:

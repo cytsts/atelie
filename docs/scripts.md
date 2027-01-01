@@ -47,7 +47,7 @@ O jogo manda um evento com um nome e, se quiser, alguns valores. O script o aten
 
 | Evento | Quando | O que vem |
 |---|---|---|
-| `comeco` | uma vez, quando o jogo começa | nada |
+| `comeco` | uma vez, quando o jogo começa | nada; ao [jogar no lugar](jogar.md), o número da peça que traz o script |
 | `passo` | a cada passo do jogo | os segundos que passaram |
 | o nome que o jogo quiser | quando o jogo mandar | o que o jogo mandar |
 
@@ -144,6 +144,6 @@ uma função como `lua_script`, que recebe a mesma lista. O jogo, a cena e os co
 
 ## O que falta
 
-- Cada comando do script vira um passo de desfazer. Num jogo rodando, isso enche a memória; a tarefa que puser o jogo para rodar decide o que guardar.
-- O script ainda não é ligado a uma peça pela cena: quem o carrega e manda os eventos é o programa.
+- Cada comando do script vira um passo de desfazer. Num jogo rodando, isso enche a memória: ponha zero em `Editor::keep`, como faz o [jogar no lugar](jogar.md).
+- A cena liga o script à peça por `script.arquivo`, mas só quem joga pelo editor, ou por `atelie::play`, o lê. Fora dali, quem carrega é o programa.
 - Um script não manda evento para outro.

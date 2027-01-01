@@ -10,21 +10,20 @@
 //     arrange.create(0, x, y, view), arrange.duplicate(), arrange.erase();  // cada um é um passo do mesmo desfazer
 #pragma once
 #include <array>
-#include <functional>
-#include <map>
 #include <optional>
 #include <string>
 #include <vector>
 
 #include "atelie/commands.h"
 #include "atelie/handles.h"
+#include "atelie/shapes.h"
 #include "atelie/sight.h"
 #include "atelie/snap.h"
 
 namespace atelie {
 class Arrange {
 public:
-    using Read = std::function<std::optional<Mesh>(const std::string& file, std::string& why)>;  // no computador, `load_mesh`, com a pasta do projeto na frente
+    using Read = Shapes::Read;
 
     // `folder` é a pasta do projeto e `file` o caminho da cena a partir dela, para as peças prontas. Sem `read`, peça com malha aparece como caixa.
     // `cards` são as fichas do jogo: a vista não as mostra, mas elas mudam pelos mesmos comandos e se desfazem na mesma fila.
@@ -36,6 +35,7 @@ public:
     Editor& commands() { return editor; }                   // para outro painel da janela, como a tabela das fichas, que não mexe na cena. Desfazer é só por `undo`, daqui: a vista precisa acompanhar
     const Scene& shown() const { return whole; }            // a inteira, com as peças prontas abertas e o arrasto que ainda não foi solto
     const std::vector<Target>& targets() const { return seen; }  // o que se vê e se escolhe: uma caixa ou uma malha por peça
+    Shapes& shapes() { return models; }                     // os modelos já lidos, para quem mostra outra cena da mesma pasta
     std::string owner(const std::string& id) const { return id.substr(0, id.find('/')); }  // de quem é o que se clicou: a peça pronta inteira
     Flaws flaws;                                            // o que não deu para abrir ou ler, para mostrar a quem usa
 
@@ -86,9 +86,7 @@ public:
     int changes = 0;                                        // quantas vezes a cena mudou, contando desfazer e refazer: para saber se há o que gravar
 
 private:
-    struct Shape { Mesh mesh; Vec3 low, high; bool ok = false; };
     void refresh(), place_all(), find_offers(const std::string& folder);
-    const Shape* shape(const std::string& id, const std::string& file);
     std::array<double, 3> numbers(const Piece&, std::string_view field) const;
     std::string fresh_name(std::string like) const;
     Answer apply(const std::vector<std::string>& lines);
@@ -97,11 +95,10 @@ private:
     Library library;
     Editor editor;
     std::string file;
-    Read read;
+    Shapes models;
     Scene whole;
     std::vector<Offer> offered;
     std::vector<Target> seen;
-    std::map<std::string, Shape> shapes;                    // por arquivo; cada um se lê uma vez
     enum class Mode { Idle, Looking, Carrying, Ignored } mode = Mode::Idle;
     Grip grip = Grip::None;
     bool moved = false;

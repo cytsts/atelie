@@ -78,6 +78,8 @@ Giro de 90 em 90 graus sai exato: os eixos só trocam de lugar e de sinal, sem s
 São campos como os outros: o arquivo os guarda e devolve iguais, e a versão do formato não mudou por eles. Quem os lê é o editor, ao
 [montar a cena](montar.md): ponto com a lista errada, ou que não aponta para lugar nenhum, não gruda, e o resto vale.
 
+Ao [jogar no lugar](jogar.md#o-que-roda), a cena também diz `script.arquivo`, `jogo.heroi`, `corpo.solto` e `corpo.massa`.
+
 ## O que o programa garante
 
 - **Gravar, ler e gravar de novo dá o mesmo arquivo.** As peças vão em ordem de número, os campos em ordem de letra e os números na forma mais curta.

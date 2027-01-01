@@ -78,13 +78,13 @@ std::optional<float> hit_mesh(const Ray& ray, const Affine& place, const Mesh& m
     }
     return best < INFINITY ? std::optional(best) : std::nullopt;
 }
-std::optional<Hit> pick(const Ray& ray, const std::vector<Target>& targets) {
-    std::optional<Hit> best;
+std::optional<Picked> pick(const Ray& ray, const std::vector<Target>& targets) {
+    std::optional<Picked> best;
     for (size_t i = 0; i < targets.size(); i++) {
         const Target& t = targets[i];
         auto far = hit_box(ray, t.place, t.low, t.high);    // a caixa primeiro: quem erra a caixa erra a malha
         if (far && t.mesh) far = hit_mesh(ray, t.place, *t.mesh);
-        if (far && (!best || *far < best->far)) best = Hit{int(i), *far};
+        if (far && (!best || *far < best->far)) best = Picked{int(i), *far};
     }
     return best;
 }

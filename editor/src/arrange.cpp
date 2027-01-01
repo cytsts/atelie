@@ -7,12 +7,11 @@
 #include <set>
 
 namespace atelie {
-constexpr float Marker = .25f;                              // a meia medida da caixa de quem não tem forma nenhuma
 constexpr float FarGround = 1000;                           // metros: além disto, o chão sob o ponteiro já é quase o horizonte, e não se põe peça lá
 constexpr int DeepFolders = 3, MostLooked = 5000;           // até onde se procuram cenas na pasta do projeto: pastas dentro de pastas, e arquivos olhados
 constexpr size_t MostOffers = 32, MostLetters = 200;        // quantas peças prontas se oferecem, e o tamanho do nome que o comando aceita
 
-Arrange::Arrange(Scene scene, std::string folder, std::string f, Read r, Cards cards) : library(folder), editor(std::move(scene), &library, f, std::move(cards)), file(std::move(f)), read(std::move(r)) { refresh(), find_offers(folder); }
+Arrange::Arrange(Scene scene, std::string folder, std::string f, Read r, Cards cards) : library(folder), editor(std::move(scene), &library, f, std::move(cards)), file(std::move(f)), models(std::move(r)) { refresh(), find_offers(folder); }
 
 static std::string field_of(std::string_view name) { return name == "giro" ? "lugar.giro" : "lugar.em"; }
 static std::string in_quotes(const std::string& id) { return "\"" + id + "\""; }
@@ -30,37 +29,11 @@ std::array<double, 3> Arrange::numbers(std::string_view name) const {
 }
 
 // ---- o que se vê ----
-const Arrange::Shape* Arrange::shape(const std::string& id, const std::string& model) {
-    const auto [at, fresh] = shapes.try_emplace(model);
-    Shape& s = at->second;
-    if (!fresh || !read) return s.ok ? &s : nullptr;
-    std::string why;
-    auto mesh = read(model, why);
-    if (!mesh || mesh->points.empty()) { flaws.push_back({id, "malha.arquivo", model + ": " + (why.empty() ? "não deu para ler" : why)}); return nullptr; }
-    s.mesh = std::move(*mesh), s.low = {INFINITY, INFINITY, INFINITY}, s.high = -s.low, s.ok = true;
-    for (const Point& p : s.mesh.points) for (int k = 0; k < 3; k++) s.low[k] = std::min(s.low[k], p.p[k]), s.high[k] = std::max(s.high[k], p.p[k]);
-    return &s;
-}
 void Arrange::refresh() {
-    Flaws missing;
-    whole = library.whole(editor.scene(), file, missing), grid = grid_of(editor.scene());
-    std::erase_if(flaws, [](const Flaw& f) { return f.field != "malha.arquivo"; });  // o modelo que não abriu continua sem abrir; o resto se confere de novo
-    flaws.insert(flaws.end(), missing.begin(), missing.end());
+    flaws.clear();
+    whole = library.whole(editor.scene(), file, flaws), grid = grid_of(editor.scene());
     if (!chosen.empty() && !whole.pieces.contains(chosen)) chosen.clear();
-    std::set<std::string_view> holders;                     // quem tem peça dentro não ganha caixa de marca: o que se vê é o que está nela
-    for (const auto& [id, p] : whole.pieces) if (!p.parent.empty()) holders.insert(p.parent);
-    seen.clear();
-    for (const auto& [id, p] : whole.pieces) {
-        Target t{id, {}, {-Marker, -Marker, -Marker}, {Marker, Marker, Marker}, nullptr, true};
-        const std::string model = p.text("malha.arquivo");
-        const Value* size = p.find("colisao.medida");
-        const auto* box = size ? size->as<Value::Numbers>() : nullptr;
-        if (const Shape* s = model.empty() ? nullptr : shape(id, model)) t.mesh = &s->mesh, t.low = s->low, t.high = s->high, t.marker = false;
-        else if (box && box->size() == 3 && std::min({(*box)[0], (*box)[1], (*box)[2]}) > 0) t.high = Vec3{float((*box)[0]), float((*box)[1]), float((*box)[2])} * .5f, t.low = -t.high, t.marker = false;
-        else if (holders.contains(id) || p.original()) continue;
-        seen.push_back(std::move(t));
-    }
-    place_all();
+    seen = targets_of(whole, models, flaws);
 }
 void Arrange::place_all() { for (Target& t : seen) t.place = whole.place(t.id); }
 bool Arrange::look_at(const std::string& piece) {
