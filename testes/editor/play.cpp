@@ -157,6 +157,25 @@ int main(int, char** argv) {
     check(!Play::start(out, root.string(), "rua.cena.toml", {}, why) && why.find("heroi, script.arquivo") != std::string::npos, "script de fora do projeto é recusado: " + why);
     check(before.write() == text, "e a cena continua a mesma");
 
+    // ---- quem é apagado, trocado e criado durante o jogo ----
+    const std::string head = "[cena]\nformato = 1\ntipo = \"3d\"\n";
+    const auto actor = [](const std::string& id, const std::string& script) { return "\n[" + id + "]\nnome = \"" + id + "\"\nscript.arquivo = \"scripts/" + script + ".lua\"\n"; };
+    const auto open = [&](const std::string& text_of) { Flaws f; auto s = Scene::read(text_of, f); check(bool(s), "a cena de prova se lê"); auto p = Play::start(s ? *s : Scene(), root.string(), "prova.cena.toml", {}, why); check(p && why.empty(), "o jogo de prova começa: " + why); return p; };
+    write(root / "scripts/conta.lua", "local eu\nfunction comeco(peca) eu = peca mudar(eu, 'conta.vezes', 0) end\nfunction passo() mudar(eu, 'conta.vezes', ler(eu, 'conta.vezes') + 1) end\n");
+    write(root / "casa.cena.toml", head + actor("porta", "conta"));
+    // Seis por volta: a vela, o pavio, as cópias dos dois, a casa, e o que a porta de dentro dela mudou.
+    write(root / "scripts/cria.lua", "local n = 0\nfunction passo()\n  n = n + 1\n  if n > 4 then return end\n  local nova = criar{nome = 'Vela', em = {n, 0, 0}}\n  mudar(nova, 'script.arquivo', 'scripts/fila.lua')\n"
+                                     "  criar{nome = 'Pavio', pai = nova}\n  copiar(nova)\n  usar('casa.cena.toml')\nend\n");
+    write(root / "scripts/fila.lua", "local eu\nfunction comeco(peca) eu = peca end\nfunction passo() local n = (ler('cena', 'fila.ultimo') or 0) + 1 mudar('cena', 'fila.ultimo', n) mudar(eu, 'fila.vez', n) end\n");
+    const auto made = [&] {
+        play = open("[cena]\nformato = 1\ntipo = \"3d\"\nscript.arquivo = \"scripts/cria.lua\"\n\n[vela-00001]\nnome = \"A que já havia\"\n");
+        if (play) run(*play, .2);
+        check(play && play->error().empty() && play->scene().pieces.size() == 1 + 4 * 6 && play->scene().pieces.at("vela-00001").name == "A que já havia", "as peças novas não tomam o número de quem já estava: " + (play ? play->error() : why));
+        return play ? play->scene().write() : "";
+    };
+    const std::string once = made(), twice = made();
+    check(!once.empty() && once == twice, "com peças criadas, copiadas e usadas sem número, o mesmo começo dá a mesma cena gravada");
+
     // ---- o que não cabe na física não impede de jogar ----
     Scene odd;
     odd.pieces["solta"] = {"Solta", "", "", {{"corpo.solto", true}}};

@@ -63,8 +63,10 @@ function passo(segundos)
 end
 ```
 
-A peça que um script cria, se tiver `script.arquivo`, também começa; a que ele apaga leva o script junto. Os recados de `dizer` aparecem embaixo, na vista:
-os cinco últimos. O que para alguém é o que a [cena vira em colisão](fisica.md#a-cena-vira-colisão), e acompanha a peça que o script leva.
+A peça que um script cria, se tiver `script.arquivo`, também começa; a que ele apaga leva o script junto.
+
+Os recados de `dizer` aparecem embaixo, na vista: os cinco últimos. O que para alguém é o que a [cena vira em colisão](fisica.md#a-cena-vira-colisão),
+e acompanha a peça que o script leva.
 
 ## De onde começa
 
@@ -116,7 +118,8 @@ play.reset();                                               // parar
 ```
 
 A cena entra por referência que não deixa mudar, e é copiada. A cópia não guarda passos de desfazer, que num jogo só encheriam a memória. Os passos são
-sempre iguais: o mesmo começo dá o mesmo jogo. Num quadro cabem até cinco; se a máquina não dá conta, o jogo anda mais devagar.
+sempre iguais, e a peça que um script cria sem dizer o número ganha o próximo de uma conta, como `vela-00001`, e não um sorteado: o mesmo começo dá o mesmo
+jogo. Num quadro cabem até cinco; se a máquina não dá conta, o jogo anda mais devagar.
 
 ## Testes
 

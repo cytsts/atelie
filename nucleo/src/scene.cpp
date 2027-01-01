@@ -58,9 +58,8 @@ bool good_field(std::string_view s) {
     return s.size() <= 80 && dot != s.npos && word(s.substr(0, dot)) && word(s.substr(dot + 1));
 }
 
-std::string Scene::new_id(std::string_view name) const {
+static std::string bare_id(std::string_view name) {          // "Árvore grande" vira "arvore-grande-"
     static constexpr std::string_view Bare = "aaaaaaaceeeeiiiidnooooo-ouuuuypsaaaaaaaceeeeiiiidnooooo-ouuuuypy";  // de À a ÿ, sem acento
-    static constexpr std::string_view Tail = "23456789abcdefghjkmnpqrstvwxyz";  // sem as que se confundem
     std::string base;
     for (size_t i = 0; i < name.size() && base.size() < 40;) {
         const auto u = letter(name, i);
@@ -71,10 +70,23 @@ std::string Scene::new_id(std::string_view name) const {
     }
     if (base.empty()) base = "peca";
     if (base.back() != '-') base += '-';
+    return base;
+}
+std::string Scene::new_id(std::string_view name) const {
+    static constexpr std::string_view Tail = "23456789abcdefghjkmnpqrstvwxyz";  // sem as que se confundem
+    const std::string base = bare_id(name);
     thread_local std::mt19937 dice{std::random_device{}()};
     for (;;) {
         std::string id = base;
         for (int i = 0; i < 5; i++) id += Tail[std::uniform_int_distribution<size_t>(0, Tail.size() - 1)(dice)];
+        if (!pieces.contains(id)) return id;
+    }
+}
+std::string Scene::new_id(std::string_view name, size_t& last) const {
+    const std::string base = bare_id(name);
+    for (;;) {
+        const std::string n = std::to_string(++last);
+        std::string id = base + std::string(n.size() < 5 ? 5 - n.size() : 0, '0') + n;  // com zeros, a ordem dos números é a de criação
         if (!pieces.contains(id)) return id;
     }
 }

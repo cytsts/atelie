@@ -75,6 +75,11 @@ static void ids() {
     Scene s;
     const std::string a = s.new_id("Árvore grande"), b = s.new_id("Árvore grande");
     check(a.starts_with("arvore-grande-") && a.size() == 19 && a != b, "o número sai do nome, sem acento, e não se repete");
+    size_t last = 0;
+    s.pieces["vela-00002"];
+    const std::string first = s.new_id("Vela", last), second = s.new_id("Vela", last);
+    check(first == "vela-00001" && second == "vela-00003" && last == 3, "em sequência, o número é o próximo livre, e o que já existe não se repete");
+    s.pieces.erase("vela-00002");
     check(s.new_id("").starts_with("peca-") && s.new_id("雪 ❄").starts_with("peca-") && s.new_id("3 Çãs!").starts_with("cas-"), "nome sem letra nossa também dá número");
     for (const char* name : {"", "3", "çÇ", "a\xFF\xFE", "  --  ", "Muito comprido mesmo, com mais de quarenta letras no nome"}) { Scene one; one.pieces[s.new_id(name)]; check(one.flaws().empty(), "e sempre serve"); }
 }

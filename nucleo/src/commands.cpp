@@ -46,7 +46,7 @@ void Change::remove(const std::string& id) { for (auto& [gone, p] : live.remove(
 // ---- os que já vêm ----
 static std::string text(const Arguments& a, std::string_view name) { const auto i = a.find(name); const auto* t = i == a.end() ? nullptr : i->second.as<std::string>(); return t ? *t : ""; }
 static std::string create(Change& c, const Arguments& a) {
-    const std::string id = a.contains("numero") ? text(a, "numero") : c.scene().new_id(text(a, "nome"));
+    const std::string id = a.contains("numero") ? text(a, "numero") : c.new_id(text(a, "nome"));
     if (c.scene().pieces.contains(id)) return "numero: já há uma peça " + id;
     if (id == TheScene) return "numero: este é o da própria cena";
     Piece& p = c.edit(id);
@@ -65,7 +65,7 @@ static std::string copy(Change& c, const Arguments& a) {
         next.pop_back();
         if (twin.contains(id)) continue;                    // só numa cena com pais em círculo, e a conferência a recusa depois
         Piece p = c.scene().pieces.at(id);                  // a original fica: isto é outra
-        const std::string made = c.scene().new_id(p.name);
+        const std::string made = c.new_id(p.name);
         if (const auto up = twin.find(p.parent); up != twin.end()) p.parent = up->second;
         twin[id] = made, c.edit(made) = std::move(p), c.same_changes(id, made);
         for (const std::string& child : inside[id]) next.push_back(child);
@@ -215,10 +215,10 @@ Answer Editor::finish(Change& change, std::string wrong, std::string what) {
     while (steps.size() > keep) steps.pop_front(), now--;   // além do teto, o passo mais antigo sai
     return {true, change.made};
 }
-Answer Editor::run(std::string_view name, const Arguments& with) { Change c(live, library); std::string wrong = apply(c, name, with); return finish(c, std::move(wrong), std::string(name)); }
+Answer Editor::run(std::string_view name, const Arguments& with) { Change c(live, library, counted ? &*counted : nullptr); std::string wrong = apply(c, name, with); return finish(c, std::move(wrong), std::string(name)); }
 Answer Editor::run(std::string_view line) { return run(std::vector<std::string>{std::string(line)}); }
 Answer Editor::run(const std::vector<std::string>& lines) {
-    Change c(live, library);
+    Change c(live, library, counted ? &*counted : nullptr);
     std::string wrong, what;
     for (size_t i = 0; i < lines.size() && wrong.empty(); i++) {
         wrong = apply(c, lines[i]), what += (i ? "; " : "") + lines[i];

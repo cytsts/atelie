@@ -249,7 +249,7 @@ std::unique_ptr<Play> Play::start(const Scene& scene, const std::string& folder,
     if (!file.empty()) in.library.put(file, scene);         // vale a que está aberta, com o que ainda não se gravou
     const Scene* first = from.scene.empty() ? &scene : in.library.find(from.scene, why);
     if (!first) return nullptr;
-    in.editor.emplace(*first, &in.library, in.file), in.editor->keep = 0;
+    in.editor.emplace(*first, &in.library, in.file), in.editor->keep = 0, in.editor->counted = 0;
     try { why = in.begin(from); } catch (const std::exception& e) { why = e.what(); }
     return why.empty() ? std::move(play) : nullptr;
 }
