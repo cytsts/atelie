@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "motor"))
 from virtual_screen import Program, Screen
+from hand import Hand
 
 program, editor, compare = sys.argv[1:4]
 folder = Path(sys.argv[4]).resolve() / "editor-janela"       # inteira: o programa entra na pasta dele, e pasta de ajustes pela metade não vale
@@ -44,31 +45,6 @@ def written(name, start, end, release):
     lines = ["atelie-momentos 1"] + [f"0.016{' tela 960 540 4' if not i else ''} dedo 0 {x:.0f} {y:.0f}" for i, (x, y) in enumerate(steps)] + ["0.016"] * release
     (folder / f"{name}.txt").write_text("\n".join(lines) + "\n")
     return folder / f"{name}.txt"
-
-
-class Hand:
-    """O mouse, em pontos da janela."""
-    def __init__(self, screen, p):
-        self.t, self.p = screen, p
-        screen.connect(), screen.promise_borders(), screen.focus(), screen.move_to(100, 300)
-        p.expect(lambda: p.last("mouse") not in ("", "mouse 0 0"), "o mouse está na janela")
-        before = p.last("mouse")
-        screen.move_to(120, 320)
-        p.expect(lambda: p.last("mouse") != before, "e anda")
-        x, y = (int(v) for v in p.last("mouse").split()[1:])
-        self.left, self.top = 120 - x, 320 - y            # onde a janela ficou na tela
-
-    def to(self, x, y):
-        self.t.move_to(self.left + round(x), self.top + round(y))
-
-    def carry(self, start, end, steps=8):
-        """Aperta num ponto e vai até o outro, sem soltar."""
-        self.to(*start), self.t.hold(1, True)
-        for i in range(1, steps + 1):
-            self.to(start[0] + (end[0] - start[0]) * i / steps, start[1] + (end[1] - start[1]) * i / steps)
-
-    def drop(self):
-        self.t.hold(1, False)
 
 
 shoot("padrao", "--arrumacao", kept)

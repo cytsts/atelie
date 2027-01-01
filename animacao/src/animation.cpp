@@ -59,14 +59,20 @@ Pose mix(const Pose& a, const Pose& b, float share) {
 }
 
 Playing& Mixer::play(const Clip& clip, float fade) {
+    const bool at_once = !(fade > 0);                       // sem tempo de passagem, a troca vale já, e não só no próximo `advance`
+    if (at_once) std::erase_if(playing, [&](const Playing& p) { return p.clip != &clip; });
     size_t found = playing.size();
     for (size_t i = 0; i < playing.size(); i++) {
         playing[i].goal = 0, playing[i].fade = fade;
         if (playing[i].clip == &clip) found = i;
     }
-    if (found == playing.size()) playing.push_back({.clip = &clip, .weight = playing.empty() || !(fade > 0) ? 1.f : 0.f});  // o primeiro não tem de quem vir
-    playing[found].goal = 1, playing[found].fade = fade;
-    return playing[found];
+    if (found == playing.size()) playing.push_back({.clip = &clip, .weight = playing.empty() ? 1.f : 0.f});  // o primeiro não tem de quem vir
+    Playing& p = playing[found];
+    p.goal = 1, p.fade = fade;
+    if (at_once) p.weight = 1;
+    // Sem laço e já no fim, tocar de novo recomeça: senão ficava parado ali. De trás para a frente, o fim é o começo.
+    if (!p.loop && ((p.speed > 0 && p.time >= clip.seconds) || (p.speed < 0 && p.time <= 0))) p.time = p.speed > 0 ? 0 : clip.seconds;
+    return p;
 }
 void Mixer::advance(float seconds) {
     for (Playing& p : playing) {

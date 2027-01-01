@@ -88,6 +88,18 @@ static void plays() {
     check(near(foot(s, m.pose(s)), foot_at(60)) && near(m.playing[0].time, 1), "sem laço, para no fim");
     m.playing[0].speed = -1, m.advance(.75f);
     check(near(foot(s, m.pose(s)), foot_at(15)), "velocidade negativa toca de trás para a frente");
+
+    // Sem laço, o movimento que já acabou recomeça quando é tocado de novo. No meio do caminho, segue de onde está.
+    Mixer once;
+    once.play(a).loop = false;
+    once.advance(5), once.play(a);
+    check(once.playing.size() == 1 && near(once.playing[0].time, 0) && near(foot(s, once.pose(s)), foot_at(0)), "tocar de novo o movimento sem laço que já acabou recomeça do começo: " + said(foot(s, once.pose(s))));
+    once.advance(.25f), once.play(a);
+    check(near(once.playing[0].time, .25f) && near(foot(s, once.pose(s)), foot_at(15)), "no meio do caminho, tocar de novo não recomeça");
+    once.playing[0].speed = -1, once.advance(5), once.play(a);
+    check(near(once.playing[0].time, 1) && near(foot(s, once.pose(s)), foot_at(60)), "de trás para a frente, recomeça do fim");
+    once.playing[0].speed = 0, once.play(a);
+    check(near(once.playing[0].time, 1), "e parado no fim de propósito, com velocidade zero, fica onde está");
 }
 
 static void mixes() {
@@ -129,6 +141,10 @@ static void fades() {
     m.play(a, 0);
     m.advance(.001f);
     check(m.playing.size() == 1 && near(foot(s, m.pose(s)), foot_at(60)), "sem tempo de passagem, troca na hora");
+    m.play(b, 0);
+    check(near(foot(s, m.pose(s)), foot_at(-30, 1.2f)), "e a pose tirada logo depois, sem esperar o tempo andar, já é só a do movimento novo: " + said(foot(s, m.pose(s))));
+    m.play(a, .4f), m.advance(.1f), m.play(a, 0);
+    check(near(foot(s, m.pose(s)), foot_at(60)), "também quando o movimento pedido ainda estava entrando: " + said(foot(s, m.pose(s))));
 }
 
 static void skins() {

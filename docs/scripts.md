@@ -74,7 +74,8 @@ local vaso = criar{nome = "Vaso", pai = mesa}                -- pelo nome dá pa
 ```
 
 `criar`, `usar` e `copiar` devolvem o número da peça nova. Um valor é sim ou não, número, texto, ou uma lista só de números ou só de textos, como
-num campo da [cena](formato-da-cena.md). Como tudo passa pelos comandos, o que o script fez se desfaz como o que uma pessoa fez.
+num campo da [cena](formato-da-cena.md). Tabela com nome dentro, como `{x = 1}` ou `{1, 2, x = 3}`, não é lista, e é recusada com erro. Como tudo
+passa pelos comandos, o que o script fez se desfaz como o que uma pessoa fez.
 
 ## Quando dá erro
 
@@ -96,12 +97,15 @@ caixa.lua, linha 3: unexpected symbol near '='
 - **Não carrega código já compilado.** `load` só lê texto, e não há `string.dump`.
 - **Não trava o jogo.** Cada chamada tem um teto de um milhão de instruções. Um laço sem fim vira erro, com a linha, e `pcall` não o segura.
 - **Não enche a memória.** Tudo o que o script guarda cabe em 64 MB; passou, é erro.
+- **Não tem finalizador.** `setmetatable` recusa a tabela que traz `__gc`: o Lua o rodaria fora do teto de instruções, na coleta e ao fechar,
+  já depois do erro. O `__close`, de `local x <close>`, continua valendo: roda dentro da chamada, e o teto vale nele.
 
 Os dois tetos mudam em `lua_script(lista, {.steps = 200000, .memory = 8 << 20})`. Também saíram `print`, que dá lugar a `dizer`, e `collectgarbage`.
 
 O mesmo script dá o mesmo resultado toda vez: `math.random` começa sempre igual, e `pairs` percorre uma tabela de nomes na mesma ordem.
 
-O que o teto de instruções não vê: uma busca de padrão muito custosa, como `string.find` com vários `.*` seguidos, roda dentro do Lua sem contar.
+O que o teto de instruções não vê: as funções do próprio Lua são escritas em C, e o que roda dentro delas não conta instruções. É o caso de uma
+busca de padrão muito custosa, como `string.find` com vários `.*` seguidos, e de `table.move`, `string.rep` e parecidas com um intervalo enorme.
 
 ## Quanto custa
 
