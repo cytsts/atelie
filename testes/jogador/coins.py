@@ -33,7 +33,7 @@ def runs(steps, *jumps):
 STORY = {
     "menu": ["--passos", "3"],
     "uma-moeda": [*taps("pular"), "--passos", "40", *runs(74), "--passos", "20"],
-    "pausa": taps("voltar"),
+    "pausa": taps("pausa"),
     "opcoes": [*taps("baixo", "pular", "agir", "baixo"), *taps(*["esquerda"] * 4)],
     "idioma": taps("agir", "agir", "agir", "baixo", "cima", "pular"),
     "menu-de-novo": taps("baixo", "baixo", "pular", "baixo", "pular"),
