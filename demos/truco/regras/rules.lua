@@ -175,6 +175,14 @@ local function play(variant, state, place)
   state.turn = leader
 end
 
+-- Por que o pedido não vale agora, ou nada se ele vale.
+local function why_no_raise(variant, state)
+  if state.stage == "scored" or state.stage == "over" then return "a mão já acabou" end
+  if state.closed then return "nesta mão ninguém pede" end
+  if (state.stage == "reply" and state.asked or state.level) >= #variant.stakes then return "já se pediu o máximo" end
+  if state.stage == "play" and state.raiser == rules.team(state.turn) then return "quem pediu por último não pede de novo" end
+end
+
 -- Faz a jogada de quem está na vez. Jogada que não está em `actions` é recusada com o motivo, e a partida não muda.
 function rules.apply(variant, state, action)
   if type(action) ~= "table" then return nil, "a jogada é uma tabela, com o tipo em kind" end
@@ -184,7 +192,7 @@ function rules.apply(variant, state, action)
       place = legal.place or legal.card and index(state.hands[state.turn], legal.card) or 0
     end
   end
-  if not place then return nil, "não pode: " .. tostring(action.kind) end
+  if not place then return nil, action.kind == "raise" and why_no_raise(variant, state) or "não pode: " .. tostring(action.kind) end
   local team = rules.team(state.turn)
   if action.kind == "play" then
     play(variant, state, place)

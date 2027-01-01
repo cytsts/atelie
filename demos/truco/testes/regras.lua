@@ -185,6 +185,31 @@ tests["as sementes: a das cartas decide só as cartas, a da máquina não muda n
   for _, count in ipairs(times) do assert(count > 850 and count < 1150, "sorteio torto: " .. count) end
 end
 
+tests["pedido recusado diz por quê"] = function()
+  local function refused(state, wanted)
+    local before = common.text(state)
+    local done, why = rules.apply(paulista, state, {kind = "raise"})
+    assert(not done, "aceitou o pedido")
+    equal(why, wanted, "o motivo")
+    equal(common.text(state), before, "a partida")
+  end
+  local state = table_with(paulista)
+  act(paulista, state, "raise")
+  act(paulista, state, "accept")
+  refused(state, "quem pediu por último não pede de novo")
+  state = table_with(paulista)
+  for _ = 1, 4 do act(paulista, state, "raise") end
+  refused(state, "já se pediu o máximo")
+  act(paulista, state, "accept")
+  refused(state, "já se pediu o máximo")
+  refused(table_with(paulista, nil, "KO", {11, 0}), "nesta mão ninguém pede")
+  refused(table_with(paulista, nil, "KO", {11, 11}), "nesta mão ninguém pede")
+  state = table_with(paulista)
+  act(paulista, state, "raise")
+  act(paulista, state, "run")
+  refused(state, "a mão já acabou")
+end
+
 tests["jogada que não pode é recusada e não muda nada"] = function()
   local state = table_with(paulista)
   local before = common.text(state)
