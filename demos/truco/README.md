@@ -35,12 +35,17 @@ parceiros e a queda de 24 pontos ficaram de fora.
 Da [Wikipédia](https://pt.wikipedia.org/wiki/Truco) e do [Pagat](https://www.pagat.com/put/truco_br.html), lidos em 01/01/2027. Os dois não
 concordam em tudo, e cada mesa tem a sua regra. Onde divergem, o projeto escolheu assim:
 
-- os valores do mineiro, a mão de dez e as três vazas empatadas são os da Wikipédia; o Pagat dá ao mineiro os mesmos valores do paulista e a mão
-  de onze;
+- os valores do mineiro são os da Wikipédia. O Pagat dá a ele os mesmos do paulista, com mão de onze, e conta que há quem jogue em 2, 4, 6, 8 e
+  12, com mão de dez;
+- **o pedido vale a mão inteira nas duas variantes.** No Pagat isso é só do paulista: no mineiro o truco é pela vaza em curso, e quem a ganha leva a
+  mão;
+- aumentar vale mesmo quando só aceitar já daria a vitória. O Pagat proíbe isso no mineiro;
+- a mão de ferro é às cegas nas duas. O Pagat conta que há quem a jogue, no mineiro, vendo as próprias cartas;
 - quem abre depois do empate, a ordem das manilhas e as quatro do mineiro são do Pagat;
-- quem da dupla responde ao pedido é escolha nossa: as fontes falam só na dupla.
+- quem responde ao pedido é quem jogaria em seguida, que é o costume segundo o Pagat. Lá, qualquer um da dupla pode responder; aqui, só ele.
 
 Mudou a sua regra? Copie `regras/mineiro.lua`, troque os valores e passe a tabela nova às funções. O código não conhece nenhuma variante pelo nome.
+Não apague `iron` sem querer: sem ele não há mão de ferro, e com as duas duplas quase lá a mão é comum, com as cartas à vista e com pedido.
 
 ## As regras em Lua
 
