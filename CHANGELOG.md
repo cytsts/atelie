@@ -38,3 +38,4 @@ Blender ao lado, sem janela: roda o script de uma ferramenta, devolve o que ele 
 Montar a cena no editor: a vista mostra a cena em 3D, e a peça escolhida se move e gira por alças ou por número, para na grade e gruda nos pontos de encaixe.
 Dois módulos grudados não deixam fresta: giro de 90 em 90 graus sai exato, e as faces ficam no mesmo plano, bit a bit.
 Animação em quadros: a folha de quadros vira animações com nome, tempo por quadro e aviso no quadro marcado, e dura o mesmo com qualquer número de quadros por segundo.
+Personagem 2D por partes: as camadas de um `.ora` viram partes que se trocam e mudam de cor, e `build/nucleo/personagem` monta a folha nas quatro direções, sem parte solta. Veja `docs/personagem-por-partes.md`.

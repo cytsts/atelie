@@ -35,7 +35,8 @@ As [cenas de prova](exemplos/cenas/LEIA-ME.md) são maiores: um vale e a sala de
 
 `build/imagens/imagens` é a base de um jogo 2D: pixel art recortada de uma folha, em camadas com paralaxe, e uma câmera que não borra nem treme. Dez mil
 imagens saem em poucos desenhos. [Como funciona](docs/imagens-2d.md). O herói anda por uma [animação em quadros](docs/animacao-em-quadros.md), que dura o
-mesmo com qualquer número de quadros por segundo.
+mesmo com qualquer número de quadros por segundo. E `build/nucleo/personagem` monta o [personagem por partes](docs/personagem-por-partes.md): as camadas de um
+arquivo de pintura viram roupas e cabelos que se trocam e mudam de cor, e sai a folha nas quatro direções.
 
 ## A ideia
 
