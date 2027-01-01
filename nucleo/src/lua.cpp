@@ -49,6 +49,7 @@ struct Machine final : Script {
     lua_State* state = nullptr;
     long left = 0;                                          // instruções que ainda cabem nesta chamada
     size_t used = 0;                                        // bytes que o script guarda agora
+    std::string loaded;                                     // o nome que `load` recebeu: vale para o erro que chega sem arquivo, como o do teto de memória
     std::string file;                                       // onde o erro aconteceu, quando a mensagem não diz
     int line = 0;
 };
@@ -243,12 +244,13 @@ bool Machine::guarded(lua_CFunction work, void* job) {
     else if (lua_type(state, -1) == LUA_TSTRING) e = parse(lua_tostring(state, -1));
     else e.what = "o script parou com error() e um valor que não é texto";
     if (!e.line) e.file = file, e.line = line;
+    if (e.file.empty()) e.file = loaded;
     close();
     stopped = std::move(e);
     return false;
 }
 bool Machine::load(std::string_view text, const std::string& name) {
-    close(), stopped.reset(), used = 0;
+    close(), stopped.reset(), used = 0, loaded = name;
     state = lua_newstate(allot, this);
     if (!state) { stopped = ScriptError{name, "não há memória para o script começar"}; return false; }
     Source source{text, "@" + name};

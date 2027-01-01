@@ -140,6 +140,7 @@ static void limits() {
     stopped("function comeco()\n  local outro = coroutine.wrap(function() while true do pcall(coroutine.yield) end end)\n  while true do pcall(outro) end\nend\n", -1, "instruções", "nem uma corrotina");
     stopped("function comeco()\n  local t = {}\n  while true do pcall(function() t[#t + 1] = ('x'):rep(100000) .. #t end) end\nend\n", -1, "", "nem guardar sem parar");
     stopped("function comeco()\n  local s = ('x'):rep(1e8)\nend\n", -1, "passou do teto de memória, de 4 MB", "texto grande demais bate no teto de memória");
+    check(script->error() && script->error()->file == "teto.lua" && script->error()->line == 0 && script->error()->say() == "teto.lua: passou do teto de memória, de 4 MB", "e o erro que chega sem linha ainda diz o arquivo");
     stopped("function comeco()\n  return 1 + comeco()\nend\n", -1, "", "função que se chama sem parar vira erro");
     check(script->load("function passo() local x = 0 for i = 1, 3000 do x = x + i end end", "leve.lua"), "um script leve carrega");
     bool all = true;
