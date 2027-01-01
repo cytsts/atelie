@@ -3,6 +3,7 @@
 # Roda os testes das regras das damas: compila em out/damas/ o Lua do projeto, sem placa de vídeo nem janela, e passa os testes nele.
 #
 #   ferramentas/pesado.py demos/damas/testes/rodar.sh          o rápido, em menos de um minuto
+#   ferramentas/pesado.py demos/damas/testes/rodar.sh longo    o rápido e o longo, com as cem partidas entre os níveis
 set -e
 cd "$(dirname "$0")/../../.."
 made=out/damas/rodar
@@ -15,3 +16,5 @@ if [ ! -e "$made" ] || [ -n "$(find nucleo motor/include demos/damas/testes -new
 fi
 "$made" demos/damas regras.lua 100000000000
 "$made" demos/damas contagem.lua 100000000000
+"$made" demos/damas teto.lua                                # com o teto de instruções que o jogo tem
+if [ "$1" = longo ]; then "$made" demos/damas longo.lua 100000000000; fi
