@@ -208,6 +208,29 @@ static void full() {
     check(sound.size() == 7, "das que somem, só ficam as últimas: " + std::to_string(sound.size()));
 }
 
+static void all_stop() {
+    Sound sound(Output::Memory, 2);
+    const std::string la = file("cena.wav", tone(440, 1, 48000), 48000), song = file("tema.wav", tone(300, 1, 48000), 48000);
+    const Volumes before = sound.volumes();
+    sound.volume(Bus::Music, .5f);
+    const Volumes game = sound.volumes();
+    check(before == Volumes{1, 1, 1, 1, 1} && game == Volumes{1, .5f, 1, 1, 1}, "os volumes saem todos juntos, na ordem dos grupos");
+    for (int scene = 0; scene < 5; scene++) {
+        const Voice a = sound.play(la, {.repeat = true}), b = sound.play(la, {.bus = Bus::Ambience, .repeat = true});
+        check(a && b && sound.music(song, 0), "a cena nova tem todos os lugares, sem esperar");
+        sound.stop_all();
+    }
+    check(sound.size() == 3, "e as que já tinham calado não se juntam: " + std::to_string(sound.size()));
+    check(peak(sound.mix(.2), .03, .2) == 0 && sound.size() == 0, "calar tudo cala também a música");
+    check(sound.music(song, 0) && near_to(hear(sound.mix(.2), 300, .05, .2).loud, .25, .005), "e a mesma música pode recomeçar");
+    sound.volume(Bus::All, 0), sound.volume(Bus::Music, 3), sound.volumes(game);
+    sound.mix(.1);
+    check(sound.volumes() == game && near_to(hear(sound.mix(.2), 300, 0, .2).loud, .25, .005), "os volumes voltam ao que eram, e se ouve");
+    sound.stop_all(.4f);
+    const auto fading = sound.mix(.5);
+    check(near_to(hear(fading, 300, .19, .21).loud, .125, .02) && peak(fading, .41, .5) == 0, "ou some aos poucos");
+}
+
 static void stop_twice() {
     Sound sound(Output::Memory);
     const Voice v = sound.play(file("duas.wav", tone(440, 1, 48000), 48000), {.repeat = true});
@@ -252,7 +275,7 @@ int main(int argc, char** argv) {
     if (argc != 3) return 2;
     folder = fs::path(argv[2]) / "sons";
     fs::remove_all(folder), fs::create_directories(folder);
-    plays(), repeats(), has_place(), long_music(), volumes(), changes_music(), formats(argv[1]), fails(), full(), stop_twice(), one_name(), no_card(), writes();
+    plays(), repeats(), has_place(), long_music(), volumes(), changes_music(), formats(argv[1]), fails(), full(), all_stop(), stop_twice(), one_name(), no_card(), writes();
     fs::remove_all(folder);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;

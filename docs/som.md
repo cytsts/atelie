@@ -16,6 +16,7 @@ sound.music("musicas/floresta.ogg");                           // a de antes som
 
 sound.listen(eye, front);                                      // a cada quadro: de onde se ouve
 sound.stop(rain, 3);                                           // some em três segundos
+sound.stop_all();                                              // cala tudo, e a música também
 ```
 
 No CMake: `target_link_libraries(jogo PRIVATE atelie::sound)`. Não precisa de placa de vídeo nem de janela. Use sempre da mesma linha de execução.
@@ -41,6 +42,14 @@ por causa da capa do disco, é recusado: tire a capa.
 | `Bus::All` | `tudo` | fica por cima dos quatro | |
 
 `sound.volume(Bus::Music, 0.5f)` vale para o que já toca e para o que vier. Vai de 0 a 4, e 1 é como está no arquivo. Cada som tem ainda o seu.
+
+Ao trocar de cena ou parar, guarde e devolva os cinco de uma vez:
+
+```cpp
+const Volumes before = sound.volumes();                        // antes de a cena mexer neles
+sound.stop_all();                                              // ao sair: todos os lugares ficam livres na hora
+sound.volumes(before);
+```
 
 O que se lê aos poucos gasta a memória de dois segundos de som, dure o que durar. O que fica na memória fica até o `Sound` acabar: um minuto em
 dois lados, a 48 mil por segundo, são 23 MB. Por isso som longo vai em `Music` ou `Ambience`.

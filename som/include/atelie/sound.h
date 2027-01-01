@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Som: tocar, repetir, pôr num lugar do mundo e trocar de música. O jogo só fala com isto; quem mistura fica escondido e se pode trocar. O guia é docs/som.md.
 #pragma once
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -14,6 +15,7 @@ namespace atelie {
 
 enum class Output { Speaker, Memory };                      // a placa de som; ou a memória, para teste e para gravar: nada se ouve
 enum class Bus { All, Music, Ambience, Jingle, Effect };    // cada um com o seu volume; All fica por cima dos outros
+using Volumes = std::array<float, 5>;                       // o de cada um, na ordem de Bus
 
 struct Voice {                                              // o número de um som tocando. O de um que acabou nunca vale para outro
     uint64_t id = 0;
@@ -46,6 +48,7 @@ public:
     bool load(const std::string& path);                     // põe na memória antes da hora, para o primeiro play não esperar o disco
     Voice play(const std::string& path, const Play& how = {});
     void stop(Voice v, float seconds = .02f);               // some nesse tempo; o de sempre é curto, e só evita o estalo
+    void stop_all(float seconds = .02f);                    // cala tudo, e a música também: ao trocar de cena ou parar. Os lugares ficam livres na hora
     bool playing(Voice v) const;
     size_t size() const;                                    // quantos estão tocando
     void volume(Voice v, float volume);
@@ -57,6 +60,8 @@ public:
 
     void volume(Bus b, float volume);                       // de 0 a 4, e vale para o que já toca
     float volume(Bus b) const;
+    Volumes volumes() const;                                // para guardar antes de uma cena, e devolver depois
+    void volumes(const Volumes& all);
     void listen(Vec3 at, Vec3 front = {0, 1, 0}, Vec3 up = {0, 0, 1});  // de onde se ouve: quase sempre, a câmera
 
     std::vector<float> mix(double seconds);                 // só em Memory: anda esse tempo e devolve o que se ouviria

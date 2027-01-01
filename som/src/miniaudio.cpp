@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <map>
+#include <tuple>
 #include <utility>
 
 #define STB_VORBIS_HEADER_ONLY
@@ -22,8 +23,8 @@
 namespace atelie {
 namespace {
 constexpr ma_uint32 Chunk = Sound::Rate / 100;              // de quanto em quanto mix() anda: bem menos que o pedaço de um segundo que se lê adiante
-constexpr int Buses = 5;
-enum class Seat { Common, Music };                          // só os comuns contam no teto: a música tem lugar próprio
+constexpr int Buses = int(std::tuple_size_v<Volumes>);
+enum class Seat { Common, Music, Leaving };                 // só os comuns contam no teto: a música tem lugar próprio, e o que stop_all() calou já não é de ninguém
 constexpr int Songs = 4;                                    // a da vez e as que ainda somem. Mais que isso, a mais antiga é cortada
 struct Playing { ma_sound sound; bool placed = false; Seat seat = Seat::Common; };  // o miniaudio guarda o endereço: não pode mudar de lugar
 
@@ -79,7 +80,7 @@ struct Sound::Inner {
     ma_resource_manager files;
     ma_engine engine;
     std::array<ma_sound_group, Buses> buses;
-    std::array<float, Buses> volumes{1, 1, 1, 1, 1};
+    Volumes volumes{1, 1, 1, 1, 1};
     std::map<uint64_t, std::unique_ptr<Playing>> voices;
     std::map<std::string, std::string> kept;                // os que já estão na memória: como foram pedidos, e o caminho de verdade, um por arquivo
     uint64_t last = 0;
@@ -190,6 +191,11 @@ Voice Sound::Inner::play(const std::string& path, const Play& how, Seat seat) {
 }
 
 void Sound::stop(Voice v, float seconds) { if (Playing* p = inner->find(v); p && Inner::alive(*p)) ma_sound_stop_with_fade_in_milliseconds(&p->sound, milliseconds(seconds)); }
+void Sound::stop_all(float seconds) {
+    inner->drop([](const Playing& p) { return !Inner::alive(p) || p.seat == Seat::Leaving; });  // quem já sumia da outra vez acaba agora: assim nunca se juntam
+    for (auto& [id, p] : inner->voices) stop({id}, seconds), p->seat = Seat::Leaving;
+    inner->song = {}, inner->song_path.clear();
+}
 bool Sound::playing(Voice v) const { const Playing* p = inner->find(v); return p && Inner::alive(*p); }
 size_t Sound::size() const { inner->sweep(); return inner->voices.size(); }
 void Sound::volume(Voice v, float volume) { if (Playing* p = inner->find(v)) ma_sound_set_volume(&p->sound, between(volume, 0, 4)); }
@@ -213,6 +219,8 @@ bool Sound::music(const std::string& path, float seconds) {
 
 void Sound::volume(Bus b, float volume) { ma_sound_group_set_volume(&inner->buses[size_t(b)], inner->volumes[size_t(b)] = between(volume, 0, 4)); }
 float Sound::volume(Bus b) const { return inner->volumes[size_t(b)]; }
+Volumes Sound::volumes() const { return inner->volumes; }
+void Sound::volumes(const Volumes& all) { for (size_t i = 0; i < all.size(); i++) volume(Bus(i), all[i]); }
 
 void Sound::listen(Vec3 at, Vec3 front, Vec3 up) {
     if (!real(at) || !real(front) || !real(up) || !(length(cross(front, up)) > 0)) return;  // olhar na direção de cima não tem lado direito
