@@ -4,8 +4,8 @@
 local mesa = incluir("comum/mesa.lua")
 local rules, levels, path = incluir("regras/rules.lua"), incluir("regras/levels.lua"), incluir("regras/path.lua")
 
-local AREA, MAIOR = 660, 96                                  -- a fase inteira cabe neste quadrado, e uma casa não passa disto
-local COLUNAS, CARTAO = 5, 132                               -- os cartões das fases, e a distância entre eles
+local AREA, MAIOR = 630, 96                                  -- a fase inteira cabe neste quadrado, e uma casa não passa disto
+local COLUNAS, CARTAO = 5, 126                               -- os cartões das fases, e a distância entre eles
 local ANDA, CAMINHA, ESPERA = 0.13, 0.08, 0.22               -- segundos: um passo, um passo do caminho tocado, e até a tecla segurada repetir
 local TOQUE = 20                                             -- pontos: o dedo que andou mais que isto não tocou, arrastou
 local LADOS = {{"esquerda", "left"}, {"direita", "right"}, {"cima", "up"}, {"baixo", "down"}}
@@ -82,7 +82,7 @@ local function abre_grade()
       imagem("passos", {x - largura / 2 - 6, y + 34}, 26, 2)
     end
     primeira = primeira or not feita and n
-    lugares[n] = {nome = "fase-" .. n, x = x, y = y, largura = 124, altura = 124}
+    lugares[n] = {nome = "fase-" .. n, x = x, y = y, largura = 118, altura = 118}
   end
   mesa.lugares(lugares)
   mesa.foco("fase-" .. (not partida.acabou and partida.jogo and partida.jogo.fase or primeira or 1))

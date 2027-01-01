@@ -7,7 +7,7 @@ prende = false
 
 [quadro]
 tipo = "caixa"
-largura = 430
+largura = 320
 ancora = "cima-esquerda"
 
 [titulo]
@@ -28,7 +28,7 @@ texto = "@fases.dica"
 
 [botoes]
 tipo = "caixa"
-largura = 430
+largura = 320
 moldura = false
 ancora = "baixo-esquerda"
 

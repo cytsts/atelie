@@ -37,7 +37,7 @@ Em `arte/pintar.py`, troque o palito do molde por estas, e apague `palito.png`:
 | `caixa.png`, `caixa-no-lugar.png`, `caixa-presa.png` | 128 por 128 | madeira; verde, com um certo; cinza, com um xis |
 | `pessoa-baixo.png`, `pessoa-cima.png`, `pessoa-lado.png` | 128 por 128 | capacete amarelo e macacão azul; a do lado olha para a direita, e a cena a espelha |
 | `alvo.png` | 128 por 128 | um anel azul, onde se tocou |
-| `cartao.png`, `cartao-feito.png` | 124 por 124 | o cartão de cada fase |
+| `cartao.png`, `cartao-feito.png` | 118 por 118 | o cartão de cada fase |
 | `feita.png`, `passos.png` | 36 e 40 de lado | o certo e as pegadas do cartão |
 | `algarismos.png` | 440 por 64 | de 0 a 9, cada um em 44 por 64; a cena mostra um pedaço |
 | `seta-cima.png`, `seta-baixo.png`, `seta-esquerda.png`, `seta-direita.png` | 150 por 150 | os botões de direção |
@@ -52,20 +52,22 @@ Em `cenas/menu.cena.toml`, atrás do menu, ponha um armazém: fileiras de chão 
 - `telas/fases.tela.toml`: ao lado da grade, o título, quantas estão feitas e **Pausa**.
 - `telas/placar.tela.toml`: o número e o nome da fase, os passos e o melhor; **Desfazer**, **Recomeçar** e **Pausa**; e, no outro canto, uma `grade` de duas linhas por três colunas com os
   quatro botões de direção, nas casas 2, 4, 5 e 6.
-- `telas/fim.tela.toml`: **Fase seguinte**, **Jogar de novo**, **Escolher a fase** e **Pausa**, com o aviso em cima e os botões embaixo, para não tapar o armazém em pé.
-  `volta = "pausar"`: **Esc** e **Start** pausam ali também, e nunca avançam o jogo.
+- `telas/fim.tela.toml`: **Fase seguinte**, **Jogar de novo**, **Fases** e **Ir para o menu**, com o aviso em cima e os botões embaixo, para não tapar o armazém em pé.
+  `volta = "menu"`, como no molde: **Esc** e **Start** nunca passam de fase.
 - `telas/pausa.tela.toml`: a do molde, com **Recomeçar** e **Escolher a fase** a mais, que o script esconde quando não há fase aberta.
 
 Em `idiomas/`, o nome de cada fase é `fases.nome_1` a `fases.nome_20`.
+
+As caixas dos lados têm 320 de largura: assim nada cobre a fase, nem numa janela de 640 por 360.
 
 ## 7. A tela do jogo
 
 Em `scripts/jogo.lua`. A grade e a fase são a mesma cena: troca-se o que está posto.
 
 1. `comeco` recupera a partida e vai direto à fase que ficou no meio, ou à grade.
-2. `abre_grade` põe vinte cartões em cinco colunas, a 132 pontos um do outro. Cada um é um lugar de `mesa.lugares`: dedo, mouse, setas e controle já saem prontos. O foco começa na primeira
+2. `abre_grade` põe vinte cartões em cinco colunas, a 126 pontos um do outro. Cada um é um lugar de `mesa.lugares`: dedo, mouse, setas e controle já saem prontos. O foco começa na primeira
    que falta.
-3. `abre_fase` lê a fase e a monta no meio da tela. A casa tem 96 pontos, ou menos, até a fase caber num quadrado de 660: assim sobram os lados, com a janela deitada, e em cima e embaixo, em pé.
+3. `abre_fase` lê a fase e a monta no meio da tela. A casa tem 96 pontos, ou menos, até a fase caber num quadrado de 630: assim sobram os lados, com a janela deitada, e em cima e embaixo, em pé.
 4. `anda` aplica a regra, **guarda** e desliza a pessoa e a caixa. Quando chegam, `veste` troca a imagem de cada caixa conforme o lugar dela.
 5. `tocada` diz a casa em que o dedo encostou e soltou sem arrastar. `vai` empurra, se é a caixa encostada, ou segue o caminho de `regras/path.lua`, um passo por vez.
 6. `teclas`: a batida vale já, e apressa o que ainda anda; segurada, repete depois de 0,22 segundo. O mesmo para desfazer.

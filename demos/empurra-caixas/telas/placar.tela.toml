@@ -6,7 +6,7 @@ prende = false
 
 [quadro]
 tipo = "caixa"
-largura = 430
+largura = 320
 ancora = "cima-esquerda"
 
 [fase]
@@ -45,7 +45,7 @@ visivel = false
 
 [botoes]
 tipo = "caixa"
-largura = 430
+largura = 320
 moldura = false
 ancora = "baixo-esquerda"
 
@@ -66,7 +66,7 @@ texto = "@jogo.pausar"
 
 [canto-setas]
 tipo = "caixa"
-largura = 430
+largura = 320
 moldura = false
 ancora = "baixo-direita"
 
@@ -75,7 +75,7 @@ tipo = "grade"
 em = "canto-setas"
 linhas = 2
 colunas = 3
-largura = 400
+largura = 320
 vao = 6
 
 [cima]

@@ -18,11 +18,6 @@ espera 20
 aperta direita direita direita
 espera 90
 foto pronta
-aperta pausa                 # Esc pausa aqui também, e não passa de fase
-espera 10
-foto pausa-no-fim
-botao GPAD_START             # e Start fecha a pausa
-espera 10
 aperta pular                 # Fase seguinte
 espera 20
 aperta direita direita direita baixo

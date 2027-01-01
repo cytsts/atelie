@@ -55,14 +55,14 @@ local function open(saved)
   end
   -- Onde se veem a pessoa e as caixas, e com que imagem.
   function world.seen(level)
-    local side = math.min(96, 660 // level.width, 660 // level.height)
+    local side = math.min(96, 630 // level.width, 630 // level.height)
     local boxes, player = {}, nil
     for _, piece in pairs(world.pieces) do
       piece.at = piece.at or {0, 0}                           -- os cantos do foco, escondidos
       local kind = (piece["imagem.arquivo"] or ""):match("arte/(.-)%.png")
       local x, y = piece.at[1] / side + (level.width - 1) / 2, piece.at[2] / side + (level.height - 1) / 2
       local cell = math.floor(y + 0.5) * level.width + math.floor(x + 0.5) + 1
-      assert(math.abs(piece.at[1]) + side / 2 <= 330.5 and math.abs(piece.at[2]) + side / 2 <= 330.5, "peça fora da tela")
+      assert(math.abs(piece.at[1]) + side / 2 <= 315.5 and math.abs(piece.at[2]) + side / 2 <= 315.5, "peça fora da tela")
       if kind:find("^caixa") then boxes[cell] = kind end
       if kind:find("^pessoa") then player = cell end
     end
@@ -83,7 +83,7 @@ end
 teste("o cartão abre a fase, e as setas a levam até o fim, com o recorde guardado", function()
   local world = open()
   same(world.open, {fases = true})
-  world.tap(-264, -198)                                       -- o primeiro cartão
+  world.tap(-252, -189)                                       -- o primeiro cartão
   same({world.open, recuperar().jogo.fase}, {{placar = true}, 1})
   world.play(solutions[1].moves)
   same({world.open, recuperar().acabou, recuperar().sempre.melhores[1]}, {{fim = true}, true, 3})
@@ -116,9 +116,9 @@ teste("o melhor só muda para menos", function()
 end)
 
 teste("o toque no chão leva até lá, e na caixa ao lado, empurra", function()
-  local level = levels.open(1)                                -- #@ $ .#, com casas de 94 pontos
+  local level = levels.open(1)                                -- #@ $ .#, com casas de 90 pontos
   local world = open({jogo = {fase = 1, partida = rules.new_game(level)}})
-  local side = 94
+  local side = 90
   world.tap(-side, 0)
   world.steps(20)
   same(recuperar().jogo.partida.moves, "r")
@@ -184,13 +184,12 @@ teste("a caixa presa muda de cara e avisa, e desfazer tira o aviso", function()
   assert(not world.texts["placar.presa.visivel"], "o aviso ficou")
 end)
 
-teste("na tela do fim, Esc e Start pausam, e da pausa se escolhe outra fase", function()
+teste("na tela do fim, Esc e Start não passam de fase, e dela se escolhe outra", function()
   local text = ler_texto("telas/fim.tela.toml")
-  assert(text:find('\nvolta = "pausar"\n', 1, true) and text:find("\n[pausar]\n", 1, true))
+  assert(text:find('\nvolta = "menu"\n', 1, true) and text:find("\n[menu]\n", 1, true))
   local world = open({jogo = {fase = 1, partida = rules.new_game(levels.open(1))}})
   world.play("rrr")
-  world.open.pausa = true                                     -- quem a abre é comum/pausa.lua, por cima do fim
-  world.press("escolher", "pausa")
+  world.press("escolher", "fim")
   same(world.open, {fases = true})
 end)
 

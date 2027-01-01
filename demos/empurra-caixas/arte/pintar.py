@@ -108,8 +108,8 @@ def person(way):
 
 
 def card(color):
-    p = Picture(124, 124)
-    return p.fill(box(0, 0, 124, 124, round=20), mix(color, DARK, .55)).fill(box(0, 0, 124, 116, round=20), mix(color, LIGHT, .25)).fill(box(0, 4, 124, 112, round=19), color)
+    p = Picture(118, 118)
+    return p.fill(box(0, 0, 118, 118, round=20), mix(color, DARK, .55)).fill(box(0, 0, 118, 110, round=20), mix(color, LIGHT, .25)).fill(box(0, 4, 118, 106, round=19), color)
 
 
 def medal():
