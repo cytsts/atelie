@@ -7,7 +7,7 @@ function state.new()
     version = 1, room = "b1", x = 0, y = 0,                  -- x e y são do pé do herói; zero e zero é o começo desenhado na sala
     life = state.start_life, top = state.start_life,         -- quanto tem, e quanto cabe
     skills = {}, doors = {}, cracked = {}, jugs = {},        -- por nome: habilidade, porta aberta, sala do chão quebrado e sala do cântaro
-    seen = {}, heard = {},                                   -- salas vistas, e avisos já dados
+    seen = {},                                               -- salas vistas
     boss = false, time = 0, falls = 0,                       -- o Fole caiu; segundos de jogo; quantas vezes se apagou
   }
 end

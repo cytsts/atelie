@@ -9,7 +9,7 @@ teste("as fases mudam a cada terço da vida, na ordem", function()
   local b, seen = new(), {1}
   while b.mode ~= "down" do
     local said = boss.hit(b, 1)
-    if said == "phase" then seen[#seen + 1] = b.phase end
+    if said == "phase" then seen[#seen + 1] = b.phase; assert(b.life == b.top * (4 - b.phase) // 3, "mudou de fase com " .. b.life) end
   end
   assert(table.concat(seen, ",") == "1,2,3" and b.life == 0)
   assert(boss.hit(b, 1) == nil, "apanhou depois de caído")
