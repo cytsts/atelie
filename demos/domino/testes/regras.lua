@@ -28,7 +28,10 @@ do
     local done, why = rules.play(state, move)
     assert(done == false and type(why) == "string", "jogada errada passou: " .. help.text(move))
   end
-  for _, move in ipairs{false, 31, "31", true, print, {31, "left"}, {tile = "31", side = "left"}, {tile = 31}, {side = "left"}, {tile = 31, side = "left", pass = true}, {pass = 1}} do
+  for _, move in ipairs{
+    false, 31, "31", true, print, {31, "left"},
+    {tile = "31", side = "left"}, {tile = 31}, {side = "left"}, {tile = 31, side = "left", pass = true}, {pass = 1},
+  } do
     local done, why = rules.play(state, move)
     assert(done == false and type(why) == "string", "jogada malfeita passou")
   end
