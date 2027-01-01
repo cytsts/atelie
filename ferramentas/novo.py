@@ -6,14 +6,16 @@
     novo.py "Meu jogo" --2d --em JOGOS       em JOGOS/meu-jogo
     novo.py "Damas" --demo mesa --em demos   uma demo inteira: menu, continuar, opções, pausa, fim, salvar, dois idiomas, testes e documentos. Veja docs/demos.md
     novo.py "Pong" --demo acao --em demos    o mesmo, para jogo que não para. Se a pasta já existe, com as regras, só entra o que falta
-    novo.py --comum demos/damas              põe de novo na demo os arquivos de comum/, que são iguais em todas
+    novo.py --comum demos/damas              põe de novo na demo os arquivos de comum/, que são iguais em todas. Diz cada um que trocou, e guarda o anterior ao lado
 """
 import argparse
 import json
 import re
 import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 import unicodedata
 from pathlib import Path
@@ -26,6 +28,10 @@ NAME = "NOME DO JOGO"                                       # no molde, onde vai
 KINDS = {"mesa": ("demo", "demo-mesa"), "acao": ("demo", "demo-acao")}  # as pastas do molde, uma por cima da outra
 SOUNDS = {"mesa": ("clique", "derrota", "escolher", "peca", "vitoria", "voltar"), "acao": ("clique", "derrota", "escolher", "moeda", "pulo", "vitoria")}  # de arte/sons
 PAINTED = {"mesa": (), "acao": tuple(arte_2d.PICTURES)}     # as imagens que arte_2d faz; as outras são do arte/pintar.py da demo
+
+SITE = "https://github.com/cytsts/atelie"
+BEFORE = ".antes"                                           # no fim do nome do arquivo de comum/ que --comum trocou
+MEDIA = (".png", ".wav", ".ogg", ".ttf", ".otf")
 
 
 def folder_name(name):
@@ -79,44 +85,101 @@ def card(name, author, origin, licence, use):
 
 
 def create_demo(name, where, kind):
-    """A pasta da demo. Numa que já existe, com as regras, só entra o que falta; as do molde, que são de outro jogo, não."""
+    """A pasta da demo. Numa que já existe só entra o que falta: nada se troca, e só o que veio do molde ganha ficha. Havendo regras nela, as do molde, que são de outro jogo, não entram."""
     folder = place(name, where)
     without = ("regras/jogo.lua", "testes/jogo.lua") if list(folder.glob("regras/*.lua")) else ()
     ours = folder.resolve().is_relative_to(ROOT)
     for mold in reversed(KINDS[kind]):                      # o de cima primeiro: o que ele traz vale mais
         copy(mold, folder, name, ours, without)
-    base = f"{folder.resolve().relative_to(ROOT).as_posix()}/" if ours else ""
-    cards, art, sounds = [], folder / "arte", folder / "som"
-    for file in PAINTED[kind]:
-        if not (art / file).exists():
-            (art / file).write_bytes(arte_2d.PICTURES[file]().png())
-        cards.append(card(f"arte/{file}", "Colaboradores do Ateliê", "ferramentas/arte_2d.py" if ours else "https://github.com/cytsts/atelie", "CC0-1.0", "imagem do jogo"))
-    subprocess.run([sys.executable, "-B", art / "pintar.py"], check=True, timeout=120)
-    cards += [card(f"arte/{file.name}", "Colaboradores do Ateliê", f"{base}arte/pintar.py" if ours else "https://github.com/cytsts/atelie", "CC0-1.0", "imagem do jogo")
-              for file in sorted(art.glob("*.png")) if file.name not in PAINTED[kind]]
-    known = {one["nome"]: one for one in tomllib.loads((ROOT / "arte/fichas.toml").read_text(encoding="utf-8"))["arquivo"]}
-    sounds.mkdir(exist_ok=True)
-    for sound in SOUNDS[kind]:
-        if not (sounds / f"{sound}.wav").exists():
-            (sounds / f"{sound}.wav").write_bytes((ROOT / f"arte/sons/{sound}.wav").read_bytes())
-        one = known[f"sons/{sound}.wav"]
-        cards.append(card(f"som/{sound}.wav", one["autor"], one["origem"] if ours else "https://github.com/cytsts/atelie", one["licenca"], one["para"]))
-    if not (folder / "fichas.toml").exists():
-        (folder / "fichas.toml").write_text("# De quem é cada imagem e cada som: vai nos créditos do pacote exportado.\n" + "\n".join(cards), encoding="utf-8")
+    cards = [*mold_art(folder, name, kind, ours), *mold_sounds(folder, kind, ours)]
+    file = folder / "fichas.toml"
+    if not file.exists():
+        file.write_text("# De quem é cada imagem e cada som: vai nos créditos do pacote exportado.\n", encoding="utf-8")
+    text = file.read_text(encoding="utf-8")
+    try:
+        named = {card.get("nome") for card in tomllib.loads(text).get("arquivo", [])}
+    except tomllib.TOMLDecodeError as problem:
+        raise Problem(f"{file} não é um TOML certo: {problem}. Conserte e rode de novo") from None
+    if fresh := [card(*fields) for fields in cards if fields[0] not in named]:
+        file.write_text(text.rstrip("\n") + "\n\n" * bool(text.strip()) + "\n".join(fresh), encoding="utf-8")
     return folder
+
+
+def bring(source, target):
+    """Se o arquivo faltava e veio."""
+    if target.exists():
+        return False
+    target.parent.mkdir(exist_ok=True)
+    shutil.copyfile(source, target)
+    return True
+
+
+def mold_art(folder, name, kind, ours):
+    """Pinta a arte do molde numa pasta à parte e traz só a que falta. Devolve as fichas do que veio."""
+    with tempfile.TemporaryDirectory() as apart:
+        apart = Path(apart)
+        for mold in reversed(KINDS[kind]):
+            copy(mold, apart, name)
+        for file in PAINTED[kind]:
+            (apart / "arte" / file).write_bytes(arte_2d.PICTURES[file]().png())
+        subprocess.run([sys.executable, "-B", apart / "arte/pintar.py"], check=True, timeout=120)
+        came = [file.name for file in sorted((apart / "arte").glob("*.png")) if bring(file, folder / "arte" / file.name)]
+    painter = f"{folder.resolve().relative_to(ROOT).as_posix()}/arte/pintar.py" if ours else ""
+    return [(f"arte/{file}", "Colaboradores do Ateliê", ("ferramentas/arte_2d.py" if file in PAINTED[kind] else painter) if ours else SITE, "CC0-1.0", "imagem do jogo") for file in came]
+
+
+def mold_sounds(folder, kind, ours):
+    known = {one["nome"]: one for one in tomllib.loads((ROOT / "arte/fichas.toml").read_text(encoding="utf-8"))["arquivo"]}
+    for sound in SOUNDS[kind]:
+        if bring(ROOT / f"arte/sons/{sound}.wav", folder / f"som/{sound}.wav"):
+            one = known[f"sons/{sound}.wav"]
+            yield f"som/{sound}.wav", one["autor"], one["origem"] if ours else SITE, one["licenca"], one["para"]
+
+
+def kind_of(folder):
+    """De mesa, de ação, ou None se não é uma demo. Quem diz é o que a demo chama, e não o que está em comum/: assim se sabe também o que falta ali."""
+    def calls(what, pattern):
+        return any(what in file.read_text(encoding="utf-8") for file in folder.glob(pattern))
+    if (folder / "comum/mesa.lua").exists() or calls('incluir("comum/mesa.lua")', "scripts/**/*.lua"):
+        return "mesa"
+    return "acao" if (folder / "comum").is_dir() or calls('"comum/', "cenas/*.toml") else None
 
 
 def shared(folder):
     """Os arquivos de comum/ de uma demo: onde cada um fica nela, e o do molde."""
-    kind = "mesa" if (folder / "comum/mesa.lua").exists() else "acao"
-    return {folder / source.relative_to(MOLDS / mold): source for mold in KINDS[kind] for source in sources(mold) if source.parent.name == "comum"}
+    return {folder / source.relative_to(MOLDS / mold): source for mold in KINDS[kind_of(folder)] for source in sources(mold) if source.parent.name == "comum"}
+
+
+def body(file):
+    """O texto sem o aviso de licença, que um projeto de fora não tem."""
+    return "\n".join(line for line in file.read_text(encoding="utf-8").splitlines() if "SPDX-License-Identifier" not in line).strip()
 
 
 def refresh(folder):
-    if not (folder / "comum").is_dir():
-        raise Problem(f"{folder} não é uma demo: não tem a pasta comum/")
+    """Põe em comum/ os arquivos do molde, e devolve o que fez, uma linha por arquivo. O que era diferente fica ao lado, com .antes no nome: pode ter edição da pessoa."""
+    if not kind_of(folder):
+        raise Problem(f"{folder} não é uma demo: não tem a pasta comum/, e nenhuma cena a usa")
+    done = []
     for target, source in shared(folder).items():
+        if target.exists() and body(target) == body(source):
+            continue
+        if target.exists():
+            kept, number = target.with_name(target.name + BEFORE), 2
+            while kept.exists():
+                kept, number = target.with_name(f"{target.name}{BEFORE}-{number}"), number + 1
+            target.rename(kept)
+            done.append(f"{target}: trocado pelo do molde; o anterior ficou em {kept.name}")
+        else:
+            done.append(f"{target}: faltava, e foi posto")
+        target.parent.mkdir(exist_ok=True)
         target.write_text(written(source, "", folder.resolve().is_relative_to(ROOT)), encoding="utf-8")
+    return done
+
+
+def without_card(folder):
+    """As imagens e os sons da pasta que fichas.toml não diz de quem são."""
+    named = {card.get("nome") for card in tomllib.loads((folder / "fichas.toml").read_text(encoding="utf-8")).get("arquivo", [])}
+    return [name for file in sorted(folder.rglob("*")) if file.suffix in MEDIA and (name := file.relative_to(folder).as_posix()) not in named]
 
 
 def main(args):
@@ -130,14 +193,16 @@ def main(args):
     chosen = asked.parse_args(args)
     if chosen.comum:
         for folder in chosen.comum:
-            if len(chosen.comum) == 1 or (folder / "comum").is_dir():  # em demos/*/ há as que ainda só têm regras
-                refresh(folder)
+            if len(chosen.comum) == 1 or kind_of(folder):   # em demos/*/ há as que ainda só têm regras
+                print("\n".join(refresh(folder)) or f"{folder}: comum/ já era igual ao molde")
         return 0
     if not chosen.nome:
         asked.error("falta o nome do jogo")
     folder = create_demo(chosen.nome, chosen.em, chosen.demo) if chosen.demo else create(chosen.nome, chosen.em)
     if not (folder / "regras/jogo.lua").exists() and chosen.demo:
         print("As regras que já havia ficaram. Falta scripts/jogo.lua usar as suas, no lugar das do molde: docs/demos.md diz como.")
+    if chosen.demo and (lacking := without_card(folder)):
+        print(f"Falta dizer em fichas.toml de quem é: {', '.join(lacking)}. Já estavam na pasta, e só você sabe.")
     print(f"{folder} pronto. Para jogar, na pasta do Ateliê:\n    build/jogador/jogador {shlex.quote(str(folder))}")
     return 0
 
