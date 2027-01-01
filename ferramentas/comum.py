@@ -46,8 +46,8 @@ def read_toml(path):
 def files(root, *suffixes):
     """Arquivos do projeto: os que o git conhece ou, fora do git, todos os da pasta."""
     if (root / ".git").exists():
-        names = git("ls-files", "-co", "--exclude-standard", cwd=root).splitlines()
-        found = [root / name for name in names]
+        names = git("ls-files", "-co", "--exclude-standard", "-z", cwd=root).split("\0")
+        found = [root / name for name in names if name]
     else:
         found = [path for path in root.rglob("*") if "__pycache__" not in path.parts]
     return sorted(path for path in found if path.is_file() and (not suffixes or path.name.endswith(suffixes)))

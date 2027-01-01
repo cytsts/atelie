@@ -4,6 +4,7 @@ import contextlib
 import copy
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -209,9 +210,18 @@ class Art(Folder):
             self.write("arte/fichas.toml", text)
             self.assertIn(said, " ".join(conferir.check_art(self.root)))
 
+    def test_name_with_accent(self):
+        """O git escreve "ma\\303\\247\\303\\243.png" para quem não pede os nomes crus, e o arquivo sumia da conferência."""
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.write("maçã\te pera.png", "x")
+        self.assertIn("maçã\te pera.png: sem ficha", " ".join(conferir.check_art(self.root)))
+
     def test_what_needs_no_card(self):
         """As fotos da documentação, e o que veio junto com um código de fora declarado."""
         self.write("docs/imagens/foto.jpg", "pontos")
+        self.write("docs/sons/apito.wav", "som")
+        self.assertIn("apito.wav", " ".join(conferir.check_art(self.root)))  # só as fotos
+        (self.root / "docs/sons/apito.wav").unlink()
         self.write("motor/forge/fora/logo.png", "pontos")
         self.assertEqual(len(conferir.check_art(self.root)), 1)
         self.write("licencas.toml", PIECE.format("MIT", "dentro") + 'pasta = "motor/forge/fora"\n')

@@ -34,10 +34,11 @@ ALLOWED = {
 FOREIGN = ("motor/forge/", "motor/sistema/", "motor/externos/", "nucleo/externos/", "fisica/externos/")
 BEHIND = "/externos/"                                       # o que está em MODULO/externos fica atrás da nossa interface: só MODULO/src o inclui
 # Imagem, som, letra e modelo: cada um precisa de ficha. As fotos da documentação são nossas e ficam com a licença do projeto.
-MEDIA = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tga", ".svg", ".psd", ".kra", ".ora", ".xcf", ".ktx", ".dds", ".exr", ".hdr",
-         ".wav", ".ogg", ".mp3", ".flac", ".opus", ".mid", ".ttf", ".otf", ".woff", ".woff2", ".glb", ".gltf", ".fbx", ".blend", ".mp4", ".webm")
+MEDIA = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tga", ".svg", ".psd", ".kra", ".ora", ".xcf", ".ktx", ".dds", ".exr", ".hdr", ".ktx2", ".tif", ".tiff", ".ico", ".avif", ".aseprite",
+         ".wav", ".ogg", ".mp3", ".flac", ".opus", ".aac", ".m4a", ".mid", ".ttf", ".otf", ".woff", ".woff2", ".glb", ".gltf", ".fbx", ".obj", ".stl", ".blend",
+         ".mp4", ".mov", ".webm")
 LETTERS = (".ttf", ".otf", ".woff", ".woff2")
-CARDS, NO_CARD = "fichas.toml", ("docs/",)
+CARDS, PHOTOS = "fichas.toml", ("docs/", (".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"))
 SECRETS = {
     "chave privada": r"-----BEGIN [A-Z ]*PRIVATE KEY",
     "senha do GitHub": r"\bgh[pousr]_[A-Za-z0-9]{30,}|\bgithub_pat_[A-Za-z0-9_]{30,}",
@@ -133,10 +134,10 @@ def check_art(root=ROOT):
             # De onde veio: uma página, ou o programa deste repositório que o fez.
             if values["origem"] and not re.match(r"https?://\S+$", values["origem"]) and (".." in values["origem"] or not (root / values["origem"]).is_file()):
                 problems.append(f"{label}: a origem é um endereço, com https://, ou o arquivo do repositório que o fez")
-    skipped = foreign(root) + NO_CARD
+    skipped = foreign(root)
     for path in files(root):
         name = path.relative_to(root).as_posix()
-        if name.lower().endswith(MEDIA) and not name.startswith(skipped) and path not in carded:
+        if name.lower().endswith(MEDIA) and not name.startswith(skipped) and path not in carded and not (name.startswith(PHOTOS[0]) and name.lower().endswith(PHOTOS[1])):
             problems.append(f"{name}: sem ficha: diga autor, origem e licença num {CARDS} da pasta dele ou de uma de cima")
     return problems
 
