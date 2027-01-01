@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+# Exemplo do formato 1 do projeto: só o que não pode faltar. Não mude.
+[projeto]
+formato = 1
+nome = "Curto"
+cena = "a.cena.toml"
+pontos_por_metro = 1
