@@ -60,3 +60,4 @@ Exportar com um comando, no Linux: um `.tar.gz` que abre sem o Ateliê, com os c
 A tela cheia pede ao gerente de janelas do jeito que a regra manda: antes, alguns podiam não ver o pedido.
 Som: toca, repete sem emenda, põe no lugar e troca de música aos poucos, com volume para música, ambiente, vinheta e efeito. Veja `docs/som.md`.
 Projeto novo em 2D: `python3 ferramentas/novo.py "Meu jogo" --2d` cria um jogo que já roda, e `build/jogador/jogador PASTA` o abre, com cena, mapa, quadros e scripts. Veja `docs/projeto.md`.
+Empurra-caixas, ainda sem tela: as regras e vinte fases nossas em texto, cada uma com a solução mais curta provada, e o passo a passo para fazer mais. Veja `demos/empurra-caixas/README.md`.
