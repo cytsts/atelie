@@ -76,7 +76,7 @@ E estas são dos [eventos sem código](eventos.md), as mesmas operações do pai
 | `eventos_gravar` | grava no disco o que mudou nos eventos; a cena se grava com `gravar`, e as fichas com `gravar_fichas` |
 | `eventos_comecar` | prepara o projeto que ainda não tem eventos. Grava na hora, e não se desfaz |
 
-Se outro programa mudou um arquivo dos eventos, a resposta seguinte começa com `aviso:`, uma vez só.
+Se outro programa mudou um arquivo dos eventos, a resposta seguinte começa com `aviso:`, uma vez só. Mudado também aqui, sem gravar, o aviso diz isso, e `eventos_gravar` recusa até um dos dois voltar atrás.
 
 Um baú, depois de `eventos_comecar` e de criar a ficha do item com `criar_ficha`:
 

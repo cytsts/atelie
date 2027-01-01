@@ -201,7 +201,9 @@ Um baú que dá um item, do começo ao fim:
 - **Texto em mais de um idioma:** **Guardar nos idiomas, por chave** cria a chave em todos e mostra um campo para cada. Começar com `@` escolhe um texto que já há.
 - **Arquivo mudado por outro programa** entra em um segundo. O campo aberto acompanha o comando dele, mesmo noutra linha. Se o próprio comando mudou, o primeiro Enter avisa, e o segundo põe só o seu campo.
 - **O lugar em que você escrevia sumiu**, por outro programa ou por um desfazer: o texto fica em **Guardado**, no rodapé. Abra outro campo e clique nele.
-- **Gravação que falha** aparece no rodapé. A mudança espera na janela, e vai na mudança seguinte, no Ctrl+S ou ao fechar. Se nem ao fechar der, o texto inteiro fica em `eventos-sem-gravar.txt`, na pasta da arrumação, e o editor avisa ao abrir.
+- **Gravação que falha** aparece no rodapé. A mudança espera na janela, e vai na mudança seguinte, no Ctrl+S ou ao fechar. Se nem ao fechar der, o texto inteiro fica em `eventos-sem-gravar.txt`, na pasta da arrumação, com a pasta do projeto, e o editor avisa ao abrir. Se o arquivo de antes não abre, usa-se outro, com `-2` no nome.
+- **Trocar um nome que a cena aberta usa** muda os eventos no disco na hora, e a cena só quando você a grava. Até lá, o rodapé e as **Propriedades** dizem **Falta gravar a cena**: clique no aviso, ou Ctrl+S.
+- **Fechar com um desses nomes ainda no campo** não o troca, porque a cena não é gravada ao fechar. O que você escreveu vai para `eventos-sem-gravar.txt`. Fechar depois da troca, sem gravar a cena, também deixa lá onde ela ficou com o nome velho.
 - **Com o jogo rodando pelo F5**, o painel fica parado. O **F5** de hoje joga a cena 3D com os scripts, e não roda eventos: não há chave para ver nem mudar ali.
 
 ## O arquivo
@@ -682,9 +684,9 @@ Uma página só é conferida de novo quando uma chave, uma variável ou o grupo 
 | Teste | O que prova |
 |---|---|
 | [events.cpp](../testes/nucleo/events.cpp) | o arquivo volta igual, cada defeito diz a linha, desfazer devolve tudo, cada comando faz o que diz, o laço para no teto, a partida volta, três mil edições sorteadas se abrem iguais, cano e arquivo enorme não travam, a peça dá os valores dela, e a conferência acha 28 enganos. Com `--tempo`, a primeira e a última medida da tabela |
-| [event_desk.cpp](../testes/nucleo/event_desk.cpp) | os comandos do projeto, a troca de nome em todo lugar, o desfazer que devolve cada arquivo letra por letra, o disco mudado por fora, a gravação que falha, projetos ao acaso em que nada que se escreveu some, e a frase de cada comando. Com `--sorteio`, seiscentos projetos. Com `--tempo`, as seis mil chaves e as 25 páginas |
-| [event_panel.cpp](../testes/editor/event_panel.cpp) | o painel por contas: do projeto vazio ao baú, partes, conversa em dois idiomas, chaves, defeitos, o campo aberto com o mundo mudando embaixo dele, projetos ao acaso em que nada que se escreveu some, e nada que saia do lugar |
-| [events.py](../testes/editor/events.py), do editor | o mesmo baú pela janela, com mouse e teclado, e o jogador que o abre |
+| [event_desk.cpp](../testes/nucleo/event_desk.cpp) | os comandos do projeto, a troca de nome em todo lugar, o desfazer que devolve cada arquivo letra por letra, o disco mudado por fora, a gravação que falha, a cena que ficou com o nome velho, projetos ao acaso em que nada que se escreveu some, e a frase de cada comando. Com `--sorteio`, seiscentos projetos. Com `--tempo`, as seis mil chaves e as 25 páginas |
+| [event_panel.cpp](../testes/editor/event_panel.cpp) | o painel por contas: do projeto vazio ao baú, partes, conversa em dois idiomas, chaves, defeitos, o campo aberto com o mundo mudando embaixo dele, o nome por trocar ao fechar, projetos ao acaso em que nada que se escreveu some, e nada que saia do lugar |
+| [events.py](../testes/editor/events.py), do editor | o mesmo baú pela janela, com mouse e teclado, o que sobra ao fechar com um nome por trocar, e o jogador que o abre |
 | [events.py](../testes/mcp/events.py), do MCP | um agente monta um baú e uma loja, erra, desfaz, testa e grava |
 | [eventos.py](../testes/nucleo/eventos.py) | os arquivos e as respostas do terminal deste guia são os do exemplo, e os comandos, os do programa |
 | [events.cpp](../testes/jogador/events.cpp), do jogador | a conversa pelo teclado, pelo controle e pelo dedo, a loja, rota, gatilho e partida; a batalha do [RPG pequeno](demos.md), na vitória, na derrota e na fuga, com o grupo de volta; e a vila inteira, nos dois idiomas, cujo [percurso gravado](../testes/jogador/percursos) termina igual |
