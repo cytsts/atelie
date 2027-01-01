@@ -6,7 +6,6 @@ formato = 1
 [alento]
 nome = "Alento"
 pega = "respira melhor"
-bom = true
 turnos_de = 3
 turnos_ate = 3
 vida = 8
@@ -21,7 +20,6 @@ acerto = -35
 [firmeza]
 nome = "Firmeza"
 pega = "fincou o pé"
-bom = true
 turnos_de = 3
 turnos_ate = 3
 defesa = 1.6

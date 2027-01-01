@@ -10,7 +10,7 @@ local FIELDS = {
   ajuste = "ataque>golpe! nivel_maximo herois_ate inimigos_ate item_ate defesa_metade dano_minimo variacao critico critico_forca~ forte~ fraco~ guarda~ "
     .. "guarda_folego acerto_agilidade~ acerto_minimo acerto_maximo fuga fuga_cresce",
   elemento = "nome=! forte*elemento fraco*elemento",
-  estado = "nome=! pega=! bom= turnos_de turnos_ate vida- perde_vez= acorda= ataque~ defesa~ espirito~ agilidade~ acerto-",
+  estado = "nome=! pega=! turnos_de turnos_ate vida- perde_vez= acorda= ataque~ defesa~ espirito~ agilidade~ acerto-",
   golpe = "nome=! sobre= tipo= alvo= custo nivel usa= forca~ soma acerto elemento>elemento estado>estado chance tira*estado folego levanta=",
   item = "nome=! sobre= preco golpe>golpe!",
   equipamento = "nome=! sobre= preco lugar= nivel classes*classe vida folego ataque defesa espirito agilidade elemento>elemento protege*elemento "

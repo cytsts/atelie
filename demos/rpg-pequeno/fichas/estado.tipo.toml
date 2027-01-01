@@ -17,12 +17,6 @@ tipo = "texto"
 ate = 80
 padrao = ""
 
-[campos.bom]
-nome = "É bom"
-sobre = "verdade se ajuda quem tem"
-tipo = "sim"
-padrao = false
-
 [campos.turnos_de]
 nome = "Dura no mínimo"
 tipo = "inteiro"

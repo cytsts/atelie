@@ -11,7 +11,7 @@ local defaults = {
     nome = "", forte = {}, fraco = {},
   },
   estado = {
-    nome = "", pega = "", bom = false, turnos_de = 3, turnos_ate = 3, vida = 0, perde_vez = false, acorda = false, ataque = 1, defesa = 1,
+    nome = "", pega = "", turnos_de = 3, turnos_ate = 3, vida = 0, perde_vez = false, acorda = false, ataque = 1, defesa = 1,
     espirito = 1, agilidade = 1, acerto = 0,
   },
   golpe = {
@@ -58,9 +58,9 @@ local cards = {
     raiz = {nome = "Raiz", forte = {"agua"}, fraco = {"brasa"}},
   },
   estado = {
-    alento = {nome = "Alento", pega = "respira melhor", bom = true, turnos_de = 3, turnos_ate = 3, vida = 8},
+    alento = {nome = "Alento", pega = "respira melhor", turnos_de = 3, turnos_ate = 3, vida = 8},
     cegueira = {nome = "Cegueira", pega = "não enxerga direito", turnos_de = 2, turnos_ate = 4, acerto = -35},
-    firmeza = {nome = "Firmeza", pega = "fincou o pé", bom = true, turnos_de = 3, turnos_ate = 3, defesa = 1.6},
+    firmeza = {nome = "Firmeza", pega = "fincou o pé", turnos_de = 3, turnos_ate = 3, defesa = 1.6},
     sono = {nome = "Sono", pega = "pegou no sono", turnos_de = 1, turnos_ate = 3, perde_vez = true, acorda = true},
     veneno = {nome = "Veneno", pega = "está com veneno", turnos_de = 3, turnos_ate = 5, vida = -6},
   },
