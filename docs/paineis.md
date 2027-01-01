@@ -3,7 +3,7 @@
 A janela do editor é dividida em painéis. Cada um tem uma aba com o nome, e você os arruma como quiser: a arrumação é guardada e volta igual ao
 reabrir. A **Vista** mostra a cena em 3D, as **Propriedades** os números da peça escolhida, e as **Peças** a lista da cena, com o que se pode criar:
 veja [montar.md](montar.md). Atrás da Vista, o **Mapa** é onde se pinta um mapa de azulejos, em [montar-2d.md](montar-2d.md), e as **Fichas** têm a
-tabela das [fichas do jogo](fichas.md#na-janela). Em **Eventos** se montam os [eventos e as conversas](eventos.md#na-janela). Os outros ainda estão vazios; cada tarefa do marco 0.4 enche o seu.
+tabela das [fichas do jogo](fichas.md#na-janela). Em **Eventos** se montam os [eventos e as conversas](eventos.md#na-janela). Em **Arquivos** se [abre e se arruma o projeto](#os-arquivos). A **Conversa** ainda está vazia.
 
 ```
 build/atelie/atelie                          # a arrumação fica em ~/.config/atelie
@@ -26,6 +26,23 @@ Nenhum painel fica menor que 160 × 120, fora a faixa das abas, na unidade do pi
 para ali, e um painel não cai onde não cabem dois. **F11** põe a janela em tela cheia.
 
 O **teclado** é de um painel por vez, o último em que se clicou: veja [de quem são as teclas](#de-quem-são-as-teclas).
+
+## Os arquivos
+
+O painel **Arquivos** mostra a pasta do projeto, e o que outro programa criar ou tirar dela aparece em um segundo. Um clique abre uma pasta; num
+arquivo, abre a cena, o mapa, as fichas ou o evento no painel dele, e um script ou outro texto no seu editor de texto. O que não abre diz por quê,
+ali mesmo. **Setas** e **Enter** fazem o mesmo; **F2** muda o nome, e **Del** manda para a lixeira.
+
+| Botão | O que faz |
+|---|---|
+| **Criar** | cena, mapa, evento, script, texto ou pasta, dentro da pasta escolhida |
+| **Mudar o nome** | diz quem cita o arquivo, e troca neles se você quiser: só o caminho inteiro, entre aspas. O resto ele aponta, e você confere |
+| **Lixeira** | manda para a do sistema, de onde se traz de volta; nada se apaga. Em outro disco, é a lixeira daquele disco |
+| **Abrir projeto** e **Guardar cena como** | pela janela de arquivos do sistema; onde ela não existe, escreve-se o caminho. Desistir não muda nada |
+| **Editor de texto** | o comando do seu, como `code -g {arquivo}:{linha}`; vazio, é o programa do sistema. Fica em `editor-de-texto.txt`, ao lado de `paineis.txt` |
+
+Trocar de cena ou de projeto, ou fechar a janela, com algo por gravar pergunta antes: gravar, descartar ou ficar. Nada sai da pasta do projeto:
+atalho para fora e caminho com `..` são recusados. No código, `EditorWindow::open_file` abre qualquer arquivo do projeto, e na linha pedida.
 
 ## O arquivo
 
@@ -56,7 +73,7 @@ divide o lugar com ele na arrumação padrão: o **Mapa**, as **Fichas** e os **
 
 ## De quem são as teclas
 
-Cada tecla vai para um painel só. Eles formam quatro mesas:
+Cada tecla vai para um painel só. Eles formam cinco mesas:
 
 | Mesa | Painéis | Ctrl+Z e Ctrl+Y | Ctrl+S | Esc | Ao perder a vez |
 |---|---|---|---|---|---|
@@ -64,6 +81,7 @@ Cada tecla vai para um painel só. Eles formam quatro mesas:
 | as fichas | **Fichas** | a mesma fila | grava a cena: as fichas já vão para o disco a cada mudança | fecha a célula sem mudar a ficha | manda o que estava na célula |
 | os eventos | **Eventos** | a mesma fila | grava a cena: os eventos já vão para o disco a cada mudança | fecha o campo, ou desiste do comando pela metade | usa o que estava no campo |
 | o mapa | **Mapa** | a fila do mapa que está à frente | grava esse mapa | larga o traço, o campo aberto e a chegada que se ia apontar | o mesmo |
+| os arquivos | **Arquivos** | nada: o que foi para a lixeira volta por ela | grava a cena | nada | nada |
 
 As teclas e a roda do mouse são da mesa do último painel em que se clicou, enquanto ele estiver à frente. Se outra aba o cobriu, são da primeira mesa
 com o painel principal à frente. Clicar num painel sem teclas não muda nada. **F5** e **F11** valem sempre; com uma aba sendo arrastada, o **Esc** é

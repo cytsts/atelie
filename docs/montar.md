@@ -6,7 +6,7 @@ pelos [comandos](comandos.md), e por isso [se desfaz](#desfazer-sem-perda): pode
 
 ```
 build/atelie/atelie fases/rua.cena.toml      # abre a cena; a pasta do projeto é a que tem o projeto.toml, subindo a partir dela
-build/atelie/atelie                          # sem cena, abre uma de exemplo, com três paredes e um piso, que não se grava
+build/atelie/atelie                          # sem cena, abre uma de exemplo, com três paredes e um piso, que só se grava com Guardar cena como, no painel Arquivos
 ```
 
 | Para | Faça |

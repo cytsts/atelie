@@ -26,7 +26,7 @@ Achar caminho em 3D: bichos e pessoas desviam de parede, sobem rampa e degrau, e
 Imagens 2D: pedaços de uma folha, em camadas com paralaxe, vistos por uma câmera que não borra nem treme. Veja com `build/imagens/imagens`.
 Validar não trava mais a máquina: um quarto das threads, prioridade baixa, e uma prova por vez na placa de vídeo.
 Validar demora menos: só roda de novo o que mudou. `validar.py rodar --completa` faz tudo do zero.
-Janela do editor, em `build/atelie/atelie`: painéis que se arrastam, se encaixam e viram abas, e voltam para o lugar ao reabrir. Vista, Peças, Propriedades, Mapa e Fichas já funcionam; Arquivos e Conversa ainda estão vazios.
+Janela do editor, em `build/atelie/atelie`: painéis que se arrastam, se encaixam e viram abas, e voltam para o lugar ao reabrir. Vista, Peças, Propriedades, Mapa e Fichas já funcionam; Arquivos também; Conversa ainda está vazio.
 Animação: o personagem com ossos toca e mistura os movimentos do modelo, e assenta os pés no chão inclinado. Veja com `build/modelos/modelos --boneco`.
 Script em Lua: cria e muda peças pelos mesmos comandos, atende eventos, e o erro dele diz a linha sem derrubar a cena. Veja `docs/scripts.md`.
 Arquivo de pintura abre sem o programa que o gravou: `.kra`, `.ora`, `.psd` e `.png`. `build/motor/atelie_painting` diz o tamanho ou grava o PNG.
@@ -105,3 +105,4 @@ Depurador dos scripts: `jogador PASTA --depurar PORTA` para na linha que você m
 O jogo se estende sem mudar o motor: pastas em `extensoes/`, em Lua ou em C++, que dão funções aos scripts. `ferramentas/extensao.py` cria, compila e aceita uma.
 Eventos e conversas se montam na janela do editor, no painel **Eventos**, sem escrever o arquivo: comandos em português, escolhas prontas, a fala vista como no jogo, chaves, defeitos com clique e testes. Um agente faz o mesmo pelas ferramentas `eventos_*` do servidor MCP. `build/atelie/atelie meu-jogo` abre a pasta do jogo. Veja `docs/eventos.md`.
 A vista do editor mostra a cena 2D como o jogo a desenha, e nela se escolhe, arrasta, gira, duplica, cria e apaga cada peça. Veja `docs/montar-2d.md`.
+Painel **Arquivos** no editor: abre tudo do projeto com um clique, cria, muda o nome e manda para a lixeira do sistema; abrir projeto e guardar como usam a janela do sistema. Trocar de cena ou fechar sem gravar agora pergunta. Veja `docs/paineis.md`.
