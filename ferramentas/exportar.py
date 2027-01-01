@@ -1,25 +1,24 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Faz o pacote de um jogo para Linux: um .tar.gz que abre em outro computador, sem o Ateliê.
+"""Faz o pacote de um jogo para Linux, que abre em outro computador, sem o Ateliê: um .tar.gz, que se descompacta, ou um .deb ou .rpm, que se instala.
 
     exportar.py PROGRAMA [PASTA]     PROGRAMA já compilado, como build/imagens/imagens; PASTA é a do jogo, e o programa a recebe como primeiro parâmetro
+    exportar.py PASTA --tipo deb     um projeto 2D, com o jogador do Ateliê
 
 O mesmo programa e a mesma pasta dão o mesmo pacote, byte a byte. Como usar: docs/exportar.md
 """
 import argparse
-import gzip
-import io
 import itertools
 import os
 import re
-import subprocess
 import sys
-import tarfile
 import unicodedata
 from pathlib import Path, PurePosixPath
 
 import conferir
-from comum import LETTERS, MEDIA, ROOT, Problem, read_toml
+import pacote
+from comum import INSTALLED, LETTERS, MEDIA, ROOT, Problem, read_toml
+from pacote import tool
 
 # O que o motor procura ao lado do programa. Shaders/ fica de fora: é o texto das sombras, e o motor só lê as compiladas.
 BESIDE = ("CompiledShaders", "CompiledMaterials", "Textures", "Meshes", "Fonts", "Animation", "Audio", "GPUCfg", "Scripts", "gpu.data", "PathStatement.txt")
@@ -27,11 +26,10 @@ BESIDE = ("CompiledShaders", "CompiledMaterials", "Textures", "Meshes", "Fonts",
 ENGINE = {"as sombras compiladas, em CompiledShaders": ("CompiledShaders/", ".spv"), "as letras, em Fonts": ("Fonts/", (".ttf", ".otf")), "PathStatement.txt": ("PathStatement.txt", ""),
           "gpu.data": ("gpu.data", ""), "GPUCfg": ("GPUCfg/", ".cfg")}
 WRITTEN = ("Debug", "Logs", "PipelineCaches")               # onde ele escreve: vão vazias
-# O que todo Linux de mesa já tem. Levar junto atrapalharia: o driver da placa precisa das dele, e não das nossas.
-SYSTEM = {"libc.so.6", "libm.so.6", "libdl.so.2", "libpthread.so.0", "librt.so.1", "ld-linux-x86-64.so.2", "libstdc++.so.6", "libgcc_s.so.1",
-          "libX11.so.6", "libXrandr.so.2", "libgtk-3.so.0", "libglib-2.0.so.0", "libudev.so.1", "libvulkan.so.1"}
+SYSTEM = set(pacote.DEBIAN)                                   # as bibliotecas que não vão junto
 DRAWN = ROOT / "ferramentas/icone-do-jogo.svg"              # o ícone de quem não trouxe o seu
-DATE = 315532800                                            # 01/01/1980: a data de dentro do pacote não pode mudar a cada vez
+PLAYER = ROOT / "build/jogador/jogador"                     # o programa de quem dá só a pasta do jogo
+OUT = Path() if INSTALLED else ROOT / "out/pacotes"         # o Ateliê instalado não grava na pasta dele
 NO_TEXT = ("domínio público", "CC0-1.0")                    # as que não pedem o texto da licença junto
 LONGEST = 80                                                # letras do nome do jogo: ele vira nome de arquivo e título no menu
 
@@ -110,16 +108,6 @@ De quem é cada peça: CREDITOS.txt. O texto de cada licença: pasta licencas.
 def slug(name):
     plain = unicodedata.normalize("NFKD", name.casefold()).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-z0-9]+", "-", plain).strip("-")
-
-
-def tool(*command):
-    try:
-        done = subprocess.run(command, capture_output=True, text=True, errors="replace", env={**os.environ, "LC_ALL": "C"})
-    except FileNotFoundError:
-        raise Problem(f"falta o comando {command[0]}") from None
-    if done.returncode:
-        raise Problem(f"{command[0]}: {done.stderr.strip() or done.stdout.strip()}")
-    return done.stdout
 
 
 def needs(path):
@@ -234,6 +222,15 @@ def one_line(text):
     return " ".join(text.split())
 
 
+def with_text(piece, root):
+    """A peça, pronta para os créditos, e o texto da licença dela."""
+    files = piece.get("texto", [])
+    texts = [notice(own(root, name, f"o texto da licença de {piece['nome']}")) for name in ([files] if isinstance(files, str) else files)]
+    if not all(texts) or not texts and piece["entra"] in ("dentro", "letra") and piece["licenca"] not in NO_TEXT:
+        raise Problem(f"{piece['nome']}: falta 'texto', o arquivo com a licença, em licencas.toml")
+    return {**piece, **{field: one_line(piece[field]) for field in ("nome", "origem", "para")}}, "\n\n".join(texts)
+
+
 def pieces(program, inside, game):
     """As peças de fora que vão neste pacote, cada uma com o texto da licença, e os arquivos que são delas. As nossas se reconhecem no programa; as do jogo, ele as declara."""
     try:
@@ -256,11 +253,7 @@ def pieces(program, inside, game):
                 continue
             if "simbolo" in piece and symbols is not None and not re.search(piece["simbolo"], symbols):
                 continue
-            files = piece.get("texto", [])
-            texts = [notice(own(root, name, f"o texto da licença de {piece['nome']}")) for name in ([files] if isinstance(files, str) else files)]
-            if not all(texts) or not texts and piece["entra"] in ("dentro", "letra") and piece["licenca"] not in NO_TEXT:
-                raise Problem(f"{piece['nome']}: falta 'texto', o arquivo com a licença, em licencas.toml")
-            chosen.append(({**piece, **{field: one_line(piece[field]) for field in ("nome", "origem", "para")}}, "\n\n".join(texts)))
+            chosen.append(with_text(piece, root))
             known |= covered
     return chosen, known
 
@@ -314,24 +307,22 @@ def tree(folder, inside):
     return found
 
 
-def pack(target, folder, entries):
-    """Grava o .tar.gz. Ordem, data, dono e permissão são sempre os mesmos, venham os arquivos de onde vierem."""
-    target.parent.mkdir(parents=True, exist_ok=True)
-    unfinished = target.with_name(target.name + ".parte")
-    with open(unfinished, "wb") as raw, gzip.GzipFile("", "wb", 9, raw, mtime=0) as packed, tarfile.open(fileobj=packed, mode="w", format=tarfile.PAX_FORMAT) as tar:
-        for name, (data, runs) in sorted(entries.items()):
-            info = tarfile.TarInfo(f"{folder}/{name}")
-            info.mtime, info.mode = DATE, 0o755 if runs or data is None else 0o644
-            if data is None:
-                info.type = tarfile.DIRTYPE
-                tar.addfile(info)
-            else:
-                info.size = len(data)
-                tar.addfile(info, io.BytesIO(data))
-    unfinished.replace(target)
+def rights(credited, chosen):
+    """Os créditos e, depois deles, o texto de cada licença, num arquivo só: é o que um pacote instalado deixa em /usr/share/doc."""
+    texts = [("Ateliê", (ROOT / "LICENSE").read_text(encoding="utf-8"))] + [(piece["nome"], text) for piece, text in chosen if text]
+    return credited + "".join(f"\n{'-' * 80}\n{name}\n\n{text.strip()}\n" for name, text in texts)
 
 
-def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
+def installed(name, short, version, entries, icon, rights_text, libraries_asked, programs):
+    """O mesmo jogo, arrumado para se instalar. O nome do pacote começa com jogo-, para um jogo chamado Vim não tomar o lugar do vim."""
+    package = f"jogo-{short}"
+    beside = {"por-no-menu.sh", f"{short}.desktop", "LEIA-ME.txt", f"icone{icon.suffix}"}  # quem faz isto é o sistema
+    inside = {part: entry for part, entry in entries.items() if part not in beside and entry[0] is not None}  # sem as pastas em que o motor escreve, ele usa a da pessoa
+    return pacote.Package(package, version, name, f"{name}, um jogo feito com o Ateliê.", f"Quem fez {name}", "LicenseRef-Jogo", "Game", (icon.suffix, icon.read_bytes()), rights_text,
+                          {*libraries_asked, *(("libvulkan.so.1",) if "programa/PathStatement.txt" in inside else ())}, pacote.versions(programs), inside, {package: f'exec /usr/lib/{package}/jogar "$@"'})
+
+
+def export(program, game=None, name="", icon=None, out=OUT, kind="tar", version="1.0"):
     """Faz o pacote e devolve onde ele ficou."""
     program, game, asked = Path(program).resolve(), Path(game).resolve() if game else None, game and os.path.abspath(game)
     icon = Path(os.path.abspath(icon)) if icon else DRAWN
@@ -400,8 +391,12 @@ def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
     for part, (data, _runs) in sorted(entries.items()):
         if data and any(str(place).encode() in data for place in (ROOT, Path.home()) if len(str(place)) > 1):
             print(f"aviso: {part} traz escrito um caminho desta máquina")
-    target = Path(out).resolve() / f"{short}-linux-x86_64.tar.gz"
-    pack(target, short, entries)
+    if kind == "tar":
+        target = Path(out).resolve() / f"{short}-linux-x86_64.tar.gz"
+        pacote.pack(target, short, entries)
+    else:
+        package = installed(name, short, version, entries, icon, rights(texts["CREDITOS.txt"], chosen), system, [program, *carried.values()])
+        target, entries = pacote.write(package, kind, out), package.files()
     print(f"{target}\n  {target.stat().st_size / 1e6:.1f} MB, {len(entries)} arquivos e pastas; {len(chosen)} peças de fora nos créditos")
     print(f"  pede glibc {glibc} ou mais nova e, do sistema: {', '.join(system)}")
     print(f"  leva junto: {', '.join(carried) or 'nenhuma biblioteca'}")
@@ -410,13 +405,17 @@ def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
 
 def main(args):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("programa")
+    parser.add_argument("programa", help="o programa compilado; se for a pasta de um jogo, vai com o jogador")
     parser.add_argument("pasta", nargs="?")
     parser.add_argument("--nome", default="", help="o nome do jogo, como aparece no menu; sem ele, é o do projeto.toml da PASTA ou, sem esse arquivo, o do programa")
     parser.add_argument("--icone", help=".png ou .svg; sem ele, vai o do Ateliê")
-    parser.add_argument("--para", default=ROOT / "out/pacotes", help="onde pôr o pacote; sem ele, out/pacotes")
+    parser.add_argument("--para", default=OUT, help="onde pôr o pacote; sem ele, out/pacotes, ou a pasta em que se está, com o Ateliê instalado")
+    parser.add_argument("--tipo", choices=("tar", *pacote.KINDS), default="tar", help="tar, que se descompacta; deb, para Debian, Ubuntu e Mint; rpm, para Fedora e Red Hat")
+    parser.add_argument("--versao", default="1.0", help="a versão do jogo no .deb e no .rpm: aumente-a para quem já instalou receber a nova")
     asked = parser.parse_args(args)
-    export(asked.programa, asked.pasta, asked.nome, asked.icone, asked.para)
+    if not asked.pasta and Path(asked.programa).is_dir():
+        asked.programa, asked.pasta = PLAYER, asked.programa
+    export(asked.programa, asked.pasta, asked.nome, asked.icone, asked.para, asked.tipo, asked.versao)
     return 0
 
 
