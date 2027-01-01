@@ -71,6 +71,13 @@ with tempfile.TemporaryDirectory() as folder:
     check(good("eventos_conferir") == "nenhum defeito" and good("eventos_testar").endswith("2 casos, 0 caíram"), "aberto de novo, os casos passam do mesmo jeito")
     (folder / "eventos/loja.evento.toml").write_text(disk()["eventos/loja.evento.toml"].replace("loja [", "parar\nloja ["), encoding="utf-8")
     check("parar" in good("eventos_ver", evento="loja"), "o que outro programa gravou entre dois pedidos já entra")
+    (folder / "eventos/de-fora.evento.toml").write_text("[evento]\nformato = 1\n\n[pagina.a]\n", encoding="utf-8")
+    said = good("eventos_ver")
+    check(said.startswith("aviso: outro programa mudou eventos/de-fora.evento.toml") and "aviso" not in good("eventos_ver"), f"e a resposta avisa, uma vez só: {said[:200]}")
+    good("eventos_mudar", comandos=[f'evento nome="e{i}"' for i in range(30)])
+    for space in ("", " ", "\t "):
+        said, right = agent.call("eventos_mudar", comandos=[f'{space}apagar_evento nome="e{i}"' for i in range(30)])
+        check(not right and "apaga 30 eventos" in said, f"apagar muitos pede o sim, com espaço na frente ou sem: {said[:200]}")
     said, right = agent.call("eventos_mudar", comandos=['evento nome="../fora"', "parar"])
     check(not right and not list(folder.parent.glob("fora.evento.toml")), f"nada sai da pasta do projeto: {said}")
 print(f"{client.checks} conferências, {client.wrong} erros")

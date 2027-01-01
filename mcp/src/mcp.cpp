@@ -278,7 +278,7 @@ Json change_events(const Desk& desk, const Json::Object& with) {
     const Json* asked = argument(with, "comandos");
     const auto lines = asked ? value(*asked) : std::nullopt;
     if (!texts(lines)) return said("eventos_mudar: comandos é uma lista com pelo menos um texto, como [\"evento nome=\\\"bau\\\"\", \"por pagina=\\\"sempre\\\" texto=\\\"parar\\\"\"]", true);
-    const size_t gone = size_t(std::count_if(texts(lines)->begin(), texts(lines)->end(), [](const std::string& l) { return l.starts_with("apagar_evento"); }));
+    const size_t gone = size_t(std::count_if(texts(lines)->begin(), texts(lines)->end(), [](const std::string& l) { std::string name; Arguments with; return read_command(l, name, with).empty() && name == "apagar_evento"; }));
     if (gone > Mcp::MostErased && !allowed(Act::Erase, desk.yes)) return said("eventos_mudar: " + asks(Act::Erase, "apaga " + std::to_string(gone) + " eventos num pedido, e sem o sim são até " + std::to_string(Mcp::MostErased)), true);
     return answered(desk.stories().run(*texts(lines), yes_to(with, "previa")));
 }
@@ -422,6 +422,16 @@ Json call(const Desk& desk, const Json* params) {
     if (!read(*with, none, arguments, why)) return said(*name + ": " + why, true);
     return answered(desk.editor.run(*name, arguments));
 }
+// O que outro programa mudou nos eventos, ou o que não deu para gravar, vai junto da resposta, uma vez só.
+Json with_news(const std::unique_ptr<EventDesk>& desk, Json result) {
+    if (!desk || desk->news.empty()) return result;
+    const std::string news = "aviso: " + std::exchange(desk->news, {});
+    const Json* content = result.find("content");
+    const auto* list = content ? content->as<Json::List>() : nullptr;
+    const Json* text = list && !list->empty() ? list->front().find("text") : nullptr;
+    const auto* told = text ? text->as<std::string>() : nullptr;
+    return told ? said(news + "\n" + *told, result.find("isError") && *result.find("isError") == Json(true)) : result;
+}
 }  // namespace
 
 std::string Mcp::answer(std::string_view message) {
@@ -453,7 +463,8 @@ std::string Mcp::answer(std::string_view message) {
         }
         if (*name == "ping") return reply(id, "result", Json::Object{});
         if (*name == "tools/list") return reply(id, "result", Json::Object{{"tools", tools(editor)}});
-        if (*name == "tools/call") return reply(id, "result", call({editor, file, *library, camera, yes, [this]() -> EventDesk& { return stories(); }}, params));
+        if (const Json* tool = params ? params->find("name") : nullptr; desk && tool && (*tool == Json("desfazer") || *tool == Json("refazer"))) desk->refresh();  // o que se desfaz é o último passo de todos, também o de outro programa
+        if (*name == "tools/call") return reply(id, "result", with_news(desk, call({editor, file, *library, camera, yes, [this]() -> EventDesk& { return stories(); }}, params)));
         return error(NoMethod, "não há o método " + *name);
     } catch (const Wrong& wrong) {
         return error(wrong.code, wrong.what);
