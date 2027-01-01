@@ -21,8 +21,8 @@ build/jogador/jogador demos/rpg-pequeno
 
 | Para | Toque ou mouse | Teclado | Controle |
 |---|---|---|---|
-| andar | segure onde quer ir | **A D W S** ou setas | direcional ou alavanca |
-| conversar, abrir, descansar | em quem está perto | **E** ou **Enter** | **X** |
+| andar | arraste para o lado | **A D W S** ou setas | direcional ou alavanca |
+| conversar, abrir, descansar | toque em quem está perto | **E** ou **Enter** | **X** |
 | ver o grupo, vestir, guardar | no botão **Grupo** | **Esc** | **Start** |
 | escolher na luta | na linha | setas, e **espaço** ou **Enter** | direcional, e **A** |
 | apressar a luta | na tela | **espaço** | **A** |
