@@ -576,14 +576,15 @@ static std::pair<int, int> turns(bool loops, int low, int high, int from, int to
     const auto floor_div = [](int a, int b) { return a / b - (a % b < 0); };
     return loops ? std::pair{floor_div(from - low, high - low + 1), floor_div(to - low, high - low + 1)} : std::pair{0, 0};
 }
-size_t show(const TileMap& map, Sprites& sprites, const Camera2D& camera, int width, int height, int image, Vec2 origin, bool around) {
+size_t show(const TileMap& map, Sprites& sprites, const Camera2D& camera, int width, int height, int image, Vec2 origin, bool around, const std::string& own) {
     const float w = float(map.tiles.width), h = float(map.tiles.height);
     const bool loops_x = around && map.loops_x && !map.area.empty(), loops_y = around && map.loops_y && !map.area.empty();
     size_t shown = 0;
     for (const auto& [id, layer] : map.layers) {
         const auto& chunks = layer.chunks();
         if (!layer.visible || chunks.empty()) continue;
-        int to = sprites.find_layer(id);
+        int to = own.empty() ? -1 : sprites.find_layer(own_layer(own, id));
+        if (to < 0) to = sprites.find_layer(id);
         if (to < 0) to = sprites.add_layer({.name = id, .from_map = true});
         if (Layer& l = sprites.layers[size_t(to)]; l.from_map) l.order = layer.order, l.parallax = {float(layer.parallax[0]), float(layer.parallax[1])};  // o jogo pode ter trocado de mapa
         // O que a câmera vê desta camada: os quatro cantos da tela levados para a cena, com o giro, o zoom e a paralaxe dela.

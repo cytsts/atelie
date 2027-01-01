@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <tuple>
 
 namespace atelie {
@@ -15,7 +16,7 @@ void Game::show(int width, int height) {
     const Scene& view = look();
     sprites.list.clear(), touchable.clear();
     arrange_layers(view), aim(view, width, height);
-    for (const Ground& g : floors) atelie::show(*g.map, sprites, camera, width, height, picture(g.map->tiles.file, Filter::Point), g.at);
+    for (const Ground& g : floors) atelie::show(*g.map, sprites, camera, width, height, picture(g.map->tiles.file, Filter::Point), g.at, true, g.piece);
     for (const auto& [id, p] : view.pieces) {
         const size_t first = sprites.list.size();
         put(view, id, p, width);
@@ -46,9 +47,20 @@ void Game::arrange_layers(const Scene& view) {
         if (at < 0) at = sprites.add_layer({.name = id});
         Layer& l = sprites.layers[size_t(at)];
         const auto far = numbers(id, p, "camada.paralaxe", {1, 1});
-        l.order = int(std::clamp(p.number("camada.ordem"), -1e6, 1e6)), l.parallax = {float(far[0]), float(far[1])}, l.opacity = float(p.number("camada.opacidade", 1)), l.visible = p.yes("camada.visivel", true);
+        l.order = int(std::clamp(p.number("camada.ordem"), -1e6, 1e6)), l.parallax = {float(far[0]), float(far[1])}, l.opacity = float(p.number("camada.opacidade", 1)), l.visible = p.yes("camada.visivel", true), l.from_map = false;
     }
-    for (const Ground& g : floors) for (const auto& [id, layer] : g.map->layers) if (sprites.find_layer(id) < 0) sprites.add_layer({.name = id, .order = layer.order});
+    // As dos mapas, também as vazias, para uma peça poder ficar nelas. Um segundo mapa com uma de mesmo nome e outra ordem ou paralaxe ganha a dele.
+    std::map<std::string, const TileLayer*> taken;
+    for (const Ground& g : floors) for (const auto& [id, layer] : g.map->layers) {
+        const auto keep = [&](const std::string& name) {
+            int at = sprites.find_layer(name);
+            if (at < 0) at = sprites.add_layer({.name = name, .from_map = true});
+            if (Layer& l = sprites.layers[size_t(at)]; l.from_map) l.order = layer.order, l.parallax = {float(layer.parallax[0]), float(layer.parallax[1])};
+        };
+        const auto [was, first] = taken.try_emplace(id, &layer);
+        if (first) keep(id);
+        else if (sprites.layers[size_t(sprites.find_layer(id))].from_map && (was->second->order != layer.order || was->second->parallax != layer.parallax)) keep(own_layer(g.piece, id));
+    }
 }
 void Game::aim(const Scene& view, int width, int height) {
     const auto eye = std::find_if(view.pieces.begin(), view.pieces.end(), [](const auto& p) { return has_part(p.second, "camera."); });
@@ -65,12 +77,14 @@ void Game::aim(const Scene& view, int width, int height) {
     if (limit.empty()) return;
     const auto g = std::find_if(floors.begin(), floors.end(), [&](const Ground& f) { return f.piece == limit; });
     if (g == floors.end()) return trouble(file + ": " + id + ", camera.limite: não há peça " + limit + " com mapa.arquivo");
-    if (g->bounds.empty()) return;
+    const Cells edge = g->map->area.empty() ? g->bounds : g->map->area;  // com tamanho dito, vale ele, e não só o que se pintou
+    if (edge.empty()) return;
     // Num mapa menor que a tela, a câmera fica no meio dele.
     const auto hold = [](float at, float from, float to, float half) { return to - from <= half * 2 ? (from + to) / 2 : std::clamp(at, from + half, to - half); };
     const auto w = float(g->map->tiles.width), h = float(g->map->tiles.height);
-    camera.at.x = hold(camera.at.x, g->at.x + float(g->bounds.x0) * w, g->at.x + float(g->bounds.x1 + 1) * w, float(width) / camera.zoom / 2);
-    camera.at.y = hold(camera.at.y, g->at.y + float(g->bounds.y0) * h, g->at.y + float(g->bounds.y1 + 1) * h, float(height) / camera.zoom / 2);
+    // No sentido em que o mapa dá a volta não há beira: ele se repete, e a câmera segue.
+    if (!g->map->loops_x) camera.at.x = hold(camera.at.x, g->at.x + float(edge.x0) * w, g->at.x + float(edge.x1 + 1) * w, float(width) / camera.zoom / 2);
+    if (!g->map->loops_y) camera.at.y = hold(camera.at.y, g->at.y + float(edge.y0) * h, g->at.y + float(edge.y1 + 1) * h, float(height) / camera.zoom / 2);
 }
 void Game::put(const Scene& view, const std::string& id, const Piece& p, int width) {
     const auto body = bodies.find(id);

@@ -186,6 +186,9 @@ private:
 // `SpriteRenderer::add` devolveu, e `origin` é onde fica o canto do lugar 0 0, em pontos da cena: inteiro, para não abrir fresta.
 // O mapa que dá a volta se repete até encher a tela, e a câmera pode seguir andando sem voltar. `around` falso mostra uma vez só. De muito longe,
 // ele enche só os MostAround lugares do meio da tela, em cada sentido da volta: um mapa pequeno se repetiria sem fim.
+// Dois mapas na mesma tela com camadas de mesmo nome dividem a camada. Para um não mandar na ordem nem na paralaxe do outro, ponha em `sprites` a
+// camada `own_layer(own, nome)`, com `from_map`, e diga `own`: os azulejos vão para ela.
 // Devolve quantos pôs.
-size_t show(const TileMap& map, Sprites& sprites, const Camera2D& camera, int width, int height, int image, Vec2 origin = {}, bool around = true);
+inline std::string own_layer(const std::string& own, const std::string& layer) { return own + " " + layer; }  // o espaço não entra em número fixo: não se confunde com outra
+size_t show(const TileMap& map, Sprites& sprites, const Camera2D& camera, int width, int height, int image, Vec2 origin = {}, bool around = true, const std::string& own = {});
 }  // namespace atelie
