@@ -79,6 +79,9 @@ espera 30
 aperta pular                 # Continuar
 espera 40
 foto continuou
+aperta pausa
+botao GPAD_B                 # fecha a pausa, e não desfaz nada
+espera 10
 toca 360 320                 # a5
 toca 520 480                 # c3: a5:c3
 espera 80
@@ -134,3 +137,6 @@ foto fim-pausa
 aperta baixo pular           # virar o tabuleiro, no fim
 espera 20
 foto fim-virado
+botao GPAD_B                 # no fim, B vai ao menu
+espera 40
+foto b-no-fim

@@ -36,15 +36,55 @@ foto texto
 aperta pular                 # guardar
 espera 5
 foto guardada
+aperta pausa                 # esta tela também se pausa
+espera 5
+foto texto-pausa
+aperta pausa
+aperta baixo pular           # abrir a guardada: pergunta antes
+aperta pular                 # ficar nesta
+aperta pular                 # abrir, de novo
+aperta baixo pular           # abrir a outra
+espera 40
+foto reaberta
+aperta pausa baixo baixo pular
+espera 20
 aperta baixo baixo pular     # abrir partidas/abrir.txt
+espera 5
+foto trocar
+aperta baixo pular
 espera 40
 foto aberta
+aperta pausa baixo baixo pular
+espera 20
+aperta baixo baixo baixo pular               # voltar ao jogo
 aperta pausa baixo baixo baixo baixo pular   # para o menu
 espera 30
 aperta baixo pular           # Jogar
 espera 5
 aperta cima cima cima cima baixo pular   # duas pessoas
 aperta baixo baixo baixo pular
+espera 60
+toca 760 560                 # f2
+toca 760 480                 # f3: a partida mais curta que há
+espera 50
+toca 680 160                 # e7
+toca 680 320                 # e5
+espera 50
+toca 840 560                 # g2
+toca 840 400                 # g4
+espera 50
+toca 600 80                  # d8
+toca 920 400                 # h4: mate
+espera 120
+foto mate-rapido
+aperta pular                 # Jogar de novo: agora começa a outra pessoa
+espera 60
+foto de-novo
+aperta pausa baixo baixo baixo baixo pular   # para o menu
+espera 30
+aperta baixo pular           # Jogar, com as mesmas escolhas
+espera 5
+aperta pular
 espera 60
 toca 680 560                 # e2
 toca 680 400                 # e4
@@ -73,6 +113,10 @@ toca 520 240                 # c6
 espera 50
 toca 680 160                 # e7
 toca 600 80                  # d8: exd8, e a tela pergunta
+espera 10
+aperta baixo pular           # Voltar o peão
+toca 680 160                 # e7
+toca 600 80                  # d8, de novo
 espera 10
 aperta pausa                 # a pergunta também se pausa, e Esc não escolhe por ninguém
 espera 5
@@ -116,6 +160,9 @@ foto roque
 toca 840 640                 # g1: o roque
 espera 60
 foto rocou
+aperta pausa
+botao GPAD_B                 # fecha a pausa, e não desfaz nada
+espera 10
 toca 520 240                 # c6
 toca 440 80                  # b8
 espera 50
@@ -135,3 +182,6 @@ foto fim-pausa
 aperta baixo pular           # virar o tabuleiro, no fim
 espera 20
 foto fim-virado
+botao GPAD_B                 # no fim, B vai ao menu
+espera 40
+foto b-no-fim
