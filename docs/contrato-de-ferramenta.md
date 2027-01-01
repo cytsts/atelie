@@ -4,7 +4,8 @@ Uma ferramenta faz uma peça a partir de medidas: uma parede, uma escada, uma á
 se chama `NOME.ferramenta.toml` e diz o nome, o que ela faz, o script que roda e cada medida, com limite e padrão. É [TOML](https://toml.io/pt/), como a
 [cena](formato-da-cena.md): qualquer linguagem lê.
 
-Dele saem os controles, o catálogo e a conferência dos valores antes de o script rodar. Quem não diz o limite de uma medida é recusado.
+Dele saem os controles, o catálogo e a conferência dos valores antes de o script rodar. Quem não diz o limite de uma medida é recusado. Ele
+também diz o que a [peça pronta](#a-peça) promete.
 
 ```toml
 [ferramenta]
@@ -70,6 +71,26 @@ letras. A ordem do arquivo é a ordem dos controles. Uma ferramenta pode não te
 
 Nenhum limite passa de um milhão, para cima ou para baixo: é o mesmo teto dos campos da [cena](comandos.md#limites).
 
+## A peça
+
+A tabela `[peca]` diz o que a peça pronta promete. Quem cobra é a conferência de peça, depois que o script roda. A tabela
+pode faltar, e cada campo dela também: vale o padrão, que é o que menos promete.
+
+```toml
+[peca]
+fechada = true
+grade = [0.5, 0, 0.5]
+uv_de_0_a_1 = true
+```
+
+| Campo | O que é | Padrão |
+|---|---|---|
+| `fechada` | a peça não tem aresta de borda. Com `false`, a borda é abertura de propósito | `false` |
+| `grade` | o passo da grade em que a peça encaixa, em metros: um número para os três eixos, ou `[x, y, z]`, com zero no eixo livre | sem grade |
+| `folga_da_grade` | quanto a caixa e os pontos de borda podem fugir da grade, em metros; menos da metade do menor passo | `0.0001` |
+| `uv_de_0_a_1` | todo UV fica de 0 a 1. Com `false`, a imagem pode se repetir | `false` |
+| `folga_entre_rodadas` | quanto duas rodadas com as mesmas medidas podem diferir, de 0 a 1. Zero é igual bit a bit | `0` |
+
 ## O que é recusado
 
 O contrato com defeito não é lido pela metade: nada dele vale, e cada defeito vem com a linha, a tabela, o campo e o que fazer. Primeiro os de escrita,
@@ -80,10 +101,12 @@ todos juntos; sem eles, os de conteúdo.
 - tipo ou campo que não existe, como `até` com acento;
 - `inteiro` com limite, padrão ou passo quebrado;
 - script que sai da pasta do contrato;
-- a mesma tabela ou o mesmo campo duas vezes.
+- a mesma tabela ou o mesmo campo duas vezes;
+- em `[peca]`, campo que não existe, grade sem nenhum passo maior que zero, e folga sem grade ou que não cabe nela.
 
 Comentário vale em linha própria e depois de um valor; dentro de uma lista, não. Do TOML, não cabe o mesmo que
 [não cabe na cena](formato-da-cena.md#do-toml-o-que-não-cabe), com uma diferença: a medida é uma tabela dentro de outra, `[medidas.nome]`, e é a única que vale.
+As tabelas são três: `[ferramenta]`, `[medidas.nome]` e `[peca]`.
 
 ## Conferir e preencher
 
@@ -92,11 +115,13 @@ build/nucleo/ferramenta parede.ferramenta.toml
 build/nucleo/ferramenta parede.ferramenta.toml largura=5.5 porta=false 'material="taipa"'
 ```
 
-Sem valores, o programa diz o que entendeu. Cada linha depois da primeira é TOML: a medida, o valor com que ela vai e, no comentário, o limite.
+Sem valores, o programa diz o que entendeu: o que ela faz, o que a peça promete e, em cada linha que é TOML, a medida, o valor com que ela vai e,
+no comentário, o limite.
 
 ```
 parede.ferramenta.toml: certa, "Parede com porta", roda "parede.py", 3 medidas
 # "Levanta uma parede reta, com ou sem o vão de uma porta."
+# a peça sai aberta, sem grade, UV livre, duas rodadas iguais bit a bit
 largura = 4  # metros, de 1 a 12, de 0.25 em 0.25
 porta = true  # sim
 material = "pedra"  # escolha, uma de ["pedra", "tijolo", "taipa"]
@@ -121,11 +146,13 @@ Está em `atelie/tool.h`, no núcleo, e não precisa de janela nem de placa de v
 atelie::Flaws flaws;
 const auto tool = atelie::Tool::load("parede.ferramenta.toml", flaws);   // nada, se tem defeito: leia `flaws`
 const auto values = tool->fill({{"largura", 5.5}}, flaws);              // todas as medidas, com o padrão nas que faltam
+const atelie::Promise& promise = tool->promise;                          // o que a peça promete: fechada, grade, UV e folgas
 ```
 
 ## O que ainda não faz
 
 - Não roda o script nem confere se ele existe: quem roda é o [programa ao lado](programa-ao-lado.md), com as medidas que `fill` devolve. Os
   controles são da tarefa 6.4.
+- Não confere a peça: quem cobra o que `[peca]` promete é a conferência de peça, da tarefa 6.5.
 - `passo` é só para o controle: um valor fora do passo, mas dentro do limite, é aceito.
 - Não grava contrato: quem cria ferramentas é a tarefa 6.7.

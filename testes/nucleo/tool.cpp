@@ -187,11 +187,68 @@ static void writing(const std::string& text) {
     check(!Tool::read(many, f) && f.size() == 21 && f[0].line == 66 && f.back().what == "e mais 10", "arquivo muito estragado não enche a tela");
 }
 
+// A tabela [peca]: o que a peça pronta promete. Pode faltar, e cada campo dela também.
+static void promise(const std::string& text) {
+    Flaws f;
+    const auto bare = Tool::read(text, f);
+    check(bare && bare->promise == Promise{} && !bare->promise.closed && !bare->promise.gridded() && bare->promise.grid_slack == 1e-4 && !bare->promise.uv_inside && bare->promise.repeat_slack == 0,
+          "o contrato sem [peca] continua valendo, e promete o padrão");
+    check(bare && bare->promise.say() == "aberta, sem grade, UV livre, duas rodadas iguais bit a bit", "e a frase diz o padrão");
+    const auto with = [&](const std::string& fields) { return Tool::read(text + "\n[peca]   # o que a peça promete\n" + fields, f); };
+    auto tool = with("");
+    check(tool && f.empty() && tool->promise == Promise{}, "a tabela vazia também");
+    tool = with("fechada = true\ngrade = [0.5, 0, 0.25]\nfolga_da_grade = 0.001\nuv_de_0_a_1 = true\nfolga_entre_rodadas = 0.002\n");
+    check(tool && tool->promise.closed && tool->promise.grid[0] == .5 && tool->promise.grid[1] == 0 && tool->promise.grid[2] == .25 && tool->promise.grid_slack == .001 && tool->promise.uv_inside && tool->promise.repeat_slack == .002,
+          "cada campo da peça é lido");
+    check(tool && tool->promise.say() == "fechada, na grade de 0.5 x 0 x 0.25 m, com folga de 0.001 m, UV de 0 a 1, duas rodadas iguais até 0.002 m", "e a frase diz o que ela promete: " + (tool ? tool->promise.say() : ""));
+    check(tool && tool->measures.size() == 8 && tool->name == "Parede com porta", "sem mexer no resto do contrato");
+    tool = with("grade = 0.5\n");
+    check(tool && tool->promise.grid[0] == .5 && tool->promise.grid[1] == .5 && tool->promise.grid[2] == .5 && tool->promise.grid_slack == 1e-4 && !tool->promise.closed && tool->promise.say().starts_with("aberta, na grade de 0.5 m, com folga de 0.0001 m"),
+          "um número só é o passo dos três eixos, e os outros campos ficam no padrão");
+    tool = with("grade = 0.0001\n");
+    check(tool && tool->promise.grid_slack == .000025, "na grade mais fina que a folga de costume, a folga é um quarto do passo");
+    tool = with("grade = [0, 0, 1000000]\nfolga_da_grade = 0\nfolga_entre_rodadas = 1\n");
+    check(tool && tool->promise.grid[2] == 1e6 && tool->promise.grid_slack == 0 && tool->promise.repeat_slack == 1, "os limites de cada campo valem");
+    const size_t cut = text.find("[medidas.largura]");
+    tool = Tool::read(text.substr(0, cut) + "[peca]\nfechada = true\n\n" + text.substr(cut), f);
+    check(tool && tool->promise.closed && tool->measures.size() == 8, "a tabela da peça pode vir antes das medidas");
+
+    struct Case { const char* fields; const char* field; const char* says; const char* at; };  // o exemplo tem 65 linhas: depois da linha em branco, [peca] fica na 67
+    for (const Case& c : {
+             Case{"fechada = 1\n", "fechada", "é true ou false", "fechada = 1"},
+             Case{"uv_de_0_a_1 = \"sim\"\n", "uv_de_0_a_1", "é true ou false", "uv_de_0_a_1 = "},
+             Case{"grade = 0\n", "grade", "é o passo em metros, maior que zero e até 1000000, ou os três, [x, y, z], com zero no eixo que fica livre", "grade = 0"},
+             Case{"grade = -0.5\n", "grade", "é o passo em metros", "grade = -0.5"},
+             Case{"grade = 2000000\n", "grade", "é o passo em metros", "grade = 2000000"},
+             Case{"grade = \"meio metro\"\n", "grade", "é o passo em metros", "grade = "},
+             Case{"grade = true\n", "grade", "é o passo em metros", "grade = true"},
+             Case{"grade = [0.5, 0.5]\n", "grade", "é o passo em metros", "grade = [0.5, 0.5]"},
+             Case{"grade = [0.5, 0.5, 0.5, 0.5]\n", "grade", "é o passo em metros", "grade = ["},
+             Case{"grade = [0, 0, 0]\n", "grade", "é o passo em metros", "grade = [0, 0, 0]"},
+             Case{"grade = [0.5, -1, 0]\n", "grade", "é o passo em metros", "grade = [0.5, -1, 0]"},
+             Case{"grade = [\"x\", \"y\", \"z\"]\n", "grade", "é o passo em metros", "grade = ["},
+             Case{"folga_da_grade = 0.001\n", "folga_da_grade", "só vale com a grade", "folga_da_grade = "},
+             Case{"grade = [0, 0.5, 2]\nfolga_da_grade = 0.25\n", "folga_da_grade", "vai de zero a menos da metade do passo da grade, que é 0.5 m", "folga_da_grade = "},
+             Case{"grade = 0.5\nfolga_da_grade = -0.001\n", "folga_da_grade", "vai de zero a menos da metade do passo", "folga_da_grade = "},
+             Case{"grade = 0.5\nfolga_da_grade = \"pouca\"\n", "folga_da_grade", "é um número de -1000000 a 1000000", "folga_da_grade = "},
+             Case{"folga_entre_rodadas = -0.001\n", "folga_entre_rodadas", "vai de zero, que é igual bit a bit, a 1", "folga_entre_rodadas = "},
+             Case{"folga_entre_rodadas = 1.5\n", "folga_entre_rodadas", "vai de zero, que é igual bit a bit, a 1", "folga_entre_rodadas = "},
+             Case{"aberta = true\n", "aberta", "a peça tem fechada, grade, folga_da_grade, uv_de_0_a_1 e folga_entre_rodadas", "aberta = true"},
+             Case{"fechada = true\nfechada = false\n", "fechada", "o campo já está na linha 68", "fechada = false"},
+         }) {
+        const std::string broken = text + "\n[peca]\n" + c.fields;
+        check(refused(broken, "peca", c.field, c.says, line_of(broken, c.at)), std::string("a peça recusa, na linha certa: ") + c.fields + c.says);
+    }
+    check(refused(text + "\n[peca]\nfechada = true\n[peca]\n", "peca", "", "já está na linha 67: junte as duas", 69), "a tabela da peça é uma só");
+    check(refused(text + "\n[peça]\nfechada = true\n", "", "", "a linha é [ferramenta] ou [medidas.nome], ou ainda [peca]", 67) && refused(text + "\n[peca.grade]\n", "", "", "ou ainda [peca]", 67), "e o nome dela é [peca], sem acento e sem mais nada");
+    check(!Tool::read(text + "\n[peca]\nfechada = 1\ngrade = 0\naberta = true\n", f) && f.size() == 3 && f[0].line == 68 && f[2].line == 70, "os defeitos da peça vêm todos juntos, na ordem das linhas");
+}
+
 int main(int argc, char** argv) {
     const std::string folder = argc > 1 ? argv[1] : ".";
     const auto bytes = load_file(folder + "/parede.ferramenta.toml");
     const std::string text(bytes.begin(), bytes.end());
-    if (const auto tool = sample(folder)) fill(*tool), limits(text, *tool), content(text), writing(text);
+    if (const auto tool = sample(folder)) fill(*tool), limits(text, *tool), content(text), writing(text), promise(text);
     printf("%d conferências, %d erros\n", done, errors);
     return errors || done < 100 ? 1 : 0;
 }
