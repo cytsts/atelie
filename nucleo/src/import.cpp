@@ -36,10 +36,12 @@ static std::string bring(Change& c, const Arguments& a, const std::string& root,
     const std::string given = text(a, "arquivo"), at = given + ": ";
     const fs::path source = fs::weakly_canonical(fs::absolute(given, bad), bad), project = fs::weakly_canonical(fs::absolute(root.empty() ? "." : root, bad), bad);
     if (!is_model(given)) return at + "o modelo é um arquivo .glb ou .gltf";
+    if (const std::string wrong = c.forbids(source.string()); !wrong.empty()) return at + wrong;
     if (!fs::is_regular_file(source, bad)) return at + "não há este arquivo";
     uintmax_t weight = fs::file_size(source, bad);
     const auto heavy = [&] { return at + "pesa " + megabytes(weight) + " com o que vai ao lado dele, e o limite é " + megabytes(most); };
     if (bad || weight > most) return heavy();
+    if (const std::string wrong = barred_model(source.string(), c.forbids); !wrong.empty()) return at + wrong;
     std::string why;
     const auto beside = model_files(source.string(), why);
     if (!beside) return at + why;
@@ -56,6 +58,8 @@ static std::string bring(Change& c, const Arguments& a, const std::string& root,
         copies.emplace_back(source, file);
         for (const std::string& other : *beside) if (const fs::path from = source.parent_path() / other; fs::is_regular_file(from, bad)) copies.emplace_back(from, to + "/" + other), weight += fs::file_size(from, bad);
         if (weight > most) return heavy();
+        for (const auto& [from, target] : copies) for (const char* end : {"", ".parte"})  // o que se grava primeiro, e depois toma o lugar do outro
+            if (const std::string wrong = c.forbids((project / target).string() + end); !wrong.empty()) return at + target + end + ": " + wrong;
         std::erase_if(copies, [&](const auto& copy) { return same_bytes(copy.first, project / copy.second); });  // o mesmo modelo, trazido de novo, não se copia
         for (const auto& [from, target] : copies) if (fs::exists(project / target, bad)) return at + "já há no projeto um " + target + " diferente: mude o nome do arquivo, ou diga outra pasta em para";
     }
@@ -93,7 +97,9 @@ static std::string coat(Change& c, const Arguments& a, const std::string& root) 
     if (!toml::inside(mesh)) return id + ", malha.arquivo: " + mesh + " não é um caminho a partir da pasta do projeto";
     std::string field = "material.arquivo", why;
     if (const auto part = a.find("parte"); part != a.end()) {
-        const auto parts = model_parts((root.empty() ? "" : root + "/") + mesh, why);
+        const std::string model = (root.empty() ? "" : root + "/") + mesh;
+        if (const std::string wrong = barred_model(model, c.forbids); !wrong.empty()) return mesh + ": " + wrong;
+        const auto parts = model_parts(model, why);
         if (!parts) return mesh + ": " + why;
         const double* number = part->second.as<double>();
         const std::string* name = part->second.as<std::string>();
@@ -107,6 +113,7 @@ static std::string coat(Change& c, const Arguments& a, const std::string& root) 
         field = "material.parte_" + std::to_string(which);
     }
     if (!a.contains("material")) return piece.fields.erase(field) ? "" : "material: a peça não tem " + field + " para tirar";
+    if (const std::string wrong = barred_material(root, file, c.forbids); !wrong.empty()) return file + ": " + wrong;
     if (!MaterialFile::load(root, file, why)) return file + ": " + why;
     piece.fields.insert_or_assign(field, file);
     return "";

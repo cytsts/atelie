@@ -451,6 +451,24 @@ std::optional<std::vector<std::string>> model_files(const std::string& path, std
     return files;
 }
 
+std::string barred_model(const std::string& path, const Forbids& forbids) {
+    if (std::string wrong = forbids(path); !wrong.empty()) return wrong;
+    const std::vector<uint8_t> bytes = load_file(path);
+    cgltf_options options{};
+    cgltf_data* raw = nullptr;
+    if (bytes.empty() || cgltf_parse(&options, bytes.data(), bytes.size(), &raw) != cgltf_result_success) return "";  // quem for ler diz o que ele tem
+    const std::unique_ptr<cgltf_data, void (*)(cgltf_data*)> data(raw, cgltf_free);
+    const auto pulled = [&](const char* uri) {
+        const std::string name = std::string_view(uri ? uri : "").starts_with("data:") ? "" : beside(uri);
+        const std::string wrong = name.empty() ? "" : forbids(path.substr(0, path.rfind('/') + 1) + name);
+        return wrong.empty() ? "" : name + ", ao lado dele: " + wrong;
+    };
+    std::string wrong;
+    for (size_t i = 0; i < raw->buffers_count && wrong.empty(); i++) wrong = pulled(raw->buffers[i].uri);
+    for (size_t i = 0; i < raw->images_count && wrong.empty(); i++) wrong = pulled(raw->images[i].uri);
+    return wrong;
+}
+
 // ---- a malha para conferir ----
 std::optional<Workpiece> load_workpiece(const std::string& path, std::string& why) {
     const File file = open(path, why);

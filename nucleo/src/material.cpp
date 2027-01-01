@@ -129,6 +129,18 @@ std::optional<MaterialFile> MaterialFile::load(const std::string& folder, const 
     return m;
 }
 
+std::string barred_material(const std::string& folder, const std::string& file, const Forbids& forbids) {
+    if (!inside(file)) return "";
+    const std::string root = folder.empty() ? "" : folder + "/";
+    if (std::string wrong = forbids(root + file); !wrong.empty()) return wrong;
+    const std::vector<uint8_t> bytes = load_file(root + file);
+    Flaws flaws;
+    const auto m = bytes.size() > LongestText ? std::nullopt : MaterialFile::read({reinterpret_cast<const char*>(bytes.data()), bytes.size()}, flaws);
+    for (size_t k = 0; m && k < 4; k++) if (const std::string& image = m->images[k]; !image.empty())
+        if (const std::string wrong = forbids(root + image); !wrong.empty()) return std::string(ImageNames[k]) + ": " + image + ": " + wrong;
+    return "";
+}
+
 std::string chosen_material(const Piece& piece, size_t part) {
     const std::string own = piece.text(std::string(PartField) + std::to_string(part + 1));
     return own.empty() ? piece.text(WholeField) : own;

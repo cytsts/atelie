@@ -182,7 +182,7 @@ struct Ruler {
         const auto [model, fresh] = models.try_emplace(mesh);
         std::string wrong = "está fora da pasta do projeto";
         if (fresh && inside(mesh)) {
-            wrong = library.forbids ? library.forbids(library.path(mesh)) : "";
+            wrong = library.forbids ? barred_model(library.path(mesh), library.forbids) : "";
             if (wrong.empty()) model->second = atelie::measure(library.path(mesh), wrong);
         }
         if (fresh && !model->second) missing.push_back(mesh + ": " + wrong);

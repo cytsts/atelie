@@ -15,6 +15,7 @@
 #include <tuple>
 
 #include "atelie/image.h"
+#include "atelie/import.h"
 #include "atelie/json.h"
 #include "atelie/mcp.h"
 
@@ -762,6 +763,57 @@ static void leaving() {
     check(call(freed, "usar", "{\"arquivo\":\"pecas/porta.cena.toml\"}").ok && call(freed, "gravar").ok && fs::exists(away / "fase.cena.toml"), "liberado, lê e grava");
     check(model("vizinho/caixa.gltf") && shoot(freed, from).ok && shots == 1, "e fotografa");
     check(!shoot(server, from).ok && shots == 1, "a cena de fora que outro já leu não fica liberada para este");
+
+    // O que um modelo e um material puxam também é conferido pelo caminho de verdade, na foto, no resumo e nos comandos que os trazem, se o jogo os ensina.
+    const auto put = [](const fs::path& path, const std::string& text) { fs::create_directories(path.parent_path()), std::ofstream(path, std::ios::binary) << text; };
+    const float corners[9] = {0, 0, 0, 1, 0, 0, 0, 1, 0};
+    const std::string points(reinterpret_cast<const char*>(corners), sizeof corners), plain = "[material]\nformato = 1\ncor = [1, 1, 1]\naspereza = 1\nmetal = 0\n", stone = plain + "imagem.cor = \"materiais/cor.png\"\n";
+    const uint8_t dot[3] = {9, 9, 9};
+    const auto closed = encode_png(dot, 1, 1, 3);
+    const std::string png(closed.begin(), closed.end());
+    const auto model_text = [](const std::string& bin) { return "{\"asset\":{\"version\":\"2.0\"},\"buffers\":[{\"byteLength\":36,\"uri\":\"" + bin + "\"}],\"bufferViews\":[{\"buffer\":0,\"byteLength\":36}],\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"type\":\"VEC3\",\"count\":3}],"
+                                                            "\"materials\":[{\"name\":\"Tampo\"}],\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0},\"material\":0}]}],\"nodes\":[{\"mesh\":0}]}"; };
+    put(away / "mesa.bin", points), put(away / "mesa.gltf", model_text("mesa.bin")), put(away / "cor.png", png), put(away / "pedra.material.toml", plain);
+    put(home / "modelos/mesa.bin", points), put(home / "modelos/mesa.gltf", model_text("mesa.bin")), put(home / "modelos/presa.gltf", model_text("presa.bin")), fs::create_symlink(away / "mesa.bin", home / "modelos/presa.bin");
+    put(home / "materiais/boa.material.toml", plain), put(home / "materiais/presa.material.toml", stone);
+    fs::create_symlink(away / "cor.png", home / "materiais/cor.png"), fs::create_symlink(away / "pedra.material.toml", home / "materiais/fora.material.toml");
+    Scene tables;
+    tables.pieces["bom"] = {"Bom", "", "", {{"malha.arquivo", "modelos/mesa.gltf"}}};
+    for (int i = 0; i < 11; i++) tables.pieces["pedra-" + std::to_string(i)] = {"Pedra", "", "", {}};
+    Library shelf(home.string());
+    Editor shop(tables, &shelf);
+    teach_models(shop, home.string());
+    Mcp clerk(shop, "", &shelf, fake);
+    const auto set = [&](const char* field, const char* path) { return shop.run(std::string("mudar peca=\"bom\" campo=\"") + field + "\" valor=\"" + path + "\"").ok; };
+    const std::string asks = "está fora da pasta do projeto";
+    shots = 0;
+    check(shoot(clerk, from).ok && shots == 1, "o modelo e o .bin que estão na pasta são fotografados");
+    for (const auto& [field, path, says] : {std::tuple{"malha.arquivo", "modelos/presa.gltf", "modelos/presa.gltf: presa.bin, ao lado dele: "}, {"material.arquivo", "materiais/fora.material.toml", "materiais/fora.material.toml: "}, {"material.parte_1", "materiais/presa.material.toml", "materiais/presa.material.toml: imagem.cor: materiais/cor.png: "}}) {
+        check(set(field, path), "escrever o caminho é livre");
+        p = shoot(clerk, from);
+        check(!p.ok && p.text.starts_with("foto: bom, " + std::string(field) + ": " + says + asks) && p.text.ends_with("--liberar fora-da-pasta") && shots == 1, "a foto confere o que lê: " + p.text);
+        if (std::string(field) == "malha.arquivo") {
+            said = call(clerk, "resumo");
+            check(said.ok && said.text.find("modelos/presa.gltf: presa.bin, ao lado dele: " + asks) != said.text.npos, "e o resumo também: " + said.text);
+        }
+        shop.undo();
+    }
+    said = call(clerk, "trazer", "{\"arquivo\":\"" + (away / "mesa.gltf").string() + "\"}");
+    check(refused(said, "trazer: " + (away / "mesa.gltf").string() + ": " + asks, "fora-da-pasta") && shop.scene() == tables, "trazer de fora pede o sim: " + said.text);
+    said = call(clerk, "trazer", "{\"arquivo\":\"" + (home / "modelos/presa.gltf").string() + "\"}");
+    check(refused(said, "trazer: " + (home / "modelos/presa.gltf").string() + ": presa.bin, ao lado dele: " + asks, "fora-da-pasta") && shop.scene() == tables, "e o que está na pasta e puxa um de fora: " + said.text);
+    for (const auto& [file, says] : {std::pair{"materiais/fora.material.toml", "materiais/fora.material.toml: "}, {"materiais/presa.material.toml", "materiais/presa.material.toml: imagem.cor: materiais/cor.png: "}}) {
+        said = call(clerk, "revestir", std::string("{\"peca\":\"bom\",\"material\":\"") + file + "\"}");
+        check(refused(said, "revestir: " + (says + asks), "fora-da-pasta") && shop.scene() == tables, "revestir também: " + said.text);
+    }
+    check(call(clerk, "revestir", "{\"peca\":\"bom\",\"material\":\"materiais/boa.material.toml\",\"parte\":\"Tampo\"}").ok && !shop.undo().empty(), "o material da pasta é livre");
+    // Com o sim para sair da pasta e sem o de apagar: o que foi copiado sai com o pedido recusado.
+    Mcp porter(shop, "", &shelf, fake, {.leave = true});
+    std::string wipe = "\"trazer arquivo=\\\"" + (away / "mesa.gltf").string() + "\\\" para=\\\"novos\\\"\"";
+    for (int i = 0; i < 11; i++) wipe += ",\"apagar peca=\\\"pedra-" + std::to_string(i) + "\\\"\"";
+    said = call(porter, "fazer", "{\"comandos\":[" + wipe + "]}");
+    check(refused(said, "fazer: apaga 11 peças num pedido", "apagar-em-massa") && shop.scene() == tables && !fs::exists(home / "novos"), "a recusa do pedido inteiro tira os arquivos copiados: " + said.text);
+    check(call(porter, "trazer", "{\"arquivo\":\"" + (away / "mesa.gltf").string() + "\",\"para\":\"novos\"}").ok && fs::exists(home / "novos/mesa.bin"), "e com o sim, traz");
     fs::remove_all(base);
 }
 

@@ -19,6 +19,9 @@ struct MaterialFile {
     static std::optional<MaterialFile> load(const std::string& folder, const std::string& file, std::string& why);
 };
 
+// Por que `forbids` barra o material `file`, ou uma imagem dele; nada se não barra. Se ele serve, quem diz é `MaterialFile::load`.
+std::string barred_material(const std::string& folder, const std::string& file, const Forbids& forbids);
+
 // O que a peça escolheu: `material.arquivo` vale para o modelo inteiro, e `material.parte_2`, só para a segunda parte dele. As partes são os
 // materiais que vieram no modelo, na ordem de `Mesh::materials`, e aqui contam de zero. Vazio: fica o que veio no modelo.
 std::string chosen_material(const Piece& piece, size_t part);

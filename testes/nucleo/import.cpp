@@ -6,6 +6,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <stdexcept>
+#include <tuple>
 
 #include "atelie/import.h"
 #include "atelie/material.h"
@@ -382,6 +384,51 @@ static void coats() {
     check(dressing(moved) == dressing(dressed.pieces.at("mesa")) && dressing(bare.pieces.at("mesa")).empty() && dressing(odd) != dressing(moved), "duas peças com as mesmas escolhas são desenhadas com a mesma malha");
 }
 
+// ---- quem atende um agente confere os caminhos ----
+static void watched() {
+    fs::remove_all(project), fs::create_directories(project);
+    write(outside / "imagens/cor.png", picture(3)), bench(outside / "banco.gltf", "dados/banco.bin", "imagens/cor.png");
+    write(project / "materiais/cor.png", picture(2)), write(project / "materiais/pedra.material.toml", Stone + "imagem.cor = \"materiais/cor.png\"\n");
+    Editor e(room());
+    teach_models(e, project.string());
+    const Arguments bring{{"arquivo", (outside / "banco.gltf").string()}, {"numero", "banco"}};
+    std::string closed;
+    std::vector<std::string> asked;
+    const Forbids forbids = [&](const std::string& path) { asked.push_back(path); return path == closed ? std::string("fechado") : std::string(); };
+    e.watch({.forbids = forbids});
+    const Scene before = e.scene();
+    const std::string kept = listing(project);
+    for (const auto& [path, says] : {std::pair{outside / "banco.gltf", ": fechado"}, {outside / "dados/banco.bin", ": dados/banco.bin, ao lado dele: fechado"}, {outside / "imagens/cor.png", ": imagens/cor.png, ao lado dele: fechado"},
+                                     {project / "modelos/banco.gltf", ": modelos/banco.gltf: fechado"}, {project / "modelos/banco.gltf.parte", ": modelos/banco.gltf.parte: fechado"},
+                                     {project / "modelos/dados/banco.bin", ": modelos/dados/banco.bin: fechado"}, {project / "modelos/imagens/cor.png.parte", ": modelos/imagens/cor.png.parte: fechado"}}) {
+        closed = path.string();
+        const Answer a = e.run("trazer", bring);
+        check(!a.ok && a.said == "trazer: " + (outside / "banco.gltf").string() + says && e.scene() == before && listing(project) == kept, "trazer pergunta por " + path.filename().string() + " antes: " + a.said);
+    }
+    // O que já foi copiado sai da pasta se o pedido não vale: por quem confere no fim, por outro comando, ou por uma exceção.
+    closed.clear();
+    e.watch({.after = [&](const Change&) { return std::string(listing(project) == kept ? "não copiou" : "no fim, não"); }, .forbids = forbids});
+    Answer a = e.run("trazer", bring);
+    check(a.said == "no fim, não" && e.scene() == before && listing(project) == kept, "a recusa do fim tira os arquivos: " + a.said);
+    e.watch({.forbids = forbids});
+    e.teach(Command{"estourar", "Dá errado.", {}, [](Change&, const Arguments&) -> std::string { throw std::runtime_error("bum"); }});
+    const std::string line = "trazer arquivo=" + quoted(outside / "banco.gltf");
+    bool thrown = false;
+    try { e.run(std::vector<std::string>{line, "estourar"}); } catch (const std::runtime_error&) { thrown = true; }
+    check(thrown && e.scene() == before && listing(project) == kept, "a exceção do comando seguinte também");
+    check(e.run("trazer", bring).ok && fs::exists(project / "modelos/dados/banco.bin"), "sem nada fechado, traz");
+
+    const Scene with = e.scene();
+    const std::string dress = "revestir peca=\"banco\" material=\"materiais/pedra.material.toml\"";
+    for (const auto& [path, command, says] : {std::tuple{project / "materiais/pedra.material.toml", dress, "materiais/pedra.material.toml: fechado"}, {project / "materiais/cor.png", dress, "materiais/pedra.material.toml: imagem.cor: materiais/cor.png: fechado"},
+                                              {project / "modelos/banco.gltf", dress + " parte=1", "modelos/banco.gltf: fechado"}, {project / "modelos/dados/banco.bin", dress + " parte=1", "modelos/banco.gltf: dados/banco.bin, ao lado dele: fechado"}}) {
+        closed = path.string(), a = e.run(command);
+        check(!a.ok && a.said == "revestir: " + std::string(says) && e.scene() == with, "revestir pergunta por " + path.filename().string() + " antes: " + a.said);
+    }
+    closed.clear();
+    check(e.run(dress + " parte=1").ok, "e sem nada fechado, reveste");
+}
+
 // ---- a ferramenta, e o guia ----
 static void tool(const std::string& docs, const std::string& program) {
     fs::remove_all(project);
@@ -418,7 +465,7 @@ int main(int count, char** words) {
     const fs::path here = fs::path(words[1]) / ("atelie-trazer-" + std::to_string(fs::file_time_type::clock::now().time_since_epoch().count()));
     outside = here / "fora/baixados", project = here / "projeto";
     fs::create_directories(outside), fs::create_directories(project);
-    brings(), refuses(), materials(), coats(), tool(words[2], words[3]);
+    brings(), refuses(), materials(), coats(), watched(), tool(words[2], words[3]);
     std::error_code bad;
     fs::remove_all(here, bad);
     printf("%d conferências, %d erros\n", done, errors);

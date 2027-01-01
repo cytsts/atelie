@@ -6,6 +6,8 @@
 #include <filesystem>
 
 #include "atelie/json.h"
+#include "atelie/material.h"
+#include "atelie/model.h"
 #include "atelie/summary.h"
 
 namespace atelie {
@@ -215,7 +217,9 @@ Json photo(const Desk& desk, const Json::Object& with) {
     if (!desk.camera) return refuse("este servidor foi aberto sem o programa que desenha, e não tira foto. O resumo e as medidas não precisam dele");
     for (const auto& [id, piece] : all.pieces) if (const std::string mesh = piece.text("malha.arquivo"); !mesh.empty()) {  // quem desenha é outro programa: o que ele vai ler se confere aqui
         const bool away = mesh.starts_with('/') || mesh.find("..") != mesh.npos;  // o sim não muda como se escreve um caminho: ele conta da pasta do projeto
-        if (const std::string wrong = away ? "está fora da pasta do projeto" : desk.library.forbids(desk.library.path(mesh)); !wrong.empty()) return refuse(id + ", malha.arquivo: " + mesh + ": " + wrong);
+        if (const std::string wrong = away ? "está fora da pasta do projeto" : barred_model(desk.library.path(mesh), desk.library.forbids); !wrong.empty()) return refuse(id + ", malha.arquivo: " + mesh + ": " + wrong);
+        for (auto i = piece.fields.lower_bound("material."); i != piece.fields.end() && i->first.starts_with("material."); ++i) if (const auto* file = i->second.as<std::string>())
+            if (const std::string wrong = barred_material(desk.library.path("."), *file, desk.library.forbids); !wrong.empty()) return refuse(id + ", " + i->first + ": " + *file + ": " + wrong);
     }
     const std::vector<uint8_t> png = desk.camera(scene.write(), shot, why);
     const std::string size = std::to_string(shot.width) + " × " + std::to_string(shot.height) + " pontos";
