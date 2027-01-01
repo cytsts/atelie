@@ -42,6 +42,9 @@ with Screen() as screen, tempfile.TemporaryDirectory() as folder:
     assert changed("parado", "andou") > 5, "andar não mudou a foto"
     run("--ensaio", folder / "na-janela.png", "--tela", "640x360", *walk)
     assert changed("andou", "na-janela") == 0, "a janela não mostra o mesmo jogo da foto"
+    for level in ("celular", "medio", "alto"):              # a pixel art não passa por ampliação em nível nenhum
+        run(*small, "--nivel", level, *walk, "--foto", folder / f"{level}.png")
+        assert changed("andou", level) == 0, f"no nível {level}, a imagem muda"
     run(*small, "--segura", "voar", code=2)
     run(*small, "--semente", "18446744073709551615", "--passos", "1")
     for wrong in ("-1", "7x", "18446744073709551616"):

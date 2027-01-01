@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // O jogador: abre a pasta de um projeto 2D e roda o jogo, na janela ou sem ela.
 //   jogador PASTA                                             abre a janela
+//   jogador PASTA --nivel celular|medio|alto                  a qualidade; sem isto, a que a placa pede
 //   jogador PASTA --semente NÚMERO                            a mesma partida toda vez, para teste; sem isto, outra a cada vez
 //   jogador PASTA --sem-janela [O QUE FAZER...]               na ordem: --segura AÇÃO, --solta AÇÃO, --passos QUANTOS e --foto ARQUIVO.png
 //   jogador PASTA --ensaio ARQUIVO.png [O QUE FAZER...]       faz o mesmo na janela, guarda como ela aparece e fecha
@@ -58,25 +59,27 @@ public:
     }
     // Monta o quadro e sobe as imagens que ele pede. Fora do desenho: é onde a placa aceita imagem nova.
     void prepare() {
-        game.show(width(), height());
+        game.show(scene_width(), scene_height());           // do tamanho da tela em todo nível: o jogo 2D não pede a cena menor, e a pixel art não se amplia
         for (size_t i = on_gpu.sheets.size(); i < game.pictures.size(); i++) {
             const Game::Picture& p = game.pictures[i];
             if (p.width && on_gpu.add_file(game.path(p.file), p.filter) >= 0) continue;
             if (p.width) game.trouble(p.file + ": não consegui abrir a imagem");
             on_gpu.add({1, 1, 4, {255, 0, 255, 255}}, Filter::Point);  // um quadrado rosa no lugar: o número de cada imagem é o lugar dela na lista
         }
-        game.sprites.arrange(game.camera, on_gpu.sheets, width(), height());
+        game.sprites.arrange(game.camera, on_gpu.sheets, scene_width(), scene_height());
         for (; told < game.troubles.size(); told++) fprintf(stderr, "%s\n", game.troubles[told].c_str());
     }
     RenderTarget* draw(Cmd* cmd, int frame) override {
         transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
-        on_gpu.draw(cmd, frame, game.sprites, width(), height());
+        on_gpu.draw(cmd, frame, game.sprites, scene_width(), scene_height());
+        unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}});
+        return image;
+    }
+    void draw_on_top(Cmd* cmd, int frame) override {        // o que os módulos pintam e os avisos: no tamanho da tela, nunca borram
         brush.begin(width(), height());
         game.paint(brush, view());
         if (has_window()) for (size_t i = 0; i < std::min<size_t>(game.troubles.size(), 8); i++) brush.text(game.troubles[i], hex(0xFFD0C0), 30, 24 + float(i) * 34, 24, Face::Body, Align::Left, true);
         words.draw(cmd, frame, brush, width(), height());
-        unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}});
-        return image;
     }
     int check(const std::vector<std::string>&) override {
         int errors = 0;
@@ -115,7 +118,7 @@ private:
     bool asked = false, followed = false;
 };
 int usage(const std::string& why) {
-    fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA] [--semente NÚMERO]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] ...\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());
+    fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA] [--nivel celular|medio|alto] [--semente NÚMERO]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] ...\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());
     for (const char* name : Game::Inputs) fprintf(stderr, " %s", name);
     return fprintf(stderr, "\n"), 2;
 }
