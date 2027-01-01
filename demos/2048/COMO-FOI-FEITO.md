@@ -70,6 +70,7 @@ meio, que aparecem com a janela deitada, e três em cima e três embaixo, a uns 
 - `telas/menu.tela.toml`: o nome do jogo, escrito ali mesmo, e não por chave, para se trocar num lugar só. Apague `menu.nome` dos dois idiomas.
 - `telas/placar.tela.toml`: os pontos em cima, à esquerda; o recorde, à direita; **Desfazer** e **Pausa** embaixo, um em cada canto. Assim cabe também em pé. A dica, **Arraste
   a mesa, ou use as setas.**, fica debaixo dos pontos, na mesma caixa. Ela começa escondida; o script a mostra ao abrir uma partida sem lance, e a esconde no primeiro.
+- Nas telas `placar` e `fim` fica o texto `sem-guardar`, do molde: no `placar`, debaixo do recorde.
 - `telas/fim.tela.toml`: a do molde, com **Desfazer** a mais, e em duas caixas: o aviso em cima, à esquerda, e os botões embaixo, à direita,
   para a mesa aparecer inteira em pé. Mostra **Acabou**, **A mesa encheu**, os pontos e o recorde. O script fecha o placar antes de abri-la.
 - `telas/venceu.tela.toml`: nova, embaixo, à direita, com **Ganhou!**, **Seguir jogando**, que é o botão `continuar`, e **Pausa**. O placar continua aberto atrás dela.
@@ -111,7 +112,7 @@ Em `scripts/jogo.lua`. De `comum/mesa.lua` só se usa o que anda (`mesa.anda`) e
 
 Em `imagem.ordem`, a mesa fica na camada 0 e as peças na 2.
 
-O que se guarda, a cada lance, é `{jogo, acabou, venceu, sempre = {recorde}}`: a partida das regras, inteira, com os lances que se podem desfazer; se ela acabou, e então o menu não oferece
+O que se guarda, a cada lance, com `salvar.guarda`, de `comum/partida.lua`, é `{jogo, acabou, venceu, sempre = {recorde}}`: a partida das regras, inteira, com os lances que se podem desfazer; se ela acabou, e então o menu não oferece
 **Continuar**; se a tela de quem ganhou está à espera; e o recorde. `comum/menu.lua` mantém `sempre` quando se começa outra partida.
 
 ## 6. O som

@@ -124,6 +124,7 @@ acima e abaixo do meio, que aparecem em pé.
   O aviso diz os passos; e, se a fase já tinha sido feita, também o melhor: o de antes, se você o bateu.
   Na última fase não há seguinte: o script esconde o botão, e põe o foco em **Escolher a fase**, pelo `comeca` da tela.
   `volta = "menu"`, como no molde: **Esc**, **Start** e **B** vão para o menu, e nunca passam de fase.
+- Em `fases`, `placar` e `fim` fica, na caixa de cima, o texto `sem-guardar` do molde. `salvar.guarda` recebe o nome das três.
 - `telas/pausa.tela.toml`: a do molde, com **Recomeçar** e **Escolher a fase** a mais, que o script esconde quando não há fase aberta.
 
 Em `idiomas/`, o nome de cada fase é `fases.nome_1` a `fases.nome_20`, em português igual ao do arquivo dela. Os textos do molde que sobram se apagam dos dois: todos os de `nova.`, os de
@@ -172,7 +173,7 @@ o cartão escolhido.
 | 4 | a pessoa |
 | 1000 | o foco, de `comum/mesa.lua` |
 
-O que se guarda, a cada passo, é `{jogo = {fase, partida}, acabou, sempre = {melhores}}`: o número da fase e a partida das regras; se ela acabou, e então o menu não oferece **Continuar**; e,
+O que se guarda, a cada passo, com `salvar.guarda`, de `comum/partida.lua`, é `{jogo = {fase, partida}, acabou, sempre = {melhores}}`: o número da fase e a partida das regras; se ela acabou, e então o menu não oferece **Continuar**; e,
 de cada fase, o menor número de passos, com 0 na que ainda não se fez. `comum/menu.lua` mantém `sempre` quando se começa outra partida.
 
 ## 8. O som

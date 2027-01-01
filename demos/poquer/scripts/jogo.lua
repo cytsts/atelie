@@ -4,6 +4,7 @@
 --
 -- Toda carta que aparece sai de game.view, do lugar de quem está olhando: `olho`. A máquina recebe a mesma coisa, do lugar dela. Com mais de uma pessoa, `coberta`
 -- esconde a mão até quem recebeu o aparelho dizer que está pronto.
+local salvar = incluir("comum/partida.lua")
 local mesa, cartas = incluir("comum/mesa.lua"), incluir("scripts/cartas.lua")
 local game, bot, hands = incluir("regras/table.lua"), incluir("regras/machine.lua"), incluir("regras/hands.lua")
 
@@ -134,8 +135,7 @@ local function lugar_aberta(i) return {x = (i - 3) * 90, y = -88, escala = 0.64,
 -- ---- escolher ----
 local function guarda()
   partida.jogo, partida.aumento = t, aumento
-  local motivo = guardar(partida)
-  if motivo then dizer("não guardou: " .. motivo) end
+  salvar.guarda(partida)
 end
 
 local function escolhas()

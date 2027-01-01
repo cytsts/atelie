@@ -24,6 +24,12 @@ tipo = "texto"
 em = "placar"
 texto = ""
 
+[sem-guardar]
+tipo = "texto"
+em = "placar"
+texto = "@guardar.sem"
+visivel = false
+
 [botoes]
 tipo = "caixa"
 largura = 320

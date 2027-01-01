@@ -42,6 +42,12 @@ em = "quadro-recorde"
 texto = "0"
 tamanho = "titulo"
 
+[sem-guardar]
+tipo = "texto"
+em = "quadro-recorde"
+texto = "@guardar.sem"
+visivel = false
+
 [canto-desfazer]
 tipo = "caixa"
 largura = 320

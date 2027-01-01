@@ -101,6 +101,7 @@ loja.cheio = "Não cabe mais um."
 loja.nada = "Não há nada para vender."
 guardar.titulo = "A partida não foi guardada"
 guardar.porque = "O disco está cheio, ou a pasta das partidas não deixa gravar. Resolva isso e tente de novo."
+guardar.sem = "Sem guardar: veja o disco."
 )";
 static constexpr const char* English = R"([idioma]
 formato = 1
@@ -200,6 +201,7 @@ loja.cheio = "No room for one more."
 loja.nada = "Nothing to sell."
 guardar.titulo = "The game was not saved"
 guardar.porque = "The disk is full, or the save folder cannot be written to. Fix that and try again."
+guardar.sem = "Not saving: check the disk."
 )";
 
 const std::vector<Language>& engine_languages() {

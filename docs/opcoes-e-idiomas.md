@@ -294,6 +294,7 @@ loja.cheio = "Não cabe mais um."
 loja.nada = "Não há nada para vender."
 guardar.titulo = "A partida não foi guardada"
 guardar.porque = "O disco está cheio, ou a pasta das partidas não deixa gravar. Resolva isso e tente de novo."
+guardar.sem = "Sem guardar: veja o disco."
 ```
 
 ### As letras

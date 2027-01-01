@@ -189,7 +189,7 @@ um lugar de `mesa.lugares`, e não um botão de tela: os dois não se misturam. 
 - Mão de ferro: todas ficam de costas, também para a dona, e a jogada vai com `place`, e não com `card`. De duas pessoas, o aparelho passa do mesmo jeito.
 - Mão de onze em que se corre: a mão acaba sem nenhuma carta jogada.
 - Jogada que a regra recusa toca `erro` e não muda nada. Pelos lugares da mesa não se chega a ela.
-- O disco encheu: `guardar` devolve o motivo, `dizer` o escreve no registro, e a partida segue sem guardar.
+- O disco encheu: a partida segue, e o texto `sem-guardar` aparece no `placar` e no `fim` até uma gravação dar certo. É de `salvar.guarda`, de `comum/partida.lua`.
 
 ## 6. As telas e os textos
 

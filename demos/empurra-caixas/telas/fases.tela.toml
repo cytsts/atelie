@@ -32,6 +32,12 @@ em = "quadro"
 texto = ""
 visivel = false
 
+[sem-guardar]
+tipo = "texto"
+em = "quadro"
+texto = "@guardar.sem"
+visivel = false
+
 [botoes]
 tipo = "caixa"
 largura = 320

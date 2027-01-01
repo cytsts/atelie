@@ -75,7 +75,7 @@ Em `scripts/jogo.lua`, com as funções do molde:
    pontos da outra, e deixa o foco no meio. A ordem das camadas, de baixo para cima, vai em `imagem.ordem`: o tabuleiro em 0, a casa acesa em 1, as marcas em 2. O foco é da mesa, e fica
    por cima de tudo.
 2. `lugares` diz à mesa as nove casas, cada uma de 180 por 180, ou nenhuma, se a partida acabou. Casa ocupada também é lugar: escolhê-la só toca o som de erro.
-3. `joga` aplica a regra, soma no placar se acabou, **guarda**, cria a marca fora da tela e a faz deslizar até a casa em 0,4 segundo: o xis vem de
+3. `joga` aplica a regra, soma no placar se acabou, **guarda**, com `salvar.guarda`, de `comum/partida.lua`, cria a marca fora da tela e a faz deslizar até a casa em 0,4 segundo: o xis vem de
    1.360 pontos à esquerda do meio, a bola, de 1.360 à direita, na altura do meio. Mais perto, ela apareceria já dentro de uma janela muito larga.
 4. `continua`, quando ela chega: se acabou, `acaba`; se é a vez da máquina, `mesa.pensa` chama `maquina` ao lado do jogo; senão, espera a pessoa.
 5. `acaba` acende as três casas, e as marcas delas crescem de 0,8 a 1 em meio segundo, com a curva `mola`; as outras ficam com 0,3 de opacidade, em 0,3 segundo. Quando isso acaba,

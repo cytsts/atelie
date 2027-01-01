@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 -- A tela do jogo: põe o estado na mesa, escuta a pessoa, chama a máquina e diz como acabou. As regras estão em regras/, e a mesa, em comum/mesa.lua.
+local salvar = incluir("comum/partida.lua")
 local mesa = incluir("comum/mesa.lua")
 local regras = incluir("regras/jogo.lua")
 
@@ -55,8 +56,7 @@ end
 -- ---- jogar ----
 local function guarda()
   partida.jogo = jogo
-  local motivo = guardar(partida)
-  if motivo then dizer("não guardou: " .. motivo) end
+  salvar.guarda(partida)
 end
 
 local function acaba()

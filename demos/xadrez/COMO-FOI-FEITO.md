@@ -48,7 +48,7 @@ Em `scripts/jogo.lua`, com as funções do molde:
 
 ### O que se guarda
 
-`guardar(partida)` a cada lance, antes de animar. `escolhas` e `placar` seguem o molde:
+`salvar.guarda(partida)`, de `comum/partida.lua`, a cada lance, antes de animar. Se não deu, o texto `sem-guardar` toma o lugar das vitórias, no `placar` e no `fim`. `escolhas` e `placar` seguem o molde:
 
 | Campo | O que é |
 |---|---|

@@ -17,3 +17,9 @@ em = "placar"
 tipo = "botao"
 em = "placar"
 texto = "@jogo.pausar"
+
+[sem-guardar]
+tipo = "texto"
+em = "placar"
+texto = "@guardar.sem"
+visivel = false

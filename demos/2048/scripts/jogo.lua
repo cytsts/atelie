@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 -- A tela do 2048: ouve o gesto, as setas e o controle, faz as peças andarem, guarda e diz como acabou. As regras estão em regras/rules.lua.
 -- Da mesa do molde, comum/mesa.lua, usa o que anda e o que espera. Não há lugar para escolher: desliza-se a mesa inteira.
+local salvar = incluir("comum/partida.lua")
 local mesa = incluir("comum/mesa.lua")
 local rules = incluir("regras/rules.lua")
 
@@ -54,8 +55,7 @@ end
 -- ---- jogar ----
 local function guarda()
   partida.jogo, partida.acabou, partida.sempre = jogo, rules.is_over(jogo), {recorde = jogo.best}
-  local motivo = guardar(partida)
-  if motivo then dizer("não guardou: " .. motivo) end
+  salvar.guarda(partida)
 end
 
 local function larga()                                       -- o que se pediu e ainda não aconteceu. O dedo, o jogador já esquece quando uma tela prende

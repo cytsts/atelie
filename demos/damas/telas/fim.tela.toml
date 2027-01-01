@@ -30,6 +30,13 @@ texto = ""
 tamanho = "pequeno"
 lado = "centro"
 
+[sem-guardar]
+tipo = "texto"
+em = "quadro"
+texto = "@guardar.sem"
+lado = "centro"
+visivel = false
+
 [botoes]
 tipo = "caixa"
 largura = 390

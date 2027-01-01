@@ -98,6 +98,10 @@ A partida guardada é sempre `{jogo, acabou, escolhas, placar, sempre}`. O menu 
 
 Se não dá para gravar, com o disco cheio, a partida nova não abre, e uma tela diz por quê, em português ou inglês. É de `comum/partida.lua`, e não pede nada da demo.
 
+No meio da partida, guarde com `salvar.guarda(partida)`, de `comum/partida.lua`, e não com `guardar`. Se não deu, o jogo segue, e o texto `sem-guardar` aparece nas telas `placar` e `fim` até
+uma gravação dar certo; cada vez que se guarda é outra tentativa. Ele já vem nas duas telas do molde: numa caixa dos lados, para não cobrir o que se joga, e com o texto `@guardar.sem`, que é do Ateliê.
+Se no jogo fica à vista outra tela no lugar do `placar`, ponha o texto nela também, e diga quais são: `salvar.guarda(partida, {"fases", "placar", "fim"})`.
+
 No molde de mesa, a tela do fim tem duas caixas, o resultado em cima e os botões embaixo: numa janela em pé, o meio da mesa continua à vista. No de ação é uma caixa só, no meio.
 
 **Esc** e **Start** pausam em toda demo, e **espaço**, **Enter**, **A** ou um toque escolhem. Não ligue tecla nenhuma.

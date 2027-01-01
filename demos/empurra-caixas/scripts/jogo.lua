@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 -- A tela do Empurra-caixas: a grade das fases e a fase que se joga, na mesma cena. As regras estão em regras/, e a mesa, em comum/mesa.lua.
 -- Na grade, os cartões são lugares da mesa. Na fase não há lugar para escolher: as setas andam, e o toque num lugar do chão leva a pessoa até lá.
+local salvar = incluir("comum/partida.lua")
 local mesa = incluir("comum/mesa.lua")
 local rules, levels, path = incluir("regras/rules.lua"), incluir("regras/levels.lua"), incluir("regras/path.lua")
 
@@ -55,8 +56,7 @@ end
 local function guarda()
   partida.jogo, partida.acabou = {fase = fase, partida = game}, rules.is_solved(level, game)
   partida.sempre = {melhores = melhores}
-  local motivo = guardar(partida)
-  if motivo then dizer("não guardou: " .. motivo) end
+  salvar.guarda(partida, {"fases", "placar", "fim"})
 end
 
 -- Larga o que se pediu e ainda não aconteceu, e o que o dedo e as teclas estavam fazendo. Toda troca de tela e de fase passa por aqui.

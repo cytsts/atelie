@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 -- O jogo: abre a partida, conta o tempo e as moedas, guarda a cada uma e diz como acabou. As regras estão em regras/; menu, pausa e fim, em comum/.
+local salvar = incluir("comum/partida.lua")
 local regras = incluir("regras/jogo.lua")
 local partida, jogo                                          -- {jogo, acabou, escolhas, placar}: o que se guarda, como diz comum/menu.lua
 local mostrado                                               -- o que está no placar: só muda quando é outro
@@ -12,8 +13,7 @@ end
 local function guarda()
   jogo.lugar = ler("heroi", "lugar.em")
   partida.jogo = jogo
-  local motivo = guardar(partida)
-  if motivo then dizer("não guardou: " .. motivo) end
+  salvar.guarda(partida)
 end
 
 local function acaba(como)
