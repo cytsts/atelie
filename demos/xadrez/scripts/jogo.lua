@@ -38,9 +38,9 @@ local function pontos()
   return "@jogo.pontos_" .. quem_joga() .. "|" .. placar.vitorias[1] .. "|" .. placar.vitorias[2] .. "|" .. placar.empates
 end
 
-local function avisa(texto)                                  -- sem texto, a linha some
+local function avisa(texto)                                  -- o recado do lado; sem texto, ele some
   mudar_na_tela("aviso", "texto", texto or "", "placar")
-  mudar_na_tela("aviso", "visivel", texto ~= nil, "placar")
+  mudar_na_tela("recado", "visivel", texto ~= nil, "placar")
 end
 
 -- O lance como se lê na língua da pessoa: as regras escrevem Nf3, e em português é Cf3. Cada letra é um texto de idiomas/.
@@ -312,7 +312,10 @@ end
 -- O motivo pode trazer um pedaço do arquivo que se leu: curto, numa linha, e sem byte solto de letra com acento.
 local function nao_deu_por(motivo)
   motivo = motivo:gsub("[%c|]", " "):gsub("[\x80-\xFF]+", function(letras) return utf8.len(letras) and letras or "?" end)
-  if utf8.len(motivo) > 120 then motivo = motivo:sub(1, utf8.offset(motivo, 121) - 1) .. "…" end
+  if utf8.len(motivo) > 60 then                             -- o que cabe ao lado do tabuleiro; o resto sai no terminal
+    dizer(motivo)
+    motivo = motivo:sub(1, utf8.offset(motivo, 61) - 1) .. "…"
+  end
   return "@partida.nao_deu|" .. motivo
 end
 

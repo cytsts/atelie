@@ -77,7 +77,7 @@ toca 600 80                  # d8
 toca 920 400                 # h4: mate
 espera 120
 foto mate-rapido
-aperta pular                 # Jogar de novo: agora começa a outra pessoa
+aperta pular                 # De novo: agora começa a outra pessoa
 espera 60
 foto de-novo
 aperta pausa baixo baixo baixo baixo pular   # para o menu

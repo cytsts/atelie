@@ -37,7 +37,7 @@ build/jogador/jogador demos/xadrez
 - **Roque:** leve o rei duas casas para o lado; a torre vai sozinha. **Tomada de passagem:** leve o peão à casa em diagonal, que está vazia e marcada de vermelho.
 - **Promoção:** o peão chega ao fim, e a tela pergunta em que peça ele vira. Dá para voltar atrás.
 - **Xeque:** a casa do rei fica vermelha, e o lado avisa.
-- Quem começa joga de brancas. Se não é você, o tabuleiro já vem virado. Em **Jogar de novo**, quem começa se alterna.
+- Quem começa joga de brancas. Se não é você, o tabuleiro já vem virado. Em **De novo**, quem começa se alterna.
 - **B** e **Start** dentro de uma tela: na pausa, voltam ao jogo; no fim, vão ao menu; na promoção, na partida em texto e na pergunta antes de abrir outra, pausam. Nenhum dos dois desfaz lance ali.
 - Contra a máquina, desfazer tira o lance dela e o seu; enquanto ela pensa, só o seu. O lance com que ela abre a partida não se desfaz, nem a partida que acabou. Com uma
   peça escolhida, ou no dedo, desfazer só a solta. A partida é guardada a cada lance: saia quando quiser, e volte em **Continuar**.
@@ -126,6 +126,9 @@ texto, abre uma de arquivo, sai no meio e volta.
 [testes/tela.lua](testes/tela.lua) joga a tela sem placa de vídeo, com um motor de mentira: aperta cada botão da promoção, da partida em texto e da pergunta antes de trocar,
 abre textos com defeito, e joga 40 partidas ao acaso, do começo ou de posições com promoção, roque e tomada de passagem: o dedo encosta, anda e solta aos poucos, e no meio se desfaz, pausa, vira e abre texto,
 desde antes de a máquina abrir. De tempos em tempos tudo para, e as peças da tela têm de ser as da partida, e ela ainda andar. O sorteio não lê os recados da tela.
+
+[testes/caixas.lua](testes/caixas.lua) confere que o placar e a tela do fim cabem ao lado do tabuleiro em 640 por 360, e em cima e embaixo dele em 480 por 800, com o texto mais
+comprido de cada linha, nas duas línguas.
 
 Os das regras rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
 primeiros; os demorados são à mão, depois de mexer aqui.
