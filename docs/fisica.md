@@ -132,4 +132,5 @@ Só `fisica/src/jolt.cpp` conhece o Jolt. O validador recusa quem incluir o Jolt
 
 Para trocar: escreva outro arquivo que faça o que `atelie/physics.h` diz, mude `fisica/CMakeLists.txt` e passe em
 `ctest --test-dir build -R physics`. O jogo não muda uma linha. O jeito de cair e pular muda um pouco, porque duas bibliotecas nunca dão a mesma
-conta: reveja os ajustes do personagem.
+conta: reveja os ajustes do personagem. O teste guarda um número que é o resultado do Jolt, em `testes/fisica/physics.cpp`: com outra biblioteca ele se
+escreve de novo, e alguma folga dos testes pode pedir ajuste.
