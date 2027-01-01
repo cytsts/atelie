@@ -42,6 +42,7 @@ static void each(const Scene& yard) {
 static void refusals(const Scene& yard) {
     Editor e(yard);
     e.teach(Rule{"vida.maxima", "quanto aguenta", Rule::Whole, 1, 100});
+    check(e.field("vida.maxima") && e.field("vida.maxima")->most == 100 && e.field("lugar.giro") && e.field("lugar.giro")->least == -36000 && !e.field("vida.resto") && !e.field(""), "o editor diz a regra de cada campo que tem uma, a do jogo e as que já vêm");
     const std::string before = e.scene().write();
     const std::pair<const char*, const char*> list[] = {
         {"voar peca=\"mesa\"", "não há o comando voar. Há criar, usar, copiar, apagar, mover"},

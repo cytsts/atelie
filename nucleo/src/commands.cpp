@@ -123,24 +123,27 @@ void Editor::teach(Command c) {
 }
 
 // ---- conferir e rodar ----
-std::string Editor::check(const Rule& r, const Value& v) const {
+std::string fits(const Rule& r, const Value& v) {
     const auto* n = v.as<double>();
     const auto* t = v.as<std::string>();
     if (r.kind == Rule::Yes && !v.as<bool>()) return "é true ou false";
     if ((r.kind == Rule::Number || r.kind == Rule::Whole) && !n) return "é um número";
     if (r.kind >= Rule::Text && !t) return r.kind == Rule::Text ? "é um \"texto\"" : "é o \"numero\" de uma peça";
     if (r.kind == Rule::Whole && *n != std::floor(*n)) return "é um número inteiro, sem vírgula";
-    if (r.kind == Rule::PieceOrScene && *t == TheScene) return "";
-    if (r.kind >= Rule::OwnPiece) {
-        if (!(inner(*t) ? library && library->original(live, *t) : live.pieces.contains(*t))) return "não há peça " + *t;
-        return r.kind == Rule::OwnPiece && inner(*t) ? *t + " é de dentro de uma peça pronta: isto se faz na original" : "";
-    }
+    if (r.kind >= Rule::OwnPiece) return "";
     const auto far = [&](double x) { return !(x >= r.least && x <= r.most); };
     const auto limits = [&](double x) { return Value(x).write() + " passa do limite, que vai de " + Value(r.least).write() + " a " + Value(r.most).write(); };
     if (n && far(*n)) return limits(*n);
     if (const auto* list = v.as<Value::Numbers>()) for (const double x : *list) if (far(x)) return limits(x);
     if (t) if (const auto letters = std::count_if(t->begin(), t->end(), [](char c) { return (uint8_t(c) & 0xC0) != 0x80; }); double(letters) > r.most) return "tem " + std::to_string(letters) + " letras, e cabem " + Value(r.most).write();
     return "";
+}
+std::string Editor::check(const Rule& r, const Value& v) const {
+    if (std::string wrong = fits(r, v); !wrong.empty() || r.kind < Rule::OwnPiece) return wrong;
+    const std::string& id = *v.as<std::string>();
+    if (r.kind == Rule::PieceOrScene && id == TheScene) return "";
+    if (!(inner(id) ? library && library->original(live, id) : live.pieces.contains(id))) return "não há peça " + id;
+    return r.kind == Rule::OwnPiece && inner(id) ? id + " é de dentro de uma peça pronta: isto se faz na original" : "";
 }
 std::string Editor::check(const std::vector<Rule>& rules, const Arguments& with) const {
     for (const auto& [given, v] : with) if (std::none_of(rules.begin(), rules.end(), [&](const Rule& r) { return r.name == given; })) return "não usa " + given;
@@ -181,11 +184,10 @@ std::string Editor::apply(Change& change, std::string_view name, const Arguments
     }
     return "";
 }
-std::string Editor::apply(Change& change, std::string_view line) const {
+std::string read_command(std::string_view line, std::string& name, Arguments& with) {
     const auto space = [&] { while (!line.empty() && (line[0] == ' ' || line[0] == '\t')) line.remove_prefix(1); };
     const auto word = [&] { space(); const size_t end = std::min(line.find_first_of(" \t="), line.size()); const std::string w(line.substr(0, end)); line.remove_prefix(end), space(); return w; };
-    const std::string name = word();
-    Arguments with;
+    name = word();
     while (!line.empty()) {
         const std::string key = word();
         if (key.empty() || line.empty() || line[0] != '=') return name + ": depois do comando vem nome=valor, como peca=\"mesa\"";
@@ -197,6 +199,12 @@ std::string Editor::apply(Change& change, std::string_view line) const {
         if (!with.emplace(key, *v).second) return name + ": " + key + " veio duas vezes";
         space();
     }
+    return "";
+}
+std::string Editor::apply(Change& change, std::string_view line) const {
+    std::string name;
+    Arguments with;
+    if (std::string wrong = read_command(line, name, with); !wrong.empty()) return wrong;
     return apply(change, name, with);
 }
 Answer Editor::finish(Change& change, std::string wrong, std::string what) {

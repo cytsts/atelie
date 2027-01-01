@@ -42,7 +42,8 @@ Pose mix(const Pose& a, const Pose& b, float share);        // zero é `a` intei
 struct Playing { const Clip* clip = nullptr; float time = 0, speed = 1, weight = 1, goal = 1, fade = 0; bool loop = true; };  // o peso anda até `goal`, e leva `fade` segundos de zero a um
 struct Mixer {
     std::vector<Playing> playing;                           // pode mexer à vontade: peso, velocidade, instante
-    Playing& play(const Clip&, float fade = .25f);          // este passa a valer tudo em `fade` segundos, e os outros somem no mesmo tempo. O que devolve vale até a próxima chamada
+    // Este passa a valer tudo em `fade` segundos, e os outros somem no mesmo tempo; com zero, na hora. Sem laço e já no fim, recomeça.
+    Playing& play(const Clip&, float fade = .25f);          // o que devolve vale até a próxima chamada
     void advance(float seconds);                            // anda o tempo e os pesos; quem sumiu de todo sai da lista
     Pose pose(const Skeleton&) const;                       // a mistura de agora, com os pesos acertados para somarem um
 };

@@ -1,7 +1,8 @@
 # Painéis da janela do editor
 
 A janela do editor é dividida em painéis. Cada um tem uma aba com o nome, e você os arruma como quiser: a arrumação é guardada e volta igual ao
-reabrir. Os painéis ainda estão vazios; cada tarefa do marco 0.4 enche o seu.
+reabrir. A **Vista** mostra a cena em 3D, e as **Propriedades** os números da peça escolhida: veja [montar.md](montar.md). Os outros ainda estão
+vazios; cada tarefa do marco 0.4 enche o seu.
 
 ```
 build/atelie/atelie                          # a arrumação fica em ~/.config/atelie
@@ -16,7 +17,7 @@ build/atelie/atelie --arrumacao minha-pasta  # ou na pasta que você disser
 | pôr na borda da janela | solte junto da borda dela: o painel fica com um quarto da janela, de ponta a ponta |
 | juntar como abas | solte no meio de outro painel, ou na faixa das abas dele |
 | trazer uma aba para a frente | clique nela |
-| desistir no meio do arrasto | **Esc** |
+| desistir no meio do arrasto | **Esc**: o painel fica onde estava, e a aba que estava à frente volta para a frente |
 
 Nenhum painel fica menor que 160 × 120, fora a faixa das abas, na unidade do pincel (uma janela de 16 por 9 tem 1920 × 1080 delas): a divisória
 para ali, e um painel não cai onde não cabem dois. **F11** põe a janela em tela cheia.
@@ -58,7 +59,8 @@ A conta e o desenho são separados, e nenhum dos dois precisa de placa de vídeo
 | [editor_window.h](../editor/include/atelie/editor_window.h) | a janela: liga o mouse à arrumação pelas ações do motor, e guarda quando muda |
 
 Para pôr um painel novo, acrescente o nome dele em `EditorWindow`, em [editor_window.cpp](../editor/src/editor_window.cpp), e desenhe o miolo em
-`paint_panel`. O nome que vai para o arquivo não tem espaço nem acento; o título da aba pode ter.
+`paint_panel`. O nome que vai para o arquivo não tem espaço nem acento; o título da aba pode ter. O miolo de um painel pode ficar sem fundo, para
+mostrar o que a placa de vídeo já desenhou ali: é o último parâmetro de `draw_dock`, e é assim que a vista mostra a cena.
 
 Quem quiser os painéis em outro programa usa só as duas primeiras:
 

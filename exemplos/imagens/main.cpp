@@ -12,6 +12,7 @@
 
 #include "art.h"
 #include "atelie/brush_renderer.h"
+#include "atelie/frames.h"
 #include "atelie/program.h"
 #include "atelie/proof.h"
 #include "atelie/sprite_renderer.h"
@@ -38,6 +39,12 @@ public:
         woods = sprites.add_layer({.name = "árvores", .order = -1, .parallax = {.6f, 1}});
         people = sprites.add_layer({.name = "gente", .order = 1});
         front = sprites.add_layer({.name = "frente", .order = 2, .parallax = {1.4f, 1}});
+        // As animações do herói, tiradas da grade da folha. Andando, dois quadros avisam "passo"; parado, ele pisca de vez em quando.
+        moves.grid = {.columns = 8, .w = 16, .h = 16};
+        FrameClip& walk = moves.add("anda", {HeroWalks, HeroStands, HeroStrides, HeroStands}, .12f);
+        walk.frames[0].cue = walk.frames[2].cue = "passo";
+        moves.add("para", {HeroStands, HeroBlinks}, 2.5f).frames[1].seconds = .15f;
+        body.sheet = &moves, body.play("para");
         actions.bind(Left, {K_A, K_LEFTARROW, GPAD_LEFT, Source::stick(GPAD_LX, -1), Source::pull(Way::Left)});
         actions.bind(Right, {K_D, K_RIGHTARROW, GPAD_RIGHT, Source::stick(GPAD_LX, 1), Source::pull(Way::Right)});
         actions.bind(Nearer, {K_W, K_UPARROW, GPAD_UP}), actions.bind(Farther, {K_S, K_DOWNARROW, GPAD_DOWN});
@@ -63,12 +70,14 @@ public:
         if (actions.pressed(Fullscreen)) toggle_fullscreen();
         if (actions.pressed(Snap)) camera.snap = !camera.snap;
         if (actions.pressed(Many)) many = !many;
-        if (actions.pressed(Reset)) hero = 0, nearer = 0, camera.turn = 0, camera.snap = true;
+        if (actions.pressed(Reset)) hero = 0, nearer = 0, camera.turn = 0, camera.snap = true, body.play("para", true);
         nearer = std::clamp(nearer + int(actions.pressed(Nearer)) - int(actions.pressed(Farther)), -4, 8);
         camera.turn += (actions.value(TurnRight) - actions.value(TurnLeft)) * 40 * dt;
         const float walk = actions.value(Right) - actions.value(Left);
         if (walk != 0) faces_left = walk < 0;
-        walking = walk != 0, hero += walk * 70 * dt, now += dt;
+        hero += walk * 70 * dt, now += dt, dust_age += dt;
+        body.play(walk != 0 ? "anda" : "para"), body.advance(dt);  // quem manda é o tempo: anda igual com qualquer número de quadros por segundo
+        for (const std::string& cue : body.cues) if (cue == "passo") dust_at = hero, dust_age = 0;  // cada passo levanta um pouco de poeira
     }
     RenderTarget* draw(Cmd* cmd, int frame) override {
         const double start = now_ms();
@@ -120,8 +129,9 @@ private:
                 if (k - slab * 4 == 1) put(people, {.image = sheet, .region = cell(Coin, 8, 16, 16), .at = {float(k) * 16 + 16, Ground - 60 + std::sin(now * 3 + float(k)) * 3}});
             }
         });
-        // O quadro da folha muda com o tempo: é daqui que sai a animação.
-        put(people, {.image = sheet, .region = cell(walking && int(now * 8) % 2 ? HeroWalks : HeroStands, 8, 16, 16), .at = {hero, Ground}, .anchor = {.5f, 1}, .flip_x = faces_left});
+        if (dust_age < DustLasts) put(people, {.image = glow, .at = {dust_at, Ground - 1}, .size = {8 + dust_age * 40, 5 + dust_age * 20}, .color = hex(0xE8D8B0, .7f * (1 - dust_age / DustLasts))});
+        // O pedaço da folha quem diz é a animação, em `update`.
+        put(people, {.image = sheet, .region = body.region(), .at = {hero, Ground}, .anchor = {.5f, 1}, .flip_x = faces_left});
         each(front, 30, [&](int k) {                        // vaga-lumes, na frente de tudo
             const float pulse = .5f + .5f * std::sin(now * (1 + chance(k, 6)) + float(k));
             put(front, {.image = glow, .at = {float(k) * 30 + chance(k, 4) * 20, 20 - chance(k, 5) * 70 + std::sin(now * .7f + float(k)) * 4}, .size = {10, 10}, .color = hex(0xE8FF9A, .35f + .5f * pulse)});
@@ -149,8 +159,12 @@ private:
         brush.floating_phrase("[A] [D] andar  [W] [S] zoom  [Q] [E] girar a câmera  [Z] encaixe  [T] dez mil imagens  [R] voltar  [F11] tela cheia  [Esc] sair", ink, brush.width / 2, brush.height - 52, 20);
     }
 
+    static constexpr float DustLasts = .3f;                 // segundos
+
     Sprites sprites;
     SpriteRenderer on_gpu;
+    FrameSheet moves;
+    FramePlayer body;
     std::vector<Mote> motes;
     Camera2D camera;
     Brush brush;
@@ -158,9 +172,9 @@ private:
     GpuClock clock;
     RenderTarget* image = nullptr;
     int sheet = 0, sky = 0, hills = 0, glow = 0, heaven = 0, ranges = 0, mounts = 0, woods = 0, people = 0, front = 0, nearer = 0;
-    float hero = 0, now = 0, waited = 0;
+    float hero = 0, now = 0, waited = 0, dust_at = 0, dust_age = DustLasts;
     double arranging = 0;
-    bool walking = false, faces_left = false, asked = false;
+    bool faces_left = false, asked = false;
 };
 
 int main(int argc, char** argv) {

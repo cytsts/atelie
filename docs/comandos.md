@@ -55,7 +55,8 @@ qualquer valor que caiba no arquivo.
 ## Desfazer
 
 - Desfazer devolve a cena idêntica, e refazer também.
-- Vários comandos mandados juntos valem todos ou nenhum, e um desfazer tira todos. É assim que o pedido inteiro de um agente sai de uma vez.
+- Vários comandos mandados juntos valem todos ou nenhum, e um desfazer tira todos. É assim que o pedido inteiro de um agente sai de uma vez: no
+  [MCP](mcp.md), pela ferramenta `fazer`.
 - O que foi recusado, ou não mudou nada, não conta como passo.
 - Um comando novo depois de desfazer toma o lugar do que se podia refazer.
 
@@ -85,4 +86,5 @@ editor.teach(atelie::Command{"curar", "Enche a vida.", {{"peca", "a peça", atel
 ```
 
 Aqui, `editor` é um `atelie::Editor`. Não é preciso escrever como se desfaz: `Change` guarda cada peça antes de entregá-la. O que o comando recebe já foi conferido, e a cena é conferida
-depois dele. Os [scripts](scripts.md) já leem esta lista: cada comando é uma função deles. Os botões e o MCP vão ler a mesma, nos marcos 0.4 e seguintes.
+depois dele. Os [scripts](scripts.md) já leem esta lista: cada comando é uma função deles. O [servidor MCP](mcp.md) também: o comando novo
+aparece para o agente sem mais nada. Os botões vão ler a mesma, no marco 0.4.

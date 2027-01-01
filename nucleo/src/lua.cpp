@@ -30,6 +30,8 @@
 #include <lua.h>
 #include <lualib.h>
 
+static int luaB_setmetatable(lua_State* L);                 // o setmetatable do Lua, que está lá no fim do arquivo
+
 namespace atelie {
 namespace {
 constexpr int Every = 1000;                                 // de quantas em quantas instruções o teto é conferido
@@ -47,6 +49,7 @@ struct Machine final : Script {
     lua_State* state = nullptr;
     long left = 0;                                          // instruções que ainda cabem nesta chamada
     size_t used = 0;                                        // bytes que o script guarda agora
+    std::string loaded;                                     // o nome que `load` recebeu: vale para o erro que chega sem arquivo, como o do teto de memória
     std::string file;                                       // onde o erro aconteceu, quando a mensagem não diz
     int line = 0;
 };
@@ -104,7 +107,8 @@ void push(lua_State* L, const Value& v) {
     }
 }
 // O que cabe num campo: sim ou não, número, texto, e tabela só de números ou só de textos. O resto não passa.
-std::optional<Value> pull(lua_State* L, int at) {
+// Tabela com chave fora de 1 até o tamanho, como {x = 1}, não é lista: `odd` diz a chave, em vez de ela sumir sem aviso.
+std::optional<Value> pull(lua_State* L, int at, std::string& odd) {
     at = lua_absindex(L, at);
     const auto text = [&](int i) { size_t size = 0; const char* t = lua_tolstring(L, i, &size); return std::string(t, size); };
     switch (lua_type(L, at)) {
@@ -113,6 +117,13 @@ std::optional<Value> pull(lua_State* L, int at) {
     case LUA_TSTRING: return Value(text(at));
     case LUA_TTABLE: {
         const size_t size = size_t(lua_rawlen(L, at));
+        for (lua_pushnil(L); lua_next(L, at); lua_pop(L, 1)) {
+            if (lua_isinteger(L, -2) && lua_tointeger(L, -2) >= 1 && lua_Unsigned(lua_tointeger(L, -2)) <= size) continue;
+            lua_pushvalue(L, -2);                           // numa cópia: virar texto a própria chave atrapalharia o `lua_next`
+            odd = lua_type(L, -1) == LUA_TSTRING ? '"' + text(-1) + '"' : lua_type(L, -1) == LUA_TNUMBER ? text(-1) : std::string("do tipo ") + luaL_typename(L, -1);
+            lua_pop(L, 3);
+            return std::nullopt;
+        }
         Value::Numbers numbers;
         Value::Texts texts;
         for (size_t i = 1; i <= size; i++) {
@@ -133,7 +144,9 @@ int call(lua_State* L) {
     const ScriptFunction& f = machine(L).functions[size_t(lua_tointeger(L, lua_upvalueindex(1)))];
     const auto refuse = [&](const std::string& why) { return luaL_error(L, "%s", why.c_str()); };
     const auto take = [&](const std::string& name, int at) -> Value {
-        auto v = pull(L, at);
+        std::string odd;
+        auto v = pull(L, at, odd);
+        if (!odd.empty()) refuse(f.name + ": " + name + ": a tabela tem a chave " + odd + ", e aqui só cabe lista, como {1, 2, 3}");
         if (!v) refuse(f.name + ": " + name + ": é sim ou não, número, texto, ou lista só de números ou só de textos");
         return *v;
     };
@@ -170,6 +183,18 @@ int load_text(lua_State* L) {
     return 2;
 }
 
+// setmetatable sem finalizador. O Lua roda o `__gc` com a contagem de instruções desligada, na coleta e ao fechar, já depois do erro: um laço
+// sem fim ali travaria o programa, e uma função do motor seria chamada com o script parado. Basta olhar aqui: o Lua só dá finalizador à tabela
+// que já traz `__gc` na hora do setmetatable, e o script não tem outro caminho até ele.
+int set_metatable(lua_State* L) {
+    if (lua_istable(L, 2)) {
+        lua_pushliteral(L, "__gc");
+        if (lua_rawget(L, 2) != LUA_TNIL) return luaL_error(L, "setmetatable: finalizador (__gc) não é aceito: ele rodaria fora do teto de instruções");
+        lua_pop(L, 1);
+    }
+    return luaB_setmetatable(L);
+}
+
 // Um Lua novo: só o que não sai do jogo. Não há io, os, package nem debug: eles nem são compilados.
 int begin(lua_State* L) {
     const Machine& self = machine(L);
@@ -178,6 +203,7 @@ int begin(lua_State* L) {
     for (const luaL_Reg& part : parts) luaL_requiref(L, part.name, part.func, 1), lua_pop(L, 1);
     for (const char* gone : {"dofile", "loadfile", "collectgarbage", "print"}) lua_pushnil(L), lua_setglobal(L, gone);  // abrem arquivo, mexem na memória ou escrevem na saída
     lua_pushcfunction(L, load_text), lua_setglobal(L, "load");
+    lua_pushcfunction(L, set_metatable), lua_setglobal(L, "setmetatable");
     lua_getglobal(L, LUA_STRLIBNAME), lua_pushnil(L), lua_setfield(L, -2, "dump"), lua_pop(L, 1);  // faria código compilado
     lua_getglobal(L, LUA_MATHLIBNAME), lua_getfield(L, -1, "randomseed"), lua_pushinteger(L, 1), lua_call(L, 1, 0), lua_pop(L, 1);  // o mesmo sorteio toda vez
     for (size_t i = 0; i < self.functions.size(); i++) lua_pushinteger(L, lua_Integer(i)), lua_pushcclosure(L, call, 1), lua_setglobal(L, self.functions[i].name.c_str());
@@ -219,12 +245,13 @@ bool Machine::guarded(lua_CFunction work, void* job) {
     else if (lua_type(state, -1) == LUA_TSTRING) e = parse(lua_tostring(state, -1));
     else e.what = "o script parou com error() e um valor que não é texto";
     if (!e.line) e.file = file, e.line = line;
+    if (e.file.empty()) e.file = loaded;
     close();
     stopped = std::move(e);
     return false;
 }
 bool Machine::load(std::string_view text, const std::string& name) {
-    close(), stopped.reset(), used = 0;
+    close(), stopped.reset(), used = 0, loaded = name;
     state = lua_newstate(allot, this);
     if (!state) { stopped = ScriptError{name, "não há memória para o script começar"}; return false; }
     Source source{text, "@" + name};

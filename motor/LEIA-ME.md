@@ -14,6 +14,7 @@ C++20 sobre a [nossa cópia do The Forge](forge/LEIA-ME.md). Hoje roda no Linux:
 | `mesh.h`, `models.h` | [modelos](../docs/modelos.md): a malha, as versões de longe e o desenho de milhares de cópias |
 | `hidden.h` | [o que está tapado](../docs/tapado.md): a caixa de cada peça, onde ela cai na tela e a pirâmide de fundos, só com números |
 | `sprites.h`, `sprite_renderer.h` | [imagens 2D](../docs/imagens-2d.md): pedaços de uma folha, em camadas, vistos por uma câmera que não borra nem treme |
+| `frames.h` | [animação em quadros](../docs/animacao-em-quadros.md): a folha de quadros vira animações com nome, tempo e aviso, tocadas pelo tempo e não pelo número de quadros desenhados |
 | `base.h`, `image.h`, `compress.h` | matemática, tarefas em paralelo, PNG e JPEG, compressão de textura |
 | `painting.h` | arquivos de pintura: `.kra`, `.ora`, `.psd` e `.png` viram pontos sem o programa que os gravou |
 
@@ -139,14 +140,17 @@ ferramentas/pesado.py ferramentas/ctest.py build
 | `models` | duas mil cópias: a foto quase não muda com as versões de longe, é a mesma sem as cópias tapadas, e nenhuma cópia visível é pulada; modelo sem imagem, espelhado e cena de arquivo | placa de vídeo e `Xvfb` |
 | `hidden` | a câmera vira em dezoito passos diante de uma parede: com a placa escolhendo as cópias, a foto é a mesma, ponto por ponto, e atrás da parede quase nada é desenhado; cópia com ossos atrás da parede aparece na pose. `hidden-fallback`: sem o recurso, o desenho é o de antes | placa de vídeo |
 | `sprites` | as contas das imagens 2D: pedaço da folha, câmera, encaixe em ponto inteiro, ordem das camadas, lotes e o canto que dois azulejos dividem | nada |
+| `frames` | a animação em quadros, só com números: dura o mesmo e avisa igual a 30, 60 e 144 quadros por segundo; e o arquivo em texto, que volta igual e recusa o estragado com a linha | nada |
 | `sprites_drawn` | as imagens 2D na foto, ponto por ponto: recorte, giro, cor, camadas, paralaxe; nada treme nem borra, e não há costura entre azulejos | placa de vídeo |
 | `sprites_photos` | o exemplo de imagens 2D sai igual em duas voltas e na janela, e dez mil imagens em camadas cabem no teto de tempo | placa de vídeo e `Xvfb` |
+| `tilemap_drawn` | o [mapa de azulejos](../docs/mapa-de-azulejos.md) na foto, ponto por ponto: o azulejo que a borda pede em cada lugar, camadas, pintar e desfazer, e nenhuma costura | placa de vídeo |
+| `tilemap_photos` | o exemplo do mapa sai igual em duas voltas e na janela, e uma tela de um mapa de mil por mil cabe no teto de tempo | placa de vídeo e `Xvfb` |
 | `input` | teclas, acento de tecla morta, mouse preso, a mesma ação por tecla e por mouse, e a gravação disso repetida sem tela | placa de vídeo, `Xvfb` e `setxkbmap` |
 | `panel` | o painel de ajustes: abre, procura com acento, muda um valor e fecha; fechado, a foto não muda | placa de vídeo, `Xvfb` e `setxkbmap` |
 
-`window`, `photos`, `models`, `sprites_photos`, `input` e `panel` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
+`window`, `photos`, `models`, `sprites_photos`, `tilemap_photos`, `input` e `panel` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
 
-Sem placa de vídeo, `window`, `input`, `panel`, `hidden` e `sprites_drawn` rodam numa imitada pelo processador, o lavapipe do Mesa, com `-no-card` no nome. Ela desenha quase
+Sem placa de vídeo, `window`, `input`, `panel`, `hidden`, `sprites_drawn` e `tilemap_drawn` rodam numa imitada pelo processador, o lavapipe do Mesa, com `-no-card` no nome. Ela desenha quase
 igual, e devagar: 0,4 segundo para o exemplo, meio minuto para uma foto do vale. Por isso `photos` fica de fora. Para usá-la à mão:
 
 ```

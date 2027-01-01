@@ -64,9 +64,10 @@ public:
     // ---- o ponteiro: mouse ou dedo ----
     bool tap(float x, float y);                             // um toque: escolhe a aba. Verdadeiro se a arrumação mudou
     // A cada quadro, com o arrasto como vem de `Actions::drag`: `held` enquanto dura, onde começou e onde está. Quem começa numa divisória a leva;
-    // quem começa numa aba leva o painel, e o solta em `aim()`. Verdadeiro no quadro em que a arrumação mudou: é a hora de guardar.
+    // quem começa numa aba leva o painel, e o solta em `aim()`. Verdadeiro no quadro em que a arrumação mudou: é a hora de guardar. A aba levada fica
+    // à frente só enquanto dura o arrasto: se ela não cai em outro lugar, volta a que estava, e nada mudou.
     bool drag(bool held, float from_x, float from_y, float x, float y);
-    void cancel();                                          // larga o que estiver sendo arrastado, e a divisória volta para onde estava
+    void cancel();                                          // larga o que estiver sendo arrastado: a divisória volta para onde estava, e a aba que estava à frente, também
     const std::string& carried() const { return carrying; } // o painel que está sendo arrastado; vazio se nenhum
     const Drop& aim() const { return target; }              // onde ele cai se for solto agora; `valid` falso se ali não cabe
     Drop aim_at(const std::string& panel, float x, float y) const;  // o mesmo, para um painel e um ponto quaisquer
@@ -95,7 +96,7 @@ private:
     enum class Mode { Idle, Sizing, Carrying, Ignored } mode = Mode::Idle;
     Node* sizing = nullptr;
     float share_before = 0;                                 // a parte que a divisória tinha, para voltar se o arrasto for largado
-    std::string carrying;
+    std::string carrying, front_before;                     // `front_before`: a aba que estava à frente onde o painel levado mora, para voltar se ele não sair dali
     Drop target;
 };
 }  // namespace atelie
