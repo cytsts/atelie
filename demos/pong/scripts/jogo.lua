@@ -21,10 +21,12 @@ local function na_cena(x, y) return {x / MILESIMOS - 640, y / MILESIMOS - 360} e
 local donos = {}                                             -- de que lado é cada dedo, do toque até soltar
 local primeiro = {}                                          -- o dedo que vale em cada lado: o que encostou antes
 local rato, rato_manda                                       -- onde o mouse estava, e se foi ele o último a mandar
+local CALADO, calado = 6, 0                                  -- ao soltar, o arrasto chega também como `cima` ou `baixo`: por estes passos, não conta
 
-local function junto(a, b, folga) return a and b and math.abs(a[1] - b[1]) <= folga and math.abs(a[2] - b[2]) <= folga end
+local function junto(a, b) return a ~= nil and b ~= nil and a[1] == b[1] and a[2] == b[2] end
 
--- O mouse apertado também chega como dedo. Ele estava ali no passo de antes, e o dedo aparece de repente; o que se afasta do cursor também é dedo.
+-- O mouse apertado também chega como dedo, no mesmo lugar do cursor. Por cima do botão da pausa o mouse some, e reaparece longe, às vezes já apertado: por isso não se olha de onde ele veio.
+-- Sem mouse, `cursor` também é o dedo: só há mouse se ele já foi visto sem dedo nenhum. O que se afasta do cursor é dedo.
 local function le_dedos()
   local seta, tocam = cursor(), false
   for numero = 1, 10 do
@@ -33,7 +35,7 @@ local function le_dedos()
       donos[numero] = nil
     else
       local dele = donos[numero]
-      local do_rato = junto(onde, seta, 0) and (dele and dele.rato or not dele and junto(onde, rato, 60)) or false
+      local do_rato = rato ~= nil and junto(onde, seta) and (not dele or dele.rato)
       if not dele or dele.rato ~= do_rato then               -- em dois, o mouse é sempre da direita, onde quer que aperte
         donos[numero] = {rato = do_rato, lado = contra_maquina() and 1 or do_rato and 2 or onde[1] < 0 and 1 or 2}
       end
@@ -47,9 +49,10 @@ local function le_dedos()
     end
   end
   if seta and not tocam then                                 -- numa tela de dedo, `cursor` é o dedo
-    if rato and not junto(seta, rato, 0) then rato_manda = true end
+    if rato and not junto(seta, rato) then rato_manda = true end
     rato = seta
   end
+  calado = next(donos) and CALADO or math.max(0, calado - 1)
 end
 
 local function ordem(lado)
@@ -57,7 +60,7 @@ local function ordem(lado)
   local tecla = lado == 1 and esquerda or direita
   if contra_maquina() then                                   -- sozinho, vale tudo; arrastar o dedo também é `cima` e `baixo`, e ali quem manda é o lugar dele
     tecla = esquerda + direita
-    if tecla == 0 and next(donos) == nil then tecla = acao("baixo") - acao("cima") end
+    if tecla == 0 and calado == 0 then tecla = acao("baixo") - acao("cima") end
   end
   local do_rato = contra_maquina() or lado == 2
   if do_rato and tecla ~= 0 then rato_manda = false end

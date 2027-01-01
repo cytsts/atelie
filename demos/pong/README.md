@@ -89,7 +89,7 @@ O bom vê com um quinto de segundo, sabe onde ela chega, devolve com a beira e e
 | [scripts/titulo.lua](scripts/titulo.lua) | põe no menu o nome que está em `projeto.toml` |
 | [arte/pintar.py](arte/pintar.py) | a quadra, as raquetes, a bola e os números, pintados por programa |
 | `telas/`, `idiomas/` | os botões e os textos |
-| `comum/` | o menu, a pausa e o pincel, iguais em todas as demos |
+| `comum/` | o menu, a pausa, a partida nova e o pincel, iguais em todas as demos |
 
 ```lua
 local game = rules.new_game(semente, 7)                      -- a semente, de sortear(0, 1000000000000000)
@@ -219,6 +219,9 @@ Um passo com duas máquinas e a gravação gasta 460 instruções, de um teto de
 
 O percurso joga com duas pessoas nas teclas, sai para o menu e começa outra contra a máquina, com o dedo, o mouse e as teclas; fecha no meio, volta e ganha. A partida que ele
 guarda está em `testes/partidas/percurso.partida.toml`, e um teste repete só a gravação dela, sem tela: o placar e a partida inteira são os mesmos.
+
+`testes/tela.lua` joga com `scripts/jogo.lua`, num motor de mentira: quem manda em cada raquete, e dez partidas ao acaso em que se pausa, sai e reabre em qualquer passo. No fim de cada uma, a gravação
+repetida dá a mesma partida.
 
 ## Exportar
 

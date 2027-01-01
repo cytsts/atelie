@@ -60,31 +60,54 @@ Rode `python3 arte/pintar.py`.
 Em `menu` e em `jogo`, a câmera tem `altura = 890`, `largura = 1330`, `livre = true`, e fica em `[0, -50]`: cabe a quadra inteira, com uma faixa em cima para os nomes. Há o fundo e a
 quadra, no zero, e a plateia em `y = -760` e, girada, em `660`. As outras peças o script cria.
 
-## 8. A tela do jogo
+## 8. O que a tela lê e chama
+
+| Função | |
+|---|---|
+| `rules.new_game(semente, pontos)`, `rules.restore(tabela)` | a partida nova, e a guardada; a que não serve volta `nil` |
+| `rules.order(dedo, tecla)` | `dedo` em pontos das regras, de 0 a 180, ou `nil`; `tecla` de -1, para cima, a 1 |
+| `rules.step(partida, esquerda, direita)` | a partida depois, e os avisos: `{kind, side, x, y}`, com `kind` `serve`, `wall`, `paddle`, `point` ou `over` |
+| `rules.view(partida, 2)`, `machine.new(nivel, semente)`, `machine.play(memoria, visao)` | a máquina: `play` devolve a memória seguinte e a ordem dela |
+| `machine.order`, `machine.restore(tabela)`, `rules.pace(batidas)` | os nomes dos três níveis, do fácil ao difícil; a memória guardada; e quanto a bola anda por passo depois de tantas batidas |
+| `recording.new(semente, pontos)`, `add(fita, esquerda, direita)`, `save`, `open` | a gravação, com as duas ordens de cada passo |
+
+Da partida, a tela lê `ball`, com `x` e `y`, `paddles`, `score`, `wait`, `receiver`, `hits` e `winner`. Lugar das regras em milésimos de ponto: na cena é `x / 250 - 640` e `y / 250 - 360`.
+
+Guarda-se `{jogo = {partida, maquina, fita, maior}, acabou, escolhas, fim}`: `maior` é a troca mais longa, e `fim`, o placar, para o teste. Guarda-se ao abrir, em cada ponto, também no último, antes da tela do fim, e em
+cada pausa.
+
+## 9. A tela do jogo
 
 Em `scripts/jogo.lua`, com uma função para cada coisa:
 
 1. `comeco` recupera a partida, a memória da máquina e a gravação, ou começa com `escolhas`. Lê os quatro sons do disco, tocando-os sem volume.
-2. `le_dedos` dá a cada dedo um lado, do toque até soltar. O mouse apertado também chega como dedo: conhece-se porque anda junto do cursor, e em dois é sempre da direita. `ordem(lado)` junta tecla, dedo e mouse e chama `rules.order`. Contra a máquina, as teclas dos dois lados servem a você.
-3. `passo`, sessenta vezes por segundo: as duas ordens, `rules.step`, `recording.add`, e uma função de `acontece` para cada aviso. Depois `mostra` põe tudo no lugar.
-4. `acontece.paddle` toca o som, empurra e engorda **a imagem** da raquete, que é filha da peça que as regras movem, abre um anel e levanta poeira. `acontece.point` acende o número,
-   treme a tela e guarda.
-5. O rastro são nove bolas mais claras, nos nove lugares de antes. Some com a opção da poeira ou com o movimento reduzido.
-6. `pausa` guarda também, e pede sessenta passos parados para a volta.
-7. Cinquenta passos depois do último ponto, `acaba` abre a tela `fim`.
+2. `le_dedos` dá a cada dedo um lado, do toque até soltar. O mouse apertado também chega como dedo, no lugar do cursor, e em dois é sempre da direita. Há mouse se `cursor` já respondeu sem dedo nenhum. Por seis
+   passos depois de soltar, `cima` e `baixo` não contam: são o fim do arrasto.
+3. `ordem(lado)` junta tecla, dedo e mouse e chama `rules.order`. Contra a máquina, as teclas dos dois lados servem a você.
+4. `passo`, sessenta vezes por segundo: as duas ordens, `rules.step`, `recording.add`, e uma função de `acontece` para cada aviso. Depois `mostra` põe tudo no lugar.
+5. `acontece.paddle` toca o som, empurra **a imagem** da raquete de 6 a 14 pontos em 0,03 segundo, que volta em 0,16, abre um anel por 0,34 e levanta poeira. A imagem é filha da peça que as regras movem.
+   `acontece.point` acende o número, treme a tela e guarda.
+6. O rastro são nove bolas mais claras, nos nove lugares de antes. Ele e o anel somem com a opção da poeira ou com o movimento reduzido.
+7. `pausa` guarda também, e pede sessenta passos parados para a volta, com a seta acesa. O mesmo ao reabrir.
+8. Cinquenta passos depois do último ponto, `acaba` abre a tela `fim`.
 
-## 9. As telas e os textos
+## 10. As telas e os textos
 
 `telas/nova.tela.toml` tem três listas: `adversario`, `nivel` e `pontos`. O nome delas vai também em `menu.escolhas`, na cena do menu. `telas/placar.tela.toml` é uma linha em cima: o nome de um lado, até
-quantos pontos, o do outro e a pausa. Os textos estão em `idiomas/`, em português e em inglês.
+quantos pontos, o do outro e a pausa. `telas/fim.tela.toml` tem o resultado em cima e os botões embaixo, para a quadra ficar à vista em pé. Os textos estão em `idiomas/`, em português e em inglês.
 
-## 10. O som
+## 11. O som
 
 De `arte/sons`: `pancada` na raquete, `peca` na tabela, `acerto` e `erro` no ponto, e os do molde. A ficha de cada um vai em `fichas.toml`.
 
-## 11. O percurso
+## 12. O teste da tela
+
+`testes/apoio/motor.lua` é um motor de mentira, igual ao do dominó. Com ele, `testes/tela.lua` confere quem manda em cada raquete e joga dez partidas ao acaso, pausando, saindo e reabrindo; no fim de cada uma, a gravação
+repetida tem de dar a mesma partida. Num laço comprido, `coroutine.yield()` a cada volta: o teto de instruções recomeça.
+
+## 13. O percurso
 
 Em `testes/percurso.txt`. Com a semente da conferência a partida é sempre a mesma: joga-se olhando as fotos, e acerta-se quantos passos cada tecla fica apertada. Rode
-`python3 ferramentas/conferir.py demo demos/pong --fotos FOTOS`, e de novo com `--tela 480x800`, e olhe todas.
+`python3 ferramentas/conferir.py demo demos/pong --fotos FOTOS`, e de novo com `--tela 480x800` e `--tela 640x360`, e olhe todas.
 
 A partida que ele guarda, `automatico.partida.toml`, vai para `testes/partidas/percurso.partida.toml`. `testes/recording.lua` repete a gravação que há nela e confere o placar.

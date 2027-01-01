@@ -1,20 +1,21 @@
 # SPDX-License-Identifier: MIT
 [tela]
 formato = 1
-fundo = 0.4
+fundo = 0.3
 comeca = "de-novo"
 volta = "menu"
 
 [quadro]
 tipo = "caixa"
 largura = 600
+ancora = "cima"
 
 [resultado]
 tipo = "texto"
 em = "quadro"
 texto = ""
-tamanho = "titulo"
 lado = "centro"
+tamanho = "titulo"
 
 [detalhe]
 tipo = "texto"
@@ -22,12 +23,17 @@ em = "quadro"
 texto = ""
 lado = "centro"
 
+[botoes]
+tipo = "caixa"
+largura = 400
+ancora = "baixo"
+
 [de-novo]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@fim.de_novo"
 
 [menu]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@pausa.menu"
