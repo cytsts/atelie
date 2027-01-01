@@ -191,6 +191,7 @@ O que a conferência **não** vê: o desenho feio. A cabeça encostada no ombro,
 | opções de uma parte | 32 | `character_options` |
 | camadas num arquivo | 4096 | `painting_layers` |
 | pontos de todas as camadas, somados | 8192 × 8192 | `painting_points` |
+| PNG de todas as camadas, somados, fora do zip | 256 MB | `painting_bytes` |
 
 Com o teto de lado e de quadros, a maior folha tem 4096 × 1024 pontos. Passar de um teto é recusado com o motivo; não há aviso antes dele.
 

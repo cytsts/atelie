@@ -56,7 +56,7 @@ build/motor/atelie_painting textura.kra textura.png    # e grava a imagem em PNG
 - Do `.psd`, o de RGB com 8 bits por canal, com a imagem juntada crua ou comprimida em linhas. Quem grava o arquivo precisa deixar essa imagem: no
   Photoshop, é a opção de compatibilidade.
 - Arquivo estragado ou feito para atacar é recusado com o motivo. Os tetos estão em `painting.h`: 16384 pontos de lado, 8192 × 8192 no total,
-  256 MB de PNG e 1 GB de arquivo; nas camadas, 4096 delas, 4 MB de lista e os mesmos 8192 × 8192 pontos, somadas.
+  256 MB de PNG e 1 GB de arquivo; nas camadas, 4096 delas, 4 MB de lista e os mesmos 8192 × 8192 pontos e 256 MB de PNG, somadas.
 
 **Falta:** as camadas do `.kra` e do `.psd`; PSD em tons de cinza, CMYK, 16 bits e PSB; zip de mais de 4 GB; e reler sozinho quando o arquivo
 muda, que é de outra tarefa.

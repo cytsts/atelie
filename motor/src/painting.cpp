@@ -124,7 +124,7 @@ static bool open_zip(const uint8_t* f, size_t n, Zip& z, std::string& why) {
 }
 
 // Um arquivo de dentro do zip, já desdobrado e com a soma conferida. `what` é como ele se chama nos motivos, no feminino: "a imagem juntada".
-// Sem compressão, `out` aponta para dentro do zip; com ela, para `kept`.
+// Sem compressão, `out` aponta para dentro do zip; com ela, para `kept`. Achado o arquivo, `size` é o tamanho que a lista diz, mesmo se ele é recusado.
 static Found entry(const Zip& z, std::string_view wanted, const std::string& what, size_t ceiling, std::vector<uint8_t>& kept, const uint8_t*& out, size_t& size, std::string& why) {
     const uint8_t* f = z.f;
     const auto broken = [&](std::string reason) { why = std::move(reason); return Found::Broken; };
@@ -138,6 +138,7 @@ static Found entry(const Zip& z, std::string_view wanted, const std::string& wha
 
         const uint32_t flags = little(e + 8, 2), method = little(e + 10, 2), sum = little(e + 16, 4);
         const size_t packed = little(e + 20, 4), full = little(e + 24, 4), local = little(e + 42, 4);
+        size = full;
         if (flags & 1) return broken(what + " está protegida por senha");
         if (method != 0 && method != 8) return broken(what + " está comprimida de um jeito que não é lido");
         if (!full) return broken(what + " está vazia");
@@ -156,7 +157,6 @@ static Found entry(const Zip& z, std::string_view wanted, const std::string& wha
             out = kept.data();
         }
         if (checksum(out, full) != sum) return broken(what + " está estragada: a soma do zip não confere");
-        size = full;
         return Found::Yes;
     }
     return Found::No;
@@ -299,7 +299,7 @@ Layered decode_layers(const uint8_t* f, size_t n, std::string& why) {
     std::vector<std::string> sources;                       // o arquivo de cada camada, na ordem de `all.layers`
     std::vector<uint8_t> unpacked;
     const uint8_t* file = nullptr;
-    size_t points = 0, bytes = 0;
+    size_t points = 0, bytes = 0, unfolded = 0;
     Tag t;
     int got = 0;
     while ((got = next_tag(s, t)) > 0) {
@@ -337,9 +337,14 @@ Layered decode_layers(const uint8_t* f, size_t n, std::string& why) {
             if (!whole(t, "x", -painting_side, painting_side, 0, x) || !whole(t, "y", -painting_side, painting_side, 0, y)) return no("a camada " + name + " diz um lugar que não é número inteiro, ou que passa de 16384 pontos");
             if (all.layers.size() >= painting_layers) return no("o arquivo tem mais de " + std::to_string(painting_layers) + " camadas");
             // Primeiro só o tamanho: a soma das camadas tem o mesmo teto de uma imagem, e os pontos só são abertos depois de a lista inteira caber nele.
-            const Found found = entry(z, *src, "a camada " + *src, painting_bytes, unpacked, file, bytes, why);
+            // Os bytes também somam, e antes de desdobrar: um PNG de um ponto com megabytes atrás, citado por mil camadas, prenderia o programa.
+            const size_t left = painting_bytes - unfolded;
+            bytes = 0;
+            const Found found = entry(z, *src, "a camada " + *src, left, unpacked, file, bytes, why);
+            if (bytes > left) return no("as camadas, desdobradas, somam mais que o teto de " + std::to_string(painting_bytes >> 20) + " MB");
             if (found == Found::No) return no("o zip não traz a camada " + *src + ", que a lista de camadas cita");
             if (found != Found::Yes) return {};
+            unfolded += bytes;
             const Pixels said = image_size(file, bytes);
             if ((points += size_t(said.width) * size_t(said.height)) > painting_points) return no("as camadas somam mais pontos que o teto, de 8192 x 8192");
             PaintLayer& l = all.layers.emplace_back();

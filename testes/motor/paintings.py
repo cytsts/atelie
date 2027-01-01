@@ -270,6 +270,7 @@ with tempfile.TemporaryDirectory() as folder:
     assert layers_of(bare)[1] == ["2 x 3, 0 camadas"], "um .ora sem camada nenhuma abre vazio"
     big = SIGN + chunk(b"IHDR", struct.pack(">IIBBBBB", 4096, 4096, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(4096 * (4096 * 4 + 1)), 9)) + chunk(b"IEND", b"")  # transparente: 64 MB de pontos em poucos milhares de bytes
     many = "".join(f'<layer name="{i}" src="data/a.png"/>' for i in range(4097))
+    last = '<layer name="4096" src="data/a.png"/>'
     spoiled = [
         (png(), "só são lidas do .ora"), (psd(), "só são lidas do .ora"), (kra(), "não traz a lista de camadas"), (ora(), "não tem tamanho"), (b"", "vazio"),
         (layered(STACK.replace("</image>", "")), "stack.xml) está estragada"), (layered(STACK.replace("</stack>\n</image>", "</image>")), "stack.xml) está estragada"),
@@ -284,6 +285,8 @@ with tempfile.TemporaryDirectory() as folder:
         (layered(files=(("data/a.png", png()), ("data/b.png", png(says=(60000, 5))), ("data/c.png", png()))), "a camada data/b.png: a imagem diz 60000 x 5"),
         (layered(files=(("data/a.png", png()), ("data/b.png", tiny_bomb), ("data/c.png", png()))), "a camada data/b.png: o PNG está estragado"),
         (layered(f'<image w="9" h="5"><stack>{many}</stack></image>'), "mais de 4096 camadas"),
+        # Um ponto só e 8 MB de zeros atrás, em poucos milhares de bytes, citado 4096 vezes: seriam 32 GB desdobrados. Recusa antes de passar de 256 MB.
+        (layered(f'<image w="9" h="5"><stack>{many.replace(last, "")}</stack></image>', files=(("data/a.png", png(POINTS[:4], 1, 1) + bytes(8 << 20)),)), "desdobradas, somam mais que o teto de 256 MB"),
         (layered('<image w="9" h="5"><stack>' + '<layer name="grande" src="data/a.png"/>' * 5 + "</stack></image>", files=(("data/a.png", big),)), "somam mais pontos que o teto"),
         (layered('<image w="9" h="5">' + "<stack>" * 70 + "</stack>" * 70 + "</image>"), "stack.xml) está estragada"),
         (layered("<image w='9' h='5'><stack><stack name='" + "n" * 5000 + "'/></stack></image>"), "passa de 4096 letras"),
