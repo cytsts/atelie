@@ -118,11 +118,16 @@ void GameMaps::arrive(Game& g) {
     if (t.cell || t.at) {
         std::optional<Value> to;
         if (p == g.scene().pieces.end()) wrong("não há peça " + who);
-        else if (!p->second.parent.empty()) wrong(who + " fica dentro de outra peça, e só viaja quem está solto na cena");
         else if (t.cell) { if (ground()) to = spot(*t.cell, who); else wrong("a cena não tem peça com mapa.arquivo"); }
         else if (const auto* other = t.at->as<std::string>(); !other) to = t.at;
         else if (g.scene().pieces.contains(*other)) { const Vec3 at = g.scene().place(*other).at; to = pair(double(at.x), double(at.y)); }
         else wrong("não há peça " + *other);
+        if (const std::string& parent = p == g.scene().pieces.end() ? std::string() : p->second.parent; to && !parent.empty()) {  // a cena guarda o lugar a partir da peça que a leva
+            const Affine up = g.scene().place(parent);
+            const auto at = *two(*to);
+            const double x = at[0] - double(up.at.x), y = at[1] - double(up.at.y), ax = double(up.x.x), ay = double(up.x.y), bx = double(up.y.x), by = double(up.y.y), size = ax * by - ay * bx;
+            if (size == 0) to.reset(), wrong(who + " fica dentro de uma peça sem tamanho"); else to = pair((x * by - y * bx) / size, (y * ax - x * ay) / size);
+        }
         if (to) if (const Answer a = g.editor().run("mover", {{"peca", who}, {"em", *to}}); !a.ok) wrong(a.said);
     }
     if (const TileMap* m = here(); m && g.scene().pieces.contains(who)) { const auto c = cell_of(who); inside = m->passage_at(c[0], c[1]), walker = who; }
