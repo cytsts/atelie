@@ -80,9 +80,10 @@ def build(folder, player, accepts=False):
     if not sources:
         raise Problem(f"{name}: não há nenhum .cpp em {folder}")
     unfinished = target.with_name(target.name + ".parte")
+    # Com ./ na frente, um arquivo de nome torto, como @x.cpp ou -fplugin=x.cpp, é só um arquivo, e não uma ordem para o compilador.
     command = [how["compilador"], "-std=c++20", "-O2", "-Wall", "-Wextra", "-Wno-missing-field-initializers", "-shared", "-fPIC", "-fvisibility=hidden", "-mavx2", "-mfma", f"-ffile-prefix-map={folder.resolve()}=.",
                *(f"-D{one}" for one in how["definicoes"].split(";") if one), *(part for one in dict.fromkeys(how["pastas"].split(";")) if one for part in ("-isystem", one)),
-               *(str(path.relative_to(folder.resolve())) for path in sources), "-o", str(unfinished)]
+               *(f"./{path.relative_to(folder.resolve())}" for path in sources), "-o", str(unfinished)]
     if subprocess.run(command, cwd=folder).returncode:
         unfinished.unlink(missing_ok=True)
         raise Problem(f"{name}: não compilou")

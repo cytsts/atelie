@@ -182,7 +182,26 @@ def trust(tmp, folder, library, env, agreed):
         if what == "RUNPATH" and (PLAYER / "jogador").is_file():
             refused = why_not(lambda: exportar.export(PLAYER / "jogador", folder, out=tmp / "saida"))
             check("RUNPATH" in refused, "nem entra no pacote", refused)
+
+    # Estragada de propósito, e aceita: a janela de cabeçalhos, o lugar deles e o que eles dizem. Recusa com o motivo, e o jogo segue.
+    far = b"\xff" * 7 + b"\x7f"
+    parts, size = int.from_bytes(good[32:40], "little"), int.from_bytes(good[54:56], "little")
+    dynamic = next(at for at in range(parts, parts + size * int.from_bytes(good[56:58], "little"), size) if good[at] == 2)
+    for what, torn in {"cabeçalhos longe": good[:32] + far + good[40:], "cabeçalhos demais": good[:56] + b"\xff\xff" + good[58:], "parte dinâmica longe": good[:dynamic + 16] + far + good[dynamic + 24:]}.items():
+        library.write_bytes(torn)
+        agreed.write_text(before + f"{extensao.hashlib.sha256(torn).hexdigest()} numero\n")
+        said = play(folder, env=env)
+        check("não é uma biblioteca inteira" in said and "disse 0\n" not in said, f"com {what}, não carrega", said)
+    library.write_bytes(good)
     agreed.write_text(before)
+
+    odd = tmp / "tortos/numero"                             # o nome de um arquivo do projeto não é uma ordem para o compilador
+    shutil.copytree(folder / "extensoes/numero", odd)
+    (odd / "-fplugin=.").mkdir()
+    for name in ("@opcoes.cpp", "-fplugin=./nada.cpp"):
+        (odd / name).write_text("// nada\n")
+    done = tool("compilar", odd, "--jogador", PLAYER, env=env)
+    check(done.returncode == 0, "arquivos de nome torto compilam como arquivos", done.stdout + done.stderr)
 
 
 def native(tmp):

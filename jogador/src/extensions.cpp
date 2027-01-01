@@ -228,10 +228,10 @@ private:
         const auto said = [](std::string_view s) { return std::string(s.substr(native::Mark.size())); };
         if (at == text->npos) return wrong(game, name, file + ": não é uma extensão do Ateliê: falta ATELIE_EXTENSION"), false;
         if (const std::string theirs(text->c_str() + at); theirs != ours) return wrong(game, name, file + ": foi compilada para outro: " + said(theirs) + "; este é: " + said(ours) + ". Compile de novo"), false;
-        if (const std::string other = reaches(*text); !other.empty()) return wrong(game, name, file + ": " + other), false;
         const std::string sum = sha256({text->begin(), text->end()});
         if (!accepted(sum))
             return wrong(game, name, file + ": é código nativo, que pode tudo o que você pode nesta máquina, e este arquivo ainda não tem o seu sim. Se confia em quem o fez, rode: python3 ferramentas/extensao.py aceitar PASTA-DO-JOGO " + name), false;
+        if (const std::string other = reaches(*text); !other.empty()) return wrong(game, name, file + ": " + other), false;
         // Carrega-se a cópia que foi conferida, e não o arquivo, que alguém podia trocar entre uma coisa e outra. Ela fica aberta até o programa fechar: o número dela é o nome da biblioteca, e com outra no mesmo número viria a primeira.
         // Por isso há uma só de cada soma: abrir o projeto de novo usa a que já está lá.
         static std::map<std::string, void*> libraries;

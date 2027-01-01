@@ -273,7 +273,7 @@ velha que serve. Dois exemplos para copiar: [contagem](../exemplos/extensoes/con
 pasta dela. Os tetos são os de um script, e o que ela gasta conta também para quem a chamou. `error` nela para quem chamou; passar de um teto para a extensão.
 
 **Em C++**, ela é um ou mais [módulos](#ligar-um-módulo), como os do jogador, numa biblioteca que termina com `ATELIE_EXTENSION`. Só serve para o jogador com que foi compilada: a de outra versão, ou de
-outro compilador, é recusada com o motivo, antes de rodar qualquer coisa dela.
+outro compilador, é recusada com o motivo, antes de rodar qualquer coisa dela. Abrir o projeto de novo usa a que já está carregada: o que se guarda no módulo nasce de novo, e o que é `static`, não.
 
 **O sim.** Código nativo pode tudo o que você pode na máquina. Por isso a de um projeto que veio de fora só carrega depois de `extensao.py aceitar JOGO NOME`, que pergunta no terminal, e o
 sim vale só para aquele arquivo: mudou um byte, pergunta de novo. `--aceitar`, ao compilar, é para a que é sua. No jogo exportado ela vai junto, e não pergunta nada.
