@@ -41,9 +41,9 @@ São três arquivos em [Lua](../../docs/scripts.md), em `regras/`. Não conhecem
 
 | Arquivo | O que oferece |
 |---|---|
-| `maos.lua` | `score(cartas)`, o valor de cinco a sete cartas, maior ganha; `best(cartas)`, as cinco escolhidas; `category(valor)`, de 1 a 10 |
-| `mesa.lua` | `new`, `start`, `moves`, `act`, `view`, `pots`, `sum` e `winner` |
-| `maquina.lua` | `decide(visão, nível, sorteio, contas)`, a jogada; `chance(visão, contas, sorteio)`, a parte do pote que se espera ganhar |
+| `hands.lua` | `score(cartas)`, o valor de cinco a sete cartas, maior ganha; `best(cartas)`, as cinco escolhidas; `category(valor)`, de 1 a 10 |
+| `table.lua` | `new`, `start`, `moves`, `act`, `view`, `pots`, `sum` e `winner` |
+| `machine.lua` | `decide(visão, nível, sorteio, contas)`, a jogada; `chance(visão, contas, sorteio)`, a parte do pote que se espera ganhar |
 
 ```lua
 local t = game.new{players = 3, chips = 1000, small = 10, big = 20}

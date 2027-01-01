@@ -14,7 +14,7 @@ local sealed = setmetatable({}, {
 
 function help.rules(name, ...)
   local path = "demos/poquer/regras/" .. name .. ".lua"
-  return assert(load(ler_arquivo(path), "@" .. path, "t", sealed))(...)
+  return assert(load(read_file(path), "@" .. path, "t", sealed))(...)
 end
 
 -- Um sorteio com semente: random(n) dá de 1 a n. É um xorshift de 64 bits.

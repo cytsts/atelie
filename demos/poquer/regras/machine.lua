@@ -23,7 +23,7 @@ end
 local function suspicion(view, seat)
   local pot = 0
   for _, one in ipairs(view.seats) do pot = pot + one.total end
-  if view.street == "antes" then return seat.bet > 4 * view.big and 4 or seat.bet > view.big and 2 or 1 end
+  if view.street == "preflop" then return seat.bet > 4 * view.big and 4 or seat.bet > view.big and 2 or 1 end
   if seat.bet == 0 then return 1 end
   return seat.bet * 3 > pot - seat.bet and 3 or 2
 end
@@ -119,7 +119,7 @@ function bot.decide(view, level, random, work)
   if moves.raise then
     if chance > fair + (1 - fair) * 0.5 then return raise(1) end
     if chance > fair + (1 - fair) * 0.2 and seat.bet <= view.big then return raise(0.6) end
-    if moves.check and view.street ~= "antes" and dice <= 12 then return raise(0.6) end    -- blefe
+    if moves.check and view.street ~= "preflop" and dice <= 12 then return raise(0.6) end    -- blefe
   end
   return (moves.check or chance > price) and stay() or "fold"
 end

@@ -6,8 +6,8 @@
 local hands = ...
 local game = {}
 
-local cards_of = {flop = 3, virada = 1, rio = 1}
-local after = {antes = "flop", flop = "virada", virada = "rio"}
+local cards_of = {flop = 3, turn = 1, river = 1}
+local after = {preflop = "flop", flop = "turn", turn = "river"}
 
 local function whole(n, least) return math.type(n) == "integer" and n >= least end
 
@@ -16,7 +16,7 @@ function game.new(setup)
   local players, small, big = setup.players, setup.small, setup.big
   assert(whole(players, 2) and players <= 10, "a mesa é de 2 a 10 jogadores")
   assert(whole(small, 1) and whole(big, small), "as cegas são inteiras, e a grande não é menor que a pequena")
-  local t = {small = small, big = big, button = players, big_seat = 0, hand = 0, street = "fim", turn = 0, price = 0, step = big,
+  local t = {small = small, big = big, button = players, big_seat = 0, hand = 0, street = "over", turn = 0, price = 0, step = big,
     board = {}, deck = {}, seats = {}}
   for i = 1, players do
     local chips = type(setup.chips) == "table" and setup.chips[i] or setup.chips
@@ -54,7 +54,7 @@ end
 
 -- Quem ficou com tudo, ou nil enquanto há jogo.
 function game.winner(t)
-  if t.street == "fim" and amount_of(t.seats, has_chips) == 1 then return following(t, 1, has_chips) end
+  if t.street == "over" and amount_of(t.seats, has_chips) == 1 then return following(t, 1, has_chips) end
 end
 
 local function put(seat, chips)
@@ -148,7 +148,7 @@ local function settle(t, show)
     result.pots[#result.pots + 1] = {chips = pot.chips, seats = pot.seats, winners = winners, category = show and hands.category(best) or 0}
   end
   for _, seat in ipairs(t.seats) do seat.total, seat.bet = 0, 0 end
-  t.result, t.street, t.turn = result, "fim", 0
+  t.result, t.street, t.turn = result, "over", 0
 end
 
 -- Falta este lugar falar? Sim, se não cobriu a aposta, ou se ainda não falou e há quem responda.
@@ -173,10 +173,10 @@ end
 
 -- Começa uma mão: anda o botão, embaralha, põe as cegas e dá duas cartas a cada um que tem fichas.
 function game.start(t, random)
-  assert(t.street == "fim", "a mão de antes ainda não acabou")
+  assert(t.street == "over", "a mão de antes ainda não acabou")
   local players = amount_of(t.seats, has_chips)
   assert(players > 1, "a partida acabou")
-  t.hand, t.street, t.result, t.board = t.hand + 1, "antes", nil, {}
+  t.hand, t.street, t.result, t.board = t.hand + 1, "preflop", nil, {}
   t.button = following(t, t.button, has_chips)
   local small = players == 2 and t.button or following(t, t.button, has_chips)  -- de dois, o botão é a cega pequena
   local big = following(t, small, has_chips)

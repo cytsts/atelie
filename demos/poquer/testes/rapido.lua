@@ -1,9 +1,9 @@
 -- SPDX-License-Identifier: MIT
 -- Os testes de toda hora: cada regra da mesa, a conta das mãos e a mão escondida.
 local help = dofile("demos/poquer/testes/apoio.lua")
-local hands = help.rules("maos")
-local game = help.rules("mesa", hands)
-local bot = help.rules("maquina", hands)
+local hands = help.rules("hands")
+local game = help.rules("table", hands)
+local bot = help.rules("machine", hands)
 local same, tests = help.same, {}
 local function test(name, work) tests[#tests + 1] = {name, work} end
 
@@ -95,7 +95,7 @@ test("as cegas e a vez, com três e com dois", function()
   go(t, "call check")
   same(t.turn, 2, "e por último na mesa")
   go(t, "check check check check")
-  same({t.street, #t.board, t.turn}, {"rio", 5, 2}, "até o rio")
+  same({t.street, #t.board, t.turn}, {"river", 5, 2}, "até o rio")
 end)
 
 test("o botão anda, pula quem saiu, e ninguém paga a cega grande duas vezes seguidas", function()
@@ -129,7 +129,7 @@ test("o que pode e o que não pode em cada vez", function()
   go(t, "raise:30")
   same(game.moves(t).raise, {from = 50, to = 100}, "o aumento seguinte é pelo menos igual ao de antes")
   go(t, "fold fold")
-  same(t.street, "fim", "todos desistiram")
+  same(t.street, "over", "todos desistiram")
   same(t.result.shown, false, "ninguém mostra as cartas")
   same(chips(t), {115, 95, 90}, "fichas")
   same(game.act(t, "check"), nil, "depois do fim não há jogada")
@@ -184,7 +184,7 @@ end)
 
 test("a cega que não cabe nas fichas", function()
   local t = deal({100, 3}, 1, {}, "3e 4o 9c Jp 6e")
-  same({t.street, t.result.back, t.result.pots[1].chips}, {"fim", {seat = 1, chips = 2}, 6}, "já está coberta: não há o que falar")
+  same({t.street, t.result.back, t.result.pots[1].chips}, {"over", {seat = 1, chips = 2}, 6}, "já está coberta: não há o que falar")
   t = deal({100, 100, 3}, 1, {"Ae Ao", "Ke Ko", "2c 7p"}, "3e 4o 9c Jp 6e")
   same(game.moves(t).call, 10, "com mais gente, o preço é a cega inteira")
 end)
@@ -284,10 +284,10 @@ test("a decisão mais cara cabe no teto de instruções de um script", function(
     game.start(t, help.dice(6))
     for turn = 1, 2 * players do                            -- todos na mão, e uma aposta alta em cada rodada
       local view = game.view(t, t.turn)
-      most = math.max(most, contar(function() bot.decide(view, 3, help.dice(1)) end))
+      most = math.max(most, count(function() bot.decide(view, 3, help.dice(1)) end))
       go(t, turn == 1 and "raise:60" or turn == players + 1 and "raise:600" or "call")
     end
-    same(t.street, "virada", "até onde foi")
+    same(t.street, "turn", "até onde foi")
   end
   assert(most > 1000 and most < 1000000, "gastou " .. most .. " de um milhão")
   print("        a mais cara gastou " .. most)

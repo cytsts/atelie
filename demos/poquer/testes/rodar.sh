@@ -4,7 +4,7 @@
 # Uso: rodar.sh [rapido|longo|tudo]     sem dizer, o rápido
 #
 # O Lua que mora no núcleo vem sem o programa de linha de comando. Este aqui nasce em out/, só para os testes: abre as mesmas
-# bibliotecas que o motor dá a um script e mais duas funções, `ler_arquivo` e `contar`, que diz quantas instruções uma chamada gastou.
+# bibliotecas que o motor dá a um script e mais duas funções, `read_file` e `count`, que diz quantas instruções uma chamada gastou.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 which=${1:-rapido} lua=nucleo/externos/lua out=out/poquer
@@ -45,8 +45,8 @@ int main(int many, char** with) {
     lua_State* L = luaL_newstate();
     const luaL_Reg parts[] = {{LUA_GNAME, luaopen_base}, {LUA_TABLIBNAME, luaopen_table}, {LUA_STRLIBNAME, luaopen_string}, {LUA_MATHLIBNAME, luaopen_math}};
     for (int i = 0; i < 4; i++) luaL_requiref(L, parts[i].name, parts[i].func, 1), lua_pop(L, 1);
-    lua_register(L, "ler_arquivo", read_file);
-    lua_register(L, "contar", count);
+    lua_register(L, "read_file", read_file);
+    lua_register(L, "count", count);
     if (many != 2 || luaL_dofile(L, with[1])) return fprintf(stderr, "%s\n", many == 2 ? lua_tostring(L, -1) : "uso: lua ARQUIVO"), 1;
     lua_close(L);
     return 0;

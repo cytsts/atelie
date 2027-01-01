@@ -1,9 +1,9 @@
 -- SPDX-License-Identifier: MIT
 -- Os testes que demoram: todas as mãos de cinco cartas, mil partidas e os três níveis da máquina um contra o outro.
 local help = dofile("demos/poquer/testes/apoio.lua")
-local hands = help.rules("maos")
-local game = help.rules("mesa", hands)
-local bot = help.rules("maquina", hands)
+local hands = help.rules("hands")
+local game = help.rules("table", hands)
+local bot = help.rules("machine", hands)
 local tests = {}
 local function test(name, work) tests[#tests + 1] = {name, work} end
 
