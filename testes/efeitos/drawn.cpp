@@ -95,6 +95,7 @@ public:
 private:
     void expect(bool ok, const char* what) { printf("%s %s\n", ok ? "certo:" : "ERRO:", what), errors += !ok; }
     void play(const char* text, int steps) {
+        for (int i = 0; i < 40; i++) effects.before(Step), effects.after(Step);  // cada foto abre uma cena, e a tela só muda de uma vez a cada meio segundo
         Scene flat;
         flat.flat = true;
         editor = Editor(flat), effects.start(editor);

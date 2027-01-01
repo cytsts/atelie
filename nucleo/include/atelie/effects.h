@@ -93,6 +93,7 @@ private:
     Numbers seen_veil, seen_tone;                           // e o que está na tela, que o segue sem piscar
     Vec2 shaking;
     double rain = 0, raining = 0;                           // quanto, e há quantos segundos
-    bool fresh = true;
+    bool fresh = true;                                      // a cena ainda não deu o primeiro passo
+    double calm = 1;                                        // há quantos segundos a tela não mudou de uma vez
 };
 }  // namespace atelie

@@ -275,11 +275,21 @@ static void screen() {
         check(most > 0 && most <= Effects::Swing * Step + 1e-4f, on ? "a tela nunca pisca forte e rápido" : "nem com o efeito desligado");
     }
     World next("escurecer(1, 0)");
-    next.step(2);
+    next.step(40);
     next.effects.start(next.editor);
     check(cover(next).a == 1, "ao trocar de cena, o escuro não some antes do primeiro passo");
     next.step(1);
     check(cover(next).a == 0, "e some nele, se o script novo não pediu de novo");
+
+    World hop;
+    int jumps = 0;
+    float before = 0;
+    for (int i = 0; i < 60; i++) {
+        hop.effects.start(hop.editor), hop.run(i % 2 ? "escurecer(1, 0)" : ""), hop.step();
+        const float a = cover(hop).a;
+        jumps += std::fabs(a - before) > Effects::Swing * Step + 1e-4f, before = a;
+    }
+    check(jumps <= 2, "nem abrindo uma cena a cada passo, em um segundo: " + std::to_string(jumps));
 
     World night("tom({.5, .25, 1}, 0)\ngolpe('arte/corte.quadros.toml', {5, 6})");
     night.step(), night.draw();

@@ -183,7 +183,9 @@ std::vector<Effects::Notice> Effects::before(float seconds) {
     return notices;
 }
 void Effects::after(float seconds) {
-    const double most = fresh ? 1 : double(Swing * seconds);
+    const bool jump = fresh && calm >= .5;                  // cenas abertas uma atrás da outra também não piscam
+    const double most = jump ? 1 : double(Swing * seconds);
+    calm = jump ? 0 : calm + double(seconds);
     const auto follow = [&](Numbers& seen, const Numbers& wanted) { for (size_t i = 0; i < seen.size(); i++) seen[i] += std::clamp(wanted[i] - seen[i], -most, most); };
     if (seen_veil[3] <= 0) std::copy_n(veil.begin(), 3, seen_veil.begin());  // o que não se vê pode mudar de cor de uma vez
     follow(seen_veil, veil), follow(seen_tone, tone), fresh = false;

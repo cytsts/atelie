@@ -134,7 +134,8 @@ mesmo jeito, com os avisos dos quadros do golpe na mesma ordem. Chuva, poeira, t
 O **movimento reduzido** é para quem passa mal com a tela que anda.
 
 **A tela nunca pisca forte e rápido.** Por mais que o script peça, e mesmo com o efeito desligado, o escuro e o tom levam pelo menos um quarto de segundo
-para ir de um extremo ao outro: no máximo duas piscadas por segundo. Só o primeiro passo de uma cena não espera. A folha de quadros de um golpe é de quem a
+para ir de um extremo ao outro: no máximo duas piscadas por segundo. Só o primeiro passo de uma cena não espera, e
+isso no máximo uma vez a cada meio segundo. A folha de quadros de um golpe é de quem a
 desenha: evite quadros que alternem claro e escuro na tela toda.
 
 ## No programa
@@ -208,6 +209,13 @@ O `tom` passa por cada imagem da lista: custa mais quanto mais imagens a cena te
 | `effects` | só com números: o valor no tempo, a sequência, os avisos, cancelar e apressar, a peça apagada no meio, cada efeito desligado com o mesmo fim, a tela que não pisca, os tetos, a mesma semente, os erros e os exemplos desta página | nada |
 | `effects_drawn` | na foto, ponto por ponto: o escuro, o tom, o tremor, o quadro do golpe; chuva e poeira aparecem e somem; desligado, a foto é a de antes | placa de vídeo |
 | `effects_photos` | o exemplo sai igual em duas voltas e na janela; cada efeito aparece na foto dele, some desligado e cabe no teto de tempo | placa de vídeo e `Xvfb` |
+
+## Cuidados
+
+- **Laço movido por aviso.** Um script que, a cada aviso, pede o movimento seguinte anda um passo por vez com o efeito desligado: ida e volta viram um
+  pisca-pisca da peça, sessenta vezes por segundo. Para o que se repete sem fim, conte o tempo em `passo`.
+- **Guardar a partida no meio de uma virada** guarda a carta fina, como ela está. Guarde depois do aviso, ou chame `apressar_movimento()` e espere um passo.
+- **Peça com `quadros.arquivo`** mostra o quadro da animação dela: `virar` a estreita e alarga, mas não troca a imagem.
 
 ## O que ainda não faz
 
