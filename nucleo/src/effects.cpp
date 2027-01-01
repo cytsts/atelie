@@ -80,8 +80,10 @@ int Effects::add(Move m) {
     return last;
 }
 bool Effects::claim(const Move& m, const std::string& what) {
-    int& id = newest[{m.piece, what}];
-    return id <= m.id && (id = m.id, true);
+    std::set<int>& ids = newest[{m.piece, what}];
+    ids.insert(m.id);
+    for (auto i = ids.end(); i != ids.begin();) if (!find(*--i)) { ids.erase(ids.begin(), i); break; }  // este já acabou, e não se cancela mais: os de antes dele não contam
+    return *ids.rbegin() == m.id;
 }
 void Effects::swap(Move& m) {
     m.swapped = true;
@@ -236,7 +238,7 @@ void Effects::cancel(int id) {
     for (Move* m : chain(id)) {
         if (m->begun && !m->lost && m->kind == Flip) { Card& c = cards[m->piece]; c.wide = 1, paint(*m, c), cards.erase(m->piece); }  // a carta não fica de lado
         if (m->begun && !m->lost && m->kind == Shake) shaking = {};
-        std::erase_if(newest, [&](const auto& n) { return n.second == m->id; });
+        for (auto& [value, ids] : newest) ids.erase(m->id);
         m->done = true;
     }
     std::erase_if(moves, [](const Move& m) { return m.done; });

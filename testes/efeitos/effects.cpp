@@ -130,6 +130,13 @@ static void stops() {
     check(fast.heard == Heard{"a"}, "é em um quarto do tempo");
     fast.step(15);
     check(fast.heard == Heard{"a", "b"} && fast.at("heroi", "lugar.em") == 0, "e quem esperava por ele também se apressa");
+    for (const bool middle : {true, false}) {               // um espera, outro pedido depois acaba, e o último é cancelado
+        World w3("x = rodar('inimigo', 9, .5)\ndeslizar{peca = 'heroi', em = {1, 0}, segundos = .1, depois = x}\n" + std::string(middle ? "deslizar('heroi', {2, 0}, .1)\n" : "") + "function outro() z = deslizar('heroi', {3, 0}, 1) end\nfunction para() cancelar_movimento(z) end");
+        w3.step(10), w3.script->send("outro"), w3.step(5), w3.script->send("para");
+        const double left = w3.at("heroi", "lugar.em");
+        w3.step(60);
+        check(w3.at("heroi", "lugar.em") == (middle ? left : 1) && left != 1, middle ? "cancelado o último, o antigo que esperava não passa por cima do que já acabou" : "e, sem outro no meio, o que esperava anda");
+    }
     World skip("a = deslizar{peca = 'heroi', em = {100, 0}, segundos = 9, aviso = 'a'}\ndeslizar{peca = 'heroi', em = {7, 0}, segundos = 9, depois = a, aviso = 'b'}\ngolpe{folha = 'arte/corte.quadros.toml', onde = 'inimigo', aviso = 'c'}\nfunction pula() apressar_movimento() end");
     skip.step(3), skip.script->send("pula"), skip.step();
     check(skip.heard == Heard{"a", "b", "aviso", "c"} && skip.at("heroi", "lugar.em") == 7 && skip.effects.moving() == 0, "apressar sem dizer qual acaba tudo no próximo passo, com todos os avisos");

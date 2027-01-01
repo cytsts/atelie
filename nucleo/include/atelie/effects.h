@@ -5,6 +5,7 @@
 #pragma once
 #include <functional>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -86,7 +87,7 @@ private:
 
     Editor* editor = nullptr;
     std::vector<Move> moves;                                // na ordem em que foram pedidos
-    std::map<std::pair<std::string, std::string>, int> newest;  // da peça e do valor, o último pedido que já mexeu nele: é o que fica, comece quando começar
+    std::map<std::pair<std::string, std::string>, std::set<int>> newest;  // da peça e do valor, os pedidos que já mexeram nele: o último é o que fica, comece quando começar. Cancelado, sai daqui, e vale o de antes
     std::map<std::string, Card> cards;                      // pelo número da peça
     std::vector<Mote> motes;
     std::vector<Drop> drops;
