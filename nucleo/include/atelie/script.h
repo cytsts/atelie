@@ -41,7 +41,7 @@ struct ScriptLimits {
     size_t memory = size_t(64) << 20;                       // em bytes, para tudo o que o script guarda; a conta ao lado tem outro tanto
     long thought = 1'000'000'000;                           // instruções de uma conta ao lado, quando o script não diz quantas
     bool wait = false;                                      // o passo espera as contas ao lado: o resultado chega sempre no passo seguinte, para teste e partida gravada
-    bool pieces = false;                                    // só para teste: coroutine.yield() no meio de um evento faz as vezes do passo seguinte, e o teto recomeça
+    bool pieces = false;                                    // só para teste: coroutine.yield() no meio de um evento faz as vezes do passo seguinte, e o teto recomeça; acabar com conta ao lado pendente é erro
 };
 
 // Um script carregado. Erro nele não derruba nada: ele para, diz onde foi e espera ser carregado de novo.

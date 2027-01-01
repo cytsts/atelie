@@ -322,6 +322,7 @@ struct Aside {
             now->done = true, ready.notify_all();
         }
     }
+    bool pending() { const std::lock_guard lock(door); return !line.empty(); }
     bool full() { const std::lock_guard lock(door); return line.size() >= Waiting; }
     void ask(std::shared_ptr<Work> w) { { const std::lock_guard lock(door); line.push_back(std::move(w)); } wake.notify_all(); }
     std::shared_ptr<Work> cancel(lua_Integer number) {
@@ -500,7 +501,7 @@ int deliver(lua_State* L) {
     lua_insert(L, 2), luaL_checkstack(part, given + 1, "valores demais num evento só"), lua_xmove(L, part, given + 1);
     for (int back = 0;; given = 0) {
         const int status = lua_resume(part, L, given, &back);
-        if (status == LUA_OK) return 0;
+        if (status == LUA_OK) return self.aside && self.aside->pending() ? luaL_error(L, "acabou com uma conta de pensar sem entregar o resultado: chame coroutine.yield() para recebê-lo, ou cancele a conta") : 0;
         if (status != LUA_YIELD) { self.full = status == LUA_ERRMEM, where(part), lua_xmove(part, L, 1); return lua_error(L); }
         lua_pop(part, back), self.left = self.limits.steps;
         const int last = self.asked;

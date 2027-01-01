@@ -139,12 +139,14 @@ struct Runner {
         const bool ok = loaded && script->send("rodar_teste", {number});
         if (made) { std::error_code none; fs::remove_all(made, none); }
         if (!loaded) name = "não carregou";
+        if (ok && !there && number == 1) printf("  CAIU  nenhum teste\n        %s: não chama teste nem repetir. O que só serve de apoio fica numa pasta, como testes/apoio/\n", file.c_str()), fell++;
         if (ok && !chosen) return there;
+        if (loaded && !there) name = "fora dos testes";
         ran += loaded, fell += !ok;
         printf(ok ? "  ok    %s\n" : "  CAIU  %s\n", name.c_str());
         if (!ok) printf("        %s\n", script->error()->say().c_str());
         fflush(stdout);
-        return loaded;
+        return loaded && there;
     }
     int all() {
         std::vector<std::string> files;

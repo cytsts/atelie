@@ -21,8 +21,8 @@ O projeto que `novo.py` cria já traz um teste, `testes/andar.lua`. Serve a qual
 
 ## Escrever um teste
 
-Ponha a conta do jogo em `regras/`, longe da tela, e [inclua](scripts.md#vários-arquivos) esse arquivo. Cada `.lua` de `testes/` é rodado; o que não chama
-`teste` nem `repetir` serve de apoio aos outros.
+Ponha a conta do jogo em `regras/`, longe da tela, e [inclua](scripts.md#vários-arquivos) esse arquivo. Cada `.lua` de `testes/` é rodado, e o que não chama
+`teste` nem `repetir` reprova. O que os testes dividem fica numa pasta dentro dela, como `testes/apoio/`, e se inclui do mesmo jeito.
 
 ```lua
 local regras = incluir("regras/palitos.lua")
@@ -37,6 +37,7 @@ end)
 - **Cada teste começa do zero:** o arquivo é carregado de novo para ele. O que está fora de `teste` roda uma vez por teste, com o teto de uma chamada.
 - **Teste comprido** chama `coroutine.yield()` de tempos em tempos, como a cada partida. Ali o teto de um milhão de instruções recomeça, como no passo
   seguinte do jogo, e chega o resultado do que se pediu com [`pensar`](sorteio-e-conta-longa.md#conta-longa). Só no teste é assim.
+  Acabar sem receber o resultado reprova: o que se ia conferir nele não foi conferido.
 - O teste tem as funções do motor, com uma cena vazia: `sortear`, que começa sempre da semente zero, `semear`, `dizer`, e `guardar` e `recuperar`, numa
   pasta que some no fim. As do jogador, como `acao`, não há: dê as suas à regra.
 
@@ -74,4 +75,5 @@ atelie_rules_test(rules_velha "${CMAKE_SOURCE_DIR}/demos/jogo-da-velha")
 ## O que falta
 
 - Repetir o que a pessoa apertou, numa cena inteira: por enquanto, só o que as regras recebem. A cena se testa com o [jogador sem janela](projeto.md#sem-janela).
+- Um teste que não confere nada passa: o comando não sabe se ele confere por `assert`, por `error` ou pela regra.
 - Um teste que chama `coroutine.yield()` sem fim não para sozinho. No ctest, para em dez minutos.

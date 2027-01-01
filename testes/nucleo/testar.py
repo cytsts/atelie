@@ -66,7 +66,8 @@ with tempfile.TemporaryDirectory() as folder:
     for path, text in ((rules, RULES), (tests, TESTS)):
         path.parent.mkdir(parents=True)
         path.write_text(text, encoding="utf-8")
-    (game / "testes/apoio.lua").write_text("return {}\n", encoding="utf-8")  # o que os testes dividem não é teste
+    (game / "testes/apoio").mkdir()
+    (game / "testes/apoio/mesa.lua").write_text("return {}\n", encoding="utf-8")  # o que os testes dividem não é teste
 
     has(run(1, game), "CAIU  partida curta", "testes/palitos.lua, linha 27: testes/partidas/curta.partida.toml: não há esse arquivo", "--gravar")
     has(run(0, game, "--gravar"), "4 testes, 0 caíram, 1 partida gravada")
@@ -136,6 +137,13 @@ with tempfile.TemporaryDirectory() as folder:
     has(run(1, game), "sai da pasta do projeto")
     (game / "testes/palitos.lua").write_text("teste('sem função')\n", encoding="utf-8")
     has(run(1, game), "testes/palitos.lua, linha 1: teste: é teste(")
+    tests.write_text("-- teste comentado\n", encoding="utf-8")
+    has(run(1, game), "CAIU  nenhum teste", "testes/palitos.lua: não chama teste nem repetir", "0 testes, 1 caiu")
+    asks = "function pensa() return 7 end\n{}teste('pensa', function() {} end)\n"
+    ask = "local c = pensar('pensa', 1, function(r) assert(r == 8) end) "
+    for top, body, code in (("", ask, 1), (ask, "", 1), ("", ask + "cancelar(c)", 0)):
+        tests.write_text(asks.format(top, body), encoding="utf-8")
+        has(run(code, game), "acabou com uma conta de pensar sem entregar o resultado" if code else "1 teste, 0 caíram")
     (game / "testes/palitos.lua").unlink()
     has(run(1, game), "não há nenhum teste")
     has(run(2), "uso: testar")
