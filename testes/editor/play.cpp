@@ -163,6 +163,14 @@ int main(int, char** argv) {
     const auto open = [&](const std::string& text_of) { Flaws f; auto s = Scene::read(text_of, f); check(bool(s), "a cena de prova se lê"); auto p = Play::start(s ? *s : Scene(), root.string(), "prova.cena.toml", {}, why); check(p && why.empty(), "o jogo de prova começa: " + why); return p; };
     write(root / "scripts/conta.lua", "local eu\nfunction comeco(peca) eu = peca mudar(eu, 'conta.vezes', 0) end\nfunction passo() mudar(eu, 'conta.vezes', ler(eu, 'conta.vezes') + 1) end\n");
     write(root / "casa.cena.toml", head + actor("porta", "conta"));
+    write(root / "scripts/apaga.lua", "local n = 0\nfunction passo() n = n + 1 if n == 3 then apagar('tocha') apagar('vila') end end\n");
+    play = open("[cena]\nformato = 1\ntipo = \"3d\"\nscript.arquivo = \"scripts/apaga.lua\"\n" + actor("tocha", "conta") + "\n[vila]\nnome = \"Vila\"\ncena.arquivo = \"casa.cena.toml\"\n" + actor("fica", "conta"));
+    if (play) run(*play, .1);
+    check(play && play->error().empty() && play->ticks() == 6 && play->shown().pieces.size() == 1 && play->shown().pieces.at("fica").number("conta.vezes") == 6, "apagar no passo uma peça que tem script, também de dentro de uma peça pronta, não para o jogo: " + (play ? play->error() : why));
+    write(root / "scripts/cedo.lua", "function comeco() apagar('tocha') end\n");
+    play = open("[cena]\nformato = 1\ntipo = \"3d\"\nscript.arquivo = \"scripts/cedo.lua\"\n" + actor("tocha", "conta"));
+    check(play && play->update(.1f) && play->shown().pieces.empty(), "apagar no comeco uma peça que ainda ia começar também não para: " + (play ? play->error() : why));
+
     // Seis por volta: a vela, o pavio, as cópias dos dois, a casa, e o que a porta de dentro dela mudou.
     write(root / "scripts/cria.lua", "local n = 0\nfunction passo()\n  n = n + 1\n  if n > 4 then return end\n  local nova = criar{nome = 'Vela', em = {n, 0, 0}}\n  mudar(nova, 'script.arquivo', 'scripts/fila.lua')\n"
                                      "  criar{nome = 'Pavio', pai = nova}\n  copiar(nova)\n  usar('casa.cena.toml')\nend\n");

@@ -128,6 +128,11 @@ struct Play::Inner {
         }
         return wrong.empty();
     }
+    // Outro script, neste mesmo passo, pode ter apagado a peça: a cena inteira só se refaz no fim dele.
+    bool gone(const std::string& id) {
+        if (!dirty || id == "cena") return false;
+        return id.find('/') == id.npos ? !editor->scene().pieces.contains(id) : !library.original(editor->scene(), id);
+    }
     bool enlist() {
         std::erase_if(scripts, [&](const auto& s) { return s.first != "cena" && !whole.pieces.contains(s.first); });
         std::vector<std::pair<std::string, std::string>> fresh;
@@ -140,11 +145,14 @@ struct Play::Inner {
             auto& s = scripts[id] = lua_script(offered);
             if (!s->open(library.path(path))) return stop(s->error()->say());
         }
-        for (const auto& [id, path] : fresh) if (auto& s = scripts.at(id); !s->send(Script::Start, {Value(id)})) return stop(s->error()->say());
+        for (const auto& [id, path] : fresh) {
+            if (gone(id)) { scripts.erase(id); continue; }
+            if (auto& s = scripts.at(id); !s->send(Script::Start, {Value(id)})) return stop(s->error()->say());
+        }
         return true;
     }
     bool tell(const std::string& event, const std::vector<Value>& with) {
-        for (auto& [id, s] : scripts) if (!s->send(event, with)) return stop(s->error()->say());
+        for (auto& [id, s] : scripts) if (!gone(id) && !s->send(event, with)) return stop(s->error()->say());
         return settle();
     }
 
