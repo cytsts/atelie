@@ -8,7 +8,7 @@
 namespace atelie {
 using namespace toml;
 constexpr int Format = 1;
-constexpr size_t MostFlaws = 20, MostControls = 500, MostItems = 2000;
+constexpr size_t MostFlaws = 20, MostControls = 500, MostItems = 2000, MostDeep = 8;
 constexpr const char* KindNames[] = {"caixa", "texto", "botao", "lista", "abas", "aba", "imagem", "deslizante", "ligar"};
 constexpr const char* Anchors = "centro cima baixo esquerda direita cima-esquerda cima-direita baixo-esquerda baixo-direita";
 
@@ -104,6 +104,9 @@ std::string GameScreen::add(const std::string& id, std::string_view kind, const 
         if (!in) return "não há antes disto uma caixa chamada " + parent;
         if ((c.kind == Control::Tab) != (in->kind == Control::Tabs)) return c.kind == Control::Tab ? "a aba fica dentro de algo do tipo abas" : "dentro de abas só vai aba";
         if (in->kind != Control::Box && in->kind != Control::Tab && in->kind != Control::Tabs) return parent + " não guarda nada dentro: só caixa e aba guardam";
+        size_t deep = 1;
+        for (const Control* up = in; !up->parent.empty(); up = find(up->parent)) deep++;
+        if (deep > MostDeep) return "em: uma coisa fica dentro de até " + std::to_string(MostDeep) + " outras, e esta ficaria dentro de " + std::to_string(deep);
         if (fields.contains("ancora")) return "ancora: só a caixa que não está dentro de outra tem";
     }
     for (const auto& [name, v] : fields) if (!field_of(c.kind, name)) {

@@ -113,6 +113,11 @@ static void file() {
     }
     GameScreen t = sample();
     check(has(t.add("outra", "caixa", ""), "já há uma caixa em centro") && t.add("outra", "caixa", "", {{"ancora", "cima"}}).empty() && has(t.change("outra", "ancora", "centro"), "já há uma caixa"), "duas caixas no mesmo canto são recusadas");
+    GameScreen deep;
+    std::string in, why;
+    int levels = 0;
+    for (; levels < 20 && why.empty(); levels++) { const std::string id = "n" + std::to_string(levels); why = deep.add(id, "caixa", in), in = id; }
+    check(levels == 10 && has(why, "até 8"), "uma coisa fica dentro de até oito: parou na " + std::to_string(levels) + ", " + why);
     check(t.remove("partes").empty() && !t.find("volume") && t.find("sair") && t.remove("sair").empty() && t.back.empty(), "tirar leva o que está dentro, e quem apontava para ele");
     check(t.change("iniciar", "texto", "\xFF").size() && t.change("iniciar", "texto", 3).size() && t.find("iniciar")->text("texto") == "Iniciar", "o que é recusado não muda nada");
 }
