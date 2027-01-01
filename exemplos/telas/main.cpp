@@ -49,7 +49,7 @@ public:
             if (waited > 1.5f) quit();
             return;
         }
-        if (actions.pressed(Fullscreen)) toggle_fullscreen();
+        if (actions.pressed(Fullscreen)) toggle_fullscreen(), screens.find("opcoes")->change("cheia", "ligado", !screens.find("opcoes")->find("cheia")->yes("ligado"));
         // O jogo pergunta antes de as telas andarem: a mesma batida de Esc não fecha a pausa e a abre de novo.
         if (!screens.grabs()) {
             now += dt;
