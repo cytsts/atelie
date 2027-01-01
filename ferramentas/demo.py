@@ -31,6 +31,7 @@ from comum import ROOT, Problem
 KEYS = {"esquerda": "K_A", "direita": "K_D", "cima": "K_W", "baixo": "K_S", "pular": "K_SPACE", "agir": "K_E", "voltar": "K_BACKSPACE", "pausa": "K_ESCAPE"}
 NEEDS = ("projeto.toml", "README.md", "COMO-FOI-FEITO.md", "fichas.toml", "cenas/menu.cena.toml", "cenas/jogo.cena.toml", "scripts/jogo.lua", "telas/menu.tela.toml", "telas/pausa.tela.toml", "telas/fim.tela.toml",
          "idiomas/pt-BR.idioma.toml", "idiomas/en.idioma.toml", "arte/pintar.py", "testes/percurso.txt")
+STORY = ("projeto.toml", "README.md", "COMO-FOI-FEITO.md", "fichas.toml", "eventos/estado.toml", "idiomas/pt-BR.idioma.toml", "idiomas/en.idioma.toml", "arte/pintar.py", "testes/percurso.txt")  # a feita de eventos, que não tem o menu nem a tela do molde
 PARTS = {"README.md": ("## As regras", "## Como jogar", "## Testar", "## O que a linguagem precisou", "## Créditos"), "COMO-FOI-FEITO.md": ("## 1.",)}
 OPEN_ART = ("CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0")
 STEP = "0.016666668"
@@ -52,8 +53,9 @@ def pixels(file):
 
 def check_papers(folder):
     """Os defeitos de arquivo, documento, ficha e parte comum."""
-    wrong = [f"falta {name}" for name in NEEDS if not (folder / name).is_file()]
-    wrong += [f"falta {what}" for what, pattern in (("uma regra em regras/", "regras/*.lua"), ("um teste das regras em testes/", "testes/*.lua")) if not list(folder.glob(pattern))]
+    story = (folder / "eventos").is_dir()
+    wrong = [f"falta {name}" for name in (STORY if story else NEEDS) if not (folder / name).is_file()]
+    wrong += [f"falta {what}" for what, pattern in (("uma regra em regras/", "regras/*.lua") if not story else ("um evento em eventos/", "eventos/*.evento.toml"), ("um teste das regras em testes/", "testes/*.lua")) if not list(folder.glob(pattern))]
     if wrong:
         return wrong
     for name, parts in PARTS.items():
@@ -67,6 +69,8 @@ def check_papers(folder):
             if (folder / name).read_text(encoding="utf-8") == novo.written(mold / name, project, True):
                 wrong.append(f"{name}: ainda é o do molde, que fala de outro jogo")
     for target, source in novo.shared(folder).items():
+        if story and not target.exists():                    # desta, só o que ela usa
+            continue
         if not target.exists() or body(target) != body(source):
             wrong.append(f"{target.relative_to(folder)}: é igual em todas as demos, e este é outro. Ponha o do molde com: python3 ferramentas/novo.py --comum {folder}")
     cards = {card.get("nome"): card for card in tomllib.loads((folder / "fichas.toml").read_text(encoding="utf-8")).get("arquivo", [])}
@@ -154,8 +158,11 @@ def saved(person):
 
 
 def match_of(person):
-    """A tabela que o jogo guardou, como em comum/menu.lua: jogo, acabou, escolhas, placar."""
+    """A tabela que o jogo guardou, como em comum/menu.lua: jogo, acabou, escolhas, placar. Na demo de eventos, `acabou` é a chave de eventos/estado.toml."""
     for path in person.rglob("automatico.partida.toml"):
+        kept = tomllib.loads(path.read_text(encoding="utf-8"))["dados"]["jogo"]
+        if "eventos" in kept:
+            return {"jogo": True, "acabou": '"acabou"' in kept["eventos"]}
         return json.loads(tomllib.loads(path.read_text(encoding="utf-8"))["dados"]["jogo"]["tabela"])
     return {}
 
