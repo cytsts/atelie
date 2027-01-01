@@ -78,7 +78,7 @@ end
 local function da_rodada() return jogo.phase ~= "playing" end
 -- Na vez de jogar, a mão fica no meio. No fim da rodada vai para a esquerda, e encolhe se for grande: a conta abre à direita, em pé por cima da faixa da mão.
 local function x_da_mao(i, quantas)
-  if da_rodada() then return -364 + (i - 0.5) * math.min(96, 288 / quantas) end
+  if da_rodada() then return -352 + (i - 0.5) * math.min(92, 280 / quantas) end
   return (i - (quantas + 1) / 2) * 96
 end
 
@@ -98,7 +98,7 @@ local function arruma(segundos)
   for i, pedra in ipairs(mao) do
     local x, y = x_da_mao(i, #mao), MAO_Y - (serve[pedra] and 12 or 0) - (pedra == escolhida and 14 or 0)
     local peca = pedra_em(pedra, x, y, 90)
-    veste(peca, pedra, da_rodada() and math.min(CURTO, 288 / #mao - 8) or CURTO, true)
+    veste(peca, pedra, da_rodada() and math.min(CURTO, 280 / #mao - 6) or CURTO, true)
     mudar(peca, "imagem.cor", minha_vez and not serve[pedra] and {0.5, 0.56, 0.54} or {1, 1, 1})
     vai(peca, x, y, 90, segundos)
   end
@@ -196,7 +196,7 @@ local function conta_da_rodada(tela)
     for quem = 1, regras.PLAYERS do soma[quem] = nome(quem) .. " " .. fim.pips[quem] end
   end
   mudar_na_tela("sobrou", "texto", texto("rodada.sobrou", table.concat(soma, ", ")), tela)
-  mudar_na_tela("vale", "texto", fim.side and texto(fim.points == 1 and "rodada.vale_um" or "rodada.vale", nome_do_lado(fim.side), fim.points) or texto("rodada.nada"), tela)
+  if tela == "rodada" then mudar_na_tela("vale", "texto", fim.side and texto(fim.points == 1 and "rodada.vale_um" or "rodada.vale", nome_do_lado(fim.side), fim.points) or texto("rodada.nada"), tela) end
   mudar_na_tela("placar-da-rodada", "texto", texto("rodada.placar", (pontos():gsub("\n", ", "))), tela)
 end
 

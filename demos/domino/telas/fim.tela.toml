@@ -30,12 +30,6 @@ texto = ""
 lado = "centro"
 tamanho = "pequeno"
 
-[vale]
-tipo = "texto"
-em = "quadro"
-texto = ""
-lado = "centro"
-
 [placar-da-rodada]
 tipo = "texto"
 em = "quadro"
