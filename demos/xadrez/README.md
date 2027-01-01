@@ -47,8 +47,8 @@ local again, tags, result = Chess.continue(reading, 20)     -- o mesmo para ler:
 ```
 
 Para guardar a partida no meio, `Chess.save(game)` devolve onde ela começou e a lista dos lances, só texto e números, e `Chess.load` a refaz
-numa chamada só, conferindo cada lance: um arquivo estragado volta `nil` e o motivo. A tabela `game` inteira também é só de números e textos, mas tem inteiros de 64 bits, que não cabem num campo
-da cena sem perder os últimos algarismos.
+numa chamada só, conferindo cada lance: um arquivo estragado volta `nil` e o motivo. A tabela `game` inteira também é só de números e textos,
+mas tem inteiros de 64 bits, que não cabem num campo da cena sem perder os últimos algarismos.
 
 **Tamanho:** uma partida vai até 1.000 meios lances, 500 de cada lado. Daí em diante `Chess.play` devolve `false` e o motivo, e uma partida
 guardada, ou em PGN, maior que isso é recusada. O teto do motor é um milhão de instruções por chamada: abrir a guardada desse tamanho gasta cerca
