@@ -2,6 +2,7 @@
 // Uma placa com uma imagem de arquivo, fotografada quadro a quadro enquanto o arquivo é regravado: todo quadro mostra a imagem antiga ou a nova,
 // nunca preto, branco ou uma mistura, e a nova chega em até um segundo.
 //   atelie_live_test --sem-janela [--tela LxA] <pasta> [lado]   lado: o da imagem, em pontos; sem ele, 1024
+#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -111,6 +112,14 @@ public:
         expect(watch('r', 'b', Clock::now(), .4, "devagar") < 0 && live.broken.empty(), "devagar: o arquivo aberto pela metade foi lido");
         fwrite(blue.data() + blue.size() / 2, 1, blue.size() - blue.size() / 2, f), fclose(f);
         start = Clock::now(), arrives('r', 'b', start, "devagar, depois de fechar");
+
+        // Com a permissão mudando sem parar durante a leitura: o conteúdo é o mesmo, e a imagem tem de chegar.
+        {
+            std::atomic<bool> enough{false};
+            std::thread other([&] { while (!enough) fs::permissions(file, fs::perms::owner_read | fs::perms::owner_write), std::this_thread::sleep_for(std::chrono::milliseconds(1)); });
+            start = Clock::now(), over(file, red), arrives('b', 'r', start, "com a permissão mudando");
+            enough = true, other.join();
+        }
 
         // Muitas trocas sem fotografar no meio: a foto espera a placa, e aqui há mesmo dois quadros em andamento. A memória não pode crescer.
         const size_t before = models.weight.images;

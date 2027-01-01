@@ -9,11 +9,15 @@
 #include "atelie/painting.h"
 
 namespace atelie {
-// O que muda quando alguém grava no arquivo ou põe outro no lugar. Tudo zero se ele não está lá.
-static std::tuple<ino_t, off_t, time_t, long> mark(const std::string& file) {
+static struct stat facts(const std::string& file) {         // tudo zero se ele não está lá
     struct stat s = {};
-    if (stat(file.c_str(), &s)) return {};
-    return {s.st_ino, s.st_size, s.st_ctim.tv_sec, s.st_ctim.tv_nsec};
+    if (stat(file.c_str(), &s)) s = {};
+    return s;
+}
+// O que muda quando alguém grava no arquivo ou põe outro no lugar. Só trocar a permissão ou o dono não conta: disso o vigia não avisa.
+static std::tuple<ino_t, off_t, time_t, long> mark(const std::string& file) {
+    const auto s = facts(file);
+    return {s.st_ino, s.st_size, s.st_mtim.tv_sec, s.st_mtim.tv_nsec};
 }
 
 LiveImages::LiveImages() { Pool::get(); }                   // nasce antes, e por isso morre depois: quem relê precisa dele até o fim
@@ -63,7 +67,7 @@ bool LiveImages::update(Models& models) {
         if (!fresh) continue;
         std::string why;
         if (!watch.add(file, why)) broken[file] = why;
-        const auto when = std::get<2>(mark(file));          // salva enquanto o modelo abria: a que está na placa já pode ser a velha
+        const auto when = facts(file).st_ctim.tv_sec;       // a hora em que chegou ali, que `mv` e `cp -p` não mantêm. Salva enquanto o modelo abria: a que está na placa já pode ser a velha
         if (when >= std::chrono::system_clock::to_time_t(started)) ask(file, uses);
     }
     for (const std::string& file : watch.changed()) ask(file, followed[file]);
