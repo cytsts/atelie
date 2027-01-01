@@ -1,0 +1,54 @@
+# Duas partidas contra a máquina, do menu ao fim, saindo no meio da primeira. Joga-se com o dedo, o mouse, o teclado e o controle.
+# As ordens estão em ferramentas/demo.py.
+espera 30
+foto menu
+botao K_ENTER                # Jogar
+espera 5
+foto nova
+aperta cima cima             # até a lista dos níveis
+botao GPAD_UP GPAD_A         # fácil
+aperta baixo baixo baixo baixo baixo
+espera 5
+foto escolhas
+aperta pular
+espera 40
+toca 640 360                 # o meio, com o dedo
+espera 100
+foto jogando
+aperta voltar                # desfaz
+espera 60
+foto desfez
+clica 446 166                # o canto, com o mouse
+espera 100
+foto mouse
+botao GPAD_START
+espera 10
+foto pausa
+botao GPAD_START             # fecha a pausa
+espera 10
+reabrir
+espera 30
+aperta pular                 # Continuar
+espera 40
+foto continuou
+aperta cima direita pular    # a casa 3, com o teclado
+espera 100
+foto teclado
+botao GPAD_LEFT GPAD_A       # a 2, com o controle: fecha a linha
+espera 120
+foto ganhou
+aperta pular                 # jogar de novo: agora começa a máquina
+espera 120
+foto de-novo
+aperta pular
+espera 100
+foto segunda
+aperta cima pular
+espera 100
+aperta esquerda pular        # a 1 já tem marca: só o som de erro
+espera 20
+aperta baixo pular
+espera 100
+aperta baixo pular
+espera 180
+foto fim                     # desta vez, ganha a máquina

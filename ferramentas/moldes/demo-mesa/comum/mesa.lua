@@ -5,6 +5,7 @@
 --   mesa.lugares{{nome = "casa-1", x = 0, y = 0, largura = 90, altura = 90}, ...}   onde se pode pôr o foco; x e y são o meio. Se dois se cobrem, o último fica por cima
 --   mesa.passo(segundos)         o nome do lugar que a pessoa escolheu neste passo, ou nil
 --   mesa.anda(deslizar, {peca = "xis-1", em = {0, 0}, segundos = 0.2})   qualquer movimento de peça; enquanto um anda, ninguém escolhe, e um toque o apressa
+--                                com um terceiro valor, o nome de uma função global deste script, ela recebe a peça que chegou, e tem de chamar mesa_chegou()
 --   mesa.depois(funcao)          chama quando tudo o que anda chegar
 --   mesa.pensa("maquina", {jogo = jogo}, funcao)   a função global `maquina` deste script pensa ao lado, e `funcao` recebe o que ela devolveu
 --   mesa.para()                  esquece o que a máquina está pensando: use ao desfazer
@@ -15,6 +16,7 @@ local mesa = {}
 
 local ESPERA = 0.4                                           -- segundos: a máquina não responde antes disto, para dar tempo de ver a jogada
 local PRIMEIRA, SEGUINTES = 0.35, 0.12                       -- a seta segurada anda de novo depois destes segundos
+local CALADO = 6                                             -- passos: o toque também chega como `pular`, e logo depois dele as teclas não contam
 local LADOS = {{"esquerda", -1, 0}, {"direita", 1, 0}, {"cima", 0, -1}, {"baixo", 0, 1}}
 
 local lugares, foco = {}, nil
@@ -33,7 +35,7 @@ local function lugar(nome)
   end
 end
 
-local function em(ponto)
+local function lugar_em(ponto)
   for i = #lugares, 1, -1 do
     local um = lugares[i]
     if math.abs(ponto[1] - um.x) <= um.largura / 2 and math.abs(ponto[2] - um.y) <= um.altura / 2 then return um.nome end
@@ -99,8 +101,8 @@ function mesa.marca(nomes, imagem)
 end
 
 -- ---- o que anda ----
-function mesa.anda(movimento, como)
-  como.aviso = "mesa_chegou"
+function mesa.anda(movimento, como, aviso)
+  como.aviso = aviso or "mesa_chegou"
   andando = andando + 1
   return movimento(como)
 end
@@ -115,7 +117,8 @@ end
 
 -- ---- a máquina ----
 function mesa.pensa(funcao, entrada, joga)
-  resposta, desde = nil, 0
+  mesa.para()                                                -- uma conta por vez
+  desde = 0
   conta = pensar(funcao, entrada, function(lance, erro)
     conta = nil
     if erro then error(erro, 0) end
@@ -136,9 +139,9 @@ end
 local function pelo_dedo()                                   -- o mouse apertado também é um dedo
   local ponto = dedo()
   if ponto then
-    agora = em(ponto)
+    agora = lugar_em(ponto)
     if not encostado then comecou = agora end
-    encostado, calado = true, 6
+    encostado, calado = true, CALADO
     if agora and not mesa.ocupada() then foco = agora end
   elseif encostado then
     encostado = false
@@ -173,13 +176,13 @@ function mesa.passo(segundos)
   if encostado or bateu then
     visivel = cursor() ~= nil and rato ~= nil                -- o dedo não precisa do foco; o mouse, sim
   elseif calado > 0 then
-    calado = calado - 1                                      -- o toque também chega como `pular`, e este já foi contado
+    calado = calado - 1
   else
     bateu, escolhido = pelas_teclas(segundos)
   end
   local ponto = not encostado and cursor()
   if ponto then
-    if rato and (ponto[1] ~= rato[1] or ponto[2] ~= rato[2]) then foco, visivel = em(ponto) or foco, true end
+    if rato and (ponto[1] ~= rato[1] or ponto[2] ~= rato[2]) then foco, visivel = lugar_em(ponto) or foco, true end
     rato = ponto
   end
 

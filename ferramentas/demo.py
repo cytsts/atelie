@@ -33,6 +33,8 @@ NEEDS = ("projeto.toml", "README.md", "COMO-FOI-FEITO.md", "fichas.toml", "cenas
          "idiomas/pt-BR.idioma.toml", "idiomas/en.idioma.toml", "arte/pintar.py", "testes/percurso.txt")
 STORY = ("projeto.toml", "README.md", "COMO-FOI-FEITO.md", "fichas.toml", "eventos/estado.toml", "idiomas/pt-BR.idioma.toml", "idiomas/en.idioma.toml", "arte/pintar.py", "testes/percurso.txt")  # a feita de eventos, que não tem o menu nem a tela do molde
 PARTS = {"README.md": ("## As regras", "## Como jogar", "## Testar", "## O que a linguagem precisou", "## Créditos"), "COMO-FOI-FEITO.md": ("## 1.",)}
+BACK = {"menu": None, "nova": "voltar", "pausa": "seguir", "fim": "menu"}  # o que Esc faz nas telas do molde; em toda outra que prende, pausa
+STORY_BACK = BACK | {"grupo": "fechar"}                      # na de eventos, o menu do grupo é a pausa de quem anda
 OPEN_ART = ("CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0")
 STEP = "0.016666668"
 SIZE, SEED = "1280x720", "7"
@@ -51,30 +53,42 @@ def pixels(file):
     return data[16:29], zlib.decompress(packed)
 
 
+def toml(file):
+    try:
+        return tomllib.loads(file.read_text(encoding="utf-8"))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as problem:
+        raise Problem(f"{file.parent.name}/{file.name} não é um TOML certo: {problem}") from None
+
+
 def check_papers(folder):
     """Os defeitos de arquivo, documento, ficha e parte comum."""
     story = (folder / "eventos").is_dir()
     wrong = [f"falta {name}" for name in (STORY if story else NEEDS) if not (folder / name).is_file()]
-    wrong += [f"falta {what}" for what, pattern in (("uma regra em regras/", "regras/*.lua") if not story else ("um evento em eventos/", "eventos/*.evento.toml"), ("um teste das regras em testes/", "testes/*.lua")) if not list(folder.glob(pattern))]
+    wrong += [f"falta {what}" for what, pattern in (("um evento em eventos/", "eventos/*.evento.toml") if story else ("uma regra em regras/", "regras/*.lua"), ("um teste das regras em testes/", "testes/*.lua")) if not list(folder.glob(pattern))]
     if wrong:
         return wrong
     for name, parts in PARTS.items():
         text = (folder / name).read_text(encoding="utf-8")
         wrong += [f'{name}: falta a parte "{part}"' for part in parts if part not in text]
-    project = tomllib.loads((folder / "projeto.toml").read_text(encoding="utf-8"))["projeto"]["nome"]
-    mold = novo.MOLDS / ("demo-mesa" if (folder / "comum/mesa.lua").exists() else "demo-acao")
+    project = toml(folder / "projeto.toml").get("projeto", {}).get("nome", "")
+    if not (kind := novo.kind_of(folder)):
+        return ["não é uma demo do molde: nenhuma cena usa comum/. Crie-a com ferramentas/novo.py --demo"]
+    mold = novo.MOLDS / novo.KINDS[kind][-1]
     rules = folder / "regras/jogo.lua"
-    if not rules.exists() or body(rules) != body(mold / "regras/jogo.lua"):  # não é mais o jogo do molde: o texto também não pode ser
+    if not rules.exists() or novo.body(rules) != novo.body(mold / "regras/jogo.lua"):  # não é mais o jogo do molde: o texto também não pode ser
         for name in PARTS:
             if (folder / name).read_text(encoding="utf-8") == novo.written(mold / name, project, True):
                 wrong.append(f"{name}: ainda é o do molde, que fala de outro jogo")
     for target, source in novo.shared(folder).items():
         if story and not target.exists():                    # desta, só o que ela usa
             continue
-        if not target.exists() or body(target) != body(source):
-            wrong.append(f"{target.relative_to(folder)}: é igual em todas as demos, e este é outro. Ponha o do molde com: python3 ferramentas/novo.py --comum {folder}")
-    cards = {card.get("nome"): card for card in tomllib.loads((folder / "fichas.toml").read_text(encoding="utf-8")).get("arquivo", [])}
-    for file in sorted(path for path in folder.rglob("*") if path.suffix in (".png", ".wav", ".ogg", ".ttf", ".otf")):
+        if not target.exists() or novo.body(target) != novo.body(source):
+            state = "é igual em todas as demos, e este é outro" if target.exists() else "falta"
+            wrong.append(f"{target.relative_to(folder)}: {state}. Ponha o do molde com: python3 ferramentas/novo.py --comum {folder}")
+    wrong += [f"{file.relative_to(folder)}: é o anterior, que novo.py --comum guardou. Veja se havia nele algo seu, e apague" for file in sorted(folder.glob(f"comum/*{novo.BEFORE}*"))]
+    wrong += check_screens(folder, STORY_BACK if story else BACK)
+    cards = {card.get("nome"): card for card in toml(folder / "fichas.toml").get("arquivo", [])}
+    for file in sorted(path for path in folder.rglob("*") if path.suffix in novo.MEDIA):
         name = file.relative_to(folder).as_posix()
         card = cards.pop(name, None)
         if not card or not all(card.get(field) for field in ("autor", "origem", "licenca", "para")):
@@ -85,9 +99,16 @@ def check_papers(folder):
     return wrong + check_art(folder)
 
 
-def body(file):
-    """O texto sem o aviso de licença, que um projeto de fora não tem."""
-    return "\n".join(line for line in file.read_text(encoding="utf-8").splitlines() if "SPDX-License-Identifier" not in line).strip()
+def check_screens(folder, back=BACK):
+    """Esc não joga pela pessoa: numa tela que prende, ele pausa."""
+    wrong = []
+    for file in sorted((folder / "telas").glob("*.tela.toml")):
+        screen = toml(file).get("tela", {})
+        right = back.get(file.name.removesuffix(".tela.toml"), "pausar")
+        if screen.get("prende", True) and screen.get("volta") != right:
+            wrong.append(f"telas/{file.name}: prende, e Esc e Start " + (f'fazem outra coisa: ponha volta = "{right}"' if right else "não têm para onde voltar: tire a volta")
+                         + (", e um botão `pausar` nela" if right == "pausar" else ""))
+    return wrong
 
 
 def check_art(folder):
@@ -96,7 +117,8 @@ def check_art(folder):
         shutil.copytree(folder, again)
         done = subprocess.run([sys.executable, "-B", again / "arte/pintar.py"], capture_output=True, text=True, timeout=300)
         if done.returncode:
-            return [f"arte/pintar.py parou: {done.stderr.strip().splitlines()[-1]}"]
+            said = done.stderr.strip().splitlines()
+            return [f"arte/pintar.py parou: {said[-1]}" if said else f"arte/pintar.py parou sem dizer por quê, com o código {done.returncode}"]
         return [f"{file.relative_to(again)}: não é o que arte/pintar.py pinta hoje. Rode python3 {folder}/arte/pintar.py" for file in sorted((again / "arte").glob("*.png"))
                 if not (folder / "arte" / file.name).exists() or pixels(file) != pixels(folder / "arte" / file.name)]
 
@@ -105,6 +127,7 @@ def check_art(folder):
 def read_route(file, size=SIZE):
     """As vezes que o programa abre; cada uma, uma lista de (momentos, foto depois deles ou None)."""
     wide, high = (int(n) for n in size.split("x"))
+    small = min(wide, high) / 720                            # noutra tela, o lugar se conta do meio, que é onde a mesa fica
     first = f" tela {wide} {high} 3.7795277"
     lives, moments, held = [[]], [], []
 
@@ -132,8 +155,12 @@ def read_route(file, size=SIZE):
             elif order == "espera" and len(rest) == 1:
                 steps(int(rest[0]))
             elif order in ("toca", "clica") and len(rest) == 2:
-                x, y = (float(n) for n in rest)
-                tap(f" dedo 1 {x:g} {y:g}" if order == "toca" else f" cursor {x:g} {y:g} tecla MOUSE_1")
+                x, y = wide / 2 + (float(rest[0]) - 640) * small, high / 2 + (float(rest[1]) - 360) * small
+                if order == "toca":
+                    tap(f" dedo 1 {x:g} {y:g}")
+                else:                                        # o mouse chega, aperta e fica; apertado, ele vale como o dedo -1
+                    here = f" cursor {x:g} {y:g}"
+                    steps(1, here), steps(TAP, f" dedo -1 {x:g} {y:g}{here}"), steps(TAP, here)
             elif order == "botao" and rest:
                 for name in rest:
                     tap(f" tecla {name}")
@@ -163,7 +190,7 @@ def match_of(person):
         kept = tomllib.loads(path.read_text(encoding="utf-8"))["dados"]["jogo"]
         if "eventos" in kept:
             return {"jogo": True, "acabou": '"acabou"' in kept["eventos"]}
-        return json.loads(tomllib.loads(path.read_text(encoding="utf-8"))["dados"]["jogo"]["tabela"])
+        return json.loads(kept["tabela"]) or {}  # a tabela vazia vem como lista
     return {}
 
 
@@ -173,44 +200,49 @@ class Runner:
     def __init__(self, route, environment, place, photos=None, size=SIZE):
         self.lives, self.environment, self.place, self.photos, self.size = read_route(route, size), environment, place, photos, size
 
-    def play(self, what, command, language="pt_BR", inside=None, command_line=None):
-        """Devolve o que o jogo disse, o que guardou e a última foto. `command_line(linha, pessoa)` troca a linha e o ambiente: é como o pacote abre na caixa."""
-        folder = self.place / what
+    def play(self, what, command, language="pt_BR", package=None, in_box=None):
+        """Devolve o que o jogo disse, o que guardou e a última foto.
+
+        Com `package`, a pasta do pacote aberto, tudo fica dentro dela, que é só o que a caixa vê; e `in_box(linha, idioma)` dá a linha e o ambiente de quem o abre lá."""
+        folder = package / "percurso" if package else self.place / what
+        person = package / "pessoa" if package else folder / "pessoa"
+        last, said = folder / "fim.png", ""
         folder.mkdir()
-        person, said, last = inside or folder / "pessoa", "", folder / "fim.png"
-        show = (lambda path: f"PACOTE/{path.relative_to(inside.parent)}") if inside else str
-        if inside:
-            folder, last = inside.parent / "percurso", inside.parent / "percurso/fim.png"
-            folder.mkdir()
-        for life, parts in enumerate(self.lives):
-            line = [*command, "--sem-janela", "--tela", self.size, "--semente", SEED]
-            for i, (moments, photo) in enumerate(parts):
-                if moments:
-                    part = folder / f"{life}-{i}.txt"
-                    part.write_text("atelie-momentos 1\n" + "\n".join(moments) + "\n", encoding="utf-8")
-                    line += ["--repetir", show(part)]
-                if photo and self.photos and what == "primeira":
-                    line += ["--foto", str(self.photos / f"{photo}.png")]
-            if life == len(self.lives) - 1:
-                line += ["--foto", show(last)]
-            environment = self.environment | {"XDG_DATA_HOME": str(person), "LC_ALL": f"{language}.UTF-8", "LANGUAGE": language}
-            if command_line:
-                line, environment = command_line(line, language)
+        for life in range(len(self.lives)):
+            line = [*command, *self.arguments(life, folder, package, self.photos if what == "primeira" else None)]
+            if in_box:
+                line, environment = in_box(line, language)
+            else:
+                environment = self.environment | {"XDG_DATA_HOME": str(person), "LC_ALL": f"{language}.UTF-8", "LANGUAGE": language}
             done = subprocess.run(line, env=environment, capture_output=True, text=True, timeout=300)
             if done.returncode:
                 raise Problem(f"{what}: o jogo saiu com {done.returncode}: {(done.stdout + done.stderr)[-900:].strip()}")
             said += done.stdout
+            match = match_of(person)
             if life < len(self.lives) - 1:
-                match = match_of(person)
                 if not match.get("jogo") or match.get("acabou"):
                     raise Problem(f"{what}: no `reabrir` do percurso não há partida guardada no meio: {match}")
-        if match_of(person).get("acabou") is not True:
-            raise Problem(f"{what}: o percurso terminou sem a partida acabar: {match_of(person)}")
+            elif match.get("acabou") is not True:
+                raise Problem(f"{what}: o percurso terminou sem a partida acabar: {match}")
         return said, saved(person), last
 
+    def arguments(self, life, folder, package, photos):
+        """Os argumentos de uma vez que o programa abre: os momentos, as fotos do percurso e, na última, a do fim."""
+        def seen(path):                                      # o caminho como o programa o vê: na caixa, a pasta do pacote se chama PACOTE
+            return f"PACOTE/{path.relative_to(package)}" if package else str(path)
+        line = ["--sem-janela", "--tela", self.size, "--semente", SEED]
+        for i, (moments, photo) in enumerate(self.lives[life]):
+            if moments:
+                part = folder / f"{life}-{i}.txt"
+                part.write_text("atelie-momentos 1\n" + "\n".join(moments) + "\n", encoding="utf-8")
+                line += ["--repetir", seen(part)]
+            if photo and photos:
+                line += ["--foto", str(photos / f"{photo}.png")]
+        return line + (["--foto", seen(folder / "fim.png")] if life == len(self.lives) - 1 else [])
 
-def check_demo(folder, build, photos=None, size=SIZE):
-    """Os defeitos da demo, em português. Vazio: ela serve."""
+
+def check_demo(folder, build, photos=None, size=None):
+    """Os defeitos da demo, em português. Vazio: ela serve. Com `size`, só joga o percurso numa tela desse tamanho, para se olharem as fotos."""
     folder = Path(folder).resolve()
     if not folder.is_dir():
         raise Problem(f"não há a pasta {folder}")
@@ -218,10 +250,10 @@ def check_demo(folder, build, photos=None, size=SIZE):
     for path in programs.values():
         if not path.exists():
             raise Problem(f"falta compilar {path}")
-    wrong = check_papers(folder)
+    wrong = [] if size else check_papers(folder)
     if wrong:
         return wrong
-    for name, what in (("testar", "os testes das regras"), ("idiomas", "os dois idiomas")):
+    for name, what in () if size else (("testar", "os testes das regras"), ("idiomas", "os dois idiomas")):
         done = subprocess.run([programs[name], folder], capture_output=True, text=True, timeout=600)
         if done.returncode:
             wrong.append(f"{what}: {(done.stdout + done.stderr)[-900:].strip()}")
@@ -243,11 +275,11 @@ def check_demo(folder, build, photos=None, size=SIZE):
 
     with Screen() as screen, tempfile.TemporaryDirectory() as place:
         place = Path(place)
-        runner = Runner(route, dict(screen.environment), place, photos, size)
+        runner = Runner(route, dict(screen.environment), place, photos, size or SIZE)
         command = [str(programs["jogador"]), str(folder)]
         first = runner.play("primeira", command)
-        if size != SIZE:
-            return []                                        # é só para olhar as fotos noutra janela
+        if size:
+            return []
         second = runner.play("segunda", command)
         if first[:2] != second[:2] or not same(first[2], second[2]):
             wrong.append("o mesmo percurso terminou de dois jeitos: " + different(first, second))
@@ -265,7 +297,7 @@ def check_demo(folder, build, photos=None, size=SIZE):
             line, environment = boxed(opened, line, DISPLAY=screen.name, LC_ALL=f"{language}.UTF-8", LANGUAGE=language)
             environment["XDG_DATA_HOME"] = "/outra pasta/pessoa" if line[0] == "bwrap" else str(opened / "pessoa")
             return line, environment
-        third = runner.play("pacote", ["PACOTE/jogar"], inside=opened / "pessoa", command_line=line_in_box)
+        third = runner.play("pacote", ["PACOTE/jogar"], package=opened, in_box=line_in_box)
         if first[:2] != third[:2] or not same(first[2], third[2]):
             wrong.append("exportado e aberto de outra pasta, o percurso terminou de outro jeito: " + different(first, third))
     return wrong

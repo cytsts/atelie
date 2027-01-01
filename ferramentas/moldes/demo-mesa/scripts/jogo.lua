@@ -8,14 +8,19 @@ local jogo                                                   -- o estado, das re
 
 local function contra_maquina() return partida.escolhas.adversario == 1 end
 local function vez_da_maquina() return contra_maquina() and jogo.vez == 2 end
+local function posso_desfazer() return not regras.ganhou(jogo) and not vez_da_maquina() and #jogo.jogadas > (contra_maquina() and 1 or 0) end  -- só com jogada da pessoa na mesa
 local function x_do(palito) return (palito - (regras.palitos + 1) / 2) * 52 end
 
 -- ---- mostrar ----
+local function pontos()
+  return "@jogo.pontos_" .. (contra_maquina() and "maquina" or "pessoa") .. "|" .. partida.placar[1] .. "|" .. partida.placar[2]
+end
+
 local function textos()
   local quem = contra_maquina() and {"voce", "maquina"} or {"um", "dois"}
   mudar_na_tela("vez", "texto", "@jogo.vez_" .. quem[jogo.vez], "placar")
-  mudar_na_tela("pontos", "texto", "@jogo.pontos_" .. (contra_maquina() and "maquina" or "pessoa") .. "|" .. partida.placar[1] .. "|" .. partida.placar[2], "placar")
-  mudar_na_tela("desfazer", "ativo", #jogo.jogadas > 0 and not vez_da_maquina(), "placar")
+  mudar_na_tela("pontos", "texto", pontos(), "placar")
+  mudar_na_tela("desfazer", "ativo", posso_desfazer(), "placar")
 end
 
 -- Onde cada palito está agora: na fila do meio ou com quem o tirou. Com `segundos`, anda até lá.
@@ -60,7 +65,7 @@ local function acaba()
   fechar_tela("placar")
   abrir_tela("fim")
   mudar_na_tela("resultado", "texto", contra_maquina() and (quem == 1 and "@fim.ganhou" or "@fim.perdeu") or "@fim.ganhou_" .. (quem == 1 and "um" or "dois"), "fim")
-  mudar_na_tela("detalhe", "texto", "@jogo.pontos_" .. (contra_maquina() and "maquina" or "pessoa") .. "|" .. partida.placar[1] .. "|" .. partida.placar[2], "fim")
+  mudar_na_tela("detalhe", "texto", pontos(), "fim")
 end
 
 local function continua()                                    -- depois que tudo parou: acabou, é a vez da máquina ou é a da pessoa
@@ -84,9 +89,9 @@ function joga(quantos)                                       -- a da pessoa e a 
 end
 
 local function desfaz()
-  if mesa.ocupada() or #jogo.jogadas == 0 then return end
+  if mesa.ocupada() or not posso_desfazer() then return end
   jogo = regras.desfazer(jogo)
-  if vez_da_maquina() and #jogo.jogadas > 0 then jogo = regras.desfazer(jogo) end  -- a dela e a sua
+  if vez_da_maquina() then jogo = regras.desfazer(jogo) end  -- a dela e a sua
   guarda()
   tocar("som/voltar.wav")
   arruma(0.2)

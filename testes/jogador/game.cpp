@@ -232,6 +232,18 @@ static bool small(Game& g, const std::string& scene) {
     check(ok, "o mundo pequeno abre: " + why);
     return ok;
 }
+// O zoom que faz caber a altura e a largura: inteiro, ou qualquer um, para arte alisada.
+static void fits() {
+    const auto zoom = [](const std::string& more, int w, int h) {
+        Game g;
+        if (!small(g, "\n[camera]\ncamera.altura = 200\n" + more)) return 0.f;
+        return g.show(w, h), g.camera.zoom;
+    };
+    const std::string wide = "camera.largura = 200\n", loose = "camera.livre = true\n";
+    check(zoom("", 300, 700) == 3, "sem largura pedida, só a altura manda");
+    check(zoom(wide, 700, 700) == 3 && zoom(wide, 500, 700) == 2, "com ela, na janela em pé é a largura");
+    check(near(zoom(wide + loose, 300, 700), 1.5f, .001f) && near(zoom(wide + loose, 700, 100), .5f, .001f), "livre, o zoom é o exato, também menor que um");
+}
 // Uma peça apagada no meio do passo não recebe mais nada: nem o passo, nem o começo, nem o aviso da animação.
 static void removes() {
     write("pequeno/apaga.lua", "function comeco() apagar(\"c\") end\nfunction passo() if ler(\"b\", \"lugar.em\") then apagar(\"b\") end end\n");
@@ -499,6 +511,31 @@ static void shares_input() {
     const GameFrame covered = h.frame();
     check(covered.taken && covered.held && jumps() == 2 && log == std::vector<std::string>{"anda"}, "a pausa fechada não solta o que a tela de cima prendeu: " + all(log));
     check(g.troubles.empty(), all(g.troubles));
+}
+// Esc e Start: a pausa de quem tem uma, e o fim de quem não tem. Uma tela que ficou com a entrada fica também com eles.
+static void pauses() {
+    struct Above : Module {
+        bool on = false;
+        void input(Game&, GameFrame& f) override { f.taken |= on; }
+    };
+    for (const InputEnum key : {K_ESCAPE, GPAD_START}) for (const bool has : {true, false}) {
+        write("pequeno/fala.lua", has ? "function pausa() dizer(\"pausa\") end\n" : "local pausa = 1\nfunction passo() end\n");
+        auto made = std::make_unique<Above>();
+        Above& above = *made;
+        std::vector<std::unique_ptr<Module>> list;
+        list.push_back(std::move(made));
+        Game g(std::move(list));
+        int said = 0;
+        g.says = [&](const std::string&) { said++; };
+        if (!small(g, "\n[a]\nscript.arquivo = \"fala.lua\"\n")) return;
+        Hands h(g);
+        const std::string who = std::string(key == K_ESCAPE ? "Esc" : "Start") + (has ? ", com pausa" : ", sem pausa");
+        above.on = true, h.frame(), h.keys = {key}, h.frame(), h.keys = {}, h.frame();
+        check(!said && !g.over, who + ": a tela que ficou com a entrada fica com ele");
+        above.on = false, h.frame(), h.keys = {key}, h.frame(), h.frame(), h.keys = {}, h.frame();
+        check(said == int(has) && g.over == !has, who + ": avisa uma vez quem atende, ou fecha: " + std::to_string(said));
+        check(g.troubles.empty(), all(g.troubles));
+    }
 }
 // Um módulo que avisa um script ou todos, e percebe a peça que sumiu; e o toque numa imagem, que chega à peça da frente.
 static void talks() {
@@ -965,7 +1002,7 @@ int main(int argc, char** argv) {
     if (how == "--novo") fresh_project();
     else if (how == "--guia") guide();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), map_layers(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), points(), swaps_forever(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds(), deals_cards();
+    else projects(), build(), plays(), keeps_time(), fits(), shows(), removes(), map_layers(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), pauses(), closes_in_order(), serves_match(), talks(), points(), swaps_forever(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds(), deals_cards();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

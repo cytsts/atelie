@@ -35,7 +35,8 @@ python3 ferramentas/conferir.py demo demos/damas               # tudo o que se c
 ```
 
 A pasta nova já é um jogo inteiro: palitos, no molde de mesa, e três moedas, no de ação. Troca-se o que é dele pelo seu, um arquivo por vez, com o jogo
-sempre abrindo. Se a pasta já existe, com as regras, só entra o que falta, e nada seu é trocado.
+sempre abrindo. Se a pasta já existe, só entra o que falta: regras, arte, som e textos seus ficam como estão. Em `fichas.toml` entra só o que veio do molde;
+da arte que já havia, `novo.py` diz quais arquivos estão sem ficha, e você escreve de quem são.
 
 | Arquivo | O que faz | O que você faz |
 |---|---|---|
@@ -49,13 +50,19 @@ sempre abrindo. Se a pasta já existe, com as regras, só entra o que falta, e n
 | `som/`, `fichas.toml` | os sons, copiados de `arte/sons`, e de quem é cada arte e som | uma ficha por arquivo |
 | `testes/percurso.txt` | as teclas de uma partida inteira, com uma saída no meio | escreve; as ordens estão em `ferramentas/demo.py` |
 | `README.md`, `COMO-FOI-FEITO.md` | o que é, e como refazer do zero | escreve: o do molde fala de outro jogo, e é recusado |
-| `comum/` | menu, pausa, mesa e pincel, iguais em todas | **não muda.** Faltou algo? Mude no molde, em `ferramentas/moldes/`, e rode `novo.py --comum demos/*/` |
+| `comum/` | menu, pausa, partida nova, mesa e pincel, iguais em todas | **não muda.** Faltou algo? Mude no molde, em `ferramentas/moldes/`, e rode `novo.py --comum demos/*/` |
+
+`novo.py --comum` diz cada arquivo que trocou ou repôs. O que era diferente fica ao lado, como `comum/menu.lua.antes`: veja se havia ali algo seu, e apague, porque
+`conferir.py demo` o recusa.
 
 ### Pôr a tela numa regra que já existe
 
+O exemplo inteiro é o [jogo da velha](../demos/jogo-da-velha/COMO-FOI-FEITO.md), que também tinha só as regras: leia
+[scripts/jogo.lua](../demos/jogo-da-velha/scripts/jogo.lua) antes de escrever o seu.
+
 1. Crie com o nome da pasta que já há. Ela ganha o resto do molde.
 2. Em `arte/pintar.py`, troque o palito pelas suas peças e rode. A cena do molde de mesa tem 720 pontos de altura, com o zero no meio: uma peça de 100
-   pontos ocupa um sétimo da tela. Deixe livres os 300 pontos de cada lado, onde ficam os botões.
+   pontos ocupa um sétimo da tela. Deixe livres os 325 pontos de cada lado, onde ficam os botões também na janela pequena; numa janela em pé, eles passam para cima e para baixo.
 3. Em `scripts/jogo.lua`, mantenha as funções do molde e troque o miolo:
 
 | Função | O que ela faz em todo jogo de mesa |
@@ -71,10 +78,24 @@ sempre abrindo. Se a pasta já existe, com as regras, só entra o que falta, e n
 
 4. Escolher em dois tempos, como nas damas, é guardar numa variável a peça escolhida, mostrar com `mesa.marca` para onde ela vai, e jogar na segunda escolha.
 5. Troque os textos, as fichas, o percurso e os dois documentos, e rode `conferir.py demo` até ele não dizer mais nada. Com `--fotos PASTA` ele guarda as
-   fotos do percurso; com `--tela 480x800`, mostra como fica noutra janela. Olhe todas.
+   fotos do percurso; com `--tela 640x360` e `--tela 480x800`, mostra como fica noutra janela. Olhe todas.
+
+**Toda tela que prende e que a demo cria**, como a do fim da rodada ou a de passar a vez, leva `volta = "pausar"` e um botão `pausar`, com o texto `@jogo.pausar`.
+Assim **Esc** e **Start** pausam, e voltar da pausa cai nela de novo. Ligada ao botão que avança, a `volta` decidiria pela pessoa. Faça a tela num arquivo de
+`telas/`, e não com `criar_tela`: `conferir.py demo` lê os arquivos e recusa a que não tem. As do molde, `nova`, `pausa` e `fim`, ficam como vêm.
+
+**Backspace** e **B** fazem nas telas o mesmo que **Esc**. Na do fim, todos vão para o menu, e a partida começada por ele tem placar novo: não prometa desfazer depois do fim.
+
+**Teste comprido** cai com "passou de 1000000 instruções". Chame `coroutine.yield()` de tempos em tempos, e o teto recomeça: [testar o jogo](testar-o-jogo.md#escrever-um-teste).
+
+Uma tela que prende, como `pausa` e `fim`, para também os movimentos: a animação do fim vem antes, e `abrir_tela("fim")` dentro de `mesa.depois`.
 
 A partida guardada é sempre `{jogo, acabou, escolhas, placar, sempre}`. O menu só olha `jogo` e `acabou`; `sempre` é o que passa de uma partida para outra até pelo
 menu, como um recorde. O que a mesa oferece está no alto de `comum/mesa.lua`. No jogo de ação não há mesa: cada peça tem o seu script, e `jogo.lua` conta e guarda.
+
+Se não dá para gravar, com o disco cheio, a partida nova não abre, e uma tela diz por quê, em português ou inglês. É de `comum/partida.lua`, e não pede nada da demo.
+
+Na tela do fim, o resultado fica em cima e os botões, embaixo: numa janela em pé, o meio da mesa continua à vista.
 
 **Esc** e **Start** pausam em toda demo, e **espaço**, **Enter**, **A** ou um toque escolhem. Não ligue tecla nenhuma.
 
