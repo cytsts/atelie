@@ -213,6 +213,8 @@ screens.figure = [&](const std::string& name) -> std::optional<Figure> {
 };
 ```
 
+- **A ordem conta.** Sem `casa`, cada um ocupa a próxima, contando só os que também não a dizem: esconder ou tirar um puxa os seguintes, e por isso num tabuleiro que muda é melhor dizer
+  `casa` em todos. Na mesma casa, o que foi posto depois fica por cima: a peça declarada antes da casa fica por baixo dela.
 - **Encolhe, e não rola.** Se falta altura, a grade e a fileira encolhem até um quarto do pedido, para tudo aparecer. Se nem assim couber, ficam pela
   metade, e a caixa rola. Por isso a casa e a carta podem ter menos de 9 mm na janela pequena.
 - **Setas.** Andam casa a casa, pulam as que não atendem e saem pela beira. Um `botao-figura` posto por cima de outro, na mesma casa, recebe o foco e o
