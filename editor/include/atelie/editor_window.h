@@ -77,6 +77,7 @@ private:
     static std::vector<Focus::Desk> names(const std::vector<Desk>&);
     std::vector<Desk> list_desks();
     std::optional<Vec2> pointer() const;                    // onde o mouse está, em pontos da janela; sem ela não há
+    std::string letters();                                  // o que se escreveu desde o último quadro, em UTF-8
     void shortcuts(float seconds), keys(float seconds), type();
     bool tap_pieces(float x, float y);
     void copy_chosen(), erase_chosen();

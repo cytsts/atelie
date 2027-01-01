@@ -56,7 +56,7 @@ private:
     void tell_map(float s) {
         if (!map.desk) return;
         const MapDesk& d = *map.desk;
-        const Vec2 corner = d.camera.to_screen({0, 0}, Layer{}, d.width, d.height);
+        const Vec2 corner = d.camera.to_screen({0, 0}, d.sight(), d.width, d.height);
         const Rect c = map.canvas_pixels();
         char line[200];
         snprintf(line, sizeof line, "%.0f %.0f %.2f", double(c.x + corner.x), double(c.y + corner.y), double(d.camera.zoom * float(d.map().tiles.width)));
@@ -71,6 +71,12 @@ private:
         std::string all;
         for (const auto& r : t.layers) all += r.id + (d.map().layers.at(r.id).visible ? " " : "(escondida) "), say("mapa linha " + r.id + " ", middle({r.box.x, r.box.y, r.box.w / 2, r.box.h})), say("mapa olho " + r.id + " ", middle(r.eye));
         say("mapa camadas ", all), say("mapa botão nova ", middle(t.add));
+        static const char* const Pages[] = {"azulejos", "regras", "regioes", "mapas"};
+        for (size_t i = 0; i < 4; i++) say(std::string("mapa botão ") + Pages[i] + " ", middle(t.pages[i]));
+        say("mapa página ", std::string(Pages[int(d.page())]) + " " + map.path.filename().string());
+        say("mapa campo ", d.writing.empty() ? "-" : d.writing + " [" + d.written + "]");
+        for (const auto* rows : {&t.buttons, &t.fields, &t.zones, &t.doors, &t.files}) for (const auto& r : *rows) say("mapa item " + r.id + " ", middle(r.box));
+        for (const auto& r : t.buttons) say("mapa diz " + r.id + " ", d.caption(r.id));
         for (const auto& r : t.lands) say("mapa terreno " + r.id + " ", middle(r.box));
         for (const auto& r : t.tiles) say("mapa azulejo " + std::to_string(r.tile) + " ", middle(r.box));
     }

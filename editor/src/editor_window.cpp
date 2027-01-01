@@ -90,7 +90,7 @@ std::vector<EditorWindow::Desk> EditorWindow::list_desks() {
              .redo = [this] { map.redo(); },
              .save = [this] { map.save(); },
              .leave = [this] { map.cancel(); },
-             .keys = [this](float seconds) { map.keys(keyboard, seconds, pointer()); }}};
+             .keys = [this](float seconds) { if (map.writing()) map.keys(letters(), keyboard); else map.keys(keyboard, seconds, pointer()); }}};
 }
 std::vector<Focus::Desk> EditorWindow::names(const std::vector<Desk>& all) {
     std::vector<Focus::Desk> found;
@@ -144,6 +144,19 @@ bool EditorWindow::tap_pieces(float x, float y) {
     for (const PieceList::Line& line : list.lines) if (line.box.has(x, y)) return arrange->choose(line.id), notice.clear(), true;
     return false;
 }
+// O que se escreveu desde o último quadro, em UTF-8, com o apagar. Sem janela não há letras.
+std::string EditorWindow::letters() {
+    std::string now;
+    if (!has_window() || keyboard.down(K_LCTRL) || keyboard.down(K_RCTRL)) return now;
+    for (const char32_t c : typed.read()) {
+        if (c < 32 && c != 8) continue;
+        if (c < 0x80) now += char(c);
+        else if (c < 0x800) now += char(0xC0 | c >> 6), now += char(0x80 | (c & 0x3F));
+        else if (c < 0x10000) now += char(0xE0 | c >> 12), now += char(0x80 | (c >> 6 & 0x3F)), now += char(0x80 | (c & 0x3F));
+        else now += char(0xF0 | c >> 18), now += char(0x80 | (c >> 12 & 0x3F)), now += char(0x80 | (c >> 6 & 0x3F)), now += char(0x80 | (c & 0x3F));
+    }
+    return now;
+}
 // O número que se escreve num campo das propriedades. Com janela, vêm as letras já prontas; sem ela, repetindo uma gravação, as teclas.
 void EditorWindow::type() {
     std::string now;
@@ -189,7 +202,7 @@ void EditorWindow::update(float seconds) {
     map.drag(dragging && drag_in_map, d.from, d.at, shift);
     if (const auto where = actions.place(Choose); where && actions.pressed(Choose)) {
         const float x = where->x / s, y = where->y / s;
-        if (front_body("mapa").has(x, y)) map.tap(*where);  // antes de trocar de aba: o que estava à frente é o que foi clicado
+        if (front_body("mapa").has(x, y)) { map.tap(*where); if (map.writing() && has_window()) typed.read(); }  // antes de trocar de aba: o que estava à frente é o que foi clicado
         changed |= dock.tap(x, y), focus.touch(dock, x, y);
         int field = -1;
         for (size_t i = 0; i < fields.size(); i++) if (fields[i].box.has(x, y)) field = int(i);
