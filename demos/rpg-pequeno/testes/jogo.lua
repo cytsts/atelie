@@ -20,7 +20,10 @@ teste("cada grupo de inimigos se luta até o fim com cada herói, cada item e to
       local fight = assert(rules.start(all, common.group(all, level, team, bag), foes, first))
       common.finish(all, fight, common.random(first), function(_, notices, spent)
         most = math.max(most, spent)
-        for _, notice in ipairs(notices) do words.say(all, fight, notice) end
+        for _, notice in ipairs(notices) do
+          local said = words.say(all, fight, notice) or ""
+          assert(not said:find("[{}]"), notice.what .. ": " .. said)
+        end
       end)
       common.equal(rules.flaw(all, fight), nil, foes .. ": a luta que acabou")
     end
