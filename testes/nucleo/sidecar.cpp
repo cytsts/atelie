@@ -414,6 +414,10 @@ static int blender(const std::string& folder) {
     check(r.ok() && r.output == "fim\n", "o script que pede para sair só acaba: quem sai é ele, e não o Blender");
     r = beside.run("import sys\nsys.exit(3)\n", "f.py");
     check(r.what == SidecarReply::Failed && r.line == 2 && r.why == "SystemExit: 3", "e sair com código de erro é erro: " + r.say());
+    r = beside.run("print('\xff')\n", "l.py");
+    check(r.what == SidecarReply::Failed && r.line == 0 && r.why.starts_with("pedido estragado"), "script que não é UTF-8 é recusado sem rodar: " + r.say());
+    r = beside.run("print('x' * (3 << 20))\n", "m.py");
+    check(r.ok() && r.output.size() > (1 << 20) && r.output.size() < (1 << 20) + 200 && has(r.output, "o resto foi cortado"), "o que o script imprime além de 1 MiB é cortado, e a resposta diz");
     r = beside.run("print(medidas)\n", "g.py");
     check(r.ok() && r.output == "{}\n" && beside.pid() == pid && beside.starts() == 1, "depois de todos os erros, é o mesmo Blender que atende: " + r.say());
 
