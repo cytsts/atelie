@@ -1,6 +1,6 @@
 # Arquitetura
 
-Desenho. Do que está aqui, já há código do motor, dos [modelos](modelos.md), da cena em texto, dos comandos e da [janela do editor](paineis.md). O que já foi medido está dito. Os alvos estão em [plataformas.md](plataformas.md), e a cena em [cenas.md](cenas.md).
+Desenho. Do que está aqui, já há código do motor, dos [modelos](modelos.md), da [animação](animacao.md), da cena em texto, dos comandos e da [janela do editor](paineis.md). O que já foi medido está dito. Os alvos estão em [plataformas.md](plataformas.md), e a cena em [cenas.md](cenas.md).
 
 ```
  pessoa ──► painéis ─┐                       ┌─► motor ──► tela
@@ -76,6 +76,7 @@ Para mostrar um `.kra` na cena não é preciso nenhum deles: o arquivo é um zip
 | `editor/` | a janela e os painéis que se encaixam: [paineis.md](paineis.md) | MIT |
 | `nucleo/` | cena, peça pronta, comandos, desfazer e resumos para IA; roda sem placa de vídeo | MIT |
 | `fisica/` | colisão, raios e consultas, com o Jolt escondido dentro: [fisica.md](fisica.md); e achar caminho: [caminhos.md](caminhos.md) | MIT |
+| `animacao/` | ossos, movimentos, mistura e pé no chão; só conta, sem placa de vídeo: [animacao.md](animacao.md) | MIT |
 | `mcp/` | servidor para agentes | MIT |
 | `pontes/blender/` | o que roda dentro do Blender | GPL 3.0 ou mais nova |
 | `pontes/pintura/` | leitura de `.kra` e `.ora`, vigia de arquivos | MIT |
