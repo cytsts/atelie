@@ -51,6 +51,13 @@ ma_result open_checked(ma_vfs* disk, const char* path, ma_uint32 mode, ma_vfs_fi
 float between(float v, float low, float high) { return v >= low ? std::min(v, high) : low; }  // o que não é número vira o menor
 ma_uint64 milliseconds(float seconds) { return ma_uint64(between(seconds, 0, 3600) * 1000); }
 bool real(Vec3 v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
+// O mesmo arquivo com um nome só: ./a.wav, b/../a.wav e um atalho para ele são a.wav.
+std::string one_name(const std::string& path) {
+    std::error_code bad;
+    const auto whole = std::filesystem::absolute(path, bad);
+    const auto real = bad ? whole : std::filesystem::weakly_canonical(whole, bad);
+    return bad ? path : real.string();
+}
 bool streamed(Bus b) { return b == Bus::Music || b == Bus::Ambience; }
 
 std::string reason(const std::string& path, ma_result r) {
@@ -71,7 +78,7 @@ struct Sound::Inner {
     std::array<ma_sound_group, Buses> buses;
     std::array<float, Buses> volumes{1, 1, 1, 1, 1};
     std::map<uint64_t, std::unique_ptr<Playing>> voices;
-    std::map<std::string, bool> kept;                       // os que já estão na memória
+    std::map<std::string, std::string> kept;                // os que já estão na memória: como foram pedidos, e o caminho de verdade, um por arquivo
     uint64_t last = 0;
     Voice song;
     std::string song_path, wrong;
@@ -132,11 +139,14 @@ const std::string& Sound::error() const { return inner->wrong; }
 bool Sound::load(const std::string& path) {
     inner->wrong.clear();
     if (inner->kept.contains(path)) return true;
-    ma_result r = inner->opens(path);
+    const std::string name = one_name(path);
+    if (inner->kept.contains(name)) return inner->kept[path] = name, true;
+    ma_result r = inner->opens(name);
     // Sem perguntar a duração: o que o arquivo diz ter viraria memória reservada. Assim vai de segundo em segundo, até onde há som.
-    if (r == MA_SUCCESS) r = ma_resource_manager_register_file(&inner->files, path.c_str(), MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_DECODE | MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_UNKNOWN_LENGTH);
+    if (r == MA_SUCCESS) r = ma_resource_manager_register_file(&inner->files, name.c_str(), MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_DECODE | MA_RESOURCE_MANAGER_DATA_SOURCE_FLAG_UNKNOWN_LENGTH);
     if (r != MA_SUCCESS) return inner->wrong = reason(path, r), false;
-    return inner->kept[path] = true;
+    inner->kept[path] = inner->kept[name] = name;
+    return true;
 }
 
 Voice Sound::play(const std::string& path, const Play& how) {
@@ -146,8 +156,9 @@ Voice Sound::play(const std::string& path, const Play& how) {
     if (inner->voices.size() >= inner->most) return {};
     const bool disk = streamed(how.bus);
     if (!disk && !load(path)) return {};
+    const std::string name = disk ? one_name(path) : inner->kept.at(path);
     ma_sound_config config = ma_sound_config_init_2(&inner->engine);
-    config.pFilePath = path.c_str();
+    config.pFilePath = name.c_str();
     config.pInitialAttachment = &inner->buses[size_t(how.bus)];
     config.flags = MA_SOUND_FLAG_UNKNOWN_LENGTH | (disk ? MA_SOUND_FLAG_STREAM : MA_SOUND_FLAG_DECODE) | (how.at ? 0 : MA_SOUND_FLAG_NO_SPATIALIZATION);
     config.isLooping = how.repeat;
@@ -176,11 +187,12 @@ void Sound::place(Voice v, Vec3 at) { if (Playing* p = inner->find(v); p && p->p
 
 bool Sound::music(const std::string& path, float seconds) {
     inner->wrong.clear();
-    if (path == inner->song_path && (path.empty() || playing(inner->song))) return true;
+    const std::string name = path.empty() ? path : one_name(path);
+    if (name == inner->song_path && (path.empty() || playing(inner->song))) return true;
     Voice next;
     if (!path.empty() && !(next = play(path, {.bus = Bus::Music, .repeat = true, .fade = seconds}))) return false;  // a que tocava continua
     stop(inner->song, std::max(seconds, .02f));
-    inner->song = next, inner->song_path = path;
+    inner->song = next, inner->song_path = name;
     return true;
 }
 

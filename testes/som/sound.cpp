@@ -192,6 +192,19 @@ static void fails() {
     check(bool(sound.play(la)), "quando um acaba, cabe outro");
 }
 
+// O que está na memória não se lê de novo: por isso, apagado o arquivo, só acha o outro nome quem souber que é o mesmo.
+static void one_name() {
+    Sound sound(Output::Memory);
+    const std::string la = file("nome.wav", tone(440, 1, 48000), 48000);
+    fs::create_symlink("nome.wav", folder / "atalho.wav");
+    check(sound.load(la) && sound.load((folder / "atalho.wav").string()), "guarda");
+    std::ofstream(la) << "já não é som";
+    for (const char* other : {"./nome.wav", ".//nome.wav", "../sons/nome.wav", "atalho.wav"}) check(bool(sound.play((folder / other).string())), std::string("é o mesmo arquivo: ") + other + ": " + sound.error());
+    const std::string song = file("nome2.wav", tone(300, 1, 48000), 48000);
+    const size_t before = sound.size();
+    check(sound.music(song, 0) && sound.music((folder / "./nome2.wav").string(), 0) && sound.size() == before + 1, "e a mesma música, com outro nome, não recomeça");
+}
+
 // Sem placa: nenhum dos dois jeitos de chegar a ela encontra por onde, e o som anda sozinho no tempo certo. Nada se ouve.
 static void no_card() {
     setenv("PULSE_SERVER", "unix:/nao-ha", 1), setenv("ALSA_CONFIG_PATH", "/dev/null", 1), setenv("JACK_NO_START_SERVER", "1", 1), setenv("JACK_DEFAULT_SERVER", "nao-ha", 1);
@@ -214,7 +227,7 @@ int main(int argc, char** argv) {
     if (argc != 3) return 2;
     folder = fs::path(argv[2]) / "sons";
     fs::remove_all(folder), fs::create_directories(folder);
-    plays(), repeats(), has_place(), long_music(), volumes(), changes_music(), formats(argv[1]), fails(), no_card(), writes();
+    plays(), repeats(), has_place(), long_music(), volumes(), changes_music(), formats(argv[1]), fails(), one_name(), no_card(), writes();
     fs::remove_all(folder);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
