@@ -8,6 +8,8 @@ O percurso está em testes/percurso.txt, uma ordem por linha; o que vem depois d
     espera 40               passos de jogo; um segundo tem 60
     toca 640 360            com o dedo, em pontos de uma tela de 1280 por 720
     clica 640 360           com o mouse
+    arrasta 640 360 500 360 o dedo encosta no primeiro ponto, vai até o segundo e solta
+    puxa 640 360 500 360    o mesmo, com o mouse apertado
     botao GPAD_A            do controle; `botao K_ENTER` é uma tecla
     foto jogando            para olhar; sai na pasta de --fotos
     reabrir                 fecha o programa no meio da partida, e abre de novo
@@ -35,6 +37,7 @@ PARTS = {"README.md": ("## As regras", "## Como jogar", "## Testar", "## O que a
 OPEN_ART = ("CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0")
 STEP = "0.016666668"
 SIZE, SEED = "1280x720", "7"
+DRAG = 8                                                     # passos que um arrasto leva de uma ponta à outra
 TAP = 3                                                      # passos que uma batida fica apertada, e depois solta
 
 
@@ -130,6 +133,12 @@ def read_route(file, size=SIZE):
             elif order in ("toca", "clica") and len(rest) == 2:
                 x, y = (float(n) for n in rest)
                 tap(f" dedo 1 {x:g} {y:g}" if order == "toca" else f" cursor {x:g} {y:g} tecla MOUSE_1")
+            elif order in ("arrasta", "puxa") and len(rest) == 4:
+                x0, y0, x1, y1 = (float(n) for n in rest)
+                places = [f"{x0 + (x1 - x0) * i / DRAG:g} {y0 + (y1 - y0) * i / DRAG:g}" for i in range(DRAG + 1)]
+                for here in places:
+                    steps(1, f" dedo 1 {here}" if order == "arrasta" else f" dedo -1 {here} cursor {here}")
+                steps(TAP, "" if order == "arrasta" else f" cursor {places[-1]}")
             elif order == "botao" and rest:
                 for name in rest:
                     tap(f" tecla {name}")
