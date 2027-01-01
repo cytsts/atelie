@@ -133,7 +133,7 @@ struct Person {
     std::vector<std::string> said;
     int w = 1280, h = 720;
     bool lost = false;
-    explicit Person(const fs::path& folder, bool effects = true) {
+    explicit Person(const fs::path& folder, bool effects = true, std::unique_ptr<Module> more = nullptr) {
         std::vector<std::unique_ptr<Module>> list;
         auto one = std::make_unique<Shaker>();
         auto two = std::make_unique<Speaker>();
@@ -141,6 +141,7 @@ struct Person {
         auto four = std::make_unique<GameOptions>(*three);
         shaker = one.get(), speaker = two.get(), screens = three.get();
         if (effects) list.push_back(std::move(one));
+        if (more) list.push_back(std::move(more));          // depois do outro: o que ele oferece com o mesmo campo fica
         list.push_back(std::move(two)), list.push_back(std::move(three)), list.push_back(std::move(four));
         g = std::make_unique<Game>(std::move(list)), g->says = [this](const std::string& s) { said.push_back(s); };
         std::string why;
@@ -481,6 +482,18 @@ static void limits_files() {
     check(l.all.size() == 1 && l.all[0].code == "en", "no teto, abre; um byte a mais, não");
     check(said.size() == 2 && has(said[0], "de.idioma.toml: não é um arquivo comum") && has(said[1], "fr.idioma.toml: o arquivo é grande demais: cabem 4 MB"), "e cada um diz por quê: " + all(said));
 }
+static void translates_switches() {                         // o nome e a explicação da chave de um módulo, pela chave do texto
+    struct Keyed : Module { void offer(Game& g, std::vector<ScriptFunction>&) override { g.settings.offer({"efeitos.tremer", "@efeitos.tremer", "@efeitos.sobre_tremer", true}); } };
+    speaks("pt_BR.UTF-8");
+    const fs::path game = field("traduz");
+    write(game / "idiomas/pt-BR.idioma.toml", "[idioma]\nformato = 1\nnome = \"P\"\nefeitos.tremer = \"Treme\"\nefeitos.sobre_tremer = \"Nas batidas\"\n");
+    write(game / "idiomas/en.idioma.toml", "[idioma]\nformato = 1\nnome = \"E\"\nefeitos.tremer = \"Shakes\"\nefeitos.sobre_tremer = \"On hits\"\n");
+    Person p(game, true, std::make_unique<Keyed>());
+    p.frame(), p.tap(K_BACKSPACE), p.tab("efeitos");
+    check(p.written("opcoes", "efeitos-tremer") == "Treme" && p.shown("sobre-efeitos-tremer") == "Nas batidas", "a chave do módulo aparece no idioma de agora");
+    p.g->settings.set("idioma.atual", "en"), p.frame(), p.frame();
+    check(p.written("opcoes", "efeitos-tremer") == "Shakes" && p.shown("sobre-efeitos-tremer") == "On hits", "e muda com ele, com a tela aberta: " + p.shown("sobre-efeitos-tremer"));
+}
 // ---- o guia ----
 static void guide(const std::string& path) {
     const std::string text = slurp(path);
@@ -522,7 +535,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1);
     check(brush.open({argv[2]}), "a letra abre");
-    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), tries_again(), spares_damaged(), refuses_names(), limits_files(), guide(argv[3]), letters();
+    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), tries_again(), spares_damaged(), refuses_names(), limits_files(), translates_switches(), guide(argv[3]), letters();
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }
