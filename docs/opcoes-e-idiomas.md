@@ -105,7 +105,7 @@ jogo.colher = "Pick a lemon"
 jogo.total = "You have {2} lemons, {1}."
 ```
 
-`formato` e `nome` são obrigatórios; `nome` é como o idioma se chama nele mesmo. `{1}` a `{9}` são os lugares do que muda, e cada idioma os põe na ordem dele.
+Cada arquivo tem até 4 MB. `formato` e `nome` são obrigatórios; `nome` é como o idioma se chama nele mesmo. `{1}` a `{9}` são os lugares do que muda, e cada idioma os põe na ordem dele.
 
 **Na tela**, o texto que começa com `@` é uma chave. O que entra nos lugares vem depois, separado por `|`:
 

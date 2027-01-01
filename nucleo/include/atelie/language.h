@@ -16,6 +16,7 @@ namespace atelie {
 struct Language {
     static constexpr int Format = 1;                        // a versão do arquivo: docs/formatos.md
     static constexpr std::string_view Ending = ".idioma.toml";
+    static constexpr size_t Most = 4 << 20;                 // bytes num arquivo
     std::string code, name;                                 // "pt-BR", do nome do arquivo; e como ele se chama nele mesmo, "Português do Brasil"
     std::map<std::string, std::string, std::less<>> texts;  // "parte.chave"
     static std::optional<Language> read(std::string_view text, Flaws&);

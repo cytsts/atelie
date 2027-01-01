@@ -471,6 +471,16 @@ static void refuses_names() {
     check(g.open(field("nomes").string(), why) && g.settings.switches().empty() && !g.settings.find("zoom") && !g.settings.set("zoom", 2).empty(), "a opção com nome que o arquivo não aceita não entra");
     check(g.troubles.size() == 2 && has(g.troubles[0], "\"efeitos.Câmera lenta\": o nome de uma opção se escreve parte.campo"), "e o jogo avisa: " + all(g.troubles));
 }
+static void limits_files() {
+    const fs::path game = field("tetos");
+    const std::string good = "[idioma]\nformato = 1\nnome = \"E\"\n";
+    write(game / "idiomas/en.idioma.toml", good + "#" + std::string(Language::Most - good.size() - 1, 'x')), write(game / "idiomas/fr.idioma.toml", good + "#" + std::string(Language::Most - good.size(), 'x'));
+    fs::create_directories(game / "idiomas/de.idioma.toml");
+    Languages l;
+    const auto said = l.load(game.string());
+    check(l.all.size() == 1 && l.all[0].code == "en", "no teto, abre; um byte a mais, não");
+    check(said.size() == 2 && has(said[0], "de.idioma.toml: não é um arquivo comum") && has(said[1], "fr.idioma.toml: o arquivo é grande demais: cabem 4 MB"), "e cada um diz por quê: " + all(said));
+}
 // ---- o guia ----
 static void guide(const std::string& path) {
     const std::string text = slurp(path);
@@ -512,7 +522,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1);
     check(brush.open({argv[2]}), "a letra abre");
-    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), tries_again(), spares_damaged(), refuses_names(), guide(argv[3]), letters();
+    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), tries_again(), spares_damaged(), refuses_names(), limits_files(), guide(argv[3]), letters();
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }
