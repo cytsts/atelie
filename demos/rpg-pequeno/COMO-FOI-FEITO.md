@@ -4,10 +4,19 @@ O passo a passo, na ordem em que se fez, com o Ateliê compilado. A luta veio an
 
 Os textos e as fichas são muitos para caber aqui: copie-os da pasta. O que este guia conta é o que cada passo junta, e como se vê que ele ficou certo.
 
+**Antes do primeiro passo,** leia no [README](README.md) as partes "As regras", "As fichas" e "A batalha em Lua": este guia não as repete. Depois crie a pasta, com:
+
+- `projeto.toml`: `formato = 1`, `nome`, `cena = "cenas/inicio.cena.toml"`, `pontos_por_metro = 64`, `janela = [1280, 720]` e `idioma.base = "pt-BR"`;
+- `som/`: dezesseis sons copiados de `arte/sons/`, e duas músicas, de `arte/musicas/`. Quais são, e quando cada um toca, está no passo 7;
+- `comum/pincel.py`: copiado de `ferramentas/moldes/demo/comum/`, e não se muda. É a única coisa do molde das demos que entra: o menu é um evento, e não a tela do molde;
+- `idiomas/`: começa vazio. Nenhuma chave do molde vem junto, e chave que ninguém usa se apaga.
+
 ## 1. As fichas e as regras da luta
 
 Em `fichas/`, cada tipo tem um `.tipo.toml`, que diz os campos, e um `.fichas.toml`. Em `batalha/`, `cards.lua` as lê, `rules.lua` faz a conta da luta, `foes.lua` escolhe pelo
 inimigo e `party.lua` cuida do grupo. Nenhum deles sabe que existe uma tela.
+
+Por isso não há aqui um motor de mentira: as regras se testam sozinhas, com `testar`, e a tela da luta quem confere é o robô do passo 11, com o motor de verdade.
 
 O que cada ficha tem, com os limites e o que vale quando falta:
 
@@ -139,6 +148,9 @@ build/nucleo/eventos demos/rpg-pequeno              # nome errado, chave sem uso
 build/nucleo/idiomas demos/rpg-pequeno              # texto que falta num idioma
 ```
 
+A chave de um texto é o assunto, um ponto e o nome: `amalia.pede`, `bau.vazio`. Os maiores assuntos: `luta` (os avisos, com o nome do aviso: `luta.hit`, e as listas), `grupo` (o menu e os nomes dos
+grupos de inimigos), `golpe`, `inimigo`, `estado`, `equipamento` e `item` (os nomes e o que são). `{1}` e `{2}` são o que o script encaixa.
+
 A história também se testa sem janela, em `testes/historia.eventos.toml`: fale com quem for, e confira as chaves, a bolsa e as falas.
 
 ### Onde fica cada coisa
@@ -169,12 +181,14 @@ O que se vê está em `telas/`, e quem o move é `batalha/tela.lua`. Quem escrev
 | `comeco(eu)` | a peça nasceu; `eu` é o nome dela |
 | `batalha(nome, semente)` | a luta começa: o grupo de inimigos, e um inteiro sorteado pelo jogo |
 | `passo(segundos)` | a cada passo, **menos enquanto uma tela que prende está aberta** |
+| `virou(largura, altura)` | a janela mudou de tamanho, **também com uma tela que prende** |
 | `acionou(o_que, valor, tela)` | um botão, ou a linha `valor` de uma lista, contada do um |
-| `pausa()` | **Esc** ou **Start**, só quando nenhuma tela prende |
+| `pausa()` | **Esc** ou **Start**, só quando nenhuma tela prende. O botão **Pausa** das telas que prendem chega por `acionou("pausar")`, e faz o mesmo |
 
 No fim, `fim_da_batalha("vitoria", grupo)`, `"derrota"` ou `"fuga"`: o grupo de dentro da luta vira o do jogo, a peça some, e o evento segue por `vitoria`, `derrota` ou `fuga`.
 
-Por causa do `passo` que não vem, o que um botão pede se faz ali mesmo, em `acionou`, e nunca se deixa marcado para o passo seguinte.
+Por causa do `passo` que não vem, o que um botão pede se faz ali mesmo, em `acionou`, e nunca se deixa marcado para o passo seguinte. E nada desliza: o que tem de estar
+no lugar quando a tela abre se põe direto, com `mudar`.
 
 ### As funções das regras que a tela chama
 
@@ -225,6 +239,12 @@ O inimigo escolhe em `foes.lua`, sem a tela saber: junta as regras da ficha que 
 5. **Resultado.** O que se ganhou, guardado como aviso e escrito só ao mostrar: assim ele muda de idioma.
 6. Escurece em 0,25 s, tira o palco, devolve a câmera e chama `fim_da_batalha`.
 
+**A fila de avisos** é a resposta inteira de um pedido, e só se pede outra com ela vazia: não cresce nem enche. Não há fila de teclas. Quem aperta durante um golpe só o apressa, e esse
+aperto não escolhe nada na lista que abre depois. Tecla segurada vale um aperto em `apertou`, e não corre a luta; na lista, a seta segurada repete, porque a tela do motor faz isso.
+
+**O que o resultado mostra:** na vitória, o título e uma linha para cada ganho (experiência, nível, golpe aprendido, dinheiro, item). Na derrota, e também quando passam as 100 rodadas, o título e
+"A luta está perdida.". Na fuga não há resultado: a luta fecha depois do aviso.
+
 A barra de vida mostra a vida dos avisos já mostrados, e não a da luta, que já está no fim da fila. Por isso cada corpo tem a sua cópia, em `bodies[i].hp`.
 
 | Aviso | Espera, em segundos | | Aviso | Espera |
@@ -235,7 +255,7 @@ A barra de vida mostra a vida dos avisos já mostrados, e não a da luta, que j�
 | | | | `phase` | 1,6 |
 
 Quem ataca avança 46 pontos em 0,12 s e volta em 0,25; quem faz um golpe, 24; quem desvia recua 26. O número do dano sobe 34 pontos em meio segundo e some em 0,9.
-O herói da vez fica 22 pontos à frente. Parado, ele respira: 0,6 s em cada quadro.
+O herói da vez fica 22 pontos à frente, já posto ali quando a escolha abre, e volta em 0,12 s. Parado, ele respira: 0,6 s em cada quadro.
 
 ### O palco
 
@@ -253,7 +273,18 @@ para devolver. O `limite` se tira: com ele a câmera não sai do mapa.
 | quatro | 75,58; 145,80; 215,102; 275,126 | 10,24; 75,44; 140,68; 205,100 |
 | cinco a oito, um atrás e um na frente | x de 60 a 440, y 36 e 112 | x de -30 a 200, y -40 e 42 |
 
-Os pés se contam do meio do palco, com o y para baixo. Quem diz a forma é `janela()`, olhada a cada passo: virar o telefone no meio da luta muda todos de lugar.
+Os pés se contam do meio do palco, com o y para baixo. Ao nascer, quem diz a forma é `janela()`; depois, `virou`, que vem até com a escolha, a pausa ou o resultado abertos.
+
+Uma função só, `place(i)`, diz onde fica cada parte de quem luta. Ela roda ao nascer, quando a escolha abre e em `virou`, e antes cancela o que ainda deslizava. Com os pés em `x, y` e a barra de largura `l`:
+
+| Parte | Canto de cima, à esquerda |
+|---|---|
+| a vida, de 8 de altura | `x - l/2`, `y + 10` |
+| o fundo escuro, que passa 3 de cada lado | `x - l/2 - 3`, `y + 7` |
+| o contorno claro, que passa 4,5 | `x - l/2 - 4,5`, `y + 5,5` |
+| a letra, de 18 por 24 | pelo meio dela: `x - l/2 - 16`, `y + 13` |
+
+Em `virou` os números que subiam se apagam, e a câmera toma a altura, a largura e o desvio da outra forma.
 
 | `imagem.ordem` | O que é |
 |---|---|
@@ -266,7 +297,8 @@ O desenho: `arte/lutam.png` tem uma fileira por herói (Dalva, Tião, Nara) e se
 quadros de 192. O nome, a folha e o tamanho na tela estão na ficha dele, em `desenho`, `folha` e `tamanho`: 140 pontos, o toco 168, o mineiro 176 e o chefe 264. Sem desenho, aparece uma
 sombra, e a luta segue. De cinco em diante, encolhem: vezes `1,27 - 0,084 × quantos`. A fase muda o desenho, se a ficha dela diz outro. A vida é verde-clara, laranja até a metade e vermelha até um quarto: o contorno e o fundo a separam da grama. A barra do herói tem 74 pontos, a do inimigo, até 84, e a de
 quem passa de 250, 200.
-Ela é verde até metade da vida, amarela até um quarto, e depois vermelha. O golpe se toca com `golpe{}`, de `arte/golpes.quadros.toml`: cinco quadros de 0,07 s, um efeito por elemento.
+
+O golpe se toca com `golpe{}`, de `arte/golpes.quadros.toml`: cinco quadros de 0,07 s, um efeito por elemento.
 
 ### As telas da luta
 
@@ -279,6 +311,34 @@ Ela é verde até metade da vida, amarela até um quarto, e depois vermelha. O g
 
 O campo `volta` da tela diz que botão essas teclas apertam, e o script o troca com `mudar_na_tela("tela", "volta", "voltar", "escolha")`. Esc nunca decide nada. Ao fechar a
 pausa, os textos da tela de trás se escrevem de novo, porque o idioma pode ter mudado nas opções.
+
+O que o script escreve, ou ouve, em cada uma. Estes nomes têm de estar no arquivo da tela:
+
+| Tela | O script escreve | O script ouve |
+|---|---|---|
+| `luta` | `aviso`, `ordem`, `heroi1`, `heroi2`, `heroi3` | |
+| `escolha` | `pergunta`, `ordem`, `heroi1` a `heroi3`, `sobre`, `lista` (`itens`, `escolhido`), `voltar` e `pausar` (um visível por vez), `tela` (`volta`) | `lista`, `voltar`, `pausar` |
+| `resultado` | `titulo`, `ganhos` | `seguir`, `pausar` |
+| `pausa` | | `seguir`, `opcoes`, `sair` |
+
+As caixas são do arquivo: `topo` em cima e `baixo` embaixo, e na escolha, dentro dela, `gente` à esquerda e `acoes` à direita.
+
+### Os sons
+
+| Som | Na luta | No menu do grupo e nos eventos |
+|---|---|---|
+| `aviso` | a luta começa; alguém pega um estado | o farol pisca, na chegada à vila |
+| `escolher` | o pedido foi aceito | vestir ou tirar; baú |
+| `erro` | o que não dá agora; fuga que falhou | o que não serve; a grade sem chave |
+| `carta` | usar item; voltar uma lista | abrir o menu |
+| `golpe`, `poder` | ataque; golpe com fôlego, e fôlego que volta | `poder`: usar item, descansar, achar a lanterna, o óleo |
+| `pancada`, `machuca`, `explosao` | o inimigo apanha; o herói apanha, ou o veneno; em cheio, e a fase do chefe | |
+| `pedra`, `passo-1` | defender; escapar, e fugir | |
+| `vitoria` | venceu; baixinho, na cura | alguém entra no grupo; a figa; o farol acende |
+| `derrota` | perdeu; baixinho, quem cai | |
+| `salvar` | | guardar; fogueira |
+| `moeda`, `porta` | | dinheiro; a grade que abre |
+| `passeio`, `aventura` | | a música do menu, da vila, das casas e da serra; a da mina |
 
 A luta não se guarda no meio: quem sai volta ao último lugar em que guardou, e a pausa avisa.
 
@@ -294,6 +354,9 @@ A luta não se guarda no meio: quem sai volta ao último lugar em que guardou, e
 | `party.stats`, `party.skills`, `party.needed` | as forças, os golpes que sabe, e quanto falta para o nível |
 | `party.equip(all, hero, lugar, nome)` | veste, ou tira com `""`. Recusado, `nil` e o motivo |
 | `guardar({})` | grava a partida; devolve o motivo se não deu |
+
+A tela `grupo` tem as abas `partes`, com `grupo`, `bolsa`, `vestir` e `partida`. O script escreve em `heroi1` a `heroi3`, `dinheiro`, `itens`, `sobre_item`, `roupas`, `sobre_roupa`, `recado` e `voltar`, e ouve
+`partes`, `itens`, `roupas`, `guardar`, `opcoes`, `sair`, `voltar` e `fechar`. Da tela `andar`, que fica à vista, ouve o botão `grupo`.
 
 O grupo: `heroes[i] = {card, level, xp, hp, energy, gear = {arma, roupa, amuleto}}`, `bag = {caldo = 3}` e `money`.
 
@@ -325,7 +388,15 @@ build/testes/jogador/atelie_rpg_test demos/rpg-pequeno motor/fonts/NotoSans-Regu
 python3 ferramentas/conferir.py demo demos/rpg-pequeno
 ```
 
-Aonde ele vai, e com que, está em `testes/caminho.txt`. `--em-pe` joga numa janela de 480 por 800, e `--semente 8`, com outra sorte.
+Aonde ele vai, e com que, está em `testes/caminho.txt`. `--em-pe` joga numa janela de 480 por 800, e `--semente 8`, com outra sorte. A do percurso gravado é 7, a mesma que
+`conferir.py demo` dá ao jogo: percurso gravado com outra não serve.
 
 O robô também aperta a pausa em cada tela da luta, abre as opções, volta, e confere que nada andou; sai de uma luta pelo menu; e fecha o jogo logo depois do chefe.
- Mudou um mapa, um inimigo ou uma ficha? O percurso gravado deixa de servir, e o robô faz outro.
+Com dois e com oito inimigos, vira a janela na escolha, na pausa, no resultado e no meio de um golpe, e exige cada um onde estaria se a luta tivesse começado naquela forma.
+
+Mudou um mapa, um inimigo ou uma ficha? O percurso gravado deixa de servir, e o robô faz outro.
+
+## 12. Os documentos
+
+Por último, `fichas.toml`, com a origem e a licença de cada arquivo, o `README.md` e este guia. O README diz as regras, as teclas, as fichas e os números medidos; este, a ordem e o que não se adivinha. Mudou um inimigo?
+Os números do README se medem de novo, com `--longos`.

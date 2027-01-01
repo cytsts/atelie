@@ -304,7 +304,7 @@ struct Player {
     }
     bool struck = false, seen = false;
     std::string wanted;                                     // a foto pedida da próxima luta: a escolha, um golpe e o resultado
-    std::function<void()> peek;                             // quem quer olhar o palco na vez de escolher
+    std::function<void()> peek, acted, ended;               // quem quer olhar o palco: na vez de escolher, logo depois do golpe e no resultado
     void choose() {
         if (peek) peek();
         if (pauses || leaves) { const bool left = leaves; pause("escolha"); if (left) return; }
@@ -332,12 +332,13 @@ struct Player {
     bool settle() {                                         // faz o que a tela pede, até poder andar. Falso: a história acabou
         for (int turns = 0; turns < 60000; turns++) {
             if (g->playing() == "cenas/inicio.cena.toml" && state().on("acabou") && open("conversa")) return false;
-            if (open("escolha")) { fighting = g->playing() == "cenas/mina-farol.cena.toml" ? "farol-de-dentro" : "outro", choose(), wait(2); }
+            if (open("escolha")) { fighting = g->playing() == "cenas/mina-farol.cena.toml" ? "farol-de-dentro" : "outro", choose(), wait(2); if (acted) acted(); }
             else if (pauses && open("luta") && wanted.empty()) { wait(10); if (open("luta")) tap("pausa"), wait(1); if (open("pausa")) { tap("pausa"), wait(1); if (open("pausa")) stop("a pausa não fecha com a mesma tecla"); } wait(4); }
             else if (struck && open("luta") && !wanted.empty() && !seen) { wait(26), photo(wanted + "-golpe"), seen = true; }
             else if (open("resultado")) { if (struck) photo(wanted + "-fim"), struck = seen = false, wanted.clear();
                 fights++, lost += text("resultado", "titulo") == "Derrota"; wait(20);
                 if (pauses) pause("resultado"), pauses = false;
+                if (ended) ended();
                 if (!pointing() || !touch("resultado", "seguir")) tap("pular");
                 wait(40), fighting.clear(); }
             else if (closes && state().on("farol-aceso") && open("conversa")) {  // a vitória já está guardada: abre de novo, e não se luta outra vez
@@ -517,6 +518,56 @@ ligar "acordou"
     for (const char* right : {"2+0 ", "4+1 ", "4+4 "}) if (drawn.find(right) == drawn.npos) stop("faltou no palco " + std::string(right) + "(bodes e ratos); apareceu " + drawn);
     printf("as receitas do README: %d trechos, e três lutas\n", parts);
 }
+// A janela muda de forma com cada tela que prende aberta, e no meio de um golpe: todos têm de ficar onde estariam se a luta tivesse nascido nessa forma.
+void turn_around(const fs::path& game, const char* letters, const std::string& foes) {
+    {
+        std::ifstream in(game / "eventos/acorda.evento.toml");
+        std::string all(std::istreambuf_iterator<char>(in), {});
+        std::ofstream(game / "eventos/acorda.evento.toml") << all.substr(0, all.find("batalha ")) + "batalha \"" + foes + "\"\nderrota\n  esperar 0\nfim\nligar \"acordou\"\n'''\n";
+    }
+    const auto shape = [](Player& p, bool tall) { p.width = tall ? 480 : 1280, p.height = tall ? 800 : 720; };
+    const auto places = [](Player& p) {                     // tudo o que há no palco, e a câmera
+        std::string said, stage;
+        for (const auto& [id, piece] : p.g->scene().pieces) if (piece.name == "O palco da luta") stage = id;
+        for (const auto& [id, piece] : p.g->scene().pieces) if (id == "camera" || (piece.parent == stage && piece.name != "Número")) {
+            const Vec3 at = p.g->scene().place(id).at;
+            char line[200];
+            snprintf(line, sizeof line, "%s %.1f,%.1f ordem %g\n", piece.name.c_str(), double(at.x), double(at.y), piece.number("imagem.ordem"));
+            said += line;
+            if (id == "camera") said += std::to_string(piece.number("camera.altura")) + " " + std::to_string(piece.number("camera.largura")) + "\n";
+        }
+        return said;
+    };
+    std::vector<std::string> right[2];                      // deitada e em pé, sem virar: uma por vez de escolher, e a do resultado
+    for (int tall = 0; tall < 2; tall++) {
+        Player p(game.string(), letters, 7);
+        shape(p, tall), p.peek = p.ended = [&] { right[tall].push_back(places(p)); }, p.wait(40);
+        if (!p.settle() || p.fights != 1 || right[tall].size() < 2) stop("a luta contra " + foes + " não foi inteira");
+    }
+    if (right[0].size() != right[1].size() || right[0][0] == right[1][0]) stop("deitada e em pé, a luta contra " + foes + " não é a mesma, ou o palco não muda");
+    int turned = 0;
+    for (int first = 0; first < 2; first++) {
+        Player p(game.string(), letters, 7);
+        bool tall = first;
+        size_t at = 0;
+        const auto turn = [&](const char* when) {
+            shape(p, tall = !tall), p.wait(1), turned++;
+            if (const std::string now = places(p); now != right[tall][at]) stop("virou " + std::string(when) + ", contra " + foes + (tall ? ", e ficou em pé" : ", e ficou deitada") + ". Está assim:\n" + now + "e devia estar:\n" + right[tall][at]);
+        };
+        const auto look = [&](const char* when) {
+            if (places(p) != right[tall][at]) stop("virada no golpe de antes, " + std::string(when) + " achou gente fora do lugar:\n" + places(p) + "e devia estar:\n" + right[tall][at]);
+            turn(when), turn(when), p.tap("pausa");
+            if (!p.open("pausa")) stop("a pausa não abriu");
+            turn("na pausa"), turn("na pausa"), turn("na pausa"), p.tap("pausa");
+            if (p.open("pausa")) stop("a pausa não fechou");
+        };
+        shape(p, tall), p.peek = [&] { look("na vez de escolher"), at++; }, p.ended = [&] { look("no resultado"); };
+        p.acted = [&] { if (p.wait(5), p.open("luta")) p.tap("pausa"), shape(p, tall = !tall), p.wait(1), p.tap("pausa"), turned++; };
+        p.wait(40);
+        if (!p.settle() || p.fights != 1 || at + 1 != right[0].size()) stop("virando, a luta contra " + foes + " não chegou ao fim");
+    }
+    printf("virou %d vezes contra %s, e todos no lugar\n", turned, foes.c_str());
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -535,7 +586,12 @@ int main(int argc, char** argv) {
     printf("%s\n", p.group().c_str());
     if (auto& s = p.spent; !s.empty()) std::sort(s.begin(), s.end()), printf("na serra, %zu quadros: %.2f ms no meio, %.2f ms em 99 de 100, %.1f ms o pior; cabem 16,7\n", s.size(), double(s[s.size() / 2]), double(s[s.size() * 99 / 100]), double(s.back()));
     if (record) { p.flush(); if (!save_file(record, p.route.data(), p.route.size())) stop("não gravei o percurso"); }
-    if (!record && !counts) setenv("XDG_DATA_HOME", (fs::path(home) / "outra").c_str(), 1), follow_recipes(fs::absolute(argv[1]), argv[2], fs::path(home) / "jogo");
+    if (!record && !counts) {
+        setenv("XDG_DATA_HOME", (fs::path(home) / "outra").c_str(), 1);
+        const fs::path game = fs::path(home) / "jogo";
+        follow_recipes(fs::absolute(argv[1]), argv[2], game);
+        for (const char* foes : {"bodes", "oito"}) fs::remove_all(fs::path(home) / "outra"), turn_around(game, argv[2], foes);
+    }
     fs::remove_all(home);
     printf("certo\n");
     return 0;

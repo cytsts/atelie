@@ -288,13 +288,6 @@ licenca = "CC0-1.0"
 para = "imagem do jogo"
 
 [[arquivo]]
-nome = "som/acerto.wav"
-autor = "Colaboradores do Ateliê"
-origem = "arte/gerador/sounds.py"
-licenca = "CC0-1.0"
-para = "ganhar alguma coisa"
-
-[[arquivo]]
 nome = "som/aventura.wav"
 autor = "Colaboradores do Ateliê"
 origem = "arte/gerador/sounds.py"
@@ -314,13 +307,6 @@ autor = "Colaboradores do Ateliê"
 origem = "arte/gerador/sounds.py"
 licenca = "CC0-1.0"
 para = "abrir o menu do grupo"
-
-[[arquivo]]
-nome = "som/clique.wav"
-autor = "Colaboradores do Ateliê"
-origem = "arte/gerador/sounds.py"
-licenca = "CC0-1.0"
-para = "apertar um botão"
 
 [[arquivo]]
 nome = "som/derrota.wav"

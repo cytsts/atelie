@@ -36,12 +36,15 @@ local function picture(title, x, y, fields)
   fields["imagem.lisa"] = true
   return set(piece, fields)
 end
--- A barra se lê em qualquer chão: contorno claro, fundo escuro e, dentro, a vida.
-local function bar(x, y, wide)
+-- A barra se lê em qualquer chão: contorno claro, fundo escuro e, dentro, a vida. Os dois primeiros passam dela isto, de cada lado.
+local EDGE, BACK, HIGH = 4.5, 3, 8
+local BAR_DOWN, LETTER_LEFT, LETTER_DOWN = 10, 16, 13       -- abaixo dos pés, a barra; à esquerda da barra, e abaixo dos pés, a letra
+local AHEAD = 22                                            -- quanto o herói da vez fica à frente
+local function bar(wide)
   local function strip(what, out, color, order)
-    return picture(what, x - wide / 2 - out, y - out, {["imagem.arquivo"] = "arte/branco.png", ["imagem.tamanho"] = {wide + 2 * out, 8 + 2 * out}, ["imagem.apoio"] = {0, 0}, ["imagem.cor"] = color, ["imagem.ordem"] = order})
+    return picture(what, 0, 0, {["imagem.arquivo"] = "arte/branco.png", ["imagem.tamanho"] = {wide + 2 * out, HIGH + 2 * out}, ["imagem.apoio"] = {0, 0}, ["imagem.cor"] = color, ["imagem.ordem"] = order})
   end
-  return {edge = strip("Vida, o contorno", 4.5, {0.96, 0.95, 0.9}, 399), back = strip("Vida, o fundo", 3, {0.13, 0.1, 0.2}, 400), front = strip("Vida", 0, {1, 1, 1}, 401), wide = wide}
+  return {edge = strip("Vida, o contorno", EDGE, {0.96, 0.95, 0.9}, 399), back = strip("Vida, o fundo", BACK, {0.13, 0.1, 0.2}, 400), front = strip("Vida", 0, {1, 1, 1}, 401), wide = wide}
 end
 -- Onde ficam os pés de cada um, pela forma da janela.
 local function spot(i)
@@ -63,17 +66,33 @@ local function is_tall() local window = janela() return window[1] < window[2] en
 local function aim()
   set("camera", {["camera.segue"] = stage_piece, ["camera.altura"] = tall and 620 or 580, ["camera.largura"] = tall and 500 or 620, ["camera.desvio"] = {0, tall and TALL or VIEW}})
 end
--- A janela virou: cada um vai para o lugar dele na outra forma, com a barra e a letra.
-local function rearrange()
-  if tall == is_tall() then return end
+-- Leva quem luta para perto do lugar dele, e guarda o número: se a janela vira no meio, o caminho velho não vale mais.
+local function slide(body, far, seconds, after)
+  local id = deslizar{peca = body.piece, em = {body.x + far * body.side, body.y}, segundos = seconds, depois = after}
+  body.moves[#body.moves + 1] = id
+  return id
+end
+-- Põe quem luta no lugar dele, com a barra e a letra: ao nascer, na vez de escolher e quando a janela vira. É só aqui que se diz onde fica cada parte.
+local ahead                                                 -- o herói que escolhe
+local function place(i)
+  local body, x, y = bodies[i], spot(i)
+  for _, id in ipairs(body.moves) do cancelar_movimento(id) end
+  body.x, body.y, body.moves = x, y, {}
+  mudar(body.piece, "lugar.em", {x + (i == ahead and AHEAD or 0), y})
+  mudar(body.piece, "imagem.ordem", 100 + y)
+  local left, top = x - body.bar.wide / 2, y + BAR_DOWN
+  mudar(body.bar.edge, "lugar.em", {left - EDGE, top - EDGE})
+  mudar(body.bar.back, "lugar.em", {left - BACK, top - BACK})
+  mudar(body.bar.front, "lugar.em", {left, top})
+  if body.letter then mudar(body.letter, "lugar.em", {left - LETTER_LEFT, y + LETTER_DOWN}) end
+end
+-- A janela mudou de tamanho. O motor avisa também com uma tela que prende aberta, quando `passo` não vem.
+function virou()
+  if not stage_piece or tall == is_tall() then return end
   tall = not tall
-  for i, body in ipairs(bodies) do
-    local x, y = spot(i)
-    local function go(piece, dx, dy) if piece then mudar(piece, "lugar.em", {x + dx, y + dy}) end end
-    go(body.piece, 0, 0); go(body.bar.edge, -body.bar.wide / 2 - 4.5, 5.5); go(body.bar.back, -body.bar.wide / 2 - 3, 7); go(body.bar.front, -body.bar.wide / 2, 10); go(body.letter, -body.bar.wide // 2 - 16, 13)
-    mudar(body.piece, "imagem.ordem", 100 + y)
-    body.x, body.y = x, y
-  end
+  for _, one in ipairs(numbers) do apagar(one.piece) end    -- os números que subiam ficariam no lugar de antes
+  numbers = {}
+  for i = 1, #bodies do place(i) end
   aim()
 end
 local function pose(body, which)
@@ -86,7 +105,7 @@ local function show_life(i)
   local body = bodies[i]
   local share = body.hp / body.most
   for _, strip in ipairs{"edge", "back", "front"} do mudar(body.bar[strip], "imagem.visivel", body.hp > 0) end
-  mudar(body.bar.front, "imagem.tamanho", {math.max(1, body.bar.wide * share), 8})
+  mudar(body.bar.front, "imagem.tamanho", {math.max(1, body.bar.wide * share), HIGH})
   mudar(body.bar.front, "imagem.cor", share > 0.5 and {0.86, 1, 0.45} or share > 0.25 and {1, 0.62, 0.15} or {1, 0.3, 0.3})
 end
 local function build(group)
@@ -98,26 +117,26 @@ local function build(group)
   picture("O alto, sem fim", 0, -238, {["imagem.arquivo"] = file, ["imagem.pedaco"] = {300, 1, 2, 2}, ["imagem.tamanho"] = {2400, 900}, ["imagem.apoio"] = {0.5, 1}, ["imagem.ordem"] = -1})
   picture("O chão, sem fim", 0, 238, {["imagem.arquivo"] = file, ["imagem.pedaco"] = {300, 476, 2, 2}, ["imagem.tamanho"] = {2400, 900}, ["imagem.apoio"] = {0.5, 0}, ["imagem.ordem"] = -1})
   for i, hero in ipairs(fight.party.heroes) do
-    local x, y = spot(i)
-    local body = {x = x, y = y, side = 1, row = ROW[hero.card], hp = hero.hp, most = rules.stats(all, fight, i).hp, high = 84}
-    body.piece = picture(name(i), x, y, {["imagem.arquivo"] = "arte/lutam.png", ["imagem.pedaco"] = {0, body.row * 192, 176, 192}, ["imagem.apoio"] = {0.45, 0.94}, ["imagem.ordem"] = 100 + y})
-    body.bar = bar(x, y + 10, 74)
+    local body = {moves = {}, side = 1, row = ROW[hero.card], hp = hero.hp, most = rules.stats(all, fight, i).hp, high = 84}
+    body.piece = picture(name(i), 0, 0, {["imagem.arquivo"] = "arte/lutam.png", ["imagem.pedaco"] = {0, body.row * 192, 176, 192}, ["imagem.apoio"] = {0.45, 0.94}})
+    body.bar = bar(74)
     bodies[i] = body
+    place(i)
     pose(body, hero.hp > 0 and "stand" or "down")
   end
-  for place, foe in ipairs(fight.foes) do
-    local i, card, many = #fight.party.heroes + place, all.inimigo[foe.card], #fight.foes
+  for nth, foe in ipairs(fight.foes) do
+    local i, card, many = #fight.party.heroes + nth, all.inimigo[foe.card], #fight.foes
     local sheet, figure, color = drawn(card)
-    local x, y = spot(i)
     local size = math.floor(card.tamanho * (many > 4 and math.max(0.5, 1.27 - 0.084 * many) or 1))
     local wide = size >= 250 and 200 or math.min(84, size * 0.6)
-    local body = {x = x, y = y, side = -1, hp = foe.hp, most = all.inimigo[foe.card].vida, high = size * 0.5, color = color}
-    body.piece = picture(name(i), x, y, {["quadros.arquivo"] = sheet, ["quadros.toca"] = figure, ["imagem.cor"] = color,
-      ["imagem.tamanho"] = {size, size}, ["imagem.apoio"] = {0.5, 0.93}, ["imagem.ordem"] = 100 + y})
-    body.bar = bar(x, y + 10, wide)
+    local body = {moves = {}, side = -1, hp = foe.hp, most = all.inimigo[foe.card].vida, high = size * 0.5, color = color}
+    body.piece = picture(name(i), 0, 0, {["quadros.arquivo"] = sheet, ["quadros.toca"] = figure, ["imagem.cor"] = color,
+      ["imagem.tamanho"] = {size, size}, ["imagem.apoio"] = {0.5, 0.93}})
+    body.bar = bar(wide)
     local letter = words.letter(fight, i)
-    if letter then body.letter = picture("Letra", x - wide // 2 - 16, y + 13, {["imagem.arquivo"] = "arte/letras.png", ["imagem.pedaco"] = {(letter - 1) * 36, 0, 36, 48}, ["imagem.tamanho"] = {18, 24}, ["imagem.ordem"] = 402}) end
+    if letter then body.letter = picture("Letra", 0, 0, {["imagem.arquivo"] = "arte/letras.png", ["imagem.pedaco"] = {(letter - 1) * 36, 0, 36, 48}, ["imagem.tamanho"] = {18, 24}, ["imagem.ordem"] = 402}) end
     bodies[i] = body
+    place(i)
   end
   for i = 1, #bodies do show_life(i) end
 end
@@ -217,8 +236,8 @@ function begin_turn()
 end
 local function ask()
   stage = "choose"
-  local body = bodies[rules.actor(fight)]
-  deslizar(body.piece, {body.x + 22, body.y}, 0.15)
+  ahead = rules.actor(fight)
+  for i = 1, #bodies do place(i) end                        -- já no lugar: com esta tela aberta, nada desliza
   fechar_tela("luta")
   abrir_tela("escolha")
   write("escolha")
@@ -232,10 +251,10 @@ local function watch()
   mudar_na_tela("aviso", "texto", " ", "luta")
 end
 function send(action)
-  local body = bodies[rules.actor(fight)]
-  deslizar(body.piece, {body.x, body.y}, 0.12)
   local notices, why = rules.act(all, fight, action)
   if not notices then return dizer(why), play("erro") end
+  slide(bodies[ahead], 0, 0.12)
+  ahead = nil
   play("escolher", 0.5)
   queue, wait = notices, 0
   watch()
@@ -248,8 +267,8 @@ local function number(i, amount, color, sign)
   local group = criar{nome = "Número", pai = stage_piece, em = {body.x, top}}
   for at = 1, #said do
     local digit = said:sub(at, at)
-    local place = ({["+"] = 10, ["-"] = 11})[digit] or tonumber(digit)
-    set(criar{nome = digit, pai = group, em = {(at - (#said + 1) / 2) * 22, 0}}, {["imagem.arquivo"] = "arte/numeros.png", ["imagem.pedaco"] = {place * 36, 0, 36, 48}, ["imagem.tamanho"] = {30, 40},
+    local cell = ({["+"] = 10, ["-"] = 11})[digit] or tonumber(digit)
+    set(criar{nome = digit, pai = group, em = {(at - (#said + 1) / 2) * 22, 0}}, {["imagem.arquivo"] = "arte/numeros.png", ["imagem.pedaco"] = {cell * 36, 0, 36, 48}, ["imagem.tamanho"] = {30, 40},
       ["imagem.cor"] = color, ["imagem.ordem"] = 500, ["imagem.lisa"] = true})
   end
   deslizar(group, {body.x, top - 34}, 0.5)
@@ -259,8 +278,7 @@ local function at(i) return {FAR[1] + bodies[i].x, FAR[2] + bodies[i].y - bodies
 local function blow(i, which, size) golpe{folha = "arte/golpes.quadros.toml", onde = at(i), toca = which, escala = size or 0.9} end
 local function lunge(i, far)
   local body = bodies[i]
-  local go = deslizar(body.piece, {body.x + far * body.side, body.y}, 0.12)
-  deslizar{peca = body.piece, em = {body.x, body.y}, segundos = 0.25, depois = go}
+  slide(body, 0, 0.25, slide(body, far, 0.12))
 end
 local function element_of(notice)
   local one = rules.fighter(fight, notice.who)
@@ -278,8 +296,7 @@ function SHOW.item(n) strike = element_of(n); pose(bodies[n.who], "call"); play(
 function SHOW.defend(n) play("pedra"); poeira(at(n.who)) end
 function SHOW.miss(n)
   local body = bodies[n.target]
-  local go = deslizar(body.piece, {body.x - 26 * body.side, body.y}, 0.1)
-  deslizar{peca = body.piece, em = {body.x, body.y}, segundos = 0.2, depois = go}
+  slide(body, 0, 0.2, slide(body, -26, 0.1))
   play("passo-1")
 end
 local function lose(n, color)
@@ -385,6 +402,7 @@ function entrou_na_luta()
 end
 function saiu_da_luta()
   apagar(stage_piece)
+  stage_piece = nil
   look_back()
   abrir_tela("andar")
   escurecer(0, 0.3)
@@ -395,11 +413,9 @@ function passo(seconds)
     numbers[i].left = numbers[i].left - seconds
     if numbers[i].left <= 0 then apagar(numbers[i].piece); table.remove(numbers, i) end
   end
-  if not stage_piece or stage == "closing" then return end
-  rearrange()
   if stage ~= "show" then return end
   clock = clock + seconds
-  if apertou("agir") or apertou("pular") or soltou(1) then wait = 0; apressar_movimento() end
+  if apertou("agir") or apertou("pular") or soltou(1) then wait = 0; return apressar_movimento() end  -- tudo chega ao fim ainda neste passo, e o aviso seguinte vem no outro
   wait = wait - seconds
   if wait > 0 then return end
   for i, body in ipairs(bodies) do if body.row then pose(body, body.hp <= 0 and "down" or clock % 1.2 < 0.6 and "stand" or "breathe") end end
