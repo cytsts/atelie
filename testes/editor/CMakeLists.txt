@@ -4,6 +4,11 @@ atelie_defaults(atelie_dock_test)
 target_link_libraries(atelie_dock_test PRIVATE atelie::dock)
 add_test(NAME dock COMMAND atelie_dock_test "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
 
+add_executable(atelie_arrange_test arrange.cpp)
+atelie_defaults(atelie_arrange_test)
+target_link_libraries(atelie_arrange_test PRIVATE atelie::arrange)
+add_test(NAME arrange COMMAND atelie_arrange_test "${CMAKE_CURRENT_BINARY_DIR}")
+
 # A janela do editor, numa tela virtual (Xvfb): nada aparece nem mexe na tela de quem usa.
 add_executable(atelie_editor_window window.cpp)
 atelie_defaults(atelie_editor_window)

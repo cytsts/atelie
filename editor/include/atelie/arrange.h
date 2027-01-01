@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: MIT
+// Montar a cena com o ponteiro: escolher uma peça, movê-la e girá-la pelas alças ou por número, alinhada na grade e grudada nos pontos de encaixe.
+// Toda mudança passa pelos comandos do núcleo, e por isso se desfaz. Aqui não há janela nem placa de vídeo: entra onde o ponteiro está, sai a cena.
+// Guia em docs/montar.md.
+//     Arrange arrange(scene, "meu-jogo", "fases/rua.cena.toml", read);
+//     arrange.tap(x, y, view);                                // um clique escolhe
+//     if (arrange.drag(held, from, at, view)) unsaved = true;  // a cada quadro; verdadeiro quando a cena mudou
+//     arrange.set("giro", 2, "90"), arrange.undo();
+#pragma once
+#include <array>
+#include <functional>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "atelie/commands.h"
+#include "atelie/handles.h"
+#include "atelie/sight.h"
+#include "atelie/snap.h"
+
+namespace atelie {
+class Arrange {
+public:
+    using Read = std::function<std::optional<Mesh>(const std::string& file, std::string& why)>;  // no computador, `load_mesh`, com a pasta do projeto na frente
+
+    // `folder` é a pasta do projeto e `file` o caminho da cena a partir dela, para as peças prontas. Sem `read`, peça com malha aparece como caixa.
+    explicit Arrange(Scene scene = {}, std::string folder = {}, std::string file = {}, Read read = {});
+    Arrange(const Arrange&) = delete;                       // os comandos guardam o endereço da biblioteca daqui
+    Arrange& operator=(const Arrange&) = delete;
+
+    const Scene& scene() const { return editor.scene(); }   // a que se grava
+    const Scene& shown() const { return whole; }            // a inteira, com as peças prontas abertas e o arrasto que ainda não foi solto
+    const std::vector<Target>& targets() const { return seen; }  // o que se vê e se escolhe: uma caixa ou uma malha por peça
+    std::string owner(const std::string& id) const { return id.substr(0, id.find('/')); }  // de quem é o que se clicou: a peça pronta inteira
+    Flaws flaws;                                            // o que não deu para abrir ou ler, para mostrar a quem usa
+
+    Sight sight;
+    bool look_at(const std::string& piece = {});            // põe a peça inteira na vista; sem dizer qual, a cena toda. Falso se não há o que olhar
+    std::string chosen;                                     // o número da peça escolhida; vazio se nenhuma
+    Grid grid;                                              // o passo que a cena diz
+    float reach = .5f;                                      // de quão perto, em metros, um ponto de encaixe puxa a peça
+    float slop = 4;                                         // o ponteiro anda isto, na unidade da vista, antes de o arrasto valer: um clique não mexe em nada
+
+    // ---- o ponteiro, na unidade da vista ----
+    bool tap(float x, float y, Rect view);                  // escolhe a peça sob o ponteiro, ou nenhuma; verdadeiro se a escolha mudou
+    // A cada quadro, com o arrasto como vem de `Actions::drag`. Quem começa numa alça leva a peça; quem começa fora gira a câmera, ou anda com ela se
+    // `pan`. Com `loose`, a peça não para na grade nem gruda. Ao soltar, o lugar novo vira um comando só. Verdadeiro no quadro em que a cena mudou.
+    bool drag(bool held, Vec2 from, Vec2 at, Rect view, bool pan = false, bool loose = false);
+    void cancel();                                          // larga o arrasto, e a peça ou a câmera volta para onde estava
+    Grip holding() const { return mode == Mode::Carrying ? grip : Grip::None; }
+    bool carrying() const { return mode == Mode::Carrying; }
+    std::optional<Handles> handles(Rect view) const;        // as da peça escolhida
+    const std::optional<Join>& joined() const { return stuck; }  // durante o arrasto: em que ponto de encaixe a peça está grudada
+
+    // ---- por número, e desfazer ----
+    std::array<double, 3> numbers(std::string_view field) const;  // "em" ou "giro" da peça escolhida
+    std::string set(std::string_view field, int axis, std::string_view text);  // um número só, como se escreve: "2,5" ou "2.5". Devolve por que não deu
+    Answer run(const std::vector<std::string>& lines);      // qualquer comando do núcleo; a vista acompanha
+    bool undo(), redo();
+    bool save(const std::string& path, Flaws& why) const { return editor.scene().save(path, why); }
+    int changes = 0;                                        // quantas vezes a cena mudou, contando desfazer e refazer: para saber se há o que gravar
+
+private:
+    struct Shape { Mesh mesh; Vec3 low, high; bool ok = false; };
+    void refresh(), place_all();
+    const Shape* shape(const std::string& id, const std::string& file);
+    std::array<double, 3> numbers(const Piece&, std::string_view field) const;
+    bool drop();
+
+    Library library;
+    Editor editor;
+    std::string file;
+    Read read;
+    Scene whole;
+    std::vector<Target> seen;
+    std::map<std::string, Shape> shapes;                    // por arquivo; cada um se lê uma vez
+    enum class Mode { Idle, Looking, Carrying, Ignored } mode = Mode::Idle;
+    Grip grip = Grip::None;
+    bool moved = false;
+    Vec2 last;
+    Sight sight_before;
+    Handles held;
+    std::array<double, 3> at_before{}, turn_before{};
+    std::optional<Join> stuck;
+};
+}  // namespace atelie
