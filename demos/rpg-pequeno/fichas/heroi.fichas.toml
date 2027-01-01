@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+
+[fichas]
+formato = 1
+
+[dalva]
+nome = "Dalva"
+sobre = "Cuida das lanternas de Cinzal. Foi a primeira a ver a luz falhar."
+classe = "lanterneira"
+arma = "vara-de-acender"
+roupa = "casaco-de-la"
+
+[nara]
+nome = "Nara"
+sobre = "Sabe que raiz cura e que raiz mata."
+classe = "raizeira"
+arma = "foice-curta"
+roupa = "casaco-de-la"
+
+[tiao]
+nome = "Tião"
+sobre = "Escora as galerias. Não gosta de descer, e desce."
+classe = "lenhador"
+arma = "machado-de-lenha"
+roupa = "casaco-de-la"

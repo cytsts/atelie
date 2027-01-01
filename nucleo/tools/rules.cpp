@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <filesystem>
 
+#include "atelie/cards.h"
 #include "atelie/data.h"
 #include "atelie/image.h"
 #include "atelie/match.h"
@@ -65,6 +66,7 @@ struct Runner {
     std::string folder, only, where = "testes";
     bool record = false;
     int ran = 0, fell = 0, recorded = 0;
+    Cards cards;                                            // as da pasta fichas/ do projeto, como no jogador. Cada teste recebe a sua cópia
 
     // Onde o arquivo está de verdade, seguindo os atalhos, é dentro do projeto? O que ainda não há vale pela pasta em que vai nascer.
     bool inside(const fs::path& file) const {
@@ -91,7 +93,7 @@ struct Runner {
         bool there = false, chosen = false;
         struct Played { Piece file; Data table; };
         std::map<std::string, Played> games;                // as que este teste repete: o arquivo, e a tabela sem o fim
-        Editor editor;
+        Editor editor({}, nullptr, {}, cards);
         Match match;
         std::error_code none;
         std::string temporary = (fs::temp_directory_path(none) / "atelie-testar-XXXXXX").string();  // as partidas que o teste guarda somem com ele
@@ -171,7 +173,19 @@ struct Runner {
             ran += r.ran, fell += r.fell;
         }
     }
+    // Com defeito, não abrem pela metade: nenhum teste roda.
+    bool deal() {
+        std::error_code none;
+        const std::string from = folder + "/fichas";
+        if (!fs::is_directory(from, none)) return true;
+        Flaws flaws;
+        auto read = Cards::load(from, flaws, [this](const std::string& file) { return inside(file) ? "" : "fica fora da pasta do projeto"; });
+        for (const Flaw& f : flaws) fprintf(stderr, "fichas/%s\n", f.say().c_str());
+        if (read) cards = std::move(*read);
+        return read.has_value();
+    }
     int all() {
+        if (!deal()) return 1;
         std::vector<std::string> files;
         std::error_code none;
         for (const auto& entry : fs::directory_iterator(folder + "/" + where, none)) if (entry.path().extension() == ".lua") files.push_back(where + "/" + entry.path().filename().string());

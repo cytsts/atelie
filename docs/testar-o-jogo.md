@@ -43,7 +43,8 @@ end)
   Acabar sem receber o resultado reprova: o que se ia conferir nele não foi conferido.
 - **Teste que demora minutos** fica em `testes/longos/`, e só roda com `--longos`: o de todo dia continua rápido.
 - O teste tem as funções do motor, com uma cena vazia: `sortear`, que começa sempre da semente zero, `semear`, `dizer`, e `guardar` e `recuperar`, numa
-  pasta que some no fim. As do jogador, como `acao`, não há: dê as suas à regra.
+  pasta que some no fim. Se o projeto tem a pasta `fichas/`, `ficha` e `fichas` leem as [fichas](fichas.md) dele; com defeito nelas, nenhum teste roda, e
+  o motivo sai com a linha. O que um teste muda numa ficha some no fim dele. As do jogador, como `acao`, não há: dê as suas à regra.
 
 ### Regras que não usam nada de fora
 

@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+
+[fichas]
+formato = 1
+
+[agua]
+nome = "Água"
+forte = ["brasa"]
+fraco = ["raiz"]
+
+[brasa]
+nome = "Brasa"
+forte = ["raiz"]
+fraco = ["agua"]
+
+[breu]
+nome = "Breu"
+forte = ["luz"]
+fraco = ["breu"]
+
+[luz]
+nome = "Luz"
+forte = ["breu"]
+fraco = ["luz"]
+
+[raiz]
+nome = "Raiz"
+forte = ["agua"]
+fraco = ["brasa"]

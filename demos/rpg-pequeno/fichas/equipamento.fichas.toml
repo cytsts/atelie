@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: MIT
+
+[fichas]
+formato = 1
+
+[capa-encerada]
+nome = "Capa encerada"
+preco = 180
+lugar = "roupa"
+nivel = 5
+vida = 8
+defesa = 6
+espirito = 6
+protege = ["breu"]
+
+[casaco-de-la]
+nome = "Casaco de lã"
+preco = 25
+lugar = "roupa"
+defesa = 2
+espirito = 1
+
+[couro-de-mina]
+nome = "Couro de mina"
+preco = 90
+lugar = "roupa"
+nivel = 3
+vida = 6
+defesa = 5
+espirito = 3
+
+[dente-de-alho]
+nome = "Dente de alho"
+preco = 40
+lugar = "amuleto"
+resiste = ["veneno"]
+
+[figa]
+nome = "Figa"
+preco = 40
+lugar = "amuleto"
+resiste = ["sono"]
+
+[foice-curta]
+nome = "Foice curta"
+preco = 30
+lugar = "arma"
+classes = ["raizeira"]
+ataque = 3
+espirito = 2
+
+[foice-de-prata]
+nome = "Foice de prata"
+preco = 140
+lugar = "arma"
+nivel = 4
+classes = ["raizeira"]
+ataque = 6
+espirito = 6
+elemento = "raiz"
+
+[machado-de-lenha]
+nome = "Machado de lenha"
+preco = 30
+lugar = "arma"
+classes = ["lenhador"]
+ataque = 4
+
+[machado-de-rachar]
+nome = "Machado de rachar pedra"
+preco = 150
+lugar = "arma"
+nivel = 4
+classes = ["lenhador"]
+ataque = 10
+
+[vara-de-acender]
+nome = "Vara de acender"
+preco = 30
+lugar = "arma"
+classes = ["lanterneira"]
+ataque = 2
+espirito = 3
+
+[vara-de-cobre]
+nome = "Vara de cobre"
+preco = 140
+lugar = "arma"
+nivel = 4
+classes = ["lanterneira"]
+ataque = 4
+espirito = 7
+elemento = "luz"

@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MIT
+[tipo]
+formato = 1
+nome = "Decisões"
+sobre = "Uma regra do inimigo: quando serve, que golpe faz e com que peso entra no sorteio."
+
+[campos.golpe]
+nome = "Golpe"
+tipo = "ficha"
+aponta = "golpe"
+
+[campos.quando]
+nome = "Quando"
+tipo = "escolha"
+opcoes = ["sempre", "vida ate", "aliado ferido", "alvo sem estado", "de tantas em tantas rodadas", "sozinho"]
+padrao = "sempre"
+
+[campos.valor]
+nome = "Valor"
+sobre = "a porcentagem de vida, em vida ate e aliado ferido; de quantas em quantas rodadas"
+tipo = "inteiro"
+de = 0
+ate = 100
+padrao = 0
+
+[campos.mira]
+nome = "Mira"
+tipo = "escolha"
+opcoes = ["qualquer", "menos vida", "mais vida"]
+padrao = "qualquer"
+
+[campos.peso]
+nome = "Peso"
+sobre = "entre as que servem, a de peso 20 sai o dobro das vezes da de 10"
+tipo = "inteiro"
+de = 1
+ate = 100
+padrao = 10

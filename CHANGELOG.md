@@ -75,3 +75,5 @@ O jogador repete uma partida gravada, com `--repetir`, e o script fecha o jogo c
 Empurra-caixas, ainda sem tela: as regras e vinte fases nossas em texto, cada uma com a solução mais curta provada, e o passo a passo para fazer mais. Veja `demos/empurra-caixas/README.md`.
 Regras da demo Pong: a bola que não atravessa a raquete, dedo e tecla dos dois lados, máquina em três níveis e a gravação que dá o mesmo jogo. Ainda sem tela. Veja `demos/pong/README.md`.
 Eventos sem código: baú, porta trancada, missão com escolha e loja em comandos em português, sem script, com páginas, chaves, variáveis, grupo e bolsa guardados na partida, conversa com nome e rosto, teste em texto e conferência com arquivo e linha. `python3 exemplos/vila/criar.py PASTA` cria uma vila assim. Veja `docs/eventos.md`.
+Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a pasta `fichas/`, e diz a linha se há defeito nelas.
+Demo do RPG pequeno, só a batalha por turno: heróis, golpes, inimigos e chefe são fichas, e quem troca a ficha muda o jogo. Veja `demos/rpg-pequeno/README.md`.
