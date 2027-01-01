@@ -31,7 +31,7 @@ public:
     std::string notice;                                     // o último aviso a quem usa: o que se gravou, ou por que não deu
     std::unique_ptr<CardTable> cards;                       // o miolo do painel "fichas", sobre o mesmo `Editor`
 
-    // Jogar no lugar: enquanto `play` existe, a vista mostra a cópia que roda, e a cena de `arrange` não se edita nem se grava.
+    // Jogar no lugar: enquanto `play` existe, a vista mostra a cópia que roda, e nem a cena de `arrange` nem as fichas se editam ou gravam.
     std::unique_ptr<Play> play;
     struct { std::string scene, at; std::vector<std::string> state; } begin;  // de onde se joga: outra cena do projeto, "camera" ou "x,y,z", e arquivos de partida ou `campo=valor`
     std::string broken;                                     // por que o último jogo não começou, ou parou sozinho; fica na vista até o próximo clique
@@ -73,6 +73,7 @@ protected:
     int placing = -1;                                       // o que o próximo clique na vista cria, de `Arrange::offers`; -1 se nada
     struct PlayButtons { Rect play, here; };                // na vista; durante o jogo só o primeiro, que para. Sem tamanho se não couberam
     PlayButtons play_buttons(Rect body) const;
+    Rect play_corner() const;                               // onde eles ficam: na vista à frente e, durante o jogo, no lugar dela mesmo atrás de outra aba
     std::vector<Target> stage;                              // o que se vê do jogo
     Viewpoint watching;                                     // a câmera dele: a do editor fica onde estava
     Brush brush;
@@ -85,7 +86,7 @@ private:
     void shortcuts(), keys(float seconds), type(const std::vector<char32_t>& letters), card_keys(const std::vector<char32_t>& letters);
     void step(bool back), save_cards();
     void look_around(Viewpoint&, float seconds);            // a roda e as teclas que andam com a câmera
-    void play_frame(float seconds), show_play(), paint_play(Rect body);
+    void play_frame(float seconds), show_play(), paint_play(Rect body), paint_buttons(Rect body);
     std::vector<std::string> lines_of(const std::string& text, float height, float width);
     bool tap_pieces(float x, float y);
     void copy_chosen(), erase_chosen();

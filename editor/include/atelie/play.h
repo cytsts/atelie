@@ -12,6 +12,7 @@
 #include <optional>
 #include <string>
 
+#include "atelie/commands.h"
 #include "atelie/mesh.h"
 #include "atelie/script.h"
 
@@ -34,7 +35,10 @@ public:
     static constexpr int MostTicks = 5;                     // por quadro: se a máquina não dá conta, o jogo anda mais devagar, e não trava
     static constexpr size_t MostScripts = 1000;
 
+    // Joga uma cópia do que `editor` tem: a cena, as fichas, a biblioteca, os comandos e os campos do jogo, e a guarda, com os tetos e as recusas dela.
     // `folder` é a pasta do projeto, e `file` o caminho da cena nela. Nulo se não dá para começar, com o motivo: também se um script errou já no `comeco`.
+    static std::unique_ptr<Play> start(const Editor& editor, const std::string& folder, const std::string& file, const PlayFrom& from, std::string& why, Read read = {});
+    // O mesmo só com uma cena: sem fichas, sem guarda e com os comandos que já vêm.
     static std::unique_ptr<Play> start(const Scene& scene, const std::string& folder, const std::string& file, const PlayFrom& from, std::string& why, Read read = {});
     ~Play();
 
@@ -43,6 +47,7 @@ public:
     const std::string& error() const;                       // o que parou o jogo: arquivo, linha e motivo; vazio enquanto ele anda
 
     const Scene& scene() const;                             // a cópia, com o que os scripts mudaram
+    const Cards& cards() const;                             // e a das fichas
     const Scene& shown() const;                             // a mesma, com as peças prontas abertas: é a que se desenha
     Flaws flaws() const;                                    // o que não entrou na física, e não impede de jogar
     std::string hero() const;                               // a peça de `jogo.heroi`, ou nada

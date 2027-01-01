@@ -18,7 +18,7 @@ import tomllib
 import unicodedata
 from pathlib import Path
 
-from comum import ROOT, Problem, digest, files, git, read_toml, report
+from comum import LETTERS, MEDIA, ROOT, Problem, digest, files, git, read_toml, report
 
 CODE = (".py", ".sh", ".c", ".cc", ".cpp", ".h", ".hpp", ".fsl", ".lua", ".cmake", "CMakeLists.txt", "gate")
 BLENDER = "pontes/blender/"
@@ -33,11 +33,7 @@ ALLOWED = {
 }
 FOREIGN = ("motor/forge/", "motor/sistema/", "motor/externos/", "nucleo/externos/", "fisica/externos/", "som/externos/")
 BEHIND = "/externos/"                                       # o que está em MODULO/externos fica atrás da nossa interface: só MODULO/src o inclui
-# Imagem, som, letra e modelo: cada um precisa de ficha. As fotos da documentação são nossas e ficam com a licença do projeto.
-MEDIA = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tga", ".svg", ".psd", ".kra", ".ora", ".xcf", ".ktx", ".dds", ".exr", ".hdr", ".ktx2", ".tif", ".tiff", ".ico", ".avif", ".aseprite",
-         ".wav", ".ogg", ".mp3", ".flac", ".opus", ".aac", ".m4a", ".mid", ".ttf", ".otf", ".woff", ".woff2", ".glb", ".gltf", ".fbx", ".obj", ".stl", ".blend",
-         ".mp4", ".mov", ".webm")
-LETTERS = (".ttf", ".otf", ".woff", ".woff2")
+# As fotos da documentação são nossas, não precisam de ficha e ficam com a licença do projeto.
 CARDS, PHOTOS = "fichas.toml", ("docs/", (".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"))
 SECRETS = {
     "chave privada": r"-----BEGIN [A-Z ]*PRIVATE KEY",
@@ -137,7 +133,7 @@ def check_art(root=ROOT):
     skipped = foreign(root)
     for path in files(root):
         name = path.relative_to(root).as_posix()
-        if name.lower().endswith(MEDIA) and not name.startswith(skipped) and path not in carded and not (name.startswith(PHOTOS[0]) and name.lower().endswith(PHOTOS[1])):
+        if name.lower().endswith(MEDIA + LETTERS) and not name.startswith(skipped) and path not in carded and not (name.startswith(PHOTOS[0]) and name.lower().endswith(PHOTOS[1])):
             problems.append(f"{name}: sem ficha: diga autor, origem e licença num {CARDS} da pasta dele ou de uma de cima")
     return problems
 

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """De quem é o teclado, na janela do editor com a vista e a tabela das fichas lado a lado, numa tela virtual: com a tabela em uso, Delete, Ctrl+D e as letras não
-chegam à cena; com a cena em uso, não chegam à tabela; e Ctrl+Z desfaz um passo só, na fila que é das duas.
+chegam à cena; com a cena em uso, não chegam à tabela; e Ctrl+Z desfaz um passo só, na fila que é das duas. Jogando, o teclado e os cliques não chegam a
+nenhuma das duas, as fichas que o script muda são as da cópia, e F5 e Parar funcionam com a tabela na frente da vista.
 Uso: keyboard.py <atelie_editor_window> <pasta> <fichas de exemplo>"""
 import os, shutil, sys
 from pathlib import Path
@@ -99,5 +100,42 @@ with Screen() as t:
     assert p.last("digita ") == "digita -" and "vida = 126" in heroes(), "com a cena em uso, uma tecla chegou à tabela"
     chord("Control_L", "z"), chord("Control_L", "z")
     p.expect(lambda: steps(p) == (3, 2) and "parede-1" in p.last("lista ") and "vida = 125" in heroes(), "da cena também se desfaz a ficha, e o arquivo dela acompanha")
+
+    # F5 com uma célula aberta: o que serve vale antes do jogo, e o que não serve não o deixa começar.
+    click("celula 0 vida ")
+    p.expect(lambda: p.last("digita ") == "digita 125", "a célula abre antes do jogo")
+    t.tap("9"), t.tap("9"), t.tap("F5")
+    p.expect(lambda: p.last("parou ").startswith("parou O jogo não começou. A ficha que se estava escrevendo não serve: "), "com um valor que não serve na célula, F5 não joga e diz por quê")
+    assert p.last("jogando ") == "jogando não" and p.last("digita ") == "digita 12599" and "vida = 125" in heroes(), "a célula devia continuar aberta, com o que se escreveu"
+    t.tap("BackSpace"), t.tap("BackSpace"), t.tap("BackSpace"), t.tap("7"), t.tap("F5")
+    p.expect(lambda: p.last("jogando ") == "jogando sim" and p.last("digita ") == "digita -" and "vida = 127" in heroes(), "com um que serve, a ficha muda e o jogo começa")
+    before, file, now = scene(p), heroes(), steps(p)
+    [t.tap(key) for key in ("5", "Return", "Delete", "Down")], chord("Control_L", "z"), chord("Control_L", "y"), chord("Control_L", "d"), t.button(5)
+    click("celula 0 vida ")
+    p.expect(lambda: p.last("aviso ").startswith("aviso Jogando: pare com F5"), "o clique na tabela, jogando, só traz o aviso")
+    click("apaga 0 "), click("nova "), [t.tap(key) for key in ("6", "Return")]
+    assert p.last("jogando ") == "jogando sim" and (scene(p), heroes(), steps(p), p.last("digita ")) == (before, file, now, "digita -"), "jogando, o teclado ou um clique mexeu nas fichas ou na cena"
+    t.tap("F5")
+    p.expect(lambda: p.last("jogando ") == "jogando não", "F5 para, com a tabela em uso")
+    assert (scene(p), heroes(), steps(p), life(p), p.last("digita ")) == (before, file, now, "127", "digita -"), "parado o jogo, as fichas e a cena deviam ser as de antes"
+    t.tap("F10")
+    p.ends_well()
+
+    # A tabela na frente da vista, no mesmo lugar, e um script que muda as fichas da cópia.
+    (kept / "paineis.txt").write_text("atelie-paineis 1\nlado 0.18\n  abas 0 pecas\n  pilha 0.75\n    abas 1 vista fichas\n    abas 0 propriedades arquivos conversa\n")
+    (folder / "jogo").mkdir()
+    (folder / "jogo/rua.cena.toml").write_text('[cena]\nformato = 1\ntipo = "3d"\nscript.arquivo = "fere.lua"\n')
+    (folder / "jogo/fere.lua").write_text("function passo()\n  local quem = fichas('heroi')[1]\n  mudar_ficha('heroi', quem, 'vida', 1)\n  criar{nome = 'Marca ' .. ficha('heroi', quem, 'vida')}\n  tirar('cena', 'script.arquivo')\nend\n")
+    p = Program(program, t, "--tela", "1200x700", "--arrumacao", kept, "--fichas", cards, folder / "jogo/rua.cena.toml")
+    p.expect(lambda: "PRONTO" in p.said() and p.last("tipo heroi "), "o editor abriu com a tabela na frente da vista", 20)
+    hand = Hand(t, p)
+    click("tipo heroi "), t.tap("F5")
+    p.expect(lambda: p.last("jogando ") == "jogando sim" and any(line.startswith("jogo marca-1-") for line in p.said()), "F5 joga com a tabela à frente, e o script muda a ficha da cópia")
+    assert heroes() == file and life(p) == "127", "o jogo mudou as fichas do editor"
+    click("botão jogar ")
+    p.expect(lambda: p.last("jogando ") == "jogando não", "o botão Parar funciona com a tabela na frente da vista")
+    assert heroes() == file and life(p) == "127" and p.last("digita ") == "digita -" and steps(p) == (0, 0), "parar não devolveu as fichas, ou o clique em Parar chegou à tabela"
+    t.tap("F5"), p.expect(lambda: p.last("jogando ") == "jogando sim", "joga outra vez")
+    t.tap("F5"), p.expect(lambda: p.last("jogando ") == "jogando não", "e F5 para")
     t.tap("F10")
     p.ends_well()

@@ -138,6 +138,8 @@ bool setup(Bytes packet, uint32_t channels) {
 }
 
 // As páginas de um cabeçalho igual, com as anotações vazias. O que vinha depois dele na última página vai junto.
+// A soma e o número de sequência de cada página ficam os da última do arquivo, e não são refeitos. Serve para quem lê aqui: o stb_vorbis pula o número, e só
+// confere a soma quando procura uma página no meio, depois de stb_vorbis_flush_pushdata(), que o miniaudio não chama. Outro leitor de Ogg recusaria.
 std::vector<uint8_t> rewrite(const Pages& pages, Bytes setup) {
     std::vector<uint8_t> out(pages.all.begin(), pages.all.begin() + 58), data{3, 'v', 'o', 'r', 'b', 'i', 's', 0, 0, 0, 0, 0, 0, 0, 0, 1};  // a primeira página tem sempre 58 bytes
     std::vector<uint8_t> sizes{uint8_t(data.size())};

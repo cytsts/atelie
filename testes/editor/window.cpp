@@ -95,7 +95,7 @@ private:
         }
         if (play && !play->said().empty()) say("diz ", play->said().back());
         say("parou ", broken.empty() ? "-" : broken);
-        const PlayButtons go = play_buttons(view);
+        const PlayButtons go = play_buttons(play_corner());
         for (const auto& [r, name] : {std::pair<Rect, const char*>{go.play, "botão jogar "}, {go.here, "botão daqui "}}) snprintf(line, sizeof line, "%.0f %.0f", double((r.x + r.w / 2) * s), double((r.y + r.h / 2) * s)), say(name, r.w > 0 ? line : "-");
         say("gruda ", a.joined() ? a.owner(a.joined()->other.piece) + " " + a.joined()->other.name : "-");
         for (size_t i = 0; i < fields.size(); i++) {

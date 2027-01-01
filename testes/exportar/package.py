@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
-"""O pacote de um jogo: igual a cada vez, abre noutro lugar, leva só o que precisa e diz de quem é cada peça. Uso: package.py <atelie_probe> <colisao>"""
-import contextlib, io, os, re, shutil, subprocess, sys, tempfile
+"""O pacote de um jogo: igual a cada vez, abre noutro lugar, leva só o que precisa e diz de quem é cada peça. Uso: package.py <atelie_probe> <colisao> <um programa que toca som>"""
+import contextlib, io, os, re, shutil, struct, subprocess, sys, tempfile
 from pathlib import Path
 
 from outside import ROOT, boxed, unpack
-import exportar
+import comum, conferir, exportar
 from comum import Problem, read_toml
 
-probe, collision = map(Path, sys.argv[1:3])
+probe, collision, sound = map(Path, sys.argv[1:4])
 DRAWING = '[[peca]]\nnome = "Desenho de teste"\nlicenca = "CC-BY-4.0"\nentra = "arte"\norigem = "https://exemplo.org"\npara = "o herói"\n'
 CARD = '[[arquivo]]\nnome = "%s"\nautor = "Ana de Teste"\norigem = "https://exemplo.org/vento"\nlicenca = "%s"\npara = "o vento da montanha"\n'
 LIBRARY = '[[peca]]\nnome = "Sonda"\nlicenca = "MIT"\nentra = "dentro"\norigem = "https://exemplo.org"\npara = "provar"\narquivo = "libatelie_probe_lib.so"\ntexto = "sonda.txt"\n'
@@ -27,6 +27,21 @@ def refuses(part, *args, **more):
         assert part in str(problem), f"recusou por outro motivo: {problem}"
         return print("certo: recusa", part)
     sys.exit(f"ERRO: aceitou, e devia recusar: {part}")
+
+
+def weakened(program):
+    """O programa com todo pedido de versão marcado como fraco (VER_FLG_WEAK): se a versão falta, o carregador avisa, e abre assim mesmo."""
+    said = subprocess.run(["readelf", "-SW", program], capture_output=True, text=True, check=True, env={**os.environ, "LC_ALL": "C"}).stdout
+    at, data = int(re.search(r"\.gnu\.version_r\s+\S+\s+\S+\s+(\S+)", said)[1], 16), bytearray(program.read_bytes())
+    while True:
+        _version, count, _file, first, after = struct.unpack_from("<HHIII", data, at)
+        each = at + first
+        for _ in range(count):
+            struct.pack_into("<H", data, each + 4, 2)
+            each += struct.unpack_from("<I", data, each + 12)[0]
+        if not after:
+            return bytes(data)
+        at += after
 
 
 def run(folder, *command):
@@ -110,7 +125,9 @@ with tempfile.TemporaryDirectory() as place:
 
     # Sem --nome, vale o nome do projeto.toml.
     for wrong, why in (("[projeto\n", "projeto.toml: não se lê"), ("formato = 1\n", "projeto.toml: falta o nome"), ("projeto = 3\n", "projeto.toml: falta o nome"), ("[projeto]\nnome = 3\n", "projeto.toml: falta o nome"),
-                       ("[projeto]\nnome = ' '\n", "projeto.toml: falta o nome"), ('[projeto]\nnome = "Vila\\nExec=outro"\n', "o nome do jogo precisa")):
+                       ("[projeto]\nnome = ' '\n", "projeto.toml: falta o nome"), ('[projeto]\nnome = "Vila\\nExec=outro"\n', "o nome do jogo precisa"),
+                       ('[projeto]\nnome = "Vila\\u001b[2J"\n', "nem caractere de controle"), ('[projeto]\nnome = "Vila\\u2028do Sul"\n', "nem caractere de controle"), (f'[projeto]\nnome = "{"v" * 81}"\n', "tem 81 letras, e cabem 80"),
+                       (f'[projeto]\nnome = "{"㎏" * 41}"\n', "letras, e cabem 80")):
         (game / "projeto.toml").write_text(wrong)
         refuses(why, probe, game, out=place)
     (game / "projeto.toml").write_text('[projeto]\nformato = 1\nnome = "Ilha do Sul"\ncena = "cenas/inicio.cena.toml"\n')
@@ -141,6 +158,29 @@ with tempfile.TemporaryDirectory() as place:
         (game / "arte/fichas.toml").write_text(wrong)
         refuses(why, probe, game, out=place)
     shutil.rmtree(game / "arte"), (game / "marca.png").unlink(), (game / "fichas.toml").unlink()
+    assert exportar.MEDIA is conferir.MEDIA is comum.MEDIA and exportar.LETTERS is conferir.LETTERS is comum.LETTERS, "há duas listas do que precisa de ficha"
+
+    # Um valor de várias linhas não finge ser outra peça nos créditos.
+    (game / "vento.wav").write_text("x")
+    (game / "fichas.toml").write_text(CARD.replace('"Ana de Teste"', '"""Ana\n- Falsa: nada"""').replace('"o vento da montanha"', '"""o vento\r\n\n  da montanha"""') % ("vento.wav", "CC0-1.0"))
+    (game / "licencas.toml").write_text(DRAWING.replace('"o herói"', '"""o herói\n- Outra falsa: nada"""') + LIBRARY)
+    credits = (unpack(quietly(probe, game, out=place / "linhas")[0], place / "linhas-aberto") / "CREDITOS.txt").read_text()
+    assert "\n- vento.wav: o vento da montanha. De Ana - Falsa: nada. Licença CC0-1.0." in credits and "\n- Desenho de teste: o herói - Outra falsa: nada. Licença" in credits and "\n- Falsa" not in credits and "\n- Outra" not in credits, credits
+    (game / "vento.wav").unlink(), (game / "fichas.toml").unlink()
+
+    # A letra se confere pelo caminho: outra de mesmo nome, noutra pasta, não pega carona na licença da primeira.
+    for part in ("fontes/a/letra.ttf", "fontes/b/letra.ttf"):
+        (game / part).parent.mkdir(parents=True), (game / part).write_text(part)
+    letter = lambda path: LIBRARY.replace("libatelie_probe_lib.so", path).replace('"dentro"', '"letra"').replace('"MIT"', '"OFL-1.1"')
+    for said_as, lacks in (("letra.ttf", "fontes/a/letra.ttf"), ("fontes/a/letra.ttf", "fontes/b/letra.ttf"), ("fontes/b/letra.ttf", "fontes/a/letra.ttf")):
+        (game / "licencas.toml").write_text(DRAWING + LIBRARY + letter(said_as))
+        refuses(f'{lacks} vai no pacote e ninguém disse a licença: ponha em licencas.toml uma peça com arquivo = "{lacks}"', probe, game, out=place)
+    (game / "fichas.toml").write_text(CARD % ("fontes/a/letra.ttf", "CC0-1.0")), (game / "licencas.toml").write_text(DRAWING + LIBRARY)
+    refuses("fontes/b/letra.ttf vai no pacote", probe, game, out=place)
+    (game / "licencas.toml").write_text(DRAWING + LIBRARY + letter("fontes/b/letra.ttf"))
+    quietly(probe, game, out=place)
+    shutil.rmtree(game / "fontes"), (game / "fichas.toml").unlink(), (game / "licencas.toml").write_text(DRAWING + LIBRARY)
+    print("certo: cada letra com a licença dela, pelo caminho inteiro")
     print("certo: as fichas do jogo viram créditos, e arte ou som sem ficha é avisado")
 
     # Um licencas.toml mal escrito dá uma frase, e não uma pilha de erros do Python.
@@ -209,6 +249,10 @@ with tempfile.TemporaryDirectory() as place:
         assert program.read_bytes() != good
         code, said = opens(folder)
         assert code == 1 and said.startswith("O jogo não abre neste computador. Falta:\n- ") and why in said and said.count("\n- ") == 1, said
+    # A mesma versão que falta, mas pedida como fraca: o carregador diz "weak version ... not found" e abre, e o jogo também tem de abrir.
+    program.write_bytes(good), program.write_bytes(re.sub(rb"GLIBC_2\.", b"GLIBC_9.", weakened(program)))
+    code, said = opens(folder)
+    assert "O jogo não abre" not in said, said
     program.write_bytes(good), library.rename(folder / "guardada")
     alert = "O jogo não abre neste computador. Falta:\n- a biblioteca libatelie_probe_lib.so\n"
     for window in (None, "kdialog", "zenity"):              # sem nenhuma das duas; só com a do KDE; com as duas, vale a zenity
@@ -235,6 +279,11 @@ with tempfile.TemporaryDirectory() as place:
     credits = (folder / "CREDITOS.txt").read_text()
     assert "Jolt Physics" in credits and "The Forge" not in credits and "Box2D" not in credits and "Blender" not in credits, credits
     assert "Permission is hereby granted" in (folder / "licencas/jolt-physics.txt").read_text()
+    assert "miniaudio" not in credits and "stb_vorbis" not in credits, credits
+    folder = unpack(quietly(sound, out=place / "s")[0], place / "som")
+    credits = (folder / "CREDITOS.txt").read_text()
+    assert "- miniaudio: som. Licença MIT-0." in credits and "- stb_vorbis: ler som em Ogg Vorbis. Licença MIT." in credits and "Jolt" not in credits, credits
+    assert all((folder / f"licencas/{name}.txt").is_file() for name in ("miniaudio", "stb-vorbis"))
     bare = place / "sem-nomes"
     subprocess.run(["strip", "-o", bare, collision], check=True)
     made, said = quietly(bare, out=place / "d")

@@ -224,8 +224,8 @@ void EditorWindow::update(float seconds) {
         const float x = where->x / s, y = where->y / s;
         changed |= dock.tap(x, y);
         if (!play) hear_from(x, y);                         // depois da aba, que pode ter trocado quem está à frente
-        const PlayButtons buttons = play_buttons(body);
-        const bool here = buttons.here.has(x, y), edits = front_body("propriedades").has(x, y) || front_body("pecas").has(x, y);
+        const PlayButtons buttons = play_buttons(play_corner());
+        const bool here = buttons.here.has(x, y), edits = table.has(x, y) || front_body("propriedades").has(x, y) || front_body("pecas").has(x, y);
         int field = -1;
         broken.clear();
         for (size_t i = 0; i < fields.size(); i++) if (fields[i].box.has(x, y)) field = int(i);
@@ -249,18 +249,20 @@ void EditorWindow::update(float seconds) {
 // ---- jogar no lugar ----
 bool EditorWindow::start_play(bool from_camera) {
     stop_play(), arrange->cancel(), dock.cancel();          // um arrasto no meio é largado, e a peça volta para o lugar
+    if (!cards->commit()) return broken = "O jogo não começou. A ficha que se estava escrevendo não serve: " + cards->message, notice = "O jogo não começou: o motivo está na vista.", false;
+    save_cards();                                           // o que se escreveu na célula vale no jogo, e vai para o disco antes dele
     editing = -1, placing = -1, typing.clear(), broken.clear(), drag_in_sight = false;
     PlayFrom from{.scene = begin.scene, .at = {}, .state = {}};
     std::string why;
     for (const std::string& what : begin.state) if (why.empty()) why = add_state(from.state, what);
     if (from_camera || begin.at == "camera") from.at = arrange->sight.eye();
     else if (!begin.at.empty() && why.empty()) why = read_place(from.at, begin.at);
-    if (why.empty()) play = Play::start(arrange->scene(), scene_path.parent_path().string(), scene_path.filename().string(), from, why, [this](const std::string& file, std::string& reason) {
+    if (why.empty()) play = Play::start(arrange->commands(), scene_path.parent_path().string(), scene_path.filename().string(), from, why, [this](const std::string& file, std::string& reason) {
         const Shapes::One& s = arrange->shapes().find(file);
         return s.ok ? std::optional(s.mesh) : (reason = s.why, std::nullopt);
     });
     if (!play) return broken = "O jogo não começou. " + why, notice = "O jogo não começou: o motivo está na vista.", false;
-    watching = arrange->sight, hero_was.reset(), notice = "Jogando uma cópia: a cena não muda.";
+    watching = arrange->sight, hero_was.reset(), notice = "Jogando uma cópia: nem a cena nem as fichas mudam.";
     if (!play->hero().empty()) watching.target = *(hero_was = play->shown().place(play->hero()).at);
     return true;
 }
@@ -288,6 +290,11 @@ void EditorWindow::show_play() {
     if (play) stage = targets_of(play->shown(), arrange->shapes(), unseen);
     view.sync(arrange->shapes(), play ? stage : arrange->targets(), arrange->grid.step);
 }
+// Jogando, Parar continua ali mesmo com outra aba na frente da vista.
+Rect EditorWindow::play_corner() const {
+    const Dock::Pane* pane = play ? dock.pane("vista") : nullptr;
+    return pane ? pane->body : front_body("vista");
+}
 EditorWindow::PlayButtons EditorWindow::play_buttons(Rect body) const {
     constexpr float Wide = 92, Here = 122, Tall = 30, Edge = 12;
     PlayButtons found;
@@ -310,14 +317,19 @@ std::vector<std::string> EditorWindow::lines_of(const std::string& text, float h
     for (std::string& l : lines) l = brush.shorten(l, height, width);  // palavra sozinha maior que a linha
     return lines;
 }
-// Por cima da vista: os botões, a moldura de que está jogando, os recados do jogo, e por que ele parou.
-void EditorWindow::paint_play(Rect body) {
+void EditorWindow::paint_buttons(Rect body) {
     const Style& style = brush.style;
     const PlayButtons buttons = play_buttons(body);
     for (const auto& [r, name] : {std::pair<Rect, const char*>{buttons.here, "Jogar daqui"}, {buttons.play, play ? "Parar" : "Jogar"}}) if (r.w > 0) {
         brush.box(play ? mix(style.background, style.accent, .7f) : with(style.background, .85f), r.x, r.y, r.w, r.h, 5, true), brush.outline(style.accent, r.x, r.y, r.w, r.h);
         brush.text(name, style.text, r.x + r.w / 2, r.y + (r.h - brush.measure(name, 16).y) / 2, 16, Face::Body, Align::Center);
     }
+}
+// Por cima da vista: os botões, a moldura de que está jogando, os recados do jogo, e por que ele parou.
+void EditorWindow::paint_play(Rect body) {
+    const Style& style = brush.style;
+    const PlayButtons buttons = play_buttons(body);
+    paint_buttons(body);
     constexpr float Letter = 17, Step = 24;
     if (play) {
         for (int k = 0; k < 3; k++) brush.outline(style.accent, body.x + float(k), body.y + float(k), body.w - 2 * float(k), body.h - 2 * float(k));
@@ -350,6 +362,7 @@ RenderTarget* EditorWindow::draw(Cmd* cmd, int frame) {
     const Rect pixels{left, top, right - left, bottom - top};
     const bool shown = pixels.w >= 1 && pixels.h >= 1 && !(play ? play->shown() : arrange->shown()).flat;
     draw_dock(brush, dock, [this](const std::string& panel, Rect inside) { paint_panel(panel, inside); }, shown ? "vista" : "");
+    if (play && !in_front("vista")) paint_buttons(play_corner());
     if (shown) view.draw(cmd, frame, play ? stage : arrange->targets(), play ? watching : arrange->sight, pixels);
     transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
     if (shown) view.show(cmd, frame, pixels);

@@ -168,10 +168,10 @@ perguntar; ainda não está ligado à [física](fisica.md). Azulejo solto que ba
 int sheet = on_gpu.add_file(map.tiles.file, Filter::Point);       // em open()
 
 sprites.list.clear();                                             // a cada quadro
-show(map, sprites, camera, width(), height(), sheet);             // só o que a câmera vê
+show(map, sprites, camera, scene_width(), scene_height(), sheet);  // só o que a câmera vê
 sprites.list.push_back({.image = hero, .at = where});             // e o resto da cena
-sprites.arrange(camera, on_gpu.sheets, width(), height());
-on_gpu.draw(cmd, frame, sprites, width(), height());
+sprites.arrange(camera, on_gpu.sheets, scene_width(), scene_height());
+on_gpu.draw(cmd, frame, sprites, scene_width(), scene_height());
 ```
 
 `show` põe na lista das [imagens 2D](imagens-2d.md) os azulejos que estão na tela, e só eles: o custo é o da tela, e não o do mapa. Vale com zoom,

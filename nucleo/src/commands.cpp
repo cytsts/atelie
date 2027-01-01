@@ -69,7 +69,8 @@ void Change::rename_card(const std::string& type, const std::string& from, const
     const auto named = first_names.find({type, from});
     const std::string first = named == first_names.end() ? from : named->second;
     const bool lost = gone_cards.contains({type, first});
-    remove_card(type, from), card(type, to) = std::move(moved);
+    remove_card(type, from), remove_card(type, to);          // a que já tinha esse nome sai do lugar, e conta como perda
+    card(type, to) = std::move(moved);
     if (!lost) gone_cards.erase({type, first});
     first_names[{type, to}] = first;
 }
@@ -257,6 +258,11 @@ Editor::Editor(Scene scene, Library* l, std::string f, Cards cards) : live(std::
                   {any_type, any_card, {"desde", "a ficha em que o texto começa ou, sem tipo, o tipo: para ver o que ficou de fora", Rule::Text, 0, 80, false}}, show_cards});
 }
 
+Editor Editor::twin(Scene scene, Library* l, std::string f) const {
+    Editor other(std::move(scene), l, std::move(f), held);
+    other.known = known, other.fields = fields, other.guard = guard;
+    return other;
+}
 void Editor::teach(Command c) {
     const auto same = std::find_if(known.begin(), known.end(), [&](const Command& k) { return k.name == c.name; });
     if (same == known.end()) known.push_back(std::move(c)); else *same = std::move(c);
