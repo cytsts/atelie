@@ -23,6 +23,7 @@ Em `arte/baralho.py`, que o pôquer também usa:
   cores: paus verde, ouros laranja, copas vermelho, espadas azul. A folha tem uma linha por naipe e uma coluna por valor; o verso, de ondas, fica na quinta linha.
 - **Letras:** a cena não escreve. Cada letra é um esqueleto de traços e arcos, engrossado com `line`, do pincel. São duas folhas, de 18 e de 36 pontos, brancas, e
   `arte/letras.lua` diz onde está cada uma e quanto ocupa. Os quatro naipes também são letras.
+- **Foco:** quatro cantos amarelos de contorno escuro, no lugar dos do molde.
 - **Peças brancas:** botão, placa, balão e disco de vaza. O script lhes dá a cor com `imagem.cor`.
 
 Em `arte/pintar.py`, o fundo de madeira, o pano verde de 716 pontos e o disco da vaza. Rode-o, e escreva as fichas.
@@ -53,11 +54,13 @@ Em `scripts/jogo.lua`. Tudo cabe num quadrado de 720 pontos: deitada, a janela s
 ## 6. As telas e os textos
 
 `telas/nova.tela.toml` tem três listas, `variante`, `pessoas` e `nivel`, e os nomes vão em `menu.escolhas`, em `cenas/menu.cena.toml`. `placar.tela.toml` tem os tentos e a
-pausa. `passar.tela.toml` tapa a mesa enquanto o aparelho muda de mão. O nome do texto é montado: `jogo.pede_6` é o aumento que vale seis.
+pausa. `passar.tela.toml` fica por cima enquanto o aparelho muda de mão, com as cartas
+viradas atrás, e tem `volta = "pausar"`: **Esc** pausa, e não mostra a mão de ninguém. Em `cenas/menu.cena.toml` entram o pano e sete cartas, em volta do menu. Em `fim.tela.toml`, a caixa passa a 360 de
+largura, para o título caber numa linha. O nome do texto é montado: `jogo.pede_6` é o aumento que vale seis.
 
 ## 7. O som
 
-Os do molde, e mais `carta`, `embaralhar`, `aviso` e `erro`, copiados de `arte/sons`, com a ficha.
+Os do molde, e mais `carta`, `embaralhar`, `aviso` e `erro`, copiados de `arte/sons`, com a ficha. Apague `peca.wav`.
 
 ## 8. O teste da tela
 
@@ -66,5 +69,5 @@ Os do molde, e mais `carta`, `embaralhar`, `aviso` e `erro`, copiados de `arte/s
 
 ## 9. O percurso
 
-Em `testes/percurso.txt`: uma partida inteira de paulista, no nível fácil, com pedido, aumento e corrida, saindo no meio. Rode
+Em `testes/percurso.txt`: uma partida inteira de paulista, no nível fácil, por dedo, mouse, teclado e controle, com pausa no pedido e no fim da mão, saindo duas vezes. Rode
 `python3 ferramentas/conferir.py demo demos/truco --fotos FOTOS`, olhe as fotos, e de novo com `--tela 480x800`.
