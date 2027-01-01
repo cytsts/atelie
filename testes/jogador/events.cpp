@@ -135,6 +135,7 @@ static std::string plays(Person& p, bool english) {
 
     // a missão
     p.walk(640, 400), p.walk(288, 400), p.walk(288, 300), p.tap(K_E), pages = p.read();
+    check(p.talks() && p.at().y - p.at("rosa").y > 44, "quem joga fala com ela sem ficar por cima: " + std::to_string(p.at().y - p.at("rosa").y));
     p.marks["conversa"] = p.frames;
     check(pages.size() >= 2, "a fala comprida vem em páginas: " + std::to_string(pages.size()));
     std::string joined;
@@ -194,6 +195,8 @@ static void village(const fs::path& folder, const fs::path& tapes, bool record) 
         third.frame(), why = third.events->resume_from(1, found), third.frame(5);
         check(found && why.empty() && third.state().on("limoes-entregues") && third.state().money == 23 && std::hypot(third.at().x - there.x, third.at().y - there.y) < 1, "a partida volta com o estado e o lugar: " + why);
         check(third.gone("limao-1") && !third.talks(), "e a cena já vem como estava");
+        third.g->editor().run("mudar", {{"peca", "rosa"}, {"campo", "evento.alcance"}, {"valor", .2}}), third.walk(160, 400), third.walk(288, 400), third.walk(288, 300), third.tap(K_E);
+        check(third.talks(), "encostado de baixo, até quem alcança pouco conversa");
     }
     if (record) write(tapes / "marcas.txt", marks);
     check(ends[0] == ends[1], "o idioma não muda a história:\n" + ends[0] + ends[1]);
@@ -236,10 +239,45 @@ static void talks() {                                       // a mesma conversa,
     p.frame(3);
     const Vec2 spot = p.g->camera.to_screen(p.at("p"), {}, 1280, 720);
     p.touch(spot), check(p.talks() && has(p.flat(), "mais ou menos."), "o dedo na peça começa, e sem letra a letra vem inteira: " + p.flat());
-    p.frame(5), p.touch(p.row("conversa", "opcoes", 1)), check(p.state().number("n") == 1, "o dedo escolhe");
+    p.frame(5), p.touch(p.row("conversa", "opcoes", 1)), check(p.state().number("n") == 1, "o dedo escolhe"), p.frame(3);
     p.touch(p.middle("conversa", "numero")), p.touch(p.middle("conversa", "certo")), check(p.state().number("m") >= 1 && p.state().number("m") <= 4, "e diz o número pelo meio da barra: " + Value(p.state().number("m")).write());
     check(p.flat() == "fim", "a última fala"), p.touch({640, 100}), p.frame(3), check(!p.talks(), "o dedo em qualquer lugar fecha");
     p.touch({1200, 60}), check(!p.talks(), "e longe da peça não começa nada");
+}
+static void nothing_lost() {                                // textos compridos, e textos que começam por @
+    const auto many = [](const char* what, int n) { std::string s; for (int i = 1; i <= n; i++) s += (i > 1 ? " " : "") + std::string(what) + std::to_string(i); return s; };
+    const auto joined = [](const std::vector<std::string>& pages) { std::string s; for (const std::string& p : pages) s += (s.empty() ? "" : " ") + p; return s; };
+    const std::string question = many("pergunta", 90), option = many("resposta", 12), arrobas = many("@x", 220), phrase = "Esta frase tem um pouco mais de setenta letras, e por isso nunca enche uma linha, mais ou menos.";
+    std::string speech;
+    for (int i = 0; i < 9; i++) speech += (i ? " " : "") + phrase;
+    Person p(field({{"a.cena.toml", scene(piece("p", "fala", "[0, -25]"))}, {"fichas/item.tipo.toml", "[tipo]\nformato = 1\nnome = \"I\"\n\n[campos.nome]\nnome = \"N\"\ntipo = \"texto\"\nate = 40\npadrao = \"\"\n\n[campos.preco]\nnome = \"P\"\ntipo = \"inteiro\"\nde = 0\nate = 9\npadrao = 0\n"}, {"fichas/item.fichas.toml", "[fichas]\nformato = 1\n\n[fita]\nnome = \"@@fita\"\n"},
+        {"eventos/fala.evento.toml", event("numero \"" + question + "\" em=\"n\" de=3 ate=9\nescolha\nopcao \"" + option + "\"\nvariavel \"m\" poe=1\nopcao \"@@dois\"\nvariavel \"m\" poe=2\nfim\nfala \"@" + arrobas + "\" quem=\"@@ana\"\nfala \"" + speech + "\"\nloja [\"fita\"]")}}), false);
+    const auto shows = [&](const char* id) { return p.screens->screens.find("conversa")->read(id, "visivel") == Value(true); };
+    p.frame(3), p.tap(K_UPARROW), p.tap(K_E), p.frame(3);
+    std::vector<std::string> pages{p.flat()};
+    check(!shows("numero") && !shows("certo"), "enquanto se lê a pergunta, o número espera");
+    for (int i = 0; i < 20 && !shows("certo"); i++) { p.tap(K_ENTER), p.frame(2); if (p.flat() != pages.back()) pages.push_back(p.flat()); }
+    check(pages.size() > 1 && joined(pages) == question, "a pergunta comprida vem em páginas, e nenhuma letra se perde: " + std::to_string(pages.size()) + "\n" + all(pages));
+    const Vec2 sure = p.middle("conversa", "certo");
+    check(sure.y > 0 && sure.y < 710, "e o botão do número fica na tela: " + std::to_string(sure.y)), p.touch(sure), p.frame(3);
+    check(p.state().number("n") == 3, "que se confirma");
+    for (const auto& s : p.screens->screens.shown()) if (s.name == "conversa") if (const auto* list = s.find("opcoes")) {
+        std::string first = list->lines.empty() ? "" : list->lines[0];
+        const size_t breaks = size_t(std::count(first.begin(), first.end(), '\n'));
+        for (char& c : first) if (c == '\n') c = ' ';
+        check(breaks > 0 && first == option && list->lines.size() == 2 && list->lines[1] == "@dois" && list->row > p.screens->screens.theme.row * p.screens->screens.unit() + float(breaks) * list->letter && list->view.h >= list->row, "a opção comprida quebra inteira, e a que começa por @ aparece como está: " + first);
+    }
+    p.touch(p.row("conversa", "opcoes", 2)), p.frame(3), check(p.state().number("m") == 2, "a linha mais alta também se toca no lugar certo");
+    check(p.written("conversa", "quem") == "@ana", "o nome que começa por @ não é uma chave: " + p.written("conversa", "quem"));
+    pages.clear();
+    for (int i = 0; i < 20 && p.flat().starts_with("@x"); i++) pages.push_back(p.flat()), p.tap(K_ENTER), p.frame(2);
+    check(pages.size() > 1 && joined(pages) == arrobas, "nem a página que começa por @:\n" + all(pages));
+    pages.clear();
+    for (int i = 0; i < 20 && p.talks(); i++) pages.push_back(p.flat()), p.tap(K_ENTER), p.frame(2);
+    check(pages.size() > 1 && joined(pages) == speech && std::all_of(pages.begin(), pages.end(), [](const std::string& s) { return s.ends_with("menos."); }), "a fala comprida parte no fim de uma frase:\n" + all(pages));
+    const auto items = p.screens->screens.find("loja")->read("compra", "itens");
+    check(items && items->as<Value::Texts>() && p.screens->screens.say((*items->as<Value::Texts>())[0]).starts_with("@fita"), "nem o nome do item, na loja");
+    check(p.g->troubles.empty(), all(p.g->troubles));
 }
 static void triggers() {
     Person p(field({{"a.cena.toml", scene(piece("parede", "bate", "[60, 0]") + piece("vem", "pega", "[-200, 0]") + piece("solo", "anda", "[0, 300]") + piece("chao", "chao", "[0, 60]"))},
@@ -324,6 +362,11 @@ static void broken() {                                      // o que some, falha
         p.frame(3), p.tap(K_UPARROW), p.tap(K_E), p.frame(10);
         check(p.state().on("a") && p.g->playing() == "b.cena.toml" && p.at().x == 0, "a cena que não abre não deixa o lugar dela para a seguinte: " + std::to_string(p.at().x));
     }
+    {
+        Person p(field({{"a.cena.toml", scene(piece("p", "fala", "[0, -25]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"b.cena.toml", scene("")}, {"s.lua", "local n = 0\nfunction passo() if em_evento() then n = n + 1 end if n == 30 then abrir('b.cena.toml') end end\n"}, {"eventos/fala.evento.toml", event("fala \"oi\"\nligar \"a\"")}}));
+        p.frame(3), p.tap(K_UPARROW), p.tap(K_E), p.frame(40);
+        check(p.g->playing() == "b.cena.toml" && p.talks() && !p.state().on("a"), "a cena troca no meio da fala, e a caixa volta na outra"), p.tap(K_ENTER), p.tap(K_ENTER), p.frame(3), check(p.state().on("a") && !p.events->story.busy(), "e o evento não fica preso");
+    }
     {                                                       // a partida de antes de o jogo ter eventos
         const std::string lua = "function passo() if apertou('agir') then guardar({x = 1}) end if apertou('pular') then recuperar() end end\n";
         const fs::path game = field({{"a.cena.toml", scene(piece("p", "liga", "[0, -25]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"s.lua", lua}, {"eventos/liga.evento.toml", event("ligar \"a\"\ncontinuar")}});
@@ -358,7 +401,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[2]}), "a letra abre");
-    talks(), triggers(), routes(), fights(), others(), broken(), hundred(), village(argv[3], argv[4], argc > 5 && std::string(argv[5]) == "--gravar");
+    talks(), nothing_lost(), triggers(), routes(), fights(), others(), broken(), hundred(), village(argv[3], argv[4], argc > 5 && std::string(argv[5]) == "--gravar");
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

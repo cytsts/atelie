@@ -1,4 +1,4 @@
-conversa-pt 894
-loja-pt 589
-conversa-en 894
-loja-en 589
+conversa-pt 872
+loja-pt 582
+conversa-en 872
+loja-en 582

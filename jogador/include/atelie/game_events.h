@@ -20,7 +20,7 @@ public:
     const std::string& side() const { return facing; }      // para que lado quem joga está virado
 
 private:
-    struct Actor { std::string piece; const EventPage* page = nullptr; Area box, picture; double reach = 1; bool touching = false; };
+    struct Actor { std::string piece; const EventPage* page = nullptr; Area box, picture; double reach = 1; bool touching = false, person = false; };  // `person`: tem uma folha de quadros, e é mais alta do que o lugar em que pisa
     struct Route { StoryRoute asked; size_t at = 0; bool begun = false; Vec2 from, to; double left = 0, stuck = 0; };
     struct Arrival { std::optional<Value> place; std::string side, scene = {}; };
     void ask(const StoryAsk&) override;
@@ -44,7 +44,8 @@ private:
     Vec2 place_of(const std::string& piece);
     void put_player(const Arrival&);
     void turn(const std::string& piece, const std::string& side, bool moves);  // a animação, se a folha tem uma com este nome
-    bool blocked(const std::string& piece, Area box, bool also_player);
+    Area below(const Actor&, const Area& body, bool up);     // o lugar de quem joga diante dela: de baixo de outra pessoa, conta também o corpo, para não a cobrir
+    bool blocked(const std::string& piece, Area box, bool also_player, bool up);
     void move_player(float seconds);
     void move_routes(float seconds);
     void meet(bool start);                                  // quem encosta em quem; sem `start`, só anota

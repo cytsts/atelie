@@ -158,7 +158,8 @@ Cada `[pagina.NOME]` é uma página. **Vale a última que serve**, na ordem do a
 | `"sozinho"` | logo, e prende quem joga até acabar. Recomeça enquanto a página valer: no fim, ligue uma chave que a tire |
 | `"paralelo"` | logo, sem prender ninguém, e recomeça sem parar |
 
-Só um evento prende o jogo por vez. Enquanto ele corre, quem joga não anda, e o resto do mundo continua.
+Só um evento prende o jogo por vez. Enquanto ele corre, quem joga não anda, e o resto do mundo continua. O `"paralelo"` que muda de página no meio acaba o que
+fazia, sem dar outra volta no `repetir`, e a página nova começa. A peça que um script apaga leva o evento dela.
 
 **Evento comum** é um arquivo que nenhuma peça usa: outro o chama com `chamar "nome"`. Ele também tem páginas, e vale a última que serve. Para um correr em
 toda cena, ponha o nome dele em `em_toda_cena`, [no estado](#o-estado-do-jogo); para correr numa cena só, ponha `evento.nome` em `[cena]`.
@@ -297,7 +298,8 @@ O que começa com `@` é uma chave do [idioma](opcoes-e-idiomas.md#os-textos); o
 
 O que não é um destes é apontado pela conferência, e na tela aparece como foi escrito.
 
-**O texto que não cabe na caixa vira mais de uma página**, e nenhuma letra se perde. Ele aparece letra a letra. **Enter**, **espaço**, **E**, o **A** do
+**O texto que não cabe na caixa vira mais de uma página**, e nenhuma letra se perde: parte no fim de uma frase ou numa vírgula, se isso não deixa a caixa quase
+vazia. A pergunta do número também, e o número vem depois dela; a opção comprida quebra em mais de uma linha. Ele aparece letra a letra. **Enter**, **espaço**, **E**, o **A** do
 controle, um clique ou um toque em qualquer lugar mostram o resto de uma vez e, depois, seguem. Na escolha e no número, as [teclas das telas](telas.md#como-se-usa).
 
 A pessoa desliga o letra a letra nas Opções, na aba Efeitos. Para mudar a aparência, ponha `telas/conversa.tela.toml` ou `telas/loja.tela.toml` no projeto,
@@ -363,7 +365,8 @@ sem mudar. Na `bag` não há zero: o item que acaba sai dela. O que não é do p
 | `fim_da_batalha(como, grupo)` | acaba a batalha: `"vitoria"`, `"derrota"` ou `"fuga"`. Com `grupo`, guarda como ele ficou |
 
 **A batalha.** `batalha "ratos"` cria uma peça com o script dito em `batalha`, e o avisa com `batalha(nome, semente)`. Ele abre as telas que quiser por cima da
-cena, e termina com `fim_da_batalha`. A peça some, e o evento segue na parte que serve:
+cena, e termina com `fim_da_batalha`. A peça some, e o evento segue na parte que serve. O script que não tem a função `batalha`, ou que para num erro, acaba em
+fuga, com aviso:
 
 ```
 batalha "ratos"
@@ -394,7 +397,7 @@ return {
 ```
 
 **Na partida.** `guardar`, do evento ou do [script](salvar.md#do-script), leva junto o estado inteiro, a cena e o lugar de quem joga. `recuperar`, do script, traz de volta o
-estado; o comando `continuar` traz o estado e vai para a cena. O evento que guardou não continua de onde estava: deixe `guardar` por último.
+estado; o comando `continuar` traz o estado e vai para a cena. Uma partida guardada antes de o jogo ter eventos os começa do começo. O evento que guardou não continua de onde estava: deixe `guardar` por último.
 
 ## Testar um evento
 

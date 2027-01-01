@@ -27,6 +27,7 @@ static const std::vector<Field>& table() {
         {"escolhido", "lista", Rule::Whole, 0, double(MostItems), 0, "", "a linha escolhida, contada do um; zero é nenhuma"},
         {"escolhida", "abas", Rule::Text, 0, 80, "", "", "a aba à frente; sem isto, a primeira"},
         {"linhas", "lista", Rule::Whole, 1, 50, 6, "", "quantas linhas aparecem de uma vez"},
+        {"quebra", "lista", Rule::Yes, 0, 0, false, "", "a linha que não cabe na largura vira mais de uma; sem isto, acaba em reticências"},
         {"escolhido", "imagem botao-figura", Rule::Yes, 0, 0, false, "", "tem a marca de escolhido"},
         {"destaque", "imagem botao-figura", Rule::Yes, 0, 0, false, "", "tem a marca de destaque, como a casa aonde a peça pode ir"},
         {"casa", "imagem botao-figura", Rule::Whole, 0, 2500, 0, "", "na grade: em que casa fica, contada do um, da esquerda para a direita e de cima para baixo; zero é a próxima"},

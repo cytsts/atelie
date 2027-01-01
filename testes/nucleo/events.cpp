@@ -297,7 +297,11 @@ static void ends() {                                         // a peça que some
     for (int i = 0; i < 3; i++) story.step(.1);
     check(story.state.number("n") == 0, "também quando o comando não espera: " + Value(story.state.number("n")).write());
 
-    s.world.gone = {}, story.arrive("x", {{"p", "gira"}});
+    s.world.gone = [&] { story.stop(); };
+    s.run("script \"x\"\nvariavel \"n\" poe=1"), check(!story.busy() && story.state.number("n") == 0, "parar tudo, do meio de um comando");
+    s.world.gone = {}, s.world.asked.clear(), s.run("fala \"oi\"\nvariavel \"n\" poe=7", 3), story.arrive("y", {}), story.step(.1);
+    check(story.waits() && s.world.asked.size() == 2, "a cena trocou no meio da fala: ela aparece de novo"), story.answer(true), story.step(.1), check(story.state.number("n") == 7 && !story.busy(), "e o evento segue");
+    story.arrive("x", {{"p", "gira"}});
     for (int i = 0; i < 10; i++) story.step(.1);
     check(story.state.number("a") == 1 && story.state.number("b") == 1 && story.state.number("c") >= 7, "o paralelo que trocou de página acaba o que fazia, não dá outra volta, e a página nova começa: " + Value(story.state.number("a")).write() + " " + Value(story.state.number("c")).write());
 

@@ -31,7 +31,8 @@ private:
     Actions* of = nullptr;
     std::optional<StoryAsk> asked;
     std::optional<Value> reply;
-    std::string rest;                                       // da fala: o que falta, desde o começo desta página
+    bool reading = false;                                   // há texto em páginas: uma fala, ou a pergunta de um número, que só aparece depois
+    std::string rest;                                       // dele: o que falta, desde o começo desta página
     float shown = 0;                                        // letras
     std::vector<std::string> goods, mine;                   // o que está em cada lista da loja
     int chosen = 0;

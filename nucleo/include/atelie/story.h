@@ -146,7 +146,7 @@ public:
     void step(double seconds);
     void answer(const Value& v);                            // a opção, o número, ou "vitoria", "derrota" e "fuga"
     bool waits() const { return asking.has_value(); }       // alguém espera resposta
-    void stop() { main.reset(), side.clear(), asking.reset(), answered.reset(); }
+    void stop();                                            // acaba com todos, também chamado do meio de um
 
     // ---- contas, para a loja e para o script ----
     long long count(std::string_view item) const;

@@ -232,6 +232,7 @@ void Story::restart() {
 void Story::arrive(const std::string& s, const std::vector<Place>& all) {
     scene = s, side.clear(), seats.clear();
     if (asking && (!main || main->number != *asking)) asking.reset(), answered.reset();
+    if (asking && !answered) asking.reset(), main->on = Run::Free;  // a caixa saiu com a cena de antes: a mesma linha pergunta de novo nesta
     place(all);
 }
 void Story::place(const std::vector<Place>& all) {
@@ -275,6 +276,12 @@ Story::Run Story::fresh(const Seat& s) {
     r.stack.push_back({&tales.code(s.event, size_t(s.page))}), r.number = ++numbers;
     return r;
 }
+void Story::stop() {
+    asking.reset(), answered.reset();
+    if (!now) return main.reset(), side.clear();
+    if (main) main->dead = true;
+    for (auto& [key, r] : side) r.dead = true;
+}
 bool Story::start(const std::string& piece) {
     look();
     if (main) return false;
@@ -302,7 +309,7 @@ void Story::step(double seconds) {
         else if (trigger == "paralelo" && !tales.code(s.event, size_t(s.page)).lines->empty()) if (const std::string key = s.piece + "|" + s.event; !side.contains(key)) side.emplace(key, fresh(s));
     }
     int all = 0;
-    if (main) { go(*main, seconds, all); if (main && main->stack.empty() && main->on == Run::Free) main.reset(); }
+    if (main) { go(*main, seconds, all); if (main && (main->dead || (main->stack.empty() && main->on == Run::Free))) main.reset(); }
     if (!side.empty()) {                                    // cada passo começa por outro: se o teto de todos acaba, não é sempre o mesmo que fica sem vez
         std::vector<std::string> keys;
         for (const auto& [key, r] : side) keys.push_back(key);

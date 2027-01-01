@@ -9,6 +9,7 @@ static const std::vector<Rule>& fields() {
     static const std::vector<Rule> all{{"evento.nome", "o nome do arquivo em eventos/, sem o fim", Rule::Text, 1, 200}, {"evento.alcance", "a quantos metros se age; sem isto, 1", Rule::Number, 0, 100}, {"evento.tamanho", "[largura, altura] em pontos, para a peça sem imagem", Rule::Any, 0, 1e6}};
     return all;
 }
+constexpr float Feet = .45f, Body = .8f;                    // de quem anda, quanto da altura pisa no chão, e quanto é corpo
 static bool overlap(const Area& a, const Area& b) { return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height; }
 static Area grow(const Area& a, float by) { return {a.x - by, a.y - by, a.width + 2 * by, a.height + 2 * by}; }
 static Vec2 way(std::string_view side) { return side == "cima" ? Vec2{0, -1} : side == "baixo" ? Vec2{0, 1} : side == "esquerda" ? Vec2{-1, 0} : Vec2{1, 0}; }
@@ -102,7 +103,7 @@ void GameEvents::look() {
     }
     for (Actor& a : actors) {
         a.page = story.page(a.piece), a.reach = 1;
-        if (const auto p = game->scene().pieces.find(a.piece); p != game->scene().pieces.end()) a.reach = p->second.number("evento.alcance", 1);
+        if (const auto p = game->scene().pieces.find(a.piece); p != game->scene().pieces.end()) a.reach = p->second.number("evento.alcance", 1), a.person = !p->second.text("quadros.arquivo").empty() && !p->second.find("evento.tamanho");
         a.box = feet(a.piece, !routes.contains(a.piece), &a.picture).value_or(Area{0, 0, -1, -1});
     }
     seen = game->editor().changes();
@@ -133,7 +134,7 @@ std::optional<Area> GameEvents::feet(const std::string& id, bool whole, Area* pi
     if (picture) *picture = all;
     if (const Value* v = p->second.find("evento.tamanho")) if (const auto* n = v->as<Value::Numbers>(); n && n->size() == 2) { const Area own{at.x - float((*n)[0]) / 2, at.y - float((*n)[1]) / 2, float((*n)[0]), float((*n)[1])}; if (picture && !f.size.x) *picture = own; return own; }
     if (!f.size.x) return Area{at.x, at.y, .01f, .01f};
-    const float side = std::min(f.size.x, f.size.y), w = whole ? f.size.x : side * .7f, h = whole ? side : side * .45f;  // quem anda é mais estreito que um azulejo: passa numa porta de um só
+    const float side = std::min(f.size.x, f.size.y), w = whole ? f.size.x : side * .7f, h = whole ? side : side * Feet;  // quem anda é mais estreito que um azulejo: passa numa porta de um só
     return Area{all.x + (all.width - w) / 2, all.y + all.height - h, w, h};
 }
 void GameEvents::turn(const std::string& id, const std::string& side, bool moves) {
@@ -155,12 +156,18 @@ void GameEvents::put_player(const Arrival& a) {
 }
 
 // ---- andar ----
-bool GameEvents::blocked(const std::string& id, Area b, bool also_player) {
+Area GameEvents::below(const Actor& a, const Area& body, bool up) {
+    const auto p = game->scene().pieces.find(hero);
+    if (!up || !a.person || p == game->scene().pieces.end() || p->second.text("quadros.arquivo").empty() || p->second.find("evento.tamanho")) return body;
+    const float more = body.height * (Body / Feet - 1);
+    return {body.x, body.y - more, body.width, body.height + more};
+}
+bool GameEvents::blocked(const std::string& id, Area b, bool also_player, bool up) {
     const float gap = game->project.points_per_metre / 2;
     const int nx = int(b.width / gap) + 1, ny = int(b.height / gap) + 1;
     for (int i = 0; i <= nx; i++) for (int k = 0; k <= ny; k++) if (game->solid({b.x + (b.width - .01f) * float(i) / float(nx), b.y + (b.height - .01f) * float(k) / float(ny)})) return true;
     for (const Actor& a : actors) {
-        if (a.piece == id || a.piece == hero || a.box.width <= 0 || !overlap(a.box, b)) continue;
+        if (a.piece == id || a.piece == hero || a.box.width <= 0 || !overlap(a.box, id == hero ? below(a, b, up) : b)) continue;
         const auto p = game->scene().pieces.find(a.piece);
         const Value* passes = a.page ? [&] { const auto f = a.page->fields.find("passa"); return f == a.page->fields.end() ? nullptr : &f->second; }() : nullptr;
         if ((passes && passes->as<bool>() && *passes->as<bool>()) || p == game->scene().pieces.end() || (!p->second.yes("imagem.visivel", true) && !p->second.find("evento.tamanho"))) continue;
@@ -190,7 +197,7 @@ void GameEvents::move_player(float seconds) {
                 const Vec2 go{by.x * part, by.y * part};
                 const Area next{box.x + go.x, box.y + go.y, box.width, box.height};
                 if (!go.x && !go.y) break;
-                if (!blocked(hero, next, false)) { box = next, v = {v.x + go.x, v.y + go.y}; break; }
+                if (!blocked(hero, next, false, by.y < 0)) { box = next, v = {v.x + go.x, v.y + go.y}; break; }
             }
         }
         if (side_of(to) != facing && !(std::fabs(std::fabs(to.x) - std::fabs(to.y)) < .01f && (way(facing).x * to.x + way(facing).y * to.y) > 0)) facing = side_of(to);  // na diagonal, continua virado para onde já estava
@@ -229,7 +236,7 @@ void GameEvents::move_routes(float seconds) {
             box.x += to.x * float(by), box.y += to.y * float(by);
             side = what;
             if (id == hero) facing = what;
-            if (by > 0 && !r.asked.through && blocked(id, box, id != hero)) {
+            if (by > 0 && !r.asked.through && blocked(id, box, id != hero, what == "cima")) {
                 turn(id, what, false);
                 if ((r.stuck += double(seconds)) > 1 && r.asked.waited) r.begun = false, r.at++;  // há quem espere por ela: desiste deste passo
                 break;
@@ -254,7 +261,7 @@ void GameEvents::meet(bool start) {
     std::string hit;
     for (Actor& a : actors) {
         if (a.piece == hero) continue;
-        const bool touches = a.box.width > 0 && overlap(grow(a.box, 1), *body);
+        const bool touches = a.box.width > 0 && overlap(grow(a.box, 1), below(a, *body, facing == "cima"));
         const std::string trigger = a.page ? a.page->trigger() : "";
         const bool waits = trigger == "encostar" || trigger == "encostado", fresh = touches && waits && !a.touching;  // a porta que se abre com quem joga já encostado também o deixa entrar; e o botão do chão que troca de página, não fica indo e voltando
         if (!hit.empty() && fresh) continue;                // um por passo: o outro fica para o seguinte
@@ -275,7 +282,7 @@ void GameEvents::act() {
     for (const Actor& a : actors) {
         if (!a.page || a.page->trigger() != Triggers[0] || a.page->lines.empty() || a.box.width <= 0 || a.piece == hero) continue;
         const float reach = float(a.reach) * metre, far = std::hypot(a.box.x + a.box.width / 2 - middle.x, a.box.y + a.box.height / 2 - middle.y);
-        Area ahead = *body;                                 // do pé para a frente, até o alcance
+        Area ahead = below(a, *body, to.y < 0);             // do pé para a frente, até o alcance
         if (to.x < 0) ahead.x -= reach;
         if (to.y < 0) ahead.y -= reach;
         if (to.x != 0) ahead.width += reach; else ahead.height += reach;
@@ -363,6 +370,7 @@ std::string GameEvents::load(int slot, bool& found) {
     const ScriptReply r = f->second.run({{"espaco", slot}});
     if (!r.wrong.empty() || !r.gives) return r.wrong;
     if (!resume || resume->scene.empty()) return before.changes = story.state.changes + 1, story.state = std::move(before), "esta partida não diz em que cena estava: não foi guardada com os eventos";
+    story.stop();                                           // o que corria era do jogo de antes
     return found = true, arrival = *std::exchange(resume, {}), leaving = 2, game->go(arrival->scene), "";
 }
 void GameEvents::trouble(const std::string& what) { game->trouble(what); }
