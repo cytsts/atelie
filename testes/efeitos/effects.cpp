@@ -159,6 +159,13 @@ static void flips() {
     World early("virar('carta', {16, 0, 16, 24}, 1)");
     early.step(5), early.run("virar('carta', {32, 0, 16, 24}, .1)"), early.step(80);
     check(early.at("carta", "imagem.pedaco") == 32, "mesmo que a primeira ainda não tivesse chegado ao meio");
+    for (const std::string last : {"pedaco = {32, 0, 16, 24}", "arquivo = 'b.png'", "pedaco = {32, 0, 16, 24}, arquivo = 'b.png'"}) {
+        World three("virar{peca = 'carta', pedaco = {16, 0, 16, 24}, arquivo = 'a.png', segundos = .8}");
+        three.step(), three.run("crescer('carta', 2)"), three.step(), three.run("virar{peca = 'carta', segundos = .1, " + last + "}"), three.step();
+        check(three.field("carta", "imagem.arquivo") != nullptr, "a virada de antes mostra a face dela assim que outra começa");
+        three.step(80);
+        check(three.at("carta", "imagem.pedaco") == (last[0] == 'p' ? 32 : 16) && *three.field("carta", "imagem.arquivo") == Value(last.find("b.png") == last.npos ? "a.png" : "b.png") && three.at("carta", "lugar.escala") == 2, "virar, crescer e virar: fica a face da última, com " + last);
+    }
     World both("crescer('carta', 3, 1)");
     both.step(20), both.run("virar('carta', {16, 0, 16, 24}, .2)"), both.step(60);
     check(*both.field("carta", "lugar.escala") == Value(3) && both.at("carta", "imagem.pedaco") == 16, "virar enquanto cresce acaba no tamanho pedido");
@@ -204,6 +211,35 @@ static void switches() {
     shaken.effects.aim(still);
     check(most > 4 && still.at.x == 0 && still.at.y == 0, "treme de verdade, e para no lugar");
     check(!dust.effects.turn("nao-ha", false), "chave que não há é dita");
+}
+
+// Movimentos sorteados, pedidos em horas sorteadas, uns esperando por outros: o fim é o mesmo, ligados ou não, e vale sempre o último pedido.
+static void mixed() {
+    uint32_t dice = 5;
+    const auto pick = [&](int n) { return int((dice = dice * 1664525 + 1013904223) >> 16) % n; };
+    const auto some = [&] { return std::to_string(pick(5)); };
+    int wrong = 0;
+    for (int round = 0; round < 400; round++) {
+        World on, off;
+        for (auto& s : off.effects.switches) s.on = false;
+        std::string all;
+        for (int id = 1; id <= 8; id++) {
+            const std::string kinds[] = {"deslizar{em = {" + some() + ", 1}", "rodar{giro = " + some(), "crescer{escala = 1." + some(), "colorir{cor = {0." + some() + ", 1, 1}", "opacidade{quanto = 0." + some(), "escurecer{quanto = 0." + some(), "tom{cor = {0." + some() + ", 1, 1}",
+                "virar{pedaco = {" + some() + ", 0, 16, 24}", "virar{arquivo = '" + some() + ".png'", "virar{pedaco = {" + some() + ", 0, 16, 24}, arquivo = '" + some() + ".png'", "crescer{escala = 2." + some()};
+            const int k = pick(round % 2 ? 11 : 4) + (round % 2 ? 0 : 7);  // metade das vezes, só viradas e tamanho
+            std::string call = kinds[k] + ", segundos = 0." + some() + ", aviso = 'fim" + std::to_string(id) + "'" + (k == 5 || k == 6 ? "" : ", peca = 'carta'");
+            if (id > 1 && pick(2)) call += ", depois = " + std::to_string(1 + pick(id - 1));
+            all += call + "}\n";
+            on.run(call + "}"), off.run(call + "}");
+            const int wait = pick(12);
+            on.step(wait), off.step(wait);
+        }
+        on.step(300), off.step(300);
+        std::sort(on.heard.begin(), on.heard.end()), std::sort(off.heard.begin(), off.heard.end());
+        if (on.editor.scene() == off.editor.scene() && on.picture() == off.picture() && on.heard == off.heard && on.heard.size() == 8) continue;
+        if (!wrong++) check(false, "ligado e desligado acabam diferentes:\n" + all + "ligado:\n" + on.editor.scene().write() + "desligado:\n" + off.editor.scene().write());
+    }
+    check(!wrong, "em 400 sequências sorteadas, o fim muda em " + std::to_string(wrong));
 }
 
 static void screen() {
@@ -362,7 +398,7 @@ static void timed() {
 }
 
 int main(int, char** argv) {
-    curves(), moves(), order(), stops(), flips(), switches(), screen(), weather(), strikes(), refuses(), guide(argv[1]), timed();
+    curves(), moves(), order(), stops(), flips(), switches(), mixed(), screen(), weather(), strikes(), refuses(), guide(argv[1]), timed();
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors != 0;
 }

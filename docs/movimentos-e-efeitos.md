@@ -79,7 +79,8 @@ function mostrou(peca)
 end
 ```
 
-Dois movimentos no mesmo valor da mesma peça não brigam: o mais novo fica com ele, e o velho só conta o tempo, para o aviso sair na hora.
+Dois movimentos no mesmo valor da mesma peça não brigam: fica o que foi pedido por último, mesmo que o outro estivesse esperando e comece depois. O
+que perdeu só conta o tempo, para o aviso sair na hora.
 
 Para pular uma animação com um toque, `apressar()`: tudo chega ao fim no próximo passo, com todos os avisos.
 

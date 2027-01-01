@@ -4,6 +4,7 @@
 // motor desenha. O jogo não depende do efeito: desligado, o valor final chega logo e o aviso sai do mesmo jeito. Guia em docs/movimentos-e-efeitos.md.
 #pragma once
 #include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -58,7 +59,7 @@ private:
         Numbers from, to, cut;
         double seconds = 0, passed = 0, speed = 1;
         bool begun = false, done = false, swapped = false;
-        bool lost = false;                                  // outro mais novo ficou com o mesmo valor: este só conta o tempo, e avisa
+        bool lost = false;                                  // outro ficou com o mesmo valor: este só conta o tempo, e avisa
         Strip strip;
         FramePlayer player;
         float scale = 1;
@@ -72,6 +73,8 @@ private:
     int add(Move);
     void begin(Move&), show(Move&, float part);
     void write(const Move&, const char* field, Value);
+    bool claim(const Move&, const std::string& what);      // ninguém pedido depois deste já mexeu nisto: o valor é dele
+    void swap(Move&);                                       // a carta mostra o outro lado
     Numbers read(const std::string& piece, const char* field, Numbers otherwise) const;
     std::optional<Vec2> place(const std::string& piece) const;
     std::vector<Move*> chain(int id);                       // este e os que esperam por ele; zero: todos
@@ -81,6 +84,7 @@ private:
 
     Editor* editor = nullptr;
     std::vector<Move> moves;                                // na ordem em que foram pedidos
+    std::map<std::pair<std::string, std::string>, int> newest;  // da peça e do valor, o último pedido que já mexeu nele: é o que fica, comece quando começar
     std::vector<Mote> motes;
     std::vector<Drop> drops;
     uint64_t seed, luck;
