@@ -151,7 +151,7 @@ fala "{eu.frase}"
 
 Vale no campo de qualquer comando e em `quem` e `rosto` de `[evento]`. Em chave, `eu.` é outra coisa, a [chave própria](#o-estado-do-jogo). No resto o arquivo
 é recusado, com a linha e o motivo: nos outros campos da página, como `imagem.arquivo`, que a própria peça já diz; num campo de opções fechadas, como
-`olha`; dentro de uma lista, que pode ser inteira um valor; em `estado.toml`; e nos casos de teste. `{eu.NOME}` é só dos textos que o jogo mostra. Um valor que
+`olha`; dentro de uma lista, que pode ser inteira um valor; em `estado.toml`; e em `agir`, `responde` e `espera`, dos testes. `{eu.NOME}` é só dos textos que o jogo mostra. Um valor que
 é texto pode usar outro, sem dar a volta. A conferência aponta a peça em que falta um, e o que não serve. O evento que já começou fica com os valores que leu.
 
 Além de `evento.nome`, a peça pode ter `evento.alcance`, a quantos metros se age, que sem ele é 1, como para falar por cima de um balcão; e
@@ -182,7 +182,7 @@ Cada `[pagina.NOME]` é uma página. **Vale a última que serve**, na ordem do a
 | `"paralelo"` | logo, sem prender ninguém, e recomeça sem parar |
 
 Só um evento prende o jogo por vez. Enquanto ele corre, quem joga não anda, e o resto do mundo continua. O `"paralelo"` que muda de página no meio acaba o que
-fazia, sem dar outra volta no `repetir`, e a página nova começa. A peça que um script apaga leva o evento dela.
+fazia, e a página nova começa. Um `repetir` sem `vezes` dá então uma volta só: acaba a que estava no meio, ou faz a primeira, se ainda não tinha entrado. A peça que um script apaga leva o evento dela.
 
 **Evento comum** é um arquivo que nenhuma peça usa: outro o chama com `chamar "nome"`. Ele também tem páginas, e vale a última que serve. Para um correr em
 toda cena, ponha o nome dele em `em_toda_cena`, [no estado](#o-estado-do-jogo); para correr numa cena só, ponha `evento.nome` em `[cena]`.

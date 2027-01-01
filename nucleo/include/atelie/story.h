@@ -158,13 +158,14 @@ public:
     bool buy(const std::string& item, long long many = 1, std::optional<long long> price = {});
     bool sell(const std::string& item, long long many = 1, std::optional<long long> price = {});
     long long sale_price(const std::string& item) const { return std::max(0LL, tales.price(item)) / 2; }
-    static constexpr int MostWords = 8;                     // valor de peça dentro de valor de peça, num texto
-    std::string words(const std::string& written, const Arguments& own = {}, int deep = 0) const;  // a chave do idioma, e o que vai entre chaves; `own`: os valores da peça
+    static constexpr int MostWords = 8, MostPlaces = 200;   // valor de peça dentro de valor de peça, num texto: até que fundo, e quantos ao todo. O que passa fica como está escrito
+    std::string words(const std::string& written, const Arguments& own = {}) const;  // a chave do idioma, e o que vai entre chaves; `own`: os valores da peça
     std::string home(const std::string& piece) const { return scene + "#" + piece; }  // de quem são as chaves `eu.NOME`
     bool serves(const Arguments& conditions, const std::string& home, std::string* why = nullptr) const;  // `why`: por que não, em palavras
     std::string at() const;                                 // onde está o que roda agora: arquivo, linha
 
 private:
+    std::string words(const std::string& written, const Arguments& own, int deep, int& left) const;
     struct Frame { const Tales::Code* code; size_t at = 0; std::map<size_t, long long> left = {}; };
     struct Run {
         std::string piece, home;
