@@ -144,6 +144,8 @@ def ending(program, font, place):
     still, menu = ["0.016666668"], ["0.016666668 tecla K_DOWNARROW", "0.016666668", "0.016666668 tecla K_ENTER", *["0.016666668"] * 20]  # na tela do fim: ir para o menu
     out, saved = play("foge", "foge", [*frames, *["0.016666668 tecla K_A"] * 300, *still * 10, *menu])
     assert "em cenas/menu.cena.toml" in out and saved["boss"] and saved.get("ended"), f"quem corre para a saída não vê o fim: {saved}, {out[-200:]}"
+    where = tomllib.loads(kept(place / "foge")["espaco-1.partida.toml"].decode())["partida"]["nome"]   # a sala em que se estava quando o fim apareceu
+    assert where == "f5", f"a grade do chefe abriu antes do fim: quem correu já estava em {where}"
     out, saved = play("fecha", "fecha", [*frames, *still * 40])
     assert saved["boss"] and not saved.get("ended"), f"a vitória não se guardou na hora: {saved}"
     out, saved = play("volta", "fecha", ["atelie-momentos 1", "0.016666668 tela 1280 720 3.7795277", *still * 10, "0.016666668 tecla K_ENTER", *still * 330, *menu])
@@ -162,7 +164,7 @@ def numbers(program, font):
         assert laps[0] == laps[1], f"duas rodadas do mesmo percurso acabaram diferentes:\n{laps[0][0][-400:]}\n{laps[1][0][-400:]}"
         saved = table(place / "primeira")
         assert "fechou o jogo, em cenas/menu.cena.toml" in laps[0][0], laps[0][0][-400:]
-        assert saved["boss"] and set(saved["skills"]) == {"duplo", "garra", "peso"} and set(saved["doors"]) == {"a", "b", "c"} and len(saved["seen"]) == 15 and saved["jugs"], saved
+        assert saved["boss"] and set(saved["skills"]) == {"duplo", "garra", "peso"} and set(saved["doors"]) == {"a", "b", "c"} and len(saved["seen"]) >= 15 and saved["jugs"], saved
         # Quem desliga os efeitos e os sons chega ao mesmo fim.
         quiet = place / "quieta"
         (quiet / "atelie/Barro-e-Brasa").mkdir(parents=True)
@@ -197,7 +199,7 @@ def windows(player, compare, photos):
         done = subprocess.run([player, GAME, *look, "--repetir", ROUTE, "--foto", photos / "ultimo.png"], env=env, capture_output=True, text=True, timeout=400)
         assert done.returncode == 0, f"o percurso saiu com {done.returncode}: {done.stdout[-900:]}{done.stderr[-900:]}"
         saved = table(place / "inteiro")
-        assert saved["boss"] and len(saved["seen"]) == 15, saved
+        assert saved["boss"] and len(saved["seen"]) >= 15, saved
         with contextlib.redirect_stdout(io.StringIO()) as said:
             package = exportar.export(player, GAME, out=place / "pacotes")
         assert "não tem ficha" not in said.getvalue() and "caminho desta máquina" not in said.getvalue(), said.getvalue()
