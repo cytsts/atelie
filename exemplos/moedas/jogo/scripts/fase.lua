@@ -26,7 +26,10 @@ end
 
 function passo(segundos)
   jogo.tempo = jogo.tempo + segundos
-  if apertou("voltar") then abrir_tela("pausa") end
+end
+
+function pausa()                                         -- Esc, ou o Start do controle
+  abrir_tela("pausa")
 end
 
 -- A moeda avisa que sumiu: veja scripts/moeda.lua.
@@ -46,7 +49,7 @@ end
 function acionou(nome)
   tocar("sons/clique.wav")
   if nome == "pausar" then
-    abrir_tela("pausa")
+    pausa()
   elseif nome == "seguir" then
     fechar_tela("pausa")
   elseif nome == "opcoes" then

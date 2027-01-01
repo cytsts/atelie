@@ -5,7 +5,7 @@ inglês. Serve de ponto de partida: copie a pasta que `criar.py` faz e troque o 
 
 ```
 python3 exemplos/moedas/criar.py ~/moedas          # cria o jogo, com a arte pintada por código e os sons de arte/
-build/jogador/jogador ~/moedas                     # A e D andam, espaço pula, Backspace pausa
+build/jogador/jogador ~/moedas                     # A e D andam, espaço pula, Esc pausa
 python3 ferramentas/exportar.py build/jogador/jogador ~/moedas    # o pacote para outra pessoa
 ```
 
@@ -25,7 +25,7 @@ python3 ferramentas/exportar.py build/jogador/jogador ~/moedas    # o pacote par
 - **Uma peça avisa as outras por um efeito.** `opacidade(eu, 0, 0.2, "reta", "moeda_pega")` chama `moeda_pega(peca)` em todos os scripts quando acaba, também com
   os efeitos desligados.
 - **A tela que prende para tudo**: o relógio, a física e os efeitos. Nenhum script precisa saber que o jogo está pausado.
-- **Esc fecha o jogo** quando nenhuma tela o prende, e a pausa fica em **Backspace**, no **B** do controle e no botão do placar.
+- **Esc** e o **Start** do controle chamam `pausa()` no script, e o botão do placar também. No menu, onde nenhum script tem `pausa`, eles fecham o jogo.
 
 ## O percurso
 
