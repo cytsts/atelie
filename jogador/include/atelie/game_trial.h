@@ -25,6 +25,7 @@ private:
     void gather();                                          // o que há para mudar, na cena de agora
     void build();
     void find();                                            // o que serve ao que se escreveu, desde a primeira linha
+    void to_first_row();
     void fill();                                            // as linhas que aparecem
     void turn_to(Part);
     void write(InputEnum key);

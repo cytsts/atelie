@@ -161,6 +161,7 @@ public:
     static constexpr int MostWords = 8;                     // valor de peça dentro de valor de peça, num texto
     std::string words(const std::string& written, const Arguments& own = {}, int deep = 0) const;  // a chave do idioma, e o que vai entre chaves; `own`: os valores da peça
     std::string home(const std::string& piece) const { return scene + "#" + piece; }  // de quem são as chaves `eu.NOME`
+    static std::vector<std::string> switches(const Value& chave, const std::string& home);  // as do campo `chave`, com o nome inteiro das `eu.NOME`
     bool serves(const Arguments& conditions, const std::string& home, std::string* why = nullptr) const;  // `why`: por que não, em palavras
     std::string at() const;                                 // onde está o que roda agora: arquivo, linha
 

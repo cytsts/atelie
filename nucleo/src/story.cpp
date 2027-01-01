@@ -186,13 +186,18 @@ std::string Story::words(const std::string& written, const Arguments& own, int d
     }
     return o;
 }
-static bool mine(std::string_view name) { return name.starts_with("eu."); }
+static std::string whole(const std::string& name, const std::string& home) { return name.starts_with("eu.") ? home + name.substr(2) : name; }  // a chave, como o estado a guarda
+std::vector<std::string> Story::switches(const Value& v, const std::string& home) {
+    std::vector<std::string> all = names(v);
+    for (std::string& s : all) s = whole(s, home);
+    return all;
+}
 bool Story::serves(const Arguments& with, const std::string& home, std::string* why) const {
     const auto no = [&](const auto& text) { if (why) *why = text(); return false; };
     const auto show = [&](double n) { return Value(n).write(); };
     const Value *most = nullptr, *same = nullptr, *least = nullptr, *item = nullptr, *each = nullptr;
     const std::string* variable = nullptr;
-    const auto lit = [&](const std::string& s) { return mine(s) ? state.on(home + s.substr(2)) : state.on(s); };
+    const auto lit = [&](const std::string& s) { return state.on(whole(s, home)); };
     for (const auto& [f, v] : with) {
         if (f == "chave") { if (const auto* t = v.as<std::string>()) { if (!lit(*t)) return no([&] { return "chave: " + *t + " está desligada"; }); } else for (const std::string& s : names(v)) if (!lit(s)) return no([&] { return "chave: " + s + " está desligada"; }); }
         else if (f == "sem_chave") { for (const std::string& s : names(v)) if (lit(s)) return no([&] { return "sem_chave: " + s + " está ligada"; }); }
@@ -384,7 +389,7 @@ bool Story::one(Run& r) {
     const auto wait = [&](auto what) { f.at++, r.on = what; return false; };
     const auto next = [&] { f.at++; return true; };
     const auto branch = [&](bool good) { f.at = good ? f.at + 1 : size_t(jump) + 1; return true; };
-    const auto each = [&](const Value& v, bool on) { for (const std::string& s : names(v)) state.turn(mine(s) ? r.home + s.substr(2) : s, on); };
+    const auto each = [&](const Value& v, bool on) { for (const std::string& s : switches(v, r.home)) state.turn(s, on); };
     const auto piece = [&](const std::string& p) { return p == Me ? r.piece : p == Player ? tales.state.text("quem_joga", "heroi") : p; };
     const auto price = [&]() -> std::optional<long long> { const Value* v = find(l, "preco"); return v ? std::optional(std::max(0LL, many(amount(v, 0)))) : std::nullopt; };
     const auto slot = [&] { return int(amount(find(l, "espaco"), 0)); };

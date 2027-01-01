@@ -31,7 +31,6 @@ std::string shorten(std::string s, size_t most) {
     while (most > 0 && (uint8_t(s[most]) & 0xC0) == 0x80) most--;
     return s.substr(0, most) + "…";
 }
-std::vector<std::string> names(const Value& v) { const auto* t = v.as<std::string>(); const auto* l = v.as<Value::Texts>(); return t ? std::vector<std::string>{*t} : l ? std::vector<std::string>(l->begin(), l->end()) : std::vector<std::string>{}; }
 }  // namespace
 
 // ---- o que há ----
@@ -43,9 +42,10 @@ void GameTrial::gather() {
     const auto add = [&](Part p, const std::string& name, const std::string& label, const std::string& about) { if (p != Switches || seen.insert(name).second) all[p].push_back({name, label, about, plain(label + " " + about)}); };
     const auto seats = events.seats();
     for (const Story::Place& s : seats) {                   // as próprias das peças desta cena, que não estão em estado.toml: as que o evento delas diz
+        const std::string home = events.story.home(s.piece);
         const auto one = [&](const Arguments& with) {
-            for (const char* field : {"chave", "sem_chave"}) if (const auto i = with.find(field); i != with.end()) for (const std::string& n : names(i->second))
-                if (n.starts_with("eu.")) add(Switches, events.story.home(s.piece) + n.substr(2), s.piece + " · " + n.substr(3), "");
+            for (const char* field : {"chave", "sem_chave"}) if (const auto i = with.find(field); i != with.end()) for (const std::string& n : Story::switches(i->second, home))
+                if (n.starts_with(home + ".")) add(Switches, n, s.piece + " · " + n.substr(home.size() + 1), "");
         };
         for (const EventPage& p : tales.events.find(s.event)->second.pages) { one(p.fields); for (const EventLine& l : p.lines) one(l.with); }
     }
@@ -85,9 +85,12 @@ void GameTrial::find() {
     const size_t many = found.size();
     found.resize(std::min(many, MostRows));
     fill();
-    for (const int row : {0, found.empty() ? 0 : 1, 0}) put(Lists[part], "escolhido", row), screens.arrange();  // a lista vai à linha quando a escolhida muda; no fim, nenhuma fica marcada
+    to_first_row();
     put("procura", "texto", tell("procura", {wanted + "_", game.languages.number(double(found.size())), game.languages.number(double(many))}));
     say(tell(found.empty() ? "nada" : found.size() < many ? "mais" : part == Switches ? "dica_chave" : part == Variables ? "dica_variavel" : "dica_evento"));
+}
+void GameTrial::to_first_row() {                            // a lista vai à linha quando a escolhida muda: escolhe a primeira, e no fim nenhuma fica marcada
+    for (const int row : {0, found.empty() ? 0 : 1, 0}) put(Lists[part], "escolhido", row), screens.arrange();
 }
 void GameTrial::fill() {
     const GameState& state = events.story.state;
