@@ -23,6 +23,8 @@ with tempfile.TemporaryDirectory() as folder:
 
     player, compare = sys.argv[1], sys.argv[2]
     with Screen() as screen:
+        screen.environment |= {"XDG_DATA_HOME": str(folder / "pessoa"), "LC_ALL": "pt_BR.UTF-8"}  # as opções de quem usa esta máquina não entram no teste
+
         def run(game, *options):
             done = subprocess.run([player, folder / game, "--sem-janela", "--tela", "640x360", *options], env=screen.environment, capture_output=True, text=True, timeout=100)
             assert done.returncode == 0, f"{game}: saiu com {done.returncode}: {done.stdout[-600:]}{done.stderr[-600:]}"

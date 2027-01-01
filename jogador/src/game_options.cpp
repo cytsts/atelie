@@ -52,7 +52,10 @@ std::string person_folder(const std::string& name) {
     const char *data = std::getenv("XDG_DATA_HOME"), *home = std::getenv("HOME");
     std::string s = data && *data == '/' ? data : std::string(home ? home : ".") + "/.local/share";
     s += "/atelie/";
-    for (const char c : name) s += uint8_t(c) >= 0x80 || std::isalnum(uint8_t(c)) ? c : '-';
+    for (const char c : name) {                             // o espaço vira -, e os outros sinais, o código deles: dois nomes não caem na mesma pasta
+        if (c == ' ') s += '-'; else if (uint8_t(c) >= 0x80 || c == '_' || std::isalnum(uint8_t(c))) s += c;
+        else s += '%', s += "0123456789ABCDEF"[uint8_t(c) >> 4], s += "0123456789ABCDEF"[uint8_t(c) & 15];
+    }
     return s;
 }
 std::array<float, 5> person_volumes(const Settings& s) {

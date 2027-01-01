@@ -276,7 +276,7 @@ letra, da esquerda para a direita: o árabe e o hindi, que juntam letras, pedem 
 
 ## Onde fica
 
-`~/.local/share/atelie/NOME DO JOGO/opcoes.toml`, ou em `$XDG_DATA_HOME/atelie/`, se ela existe. Só vai para o arquivo o que a pessoa mudou:
+`~/.local/share/atelie/NOME-DO-JOGO/opcoes.toml`, ao lado das [partidas guardadas](salvar.md#do-script), ou em `$XDG_DATA_HOME/atelie/`, se ela existe. Só vai para o arquivo o que a pessoa mudou:
 
 ```toml
 [opcoes]
@@ -324,6 +324,7 @@ O código está em `atelie/settings.h`, `atelie/language.h` e [game_options.h](.
 |---|---|---|
 | `options` | os idiomas, as chaves, as opções e o arquivo delas; o jogo do exemplo usado pelo dedo e pelas teclas: cada opção vale na hora, volta ao reabrir, e o arquivo estragado vira padrão; a tela do projeto; os exemplos deste guia | nada |
 | `languages` | o exemplo não tem tradução faltando | nada |
+| `game_together` | os módulos de verdade, juntos: o volume da pessoa no som, uma pasta só, o dedo entre o placar e o jogo, e a tela que para tudo | nada |
 | `options_window` | a foto das telas, nos três níveis; na janela, a tecla trocada, o idioma, a tela cheia e a sincronia | placa de vídeo e `Xvfb` |
 
 `options_window` roda também com `-no-card`, na placa imitada pelo processador.

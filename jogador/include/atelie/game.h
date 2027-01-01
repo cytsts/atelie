@@ -39,7 +39,7 @@ struct GameFrame {
     Actions& actions;                                       // dedo, teclas e controle, já lidos. O módulo liga as ações dele com número de `Game::FirstFree` em diante
     GameView view;
     float seconds = 0;
-    std::optional<Vec2> mouse;                              // onde está o cursor, em pontos da tela
+    std::optional<Vec2> mouse;                              // onde está o cursor, em pontos da tela. Quem o tem sobre um botão seu o esvazia, e o jogo não o vê
     bool taken = false;                                     // um módulo ficou com a entrada deste quadro: o jogo não a vê, e Esc não fecha. O que ficou apertado só vale de novo depois de solto
     bool held = false;                                      // o jogo espera: nem entrada, nem passo
 };
@@ -54,6 +54,7 @@ public:
     virtual void input(Game&, GameFrame&) {}                // a cada quadro, antes dos scripts, também com o jogo à espera. Quem pinta por cima recebe antes
     virtual void before(Game&, float /*segundos*/) {}       // a cada passo, antes dos scripts: é onde o relógio do jogo anda. Com o jogo à espera, não há passo
     virtual void step(Game&, float /*segundos*/) {}         // a cada passo, depois dos scripts e antes da câmera
+    virtual bool holds() const { return false; }            // o jogo tem de esperar já. Perguntado antes de cada passo: a tela que um script abre no meio de um quadro para os passos que faltam dele
     virtual void paint(Game&, Brush&, const GameView&) {}   // a cada quadro, por cima da cena
     virtual void close(Game&) {}                            // a cena vai sair, ou o jogo vai fechar: os scripts já saíram, e a cena ainda está lá. O último a abrir fecha primeiro
 };
@@ -86,7 +87,7 @@ public:
     void bind(Actions&) const;                              // liga as `Inputs`, com os números de 0 em diante, ao que `origins` diz agora
     void update(GameFrame&);                                // um quadro inteiro: os módulos, a entrada do jogo e os passos. Diz em `taken` e `held` o que eles quiseram
     void hold(std::string_view input, float value);         // quanto uma das `Inputs` está apertada, de 0 a 1; nome que não há é ignorado
-    void advance(float seconds);                            // o tempo que passou de verdade: dá os passos inteiros que cabem nele, até `MostSteps`
+    void advance(float seconds);                            // o tempo que passou de verdade: dá os passos inteiros que cabem nele, até `MostSteps`, e para se um módulo pede que o jogo espere
     void step();                                            // um passo
     // Ao script daquela peça, se ela tem um; o que ainda não começou começa antes de ouvir. Chamado por uma função que um script usou, o aviso espera: chega logo que esse script volta, na ordem
     // dos pedidos. De lá também não se abre, não se fecha nem se anda o jogo, que avisa e não faz; para trocar de cena há o `go`.

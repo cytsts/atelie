@@ -927,6 +927,7 @@ static void measure() {
 int main(int argc, char** argv) {
     const std::string how = argc > 2 ? argv[1] : "";
     if (argc < 2) return 2;
+    setenv("XDG_DATA_HOME", (std::filesystem::absolute(argv[argc - 1]).string() + "/pessoa").c_str(), 1);  // as opções de quem usa esta máquina não entram no teste
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--exemplos") parts = root, examples();
     else if (how == "--guia" && argc == 4) guide(argv[2]);

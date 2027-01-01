@@ -93,6 +93,7 @@ Além dos [comandos e perguntas](scripts.md#o-que-o-script-chama) de sempre:
 | `pontos(metros)` | os pontos da cena que valem esses metros |
 | `solido(x, y)` | se há ali um azulejo de terreno `solido` |
 | `abrir(cena)` | nada; troca de cena no fim do passo |
+| `fechar_jogo()` | nada; fecha o jogo no fim do passo, como o botão **Sair** de um menu |
 
 E o que vem dos módulos e da pasta do projeto, sem configurar nada:
 
@@ -160,6 +161,9 @@ build/jogador/jogador meu-jogo --sem-janela --tela 640x360 --foto antes.png --se
 build/jogador/jogador meu-jogo --ensaio janela.png --segura direita --passos 120     # o mesmo, na janela: fotografa e fecha
 ```
 
+`--gravar percurso.txt` guarda num texto tudo o que a pessoa fez, quadro a quadro, e `--sem-janela --repetir percurso.txt` joga de novo, igual, na tela do mesmo
+tamanho. Repita com a mesma `--semente`, as mesmas opções e as mesmas partidas guardadas, ou numa `XDG_DATA_HOME` vazia. Sem janela, `--gravar` guarda o que `--passos` jogou.
+
 `--semente 42` repete os sorteios; sem ela, cada vez que o jogo abre é outra. `--nivel celular`, `medio` ou `alto` escolhe a [qualidade](qualidade.md): a imagem do
 jogo 2D é a mesma nos três, sem ampliar. Sem janela e no ensaio nada se ouve, e a [conta ao lado](sorteio-e-conta-longa.md#conta-longa) chega sempre no passo seguinte.
 
@@ -197,6 +201,7 @@ list.push_back(std::make_unique<Pause>());         // em modules()
 | `input(game, quadro)` | a cada quadro, antes dos scripts, também com o jogo à espera | as telas leem o dedo, as teclas e o controle |
 | `before(game, segundos)` | a cada passo, antes dos scripts | o relógio do jogo anda |
 | `step(game, segundos)` | a cada passo, depois dos scripts e antes da câmera | a física anda, e move as peças com `game.editor()` |
+| `holds()` | antes de cada passo | dizer que o jogo tem de esperar já, como a tela que um script acabou de abrir |
 | `paint(game, pincel, tela)` | a cada quadro, por cima da cena | as telas se desenham |
 | `close(game)` | a cena vai sair, ou o jogo vai fechar | largar o que é da cena. Os scripts já saíram, e a cena ainda está lá |
 
@@ -213,6 +218,7 @@ destrutor.
 Use `|=` nas duas: uma tela acima já pode ter respondido.
 
 Um botão só numa parte da tela não precisa de `taken`: a ação ligada a `Source::touch(area)` fica com o dedo que encostar ali, e os outros dedos são do jogo.
+O mouse parado sobre ele ainda chega a `cursor()`: quem não quer esvazia `quadro.mouse`, como fazem as telas.
 
 **Falar com o jogo.** `game.send("heroi", "bateu", {"parede"})` avisa o script de uma peça, e `game.tell("acionou", {"jogar"})` avisa todos. `game.scene().pieces.contains("heroi")` diz se a
 peça ainda está na cena: a que um script apagou já não aparece no `step` do mesmo passo. `game.go("cenas/fim.cena.toml")` troca de cena no fim do passo,

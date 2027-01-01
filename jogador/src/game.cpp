@@ -185,7 +185,7 @@ std::vector<ScriptFunction> Game::functions() {
                     [this, number](const Arguments& with) { const auto at = finger(with.contains("numero") ? size_t(number(with, "numero")) - 1 : 0); return at ? ScriptReply{Value(Value::Numbers{double(at->x), double(at->y)}), ""} : ScriptReply{}; }});
     ours.push_back({"soltou", "Diz se o dedo, ou o botão do mouse, soltou neste passo. O que sumiu porque a janela perdeu a vez, ou porque uma tela ficou com ele, não soltou.", {{"numero", "o mesmo de dedo", Rule::Whole, 1, double(MostFingers), false}}, "sim ou não",
                     [this, number](const Arguments& with) { return ScriptReply{Value(bool(lifted[with.contains("numero") ? size_t(number(with, "numero")) - 1 : 0])), ""}; }});
-    ours.push_back({"cursor", "Diz onde o mouse está na cena, também sem apertar; num jogo de dedo, onde está o primeiro dedo.", {}, "{x, y}, ou nada",
+    ours.push_back({"cursor", "Diz onde o mouse está na cena, também sem apertar; numa tela de dedo, onde está o primeiro dedo.", {}, "{x, y}, ou nada",
                     [this](const Arguments&) { const auto at = mouse ? std::optional(in_scene(*mouse)) : finger(0); return at ? ScriptReply{Value(Value::Numbers{double(at->x), double(at->y)}), ""} : ScriptReply{}; }});
     ours.push_back({"pontos", "Converte metros em pontos da cena, pela medida do projeto.", {{"metros", "quantos metros", Rule::Number}}, "os pontos",
                     [this, number](const Arguments& with) { return ScriptReply{Value(number(with, "metros") * double(project.points_per_metre)), ""}; }});
@@ -193,6 +193,7 @@ std::vector<ScriptFunction> Game::functions() {
                     [this, number](const Arguments& with) { return ScriptReply{Value(solid({float(number(with, "x")), float(number(with, "y"))})), ""}; }});
     ours.push_back({"abrir", "Troca de cena, no fim deste passo.", {{"cena", "o arquivo, como \"cenas/fim.cena.toml\"", Rule::Text, 1, 1000}}, "",
                     [this, word](const Arguments& with) { go(word(with, "cena")); return ScriptReply{}; }});
+    ours.push_back({"fechar_jogo", "Fecha o jogo no fim deste passo, como o botão Sair de um menu.", {}, "", [this](const Arguments&) { over = true; return ScriptReply{}; }});
     for (const auto& part : parts) part->offer(*this, ours);
     auto all = script_functions(*live, [this](const std::string& line) { if (says) says(line); else printf("%s\n", line.c_str()), fflush(stdout); });
     for (ScriptFunction& f : ours) {
@@ -417,7 +418,8 @@ void Game::step() {
 void Game::advance(float seconds) {
     if (std::fabs(seconds - Step) < .002f) seconds = Step;  // numa tela de 60 quadros por segundo, um passo por quadro, sem soluço
     left += std::max(0.f, seconds);
-    for (int i = 0; i < MostSteps && left >= Step; i++) left -= Step, step();
+    const auto waits = [this] { return over || std::any_of(parts.begin(), parts.end(), [](const auto& part) { return part->holds(); }); };
+    for (int i = 0; i < MostSteps && left >= Step && !waits(); i++) left -= Step, step();
     if (left >= Step) left = 0;                             // o que não coube não fica devendo
 }
 }  // namespace atelie

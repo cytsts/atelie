@@ -4,10 +4,12 @@
 //   jogador PASTA --nivel celular|medio|alto                  a qualidade; sem isto, a que a placa pede
 //   jogador PASTA --semente NÚMERO                            a mesma partida toda vez, para teste; sem isto, outra a cada vez
 //   jogador PASTA --sem-janela [O QUE FAZER...]               na ordem: --segura AÇÃO, --solta AÇÃO, --passos QUANTOS e --foto ARQUIVO.png
+//                                                             --repetir PERCURSO joga o que --gravar PERCURSO guardou, na janela ou aqui
 //   jogador PASTA --ensaio ARQUIVO.png [O QUE FAZER...]       faz o mesmo na janela, guarda como ela aparece e fecha
 #include <algorithm>
 #include <charconv>
 #include <cstdio>
+#include <fstream>
 #include <set>
 #include <string>
 #include <utility>
@@ -30,6 +32,7 @@ public:
     Game game{modules(sound)};
     std::vector<Order> orders;
     std::string rehearsal, level;                           // `level`: o último nível das opções que se seguiu
+    std::string record;                                     // sem janela, onde gravar o que `--passos` joga; com ela, quem grava é o programa
 
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
@@ -52,6 +55,7 @@ public:
             if (waited > 1.5f) quit();
             return prepare();
         }
+        if (game.over) return prepare();                    // o percurso pode ter mais quadros
         if (actions.pressed(Fullscreen)) game.settings.set("video.cheia", !fullscreen());
         GameFrame now{actions, view(), dt, actions.cursor};
         game.update(now), obey(), prepare();
@@ -83,8 +87,9 @@ public:
     }
     int check(const std::vector<std::string>&) override {
         int errors = 0;
+        if (!record.empty()) { tape.open(record), tape << MomentsHeader; if (!tape) fprintf(stderr, "Não consegui gravar em %s\n", record.c_str()), errors++; }
         for (const Order& o : orders) {
-            follow(o);
+            if (o.what == "--repetir") errors += !replay(o.with); else follow(o);
             if (o.what != "--foto") continue;
             prepare(), render();
             if (!save_photo(o.with)) fprintf(stderr, "A foto não saiu: %s\n", o.with.c_str()), errors++;
@@ -108,11 +113,14 @@ private:
             Moment m;
             m.seconds = Game::Step, m.width = width(), m.height = height();
             for (size_t k = 0; k < std::size(Game::Inputs); k++) if (down.contains(Game::Inputs[k])) m.held.push_back(game.origins[k][0].input);
+            if (tape.is_open()) tape << write_moment(m, last), last = m;
             actions.read(m);
             GameFrame now{actions, view(), Game::Step};
             game.update(now);
         }
     }
+    std::ofstream tape;
+    Moment last;                                            // o último que foi para ela
     std::set<std::string> down;                             // as ações que O QUE FAZER segura
     SpriteRenderer on_gpu;
     Brush brush;
@@ -123,7 +131,7 @@ private:
     bool asked = false, followed = false;
 };
 int usage(const std::string& why) {
-    fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA] [--nivel celular|medio|alto] [--recorte ESQUERDA,CIMA,DIREITA,BAIXO] [--semente NÚMERO]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] ...\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());
+    fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA] [--nivel celular|medio|alto] [--recorte ESQUERDA,CIMA,DIREITA,BAIXO] [--semente NÚMERO]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] [--repetir PERCURSO] ... [--gravar PERCURSO]\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());
     for (const char* name : Game::Inputs) fprintf(stderr, " %s", name);
     return fprintf(stderr, "\n"), 2;
 }
@@ -138,7 +146,7 @@ int main(int argc, char** argv) {
     for (size_t i = 0; i < rest.size(); i++) {
         const std::string& a = rest[i];
         if (!a.starts_with("--")) { if (!folder.empty()) return usage("só cabe uma pasta: " + folder + " ou " + a); folder = a; continue; }
-        if (a != "--segura" && a != "--solta" && a != "--passos" && a != "--foto" && a != "--ensaio" && a != "--semente") return usage("não conheço " + a);
+        if (a != "--segura" && a != "--solta" && a != "--passos" && a != "--foto" && a != "--repetir" && a != "--ensaio" && a != "--semente") return usage("não conheço " + a);
         if (i + 1 == rest.size()) return usage("falta o que vem depois de " + a);
         std::string with = rest[++i];
         if ((a == "--segura" || a == "--solta") && !input(with)) return usage("não há a ação " + with);
@@ -148,11 +156,13 @@ int main(int argc, char** argv) {
             if (wrong != std::errc() || end != with.data() + with.size()) return usage("--semente pede um número inteiro, de 0 a 18446744073709551615");
             continue;
         }
-        if (a == "--foto" || a == "--ensaio") with = std::filesystem::absolute(with).string();
+        if (a == "--foto" || a == "--ensaio" || a == "--repetir") with = std::filesystem::absolute(with).string();
         if (a == "--ensaio") player.rehearsal = with; else player.orders.push_back({a, with});
     }
     if (folder.empty()) return usage("falta a pasta do projeto");
     if (!first.headless && player.rehearsal.empty() && !player.orders.empty()) return usage(player.orders[0].what + " só vale com --sem-janela ou --ensaio");
+    if (!first.headless) for (const Order& o : player.orders) if (o.what == "--repetir") return usage("--repetir só vale com --sem-janela");
+    if (first.headless) player.record = first.record;
     player.game.limits.wait = quiet;                 // a conta ao lado chega sempre no passo seguinte
     std::string why;
     if (!player.game.open(std::filesystem::absolute(folder).string(), why)) return fprintf(stderr, "%s\n", why.c_str()), 1;

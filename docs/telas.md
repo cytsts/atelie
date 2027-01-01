@@ -106,7 +106,10 @@ Arquivo com defeito é recusado inteiro, e cada defeito vem com a linha: `linha 
 Um [projeto 2D](projeto.md) não precisa de código: toda `telas/NOME.tela.toml` da pasta dele se abre pelo script, com `abrir_tela("NOME")`.
 
 - **Ela recebe antes do jogo** o dedo, o mouse, as teclas e o controle. A que prende faz o jogo esperar, e a tecla que a fechou não faz o personagem pular. Com uma
-  que não prende, como o placar, o jogo segue, e o dedo num botão dela não chega a ele.
+  que não prende, como o placar, o jogo segue, e o dedo num botão dela não chega a ele: nem por ação, nem por `dedo`, `soltou` ou `cursor`.
+  O mouse parado sobre o botão também é dela.
+- **A que prende para o jogo na hora.** Se um script a abre no meio de um quadro de vários passos, os que faltam não acontecem: o relógio, a física e os outros
+  scripts seguem de onde estavam quando ela fecha.
 - **`figura` é um arquivo do projeto**, como `"arte/pecas.png"`.
 - **O texto que começa com `@`** é uma chave do [idioma](opcoes-e-idiomas.md#os-textos).
 - **Fica nítida em qualquer nível**: é desenhada no tamanho da tela, por cima da cena.

@@ -16,6 +16,7 @@ public:
     void input(Game&, GameFrame&) override;
     void paint(Game&, Brush&, const GameView&) override;
     void close(Game&) override { screens.clear(); }
+    bool holds() const override { return screens.grabs(); }
 
 private:
     std::optional<Figure> picture(Game&, const std::string& file);

@@ -58,6 +58,8 @@ void GameScreens::input(Game& game, GameFrame& f) {
     if (f.taken) in = {.seconds = f.seconds, .lost = true};  // um módulo de cima já ficou com ela
     for (const ScreenEvent& e : screens.update(in)) if (!first || !first(game, e)) game.tell(Activated, {e.control, e.value, e.screen});
     if (was || screens.grabs()) f.taken = f.held = true;
+    const float s = screens.space.scale;                    // sobre um botão do placar, o mouse é dele. O dedo que encosta ali já é, pelas ações
+    if (f.mouse) for (const Region& r : screens.touch_areas()) if (Area{r.x * s, r.y * s, r.w * s, r.h * s}.has(*f.mouse)) { f.mouse.reset(); break; }
 }
 void GameScreens::paint(Game&, Brush& b, const GameView& v) { fit(screens, b, v), draw_screens(b, screens); }
 }  // namespace atelie

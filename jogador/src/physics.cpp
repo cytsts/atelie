@@ -453,7 +453,11 @@ void Physics::notice(Game& game) {
     std::vector<Told> come;
     for (const Told& t : all) if (!told.contains(t)) come.push_back(t);
     for (const auto& [t, number] : gone) if (const auto& [who, other, inside] = t; game.hearer(who) == number) game.send(who, inside ? "saiu" : "largou", {other});
-    for (const Told& t : come) if (const size_t number = game.send(std::get<0>(t), std::get<2>(t) ? "entrou" : "encostou", {std::get<1>(t)})) told[t] = number;
+    for (const Told& t : come) {
+        size_t number = game.send(std::get<0>(t), std::get<2>(t) ? "entrou" : "encostou", {std::get<1>(t)});
+        if (!number) number = game.hearer(std::get<0>(t));  // o script que parou num erro não ouve mais nada, e não se insiste
+        if (number) told[t] = number; else changed = true;  // ainda não há quem ouça: tenta de novo no passo que vem
+    }
 }
 
 // ---- o que os scripts ganham ----
