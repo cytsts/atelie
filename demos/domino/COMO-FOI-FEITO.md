@@ -2,20 +2,42 @@
 
 Passo a passo para refazer do zero, com o Ateliê compilado. As regras vieram antes da tela, e foram provadas sem ela.
 
+Leia antes, no [README](README.md), "Como jogar", "As regras", "A máquina" e "Usar as regras": dizem o que cada batida vale, as escolhas nossas e o que cada nível faz. Aqui está o que falta para escrever.
+
 ## 1. As regras
 
-Em `regras/rules.lua`, sem nada de tela. A pedra é um número de dois algarismos, e o estado, uma tabela só de números, textos e listas.
+Crie a pasta `demos/domino` e escreva `regras/` antes de rodar `novo.py`: havendo regras nela, as do molde, que são de outro jogo, não entram. Em `regras/rules.lua` não há nada de tela. O estado é uma
+tabela só de números, textos e listas. As funções que a tela chama, e os campos que ela lê, estão no passo 8.
 
-- `new(modo, semente, semente_da_maquina)` distribui; `moves(mao, mesa, rodada)` dá as jogadas; `play(estado, jogada)` joga, ou diz por que não.
-- `view(estado, jogador)` é o que um jogador vê. `next_round(estado)` distribui a rodada seguinte.
+- As 28 pedras, na ordem 0-0, 1-0, 1-1, 2-0 e assim até 6-6, se embaralham trocando cada uma, da última à segunda, por outra sorteada até ali. As sete primeiras são do jogador 1, e assim por diante. O sorteio é este, também para a máquina:
+
+```lua
+function rules.draw(seed, n)                                  -- um inteiro de 1 a n, e a semente seguinte, sempre de 52 bits
+  seed = seed + 0x9E3779B97F4A7C15 & (1 << 52) - 1
+  local mixed = (seed ~ seed >> 30) * 0xBF58476D1CE4E5B9
+  mixed = (mixed ~ mixed >> 27) * 0x94D049BB133111EB
+  return ((mixed ~ mixed >> 31) >> 1) % n + 1, seed
+end
+```
+
+- `moves` dá a ponta da esquerda antes da direita. Com a mesa vazia, o lado é `"right"`, e na primeira rodada só vem o duplo seis.
+- `play` vira a pedra para encaixar, anota em `passed[jogador]` os números em que ele passou, sem repetir, e aos quatro passes seguidos tranca a rodada.
+- `result.player` é quem bateu, ou, no trancado, quem sai na rodada seguinte. No empate não há `player` nem `side`. `result.pips` tem a soma da mão de cada jogador, também em dupla.
 
 ## 2. A máquina
 
-Em `regras/machine.lua`, com três níveis. `decide(visao, nivel, semente)` devolve a jogada e a semente seguinte. Ela só recebe a visão.
+Em `regras/machine.lua`, que devolve uma função: recebe as regras e devolve a máquina. Ela só vê o que `view` mostra: `hand`, `line`, `counts`, `passed`, `score`, `mode`, `target`, `round`, `turn`, `starter`, `passes` e `player`.
+
+- **Nível 1:** sorteia uma das jogadas.
+- **Nível 2:** dá a cada jogada a soma dos pontos da pedra, mais 5 se é carroça, mais 1 por outra pedra da mão que tenha um dos números dela. Joga a maior; iguais, a primeira.
+- **Nível 3:** reparte as pedras que não vê entre os outros, na quantidade que cada um tem e sem dar a ninguém número em que passou. Começa pelas que têm menos donos possíveis, e dá mais chance a quem tem mais
+  lugar. Joga cada jogada até o fim da rodada, todos no nível 2, e soma os pontos que o lado dele ganha ou perde. Repete `800 // (jogadas × pedras que faltam jogar)` vezes, pelo menos uma. Entre as melhores, desempata pelo nível 2.
+- Com uma jogada só, ela sai direto, e a semente não muda. A conta é por número de pedras, e não por tempo: assim a partida se repete.
 
 ## 3. Os testes das regras
 
-Em `testes/`. O mais importante troca as pedras escondidas e cobra a mesma decisão. Rode `build/nucleo/testar demos/domino`.
+Em `testes/`: dar, encaixar, recusar, passar, as quatro batidas, trancar e empatar, a visão, as sementes, e partidas inteiras em que toda pedra aparece uma vez. O mais importante troca as pedras escondidas e cobra a mesma decisão. Outro
+mede a vez mais cara: no máximo 800 mil instruções. Em teste comprido, `coroutine.yield()` a cada volta: o teto de instruções recomeça. Rode `build/nucleo/testar demos/domino`.
 
 ## 4. O resto da pasta
 
@@ -23,12 +45,20 @@ Em `testes/`. O mais importante troca as pedras escondidas e cobra a mesma decis
 python3 ferramentas/novo.py "Dominó" --demo mesa --em demos
 ```
 
-A pasta já existia, com as regras: entrou só o que faltava. Apague `arte/palito.png` e os sons `peca.wav` e `voltar.wav`. `comum/` não se muda.
+A pasta já existe, com as regras: entra só o que falta. `comum/` não se muda. Do jogo do molde, tire:
+
+- `arte/palito.png` e os sons `peca.wav` e `voltar.wav`, com a ficha de cada um em `fichas.toml`, e as dez peças `[palito-…]` de `cenas/menu.cena.toml`;
+- dos dois idiomas, `nova.maquina`, `nova.pessoa`, `nova.comeca`, `nova.voce`, `nova.outro`, `jogo.vez_voce`, `jogo.vez_maquina`, `jogo.vez_um`, `jogo.vez_dois`, `jogo.pontos_maquina`, `jogo.pontos_pessoa`, `jogo.desfazer`,
+  `fim.ganhou`, `fim.perdeu`, `fim.ganhou_um` e `fim.ganhou_dois`. Os outros ficam, e `menu.nome` é "Dominó", ou "Dominoes".
+
+Já aqui o menu abre; a partida, só depois do passo 9.
 
 ## 5. O caminho das pedras
 
-Em `scripts/caminho.lua`, também sem tela, com teste em `testes/caminho.lua`. Partindo do meio, um braço cuida das pedras da direita e desce; o outro, das da esquerda, e sobe. Cada pedra encosta
-na de antes; a carroça fica atravessada. Ao chegar na beira, uma pedra fica em pé e a fila volta. Se não cabe, tenta de novo com a pedra menor. O teste joga mil rodadas e cobra que nenhuma pedra
+`caminho.lugares(mesa, esquerda)`, em `scripts/caminho.lua`, devolve uma lista de `{x, y, giro}`, com o meio da mesa no zero, e o lado curto da pedra. `esquerda` é quantas pedras entraram pela esquerda. Também não tem tela, e o teste está em `testes/caminho.lua`. Partindo do meio, um braço cuida das pedras da direita e desce; o outro, das da esquerda, e sobe. Cada pedra encosta
+na de antes; a carroça fica atravessada. Entre uma e outra há 2 pontos. Uma pedra só fica deitada se
+depois dela ainda cabem uma carroça e uma em pé; se não, fica em pé, a seguinte começa embaixo dela, e a fila volta. Logo depois da virada, a carroça não atravessa. O braço da esquerda é o da direita girado meia volta: troca-se o sinal de `x` e de `y`. No fim, tudo desce ou sobe
+para ficar no meio. Se passa da altura, tenta de novo com a pedra 2 pontos menor. O teste joga mil rodadas e cobra que nenhuma pedra
 saia do espaço nem fique em cima de outra.
 
 O espaço tem 610 por 404 pontos, e a pedra, de 50 a 24 no lado curto. Os 610 não são à toa: numa janela de 640 por 360, o que passa disso fica atrás das caixas de `placar`. A mão e os outros três cabem na mesma largura.
@@ -52,7 +82,8 @@ Rode `python3 arte/pintar.py`.
 
 ## 7. As cenas
 
-Nas duas, a câmera do molde e o bordado, em `y = -392` e `392`: fora do que se vê com a janela deitada. Na do menu há uma roda de 14 pedras em volta do quadro, que encaixam e não se repetem. O nome do jogo está em
+Nas duas, a câmera do molde e o bordado, em `y = -392` e `392`: fora do que se vê com a janela deitada. Na do menu há uma roda de 14 pedras em volta do quadro, que encaixam e não se repetem, de
+158,4 por 82,8: 65, 54, 43 e 32 em cima, com `y = -272` e `x = -231, -77, 77, 231`; 21, 10 e 60 à direita, com `x = 270` e `y = -154, 0, 154`; 64, 42, 20 e 50 embaixo, da direita para a esquerda; 53, 31 e 61 à esquerda, de baixo para cima. O nome do jogo está em
 `menu.nome`, nos dois idiomas; o de `projeto.toml` é o da janela e o da pasta das partidas.
 
 ## 8. O que a tela lê e chama
@@ -68,6 +99,8 @@ Nas duas, a câmera do molde e o bordado, em `y = -392` e `392`: fora do que se 
 
 Do estado, a tela lê `mode`, `round`, `target`, `score`, `hands`, `line` (a mesa, da esquerda para a direita), `turn`, `phase` (`playing`, `round_over`, `match_over`), `winner`, `machine_seed` e `result`, com
 `kind`, `player`, `side`, `points` e `pips`. O jogador 1 é a pessoa.
+
+A semente não se escolhe na tela: `sortear(0, 1000000000000000)`, uma vez para as pedras e outra para a máquina.
 
 Guarda-se `{jogo = {estado, esquerda, passes}, acabou, escolhas}`: `esquerda` conta as pedras que entraram pela esquerda, porque a mesa sozinha não diz onde está a primeira; `passes` é quem passou desde a última
 jogada da pessoa. Guarda-se logo depois de cada `play`, antes de animar, e depois de `next_round`.
@@ -85,34 +118,72 @@ Em `scripts/jogo.lua`. Tudo cabe no quadrado de 720 pontos da câmera:
 
 A pedra da mesa usa a folha menor, e a da mão, a maior. Na mesa o número pode estar virado: gira-se 180 a mais quando o primeiro algarismo é o menor.
 
-1. `comeco` recupera a partida ou cria uma e monta os três lugares. Com a mesa vazia, as pedras saem do meio, uma depois da outra.
+1. `comeco` recupera a partida ou cria uma com `escolhas`, e monta os três lugares. Com a mesa vazia, as pedras saem do meio, uma depois da outra: a primeira leva 0,3 segundo, e cada uma, 0,05 a mais. Depois chama `continua`.
 2. `arruma(segundos)` lê o estado e põe cada pedra onde deve, andando até lá em 0,3 segundo. As que não servem escurecem.
 3. `lugares` diz à mesa onde se pode tocar: a sua mão e, com uma pedra escolhida, as duas pontas, de 84. O foco vai para a primeira que serve.
 4. `escolhe` joga a pedra, ou a levanta e espera a ponta. `joga` chama as regras, conta a da esquerda, guarda, toca e anima. A peça de uma pedra dos outros só nasce aqui, com o lugar da virada que ela era.
 5. `continua`, depois que tudo para, decide: a conta da rodada, a máquina, o botão de passar ou a pessoa. É a mesma ao reabrir, e por isso se volta à mesma tela.
 6. A máquina pensa por `mesa.pensa("maquina", {visao, nivel, semente}, funcao)`. A função global `maquina` só recebe isso.
-7. `conta_da_rodada` escreve como acabou, o que sobrou e o placar, nas telas `rodada` e `fim`. As mãos dos outros se abrem com pedras de 31.
-8. `acionou` atende `passar`, `proxima` e `seguir`. Faz tudo na hora: com uma tela que prende aberta, `passo` não roda.
+7. `passo` chama `mesa.passo(segundos)` **sempre**, em todo passo, também na vez da máquina: é ela que lê o dedo e as teclas e chama o que espera. O que ela devolve vai para `escolhe`. Com uma pedra levantada, `voltar` a
+   solta, e escolhê-la de novo também.
+8. Quem passa bate na mesa: o balão aparece e some em 1,3 segundo, ou em 0,5 se foi você, e só então vem o seguinte.
+9. `conta_da_rodada` escreve como acabou, o que sobrou e o placar, nas telas `rodada` e `fim`. As mãos dos outros se abrem com pedras de 31.
+10. `acionou` atende `passar`, `proxima` e `seguir`. Faz tudo na hora: com uma tela que prende aberta, `passo` não roda. `proxima` chama `next_round`, guarda e abre a cena de novo.
+
+**O que a mesa já faz.** A seta segurada anda de novo depois de 0,35 segundo, e daí a cada 0,12. A máquina não responde antes de 0,4 segundo. Enquanto algo anda ou a máquina pensa, o que se escolhe não entra em fila nenhuma: perde-se, e o
+toque só apressa a animação. O que espera é o que o script pediu com `mesa.depois`, e roda quando tudo para. Não há desfazer, e por isso nada a cancelar.
+
+**Não há função `pausa()` neste script.** Cada jogada já está guardada, e a pausa, de `comum/pausa.lua`, para tudo sozinha: **Esc**, **Start** e o botão `pausar` não pedem nada daqui.
 
 ## 10. As telas e os textos
 
-`nova` tem as listas `modo` e `nivel`, e os dois nomes vão em `menu.escolhas`, na cena do menu. `placar` tem três caixas de 325, nos cantos: a vez e quem passou, os pontos, e a pausa. `rodada` e `fim` usam os mesmos
-cantos: como acabou, a conta, e os botões. Assim a mesa fica à vista com a janela deitada e em pé. `passe` abre embaixo à direita.
+| Tela | O que tem |
+|---|---|
+| `nova` | as listas `modo` (em dupla, sozinho) e `nivel`, que começa no médio. Os dois nomes vão em `menu.escolhas`, na cena do menu |
+| `placar`, que não prende | três caixas de 325. Em cima à esquerda, `vez` e, menor, `aviso`, uma linha para cada um que passou. Em cima à direita, `pontos` e, menor, `meta`. Embaixo à direita, `pausar` |
+| `passe` | embaixo à direita: `motivo`, com os números que faltam, `passar` e `pausar` |
+| `rodada` | nos mesmos três cantos: como acabou e quanto vale; o que sobrou em cada mão, menor, e o placar; `proxima` e `pausar` |
+| `fim` | "Vitória!" ou "Derrota", no tamanho de título; quem venceu; e, menor, como a última rodada acabou. Ao lado, o que sobrou e o placar. Embaixo, `de-novo` e `menu` |
 
-Em `passe` e `rodada`, `volta = "pausar"` e um botão `pausar`: **Esc** pausa, e não avança. Ao seguir, o script escreve de novo os textos delas, porque na pausa se pode trocar o idioma. Os textos estão em
-`idiomas/`, em português e em inglês. Os nomes dos três são do script.
+Assim a mesa fica à vista com a janela deitada e em pé. `placar`, `passe`, `rodada` e `fim` têm `fundo = 0`. Antes de abrir `rodada` e `fim`, feche `placar`.
+
+Em `passe` e `rodada`, `volta = "pausar"`: **Esc** pausa, e não avança. Ao seguir, o script escreve de novo os textos delas, porque na pausa se pode trocar o idioma. Os textos estão em
+`idiomas/`, em português e em inglês. Os nomes dos três, Ana, Beto e Caio, são do script.
+
+**Textos curtos.** Numa caixa de 325, o título leva umas oito letras, e a linha comum, umas dezesseis. Palavra que não cabe se parte: por isso o fim diz "Vitória!", e não "Vocês ganharam!". Escreva os dois idiomas com
+`testes/textos.lua` ao lado, que mede tudo.
 
 ## 11. O som
 
-De `arte/sons`: `pedra` na jogada, `passo-2` em quem passa, `embaralhar` no começo da rodada, `acerto`, `erro` e `aviso` no fim dela, e os do molde. A ficha de cada um vai em `fichas.toml`.
+De `arte/sons`, com a ficha de cada um em `fichas.toml`:
+
+| Som | Quando |
+|---|---|
+| `embaralhar` | a cena abre com a mesa vazia |
+| `pedra` | uma pedra vai à mesa, de qualquer um |
+| `escolher` | você levanta uma pedra, ou a solta |
+| `erro` | você escolhe uma que não serve |
+| `passo-2` | alguém passa |
+| `acerto`, `erro`, `aviso` | fim da rodada: o seu lado ganhou, perdeu, ou ninguém |
+| `vitoria`, `derrota` | fim da partida, no lugar dos três de cima |
+| `clique` | o botão `proxima`; nos outros, é `comum/` que o toca |
 
 ## 12. O teste da tela
 
 `testes/apoio/motor.lua` é um motor de mentira: as funções que o script chama, sem desenhar. Com uma tela que prende aberta ele não dá passos, e cada `motor.abre()` roda o script do zero, como a cena. Com ele,
-`testes/tela.lua` joga ao acaso, pausa, sai e reabre. Num laço comprido, `coroutine.yield()` a cada volta: o teto de instruções recomeça. Quebre uma vez de propósito: dê `jogo` à máquina no lugar de `regras.view`, e
+`testes/tela.lua` joga doze partidas ao acaso, pausa, sai e reabre em qualquer passo. De tempos em tempos deixa tudo parar e confere: cada pedra no lugar que `caminho` diz, nada atrás das caixas, e a tela que prende é a que o estado pede. Num laço comprido, `coroutine.yield()` a cada volta: o teto de instruções recomeça. Quebre uma vez de propósito: dê `jogo` à máquina no lugar de `regras.view`, e
 veja-o cair.
+
+`testes/textos.lua` põe em cada tela o texto mais comprido que ela pode mostrar, nos dois idiomas, e mede com `testes/apoio/letra.lua`, que tem a largura de cada letra da fonte do Ateliê, em milésimos da altura: a letra comum tem 30,
+o título, 54, e a menor, 23. Cai se uma palavra não cabe na linha, se até quatro letras sobram na última, se o texto de um botão não cabe, se uma caixa do alto passa de 337 de altura, ou se uma chave não apareceu em tela nenhuma.
 
 ## 13. O percurso
 
-Em `testes/percurso.txt`. A tecla de agir basta para jogar: o foco já cai no que serve. Com a semente da conferência a partida é sempre a mesma, e basta contar quantas vezes ela é apertada até o fim, com 330 passos
+Em `testes/percurso.txt`. A tecla de agir basta para jogar: o foco já cai no que serve. A semente é de `ferramentas/demo.py`, que abre o jogo com `--semente 7`: dela sai o que `sortear` responde, e a partida é sempre a mesma. Basta contar quantas vezes ela é apertada até o fim, com 330 passos
 entre uma e outra, para as três máquinas jogarem. Rode `python3 ferramentas/conferir.py demo demos/domino --fotos FOTOS`, e de novo com `--tela 480x800` e `--tela 640x360`, e olhe todas.
+
+Cubra as duas telas do meio: em `rodada` e em `passe`, pause, siga, saia, reabra e continue. Mudou uma regra, a máquina ou a ordem dos sorteios? A partida é outra, e conta-se de novo.
+
+## 14. Os dois documentos
+
+Escreva o `README.md`, que diz como se joga, as regras e o que a linguagem precisou, e este `COMO-FOI-FEITO.md`: os do molde falam de outro jogo, e a conferência os recusa.
