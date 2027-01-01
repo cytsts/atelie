@@ -77,6 +77,13 @@ with tempfile.TemporaryDirectory() as folder:
     has(run(0, game, "--so", "vez"), "1 teste, 0 caíram")
     has(run(1, game, "--so", "não há"), "não há nenhum teste")
 
+    # Os demorados ficam à parte: só rodam quando se pede, e sozinhos.
+    has(run(1, game, "--longos"), "testes/longos: não há nenhum teste")
+    (game / "testes/longos").mkdir()
+    (game / "testes/longos/muitas.lua").write_text("teste('muitas', function() error('demorou') end)\n", encoding="utf-8")
+    has(run(0, game), "4 testes, 0 caíram")
+    has(run(1, game, "--longos"), "testes/longos/muitas.lua\n  CAIU  muitas", "1 teste, 1 caiu")
+
     # A regra errada de propósito reprova: o teste dela, na linha dele, e a partida gravada, dizendo onde o fim mudou.
     rules.write_text(RULES.replace("3 - jogo.vez", "jogo.vez"), encoding="utf-8")
     has(run(1, game), "CAIU  a vez passa\n        testes/palitos.lua, linha 7: a vez não passou", "CAIU  partida curta", "testes/palitos.lua, linha 27: a partida acabou diferente da gravada: fim.vez: veio 1, e era 2", "4 testes, 2 caíram")

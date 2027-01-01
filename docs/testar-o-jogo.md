@@ -6,6 +6,7 @@ Um comando roda os testes das regras de um jogo e repete as partidas gravadas. N
 ```
 build/nucleo/testar ~/jogos/meu-jogo                 # tudo; sai com erro se algo caiu
 build/nucleo/testar ~/jogos/meu-jogo --so "a vez"    # só os que têm isto no nome
+build/nucleo/testar ~/jogos/meu-jogo --longos        # só os demorados, de testes/longos/
 build/nucleo/testar ~/jogos/meu-jogo --gravar        # grava de novo o fim das partidas
 ```
 
@@ -38,6 +39,7 @@ end)
 - **Teste comprido** chama `coroutine.yield()` de tempos em tempos, como a cada partida. Ali o teto de um milhão de instruções recomeça, como no passo
   seguinte do jogo, e chega o resultado do que se pediu com [`pensar`](sorteio-e-conta-longa.md#conta-longa). Só no teste é assim.
   Acabar sem receber o resultado reprova: o que se ia conferir nele não foi conferido.
+- **Teste que demora minutos** fica em `testes/longos/`, e só roda com `--longos`: o de todo dia continua rápido.
 - O teste tem as funções do motor, com uma cena vazia: `sortear`, que começa sempre da semente zero, `semear`, `dizer`, e `guardar` e `recuperar`, numa
   pasta que some no fim. As do jogador, como `acao`, não há: dê as suas à regra.
 
@@ -82,10 +84,10 @@ testes/palitos.lua, linha 27: a partida acabou diferente da gravada: fim.vez: ve
 
 ## No ctest deste repositório
 
-Uma linha por demo, num `CMakeLists.txt`:
+Uma linha num `CMakeLists.txt` põe as regras de um projeto no `ctest`, sem os demorados. As sete demos estão no de `testes/nucleo/`:
 
 ```cmake
-atelie_rules_test(rules_velha "${CMAKE_SOURCE_DIR}/demos/jogo-da-velha")
+atelie_rules_test(rules_damas "${CMAKE_SOURCE_DIR}/demos/damas")
 ```
 
 ## O que falta

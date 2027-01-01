@@ -2,6 +2,7 @@
 // Testa as regras de um jogo sem tela: roda os testes em Lua da pasta testes/ de um projeto e repete as partidas gravadas, no script de verdade e com os tetos dele.
 //   testar PASTA                roda tudo; sai com 1 se algo caiu
 //   testar PASTA --so TEXTO     só os que têm isto no nome
+//   testar PASTA --longos      os de testes/longos/, que demoram, e só eles
 //   testar PASTA --gravar       grava de novo o fim de cada partida, depois de uma regra mudar de propósito
 // O guia é docs/testar-o-jogo.md.
 #include <unistd.h>
@@ -60,7 +61,7 @@ end
 end )lua";
 
 struct Runner {
-    std::string folder, only;
+    std::string folder, only, where = "testes";
     bool record = false;
     int ran = 0, fell = 0, recorded = 0;
 
@@ -154,7 +155,7 @@ struct Runner {
     int all() {
         std::vector<std::string> files;
         std::error_code none;
-        for (const auto& entry : fs::directory_iterator(folder + "/testes", none)) if (entry.path().extension() == ".lua") files.push_back("testes/" + entry.path().filename().string());
+        for (const auto& entry : fs::directory_iterator(folder + "/" + where, none)) if (entry.path().extension() == ".lua") files.push_back(where + "/" + entry.path().filename().string());
         std::sort(files.begin(), files.end());
         for (const std::string& file : files) {
             std::string why;
@@ -164,7 +165,7 @@ struct Runner {
             bool loaded = true;
             for (int i = 1; loaded && one(file, *text, i, loaded); i++) {}
         }
-        if (!ran && !fell) return fprintf(stderr, "%s: não há nenhum teste%s\n", (folder + "/testes").c_str(), only.empty() ? "" : " com este nome"), 1;
+        if (!ran && !fell) return fprintf(stderr, "%s: não há nenhum teste%s\n", (folder + "/" + where).c_str(), only.empty() ? "" : " com este nome"), 1;
         printf("%d teste%s, %d %s", ran, ran == 1 ? "" : "s", fell, fell == 1 ? "caiu" : "caíram");
         if (record) printf(", %d partida%s gravada%s", recorded, recorded == 1 ? "" : "s", recorded == 1 ? "" : "s");
         printf("\n");
@@ -179,10 +180,11 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; i++) {
         const std::string a = argv[i];
         if (a == "--gravar") r.record = true;
+        else if (a == "--longos") r.where = "testes/longos";
         else if (a == "--so" && i + 1 < argc) r.only = argv[++i];
         else if (a.starts_with("--") || !r.folder.empty()) right = false;
         else r.folder = a;
     }
-    if (!right || r.folder.empty()) return fprintf(stderr, "uso: testar PASTA-DO-PROJETO [--so TEXTO] [--gravar]\n"), 2;
+    if (!right || r.folder.empty()) return fprintf(stderr, "uso: testar PASTA-DO-PROJETO [--longos] [--so TEXTO] [--gravar]\n"), 2;
     return r.all();
 }
