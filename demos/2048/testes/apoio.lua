@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT
--- O que os testes dividem: abrir as regras sem nada do mundo de fora, o sorteio com semente e comparar tabelas.
+-- O que os testes dividem: abrir as regras sem nada do mundo de fora e comparar tabelas.
 local help = {}
 
 -- As regras abrem só com isto. Sorteio do Lua, arquivo, hora ou variável global nova param o teste com erro.
@@ -10,19 +10,15 @@ local closed = setmetatable({}, {
 })
 help.rules = assert(loadfile("demos/2048/regras/rules.lua", "t", closed))()
 
--- draw(seed, n): um inteiro de 1 a n e a semente seguinte. Só conta com inteiros, igual em toda máquina.
-function help.draw(seed, n)
-  seed = seed + 0x9E3779B97F4A7C15
-  local mixed = (seed ~ (seed >> 30)) * 0xBF58476D1CE4E5B9
-  mixed = (mixed ~ (mixed >> 27)) * 0x94D049BB133111EB
-  return ((mixed ~ (mixed >> 31)) >> 1) % n + 1, seed
-end
-
 -- A tabela como texto, sempre na mesma ordem. Recusa o que não se grava. load("return " .. texto) a traz de volta.
 function help.text(value)
   local kind = math.type(value) or type(value)
   if kind == "string" then return string.format("%q", value) end
-  if kind == "integer" or kind == "boolean" then return tostring(value) end
+  if kind == "integer" then                                   -- o motor grava número como double: o que não cabe num perde o fim
+    assert(math.tointeger(value + 0.0) == value, "não cabe num double: " .. value)
+    return tostring(value)
+  end
+  if kind == "boolean" then return tostring(value) end
   assert(kind == "table", "não se grava: " .. kind)
   local parts, names = {}, {}
   for name in pairs(value) do names[#names + 1] = name end

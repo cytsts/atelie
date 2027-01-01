@@ -4,11 +4,12 @@
 --
 -- As casas vão de 1 a 16, da esquerda para a direita e de cima para baixo. Casa vazia é 0; as outras têm o valor da peça.
 --
--- O sorteio vem de fora: draw(seed, n) devolve um inteiro de 1 a n e a semente seguinte, e com a mesma semente responde sempre igual.
--- A semente fica na partida. Por isso desfazer devolve também o sorteio, e a partida gravada continua como continuaria.
+-- A primeira semente vem de fora, e a próxima fica na partida. Por isso desfazer devolve também o sorteio, e a partida gravada
+-- continua como continuaria.
 local rules = {SIZE = 4, GOAL = 2048, UNDO = 50}
 
 local CELLS = rules.SIZE * rules.SIZE
+local SEED_MASK = (1 << 52) - 1                                -- o motor grava número como double: uma semente maior perderia o fim
 
 -- As quatro filas de cada direção, começando pela casa em que as peças param.
 local lanes = {left = {}, right = {}, up = {}, down = {}}
@@ -23,26 +24,34 @@ for i = 1, rules.SIZE do
   lanes.left[i], lanes.right[i], lanes.up[i], lanes.down[i] = left, right, up, down
 end
 
+-- O sorteio: um inteiro de 1 a n, e a semente seguinte. Só conta com inteiros, e com a mesma semente responde sempre igual.
+function rules.draw(seed, n)
+  seed = seed + 0x9E3779B97F4A7C15 & SEED_MASK
+  local mixed = (seed ~ seed >> 30) * 0xBF58476D1CE4E5B9
+  mixed = (mixed ~ mixed >> 27) * 0x94D049BB133111EB
+  return ((mixed ~ mixed >> 31) >> 1) % n + 1, seed
+end
+
 -- Põe uma peça nova numa casa vazia: 2 em nove de cada dez vezes, 4 na outra. Muda `cells`; devolve a peça e a semente seguinte.
-local function add_piece(cells, seed, draw)
+local function add_piece(cells, seed)
   local empty = {}
   for cell = 1, CELLS do
     if cells[cell] == 0 then empty[#empty + 1] = cell end
   end
   local place, chance
-  place, seed = draw(seed, #empty)
-  chance, seed = draw(seed, 10)
+  place, seed = rules.draw(seed, #empty)
+  chance, seed = rules.draw(seed, 10)
   local piece = {at = empty[place], value = chance == 10 and 4 or 2}
   cells[piece.at] = piece.value
   return piece, seed
 end
 
 -- Uma partida nova, com duas peças. `best` é o recorde que vem de antes; sem ele, zero.
-function rules.new_game(seed, draw, best)
+function rules.new_game(seed, best)
   local cells = {}
   for cell = 1, CELLS do cells[cell] = 0 end
   for _ = 1, 2 do
-    local _, after = add_piece(cells, seed, draw)
+    local _, after = add_piece(cells, seed)
     seed = after
   end
   return {cells = cells, score = 0, best = best or 0, won = false, seed = seed, past = {}}
@@ -101,7 +110,7 @@ end
 --   points   os pontos do lance
 --   won      true só no lance em que a primeira peça de 2048 apareceu
 -- Lance que não pode devolve nil e o motivo.
-function rules.slide(game, direction, draw)
+function rules.slide(game, direction)
   if not lanes[direction] then return nil, "essa direção não existe" end
   local cells, motion = try(game.cells, direction)
   if not cells then return nil, "nenhuma peça anda para esse lado" end
@@ -117,7 +126,7 @@ function rules.slide(game, direction, draw)
     after.won = after.won or merge.value >= rules.GOAL
   end
   motion.won = after.won and not game.won
-  motion.born, after.seed = add_piece(cells, game.seed, draw)
+  motion.born, after.seed = add_piece(cells, game.seed)
   return after, motion
 end
 

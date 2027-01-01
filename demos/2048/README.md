@@ -25,8 +25,8 @@ O que nós decidimos:
 Quando houver tela: as setas, ou o dedo, deslizam para os quatro lados. Hoje, pelo código:
 
 ```lua
-local game = rules.new_game(seed, draw, best)                -- best é o recorde de antes; sem ele, zero
-local after, motion = rules.slide(game, "left", draw)        -- ou "right", "up", "down"; recusado, devolve nil e o motivo
+local game = rules.new_game(seed, best)                      -- best é o recorde de antes; sem ele, zero
+local after, motion = rules.slide(game, "left")              -- ou "right", "up", "down"; recusado, devolve nil e o motivo
 local before = rules.undo(after)                             -- sem lance guardado, devolve nil e o motivo
 rules.legal_moves(game)                                      -- as direções que valem, em ordem
 rules.is_over(game)
@@ -51,8 +51,8 @@ Para a tela animar, `motion` diz o que aconteceu no lance:
 | `born` | a peça sorteada: `{at, value}` |
 | `points`, `won` | os pontos do lance, e se foi nele que o 2048 apareceu |
 
-O sorteio vem de fora. `draw(seed, n)` devolve um inteiro de 1 a `n` e a semente seguinte, e com a mesma semente responde sempre igual. Há um
-pronto em [testes/apoio.lua](testes/apoio.lua), só com conta de inteiros.
+Só a primeira semente vem de fora. `rules.draw(seed, n)` devolve um inteiro de 1 a `n` e a semente seguinte, só com conta de inteiros, e com a
+mesma semente responde sempre igual. A semente tem 52 bits porque o motor grava número como `double`: uma maior perderia o fim ao gravar.
 
 ## Testes
 
