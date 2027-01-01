@@ -122,6 +122,7 @@ entra = "dentro"
 origem = "https://www.lua.org"
 para = "script dos jogos"
 situacao = "em uso"
+pasta = "nucleo/externos/lua"
 
 [[peca]]
 nome = "Clay"

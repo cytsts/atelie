@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Desenha malhas com os seus materiais, muitas cópias de cada vez. Cada cópia usa a versão mais leve que não se nota de onde se olha, e a
-// que fica fora da vista, ou tapada por outra, não é desenhada. Exemplo em `exemplos/modelos`; o que está tapado, em docs/tapado.md.
+// que fica fora da vista, ou tapada por outra, não é desenhada. A malha com ossos é dobrada na placa, cada cópia na sua pose. Exemplo em
+// `exemplos/modelos`; o que está tapado, em docs/tapado.md.
 #pragma once
 #include <map>
 
@@ -11,7 +12,8 @@
 namespace atelie {
 struct Camera { Vec3 eye, front{0, 1, 0}; float lens = 60, near = .05f; };  // lens: graus, na largura; near: o mais perto que aparece, em metros
 struct Daylight { Vec3 to_sun{.4f, -.6f, .7f}, sun{9, 8.4f, 7.4f}, sky{1.1f, 1.5f, 2.2f}, ground{.5f, .45f, .38f}, haze{1.6f, 1.8f, 2}; float haze_per_metre = 0; };
-struct Copy { int model = 0; Affine at; };
+// bones: a pose da cópia, na malha com ossos. É o que `skin`, de `animation.h`, devolve: um por osso que puxa a pele. Tem de durar até `draw` voltar; nulo: parada.
+struct Copy { int model = 0; Affine at; const Affine* bones = nullptr; };
 
 class Models {
 public:
@@ -39,13 +41,15 @@ public:
 
 private:
     struct Look { Buffer* numbers; Texture* images[6]; bool cut, two_sided; };  // um material na placa
-    struct Model { Buffer *points, *indices; bool small; std::vector<Mesh::Level> levels; int first_look; Vec3 middle; float radius; Box box; };  // small: índices de 16 bits
+    struct Model { Buffer *points, *indices, *pulls; bool small; std::vector<Mesh::Level> levels; int first_look; Vec3 middle; float radius; Box box; uint32_t joints; };  // small: índices de 16 bits; joints: quantos ossos a pose precisa trazer
     struct Instance;
     struct Hiding;
     Texture* image(const Pixels&, int which);
     void add_look(const Mesh&, const Material&, std::map<std::pair<int, int>, Texture*>& ready);
     void describe();
+    void grow_bones(int frame, size_t joints);
     void light(int frame, const Sight&, const Camera&, const Daylight&);
+    Count pick(Cmd*, int frame, const Sight&, const Camera&, const std::vector<Copy>&, bool only_boned, float width);
     void arrange(size_t copies, RenderTarget* depth);
     void paint(Cmd*, int frame, uint32_t pass);
     void tell(int frame);
@@ -56,11 +60,11 @@ private:
     std::vector<Look> looks;
     std::vector<Texture*> images;
     Texture *white = nullptr, *flat = nullptr;
-    Buffer *frames[FramesInFlight] = {}, *chosen[FramesInFlight] = {};
-    size_t room[FramesInFlight] = {};
+    Buffer *frames[FramesInFlight] = {}, *chosen[FramesInFlight] = {}, *bones[FramesInFlight] = {};
+    size_t room[FramesInFlight] = {}, bone_room[FramesInFlight] = {};  // quantas cópias e quantos ossos cabem
     std::vector<int> keys;
-    Shader* shaders[2] = {};
-    Pipeline* pipelines[2][3] = {};                         // [recorta][de um lado, espelhada, dos dois lados]
+    Shader* shaders[2][2] = {};                             // [com ossos][recorta]
+    Pipeline* pipelines[2][2][3] = {};                      // [com ossos][recorta][de um lado, espelhada, dos dois lados]
     DescriptorSet *per_frame = nullptr, *per_look = nullptr;
     Hiding* hiding = nullptr;                               // o que a placa usa para escolher
 };

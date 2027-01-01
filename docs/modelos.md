@@ -9,6 +9,8 @@ build/modelos/modelos                              # as colunas da foto, na jane
 build/modelos/modelos casa.glb                     # um modelo seu
 build/modelos/modelos fase.cena.toml               # uma cena 3D
 build/modelos/modelos --sem-janela foto.png        # guarda a foto e diz quanto custou, com e sem as versões de longe
+build/modelos/modelos --animar heroi.glb           # um modelo com ossos, tocando o movimento que veio com ele
+build/modelos/modelos --boneco                     # um boneco feito por código, andando numa rampa
 ```
 
 Na janela, **W A S D** andam, **Q** e **E** descem e sobem, **Shift** corre e o botão esquerdo prende o mouse para olhar em volta. **V** pinta cada versão
@@ -16,7 +18,8 @@ de uma cor, **L** desliga as versões de longe e **T** desenha também as cópia
 
 ## O que ele lê
 
-`.glb` e `.gltf`, com materiais, imagens PNG e JPEG, folha recortada, peça espelhada e a pose em que os ossos foram salvos. Malha comprimida com meshopt
+`.glb` e `.gltf`, com materiais, imagens PNG e JPEG, folha recortada, peça espelhada e a pose em que os ossos foram salvos. Os ossos e os movimentos
+se leem com `load_figure`: veja [animacao.md](animacao.md). Malha comprimida com meshopt
 também abre. Draco, imagem KTX2 e WebP, não: o programa diz qual falta, e basta exportar sem ela. Imagem de fora da pasta do modelo não é lida.
 
 As imagens de um material assentam todas do mesmo jeito: se cada uma tiver escala ou giro próprio (`KHR_texture_transform`), vale o da cor.
@@ -67,5 +70,5 @@ Malha feita por código segue o mesmo caminho: preencha `Mesh`, chame `finish` e
 - **Sombra:** o sol ilumina, mas uma coluna não faz sombra na outra. É a tarefa 3.10.
 - **Abrir rápido:** as versões e a compressão das imagens são refeitas toda vez. Um modelo com 180 MB de imagens leva alguns segundos.
 - **Vidro:** transparência é tratada como recorte: o ponto aparece ou não.
-- **Movimento:** a malha com ossos fica parada.
+- **Movimento:** `load_mesh` deixa a malha com ossos parada. Quem a mexe é `load_figure`, com a [animação](animacao.md).
 - **Celular:** nada disto foi medido no Android, e as imagens usam uma compressão que ele não tem.

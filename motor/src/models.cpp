@@ -15,6 +15,7 @@ enum Which { ColorImage, CutImage, RoughImage, MetalImage, NormalImage, GlowImag
 enum Sides { One, Mirrored, Both };
 
 struct Models::Instance { Vec4 x, y, z, how; };             // como a sombra lê uma cópia
+static constexpr size_t BoneBytes = 3 * sizeof(Vec4);       // um osso na placa: as três linhas de onde ele põe a pele
 static constexpr int MaxLevels = 8, Buckets = MaxLevels * 2;  // de cada modelo: cada versão, direita e espelhada. Hidden*.fsl contam com estes números
 
 // O que a placa usa para escolher as cópias. Uma gaveta é um modelo, numa versão, direito ou espelhado; um desenho tira as cópias dele de uma.
@@ -38,6 +39,7 @@ struct Models::Hiding {
     size_t room = 0, planned = 0;                           // para quantas cópias há lugar, e para quantos modelos o plano foi feito
     int samples = 1, last = -1;                             // o último quadro em que a placa escolheu
     bool stale = true;                                      // as listas da placa têm de ser descritas de novo
+    Count boned[FramesInFlight] = {};                       // as cópias de malha com ossos: quem as escolhe é o processador, no mesmo quadro
 };
 
 void Models::open(Renderer* r, Queue* q) {
@@ -50,13 +52,22 @@ void Models::open(Renderer* r, Queue* q) {
     VkPhysicalDeviceFeatures can = {};                      // o motor liga tudo o que a placa tem, mas não conta este
     vkGetPhysicalDeviceFeatures(renderer->pGpu->mVk.pGpu, &can);
     cannot_hide = can.drawIndirectFirstInstance ? "" : "a placa não começa um desenho indireto no meio da lista de cópias (drawIndirectFirstInstance)";
+    for (int f = 0; f < FramesInFlight; f++) grow_bones(f, 8);  // cresce quando aparece quem precise
+}
+void Models::grow_bones(int f, size_t joints) {             // a placa já acabou o último quadro de mesmo número: pode trocar
+    weight.copies -= bone_room[f] * BoneBytes, release(bones[f]);
+    bone_room[f] = joints, weight.copies += joints * BoneBytes;
+    bones[f] = make_buffer(DESCRIPTOR_TYPE_BUFFER, joints * BoneBytes, nullptr, true, "ossos das cópias", sizeof(Vec4));
+    if (!per_frame) return;
+    DescriptorData q = {};
+    q.mIndex = SRT_RES_IDX(ModelsData, PerFrame, gBones), q.ppBuffers = &bones[f], updateDescriptorSet(renderer, uint32_t(f), per_frame, 1, &q);
 }
 void Models::close() {
-    for (auto& m : models) release(m.points), release(m.indices);
+    for (auto& m : models) release(m.points), release(m.indices), release(m.pulls);
     for (auto& l : looks) release(l.numbers);
     for (auto*& t : images) release(t);
     release(white), release(flat);
-    for (int f = 0; f < FramesInFlight; f++) release(frames[f]), release(chosen[f]), room[f] = 0;
+    for (int f = 0; f < FramesInFlight; f++) release(frames[f]), release(chosen[f]), release(bones[f]), room[f] = bone_room[f] = 0;
     if (Hiding* const h = hiding) {
         for (int f = 0; f < FramesInFlight; f++) release(h->numbers[f][0]), release(h->numbers[f][1]), release(h->copies[f]), release(h->counted[f]);
         release(h->kinds), release(h->drawers), release(h->tally), release(h->orders), release(h->keys), release(h->seen), release(h->chosen), release(h->pyramid);
@@ -107,22 +118,31 @@ int Models::add(const Mesh& mesh) {
     const size_t points = mesh.points.size() * sizeof(Point), faces = mesh.indices.size() * (m.small ? 2 : 4);
     m.points = make_buffer(DESCRIPTOR_TYPE_VERTEX_BUFFER, points, mesh.points.data(), false, "pontos do modelo");
     m.indices = make_buffer(DESCRIPTOR_TYPE_INDEX_BUFFER, faces, m.small ? static_cast<const void*>(half.data()) : mesh.indices.data(), false, "faces do modelo");
+    if (!mesh.pulls.empty() && mesh.pulls.size() == mesh.points.size()) {  // com ossos: a pose precisa trazer até o último que puxa algum ponto
+        for (const Pull& p : mesh.pulls) for (int k = 0; k < 4; k++) if (p.share[k]) m.joints = std::max(m.joints, uint32_t(p.joint[k]) + 1);
+        m.pulls = make_buffer(DESCRIPTOR_TYPE_VERTEX_BUFFER, mesh.pulls.size() * sizeof(Pull), mesh.pulls.data(), false, "ossos de cada ponto");
+        weight.points += mesh.pulls.size() * sizeof(Pull);
+    }
     weight.points += points, weight.faces += faces;
     m.levels.assign(mesh.levels.begin(), mesh.levels.begin() + std::min<long>(long(mesh.levels.size()), MaxLevels));
     m.first_look = int(looks.size()), m.middle = mesh.middle, m.radius = mesh.radius, m.box = box_of(mesh.points);
     std::map<std::pair<int, int>, Texture*> ready;
     for (const Material& l : mesh.materials) add_look(mesh, l, ready);
     models.push_back(std::move(m));
-    if (shaders[0]) describe();
+    if (shaders[0][0]) describe();
     return int(models.size()) - 1;
 }
 
 // ---- receitas ----
 void Models::add_shaders() {
-    for (int cut = 0; cut < 2; cut++) { ShaderLoadDesc s = {}; s.mVert.pFileName = "atelie-models.vert", s.mFrag.pFileName = cut ? "atelie-models-cut.frag" : "atelie-models.frag", addShader(renderer, &s, &shaders[cut]); }
+    for (int boned = 0; boned < 2; boned++) for (int cut = 0; cut < 2; cut++) { ShaderLoadDesc s = {}; s.mVert.pFileName = boned ? "atelie-models-boned.vert" : "atelie-models.vert", s.mFrag.pFileName = cut ? "atelie-models-cut.frag" : "atelie-models.frag", addShader(renderer, &s, &shaders[boned][cut]); }
     DescriptorSetDesc d = SRT_SET_DESC(ModelsData, PerFrame, FramesInFlight, 0);
     addDescriptorSet(renderer, &d, &per_frame);
-    for (uint32_t f = 0; f < FramesInFlight; f++) { DescriptorData q = {}; q.mIndex = SRT_RES_IDX(ModelsData, PerFrame, gModels), q.ppBuffers = &frames[f], updateDescriptorSet(renderer, f, per_frame, 1, &q); }
+    for (uint32_t f = 0; f < FramesInFlight; f++) {
+        DescriptorData q[2] = {};
+        q[0].mIndex = SRT_RES_IDX(ModelsData, PerFrame, gModels), q[0].ppBuffers = &frames[f], q[1].mIndex = SRT_RES_IDX(ModelsData, PerFrame, gBones), q[1].ppBuffers = &bones[f];
+        updateDescriptorSet(renderer, f, per_frame, 2, q);
+    }
     describe();
     static const char* const steps[Hiding::Steps] = {"atelie-hidden-choose.comp", "atelie-hidden-place.comp", "atelie-hidden-write.comp", "atelie-hidden-base.comp", "atelie-hidden-base-samples.comp", "atelie-hidden-half.comp"};
     for (int k = 0; k < Hiding::Steps; k++) { ShaderLoadDesc c = {}; c.mComp.pFileName = steps[k], addShader(renderer, &c, &hiding->shaders[k]); }
@@ -147,19 +167,23 @@ void Models::describe() {
 void Models::remove_shaders() {
     if (per_frame) removeDescriptorSet(renderer, per_frame), per_frame = nullptr;
     if (per_look) removeDescriptorSet(renderer, per_look), per_look = nullptr;
-    for (auto*& s : shaders) if (s) removeShader(renderer, s), s = nullptr;
+    for (auto& row : shaders) for (auto*& s : row) if (s) removeShader(renderer, s), s = nullptr;
     for (DescriptorSet** set : {&hiding->per_pass, &hiding->shared, &hiding->per_level}) if (*set) removeDescriptorSet(renderer, *set), *set = nullptr;
     for (auto*& s : hiding->shaders) if (s) removeShader(renderer, s), s = nullptr;
 }
 void Models::add_pipelines(TinyImageFormat color, TinyImageFormat depth, SampleCount samples) {
-    VertexLayout l = {};
-    vertex_source(l, sizeof(Point)), vertex_source(l, sizeof(Instance), true);
-    vertex_field(l, SEMANTIC_POSITION, TinyImageFormat_R32G32B32_SFLOAT, 0, offsetof(Point, p)), vertex_field(l, SEMANTIC_NORMAL, TinyImageFormat_R8G8B8A8_SNORM, 0, offsetof(Point, n));
-    vertex_field(l, SEMANTIC_TEXCOORD0, TinyImageFormat_R32G32_SFLOAT, 0, offsetof(Point, uv)), vertex_field(l, SEMANTIC_TEXCOORD1, TinyImageFormat_R8G8B8A8_UNORM, 0, offsetof(Point, color));
-    for (uint32_t i = 0; i < 4; i++) vertex_field(l, ShaderSemantic(SEMANTIC_TEXCOORD2 + i), TinyImageFormat_R32G32B32A32_SFLOAT, 1, 16 * i);
+    VertexLayout layouts[2] = {};                           // sem ossos, e com eles: mais uma lista, de quem puxa cada ponto
+    for (int boned = 0; boned < 2; boned++) {
+        VertexLayout& l = layouts[boned];
+        vertex_source(l, sizeof(Point)), vertex_source(l, sizeof(Instance), true);
+        vertex_field(l, SEMANTIC_POSITION, TinyImageFormat_R32G32B32_SFLOAT, 0, offsetof(Point, p)), vertex_field(l, SEMANTIC_NORMAL, TinyImageFormat_R8G8B8A8_SNORM, 0, offsetof(Point, n));
+        vertex_field(l, SEMANTIC_TEXCOORD0, TinyImageFormat_R32G32_SFLOAT, 0, offsetof(Point, uv)), vertex_field(l, SEMANTIC_TEXCOORD1, TinyImageFormat_R8G8B8A8_UNORM, 0, offsetof(Point, color));
+        for (uint32_t i = 0; i < 4; i++) vertex_field(l, ShaderSemantic(SEMANTIC_TEXCOORD2 + i), TinyImageFormat_R32G32B32A32_SFLOAT, 1, 16 * i);
+        if (boned) vertex_source(l, sizeof(Pull)), vertex_field(l, SEMANTIC_TEXCOORD6, TinyImageFormat_R16G16B16A16_UINT, 2, offsetof(Pull, joint)), vertex_field(l, SEMANTIC_TEXCOORD7, TinyImageFormat_R8G8B8A8_UNORM, 2, offsetof(Pull, share));
+    }
     DepthStateDesc nearer = {};
     nearer.mDepthTest = nearer.mDepthWrite = true, nearer.mDepthFunc = CMP_GEQUAL;
-    for (int cut = 0; cut < 2; cut++) for (int sides = One; sides <= Both; sides++) {
+    for (int boned = 0; boned < 2; boned++) for (int cut = 0; cut < 2; cut++) for (int sides = One; sides <= Both; sides++) {
         RasterizerStateDesc r = {};
         r.mCullMode = sides == Both ? CULL_MODE_NONE : CULL_MODE_BACK, r.mFrontFace = sides == Mirrored ? FRONT_FACE_CW : FRONT_FACE_CCW;
         PipelineDesc p = {};
@@ -167,8 +191,8 @@ void Models::add_pipelines(TinyImageFormat color, TinyImageFormat depth, SampleC
         PIPELINE_LAYOUT_DESC(p, NULL, SRT_LAYOUT_DESC(ModelsData, PerFrame), SRT_LAYOUT_DESC(ModelsData, PerBatch), NULL);
         auto& g = p.mGraphicsDesc;
         g.mPrimitiveTopo = PRIMITIVE_TOPO_TRI_LIST, g.mRenderTargetCount = 1, g.pColorFormats = &color, g.mSampleCount = samples, g.mDepthStencilFormat = depth;
-        g.pDepthState = &nearer, g.pRasterizerState = &r, g.pShaderProgram = shaders[cut], g.pVertexLayout = &l;
-        addPipeline(renderer, &p, &pipelines[cut][sides]);
+        g.pDepthState = &nearer, g.pRasterizerState = &r, g.pShaderProgram = shaders[boned][cut], g.pVertexLayout = &layouts[boned];
+        addPipeline(renderer, &p, &pipelines[boned][cut][sides]);
     }
     for (int k = 0; k < Hiding::Steps; k++) {
         PipelineDesc p = {};
@@ -180,7 +204,7 @@ void Models::add_pipelines(TinyImageFormat color, TinyImageFormat depth, SampleC
     hiding->samples = int(samples);
 }
 void Models::remove_pipelines() {
-    for (auto& row : pipelines) for (auto*& p : row) if (p) removePipeline(renderer, p), p = nullptr;
+    for (auto& kind : pipelines) for (auto& row : kind) for (auto*& p : row) if (p) removePipeline(renderer, p), p = nullptr;
     for (auto*& p : hiding->pipelines) if (p) removePipeline(renderer, p), p = nullptr;
 }
 
@@ -194,8 +218,14 @@ void Models::light(int f, const Sight& s, const Camera& camera, const Daylight& 
     memcpy(frames[f]->pCpuMappedAddress, &now, sizeof now);
 }
 void Models::draw(Cmd* cmd, int f, const Camera& camera, const Daylight& day, const std::vector<Copy>& copies, float width, float height) {
-    count = {}, hiding->last = -1, hiding->told[f] = false;
+    hiding->last = -1, hiding->told[f] = false;
     const Sight s = sight(camera.eye, camera.front, camera.lens, camera.near, width, height);
+    light(f, s, camera, day), count = pick(cmd, f, s, camera, copies, false, width);
+}
+// O processador escolhe e desenha, com as telas já presas. `only_boned`: só as cópias de malha com ossos, que a placa não escolhe: o que a pele
+// dobrada ocupa não cabe na caixa da malha parada. Aqui cada uma é julgada pela bola que guarda a pose, e nenhuma é dada como tapada.
+Models::Count Models::pick(Cmd* cmd, int f, const Sight& s, const Camera& camera, const std::vector<Copy>& copies, bool only_boned, float width) {
+    Count drawn;
     const Vec3 front = s.front, right = s.right, up = s.up;
     const float wide = s.wide, tall = s.tall, slant_x = std::sqrt(1 + wide * wide), slant_y = std::sqrt(1 + tall * tall);
     const float per_metre = width / (2 * wide);             // pontos da tela em um metro, a um metro de distância
@@ -208,8 +238,23 @@ void Models::draw(Cmd* cmd, int f, const Camera& camera, const Daylight& day, co
             keys[i] = -1;
             if (c.model < 0 || size_t(c.model) >= models.size()) continue;
             const Model& m = models[size_t(c.model)];
-            const float size = std::sqrt(std::max({dot(c.at.x, c.at.x), dot(c.at.y, c.at.y), dot(c.at.z, c.at.z)})), r = m.radius * size;
-            const Vec3 d = c.at.apply(m.middle) - camera.eye;
+            if (only_boned && !m.pulls) continue;
+            const float size = std::sqrt(std::max({dot(c.at.x, c.at.x), dot(c.at.y, c.at.y), dot(c.at.z, c.at.z)}));
+            Vec3 middle = m.middle;
+            float r = m.radius;
+            if (m.joints && c.bones) {                      // na pose, cada osso leva a bola da malha parada para um lugar: a bola nova guarda todas
+                Vec3 low{INFINITY, INFINITY, INFINITY}, high = -low;
+                float grown = 0;
+                for (uint32_t j = 0; j < m.joints; j++) {
+                    const Affine& b = c.bones[j];
+                    const Vec3 q = b.apply(m.middle);
+                    for (int k = 0; k < 3; k++) low[k] = std::min(low[k], q[k]), high[k] = std::max(high[k], q[k]);
+                    grown = std::max({grown, dot(b.x, b.x), dot(b.y, b.y), dot(b.z, b.z)});
+                }
+                middle = (low + high) * .5f, r = length(high - low) * .5f + m.radius * std::sqrt(grown);
+            }
+            r *= size;
+            const Vec3 d = c.at.apply(middle) - camera.eye;
             const float z = dot(d, front);
             if (skip_unseen && (!(z > camera.near - r) || std::fabs(dot(d, right)) > z * wide + r * slant_x || std::fabs(dot(d, up)) > z * tall + r * slant_y)) continue;
             const float scale = per_metre / std::max(length(d) - r, camera.near);  // no ponto mais perto dela
@@ -222,41 +267,53 @@ void Models::draw(Cmd* cmd, int f, const Camera& camera, const Daylight& day, co
     std::vector<uint32_t> first(models.size() * Buckets + 1);
     for (int k : keys) if (k >= 0) first[size_t(k) + 1]++;
     for (size_t k = 1; k < first.size(); k++) first[k] += first[k - 1];
-    count.copies = first.back();
-    if (!count.copies) return;
+    drawn.copies = first.back();
+    if (!drawn.copies) return drawn;
 
-    if (room[f] < count.copies) {                           // a placa já acabou o último quadro de mesmo número: pode trocar
+    if (room[f] < drawn.copies) {                           // a placa já acabou o último quadro de mesmo número: pode trocar
         weight.copies -= room[f] * sizeof(Instance), release(chosen[f]);
-        room[f] = std::max<size_t>(count.copies * 3 / 2, 256), weight.copies += room[f] * sizeof(Instance);
+        room[f] = std::max<size_t>(drawn.copies * 3 / 2, 256), weight.copies += room[f] * sizeof(Instance);
         chosen[f] = make_buffer(DESCRIPTOR_TYPE_VERTEX_BUFFER, room[f] * sizeof(Instance), nullptr, true, "cópias à vista");
     }
+    size_t posed = 0;                                       // quantos ossos as cópias à vista trazem, todas juntas
+    for (size_t i = 0; i < copies.size(); i++) if (keys[i] >= 0 && copies[i].bones) posed += models[size_t(copies[i].model)].joints;
+    if (bone_room[f] < posed) grow_bones(f, posed * 3 / 2);
     auto* const to = static_cast<Instance*>(chosen[f]->pCpuMappedAddress);
+    auto* const rows = static_cast<Vec4*>(bones[f]->pCpuMappedAddress);
     auto next = first;
+    posed = 0;
     for (size_t i = 0; i < copies.size(); i++) if (keys[i] >= 0) {
         const Affine& a = copies[i].at;
-        to[next[size_t(keys[i])]++] = {{a.x.x, a.x.y, a.x.z, a.at.x}, {a.y.x, a.y.y, a.y.z, a.at.y}, {a.z.x, a.z.y, a.z.z, a.at.z}, {float(keys[i] % Buckets / 2), 0, 0, 0}};
+        const uint32_t joints = copies[i].bones ? models[size_t(copies[i].model)].joints : 0;
+        to[next[size_t(keys[i])]++] = {{a.x.x, a.x.y, a.x.z, a.at.x}, {a.y.x, a.y.y, a.y.z, a.at.y}, {a.z.x, a.z.y, a.z.z, a.at.z}, {float(keys[i] % Buckets / 2), joints ? float(posed) : -1.f, 0, 0}};
+        for (uint32_t j = 0; j < joints; j++) {
+            const Affine& b = copies[i].bones[j];
+            Vec4* const row = rows + (posed + j) * 3;
+            row[0] = {b.x.x, b.y.x, b.z.x, b.at.x}, row[1] = {b.x.y, b.y.y, b.z.y, b.at.y}, row[2] = {b.x.z, b.y.z, b.z.z, b.at.z};
+        }
+        posed += joints;
     }
 
-    light(f, s, camera, day);
     Pipeline* bound = nullptr;
     for (size_t k = 0; k < models.size(); k++) {
         if (first[k * Buckets] == first[(k + 1) * Buckets]) continue;
         const Model& model = models[k];
-        Buffer* b[2] = {model.points, chosen[f]};
-        const uint32_t steps[2] = {sizeof(Point), sizeof(Instance)};
-        cmdBindVertexBuffer(cmd, 2, b, steps, nullptr), cmdBindIndexBuffer(cmd, model.indices, model.small ? INDEX_TYPE_UINT16 : INDEX_TYPE_UINT32, 0);
+        Buffer* b[3] = {model.points, chosen[f], model.pulls};
+        const uint32_t steps[3] = {sizeof(Point), sizeof(Instance), sizeof(Pull)};
+        cmdBindVertexBuffer(cmd, model.pulls ? 3 : 2, b, steps, nullptr), cmdBindIndexBuffer(cmd, model.indices, model.small ? INDEX_TYPE_UINT16 : INDEX_TYPE_UINT32, 0);
         for (size_t at = 0; at < Buckets; at++) {
             const uint32_t from = first[k * Buckets + at], many = first[k * Buckets + at + 1] - from;
             if (!many) continue;
             for (const auto& part : model.levels[at / 2].parts) {
                 const uint32_t which = uint32_t(model.first_look + part.material);
-                Pipeline* const p = pipelines[looks[which].cut][looks[which].two_sided ? Both : at % 2 ? Mirrored : One];
+                Pipeline* const p = pipelines[model.pulls ? 1 : 0][looks[which].cut][looks[which].two_sided ? Both : at % 2 ? Mirrored : One];
                 if (p != bound) cmdBindPipeline(cmd, p), cmdBindDescriptorSet(cmd, uint32_t(f), per_frame), bound = p;
-                cmdBindDescriptorSet(cmd, which, per_look), cmdDrawIndexedInstanced(cmd, part.count, part.first, many, 0, from), count.draws++;
+                cmdBindDescriptorSet(cmd, which, per_look), cmdDrawIndexedInstanced(cmd, part.count, part.first, many, 0, from), drawn.draws++;
             }
-            count.triangles += model.levels[at / 2].triangles() * many, count.whole += model.levels[0].triangles() * many;
+            drawn.triangles += model.levels[at / 2].triangles() * many, drawn.whole += model.levels[0].triangles() * many;
         }
     }
+    return drawn;
 }
 
 // ---- o quadro em que a placa escolhe ----
@@ -351,6 +408,8 @@ void Models::tell(int f) {
         }
         for (const auto& order : h.plan) count.draws += counted[pass * drawers + size_t(order.drawer)] > 0;
     }
+    const Count& boned = h.boned[f];
+    count.copies += boned.copies, count.triangles += boned.triangles, count.whole += boned.whole, count.draws += boned.draws;
 }
 void Models::recount() { if (hiding->last >= 0) waitQueueIdle(queue), tell(hiding->last); }
 void Models::paint(Cmd* cmd, int f, uint32_t pass) {
@@ -367,7 +426,7 @@ void Models::paint(Cmd* cmd, int f, uint32_t pass) {
             cmdBindVertexBuffer(cmd, 2, b, steps, nullptr), cmdBindIndexBuffer(cmd, models[size_t(model)].indices, models[size_t(model)].small ? INDEX_TYPE_UINT16 : INDEX_TYPE_UINT32, 0);
         }
         const Look& look = looks[size_t(order.look)];
-        Pipeline* const p = pipelines[look.cut][look.two_sided ? Both : order.drawer % 2 ? Mirrored : One];
+        Pipeline* const p = pipelines[0][look.cut][look.two_sided ? Both : order.drawer % 2 ? Mirrored : One];  // a malha com ossos não passa por aqui
         if (p != bound) cmdBindPipeline(cmd, p), cmdBindDescriptorSet(cmd, uint32_t(f), per_frame), bound = p;
         cmdBindDescriptorSet(cmd, uint32_t(order.look), per_look);
         cmdExecuteIndirect(cmd, INDIRECT_DRAW_INDEX, 1, h.orders, (uint64_t(pass) * h.plan.size() + k) * sizeof(IndirectDrawIndexArguments), nullptr, 0);
@@ -389,9 +448,11 @@ void Models::draw(Cmd* cmd, int f, const Camera& camera, const Daylight& day, co
     }
     auto* const to = static_cast<Instance*>(h.copies[f]->pCpuMappedAddress);
     h.used.assign(models.size() * 2, 0);
+    bool boned = false;                                     // a cópia de malha com ossos fica na lista, para as outras não mudarem de lugar, e a placa a pula
     for (size_t i = 0; i < copies.size(); i++) {
         const Affine& a = copies[i].at;
-        const bool known = copies[i].model >= 0 && size_t(copies[i].model) < models.size();
+        const bool exists = copies[i].model >= 0 && size_t(copies[i].model) < models.size(), known = exists && !models[size_t(copies[i].model)].pulls;
+        boned |= exists && !known;
         to[i] = {{a.x.x, a.x.y, a.x.z, a.at.x}, {a.y.x, a.y.y, a.y.z, a.at.y}, {a.z.x, a.z.y, a.z.z, a.at.z}, {0, known ? float(copies[i].model) : -1.f, 0, 0}};
         if (known) h.used[size_t(copies[i].model) * 2 + (dot(cross(a.x, a.y), a.z) < 0)] = 1;
     }
@@ -427,7 +488,9 @@ void Models::draw(Cmd* cmd, int f, const Camera& camera, const Daylight& day, co
         wait(true, false), step(Hiding::Choose, pass, groups, 1), wait(false, false), step(Hiding::Place, pass, 1, 1), wait(false, false), step(Hiding::Write, pass, groups, 1), wait(false, true);
     };
     choose(0);
-    bind_targets(cmd, {color}, start, depth, start), paint(cmd, f, 0), unbind_targets(cmd);
+    bind_targets(cmd, {color}, start, depth, start);
+    h.boned[f] = boned ? pick(cmd, f, s, camera, copies, true, width) : Count{};  // antes da pirâmide: o que elas tapam também conta
+    paint(cmd, f, 0), unbind_targets(cmd);
 
     RenderTargetBarrier far = {depth, RESOURCE_STATE_DEPTH_WRITE, RESOURCE_STATE_SHADER_RESOURCE};
     TextureBarrier built = {h.pyramid, RESOURCE_STATE_SHADER_RESOURCE, Counting};

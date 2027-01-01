@@ -5,6 +5,7 @@ target_link_libraries(atelie_units PRIVATE atelie::engine)
 add_test(NAME units COMMAND atelie_units "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
 
 add_test(NAME images COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/images.py" $<TARGET_FILE:atelie_images>)
+add_test(NAME paintings COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/paintings.py" $<TARGET_FILE:atelie_painting>)
 add_test(NAME compare COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/compare.py" $<TARGET_FILE:atelie_compare>)
 
 # A compilação já fez as sombras uma vez; aqui é a segunda, como acontece com quem muda uma delas.
