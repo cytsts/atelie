@@ -48,6 +48,11 @@ if(lavapipe)
   set_tests_properties(game_effects_photos-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK jogador LABELS software REQUIRED_FILES "${table}" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
 endif()
 
+# Joga um percurso gravado num projeto qualquer, sem placa: as demos o usam.
+add_executable(atelie_walk_test walk.cpp)
+atelie_defaults(atelie_walk_test)
+target_link_libraries(atelie_walk_test PRIVATE atelie::game atelie::sound)
+
 # As opções, os idiomas e as telas no jogador: só com números, a conferência de tradução no exemplo e, com placa, as fotos e a janela.
 add_executable(atelie_options_test options.cpp)
 atelie_defaults(atelie_options_test)

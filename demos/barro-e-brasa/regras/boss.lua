@@ -50,7 +50,7 @@ function boss.step(b, card, hero, dt)
       b.mode, b.blows, b.clock = "blow", b.phase == 3 and 2 or 1, 0
     elseif b.mode == "blow" then
       if b.blows > 0 then
-        b.blows, b.clock = b.blows - 1, 0.55
+        b.blows, b.clock = b.blows - 1, 0.8                -- entre uma rajada e a outra dá para pousar e pular de novo
         add{kind = "gust", x = b.x + b.way * 30, y = b.y, vx = b.way * card.rajada}
       else
         b.mode, b.clock = "tired", card["descanso_" .. b.phase]

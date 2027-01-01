@@ -138,18 +138,18 @@ def terrain():
     return sheet
 
 
-# --- fundos: 320 por 176, e se repetem de lado
+# --- fundos: 320 por 180, a altura da tela, e se repetem de lado
 
 def backdrop(area):
-    c = Canvas(320, 176)
+    c = Canvas(320, 180)
     top, low, far, near, spark = {"barreiro": (0x6E4A4E, 0xB57A58, 0x8B5A50, 0x754A48, 0xF0B070), "cisterna": (0x1D4A60, 0x3C8490, 0x2C667A, 0x245669, 0x9CE0D8),
                                   "fornalha": (0x3A2230, 0x84403A, 0x5C2F38, 0x4A2732, 0xF08A48)}[area]
-    for y in range(176):
+    for y in range(180):
         for x in range(320):
-            t = y / 175 + (((x % 2) + (y % 2) * 2) % 4 - 1.5) * .02    # a passagem de cor é pontilhada, e não lisa
+            t = y / 179 + (((x % 2) + (y % 2) * 2) % 4 - 1.5) * .02    # a passagem de cor é pontilhada, e não lisa
             step = max(0, min(7, int(t * 8))) / 7
             c.dot(x, y, sum(round((top >> s & 255) + ((low >> s & 255) - (top >> s & 255)) * step) << s for s in (16, 8, 0)))
-    for base, tall, wide, rgb, gap in ((176, 118, 80, far, 24), (176, 92, 160, near, 44)):  # arcos ao longe, e os de perto
+    for base, tall, wide, rgb, gap in ((180, 122, 80, far, 24), (180, 96, 160, near, 44)):  # arcos ao longe, e os de perto
         for start in range(0, 320, wide):
             for x in range(wide):
                 inside = gap // 2 <= x < wide - gap // 2
@@ -170,7 +170,7 @@ def backdrop(area):
                 rgb = (0x93563F, 0xA5664A, 0x84503F)[(i + shelf) % 3]
                 c.box(x, y0 - h + 2, w, h - 2, rgb), c.box(x + 1, y0 - h, w - 2, h, rgb), c.box(x + 1, y0 - h - 2, w - 2, 1, rgb), c.box(x + 1, y0 - h + 2, 1, h - 4, 0xC58A62)
     elif area == "cisterna":                                # a água parada no fundo, e fios que escorrem
-        for y in range(146, 176):
+        for y in range(146, 180):
             for x in range(320):
                 shine = math.sin(x * math.tau / 80 + y * 1.7) + math.sin(x * math.tau / 32 - y)
                 c.dot(x, y, 0x5FB6B8 if shine > 1.55 else 0x2A6F84 if y > 148 else spark)
@@ -590,7 +590,8 @@ def strip(cells):
 # --- o placar e o mapa
 
 def marks():
-    """Seis quadros de 24: brasa acesa, brasa apagada, vida do chefe cheia e vazia, e as plaquinhas de quem está aqui e do forninho, para o mapa."""
+    """Duas fileiras de seis quadros de 24. Em cima: brasa acesa, brasa apagada, vida do chefe cheia e vazia, e, para o mapa, quem está aqui e o forninho.
+    Embaixo: as três habilidades, o cântaro e a habilidade que falta."""
     full, empty = Cell(24, 24), Cell(24, 24)
     for c, tones in ((full, GLOW), (empty, (0x3A2C3C, 0x4A3A4C, 0x5A485C, 0x6A586C))):
         c.shape([(12, 1), (20, 13), (18, 20), (12, 23), (6, 20), (4, 13)], tones[1]), c.shape([(12, 7), (17, 15), (15, 20), (9, 20), (7, 15)], tones[2]), c.shape([(12, 13), (14, 17), (12, 20), (10, 17)], tones[3])
@@ -600,7 +601,21 @@ def marks():
     here, rest = Cell(24, 24), Cell(24, 24)
     here.ball(12, 12, 7, 7, (0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF)), here.ball(12, 12, 4, 4, GLOW), here.outline()
     rest.ball(12, 13, 8, 8, CLAY), rest.box(8, 12, 8, 8, GLOW[2]), rest.box(9, 11, 6, 2, GLOW[2]), rest.outline()
-    return strip([full, empty, bar, gone, here, rest])
+    lacks = Cell(24, 24)
+    lacks.ball(12, 12, 10, 10, (0x3A2C3C, 0x3A2C3C, 0x4A3A4C, 0x4A3A4C)), lacks.outline()
+    sheet = Canvas(144, 48)
+    for i, cell in enumerate((full, empty, bar, gone, here, rest, skill("duplo"), skill("garra"), skill("peso"), big_jug(), lacks)):
+        paste(sheet, cell, i % 6 * 24, i // 6 * 24)
+    return sheet
+
+
+def raft():
+    """A tábua que anda por cima da água: 48 por 10, com a tábua nos seis pontos de cima."""
+    c = Cell(48, 10)
+    for i in range(3):
+        c.box(i * 16, 0, 16, 5, WOOD[1]), c.box(i * 16, 0, 16, 1, WOOD[3]), c.box(i * 16 + 15, 1, 1, 4, WOOD[0]), c.box(i * 16 + 3, 2, 1, 1, LEAD[3])
+    c.box(0, 5, 48, 1, INK), c.box(6, 6, 4, 4, LEAD[1]), c.box(38, 6, 4, 4, LEAD[1]), c.box(6, 6, 4, 1, LEAD[3]), c.box(38, 6, 4, 1, LEAD[3])
+    return c
 
 
 def chart():
@@ -641,6 +656,8 @@ def everything():
         **{f"arte/fundo-{area}.png": (backdrop(area), f"o fundo da área {area}") for area in AREAS},
         "arte/moringa.png": (strip(hero), "a heroína"), "arte/bichos.png": (strip(foes), "os quatro bichos"), "arte/fole.png": (strip(boss), "o chefe"),
         "arte/coisas.png": (sheet, "forninho, portas, perigos, golpes e enfeites"),
+        "arte/vazio.png": (Canvas(16, 16), "o azulejo que não se vê, dos mapas que dizem à câmera o tamanho da sala"),
+        "arte/balsa.png": (strip([raft()]), "a tábua que anda por cima da água"),
         "arte/placar.png": (marks(), "as brasas do placar e as marcas do mapa"), "arte/mapa.png": (chart(), "os pedaços do mapa"),
         "arte/moringa.quadros.toml": (frames_text("arte/moringa.png", {
             "para": (h(at["idle0"], at["idle1"], at["idle0"], at["idle1"], at["idle0"], at["blink"]), .22, True), "anda": (h(at["run0"], at["run1"], at["run2"], at["run3"]), .085, True),

@@ -98,3 +98,13 @@ teste("cada sala com chefe ou habilidade tem um forninho nela ou ao lado", funct
   end
   assert(state.count(saves) >= 5)
 end)
+
+teste("o que fica no chão tem chão embaixo", function()
+  for _, id in ipairs(world.order) do
+    local room = world.rooms[id]
+    for _, t in ipairs(rooms.things(room)) do
+      local below = rooms.letter(room, t.col, t.row + 1)
+      assert(t.letter == "p" or t.letter == "M" or below:match("[#=%%]"), ("%s: %s boia na coluna %d, fileira %d"):format(id, t.letter, t.col, t.row))
+    end
+  end
+end)

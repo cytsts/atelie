@@ -2,6 +2,13 @@
 # Feito por arte/fazer.py: não edite.
 
 [[arquivo]]
+nome = "arte/balsa.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/barro-e-brasa/arte/pintura.py"
+licenca = "CC0-1.0"
+para = "a tábua que anda por cima da água"
+
+[[arquivo]]
 nome = "arte/bichos.png"
 autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/pintura.py"
@@ -70,6 +77,13 @@ autor = "Colaboradores do Ateliê"
 origem = "demos/barro-e-brasa/arte/pintura.py"
 licenca = "CC0-1.0"
 para = "as paredes das três áreas, com as 47 beiras"
+
+[[arquivo]]
+nome = "arte/vazio.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/barro-e-brasa/arte/pintura.py"
+licenca = "CC0-1.0"
+para = "o azulejo que não se vê, dos mapas que dizem à câmera o tamanho da sala"
 
 [[arquivo]]
 nome = "musicas/barreiro.wav"

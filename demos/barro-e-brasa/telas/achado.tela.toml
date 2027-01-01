@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+comeca = "seguir"
+volta = "seguir"
+
+[quadro]
+tipo = "caixa"
+largura = 680
+
+[figura]
+tipo = "imagem"
+em = "quadro"
+figura = "arte/placar.png"
+recorte = [0, 24, 24, 24]
+largura = 144
+altura = 144
+
+[nome]
+tipo = "texto"
+em = "quadro"
+tamanho = "titulo"
+lado = "centro"
+
+[como]
+tipo = "texto"
+em = "quadro"
+lado = "centro"
+
+[seguir]
+tipo = "botao"
+em = "quadro"
+texto = "@achado.seguir"
