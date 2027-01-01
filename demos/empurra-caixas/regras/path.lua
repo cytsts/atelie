@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 -- O caminho mais curto da pessoa até uma casa, sem empurrar nada: é o que faz o toque num lugar do chão. Não conhece tela, e não muda a partida.
+local rules = incluir("regras/rules.lua")
 local WAYS = {"left", "right", "up", "down"}
 
 -- A lista de direções até a casa `to`, como {"left", "up"}; vazia, se a pessoa já está lá. Sem caminho livre, nil.
@@ -7,7 +8,8 @@ return function(level, game, to)
   local boxes = {}
   for _, cell in ipairs(game.boxes) do boxes[cell] = true end
   if not level.inside[to] or boxes[to] then return nil end
-  local step = {left = -1, right = 1, up = -level.width, down = level.width}
+  local step = {}
+  for _, way in ipairs(WAYS) do step[way] = rules.distance(level, way) end
   local came, queue, head = {[game.player] = "start"}, {game.player}, 1
   while queue[head] and not came[to] do
     local cell = queue[head]
