@@ -1,7 +1,7 @@
 # Mapa de azulejos
 
 Uma fase feita de azulejos: uma grade por camada, que cresce para qualquer lado, pintada por comandos que acertam a borda sozinhos. O mapa é um
-arquivo de texto, feito para o git: mudar um azulejo muda uma linha. Pintar com o mouse é da tarefa 4.4; aqui estão o dado, as operações, o arquivo e
+arquivo de texto, feito para o git: mudar um azulejo muda uma linha. Para pintar com o mouse, na janela do editor, veja [montar-2d.md](montar-2d.md); aqui estão o dado, as operações, o arquivo e
 o desenho. Por enquanto no Linux.
 
 ![A ilha do exemplo, com grama, caminho, lago e uma casa de muro de pedra; e um mapa de mil por mil, visto de longe](imagens/mapa-de-azulejos.jpg)
@@ -205,8 +205,6 @@ cada pedaço de 16 × 16 com algum azulejo ocupa 1 kB.
 
 - **Projeto novo em 2D (3.8):** o chão de azulejos é um `.mapa.toml` ao lado da cena, desenhado com `show`. A cena ainda não aponta para o mapa; é
   lá que isso entra.
-- **Pintar na janela (4.4):** o mouse vira lugar com `camera.to_scene` e divisão pelo tamanho do azulejo, e o pincel chama `MapEditor::run`. O
-  desfazer já existe. Um traço arrastado é um lote de comandos, e sai num desfazer só.
 - **Colisão por azulejo:** `solid` responde por lugar. Ligar à física e ao achar caminho fica para quem fizer o jogo andar no mapa.
 - **Mapa que o jogo entende (5.23):** passagem por lado, terreno que machuca e porta entram como campos do terreno; o formato tem número de versão
   para isso.

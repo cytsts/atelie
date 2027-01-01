@@ -2,8 +2,8 @@
 
 A janela do editor é dividida em painéis. Cada um tem uma aba com o nome, e você os arruma como quiser: a arrumação é guardada e volta igual ao
 reabrir. A **Vista** mostra a cena em 3D, as **Propriedades** os números da peça escolhida, e as **Peças** a lista da cena, com o que se pode criar:
-veja [montar.md](montar.md). As **Fichas**, atrás da Vista, têm a tabela das [fichas do jogo](fichas.md#na-janela). Os outros ainda estão vazios; cada
-tarefa do marco 0.4 enche o seu.
+veja [montar.md](montar.md). Atrás da Vista, o **Mapa** é onde se pinta um mapa de azulejos, em [montar-2d.md](montar-2d.md), e as **Fichas** têm a
+tabela das [fichas do jogo](fichas.md#na-janela). Os outros ainda estão vazios; cada tarefa do marco 0.4 enche o seu.
 
 ```
 build/atelie/atelie                          # a arrumação fica em ~/.config/atelie
@@ -24,9 +24,7 @@ build/atelie/atelie --fichas minhas-fichas   # e as fichas do jogo dessa pasta n
 Nenhum painel fica menor que 160 × 120, fora a faixa das abas, na unidade do pincel (uma janela de 16 por 9 tem 1920 × 1080 delas): a divisória
 para ali, e um painel não cai onde não cabem dois. **F11** põe a janela em tela cheia.
 
-O **teclado** é de um painel por vez. Com a tabela das fichas à frente, um clique nela o leva para lá: Delete, as letras e as setas não chegam à cena. Um
-clique na Vista, nas Peças ou nas Propriedades o traz de volta. **Ctrl+Z**, **Ctrl+Y** e **Ctrl+S** valem em qualquer um: a fila de desfazer é uma só, da
-cena e das fichas, e cada batida tira um passo.
+O **teclado** é de um painel por vez, o último em que se clicou: veja [de quem são as teclas](#de-quem-são-as-teclas).
 
 ## O arquivo
 
@@ -38,7 +36,7 @@ lado 0.18
   abas 0 pecas
   pilha 0.74
     lado 0.77
-      abas 0 vista fichas
+      abas 0 vista mapa fichas
       abas 0 propriedades
     abas 0 arquivos conversa
 ```
@@ -54,6 +52,24 @@ O arquivo é gravado a cada mudança, inteiro e de uma vez: se o programa cair n
 painel aparece duas vezes ou se o arquivo passa de 64 KB, vale a arrumação padrão, e a sua volta a ser gravada na primeira mudança. Painel que o
 programa não tem mais é tirado, e painel novo, que o arquivo não conhecia, entra como aba do primeiro lugar.
 
+## De quem são as teclas
+
+Cada tecla vai para um painel só. Eles formam três mesas:
+
+| Mesa | Painéis | Ctrl+Z e Ctrl+Y | Ctrl+S | Esc | Ao perder a vez |
+|---|---|---|---|---|---|
+| a cena | **Vista**, **Peças** e **Propriedades** | a fila da cena e das fichas | grava a cena | larga o arrasto, o campo e a peça que se ia pôr | o mesmo que **Esc** |
+| as fichas | **Fichas** | a mesma fila | grava a cena: as fichas já vão para o disco a cada mudança | fecha a célula sem mudar a ficha | manda o que estava na célula |
+| o mapa | **Mapa** | a fila do mapa | grava o mapa | larga o traço | larga o traço |
+
+As teclas e a roda do mouse são da mesa do último painel em que se clicou, enquanto ele estiver à frente. Se outra aba o cobriu, são da primeira mesa
+com o painel principal à frente. Clicar num painel sem teclas não muda nada. **F5** e **F11** valem sempre; com uma aba sendo arrastada, o **Esc** é
+dela. [Jogando](jogar.md), nenhuma mesa recebe teclas.
+
+Quem decide é [focus.h](../editor/include/atelie/focus.h), e só `EditorWindow::turn` pergunta. Um painel novo com teclas acrescenta uma entrada em
+`EditorWindow::list_desks`, com o que fazer em cada coluna da tabela e a cada quadro. As letras do quadro já vêm lidas, com o acento: quem tem campo de
+escrever usa essas, e não lê de novo.
+
 ## No código
 
 A conta e o desenho são separados, e nenhum dos dois precisa de placa de vídeo:
@@ -63,11 +79,13 @@ A conta e o desenho são separados, e nenhum dos dois precisa de placa de vídeo
 | [dock.h](../editor/include/atelie/dock.h) | a árvore, o encaixe, o arrasto, o tamanho mínimo e o arquivo. Não conhece janela |
 | [dock_view.h](../editor/include/atelie/dock_view.h) | desenha a arrumação com o [pincel](../motor/LEIA-ME.md) e pede a você o miolo de cada painel |
 | [editor_window.h](../editor/include/atelie/editor_window.h) | a janela: liga o mouse à arrumação pelas ações do motor, e guarda quando muda |
+| [map_panel.h](../editor/include/atelie/map_panel.h) | o miolo do painel do mapa: [montar-2d.md](montar-2d.md#no-código) |
 | [card_table.h](../editor/include/atelie/card_table.h) | o miolo do painel das fichas: a tabela, a célula aberta e o desenho. Também não conhece janela |
 
 Para pôr um painel novo, acrescente o nome dele em `EditorWindow`, em [editor_window.cpp](../editor/src/editor_window.cpp), e desenhe o miolo em
 `paint_panel`. O nome que vai para o arquivo não tem espaço nem acento; o título da aba pode ter. O miolo de um painel pode ficar sem fundo, para
-mostrar o que a placa de vídeo já desenhou ali: é o último parâmetro de `draw_dock`, e é assim que a vista mostra a cena.
+mostrar o que a placa de vídeo já desenhou ali: são os nomes do último parâmetro de `draw_dock`, e é assim que a
+vista mostra a cena, e o mapa, os azulejos.
 
 Quem quiser os painéis em outro programa usa só as duas primeiras:
 

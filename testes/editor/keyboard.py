@@ -54,7 +54,7 @@ with Screen() as t:
     p = Program(program, t, "--tela", "1200x700", "--arrumacao", kept, "--fichas", cards)
     p.expect(lambda: "PRONTO" in p.said() and p.last("tipo heroi "), "o editor abriu com a vista e a tabela à frente", 20)
     hand = Hand(t, p)
-    assert p.last("teclado ") == "teclado cena", "com a vista à frente, o teclado começa na cena"
+    assert p.last("teclado ") == "teclado vista", "com a vista à frente, o teclado começa na cena"
     click("linha parede-1 ")
     p.expect(lambda: p.last("escolhida ") == "escolhida parede-1", "a peça escolhida na lista")
     chord("Control_L", "d")
@@ -94,7 +94,7 @@ with Screen() as t:
     p.expect(lambda: p.last("digita ") == "digita 125", "a célula abre")
     t.tap("BackSpace"), t.tap("6")
     click("linha parede-1 ")
-    p.expect(lambda: p.last("teclado ") == "teclado cena" and p.last("digita ") == "digita -" and "vida = 126" in heroes(), "um clique na lista das peças fecha a célula e manda o que estava escrito")
+    p.expect(lambda: p.last("teclado ") == "teclado vista" and p.last("digita ") == "digita -" and "vida = 126" in heroes(), "um clique na lista das peças fecha a célula e manda o que estava escrito")
     t.tap("7"), t.tap("Delete")
     p.expect(lambda: "parede-1" not in p.last("lista ") and steps(p) == (5, 0), "e agora Delete apaga a peça")
     assert p.last("digita ") == "digita -" and "vida = 126" in heroes(), "com a cena em uso, uma tecla chegou à tabela"

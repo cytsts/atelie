@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: MIT
 // A janela do editor: os painéis encaixados, que se arrastam com o mouse ou o dedo, e a arrumação deles guardada numa pasta, para voltar igual ao
 // reabrir. A vista mostra a cena em 3D, e nela se escolhe, move e gira cada peça; as propriedades mostram os números da escolhida; as peças listam
-// a cena em árvore, e é por ali que se cria, duplica e apaga; as fichas do jogo têm a tabela delas. F5 joga uma cópia da cena, na própria vista.
-// Os outros painéis ainda estão vazios: cada tarefa do marco 0.4 enche o seu, em `paint_panel`. Guias em docs/paineis.md, docs/montar.md,
-// docs/fichas.md e docs/jogar.md.
+// a cena em árvore, e é por ali que se cria, duplica e apaga; o mapa de azulejos se pinta no painel Mapa; e as fichas do jogo têm a tabela delas. F5
+// joga uma cópia da cena, na própria vista. Os outros painéis ainda estão vazios: cada tarefa do marco 0.4 enche o seu, em `paint_panel`. Guias em
+// docs/paineis.md, docs/montar.md, docs/montar-2d.md, docs/fichas.md e docs/jogar.md.
 #pragma once
 #include <filesystem>
+#include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -14,6 +16,8 @@
 #include "atelie/brush_renderer.h"
 #include "atelie/card_table.h"
 #include "atelie/dock.h"
+#include "atelie/focus.h"
+#include "atelie/map_panel.h"
 #include "atelie/play.h"
 #include "atelie/program.h"
 #include "atelie/scene_view.h"
@@ -28,10 +32,11 @@ public:
     std::filesystem::path scene_path;                       // a cena que se abre e se grava; vazia, abre a de exemplo, que não se grava
     Dock dock;
     std::unique_ptr<Arrange> arrange;                       // a cena e quem a monta; é dele o `Editor` da janela, com as fichas e a fila de desfazer
-    std::string notice;                                     // o último aviso a quem usa: o que se gravou, ou por que não deu
+    std::string notice;                                     // o último aviso da cena: o que se gravou, ou por que não deu. O do mapa é dele
     std::unique_ptr<CardTable> cards;                       // o miolo do painel "fichas", sobre o mesmo `Editor`
+    MapPanel map;                                           // `map.path` é o mapa que se abre e se grava; a fila de desfazer dele é outra
 
-    // Jogar no lugar: enquanto `play` existe, a vista mostra a cópia que roda, e nem a cena de `arrange` nem as fichas se editam ou gravam.
+    // Jogar no lugar: enquanto `play` existe, a vista mostra a cópia que roda, e nem a cena de `arrange`, nem as fichas, nem o mapa se editam ou gravam.
     std::unique_ptr<Play> play;
     struct { std::string scene, at; std::vector<std::string> state; } begin;  // de onde se joga: outra cena do projeto, "camera" ou "x,y,z", e arquivos de partida ou `campo=valor`
     std::string broken;                                     // por que o último jogo não começou, ou parou sozinho; fica na vista até o próximo clique
@@ -50,9 +55,18 @@ public:
     Rect front_body(const std::string& panel) const;        // o miolo de um painel, na unidade do pincel; sem tamanho se ele está atrás de outra aba
 
 protected:
-    // Quem recebe o teclado: a tabela das fichas, se ela está à frente e foi nela o último clique; se não, a cena, com a lista e as propriedades.
-    // É o único lugar que decide isso.
-    bool cards_hear() const { return in_cards && front_body("fichas").w > 0; }
+    // Cada mesa de trabalho: o que fazem nela o desfazer, o gravar e as outras teclas. Quem recebe é a que `focus` diz, e nenhuma outra; jogando, nenhuma.
+    // Um painel novo com teclas entra em `list_desks`, e mais nada muda.
+    struct Desk {
+        Focus::Desk who;
+        std::function<void()> undo, redo, save;
+        std::function<void()> cancel;                       // Esc: larga o que está pela metade
+        std::function<void()> leave;                        // a vez passou a outra
+        std::function<void(float seconds, const std::vector<char32_t>& letters)> keys;  // as outras teclas, a roda do mouse e o que se escreveu neste quadro
+    };
+    std::vector<Desk> desks;
+    Focus focus;
+    std::string at_keys;                                    // a que recebeu por último
     virtual void paint_panel(const std::string& panel, Rect body);  // o miolo de um painel, na unidade do pincel
     struct Field { Rect box; const char* part; int axis; };  // um número das propriedades em que se clica para escrever: "em" ou "giro", e o eixo
     std::vector<Field> number_fields(Rect body) const;      // onde fica cada um, com as propriedades neste miolo; nenhum sem peça escolhida
@@ -81,9 +95,15 @@ protected:
 private:
     enum { Choose, Cancel, Fullscreen };
     void paint_sight(Rect body), paint_properties(Rect body), paint_pieces(Rect body);
-    void hear_from(float x, float y);                       // um clique, ou o começo de um arrasto: o painel dali passa a receber o teclado
+    static std::vector<Focus::Desk> names(const std::vector<Desk>&);
+    std::vector<Desk> list_desks();
+    Desk* turn();                                           // a mesa da vez, depois de avisar a que a perdeu; nula se nenhuma está à frente
+    void touch(float x, float y);                           // um clique, ou o começo de um arrasto: a mesa dali passa a receber o teclado
+    std::optional<Vec2> pointer() const;                    // onde o mouse está, em pontos da janela; sem ela não há
     std::vector<char32_t> read_letters();                   // as deste quadro: lidas uma vez só, e sempre, para as de antes não caírem no campo que abrir depois
-    void shortcuts(), keys(float seconds), type(const std::vector<char32_t>& letters), card_keys(const std::vector<char32_t>& letters);
+    void shortcuts(float seconds, const std::vector<char32_t>& letters, bool cancel);
+    void keys(float seconds), type(const std::vector<char32_t>& letters), card_keys(const std::vector<char32_t>& letters);
+    void let_go();                                          // na cena: larga o arrasto, o campo de número e o que se ia criar
     void step(bool back), save_cards();
     void look_around(Viewpoint&, float seconds);            // a roda e as teclas que andam com a câmera
     void play_frame(float seconds), show_play(), paint_play(Rect body), paint_buttons(Rect body);
@@ -95,14 +115,14 @@ private:
     SceneView view;
     TextInput typed;
     RenderTarget* image = nullptr;
-    bool dragging = false, drag_in_sight = false, in_cards = false;  // `in_cards`: o último clique foi na tabela das fichas
+    bool dragging = false, drag_in_sight = false, drag_in_map = false;
     int cards_kept = 0;                                     // as mudanças de `cards` que já se mandou gravar
     Vec2 dragged;                                           // onde o ponteiro estava no quadro passado, para girar a câmera do jogo
     std::optional<Vec3> hero_was;
 };
 
-// Lê as opções e abre a janela: as de `read_options`, `--arrumacao PASTA`, `--fichas PASTA` e o caminho de uma cena, que acaba em .cena.toml. Sem a
-// primeira, a arrumação fica na de ajustes de quem usa ($XDG_CONFIG_HOME/atelie ou ~/.config/atelie); sem janela, não se lê nem se guarda em lugar
-// nenhum. Sem a segunda, não há fichas.
+// Lê as opções e abre a janela: as de `read_options`, `--arrumacao PASTA`, `--fichas PASTA`, o caminho de uma cena, que acaba em .cena.toml, e o de um
+// mapa, em .mapa.toml. Sem a primeira, a arrumação fica na de ajustes de quem usa ($XDG_CONFIG_HOME/atelie ou ~/.config/atelie); sem janela, não se lê
+// nem se guarda em lugar nenhum. Sem a segunda, não há fichas.
 int run_editor(int argc, char** argv, EditorWindow&);
 }  // namespace atelie

@@ -59,3 +59,4 @@ Jogar no lugar: **F5** na janela do editor roda uma cópia da cena, com scripts 
 Exportar com um comando, no Linux: um `.tar.gz` que abre sem o Ateliê, com os créditos e as licenças do que vai nele. Veja `docs/exportar.md`.
 A tela cheia pede ao gerente de janelas do jeito que a regra manda: antes, alguns podiam não ver o pedido.
 Som: toca, repete sem emenda, põe no lugar e troca de música aos poucos, com volume para música, ambiente, vinheta e efeito. Veja `docs/som.md`.
+Pintar o mapa na janela: `build/atelie/atelie fase.mapa.toml` abre o painel Mapa, com pincel, borracha, balde, camadas e grade, e cada traço é um passo do desfazer. Veja `docs/montar-2d.md`.

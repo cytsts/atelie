@@ -9,12 +9,12 @@ de antes, idêntica: o que roda é uma cópia, e parar a joga fora.
 | começar da câmera | **Shift+F5**, ou o botão **Jogar daqui** |
 | girar a câmera do jogo, andar com ela e aproximar | como ao [montar](montar.md): arrastar, **W A S D**, **Q**, **E** e a roda |
 
-Durante o jogo a vista ganha uma moldura, e **Peças**, **Propriedades** e **Fichas** ficam apagadas. Nada se edita nem se grava: o aviso, na própria vista, manda parar antes.
+Durante o jogo a vista ganha uma moldura, e **Peças**, **Propriedades**, **Mapa** e **Fichas** ficam apagados. Nada se edita nem se grava: o aviso, na própria vista, manda parar antes.
 Ao parar, a peça escolhida, a câmera e a fila de desfazer estão onde estavam, e o arquivo gravado sai igual ao de antes, byte a byte. Um arrasto que estava no
 meio é largado ao começar; o que se escrevia numa ficha vale antes de o jogo começar, e se não serve ele não começa.
 
 **F5** e **Parar** funcionam com qualquer painel à frente: com outra aba no lugar da vista, o botão continua no mesmo canto. As teclas do jogo não chegam à
-tabela das fichas nem aos atalhos.
+tabela das fichas, ao mapa nem aos atalhos. O jogo não mostra o mapa de azulejos: por enquanto a cena não aponta para ele.
 
 ## O que roda
 
