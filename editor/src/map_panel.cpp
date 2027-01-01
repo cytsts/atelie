@@ -13,12 +13,15 @@ constexpr int White = 0, Folio = 1;                         // as duas imagens d
 constexpr float Letter = 16, Small = 14;
 static const Color Void = hex(0x26282C);                    // atrás do mapa, onde não há azulejo
 
+static std::string text_of(const std::filesystem::path& file) { const auto bytes = load_file(file.string()); return {bytes.begin(), bytes.end()}; }
+
 bool MapPanel::open(Renderer* renderer, Queue* queue, std::string& why) {
     map_on_gpu.open(renderer, queue), tray_on_gpu.open(renderer, queue);
     if (path.empty()) return true;
     Flaws flaws;
     auto map = TileMap::load(path.string(), flaws);
     if (!map) return why = path.string() + ": " + flaws[0].say(), false;
+    on_disk = text_of(path);
     const Tileset& set = map->tiles;
     Pixels image;
     if (!set.file.empty()) {
@@ -65,8 +68,12 @@ void MapPanel::undo() { if (desk) desk->notice = desk->undo() ? "Desfeito." : "N
 void MapPanel::redo() { if (desk) desk->notice = desk->redo() ? "Refeito." : "Não há o que refazer."; }
 void MapPanel::save() {
     if (!desk) return;
+    const std::string name = path.filename().string();
+    std::error_code bad;
+    if (std::filesystem::exists(path, bad) && !(std::filesystem::is_regular_file(path, bad) && text_of(path) == on_disk)) { desk->notice = "Não gravou: " + name + " mudou por fora. Mude o nome do que está lá, ou abra o mapa de novo."; return; }
     Flaws why;
-    desk->notice = desk->map().save(path.string(), why) ? "Gravado em " + path.filename().string() + "." : "Não gravou: " + (why.empty() ? std::string("não sei por quê") : why[0].say());
+    if (!desk->map().save(path.string(), why)) { desk->notice = "Não gravou: " + (why.empty() ? std::string("não sei por quê") : why[0].say()); return; }
+    on_disk = desk->map().write(), desk->notice = "Gravado em " + name + ".";
 }
 void MapPanel::keys(const Keyboard& k, float seconds, std::optional<Vec2> pointer) {
     if (!desk) return;

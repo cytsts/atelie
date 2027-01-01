@@ -30,6 +30,9 @@ ou JPEG, fica a partir da pasta do mapa. Se ela não abre, o editor diz qual é 
 | desfazer e refazer | **Ctrl+Z** e **Ctrl+Shift+Z** (ou **Ctrl+Y**) |
 | gravar | **Ctrl+S** |
 
+Se outro programa mudou o arquivo depois que você o abriu, **Ctrl+S** recusa e o aviso diz: nada do que está lá se perde. Mude o nome do que está lá e
+grave de novo, ou abra o mapa outra vez para partir dele.
+
 A roda em cima da coluna da esquerda passa a lista que está sob o ponteiro. Em cima do mapa aparecem a camada, o lugar sob o ponteiro e o último aviso.
 
 ## O que é um passo

@@ -36,6 +36,7 @@ public:
     void paint(Brush&, std::optional<Vec2> pointer) const;  // a grade, o lugar sob o ponteiro, as letras e os botões
 
 private:
+    std::string on_disk;                                    // o arquivo como foi lido, ou gravado por último: é por ele que se sabe se outro o mudou
     void paint_tray(Brush&) const;
     SpriteRenderer map_on_gpu, tray_on_gpu;                 // cada um desenha uma vez por quadro
     Sprites tiles, choices;

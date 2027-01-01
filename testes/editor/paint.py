@@ -176,6 +176,17 @@ with Screen() as t:
 
     click(where("mapa olho chao"))
     step(9, "o chão aparece de novo")
+
+    # O que outro programa gravou com a janela aberta não se perde; sem arquivo nenhum no lugar, não há o que perder.
+    outside = fase.read_text().replace("Fase de prova", "Fase de outro")
+    assert outside != fase.read_text()
+    fase.write_text(outside), chord("Control_L", "s")
+    p.expect(lambda: p.last("mapa aviso ").startswith("mapa aviso Não gravou: fase.mapa.toml mudou por fora."), "Ctrl+S recusa quando o arquivo mudou por fora, e diz")
+    assert fase.read_text() == outside, "recusado, e o arquivo mudou"
+    fase.rename(folder / "de-outro.mapa.toml"), chord("Control_L", "s")
+    p.expect(lambda: p.last("mapa aviso ") == "mapa aviso Gravado em fase.mapa.toml." and 'nome = "Fase de prova"' in fase.read_text(), "tirado o de fora do lugar, grava")
+    chord("Control_L", "s")
+    assert p.last("mapa aviso ") == "mapa aviso Gravado em fase.mapa.toml.", "gravar outra vez, sem ninguém ter mexido, foi recusado"
     shown, side_now = {place: spot(*place) for place in [(x, y) for x in range(WIDE) for y in range(TALL)]}, side()
     hand.to(5, 530)                                        # fora do mapa, para a moldura do ponteiro não sair na foto
     t.tap("F10")
