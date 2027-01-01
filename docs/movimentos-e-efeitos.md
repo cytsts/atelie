@@ -115,6 +115,7 @@ Entre uma cena e outra, o escuro fica na tela até o primeiro passo: não há um
 
 - **O tom** só multiplica: escurece e colore. Ele não clareia nem deixa em preto e branco. Para clarear, `escurecer{quanto = 0.3, cor = {1, 1, 1}}`.
 - **O que treme** é a câmera. Camada com paralaxe 0, como o céu, fica parada. Na beira do mapa, pode aparecer o que há além dele.
+- **As camadas** dos efeitos se chamam `#efeitos` e `#escuro`, e ficam na frente de todas. O `#` é reservado: nem peça nem camada de mapa o tem.
 - **O tom não alcança o golpe**, que brilha por cima, nem as letras e menus que o pincel desenha depois.
 
 ## Desligar

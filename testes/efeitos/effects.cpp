@@ -196,7 +196,7 @@ static void switches() {
         on.step(120), off.step(124), calm.step(124);
         check(on.heard == whole && calm.heard == whole, who + ": os mesmos avisos de todo jeito");
         check(on.editor.scene() == off.editor.scene() && on.editor.scene() == calm.editor.scene(), who + ": a cena acaba igual, ligado ou não");
-        if (who == "chuva") { off.draw(), calm.draw(), on.draw(); check(on.drawn("efeitos", 0) > 0 && off.drawn("efeitos", 0) == 0 && calm.drawn("efeitos", 0) == 0, "desligada, a chuva não aparece"); }
+        if (who == "chuva") { off.draw(), calm.draw(), on.draw(); check(on.drawn("#efeitos", 0) > 0 && off.drawn("#efeitos", 0) == 0 && calm.drawn("#efeitos", 0) == 0, "desligada, a chuva não aparece"); }
         else check(on.picture() == off.picture() && on.picture() == calm.picture(), who + ": e a tela acaba igual");
     }
     World dust, none;
@@ -243,7 +243,7 @@ static void mixed() {
 }
 
 static void screen() {
-    const auto cover = [](World& w) { w.draw(); return w.drawn("escuro", 0) ? w.sprites.list.back().color : Color{0, 0, 0, 0}; };
+    const auto cover = [](World& w) { w.draw(); return w.drawn("#escuro", 0) ? w.sprites.list.back().color : Color{0, 0, 0, 0}; };
     World w("escurecer{quanto = 1, segundos = 1, curva = 'reta', aviso = 'escuro'}\nfunction clareia() escurecer(0, 1, 'reta') end");
     w.step(30);
     check(near(cover(w).a, .5, .01), "no meio do tempo, a tela está meio escura");
@@ -251,6 +251,9 @@ static void screen() {
     check(cover(w).a == 1 && w.sprites.list.back().size.x > std::hypot(320, 180), "no fim, tapa a tela inteira, mesmo girada");
     w.script->send("clareia"), w.step(60);
     check(cover(w).a == 0 && w.sprites.list.size() == 1, "e, clara, não desenha nada a mais");
+    World named("escurecer(1, 0)");
+    named.sprites.add_layer({.name = "escuro", .order = -5}), named.sprites.add_layer({.name = "efeitos", .order = -5}), named.step(), named.draw();
+    check(named.sprites.layers[size_t(named.sprites.list.back().layer)].order > 0, "uma camada do jogo chamada escuro não esconde o escuro da tela");
     World red("escurecer{quanto = .5, cor = {1, 0, 0}, segundos = 1, curva = 'reta'}\nfunction clareia() escurecer(0, 1, 'reta') end");
     red.step(30);
     check(cover(red).r == 1 && near(cover(red).a, .25, .01), "a cor do escuro não passa por outra no caminho");
@@ -296,7 +299,7 @@ static void weather() {
     struct View { int w, h; float zoom, turn; };
     for (const auto& [w, h, zoom, turn] : {View{320, 180, 1, 0}, View{3840, 2160, 1, 0}, View{3840, 2160, .25f, 30}, View{1080, 2400, 2, 0}}) {
         a.camera.zoom = zoom, a.camera.turn = turn, a.camera.at = {1234, -567}, a.draw(w, h);
-        const size_t n = a.drawn("efeitos", 0);
+        const size_t n = a.drawn("#efeitos", 0);
         check(n >= 160 && n <= Effects::MostDrops + Effects::MostDust, "a chuva cabe no teto numa tela de " + std::to_string(w) + ": " + std::to_string(n));
         // Em cada canto da tela também chove.
         int seen[2][2] = {};

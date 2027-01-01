@@ -331,9 +331,10 @@ Pixels Effects::picture() {
 }
 void Effects::aim(Camera2D& c) const { c.at.x += shaking.x, c.at.y += shaking.y; }
 void Effects::draw(Sprites& sprites, const Camera2D& camera, int width, int height, int art) {
-    int over = sprites.find_layer("efeitos"), cover = sprites.find_layer("escuro");
-    if (over < 0) over = sprites.add_layer({.name = "efeitos", .order = 1'000'000});
-    if (cover < 0) cover = sprites.add_layer({.name = "escuro", .order = 1'000'001, .parallax = {0, 0}});
+    // O # não cabe no número de uma peça nem no de uma camada do mapa: ninguém usa estas por acaso.
+    int over = sprites.find_layer("#efeitos"), cover = sprites.find_layer("#escuro");
+    if (over < 0) over = sprites.add_layer({.name = "#efeitos", .order = 1'000'000});
+    if (cover < 0) cover = sprites.add_layer({.name = "#escuro", .order = 1'000'001, .parallax = {0, 0}});
     const float w = float(width) / camera.zoom, h = float(height) / camera.zoom, across = std::hypot(w, h);
     for (const Mote& m : motes) {
         const float old = m.age / m.life, side = m.size * (1 + old);
