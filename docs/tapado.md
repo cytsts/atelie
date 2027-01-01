@@ -91,7 +91,8 @@ antes: a imagem é a mesma, só com mais desenho. O teste `hidden-fallback` for�
   escolhidas pelo processador, pela bola que guarda a [pose](animacao.md#na-placa), e vão junto com o passo 1: tapam as outras, e nenhuma é dada como tapada.
 - **A lista inteira sobe todo quadro.** Cem mil cópias são 0,6 ms de processador. Guardar na placa o que não mudou fica para quando pesar.
 - **Cada versão de cada modelo é um desenho,** mesmo vazio. Com centenas de modelos diferentes, são muitos desenhos de nada.
-- **O primeiro quadro desenha tudo:** ainda não há quadro anterior. O mesmo vale depois de um modelo novo ou de ligar de novo.
+- **O primeiro quadro desenha tudo:** ainda não há quadro anterior. O mesmo vale, uma vez, quando a lista de cópias passa do lugar guardado na placa, que
+  tem folga de metade. Depois de um modelo novo, ou de ligar de novo, a placa parte da lista antiga do que se via: a imagem continua certa.
 - **A cópia é conhecida pelo lugar na lista.** Se a ordem muda de um quadro para o outro, a imagem continua certa, mas mais cópias caem no passo 4.
 - **Uma vista por quadro:** cada `Models` guarda um só quadro anterior. Sombra e reflexo, quando usarem isto, pedem um para cada vista.
 - **Celular:** nada disto foi medido no Android.
