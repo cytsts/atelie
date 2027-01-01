@@ -152,7 +152,8 @@ std::string Mcp::answer(std::string_view message) {
             const Json* asked = params ? params->find("protocolVersion") : nullptr;
             const bool spoken = asked && std::any_of(Versions.begin(), Versions.end(), [&](const char* v) { return *asked == Json(v); });
             return reply(id, "result", Json::Object{{"protocolVersion", spoken ? *asked : Json(Versions[0])}, {"capabilities", Json::Object{{"tools", Json::Object{}}}},
-                                                {"serverInfo", Json::Object{{"name", "atelie"}, {"version", ATELIE_VERSION}}}, {"instructions", Instructions}});
+                                                {"serverInfo", Json::Object{{"name", "atelie"}, {"version", ATELIE_VERSION}}}, {"instructions", Instructions},
+                                                {"_meta", Json::Object{{"atelie/ferramentas", Tools}}}});  // o serverInfo só tem nome e versão: o que é nosso vai em _meta
         }
         if (*name == "ping") return reply(id, "result", Json::Object{});
         if (*name == "tools/list") return reply(id, "result", Json::Object{{"tools", tools(editor)}});

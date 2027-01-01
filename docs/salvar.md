@@ -88,7 +88,7 @@ portas.abertas = ["torre-1", "torre-2"]
 
 - **`soma`** é a CRC-32, a mesma do zip e do PNG, de tudo o que vem depois da primeira linha, em oito letras hexadecimais minúsculas.
   Um bit trocado ela acusa sempre; um arquivo cortado escapa uma vez em quatro bilhões.
-- **`formato`** é a versão do arquivo, sempre na segunda linha. Hoje é 2.
+- **`formato`** é a versão do arquivo, sempre na segunda linha. Hoje é 2. Quando ela sobe, e quem cobra o conversor, está em [formatos.md](formatos.md).
 - **`[partida]`** tem `nome` e `nota`, e **`[dados]`** tem os campos do jogo, em ordem alfabética.
 - Quem muda o arquivo à mão estraga a soma, e o jogo passa a usar a cópia de segurança.
 

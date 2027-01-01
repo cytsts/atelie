@@ -15,7 +15,7 @@
 
 namespace atelie {
 namespace fs = std::filesystem;
-constexpr int Format = 2;
+constexpr int Format = Saves::Format;
 constexpr std::string_view Before = ".antes", Part = ".parte";
 constexpr std::string_view About = "# Partida guardada pelo Ateliê. Mudada à mão, a soma deixa de bater e o jogo volta à cópia de segurança.\n";
 

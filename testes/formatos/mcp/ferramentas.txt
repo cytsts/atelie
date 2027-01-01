@@ -1,0 +1,51 @@
+# A foto das ferramentas que o servidor MCP do Ateliê dá em tools/list: uma linha por ferramenta e uma por parâmetro, com o que é exigido, o tipo e os
+# limites. Quem compara é testes/formatos/formats.cpp, e a regra está em docs/formatos.md. Linha nova entra à vontade; linha que sai ou muda é mudança que
+# quebra, e pede versão nova.
+versão 1
+anotar
+anotar.nota: obrigatório; maxLength=10000; type=string
+anotar.peca: obrigatório; type=string
+apagar
+apagar.peca: obrigatório; type=string
+copiar
+copiar.em: opcional; sem type; diz "Cada número vai de -1000000 a 1000000"
+copiar.peca: obrigatório; type=string
+criar
+criar.em: opcional; sem type; diz "Cada número vai de -1000000 a 1000000"
+criar.nome: obrigatório; maxLength=200; type=string
+criar.numero: opcional; maxLength=80; type=string
+criar.pai: opcional; type=string
+desfazer
+escalar
+escalar.escala: obrigatório; sem type; diz "Cada número vai de -10000 a 10000"
+escalar.peca: obrigatório; type=string
+fazer
+fazer.comandos: obrigatório; items.type=string; minItems=1; type=array
+girar
+girar.giro: obrigatório; sem type; diz "Cada número vai de -36000 a 36000"
+girar.peca: obrigatório; type=string
+gravar
+mover
+mover.em: obrigatório; sem type; diz "Cada número vai de -1000000 a 1000000"
+mover.peca: obrigatório; type=string
+mudar
+mudar.campo: obrigatório; maxLength=80; type=string
+mudar.peca: obrigatório; type=string
+mudar.valor: obrigatório; sem type; diz "Cada número vai de -1e+300 a 1e+300"
+nomear
+nomear.nome: obrigatório; maxLength=200; type=string
+nomear.peca: obrigatório; type=string
+prender
+prender.pai: opcional; type=string
+prender.peca: obrigatório; type=string
+refazer
+tirar
+tirar.campo: obrigatório; maxLength=80; type=string
+tirar.peca: obrigatório; type=string
+usar
+usar.arquivo: obrigatório; maxLength=1000; type=string
+usar.em: opcional; sem type; diz "Cada número vai de -1000000 a 1000000"
+usar.nome: opcional; maxLength=200; type=string
+usar.numero: opcional; maxLength=80; type=string
+usar.pai: opcional; type=string
+ver

@@ -231,6 +231,8 @@ static void damaged() {
     const Json hello = ask(server, "initialize", "{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"teste\",\"version\":\"1\"}}");
     check(text(at(hello, {"result", "protocolVersion"})) == "2024-11-05" && text(at(hello, {"result", "serverInfo", "name"})) == "atelie" && text(at(hello, {"result", "serverInfo", "version"})).find('.') != std::string::npos, "apresenta-se, na versão que o agente pediu");
     check(at(hello, {"result", "capabilities", "tools"}) && at(hello, {"result", "capabilities", "tools"})->as<Json::Object>() && text(at(hello, {"result", "instructions"})).find("desfazer") != std::string::npos, "diz que tem ferramentas, e como se usa");
+    const Json* set = at(hello, {"result", "_meta", "atelie/ferramentas"});
+    check(set && *set == Json(Mcp::Tools) && at(hello, {"result", "serverInfo"})->as<Json::Object>()->size() == 2, "diz a versão do conjunto de ferramentas em _meta, e o serverInfo fica só com o nome e a versão, que é o que o protocolo define");
     for (const auto& [asked, spoken] : {std::pair{"{\"protocolVersion\":\"2025-06-18\"}", "2025-06-18"}, {"{\"protocolVersion\":\"1999-01-01\"}", "2025-06-18"}, {"{\"protocolVersion\":7}", "2025-06-18"}, {"{}", "2025-06-18"}})
         check(text(at(ask(server, "initialize", asked), {"result", "protocolVersion"})) == spoken, std::string("a versão que não fala vira a que ele propõe: ") + asked);
     const Json pong = send(server, "{\"jsonrpc\":\"2.0\",\"id\":\"abc\",\"method\":\"ping\"}");

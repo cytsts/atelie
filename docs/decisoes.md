@@ -2,6 +2,12 @@
 
 Uma por parágrafo, com o motivo. A mais nova em cima.
 
+**01/01/2027 — Formato só muda de versão quando quebra, e quem quebra deixa um conversor com teste.** Campo novo com padrão não pede versão: senão
+ela sobe a cada tarefa e deixa de dizer alguma coisa. Quem cobra é um teste, e não a memória de quem revisa: os arquivos de exemplo de cada versão
+ficam guardados, com o que o leitor entende deles ao lado, e as ferramentas do MCP, numa foto. No MCP a versão das ferramentas vai em `_meta`, porque
+`serverInfo` só tem nome e versão, e o conversor é o servidor seguir atendendo as chamadas de antes. A foto reprova também a ferramenta nova, até ela
+entrar: o que fica de fora dela pode mudar sem ninguém ver. [Formatos](formatos.md).
+
 **31/12/2026 — O canal com o Blender é um soquete herdado, sem nome, e quem chama não fala em Blender.** Com nome na pasta temporária, sobraria
 arquivo depois de uma queda e outro programa poderia entrar na conversa. Herdado, ele fecha sozinho quando um dos lados acaba, e é por aí que o
 Blender sabe que o Ateliê morreu. O pedido que derruba o Blender não é repetido, e três subidas seguidas sem resposta param a volta: script que trava

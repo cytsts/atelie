@@ -21,6 +21,7 @@ struct Saved {                                              // o que há num esp
 
 class Saves {
 public:
+    static constexpr int Format = 2;                        // a versão do arquivo que este Ateliê grava; lê dela para trás, e converte: docs/formatos.md
     static constexpr int Auto = 0, Last = 99;               // o espaço do salvamento automático, e o último dos que a pessoa escolhe
     static constexpr size_t MostBytes = 64u << 20;          // arquivo maior que isto não é partida: não se grava nem se abre
     explicit Saves(std::string folder) : root(std::move(folder)) {}  // quem chama diz a pasta: o núcleo não sabe onde cada sistema guarda os dados do jogo
