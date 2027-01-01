@@ -184,7 +184,8 @@ int load_text(lua_State* L) {
 }
 
 // setmetatable sem finalizador. O Lua roda o `__gc` com a contagem de instruções desligada, na coleta e ao fechar, já depois do erro: um laço
-// sem fim ali travaria o programa, e uma função do motor seria chamada com o script parado. Só quem passa por aqui com `__gc` ganha finalizador.
+// sem fim ali travaria o programa, e uma função do motor seria chamada com o script parado. Basta olhar aqui: o Lua só dá finalizador à tabela
+// que já traz `__gc` na hora do setmetatable, e o script não tem outro caminho até ele.
 int set_metatable(lua_State* L) {
     if (lua_istable(L, 2)) {
         lua_pushliteral(L, "__gc");
