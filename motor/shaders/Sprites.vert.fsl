@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: MIT
+#include "Sprites.srt.h"
+STRUCT(VSInput)
+{
+    DATA(float4, top, TEXCOORD0);                           // os cantos de cima, o da esquerda e o da direita, em pontos da tela
+    DATA(float4, bottom, TEXCOORD1);                        // e os de baixo
+    DATA(float4, onSheet, TEXCOORD2);                       // de onde ler na folha: o canto de cima à esquerda e o de baixo à direita, de 0 a 1
+    DATA(float2, texel, TEXCOORD3);                         // o tamanho de um ponto da folha, de 0 a 1
+    DATA(float4, color, TEXCOORD4);
+};
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float2, uv, TEXCOORD0);
+    DATA(FLAT(float4), piece, TEXCOORD1);
+    DATA(FLAT(float2), texel, TEXCOORD2);
+    DATA(FLAT(float4), color, TEXCOORD3);
+};
+ROOT_SIGNATURE(DefaultRootSignature)
+VSOutput VS_MAIN(VSInput In, SV_VertexID(uint) id)
+{
+    INIT_MAIN;
+    VSOutput Out;
+    bool right = id == 1 || id == 2 || id == 4;
+    bool low = id == 2 || id == 4 || id == 5;
+    // O canto vem pronto e só é escolhido, sem conta: o que dois vizinhos dividem chega igual à placa, e não abre fresta entre eles.
+    float4 side = low ? In.bottom : In.top;
+    float2 p = right ? side.zw : side.xy;
+    Out.clip = float4(p.x * gScreen.screen.z * 2.0 - 1.0, 1.0 - p.y * gScreen.screen.w * 2.0, 0.0, 1.0);
+    Out.uv = float2(right ? In.onSheet.z : In.onSheet.x, low ? In.onSheet.w : In.onSheet.y);
+    Out.piece = float4(min(In.onSheet.xy, In.onSheet.zw), max(In.onSheet.xy, In.onSheet.zw));
+    Out.texel = In.texel;
+    Out.color = float4(In.color.rgb * In.color.a, In.color.a);
+    RETURN(Out);
+}

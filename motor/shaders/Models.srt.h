@@ -20,6 +20,7 @@ STRUCT(ModelsMaterial)
 BEGIN_SRT(ModelsData)
     BEGIN_SRT_SET(PerFrame)
         DECL_CBUFFER(PerFrame, CBUFFER(ModelsFrame), gModels)
+        DECL_BUFFER(PerFrame, Buffer(float4), gBones)       // três linhas por osso: onde ele põe a pele, no modelo
     END_SRT_SET(PerFrame)
     BEGIN_SRT_SET(PerBatch)
         DECL_CBUFFER(PerBatch, CBUFFER(ModelsMaterial), gMaterial)

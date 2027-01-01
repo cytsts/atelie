@@ -81,4 +81,4 @@ editor.teach(atelie::Command{"curar", "Enche a vida.", {{"peca", "a peça", atel
 ```
 
 Aqui, `editor` é um `atelie::Editor`. Não é preciso escrever como se desfaz: `Change` guarda cada peça antes de entregá-la. O que o comando recebe já foi conferido, e a cena é conferida
-depois dele. Os botões e o MCP vão ler a mesma lista, nos marcos 0.4 e seguintes.
+depois dele. Os [scripts](scripts.md) já leem esta lista: cada comando é uma função deles. Os botões e o MCP vão ler a mesma, nos marcos 0.4 e seguintes.
