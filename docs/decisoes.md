@@ -8,6 +8,11 @@ ficam guardados, com o que o leitor entende deles ao lado, e as ferramentas do M
 `serverInfo` só tem nome e versão, e o conversor é o servidor seguir atendendo as chamadas de antes. A foto reprova também a ferramenta nova, até ela
 entrar: o que fica de fora dela pode mudar sem ninguém ver. [Formatos](formatos.md).
 
+**31/12/2026 — O canal com o Blender é um soquete herdado, sem nome, e quem chama não fala em Blender.** Com nome na pasta temporária, sobraria
+arquivo depois de uma queda e outro programa poderia entrar na conversa. Herdado, ele fecha sozinho quando um dos lados acaba, e é por aí que o
+Blender sabe que o Ateliê morreu. O pedido que derruba o Blender não é repetido, e três subidas seguidas sem resposta param a volta: script que trava
+uma vez trava de novo. Quem chama fala com um "programa ao lado", e outro programa entra com outro script de espera. [Guia](programa-ao-lado.md).
+
 **31/12/2026 — A partida guardada é texto com soma, e a de antes fica ao lado.** Texto, com os valores escritos como na cena, porque o leitor já
 existia e um defeito se lê a olho. A soma vai na primeira linha porque texto cortado no fim de uma linha parece inteiro. Uma cópia de segurança só,
 a gravação anterior: cobre a queda de luz e o disco cheio sem encher o celular. [Salvar](salvar.md).

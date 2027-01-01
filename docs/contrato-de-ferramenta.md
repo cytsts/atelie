@@ -125,6 +125,7 @@ const auto values = tool->fill({{"largura", 5.5}}, flaws);              // todas
 
 ## O que ainda não faz
 
-- Não roda o script nem confere se ele existe: é a tarefa 6.2. Os controles são da 6.4.
+- Não roda o script nem confere se ele existe: quem roda é o [programa ao lado](programa-ao-lado.md), com as medidas que `fill` devolve. Os
+  controles são da tarefa 6.4.
 - `passo` é só para o controle: um valor fora do passo, mas dentro do limite, é aceito.
 - Não grava contrato: quem cria ferramentas é a tarefa 6.7.

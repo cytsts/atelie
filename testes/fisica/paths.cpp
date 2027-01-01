@@ -305,6 +305,12 @@ static void refusals() {
     refuses(make(High, Low, {}, .5f), "caixa de trás para a frente"), refuses(make(Low, {10, 10, NAN}, {}, .5f), "caixa que não é número"), refuses(make(Low, High, {}, 0), "detalhe zero");
     refuses(make(Low, High, {.radius = 0}, .5f), "quem não tem largura"), refuses(make(Low, High, {.height = .8f}, .5f), "quem é mais baixo que o degrau e dois raios"), refuses(make(Low, High, {.slope = 90}, .5f), "rampa em pé");
     refuses(make({-1e4f, -1e4f, 0}, {1e4f, 1e4f, 5}, {}, .25f), "área grande demais para o detalhe"), refuses(make(Low, High, {.step = -1}, .5f), "degrau negativo");
+    // 1250 km por 10 cm: pela área seriam dois milhões de colunas, mas o lado estreito arredonda para uma inteira, e são cinco milhões.
+    refuses(make({0, 0, 0}, {1.25e6f, .1f, 5}, {}, .25f), "faixa comprida e mais estreita que o detalhe");
+    Paths paths(w, Low, High, {}, .5f);
+    const auto path = paths.find({-5, 0, 0}, {5, 0, 0});
+    refuses([&] { paths.changed({0, 0, NAN}, {1, 1, 1}); }, "aviso de mudança com caixa que não é número"), refuses([&] { paths.changed({0, 0, 0}, {1, INFINITY, 1}); }, "nem com infinito");
+    check(path && paths.valid(*path), "e o aviso recusado não invalida caminho nenhum");
 }
 
 // A mesma cena, feita duas vezes, dá os mesmos caminhos até a última casa. O número que sai junta todos os pontos.

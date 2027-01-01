@@ -67,6 +67,11 @@ recusa("ler: falta campo", ler, vaso)
 recusa("filhas: pai: não há peça sofa", filhas, "sofa")
 local ok, why = pcall(function() mover("sofa", {1, 2, 3}) end)
 assert(not ok and why == "conversa.lua:28: mover: peca: não há peça sofa", why)
+recusa('mudar: valor: a tabela tem a chave "x", e aqui só cabe lista, como {1, 2, 3}', mudar, vaso, "flor.cores", {"azul", "roxo", x = 3})
+recusa('mudar: valor: a tabela tem a chave "', mudar, vaso, "flor.nomes", {x = 1, y = 2})
+recusa("mover: em: a tabela tem a chave 0, e aqui só cabe lista", mover, mesa, {[0] = 1, 2, 3})
+recusa("mover: em: a tabela tem a chave do tipo boolean", mover, mesa, {1, 2, 3, [true] = 4})
+assert(ler(vaso, "flor.cores")[1] == "rosa" and ler(vaso, "flor.nomes") == nil and ler(mesa, "lugar.em") == nil)
 function depois() apagar(vaso) end
 )";
     check(script->load(text, "conversa.lua"), "o script chama pela ordem ou pelo nome, e lê de volta o que escreveu" + (script->error() ? ": " + script->error()->say() : ""));
@@ -135,6 +140,7 @@ static void limits() {
     stopped("function comeco()\n  local outro = coroutine.wrap(function() while true do pcall(coroutine.yield) end end)\n  while true do pcall(outro) end\nend\n", -1, "instruções", "nem uma corrotina");
     stopped("function comeco()\n  local t = {}\n  while true do pcall(function() t[#t + 1] = ('x'):rep(100000) .. #t end) end\nend\n", -1, "", "nem guardar sem parar");
     stopped("function comeco()\n  local s = ('x'):rep(1e8)\nend\n", -1, "passou do teto de memória, de 4 MB", "texto grande demais bate no teto de memória");
+    check(script->error() && script->error()->file == "teto.lua" && script->error()->line == 0 && script->error()->say() == "teto.lua: passou do teto de memória, de 4 MB", "e o erro que chega sem linha ainda diz o arquivo");
     stopped("function comeco()\n  return 1 + comeco()\nend\n", -1, "", "função que se chama sem parar vira erro");
     check(script->load("function passo() local x = 0 for i = 1, 3000 do x = x + i end end", "leve.lua"), "um script leve carrega");
     bool all = true;
@@ -157,6 +163,32 @@ static void closed() {
     check(!script->load("\x1bLua\x54\x00", "pronto.lua") && has(script->error()->what, "attempt to load a binary chunk"), "o próprio script também não entra já compilado");
     const char* dice = "local t = {} for i = 1, 5 do t[i] = math.random(1000) end dizer(t) local letras, nomes = {}, {} for i = 1, 26 do letras[string.char(96 + i):rep(3)] = i end for nome in pairs(letras) do nomes[#nomes + 1] = nome end dizer(nomes)";
     check(script->load(dice, "dado.lua") && lua_script(list)->load(dice, "dado.lua") && said.size() == 4 && said[0] == said[2] && said[1] == said[3] && said[0] != "[]", "o mesmo script sorteia e percorre igual toda vez");
+}
+
+// O finalizador roda com a contagem de instruções desligada, e de novo ao fechar, depois do erro: por isso não entra.
+static void finalizers() {
+    Editor e;
+    const auto script = lua_script(script_functions(e), {20'000, size_t(4) << 20});
+    const auto refused = [&](const char* text, int line) {
+        const bool loaded = script->load(text, "fim.lua");
+        const auto& w = script->error();
+        return !loaded && w && w->file == "fim.lua" && w->line == line && has(w->what, "setmetatable: finalizador (__gc) não é aceito");
+    };
+    check(refused("local t = {}\nsetmetatable(t, {__gc = function() criar{nome = 'Fantasma'} end})\nerror('parou')\n", 2), "tabela com finalizador é recusada, com a linha" + (script->error() ? ": " + script->error()->say() : ""));
+    check(e.scene().pieces.empty(), "e nada do script roda depois do erro, ao fechar");
+    const char* usual = R"(local t = setmetatable({}, {__index = function(_, k) return k .. "!" end})
+assert(t.oi == "oi!" and getmetatable(t).__index and setmetatable(t, nil) == t and getmetatable(t) == nil)
+local ok, why = pcall(setmetatable, {}, {__gc = true})
+assert(not ok and why:find("__gc", 1, true), why)
+ok, why = pcall(setmetatable, 1, {})
+assert(not ok and why:find("bad argument #1 to 'setmetatable'", 1, true), why)
+assert(not pcall(setmetatable, {}) and not pcall(setmetatable, setmetatable({}, {__metatable = 1}), {}))
+)";
+    check(script->load(usual, "meta.lua"), "o resto do setmetatable continua igual, e pcall segura a recusa" + (script->error() ? ": " + script->error()->say() : ""));
+    const auto before = std::chrono::steady_clock::now();
+    check(refused("function comeco() end\nsetmetatable({}, {__gc = function() while true do end end})\n", 2) && !script->send(Script::Start), "finalizador com laço sem fim também");
+    check(script->load("function comeco()\n  local x <close> = setmetatable({}, {__close = function() while true do end end})\nend\n", "fecha.lua") && !script->send(Script::Start) && has(script->error()->what, "instruções"), "o __close roda dentro da chamada, e o teto de instruções vale nele");
+    check(script->load("x = 1", "leve.lua") && std::chrono::steady_clock::now() - before < std::chrono::seconds(10), "e nada trava: nem na coleta, nem ao fechar");
 }
 
 // A lista é uma só: o Lua nasce dela, e outra linguagem a usa sem passar pelo Lua.
@@ -238,7 +270,7 @@ static void unseen(const std::string& library) {
 int main(int argc, char** argv) {
     if (argc != 4) return 2;
     const std::string folder = argv[1];
-    behaves(folder), talks(), inside(folder), fails(folder), limits(), closed(), one_list(folder), hidden(argv[2]), unseen(argv[3]);
+    behaves(folder), talks(), inside(folder), fails(folder), limits(), finalizers(), closed(), one_list(folder), hidden(argv[2]), unseen(argv[3]);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }
