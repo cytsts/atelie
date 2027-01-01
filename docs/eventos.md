@@ -151,7 +151,7 @@ fala "{eu.frase}"
 
 Vale no campo de qualquer comando e em `quem` e `rosto` de `[evento]`. Em chave, `eu.` é outra coisa, a [chave própria](#o-estado-do-jogo). No resto o arquivo
 é recusado, com a linha e o motivo: nos outros campos da página, como `imagem.arquivo`, que a própria peça já diz; num campo de opções fechadas, como
-`olha`; dentro de uma lista, que pode ser inteira um valor; em `estado.toml`; e nos casos de teste. `{eu.NOME}` é só dos textos que o jogo mostra. Um valor que
+`olha`; dentro de uma lista, que pode ser inteira um valor; em `estado.toml`; e em `agir`, `responde` e `espera`, dos testes. `{eu.NOME}` é só dos textos que o jogo mostra. Um valor que
 é texto pode usar outro, sem dar a volta. A conferência aponta a peça em que falta um, e o que não serve. O evento que já começou fica com os valores que leu.
 
 Além de `evento.nome`, a peça pode ter `evento.alcance`, a quantos metros se age, que sem ele é 1, como para falar por cima de um balcão; e

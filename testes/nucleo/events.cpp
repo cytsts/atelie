@@ -421,6 +421,7 @@ static void everywhere(const fs::path& root) {
         }
         if (s.key && !inside) continue;                     // em chave, eu. é a chave própria da peça
         if (s.test) { check(s.words && inside, s.where + " = " + value + ": um caso de teste não tem peça, e isto passou calado"); continue; }
+            if (s.test && whole && !s.key) check(has(all(f), "agir"), s.where + ": a mensagem fala dos casos de teste:" + all(f));
         check(!s.state && (whole || (s.words && inside)), s.where + " = " + value + " passou, e ninguém o troca");
         if (s.state) continue;
         const std::string id = "p" + std::to_string(taken.size());

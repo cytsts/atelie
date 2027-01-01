@@ -227,6 +227,7 @@ static std::string misfit(const EventCommand& c, const EventLine& l) {
         const F* f = field_of(c, field);
         if (!f) return "não usa " + field;
         if (!c.test && !own_value(*f, v).empty()) continue;  // quem confere é a cena, com o valor de cada peça
+        if (c.test && !own_value(*f, v).empty()) return field + ": eu. não vale aqui: `agir`, `responde` e `espera` dizem o valor mesmo, e não o da peça";
         if (std::string wrong = event_misfit(*f, v); !wrong.empty()) return field + ": " + wrong;
     }
     for (const F& f : c.rules) if (f.needed && !l.with.contains(f.name)) return "falta " + f.name + ", " + f.about;
@@ -404,8 +405,8 @@ const std::vector<F>& event_head() {
     static const std::vector<F> all{one("nome", "como a pessoa o vê na lista", Rule::Text, 0, 200), one("quem", "quem fala, quando a fala não diz", Rule::Text, 0, 200, F::Words), one("rosto", "a imagem de quem fala, quando a fala não diz", Rule::Text, 0, 1000, F::Picture)};
     return all;
 }
-static std::string misfit(const std::vector<F>& rules, const std::string& field, const Value& v) {
-    for (const F& f : rules) if (f.name == field) return &rules == &event_head() && f.points != F::Nothing && !own_value(f, v).empty() ? "" : event_misfit(f, v);
+static std::string misfit(const std::vector<F>& rules, const std::string& field, const Value& v, bool own) {  // `own`: o que aponta algo, como quem e rosto, pode vir da peça
+    for (const F& f : rules) if (f.name == field) return own && f.points != F::Nothing && !own_value(f, v).empty() ? "" : event_misfit(f, v);
     std::string all;
     for (const F& f : rules) all += (all.empty() ? "" : ", ") + f.name;
     return "não há este campo; há " + all;
@@ -421,7 +422,7 @@ static std::string misfit_page(const std::string& field, const Value& v) {
 }
 Flaws EventFile::flaws() const {
     Flaws out;
-    for (const auto& [field, v] : fields) if (const std::string wrong = misfit(event_head(), field, v); !wrong.empty()) { const auto i = places.find(field); out.push_back({"evento", field, wrong, i == places.end() ? 0 : i->second}); }
+    for (const auto& [field, v] : fields) if (const std::string wrong = misfit(event_head(), field, v, true); !wrong.empty()) { const auto i = places.find(field); out.push_back({"evento", field, wrong, i == places.end() ? 0 : i->second}); }
     if (pages.empty()) out.push_back({"evento", "", "falta uma página, como [pagina.sempre]"});
     for (const EventPage& p : pages) {
         const auto at = [&](const std::string& f) { const auto i = p.places.find(f); return i == p.places.end() ? p.line : i->second; };
@@ -512,7 +513,7 @@ Flaws StateFile::flaws() const {
     Flaws out;
     const auto at = [&](const std::string& f) { const auto i = places.find(f); return i == places.end() ? 0 : i->second; };
     for (const auto& [field, v] : fields) {
-        std::string wrong = misfit(rules(), field, v);
+        std::string wrong = misfit(rules(), field, v, false);
         const auto rule = std::find_if(rules().begin(), rules().end(), [&](const F& f) { return f.name == field; });
         if (rule != rules().end() && rule->kind == Rule::Any && stray_own(v, false, false).empty()) { const auto *n = v.as<Value::Numbers>(); wrong = v.as<Value::Texts>() || (n && n->empty()) ? "" : "é uma lista de nomes, como [\"ana\"]"; }
         if (!wrong.empty()) out.push_back({"estado", field, wrong, at(field)});
