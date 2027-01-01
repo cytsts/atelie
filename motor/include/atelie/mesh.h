@@ -51,6 +51,10 @@ void finish(Mesh&);                                         // junta os pontos i
 Pull pull(const uint16_t* joints, const float* weights, size_t count);  // os quatro ossos que mais puxam, com os pesos acertados para somarem 255
 void add_levels(Mesh&);                                     // faz as versões de longe, cada uma com perto da metade da anterior
 
+// A forma em que se bate: num só trecho, sem o que a imagem recorta, como folha e grade. Mais leve quando dá, e então a perto de `error` metros da que se vê.
+struct Solid { std::vector<Vec3> points; std::vector<uint32_t> triangles; };
+Solid solid(const Mesh&, float error = .02f);
+
 // Abre uma lista comprimida como a EXT_meshopt_compression do glTF pede. Falso se o que veio está estragado.
 enum class Squeeze { Points, Triangles, Indices };
 enum class Filter { Plain, Octahedral, Quaternion, Exponential };

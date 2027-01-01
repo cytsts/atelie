@@ -211,6 +211,7 @@ static std::vector<Seen> seen(const cgltf_data& data, std::string& why) {  // va
             const auto* at = find(p, cgltf_attribute_type_position);
             if ((drawn += (at ? at->count : 0) + (p.indices ? p.indices->count : 0)) > Much) return why = "o modelo é grande demais", std::vector<Seen>();
         }
+        if (node.skin && node.skin->inverse_bind_matrices && node.skin->inverse_bind_matrices->count < node.skin->joints_count) return why = "o modelo tem mais ossos do que lugares de osso", std::vector<Seen>();
         Seen s{&node, node.skin ? Affine{} : world[size_t(&node - data.nodes)], {}};
         for (size_t k = 0; node.skin && k < node.skin->joints_count; k++) {
             float back[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};

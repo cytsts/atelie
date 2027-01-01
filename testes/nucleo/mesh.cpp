@@ -320,6 +320,10 @@ static void refused() {
     check(!says(node + "\"textures\":[{\"source\":0,\"extensions\":{\"EXT_texture_webp\":{\"source\":0}}}]", ""), "com a PNG ao lado da WebP, abre");
     check(says("\"nodes\":[{\"mesh\":0,\"children\":[1]},{\"mesh\":0}],\"scenes\":[{\"nodes\":[0,0]}]", "repete"), "a mesma peça duas vezes na cena");
     check(!says("\"nodes\":[{\"mesh\":0}],\"images\":[{\"uri\":\".\"},{\"uri\":\"%2e%2e/fora.png\"},{\"uri\":\"/etc/hostname\"}]", ""), "a imagem que é uma pasta, ou de fora, fica vazia, e o modelo abre");
+    Glb bones;                                              // dois ossos e um lugar de osso só: ler o segundo seria ler fora da lista
+    bones.put(Corners, 5126, "VEC3", 3), bones.put(Two, 5123, "SCALAR", 1), bones.put(std::vector<float>(16, 1), 5126, "MAT4", 16);
+    why.clear(), bones.save(folder + "/ossos.glb", mesh + "\"nodes\":[{\"mesh\":0,\"skin\":0},{\"children\":[2]},{}],\"skins\":[{\"joints\":[1,2],\"inverseBindMatrices\":2}],\"scenes\":[{\"nodes\":[0,1]}]");
+    check(!load_mesh(folder + "/ossos.glb", why) && why.find("ossos") != why.npos, "mais ossos do que lugares de osso: " + why);
     const auto big = encode_png(std::vector<uint8_t>(size_t(8192) * 8192).data(), 8192, 8192, 1);
     save_file(folder + "/grande.png", big.data(), big.size());
     std::string many;
@@ -332,8 +336,8 @@ static void refused() {
     check(bare.materials.size() == 1 && bare.levels[0].parts[0].material == 0, "malha feita por código sem material ganha um liso");
 }
 
-int main() {
-    const auto here = std::filesystem::temp_directory_path() / ("atelie-malha-" + std::to_string(std::filesystem::file_time_type::clock::now().time_since_epoch().count()));
+int main(int count, char** words) {                         // a pasta vem de quem chama: na memória, pasta aberta como arquivo não falha como no disco
+    const auto here = (count > 1 ? std::filesystem::path(words[1]) : std::filesystem::temp_directory_path()) / ("atelie-malha-" + std::to_string(std::filesystem::file_time_type::clock::now().time_since_epoch().count()));
     folder = (here / "modelos").string();
     std::filesystem::create_directories(folder);
     far_away(), places(), looks(), fits(), squeezed(), refused(), figures();
