@@ -32,6 +32,11 @@ std::unique_ptr<LinkedCopy> LinkedCopy::make(const fs::path& project, const Unsa
         if (!text) continue;
         const fs::path to = made->at / fs::path(file).lexically_normal();
         if (to.lexically_relative(made->at).begin()->string() == "..") return why = file + ": fica fora da pasta do projeto", nullptr;
+        fs::path step = made->at;
+        for (const fs::path& part : to.lexically_relative(made->at)) if (fs::is_symlink(step /= part, bad)) {  // por um atalho se gravaria no arquivo de verdade
+            if (step != to) return why = file + ": a pasta " + step.filename().string() + " é um atalho. Grave antes de jogar", nullptr;
+            fs::remove(step, bad);
+        }
         fs::create_directories(to.parent_path(), bad);
         if (std::ofstream out(to, std::ios::binary); !(out << *text) || !out.flush()) return why = file + ": não consegui guardar a cópia para o jogo", nullptr;
     }

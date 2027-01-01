@@ -101,6 +101,9 @@ static void copies(const fs::path& folder) {
     check(!stays_in(at / "atalho.txt", at) && !stays_in(at / "../x", at) && !stays_in(out, at), "e o que sai do projeto continua fora");
     check(!stays_in(game / "projeto.toml", folder / "outra"), "só nessa pasta");
     check(!LinkedCopy::make(game, {{"../fuga.txt", "x"}}, why) && !fs::exists(fs::temp_directory_path() / "fuga.txt"), "nada se grava fora da cópia");
+    put(folder / "outra/c.cena.toml", "de verdade"), fs::create_directory_symlink(folder / "outra", game / "ligada");
+    check(!LinkedCopy::make(game, {{"ligada/c.cena.toml", "na mão"}}, why) && why.find("atalho") != why.npos && text(folder / "outra/c.cena.toml") == "de verdade", "por uma pasta que é atalho, não se grava no arquivo de verdade: " + why);
+    check(LinkedCopy::make(game, {{"./cenas/a.cena.toml", "na mão"}}, why) && text(game / "cenas/a.cena.toml") == "gravada", "nem por um caminho escrito de outro jeito");
     copy.reset();
     check(!fs::exists(at) && text(game / "projeto.toml") == "antes", "a cópia some, e o projeto fica");
 }
@@ -153,7 +156,7 @@ static void logs(const std::string& me, Brush& brush) {
 }
 static void tests(const fs::path& folder, const fs::path& program, Brush& brush) {
     const fs::path game = folder / "provas";
-    put(game / "testes/a.lua", "teste(\"soma\", function() dizer(\"oi\") assert(1 + 1 == 2) end)\n\nteste(\"erra\", function()\n  assert(1 == 2)\nend)\nteste(\"soma de novo\", function() end)\n");
+    put(game / "testes/a.lua", "teste(\"soma\", function() dizer(\"oi\\n  ok    intruso\") assert(1 + 1 == 2) end)\n\nteste(\"erra\", function()\n  assert(1 == 2)\nend)\nteste(\"soma de novo\", function() end)\n");
     put(game / "testes/b.lua", "teste(\"demora\", function() local n = 0 while true do n = n + 1 end end)\n");
     TestsPanel panel;
     TestsDesk& d = panel.desk;
@@ -178,7 +181,7 @@ static void tests(const fs::path& folder, const fs::path& program, Brush& brush)
     tap("linha 1");
     check(opened == "testes/a.lua:4" && !d.tests[1].why.empty(), "o caído abre na linha: " + opened + " " + d.tests[1].why);
     tap("linha 0"), tap("abrir");
-    check(opened == "testes/a.lua:1" && d.tests[0].said == "oi\n", "o certo abre onde está escrito, e guarda o que disse");
+    check(opened == "testes/a.lua:1" && d.tests[0].said == "oi\n  ok    intruso\n" && d.tests.size() == 4, "o certo abre onde está escrito, e guarda o que disse");
     d.run(0);
     check(d.busy() && state("erra") == TestsDesk::Fallen && until([&] { return !d.busy(); }) && state("soma") == TestsDesk::Right && state("soma de novo") == TestsDesk::Right, "roda um só, pelo nome inteiro: " + d.message);
     put(game / "testes/b.lua", "teste(\"outro\", function() end)\n"), d.run();

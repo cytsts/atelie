@@ -68,6 +68,11 @@ function rodar_teste(number)
 end
 end )lua";
 
+// O que é de um teste vai recuado, cada linha: é assim que a janela do editor sabe que não é o nome de outro.
+static void inner(std::string text) {
+    for (size_t at = 0; (at = text.find('\n', at)) != text.npos; at += 9) text.insert(at + 1, 8, ' ');
+    printf("        %s\n", text.c_str());
+}
 struct Runner {
     std::string folder, only, where = "testes";
     bool record = false, list = false, tells = false;
@@ -117,7 +122,7 @@ struct Runner {
         std::string temporary = ((scratch.empty() ? fs::temp_directory_path(none) : fs::path(scratch)) / "atelie-testar-XXXXXX").string();  // as partidas que o teste guarda somem com ele
         if (none || !mkdtemp(temporary.data())) return printf("  CAIU  não consegui criar a pasta temporária em que os testes guardam partidas\n"), fell++, false;
         Saves saves(temporary);
-        auto list = script_functions(editor, [](const std::string& line) { printf("        %s\n", line.c_str()); });
+        auto list = script_functions(editor, [](const std::string& line) { inner(line); });
         for (ScriptFunction& f : match_functions(match)) list.push_back(std::move(f));
         for (ScriptFunction& f : save_functions(saves, match)) list.push_back(std::move(f));
         list.push_back(text_function(languages));
@@ -170,7 +175,7 @@ struct Runner {
         if (loaded && !there) name = "fora dos testes";
         ran += loaded, fell += !ok;
         printf(ok ? "  ok    %s\n" : "  CAIU  %s\n", name.c_str());
-        if (!ok) printf("        %s\n", script->error()->say().c_str());
+        if (!ok) inner(script->error()->say());
         fflush(stdout);
         return loaded && there;
     }
