@@ -13,8 +13,8 @@ end
 
 local function open(name) return assert(loadfile("demos/domino/regras/" .. name, "t", closed()))() end
 
-help.rules = open("domino.lua")
-help.machine = open("maquina.lua")(help.rules)
+help.rules = open("rules.lua")
+help.machine = open("machine.lua")(help.rules)
 
 -- draw(n): inteiro de 1 a n, sempre igual para a mesma semente.
 function help.draw(seed)

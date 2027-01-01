@@ -72,8 +72,8 @@ pedra virada. O estado é uma tabela só de números, textos e listas, e a parti
 
 | Arquivo | O que tem |
 |---|---|
-| `regras/domino.lua` | as regras; devolve a tabela `rules` |
-| `regras/maquina.lua` | os três níveis; devolve uma função que recebe `rules` e devolve `machine` |
+| `regras/rules.lua` | as regras; devolve a tabela `rules` |
+| `regras/machine.lua` | os três níveis; devolve uma função que recebe `rules` e devolve `machine` |
 
 ## Testes
 
@@ -96,7 +96,7 @@ entram no `ctest` nem no validador: rode à mão depois de mexer aqui.
 
 **Faltou**
 
-- Juntar arquivos. O Ateliê não tem `require`: `maquina.lua` devolve uma função que recebe as regras, e quem carrega os dois é que os liga.
+- Juntar arquivos. O Ateliê não tem `require`: `machine.lua` devolve uma função que recebe as regras, e quem carrega os dois é que os liga.
   O motor hoje abre um arquivo só por script, e a tela vai precisar resolver isso.
 - Tabela que não se muda. A visão precisa ser cópia para a máquina não mexer na partida.
 - Copiar e comparar tabelas: escritos à mão.
