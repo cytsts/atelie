@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: MIT
+[tipo]
+formato = 1
+nome = "Moringa"
+sobre = "Como ela anda, pula e bate. A gravidade está no projeto.toml."
+
+[campos.velocidade]
+nome = "Velocidade"
+sobre = "pontos por segundo"
+tipo = "numero"
+de = 10
+ate = 400
+padrao = 104
+
+[campos.pulo]
+nome = "Altura do pulo"
+sobre = "em pontos: dois azulejos e meio passam com folga"
+tipo = "numero"
+de = 8
+ate = 200
+padrao = 45
+
+[campos.parede_lado]
+nome = "Pulo na parede, para o lado"
+tipo = "numero"
+de = 0
+ate = 400
+padrao = 125
+
+[campos.parede_cima]
+nome = "Pulo na parede, para cima"
+tipo = "numero"
+de = 0
+ate = 500
+padrao = 228
+
+[campos.parede_tempo]
+nome = "Pulo na parede, sem comando"
+sobre = "segundos em que ela segue o pulo, sem voltar à parede"
+tipo = "numero"
+de = 0
+ate = 1
+padrao = 0.13
+
+[campos.parede_desce]
+nome = "Escorrega na parede"
+sobre = "pontos por segundo"
+tipo = "numero"
+de = 0
+ate = 400
+padrao = 55
+
+[campos.peso]
+nome = "Queda do peso"
+sobre = "pontos por segundo"
+tipo = "numero"
+de = 50
+ate = 600
+padrao = 420
+
+[campos.golpe]
+nome = "Força do golpe"
+tipo = "inteiro"
+de = 1
+ate = 99
+padrao = 1
+
+[campos.golpe_peso]
+nome = "Força do peso"
+sobre = "em quem está perto de onde ela cai"
+tipo = "inteiro"
+de = 1
+ate = 99
+padrao = 2
