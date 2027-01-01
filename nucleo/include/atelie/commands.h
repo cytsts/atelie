@@ -33,6 +33,8 @@ public:
     void remove(const std::string& id);                     // com tudo o que está nela
     void same_changes(const std::string& from, const std::string& to);  // a peça pronta `to` fica com as mesmas diferenças de `from`
     std::string made;                                       // o número da peça que o comando criou, para quem o chamou
+    // O que o comando fez fora da cena, como pôr um arquivo na pasta: se o pedido não valer, `take_back` o tira. Desfazer não o chama.
+    void made_outside(std::function<void()> take_back) { outside.push_back(std::move(take_back)); }
 
 private:
     friend class Editor;
@@ -42,7 +44,10 @@ private:
     Library* library;
     std::map<std::string, std::optional<Piece>> before;
     std::set<std::string> opened;
+    std::vector<std::function<void()>> outside;
 };
+// O que `criar` faz com nome, numero, pai e em, para o comando que também cria uma peça. Devolve por que não deu, ou nada; o número fica em `made`.
+std::string create_piece(Change& change, const Arguments& with);
 
 struct Command {
     std::string name, about;
