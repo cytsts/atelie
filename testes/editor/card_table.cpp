@@ -62,6 +62,13 @@ static void small(const Cards& start) {
     check(t.editing() && t.message == "mudar_ficha: tomas, oficio: \"maga\" não está nas opções, que são [\"ferreira\", \"curandeiro\", \"batedora\"]", "a escolha fora da lista é recusada dizendo as opções: " + t.message);
     t.press(CardTable::Key::Escape);
 
+    // A célula tem um teto, e diz quando chega nele.
+    tap(t, "lia", "nome"), t.write(std::vector<char32_t>(1997, U'a'));
+    check(t.typing().size() == 2000 && !t.refused && t.message.empty(), "cabem dois mil bytes na célula");
+    t.write(letters(U"b"));
+    check(t.typing().size() == 2000 && t.refused && t.message == "a célula está cheia, com 2000 bytes: texto maior se escreve no arquivo", "a letra que não cabe é recusada com o motivo: " + t.message);
+    t.press(CardTable::Key::Escape);
+
     // O campo que aponta para outra ficha, a lista de fichas, e o nome fixo.
     check(heads(t) == "- nome oficio vida ataque " && !cell(t, "lia", "arma"), "a coluna que não cabe não é montada");
     t.press(CardTable::Key::Right), t.press(CardTable::Key::Right), t.press(CardTable::Key::Right);

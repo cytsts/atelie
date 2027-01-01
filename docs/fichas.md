@@ -215,6 +215,8 @@ Com a janela aberta, as fichas também podem mudar por fora: num editor de texto
 
 A janela não relê a pasta sozinha: o que mudou por fora só aparece ao abrir de novo. Por MCP e em `fichas --fazer` a regra é a mesma.
 
+Numa célula cabem 2000 bytes, perto de duas mil letras. Ao chegar aí, o rodapé avisa: texto maior se escreve no arquivo.
+
 Não é uma planilha: não há copiar e colar, ordenar, filtrar, procurar, nem editar o tipo. O tipo se edita no arquivo dele.
 
 ## Por MCP

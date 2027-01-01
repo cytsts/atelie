@@ -5,7 +5,7 @@
 
 namespace atelie {
 namespace {
-constexpr size_t LongestTyped = 2000;                       // em bytes; o limite de verdade é o do campo, e quem o cobra é o comando
+constexpr size_t LongestTyped = 2000;                       // em bytes: mais do que isto, a cada letra, pesa no desenho. O limite do campo quem cobra é o comando
 void put(std::string& s, char32_t u) {                      // a letra, em UTF-8
     if (u < 0x80) s += char(u);
     else if (u < 0x800) s += char(0xC0 | u >> 6), s += char(0x80 | (u & 0x3F));
@@ -154,7 +154,9 @@ void CardTable::write(const std::vector<char32_t>& typed) {
     if (!editing()) return;
     for (const char32_t c : typed) {
         if (c == 8) drop_last(buffer);
-        else if (c >= 32 && c != 127 && buffer.size() < LongestTyped) put(buffer, c);
+        else if (c < 32 || c == 127) continue;
+        else if (buffer.size() < LongestTyped) put(buffer, c);
+        else refused = true, message = "a célula está cheia, com " + std::to_string(LongestTyped) + " bytes: texto maior se escreve no arquivo";
     }
     place(area);
 }
