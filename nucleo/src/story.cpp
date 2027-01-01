@@ -167,7 +167,7 @@ bool Story::sell(const std::string& item, long long n, std::optional<long long> 
     if (n < 1 || count(item) < n) return false;
     return give(item, -n), state.money = std::min(GameState::MostMoney, state.money + std::max(0LL, price.value_or(sale_price(item))) * n), state.changes++, true;
 }
-std::string Story::words(const std::string& written, const Arguments& own) const {
+std::string Story::words(const std::string& written, const Arguments& own, int deep) const {
     const Languages& l = languages ? *languages : tales.languages;
     const std::string text = l.say(written);
     std::string o;
@@ -175,7 +175,7 @@ std::string Story::words(const std::string& written, const Arguments& own) const
         const size_t end = text[i] == '{' ? text.find('}', i) : text.npos;
         if (end == text.npos) { o += text[i++]; continue; }
         const std::string place = text.substr(i + 1, end - i - 1), short_name = place.substr(place.find('.') + 1), name = short_name.starts_with("eu.") ? only(own, short_name.substr(3)) : short_name;
-        if (const auto v = place.starts_with("eu.") ? own.find(short_name) : own.end(); v != own.end()) { const auto* t = v->second.as<std::string>(); const auto* n = v->second.as<double>(); o += t ? l.say(*t) : n ? l.number(*n) : v->second.write(); }
+        if (const auto v = place.starts_with("eu.") ? own.find(short_name) : own.end(); v != own.end() && deep < MostWords) { const auto* t = v->second.as<std::string>(); const auto* n = v->second.as<double>(); o += t ? words(*t, own, deep + 1) : n ? l.number(*n) : v->second.write(); }
         else if (place == "dinheiro") o += l.number(double(state.money));
         else if (place.starts_with("v.")) o += l.number(state.number(name));
         else if (place.starts_with("item.")) o += l.number(double(count(name)));
@@ -393,7 +393,15 @@ bool Story::one(Run& r) {
     case Fala: {
         StoryAsk a{.text = words(only(l.with, "texto"), r.own)};
         const auto e = tales.events.find(f.code->event);
-        const auto usual = [&](const char* name) { return find(l, name) || e == tales.events.end() ? only(l.with, name) : only(e->second.fields, name); };
+        const auto usual = [&](const char* name) -> std::string {  // o da linha; senão, o de [evento], com o valor da peça
+            const Value* v = find(l, name);
+            if (v || e == tales.events.end()) return only(l.with, name);
+            const auto head = e->second.fields.find(name);
+            if (head == e->second.fields.end()) return "";
+            EventLine one{l.name, {{name, head->second}}, {}, 0};
+            if (const std::string why = fill_own(one, r.own); !why.empty()) return hurt("[evento]: " + why), "";
+            return only(one.with, name);
+        };
         a.who = words(usual("quem"), r.own), a.face = usual("rosto");
         for (size_t i = f.at + 1; i < f.code->orders.size(); i++) if (const auto o = f.code->orders[i]; o != None) { a.followed = o == Escolha || o == Numero; break; }
         return ask(r, std::move(a));
@@ -402,7 +410,7 @@ bool Story::one(Run& r) {
         StoryAsk a{.kind = StoryAsk::Choose};
         for (int i = jump; f.code->orders[size_t(i)] == Part; i = f.code->jumps[size_t(i)]) {
             EventLine part = (*f.code->lines)[size_t(i)];
-            if (const std::string why = fill_own(part, r.own); !why.empty()) hurt("opcao: " + why);
+            if (const std::string why = fill_own(part, r.own); !why.empty()) hurt("opcao: " + why), part.with.clear();  // fica em branco: a lista não perde a ordem
             a.options.push_back(words(only(part.with, "texto"), r.own));
         }
         return ask(r, std::move(a));
@@ -417,8 +425,8 @@ bool Story::one(Run& r) {
     case Part: { size_t i = size_t(jump); while (f.code->orders[i] != Fim) i = size_t(f.code->jumps[i]); return f.at = i + 1, true; }  // acabou a parte de antes: vai ao fim do bloco
     case Se: return branch(serves(l.with, r.home));
     case Repetir: {
-        if (r.old && !find(l, "vezes")) return r.stack.clear(), true;  // a página dele já não vale: acaba o que começou, e não dá outra volta
         const auto [left, first] = f.left.try_emplace(f.at, -1);
+        if (r.old && !first && !find(l, "vezes")) return r.stack.clear(), true;  // a página dele já não vale: acaba o que começou, e não dá outra volta
         if (const Value* v = find(l, "vezes"); first && v) left->second = std::max(0LL, many(amount(v, 0)));
         if (left->second == 0) return f.left.erase(left), branch(false);
         if (left->second > 0) left->second--;

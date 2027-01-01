@@ -29,10 +29,12 @@ GameEvents::GameEvents(GameScreens& all, Match& match, SaveMore& more) : story(t
         p.fields.insert_or_assign("jogo.cena", game->playing()), p.fields.insert_or_assign("jogo.lado", facing);
         if (game->scene().pieces.contains(hero)) p.fields.insert_or_assign("jogo.lugar", place_of(hero));
     };
-    more.take = [this](const Piece& p) -> std::string {
+    const auto clear = [this] { if (!continuing) story.stop(), routes.clear(), seen.reset(); };  // o que corria era do jogo de antes
+    more.take = [this, clear](const Piece& p) -> std::string {
         if (!tales.any) return "";
-        if (!p.find(GameState::Field)) return story.restart(), "";  // guardada antes de o jogo ter eventos: eles começam do começo, e não do meio do jogo que estava aberto
+        if (!p.find(GameState::Field)) return clear(), story.restart(), "";  // guardada antes de o jogo ter eventos: eles começam do começo, e não do meio do jogo que estava aberto
         if (std::string why = story.state.read(p.text(GameState::Field)); !why.empty()) return why;
+        clear();
         resume = Arrival{p.find("jogo.lugar") ? std::optional(*p.find("jogo.lugar")) : std::nullopt, p.text("jogo.lado"), p.text("jogo.cena")};
         return "";
     };
@@ -367,7 +369,9 @@ std::string GameEvents::load(int slot, bool& found) {
     if (f == known.end()) return "este jogo não guarda partida";
     resume.reset();
     GameState before = story.state;
+    continuing = true;
     const ScriptReply r = f->second.run({{"espaco", slot}});
+    continuing = false;
     if (!r.wrong.empty() || !r.gives) return r.wrong;
     if (!resume || resume->scene.empty()) return before.changes = story.state.changes + 1, story.state = std::move(before), "esta partida não diz em que cena estava: não foi guardada com os eventos";
     story.stop();                                           // o que corria era do jogo de antes

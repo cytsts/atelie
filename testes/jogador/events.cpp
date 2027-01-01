@@ -434,16 +434,23 @@ static void broken() {                                      // o que some, falha
         p.frame(3), p.tap(K_UPARROW), p.tap(K_E), p.frame(40);
         check(p.g->playing() == "b.cena.toml" && p.talks() && !p.state().on("a"), "a cena troca no meio da fala, e a caixa volta na outra"), p.tap(K_ENTER), p.tap(K_ENTER), p.frame(3), check(p.state().on("a") && !p.events->story.busy(), "e o evento não fica preso");
     }
+    {                                                       // o script recupera com um evento no meio: ele era do jogo de antes
+        Person p(field({{"a.cena.toml", scene(piece("p", "fala", "[0, -25]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"s.lua", "local n = 0\nfunction passo() n = n + 1 if n == 5 then guardar({x = 1}) end if chave('a') and n > 40 then recuperar() end end\n"}, {"eventos/fala.evento.toml", event("ligar \"a\"\nmover \"p\" [\"cima 50\"]\nfala \"oi\"\nligar \"b\"")}}));
+        p.frame(10), p.tap(K_UPARROW), p.tap(K_E), p.frame(5), check(p.talks() && p.state().on("a"), "o evento fala");
+        p.frame(50);
+        const float y = p.at("p").y;
+        p.frame(20), check(!p.talks() && !p.events->story.busy() && !p.state().on("a") && !p.state().on("b") && p.at("p").y == y && p.g->troubles.empty(), "recuperar acaba com ele, com a caixa e com quem andava: " + all(p.g->troubles));
+    }
     {                                                       // a partida de antes de o jogo ter eventos
         const std::string lua = "function passo() if apertou('agir') then guardar({x = 1}) end if apertou('pular') then recuperar() end end\n";
-        const fs::path game = field({{"a.cena.toml", scene(piece("p", "liga", "[0, -25]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"s.lua", lua}, {"eventos/liga.evento.toml", event("ligar \"a\"\ncontinuar")}});
+        const fs::path game = field({{"a.cena.toml", scene(piece("p", "liga", "[0, -25]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"s.lua", lua}, {"eventos/liga.evento.toml", event("ligar \"a\"\ncontinuar\nligar \"b\"")}});
         fs::rename(game / "eventos", root / "eventos-fora");
         { Person old(game); old.frame(3), old.tap(K_E); check(old.g->troubles.empty(), all(old.g->troubles)); }
         fs::rename(root / "eventos-fora", game / "eventos");
         fs::remove(game / "s.lua"), write(game / "s.lua", "function passo() if apertou('pular') then recuperar() end end\n");
         Person p(game);
         p.frame(3), p.tap(K_UPARROW), p.tap(K_E), p.frame(3);
-        check(p.state().on("a") && has(all(p.g->troubles), "não foi guardada com os eventos"), "continuar uma partida sem os eventos avisa, e o jogo de agora fica como estava: " + all(p.g->troubles));
+        check(p.state().on("a") && p.state().on("b") && has(all(p.g->troubles), "não foi guardada com os eventos"), "continuar uma partida sem os eventos avisa, o jogo de agora fica como estava, e o evento segue: " + all(p.g->troubles));
         p.tap(K_SPACE), p.frame(3), check(!p.state().on("a"), "recuperar essa partida, pelo script, começa os eventos do começo");
     }
 }

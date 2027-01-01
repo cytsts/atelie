@@ -66,6 +66,7 @@ private:
     Vec2 was;                                               // onde quem joga estava no passo anterior
     bool walks = false, wiped = false;                      // `wiped`: o dedo que fechou a conversa ainda pode valer como toque
     std::optional<Arrival> arrival, resume;
+    bool continuing = false;                                // quem recupera é `load`, que só acaba com o que corre quando sabe para que cena vai
     int leaving = 0;
     std::string fighter, fought;                            // a peça da batalha, e como ela acabou
 };
