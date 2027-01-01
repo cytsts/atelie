@@ -297,6 +297,18 @@ static void has_ceilings() {
     for (const auto& [id, p] : full.scene().pieces) alive += p.yes("conta.viva");
     check(alive == 1000 && full.troubles.size() == 1 && full.troubles[0].find("passou de 1000 peças com script") != full.troubles[0].npos, "mil scripts rodam, e o aviso vem uma vez: " + std::to_string(alive) + " " + all(full.troubles));
 }
+// Números que um arquivo pode trazer e que não cabem na conta.
+static void survives_big_numbers() {
+    Game g;
+    if (!small(g, "\n[camera]\ncamera.altura = 200\n\n[ceu]\nimagem.arquivo = \"folha.png\"\nimagem.repete = true\nlugar.em = [1000000000, 0]\n\n[perto]\ncamada.ordem = 1e300\n\n[longe]\ncamada.ordem = -1e300\n\n[torto]\nimagem.arquivo = \"folha.png\"\nimagem.repete = true\nlugar.em = [1e300, 0]\n")) return;
+    g.show(400, 200);
+    const auto sky = shown(g, "folha.png");
+    float from = 1e9f, to = -1e9f;
+    for (const Sprite& s : sky) from = std::min(from, s.at.x - s.size.x / 2), to = std::max(to, s.at.x + s.size.x / 2);
+    check(sky.size() < 40 && from <= -200 && to >= 200, "o fundo que nasceu a um bilhão de pontos cobre a tela, e só ela: " + std::to_string(sky.size()) + " de " + std::to_string(from) + " a " + std::to_string(to));
+    const auto order = [&](const char* id) { return g.sprites.layers[size_t(g.sprites.find_layer(id))].order; };
+    check(order("perto") == 1000000 && order("longe") == -1000000, "camada.ordem fora do intervalo fica na ponta dele: " + std::to_string(order("perto")) + " e " + std::to_string(order("longe")));
+}
 
 static void fresh_project() {
     Game g(modules());
@@ -322,7 +334,7 @@ int main(int argc, char** argv) {
     if (argc != 2 && how != "--novo") return 2;
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), complains();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), survives_big_numbers(), complains();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

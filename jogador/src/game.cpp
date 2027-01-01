@@ -171,7 +171,8 @@ std::vector<ScriptFunction> Game::functions() {
     return all;
 }
 bool Game::solid(Vec2 at) const {
-    for (const Ground& g : floors) if (g.map->solid(int(std::floor((at.x - g.at.x) / float(g.map->tiles.width))), int(std::floor((at.y - g.at.y) / float(g.map->tiles.height))))) return true;
+    const auto cell = [](float from, float to, int size) { return int(std::clamp(std::floor((to - from) / float(size)), -1e9f, 1e9f)); };
+    for (const Ground& g : floors) if (g.map->solid(cell(g.at.x, at.x, g.map->tiles.width), cell(g.at.y, at.y, g.map->tiles.height))) return true;
     return false;
 }
 

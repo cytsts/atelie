@@ -23,7 +23,7 @@ void Game::arrange_layers(const Scene& view) {
         if (at < 0) at = sprites.add_layer({.name = id});
         Layer& l = sprites.layers[size_t(at)];
         const auto far = numbers(id, p, "camada.paralaxe", {1, 1});
-        l.order = int(p.number("camada.ordem")), l.parallax = {float(far[0]), float(far[1])}, l.opacity = float(p.number("camada.opacidade", 1)), l.visible = p.yes("camada.visivel", true);
+        l.order = int(std::clamp(p.number("camada.ordem"), -1e6, 1e6)), l.parallax = {float(far[0]), float(far[1])}, l.opacity = float(p.number("camada.opacidade", 1)), l.visible = p.yes("camada.visivel", true);
     }
     for (const Ground& g : floors) for (const auto& [id, layer] : g.map->layers) if (sprites.find_layer(id) < 0) sprites.add_layer({.name = id, .order = layer.order});
 }
@@ -76,7 +76,10 @@ void Game::put(const Scene& view, const std::string& id, const Piece& p, int wid
     s.color.a = float(p.number("imagem.opacidade", 1)), s.order = float(p.number("imagem.ordem"));
     if (!p.yes("imagem.repete") || s.size.x < 1) return sprites.list.push_back(s);
     const Layer& l = sprites.layers[size_t(s.layer)];
-    const float middle = camera.at.x * l.parallax.x - l.offset.x, reach = float(width) / camera.zoom / 2 + s.size.x, first = s.at.x;
-    for (float k = std::floor((middle - reach - first) / s.size.x); first + k * s.size.x < middle + reach; k++) s.at.x = first + k * s.size.x, sprites.list.push_back(s);
+    // Por mais longe que ela tenha nascido, só se contam as voltas que cabem na tela: `early` é quanto a primeira começa antes da beira.
+    const double wide = s.size.x, reach = double(width) / camera.zoom / 2 + wide, from = double(camera.at.x) * l.parallax.x - l.offset.x - reach, far = from - double(s.at.x);
+    if (!std::isfinite(far) || !std::isfinite(wide)) return;
+    const double turns = std::fmod(far, wide), early = turns < 0 ? turns + wide : turns;
+    for (int i = 0; i * wide - early < reach * 2; i++) s.at.x = float(from - early + i * wide), sprites.list.push_back(s);
 }
 }  // namespace atelie
