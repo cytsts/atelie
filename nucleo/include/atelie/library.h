@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // As cenas do projeto, para uma entrar dentro da outra: a peça pronta. Muda a original, mudam todas as cópias.
 #pragma once
+#include <functional>
 #include <set>
 
 #include "atelie/scene.h"
@@ -14,6 +15,7 @@ public:
     const Scene* find(const std::string& file, std::string& why);      // lê do disco na primeira vez; nulo se não deu
     void put(const std::string& file, Scene scene) { read.insert_or_assign(file, std::move(scene)); }  // a que está aberta vale mais que a do disco
     void forget(const std::string& file) { read.erase(file); }         // lê de novo na próxima vez
+    std::function<bool(const std::string&)> allows;                    // se aquele caminho se pode ler do disco; sem ela, pode. O jogo recusa o que sai da pasta
 
     // Uma peça como ela fica, também a de dentro ("porta/trinco"). `original` é sem o que esta cópia mudou, e só há para as de dentro.
     std::optional<Piece> piece(const Scene& scene, std::string_view id);
