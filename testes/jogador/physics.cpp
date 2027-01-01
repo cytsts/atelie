@@ -109,7 +109,9 @@ lugar.em = [500, 80]
 )");
     Played p;
     if (!p.good) return;
+    const size_t changes = p.g.editor().changes();
     p.steps(1);
+    check(p.g.editor().changes() == changes + 1, "tudo o que cai num passo é uma mudança só da cena: " + std::to_string(p.g.editor().changes() - changes));
     check(near(p.at("bola").y, 60, .1) && p.at("bola").y > 60, "em um passo a bola cai um fio: " + num(p.at("bola").y));
     p.steps(29);
     check(near(p.at("bola").y, 60 + 157 * .25 / 2, 1), "em meio segundo cai um metro e um quarto, que são 20 pontos: " + num(p.at("bola").y));
@@ -243,7 +245,7 @@ static void rides_and_pushes() {
 static void tells() {
     build();
     write("heroi.lua", Walk);
-    write("sensor.lua", "local eu\nfunction comeco(quem) eu = quem end\nfunction entrou(quem) dizer(eu .. \" entrou \" .. quem); dizer(eu .. \" tem \" .. table.concat(encostadas(eu), \" \")) end\nfunction saiu(quem) dizer(eu .. \" saiu \" .. quem) end\n");
+    write("sensor.lua", "local eu\nfunction comeco(quem) eu = quem end\nfunction entrou(quem) dizer(eu .. \" entrou \" .. quem); dizer(eu .. \" tem \" .. table.concat(encostadas(eu), \" \")); dizer(quem .. \" toca \" .. table.concat(encostadas(quem), \" \")) end\nfunction saiu(quem) dizer(eu .. \" saiu \" .. quem) end\n");
     write("caixa.lua", "local eu\nfunction comeco(quem) eu = quem end\nfunction encostou(outra) dizer(eu .. \" encostou \" .. outra) end\nfunction largou(outra) dizer(eu .. \" largou \" .. outra) end\n");
     write("moeda.lua", "local eu\nfunction comeco(quem) eu = quem end\nfunction entrou(quem) apagar(eu) end\n");
     const auto box = [](const char* id, const char* kind, double x, double y, const char* script, const char* more) { return "[" + std::string(id) + "]\ncorpo.medida = [16, 16]\n" + more + "corpo.tipo = \"" + kind + "\"\nlugar.em = [" + num(x) + ", " + num(y) + "]\n" + (*script ? "script.arquivo = \"" + std::string(script) + "\"\n" : "") + "\n"; };
@@ -257,6 +259,7 @@ static void tells() {
     p.said.clear(), p.g.hold("direita", 1), p.steps(130), p.g.hold("direita", 0), p.steps(2);
     check(!p.g.scene().pieces.contains("moeda") && count("encostou moeda") == 0, "a moeda some quando entram nela, e o sensor não é coisa em que se encosta");
     check(count("porta entrou heroi") == 1 && count("porta tem heroi") == 1 && count("porta saiu heroi") == 1, "o sensor avisa quem entrou e quem saiu, e diz quem está nele: " + all(p.said));
+    check(count("heroi toca chao porta") == 1, "e quem entrou também sabe em que está: " + all(p.said));
     check(count("largou chao") == 0 && count("encostou chao") == 0, "andar de um azulejo a outro não é largar o chão");
     p.g.editor().run("mover peca=\"heroi\" em=[430, 160]"), p.said.clear(), p.g.hold("direita", 1), p.steps(40), p.g.hold("direita", 0);
     check(count("encostou inimigo") == 1, "dois personagens que se encostam se avisam: " + all(p.said));
@@ -413,6 +416,26 @@ static void keeps_going() {
     check(near(p.at("muda").y, 160 - 28, .3) && p.g.editor().piece("muda")->yes("diz.chao"), "apoiado no meio, cresce para cima: " + num(p.at("muda").y));
     run("escalar peca=\"muda\" escala=0.0001"), p.steps(2);
     check(!p.g.troubles.empty() && p.g.troubles[0].find("muda, corpo.tipo: não deu para fazer o corpo") != std::string::npos, "pequeno demais, fica sem corpo e avisa: " + all(p.g.troubles));
+}
+
+// As peças de dentro de uma peça pronta, `a/b`: a física escreve nelas o que muda, e a original fica como era.
+static void nests() {
+    build();
+    write("heroi.lua", Walk), write("sensor.lua", "local eu\nfunction comeco(quem) eu = quem end\nfunction entrou(quem) dizer(eu .. \" entrou \" .. quem) end\n");
+    write("time.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[caixa]\ncorpo.medida = [16, 16]\ncorpo.tipo = \"solto\"\nlugar.em = [0, 0]\nlugar.giro = 20\n\n[heroi]\n" + Hero + "lugar.em = [40, 0]\nscript.arquivo = \"heroi.lua\"\n\n[zona]\npai = \"heroi\"\ncorpo.medida = [8, 8]\ncorpo.sensor = true\ncorpo.tipo = \"parado\"\nlugar.em = [60, -10]\nscript.arquivo = \"sensor.lua\"\n");
+    scene(Map + "[a]\ncena.arquivo = \"time.cena.toml\"\nlugar.em = [60, 100]\n\n[b]\ncena.arquivo = \"time.cena.toml\"\nlugar.em = [400, 60]\n\n[muro]\ncorpo.medida = [8, 16]\ncorpo.tipo = \"solto\"\nlugar.em = [192, 152]\n");
+    Played p;
+    if (!p.good) return;
+    p.steps(120);
+    check(near(p.at("a/caixa").y, 152, .3) && near(p.at("b/caixa").y, 152, .3) && near(p.at("a/caixa").x, 60, 6), "a caixa de cada uma cai até o chão: " + num(p.at("a/caixa").x) + ", " + num(p.at("a/caixa").y));
+    const double giro = std::fabs(p.number("a/caixa", "lugar.giro"));
+    check(near(std::fmod(giro, 90), 0, .5) || near(std::fmod(giro, 90), 90, .5), "e assenta de lado: " + num(giro));
+    check(near(p.at("a/heroi").x, 100, .01) && near(p.at("a/heroi").y, 160, .2) && p.g.editor().piece("a/heroi")->yes("diz.chao"), "o personagem de dentro para em pé: " + num(p.at("a/heroi").y));
+    p.said.clear(), p.g.hold("direita", 1), p.steps(20), p.g.hold("direita", 0);
+    check(near(p.at("a/heroi").x - 100, p.at("b/heroi").x - 440, .1) && p.at("a/heroi").x > 110, "anda: " + num(p.at("a/heroi").x));
+    check(std::count(p.said.begin(), p.said.end(), "a/zona entrou muro") == 1, "e o sensor preso nele vai junto e avisa: " + all(p.said));
+    check(p.g.editor().piece("a")->find("lugar.em")->as<Value::Numbers>()->at(0) == 60, "a peça pronta fica onde estava");
+    p.clean("peça pronta");
 }
 
 // ---- o que se ajusta ----
@@ -660,7 +683,7 @@ int main(int argc, char** argv) {
     else if (how == "--guia" && argc == 4) guide(argv[2]);
     else if (how == "--medir") measure();
     else if (argc != 2) return 2;
-    else falls(), walks(), rides_and_pushes(), tells(), asks(), carries(), hears(), keeps_going(), adjusts(), complains(), refuses(), lets_go(), repeats();
+    else falls(), walks(), rides_and_pushes(), tells(), asks(), carries(), hears(), keeps_going(), nests(), adjusts(), complains(), refuses(), lets_go(), repeats();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

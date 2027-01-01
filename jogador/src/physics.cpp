@@ -118,8 +118,7 @@ struct Want {                                               // o corpo que a cen
 };
 struct One {                                                // uma peça com corpo
     Want want;
-    std::optional<Value> em;                                // o `lugar.em` que a cena tinha da última vez
-    std::string script;                                     // o que ouve por ela
+    Piece piece;                                            // como a cena a tinha da última vez: igual, e no mesmo lugar, não há o que refazer
     Body body;                                              // nenhum: o mundo não o aceitou, ou ela saiu do alcance da cena
     std::unique_ptr<Character2D> hero;                      // se for personagem
     Affine seen;                                            // onde a cena a tinha da última vez: está em outro lugar, alguém a mudou
@@ -168,6 +167,14 @@ public:
         };
         read("projeto.toml", game.project.fields), read(game.playing() + ": cena", game.scene().self.fields);  // a cena manda mais
         try { world.emplace(Vec2{0, gravity}); } catch (const std::exception& e) { return game.trouble(std::string("física: ") + e.what()); }
+        // Uma mudança só para todas, e não duas por peça. Os scripts já têm a lista deles, e não veem este comando.
+        game.editor().teach(Command{"fisica", "A física escreve onde ficaram as peças que ela mexeu.", {}, [this](Change& c, const Arguments&) {
+            for (const Move& m : moves) {
+                Piece& p = c.edit(*m.id);
+                for (const char* field : {"lugar.em", "lugar.giro"}) if (const Value* v = m.one->piece.find(field)) p.fields.insert_or_assign(field, *v);
+            }
+            return std::string();
+        }});
         lay(game), sync(game);
     }
     void step(Game& game, float seconds) override {
@@ -181,7 +188,7 @@ public:
 
 private:
     using Pair = std::tuple<Body, Body, bool>;              // dois corpos que se encostam; se um é sensor, é o primeiro
-    struct Told {                                           // o que uma peça já ouviu, ou ouviria se tivesse script
+    struct Told {                                           // o que o script de uma peça já ouviu. A que não tem um fica de fora
         std::string who, other, script;
         bool inside;                                        // `who` é um sensor, e `other` está nele
         auto operator<=>(const Told&) const = default;
@@ -196,6 +203,8 @@ private:
     void write(Game&);
     void notice(Game&);
 
+    struct Move { One* one; const std::string* id; };
+    std::vector<Move> moves;                                // as que mexeram neste passo, com o lugar novo em `One::piece`
     std::optional<World2D> world;
     float metre = 1, gravity = 0;                           // quantos pontos valem um metro; em m/s²
     std::map<std::string, One, std::less<>> ones;
@@ -313,19 +322,20 @@ void Physics::sync(Game& game) {
     carried = false;
     for (const auto& [id, p] : scene.pieces) {
         if ((!has_part(p, "corpo.") && !has_part(p, "personagem.")) || p.find("mapa.arquivo")) continue;
-        const Fields f{game, id, p};
         const Affine at = scene.place(id);
+        carried |= !p.parent.empty();
+        const auto old = ones.find(id);
+        if (old != ones.end() && same(old->second.seen, at) && old->second.piece == p) continue;
+        const Fields f{game, id, p};
         const Vec2 times{length(at.x), length(at.y)};
         const bool mirror = mirrored(at);
         Vec2 anchor;
         auto want = wanted(f, times, mirror, anchor);
-        const auto old = ones.find(id);
         if (want && !within({at.at.x, at.at.y})) { f.wrong("lugar.em", "fica a mais de um milhão de pontos do começo da cena, e a peça fica sem corpo"), want.reset(); }
         if (!want) { if (old != ones.end()) remove(old->second), ones.erase(old); continue; }
-        carried |= !p.parent.empty();
         One& o = old == ones.end() ? ones[id] : old->second;
         if (old != ones.end() && std::fabs(want->w - o.want.w) < 1e-4f && std::fabs(want->h - o.want.h) < 1e-4f) want->w = o.want.w, want->h = o.want.h;  // girar muda a escala na última casa: não é outro corpo
-        if (std::string script = p.text("script.arquivo"); script != o.script) o.script = std::move(script), changed = true;
+        changed |= p.text("script.arquivo") != o.piece.text("script.arquivo");
         if (want->kind == Hero) o.jumps = int(f.number("personagem.pulos", 1));
 
         // O lugar e o giro do corpo, como a imagem aparece.
@@ -334,10 +344,9 @@ void Physics::sync(Game& game) {
         const Vec2 arm{(.5f - anchor.x) * want->w * (mirror ? -1.f : 1.f), (.5f - anchor.y) * want->h}, far = turned(arm, turn);
         const Place2D to{{at.at.x / metre + far.x, at.at.y / metre + far.y}, turn};
         const bool moved = old != ones.end() && !same(o.seen, at), shifted = old != ones.end() && (arm.x != o.arm.x || arm.y != o.arm.y);
-        std::optional<Value> em;
-        if (const Value* v = p.find("lugar.em")) em = *v;
-        const bool sent = em != o.em;                       // alguém o pôs em outro lugar; sem isto, quem andou foi o pai, ou a imagem em volta do apoio
-        o.em = std::move(em);
+        const Value *em = p.find("lugar.em"), *before = o.piece.find("lugar.em");
+        const bool sent = !em || !before ? em != before : *em != *before;                       // alguém o pôs em outro lugar; sem isto, quem andou foi o pai, ou a imagem em volta do apoio
+        o.piece = p;
         o.flip = p.parent.empty() || !mirrored(scene.place(p.parent)) ? 1.f : -1.f, o.spare = own - o.flip * turn, o.arm = arm, o.seen = at;
         if (o.hero && want->kind == Hero) {                 // segue como estava, e só quem o põe em outro lugar o para
             const Vec2 from = o.hero->at();
@@ -386,8 +395,7 @@ void Physics::walk(One& o, float seconds) {
 
 // ---- dos corpos para a cena ----
 void Physics::write(Game& game) {
-    struct Move { One* one; const std::string* id; Value::Numbers at; double turn; bool turns; };
-    std::vector<Move> moves;
+    moves.clear();
     const Scene& scene = game.scene();
     for (auto& [id, o] : ones) {
         if (!o.body || (o.want.kind != Free && o.want.kind != Hero)) continue;
@@ -401,16 +409,16 @@ void Physics::write(Game& game) {
             if (size == 0) continue;
             at = {(x * up.y.y - y * up.y.x) / size, (y * up.x.x - x * up.x.y) / size};
         }
-        moves.push_back({&o, &id, {double(at.x), double(at.y)}, double(o.flip * now.turn + o.spare), now.turn != o.was.turn});
+        const double turn = double(o.flip * now.turn + o.spare);
+        const bool turns = now.turn != o.was.turn;
         o.was = now;
+        if (!within(at)) { remove(o), Fields{game, id, scene.pieces.at(id)}.wrong("lugar.em", "ela saiu do alcance da cena, que é de um milhão de pontos, e ficou sem corpo"); continue; }
+        o.piece.fields.insert_or_assign("lugar.em", Value::Numbers{double(at.x), double(at.y)});
+        if (turns) o.piece.fields.insert_or_assign("lugar.giro", std::fabs(turn) > 36000 ? std::fmod(turn, 360) : turn);
+        moves.push_back({&o, &id});
     }
-    for (Move& m : moves) {
-        const Value em(std::move(m.at));
-        bool fine = game.editor().run("mover", {{"peca", *m.id}, {"em", em}}).ok;
-        m.one->em = em;
-        if (m.turns) fine = fine && game.editor().run("girar", {{"peca", *m.id}, {"giro", m.turn}}).ok;
-        if (!fine) remove(*m.one), Fields{game, *m.id, scene.pieces.at(*m.id)}.wrong("lugar.em", "ela saiu do alcance da cena, que é de um milhão de pontos, e ficou sem corpo");
-    }
+    if (moves.empty()) return;
+    if (const Answer a = game.editor().run("fisica", {}); !a.ok) game.trouble(game.playing() + ": " + a.said);
     const Scene& after = game.scene();
     for (const Move& m : moves) m.one->seen = after.place(*m.id);
     if (carried && !moves.empty()) seen.reset(); else seen = game.editor().changes();
@@ -442,8 +450,8 @@ void Physics::notice(Game& game) {
     for (const auto* set : {&touching, &near}) for (const auto& [a, b, sensor] : *set) {
         const std::string &first = tags.at(a).piece, &second = tags.at(b).piece;
         if (first == second) continue;
-        all.insert({first, second, script(first), sensor});
-        if (!sensor) all.insert({second, first, script(second), false});
+        if (std::string s = script(first); !s.empty()) all.insert({first, second, std::move(s), sensor});
+        if (std::string s = sensor ? "" : script(second); !s.empty()) all.insert({second, first, std::move(s), false});
     }
     std::vector<Told> gone, come;
     std::set_difference(told.begin(), told.end(), all.begin(), all.end(), std::back_inserter(gone));
@@ -514,7 +522,11 @@ void Physics::offer(Game& game, std::vector<ScriptFunction>& list) {
     add("encostadas", "Diz as peças que encostam nesta; de um sensor, as que estão nele.", {}, "a lista dos números", false, [=, this, &game](One& o, const Arguments&) {
         const std::string& id = tags.at(o.body).piece;
         std::set<std::string> who;
-        for (const Told& t : told) if (const std::string* other = t.who == id ? &t.other : t.inside && t.other == id ? &t.who : nullptr; other && game.scene().pieces.contains(*other)) who.insert(*other);
+        for (const auto* set : {&touching, &near}) for (const auto& [a, b, sensor] : *set) {
+            const auto first = tags.find(a), second = tags.find(b);  // um dos dois pode ter saído neste passo
+            if (first == tags.end() || second == tags.end() || first->second.piece == second->second.piece) continue;
+            if (first->second.piece == id) who.insert(second->second.piece); else if (second->second.piece == id) who.insert(first->second.piece);
+        }
         return gives(Value::Texts(who.begin(), who.end()));
     });
     const auto ray = [&](const char* name, const char* about, const char* what, std::function<Value(const Hit2D&)> answer) {
