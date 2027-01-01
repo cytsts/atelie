@@ -57,8 +57,14 @@ bool EditorWindow::save_work(bool maps) {
     if (const std::string why = maps ? map.save_all() : ""; !why.empty()) return files_say(why);
     if (!cards->commit()) return files_say("A ficha não serve: " + cards->message);
     if (!cards->unsaved().empty() && !cards_folder.empty() && !cards->save(cards_folder.string())) return files_say("As fichas não foram gravadas: " + cards->message);
+    if (arrange->scene().write() == scene_text) {           // a cena está em dia, e a de exemplo não tem onde se gravar: falta o dos eventos
+        const std::string left = events ? events->keep() : "";
+        return left.empty() || files_say("Nos eventos, falta: " + left);
+    }
     return save() || files_say(notice);
 }
+// Abrir esta cena fecha os mapas: eles são de outro projeto.
+bool EditorWindow::drops_maps(const fs::path& scene) const { return !map.project().empty() && map.project() != project_root(scene); }
 void EditorWindow::leave_work(bool maps, std::function<void()> then) {
     const std::string left = events ? events->keep() : "";  // o campo aberto vale; recusado e descartado, `load` o guarda num arquivo ao lado da arrumação
     const bool cell = cards->commit();
@@ -123,7 +129,7 @@ bool EditorWindow::open_file(const std::string& asked, int line) {
                 if (arrange->scene().pieces.contains(id)) arrange->choose(id);
             };
             if (full == scene_path) return point(), true;
-            leave_work(false, [this, full, file, point] { if (load_now(full)) files.desk.reveal(file), point(); });
+            leave_work(drops_maps(full), [this, full, file, point] { if (load_now(full)) files.desk.reveal(file), point(); });
             return true;
         }
         case Kind::Map: {
@@ -192,7 +198,7 @@ void EditorWindow::save_as(std::function<void()> then) {
         if (!arrange->save(to.string(), why)) return why.empty() ? "não consegui gravar" : why[0].say();
         scene_text = arrange->scene().write();              // o que falta gravar já está no disco
         if (then) return then(), std::string();
-        if (load_now(to)) files.desk.reveal(to.lexically_relative(files.desk.root()).generic_string()), files.say("Guardada em " + to.filename().string() + ".");
+        leave_work(drops_maps(to), [this, to] { if (load_now(to)) files.desk.reveal(to.lexically_relative(files.desk.root()).generic_string()), files.say("Guardada em " + to.filename().string() + "."); });
         return {};
     });
 }

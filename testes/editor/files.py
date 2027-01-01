@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """O painel Arquivos numa tela virtual: abrir a cena, o mapa, as fichas, o evento e o script com um clique, e o que não abre diz por quê; criar, mudar o nome e
 a lixeira; trocar de cena e fechar com mudança por gravar sempre pergunta; abrir projeto e guardar como, com o caminho escrito, e desistir não muda nada.
-Uso: files.py <atelie_editor_window> <pasta>"""
+Uso: files.py <atelie_editor_window> <pasta> [mapas]: com `mapas`, só o que há com um mapa por gravar"""
 import shutil, sys, time, tomllib
 from pathlib import Path
 
@@ -10,7 +10,8 @@ from virtual_screen import Program, Screen
 from hand import Hand
 from picture import color, write_png
 
-program, folder = sys.argv[1], Path(sys.argv[2]).resolve() / "editor-arquivos"
+only_maps = sys.argv[3:] == ["mapas"]
+program, folder = sys.argv[1], Path(sys.argv[2]).resolve() / ("editor-arquivos-mapas" if only_maps else "editor-arquivos")
 shutil.rmtree(folder, ignore_errors=True)
 game, other, layout, bin_ = folder / "jogo", folder / "outro", folder / "arrumacao", folder / "dados" / "Trash"
 for name in ("arte", "mapas", "cenas", "fichas", "eventos", "scripts"):
@@ -80,87 +81,112 @@ with Screen() as t:
         hand.to(*(int(v) for v in at)), t.button(1), chord("Control_L", "d")
         p.expect(lambda: p.last("passos ") != before, "a cena mudou")
 
-    opens(game)
-    p.expect(lambda: "projeto.toml" in rows() and "cenas" in rows(), "o painel mostra a pasta do projeto")
-    for name in ("cenas", "scripts", "mapas", "fichas", "eventos", "arte"):
-        file(name)
-    p.expect(lambda: {"cenas/praia.cena.toml", "mapas/chao.mapa.toml", "arte/caixa.png"} <= set(rows()), "um clique abre cada pasta")
+    def everything():
+        opens(game)
+        p.expect(lambda: "projeto.toml" in rows() and "cenas" in rows(), "o painel mostra a pasta do projeto")
+        for name in ("cenas", "scripts", "mapas", "fichas", "eventos", "arte"):
+            file(name)
+        p.expect(lambda: {"cenas/praia.cena.toml", "mapas/chao.mapa.toml", "arte/caixa.png"} <= set(rows()), "um clique abre cada pasta")
 
-    file("mapas/chao.mapa.toml")
-    p.expect(lambda: front("mapa") and p.last("mapa página ").endswith("chao.mapa.toml"), "um clique abre o mapa, com a arte do projeto")
-    file("fichas/item.fichas.toml")
-    p.expect(lambda: front("fichas") and "escolhido" in p.last("tipo item "), "as fichas")
-    file("eventos/bau.evento.toml")
-    p.expect(lambda: front("eventos") and p.last("evento aberto ").startswith("evento aberto bau/"), "o evento")
-    file("arte/caixa.png")
-    p.expect(lambda: says().startswith("recusa arte/caixa.png é uma imagem"), "a imagem diz por que não abre")
-    file("cenas/torta.cena.toml")
-    p.expect(lambda: says().startswith("recusa Não abriu. ") and scene().endswith("rua.cena.toml"), "a cena com defeito diz qual é, e a de antes fica")
-    file("cenas/praia.cena.toml")
-    p.expect(lambda: front("vista") and scene().endswith("praia.cena.toml") and p.last("plana peça bote "), "um clique abre outra cena")
-    assert p.last("plana defeitos ") == "plana defeitos -", p.last("plana defeitos ")
+        file("mapas/chao.mapa.toml")
+        p.expect(lambda: front("mapa") and p.last("mapa página ").endswith("chao.mapa.toml"), "um clique abre o mapa, com a arte do projeto")
+        file("fichas/item.fichas.toml")
+        p.expect(lambda: front("fichas") and "escolhido" in p.last("tipo item "), "as fichas")
+        file("eventos/bau.evento.toml")
+        p.expect(lambda: front("eventos") and p.last("evento aberto ").startswith("evento aberto bau/"), "o evento")
+        file("arte/caixa.png")
+        p.expect(lambda: says().startswith("recusa arte/caixa.png é uma imagem"), "a imagem diz por que não abre")
+        file("cenas/torta.cena.toml")
+        p.expect(lambda: says().startswith("recusa Não abriu. ") and scene().endswith("rua.cena.toml"), "a cena com defeito diz qual é, e a de antes fica")
+        file("cenas/praia.cena.toml")
+        p.expect(lambda: front("vista") and scene().endswith("praia.cena.toml") and p.last("plana peça bote "), "um clique abre outra cena")
+        assert p.last("plana defeitos ") == "plana defeitos -", p.last("plana defeitos ")
 
-    file("scripts/heroi; touch x.lua")
-    p.expect(lambda: "escolha o editor de texto" in says(), "sem editor de texto, nos testes, nada abre e se diz")
-    button("texto"), p.expect(lambda: "comando do editor" in asks(), "pergunta qual")
-    write(str(writer))
-    t.tap("Return"), p.expect(lambda: asks() == "-", "escolheu")
-    file("scripts/heroi; touch x.lua")
-    p.expect(lambda: (folder / "recebeu").exists() and (folder / "recebeu").read_text() == f"1\n{game}/scripts/heroi; touch x.lua\n", "o script abre nele, num argumento só")
-    assert (layout / "editor-de-texto.txt").read_text() == str(writer), "a escolha fica guardada"
+        file("scripts/heroi; touch x.lua")
+        p.expect(lambda: "escolha o editor de texto" in says(), "sem editor de texto, nos testes, nada abre e se diz")
+        button("texto"), p.expect(lambda: "comando do editor" in asks(), "pergunta qual")
+        write(str(writer))
+        t.tap("Return"), p.expect(lambda: asks() == "-", "escolheu")
+        file("scripts/heroi; touch x.lua")
+        p.expect(lambda: (folder / "recebeu").exists() and (folder / "recebeu").read_text() == f"1\n{game}/scripts/heroi; touch x.lua\n", "o script abre nele, num argumento só")
+        assert (layout / "editor-de-texto.txt").read_text() == str(writer), "a escolha fica guardada"
 
-    # trocar de cena com mudança por gravar: as três respostas
-    move_piece(), file("cenas/rua.cena.toml")
-    p.expect(lambda: asks().startswith("Falta gravar: a cena praia.cena.toml"), "trocar com mudança por gravar pergunta")
-    t.tap("Escape")
-    p.expect(lambda: asks() == "-" and scene().endswith("praia.cena.toml") and p.last("passos ") == "passos 1 0", "ficar não muda nada")
-    file("cenas/rua.cena.toml"), p.expect(lambda: asks() != "-", "pergunta de novo"), answer("descartar")
-    p.expect(lambda: scene().endswith("rua.cena.toml") and len(tomllib.loads((game / "cenas/praia.cena.toml").read_text())) == 2, "descartar troca, e o arquivo fica como era")
-    move_piece(), file("cenas/praia.cena.toml"), p.expect(lambda: asks() != "-", "pergunta"), answer("gravar")
-    p.expect(lambda: scene().endswith("praia.cena.toml") and len(tomllib.loads((game / "cenas/rua.cena.toml").read_text())) == 3, "gravar grava, e troca")
+        # trocar de cena com mudança por gravar: as três respostas
+        move_piece(), file("cenas/rua.cena.toml")
+        p.expect(lambda: asks().startswith("Falta gravar: a cena praia.cena.toml"), "trocar com mudança por gravar pergunta")
+        t.tap("Escape")
+        p.expect(lambda: asks() == "-" and scene().endswith("praia.cena.toml") and p.last("passos ") == "passos 1 0", "ficar não muda nada")
+        file("cenas/rua.cena.toml"), p.expect(lambda: asks() != "-", "pergunta de novo"), answer("descartar")
+        p.expect(lambda: scene().endswith("rua.cena.toml") and len(tomllib.loads((game / "cenas/praia.cena.toml").read_text())) == 2, "descartar troca, e o arquivo fica como era")
+        move_piece(), file("cenas/praia.cena.toml"), p.expect(lambda: asks() != "-", "pergunta"), answer("gravar")
+        p.expect(lambda: scene().endswith("praia.cena.toml") and len(tomllib.loads((game / "cenas/rua.cena.toml").read_text())) == 3, "gravar grava, e troca")
 
-    # criar, mudar o nome e a lixeira
-    file("cenas/praia.cena.toml"), button("criar"), p.expect(lambda: asks().startswith("Criar o qu"), "criar o quê"), answer("cena-2d")
-    p.expect(lambda: "Fica em cenas/" in asks(), "e com que nome"), write("rua"), t.tap("Return")
-    p.expect(lambda: "já há cenas/rua.cena.toml" in asks(), "o nome que já há é recusado, e a pergunta fica")
-    write("gruta"), t.tap("Return")
-    p.expect(lambda: scene().endswith("gruta.cena.toml") and "cenas/gruta.cena.toml" in rows(), "a cena nova nasce e abre")
-    file("arte/caixa.png"), button("nome"), p.expect(lambda: "[caixa.png]" in asks(), "o nome de agora já vem escrito")
-    write("cofre.png"), t.tap("Return")
-    p.expect(lambda: "é citado em cenas/praia.cena.toml na linha 7, cenas/rua.cena.toml na linha 7" in asks(), "avisa quem cita")
-    answer("trocar"), p.expect(lambda: says() == "arte/caixa.png agora é arte/cofre.png." and "arte/cofre.png" in rows(), "mudou")
-    assert all('"arte/cofre.png"' in (game / f"cenas/{name}.cena.toml").read_text() for name in ("rua", "praia")), "quem cita acompanha"
-    file("cenas/gruta.cena.toml"), button("nome"), p.expect(lambda: "[gruta.cena.toml]" in asks(), "a cena aberta também muda de nome"), write("mina.cena.toml"), t.tap("Return")
-    p.expect(lambda: scene().endswith("mina.cena.toml") and not (game / "cenas/gruta.cena.toml").exists(), "e o editor vai com ela")
-    button("lixeira"), p.expect(lambda: says().startswith("recusa A cena aberta fica"), "a cena aberta não vai para a lixeira")
-    file("cenas/rua.cena.toml"), p.expect(lambda: scene().endswith("rua.cena.toml") and p.last("plana defeitos ") == "plana defeitos -", "a cena abre com a imagem de nome novo")
-    file("arte/cofre.png"), button("lixeira"), p.expect(lambda: "é citado em" in asks(), "o que é citado avisa antes"), answer("desistir")
-    p.expect(lambda: asks() == "-" and (game / "arte/cofre.png").exists(), "e desistir o deixa")
-    file("scripts/heroi; touch x.lua"), t.tap("Delete")
-    p.expect(lambda: (bin_ / "files" / "heroi; touch x.lua").exists() and "scripts/heroi; touch x.lua" not in rows(), "Delete manda para a lixeira do sistema")
-    (game / "cenas" / "de-fora.cena.toml").write_text(SCENE)
-    p.expect(lambda: "cenas/de-fora.cena.toml" in rows(), "o arquivo que outro programa cria aparece")
+        # criar, mudar o nome e a lixeira
+        file("cenas/praia.cena.toml"), button("criar"), p.expect(lambda: asks().startswith("Criar o qu"), "criar o quê"), answer("cena-2d")
+        p.expect(lambda: "Fica em cenas/" in asks(), "e com que nome"), write("rua"), t.tap("Return")
+        p.expect(lambda: "já há cenas/rua.cena.toml" in asks(), "o nome que já há é recusado, e a pergunta fica")
+        write("gruta"), t.tap("Return")
+        p.expect(lambda: scene().endswith("gruta.cena.toml") and "cenas/gruta.cena.toml" in rows(), "a cena nova nasce e abre")
+        file("arte/caixa.png"), button("nome"), p.expect(lambda: "[caixa.png]" in asks(), "o nome de agora já vem escrito")
+        write("cofre.png"), t.tap("Return")
+        p.expect(lambda: "é citado em cenas/praia.cena.toml na linha 7, cenas/rua.cena.toml na linha 7" in asks(), "avisa quem cita")
+        answer("trocar"), p.expect(lambda: says() == "arte/caixa.png agora é arte/cofre.png." and "arte/cofre.png" in rows(), "mudou")
+        assert all('"arte/cofre.png"' in (game / f"cenas/{name}.cena.toml").read_text() for name in ("rua", "praia")), "quem cita acompanha"
+        file("cenas/gruta.cena.toml"), button("nome"), p.expect(lambda: "[gruta.cena.toml]" in asks(), "a cena aberta também muda de nome"), write("mina.cena.toml"), t.tap("Return")
+        p.expect(lambda: scene().endswith("mina.cena.toml") and not (game / "cenas/gruta.cena.toml").exists(), "e o editor vai com ela")
+        button("lixeira"), p.expect(lambda: says().startswith("recusa A cena aberta fica"), "a cena aberta não vai para a lixeira")
+        file("cenas/rua.cena.toml"), p.expect(lambda: scene().endswith("rua.cena.toml") and p.last("plana defeitos ") == "plana defeitos -", "a cena abre com a imagem de nome novo")
+        file("arte/cofre.png"), button("lixeira"), p.expect(lambda: "é citado em" in asks(), "o que é citado avisa antes"), answer("desistir")
+        p.expect(lambda: asks() == "-" and (game / "arte/cofre.png").exists(), "e desistir o deixa")
+        file("scripts/heroi; touch x.lua"), t.tap("Delete")
+        p.expect(lambda: (bin_ / "files" / "heroi; touch x.lua").exists() and "scripts/heroi; touch x.lua" not in rows(), "Delete manda para a lixeira do sistema")
+        (game / "cenas" / "de-fora.cena.toml").write_text(SCENE)
+        p.expect(lambda: "cenas/de-fora.cena.toml" in rows(), "o arquivo que outro programa cria aparece")
 
-    # guardar como e abrir projeto, com o caminho escrito: no teste não há janela do sistema
-    button("guardar"), p.expect(lambda: "[" + str(game) + "/cenas/rua.cena.toml]" in asks(), "sem a janela do sistema, escreve-se o caminho")
-    t.tap("Escape"), p.expect(lambda: asks() == "-" and scene().endswith("rua.cena.toml"), "cancelar não muda nada")
-    button("guardar"), p.expect(lambda: asks() != "-", "outra vez"), write(str(folder / "fora")), t.tap("Return")
-    p.expect(lambda: "tem de ficar na pasta do projeto" in asks(), "fora do projeto, não"), write(str(game / "cenas" / "copia")), t.tap("Return")
-    p.expect(lambda: scene().endswith("cenas/copia.cena.toml"), "guardou com outro nome, e é ela que está aberta")
-    assert (game / "cenas/copia.cena.toml").read_bytes() == (game / "cenas/rua.cena.toml").read_bytes()
-    button("projeto"), p.expect(lambda: asks().startswith("Abrir projeto"), "abrir projeto"), write(str(folder)), t.tap("Return")
-    p.expect(lambda: "não há um projeto.toml" in asks(), "a pasta sem projeto.toml é recusada"), write(str(other)), t.tap("Return")
-    p.expect(lambda: scene() == str(other / "cenas/rua.cena.toml") and "arte" not in rows() and p.last("peça lado "), "o outro projeto abriu, com a cena 3D dele")
+        # guardar como e abrir projeto, com o caminho escrito: no teste não há janela do sistema
+        button("guardar"), p.expect(lambda: "[" + str(game) + "/cenas/rua.cena.toml]" in asks(), "sem a janela do sistema, escreve-se o caminho")
+        t.tap("Escape"), p.expect(lambda: asks() == "-" and scene().endswith("rua.cena.toml"), "cancelar não muda nada")
+        button("guardar"), p.expect(lambda: asks() != "-", "outra vez"), write(str(folder / "fora")), t.tap("Return")
+        p.expect(lambda: "tem de ficar na pasta do projeto" in asks(), "fora do projeto, não"), write(str(game / "cenas" / "copia")), t.tap("Return")
+        p.expect(lambda: scene().endswith("cenas/copia.cena.toml"), "guardou com outro nome, e é ela que está aberta")
+        assert (game / "cenas/copia.cena.toml").read_bytes() == (game / "cenas/rua.cena.toml").read_bytes()
+        button("projeto"), p.expect(lambda: asks().startswith("Abrir projeto"), "abrir projeto"), write(str(folder)), t.tap("Return")
+        p.expect(lambda: "não há um projeto.toml" in asks(), "a pasta sem projeto.toml é recusada"), write(str(other)), t.tap("Return")
+        p.expect(lambda: scene() == str(other / "cenas/rua.cena.toml") and "arte" not in rows() and p.last("peça lado "), "o outro projeto abriu, com a cena 3D dele")
 
-    # fechar com mudança por gravar
-    at = p.last("peça lado ").split()[2:4]
-    hand.to(*(int(v) for v in at)), t.button(1), p.expect(lambda: p.last("escolhida ") == "escolhida lado", "escolheu a peça 3D"), chord("Control_L", "d")
-    p.expect(lambda: p.last("passos ") == "passos 1 0", "mudou a cena")
-    t.ask_to_close(), p.expect(lambda: asks().startswith("Falta gravar: a cena rua.cena.toml"), "fechar com mudança por gravar pergunta")
-    answer("ficar"), p.expect(lambda: asks() == "-", "ficar fica")
-    time.sleep(.3)
-    assert p.p.poll() is None, "fechou mesmo assim"
-    t.ask_to_close(), p.expect(lambda: asks() != "-", "e pergunta outra vez"), answer("gravar"), p.ends_well()
-    assert len(tomllib.loads((other / "cenas/rua.cena.toml").read_text())) == 3, "gravou antes de fechar"
-    opens(other / "cenas/rua.cena.toml"), t.ask_to_close(), p.ends_well()
+        # fechar com mudança por gravar
+        at = p.last("peça lado ").split()[2:4]
+        hand.to(*(int(v) for v in at)), t.button(1), p.expect(lambda: p.last("escolhida ") == "escolhida lado", "escolheu a peça 3D"), chord("Control_L", "d")
+        p.expect(lambda: p.last("passos ") == "passos 1 0", "mudou a cena")
+        t.ask_to_close(), p.expect(lambda: asks().startswith("Falta gravar: a cena rua.cena.toml"), "fechar com mudança por gravar pergunta")
+        answer("ficar"), p.expect(lambda: asks() == "-", "ficar fica")
+        time.sleep(.3)
+        assert p.p.poll() is None, "fechou mesmo assim"
+        t.ask_to_close(), p.expect(lambda: asks() != "-", "e pergunta outra vez"), answer("gravar"), p.ends_well()
+        assert len(tomllib.loads((other / "cenas/rua.cena.toml").read_text())) == 3, "gravou antes de fechar"
+        opens(other / "cenas/rua.cena.toml"), t.ask_to_close(), p.ends_well()
+
+    def with_maps():
+        # só um mapa aberto, sem cena: pintar e fechar pergunta, e uma resposta basta
+        chao = game / "mapas/chao.mapa.toml"
+        def paint(column):
+            before = p.last("mapa passos ")
+            left, top, side = (float(v) for v in p.last("mapa canto ").split()[2:])
+            t.tap("x"), hand.to(round(left + side * (column + .5)), round(top + side * .5)), t.button(1)
+            p.expect(lambda: p.last("mapa passos ") != before, "apagou um lugar do mapa")
+        opens(chao), p.expect(lambda: p.last("mapa canto "), "o mapa aparece")
+        paint(1), t.ask_to_close(), p.expect(lambda: asks().startswith("Falta gravar: o mapa mapas/chao.mapa.toml"), "o mapa por gravar também pergunta")
+        was = chao.read_text()
+        answer("gravar"), p.ends_well()
+        assert chao.read_text() != was, "gravou o mapa e fechou, sem reclamar da cena de exemplo"
+        # com o mapa por gravar, abrir outro projeto pergunta por ele, e ficar o deixa como estava
+        was = chao.read_text()
+        opens(chao), p.expect(lambda: p.last("mapa canto "), "o mapa aparece"), paint(0), button("projeto")
+        p.expect(lambda: asks().startswith("Abrir projeto"), "abrir projeto"), write(str(other)), t.tap("Return")
+        p.expect(lambda: asks().startswith("Falta gravar: o mapa mapas/chao.mapa.toml"), "trocar de projeto pergunta pelo mapa"), answer("ficar")
+        p.expect(lambda: asks() == "-" and p.last("mapa passos ") == "mapa passos 1 0", "e ficar o deixa como estava")
+        t.ask_to_close(), p.expect(lambda: asks() != "-", "pergunta ao fechar"), answer("descartar"), p.ends_well()
+        assert chao.read_text() == was, "descartar não grava"
+
+    with_maps() if only_maps else everything()
 print("o painel Arquivos abre, cria, muda e joga fora, e nada se perde calado")

@@ -136,6 +136,7 @@ private:
     bool load_now(const std::filesystem::path& scene, bool map_too = false);  // com a janela aberta, e só depois de `leave_work`
     std::string unsaved_work(bool maps) const;              // o que falta gravar, por extenso; vazio se nada
     bool save_work(bool maps);
+    bool drops_maps(const std::filesystem::path& scene) const;
     void leave_work(bool maps, std::function<void()> then);  // chama `then` se não há o que gravar, ou quando a pessoa grava ou descarta
     void wire_files(), start_question(), do_files(const std::string& button), create_file(FilesDesk::New), rename_file(const std::string& file, const std::string& to), trash_file(const std::string& file);
     void moving(const std::string& file, const std::string& to, const std::vector<FilesDesk::Cite>& changed, std::function<bool()> move);
