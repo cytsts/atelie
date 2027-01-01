@@ -1,7 +1,8 @@
 # Como foi feito o xadrez
 
-Passo a passo para refazer do zero, com o Ateliê compilado. A ordem importa: as regras vêm antes da tela, e são provadas sem ela. As [damas](../damas/COMO-FOI-FEITO.md) vieram
-antes, e dois arquivos são delas: o do tabuleiro na tela e o da arte do tabuleiro.
+Passo a passo para refazer do zero, com o Ateliê compilado e as [damas](../damas/COMO-FOI-FEITO.md) **prontas**, com a tela delas: são o ponto de partida. Daqui se copiam quatro
+arquivos sem mudar, `scripts/tabuleiro.lua`, `arte/tabuleiro.py`, `testes/apoio/motor.lua` e `testes/apoio/caixas.lua`. A ordem importa: as regras vêm antes da tela, e são
+provadas sem ela.
 
 Leia antes, no [README](README.md): **As regras**, que diz quais são e o que é automático; **Como jogar**; **As regras no seu script**, com um exemplo de cada função; e **A
 máquina**. O que vale para toda demo está em [docs/demos.md](../../docs/demos.md): o molde, os nomes de botão que ele já atende, como se faz o motor de mentira dos testes e como
@@ -38,7 +39,7 @@ O que outros arquivos chamam:
 | `Machine.start(s, contas)`, `Machine.continue(conta, fatia)` | a máquina aos poucos: `nil` enquanto pensa, e o lance |
 | `Machine.think(s, contas)` | o lance, de uma vez |
 
-`Machine.Levels` é `{60, 600, 6000}`, e `Chess.Longest`, 1.000.
+`turn` é 1, a vez das brancas, ou -1. `Machine.Levels` é `{60, 600, 6000}`, e `Chess.Longest`, 1.000.
 
 **Como a máquina escolhe.** Olha um lance à frente, depois dois, com corte alfa-beta, até gastar as contas: uma conta é uma posição olhada. No fundo, segue só as tomadas, até não
 haver; em xeque, olha um lance a mais; posição que se repete vale empate. Peão vale 100, cavalo 320, bispo 330, torre 500 e dama 900, mais o lugar: peão que avança, peça no
@@ -49,6 +50,17 @@ recusados com o motivo; `count.lua`, quantas sequências de lances há em seis p
 recebe e cabe no teto de instruções. O que eles dividem está em `testes/apoio/comum.lua`. Os demorados vão em `testes/longos/`, e só rodam com `--longos`: `count.lua`, um lance
 mais fundo; e `levels.lua`, 16 partidas de cada nível contra o de baixo, em oito começos de seis lances sorteados, cada um jogado dos dois lados. Os números do README são com
 `GAMES = 100`.
+
+As seis posições de `count.lua`, com as sequências da profundidade 1 em diante. São as da Chess Programming Wiki; a última de cada linha só roda em `longos/`:
+
+| Posição, em FEN | Sequências |
+|---|---|
+| a do começo | 20, 400, 8.902, 197.281, 4.865.609 |
+| `r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1` | 48, 2.039, 97.862, 4.085.603 |
+| `8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1` | 14, 191, 2.812, 43.238 |
+| `r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1` | 6, 264, 9.467, 422.333 |
+| `rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8` | 44, 1.486, 62.379, 2.103.487 |
+| `r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10` | 46, 2.079, 89.890, 3.894.594 |
 
 ## 2. O resto da pasta
 
@@ -84,6 +96,9 @@ o dobro do tamanho que tem na cena, para ficar nítido numa tela grande:
 | `pode.png`, `escolhida.png`, `tomada.png` | 80 por 80 | a beira da casa: verde, laranja e vermelha |
 | `destino.png`, `ultimo.png`, `xeque.png` | 80 por 80 | a bolinha, a casa amarelada do último lance, e a avermelhada do rei |
 
+Por isso toda peça diz o tamanho, em `imagem.tamanho`: sem ele, a imagem aparece em dobro. `arte/` não lê nada de fora da pasta da demo, nem das damas: `conferir.py demo` a copia
+antes de pintar.
+
 Rode `python3 arte/pintar.py` e escreva a ficha de cada uma em `fichas.toml`.
 
 Em `cenas/menu.cena.toml`, no lugar dos palitos, o tabuleiro em 688 por 688 e as 32 peças no lugar do começo, com `imagem.ordem = 10`.
@@ -95,7 +110,8 @@ enquanto há um `trabalho`, da parte 5.
 
 1. `comeco` recupera a partida com `Chess.load`, ou começa uma: as brancas são de quem se escolheu e, dali em diante, de um de cada vez. Quem está de pretas vê o tabuleiro
    virado. O foco começa em e2 ou, virado, em d7.
-2. `marca` pede os lances às regras: sem peça escolhida, marca as que podem jogar; com ela, para onde vai e o que toma; e sempre o rei em xeque.
+2. `marca` pede os lances às regras: sem peça escolhida, marca as que podem jogar; com ela, para onde vai e o que toma; e sempre o rei em xeque. A peça que não joga não fica
+   escolhida: o recado diz `jogo.presa`, e a que estava escolhida continua. O toque seguinte numa casa vazia é da que estava: `jogo.nao_vale`; sem nenhuma, `jogo.escolha_uma`.
 3. `vai` joga o lance que para naquela casa. Se são vários, é promoção: guarda em `jogo.virando` qual peão espera, e `passo` abre a tela `promocao`.
    `vira_em` recebe o nome do botão e escolhe entre eles; `voltar` não é peça nenhuma, e o peão volta. Como está guardado, sair na pergunta e voltar mostra a mesma pergunta.
 4. `joga` aplica a regra, escreve o lance, soma no placar se acabou, **guarda**, e anima: a peça, a tomada, a torre no roque e, na chegada, a peça nova. O lance da máquina passa
@@ -104,12 +120,17 @@ enquanto há um `trabalho`, da parte 5.
    `mesa.pensa`.
 6. `desfaz` solta a peça escolhida, se há uma; senão, volta um lance, ou dois contra a máquina. Se ela ainda pensa, `para` joga fora a conta, e volta só o da pessoa. O dedo que
    já está na tela também se solta. Confira antes se há lance a desfazer: não há, se a partida acabou ou se só há o lance com que a máquina abriu.
-7. `escritos` põe cada lance na língua da pessoa: `Nf3` vira `@lance.n|1.|f3`, que em português é `1. Cf3`. Na promoção, `@lance.vira_q`, com a conta, o lance e o sinal do fim.
+7. `escritos` faz uma linha da lista para cada meio-lance, na língua da pessoa. A conta é o número e um ponto nas brancas, `4.`, e o mesmo número e reticências nas pretas, `4…`;
+   ele sobe depois das pretas. Uma partida aberta de um FEN começa do número e da vez dele. O lance se escreve assim:
+   - peça, `Nf3`: `@lance.n|1.|f3`, que em português é `1. Cf3`. A chave é a letra, minúscula: `lance.n`, `b`, `r`, `q` e `k`;
+   - promoção, `exd8=Q+`: `@lance.vira_q|5.|exd8|+`; são `vira_n`, `vira_b`, `vira_r` e `vira_q`;
+   - peão e roque não têm chave, porque se escrevem igual em toda língua: `1. e4`, `8. O-O`.
 
 `maquina(entrada)` é global e roda ao lado, sem tela: recebe `{salvo, contas}`, com o que `Chess.save` devolve, e devolve o lance.
 
 `acionou(nome, valor, tela)` atende `desfazer`, `virar`, `texto`, e tudo o que se aperta em `promocao`, `partida` e `trocar`, menos `pausar`, que é do molde. Virar e a partida em
-texto pedem a mesa parada: fecham as telas que prendem, porque com elas não há passos, e vão em `pendente`, que `passo` faz, calando a máquina antes.
+texto pedem a mesa parada: fecham as telas que prendem, porque com elas não há passos, e vão em `pendente`, que `passo` faz, calando a máquina antes. A peça
+escolhida se solta ao virar, e a máquina recomeça a conta.
 
 ### Os casos de beira
 
@@ -172,24 +193,29 @@ os lances e troca a partida da mesa. O placar fica, e o aviso diz quantos lances
 
 As etiquetas são `Event`, "Xadrez do Ateliê", e `White` e `Black`, "Pessoa", "Máquina" ou "Outra pessoa".
 
-`ler_texto` é erro se o arquivo falta, passa de 1 MB ou não é UTF-8: `pcall` o segura, e `nao_deu_por` encurta o motivo a 120 letras, porque ele pode trazer um pedaço do arquivo.
-Texto que não se abre não muda a partida da mesa: o motivo aparece no aviso ou, no fim, na linha `detalhe`. Com uma partida em curso, a tela `trocar` pergunta antes.
+`ler_texto` é erro se o arquivo falta, passa de 1 MB ou não é UTF-8: `pcall` o segura, e `nao_deu_por` encurta o motivo a 60 letras, porque ele pode trazer um pedaço do arquivo.
+Inteiro, ele sai no terminal. Texto que não se abre não muda a partida da mesa: o motivo aparece no aviso ou, no fim, na linha `detalhe`. Com uma partida em curso, a tela
+`trocar` pergunta antes: `ficar` a fecha, e volta à tela `partida`, que ficou aberta embaixo; `trocar` fecha as duas, e abre a outra.
 
 Em `partidas/abrir.txt` vai uma partida pequena de exemplo, em que se pode tomar de passagem: `1. e4 a6 2. e5 d5`, com um comentário e o resultado `*`.
 
 ## 6. As telas e os textos
 
-- `telas/placar.tela.toml` tem três caixas de 390 pontos, com `fundo = 0` e `prende = false`. No alto à esquerda, `vez`, `pontos` e `aviso`, que some quando não há o que dizer;
-  no alto à direita, `historico`, com a lista `lances`, de três linhas e o último à vista, escondida antes do primeiro lance; embaixo à esquerda, `desfazer` e `pausar`. Desfazer
-  se apaga quando não há o que desfazer.
+- `telas/placar.tela.toml` tem quatro caixas de 280, com `fundo = 0` e `prende = false`. No alto à esquerda, `vez` e `pontos`; no alto à direita, `historico`, com a lista
+  `lances`, de três linhas e o último à vista, escondida antes do primeiro lance; embaixo à esquerda, `desfazer` e `pausar`; e embaixo à direita, `recado`, com o texto `aviso`,
+  que some quando não há o que dizer. Desfazer se apaga quando não há o que desfazer. Enquanto a máquina pensa, `vez` mostra `jogo.pensando`.
 - `telas/promocao.tela.toml`, com 820: a pergunta, uma fileira de quatro botões de figura, `dama`, `torre`, `bispo` e `cavalo`, de 170 por 170, e `voltar` e `pausar`. O script
   troca a cor das figuras. O foco começa na dama.
 - `telas/partida.tela.toml`, com 900: `posicao`, em FEN, a lista `todos`, e os botões `guardar`, `abrir`, `de-fora`, `fechar` e `pausar`; por fim, `feito`, o que aconteceu.
   `abrir` se apaga sem partida guardada.
 - `telas/trocar.tela.toml`, com 640: a pergunta, `ficar`, `trocar` e `pausar`. O foco começa em `ficar`.
 - `telas/pausa.tela.toml` ganha `virar` e `texto`, depois de `seguir`.
-- `telas/fim.tela.toml` tem duas caixas de 390, e ganha a linha `motivo` e o botão `pausar`, que leva à pausa: dali se vira o tabuleiro, ou se vê o texto, também depois do fim.
+- `telas/fim.tela.toml` tem três caixas de 280: no alto à esquerda, `resultado` e `detalhe`; no alto à direita, `motivo`; e embaixo à direita os botões `de-novo`, `pausar` e
+  `menu`. `pausar` leva à pausa: dali se vira o tabuleiro, ou se vê o texto, também depois do fim. `resultado` é do tamanho do corpo: no de título, "ganharam!" não cabe.
 - Em `promocao`, `partida` e `trocar`, `volta = "pausar"`: **Esc** e **Start** pausam ali também, e não decidem nada. Em `fim` vai só o botão, e a `volta` continua `menu`.
+
+As caixas têm 280 de largura, e não mais, para caberem ao lado do tabuleiro também em 640 por 360: ali tudo cresce até o botão ter 9 mm. Em pé, em 480 por 800, elas ficam em
+cima e embaixo dele, e cada uma pode ter 334 de altura. `testes/caixas.lua` confere isso com cada texto, nas duas línguas, e que o nome cabe no botão.
 
 A tela do fim mostra, com o tabuleiro à vista:
 
@@ -213,8 +239,62 @@ Os recados do `aviso`:
 | `jogo.aberta` | abriu outra partida |
 | `partida.nao_deu` | não abriu, com o motivo |
 
-Nos idiomas entram ainda `jogo.pensando`, que recebe os pontos; `jogo.vez_maquina_` e `jogo.vez_pessoa_`, que acabam na cor: o primeiro, contra a máquina, diz "sua vez", e o
-segundo serve a duas pessoas; e as partes `lance`, `promocao`, `partida` e `trocar`.
+`jogo.vez_` e `fim.pessoa_` acabam em `brancas` ou `pretas`: `jogo.vez_maquina_brancas`, contra a máquina, diz "sua vez"; `jogo.vez_pessoa_brancas` serve a duas pessoas.
+
+Estes são os textos que não vêm do molde, ou mudam, em `idiomas/pt-BR.idioma.toml`; em `en.idioma.toml` vão as mesmas chaves, em inglês. `{1}` é o que o script põe depois do `|`:
+
+```toml
+menu.nome = "Xadrez"
+nova.comeca = "Quem começa, com as brancas"
+jogo.pensando = "A máquina pensa{1}"
+jogo.vez_maquina_brancas = "Sua vez, de brancas"
+jogo.vez_maquina_pretas = "Sua vez, de pretas"
+jogo.vez_pessoa_brancas = "Vez das brancas"
+jogo.vez_pessoa_pretas = "Vez das pretas"
+jogo.pontos_maquina = "Vitórias: você {1}, máquina {2}\nEmpates: {3}"
+jogo.pontos_pessoa = "Vitórias: primeira {1}, segunda {2}\nEmpates: {3}"
+jogo.xeque = "Xeque!"
+jogo.saia_do_xeque = "Não vale: o rei está em xeque, e o lance tem de tirá-lo dali."
+jogo.presa = "Esta peça não tem lance agora."
+jogo.nao_vale = "Não vale: ela não chega lá, ou o rei ficaria em xeque."
+jogo.escolha_uma = "Escolha uma das suas peças marcadas."
+jogo.aberta = "Partida aberta, no meio lance {1}."
+lance.n = "{1} C{2}"
+lance.b = "{1} B{2}"
+lance.r = "{1} T{2}"
+lance.q = "{1} D{2}"
+lance.k = "{1} R{2}"
+lance.vira_n = "{1} {2}=C{3}"
+lance.vira_b = "{1} {2}=B{3}"
+lance.vira_r = "{1} {2}=T{3}"
+lance.vira_q = "{1} {2}=D{3}"
+promocao.pergunta = "O peão chegou ao fim. Em que peça ele vira?"
+promocao.voltar = "Voltar o peão"
+partida.titulo = "Partida em texto"
+partida.posicao = "A posição de agora, em FEN:"
+partida.guardar = "Guardar esta partida, em PGN"
+partida.abrir = "Abrir a guardada"
+partida.de_fora = "Abrir partidas/abrir.txt"
+partida.guardada = "Guardada na sua pasta de partidas, e escrita no terminal."
+partida.nao_deu = "Não deu: {1}"
+trocar.pergunta = "A outra toma o lugar da partida que está na mesa, e esta se perde, se você não a guardou."
+trocar.ficar = "Ficar nesta"
+trocar.trocar = "Abrir a outra"
+pausa.virar = "Virar o tabuleiro"
+pausa.texto = "Partida em texto"
+fim.de_novo = "De novo"
+fim.menu = "Menu"
+fim.empate = "Empate"
+fim.maquina_1 = "Você ganhou!"
+fim.maquina_2 = "Você perdeu"
+fim.pessoa_brancas = "As brancas ganharam!"
+fim.pessoa_pretas = "As pretas ganharam!"
+fim.motivo_mate = "Xeque-mate."
+fim.motivo_stalemate = "Rei afogado: não há lance, e não há xeque."
+fim.motivo_material = "Faltam peças para dar mate."
+fim.motivo_repetition = "A mesma posição apareceu três vezes."
+fim.motivo_fifty = "Cinquenta lances de cada lado sem tomar nem mexer peão."
+```
 
 ## 7. O som
 
@@ -241,6 +321,9 @@ O motor de mentira, `testes/apoio/motor.lua`, é o das damas, igual, e está exp
 - quarenta partidas ao acaso, do começo ou de posições com promoção, roque e tomada de passagem, com a mão um passo de cada vez (`motor.mexe`), e desfazer, pausar, virar e abrir
   o texto no meio do gesto. De tempos em tempos tudo para: as peças da tela têm de ser as da partida, e um lance tem de se jogar.
 
+`motor.gesto(de, para)` põe um gesto na fila; cada `motor.mexe()` é um passo de jogo, e faz uma coisa só: encosta o dedo, anda um pedaço, de dois a seis até chegar, ou solta. Sem
+gesto na fila, só passa o tempo. Assim o teste aperta **Desfazer** ou **Virar** entre duas partes do mesmo gesto.
+
 Teste comprido chama `coroutine.yield()` entre uma jogada e outra, para não passar do teto de instruções. Veja cada um cair, com o defeito de volta numa cópia.
 
 ## 9. O percurso
@@ -248,9 +331,17 @@ Teste comprido chama `coroutine.yield()` entre uma jogada e outra, para não pas
 Em `testes/percurso.txt`. A casa a1 está em 360 640 na tela de 1280 por 720, e cada casa tem 80. São três partidas:
 
 1. Contra a máquina, só o começo: desfazer enquanto ela pensa, guardar a partida em texto, abri-la, e abrir a de `partidas/abrir.txt`.
-2. Entre duas pessoas, a mais curta que há, `1. f3 e5 2. g4 Qh4#`, e **Jogar de novo**.
+2. Entre duas pessoas, a mais curta que há, `1. f3 e5 2. g4 Qh4#`, e **De novo**.
 3. Entre duas pessoas, `1. e4 a6 2. e5 d5 3. exd6 Bf5 4. dxe7 Nc6 5. exd8=Q+ Rxd8 6. Nf3 Bd6 7. Be2 Nf6 8. O-O Nb8 9. Qe1 Bf8 10. Bb5#`: o fim foi achado por um programa que
    procurou o mate mais curto dali. Um `reabrir` vai na pergunta da promoção, e outro depois de `Nf3`.
+
+Da primeira para a segunda, no menu: **baixo**, **espaço**, e a tela `nova` abre com o foco em **Jogar**. Quatro vezes **cima** chegam à primeira linha; **baixo** e **espaço**
+escolhem **Duas pessoas**, e o nível some. Mais três vezes **baixo** e **espaço** começam.
+
+**De novo** abre a partida com a outra pessoa de brancas e o tabuleiro **virado**, e ali cada toque cairia na casa oposta. O percurso só a fotografa, e volta ao menu: a partida
+começada dali tem placar novo, e a terceira sai sem virar. Se a sua seguir do **De novo**, conte os lugares do outro canto: e2 passa de 680 560 para 600 160.
+
+Na tela `partida`, as setas pulam **Abrir a guardada** enquanto está apagado. O percurso guarda antes de descer: **baixo** vai a ele, e **baixo** de novo, ao arquivo de fora.
 
 O xadrez não sorteia nada, e a máquina responde igual em toda rodada. A semente 7, que `ferramentas/demo.py` põe em todo percurso, aqui não muda o jogo.
 
