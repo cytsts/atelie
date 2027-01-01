@@ -2,6 +2,7 @@
 // Os eventos de um projeto na mão da janela ou de um agente: os arquivos de eventos/, as chaves e as variáveis, os textos de cada idioma e os casos de teste.
 // Tudo muda por comandos com nome, na mesma fila de desfazer da cena e das fichas. Não conhece janela. O guia é docs/eventos.md.
 #pragma once
+#include <concepts>
 #include <filesystem>
 
 #include "atelie/commands.h"
@@ -25,7 +26,7 @@ public:
     // `EventEditor`. Valem todos ou nenhum, e um desfazer tira todos. Com `only_try` nada muda. Responde o que mudou, linha a linha.
     static const std::vector<Command>& commands();          // os de cima do evento; os de dentro dele são os de `EventEditor`
     Answer run(const std::vector<std::string>& lines, bool only_try = false, bool with_last = false);
-    Answer run(std::string_view line) { return run(std::vector<std::string>{std::string(line)}); }
+    template <class Text> requires std::convertible_to<const Text&, std::string_view> Answer run(const Text& line) { return run(std::vector<std::string>{std::string(std::string_view(line))}); }
     // Troca o nome de uma chave, de uma variável ou de um evento, e de quem usa: eventos, estado, textos, testes, scripts e valores das peças.
     Answer rename(const std::string& kind, const std::string& from, const std::string& to, bool only_try = false);
     // O que um projeto precisa para o primeiro evento: eventos/estado.toml e, se não há nenhum tipo de ficha de item, um. Só cria o que falta, e não se desfaz.
@@ -49,6 +50,7 @@ private:
     using Changed = std::map<std::string, std::pair<Text, Text>>;  // o antes e o depois de cada um
     struct Work;
     std::string path(const std::string& file) const { return folder + "/" + file; }
+    std::vector<std::string> on_disk(const std::vector<std::string>& endings, const std::string& under) const;
     std::vector<std::string> owned() const;                 // os que são desta mesa
     Text text(const std::string& file) const;               // o da mão, ou o do disco
     std::string take(const std::string& file);              // do disco para a mão; por que não deu

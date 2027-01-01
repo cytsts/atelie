@@ -113,7 +113,13 @@ struct Speaker {                                            // os pedaços de um
         return o;
     }
     std::string many(std::string_view f) const { return cards(f) + (has("quantos") ? " (" + raw("quantos") + ")" : ""); }
-    std::string keys(std::string_view f, const char* one, const char* more) const { const auto i = with.find(f); return (i != with.end() && names(i->second).size() > 1 ? more : one) + std::string(" ") + raw(f); }
+    std::string keys(std::string_view f, const char* one, const char* more) const {  // numa chave, `eu.` é a própria da peça, e não um valor dela
+        const auto i = with.find(f);
+        const std::vector<std::string> all = i == with.end() ? std::vector<std::string>() : names(i->second);
+        std::string o = all.size() > 1 ? more : one;
+        for (size_t k = 0; k < all.size(); k++) o += (k ? ", " : " ") + (all[k].starts_with("eu.") ? all[k].substr(3) + " desta peça" : all[k]);
+        return o;
+    }
     std::string piece(std::string_view f) const { const std::string p = raw(f); return p == Story::Me ? "esta peça" : p == Story::Player ? "quem joga" : p; }
     std::string event(std::string_view f) const { const std::string n = only(with, f); const auto i = tales.events.find(n); const std::string title = i == tales.events.end() ? "" : only(i->second.fields, "nome"); return !own(n).empty() ? own(n) : title.empty() ? n : title; }
     std::string price() const { return has("preco") ? " por " + raw("preco") : ""; }

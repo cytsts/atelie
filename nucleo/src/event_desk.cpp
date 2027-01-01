@@ -39,7 +39,7 @@ EventDesk::EventDesk(Editor& e, std::string f, std::string s, bool now, Forbids 
     for (const std::string& file : owned()) take(file), parse(file);
     book.compile(), book.languages.use("");
 }
-std::vector<std::string> EventDesk::files(const std::vector<std::string>& endings, const std::string& under) const {
+std::vector<std::string> EventDesk::on_disk(const std::vector<std::string>& endings, const std::string& under) const {
     std::vector<std::string> out;
     std::error_code none;
     constexpr size_t Most = 20000;                          // de arquivos olhados: uma pasta enorme não trava a janela
@@ -52,9 +52,19 @@ std::vector<std::string> EventDesk::files(const std::vector<std::string>& ending
     std::sort(out.begin(), out.end());
     return out;
 }
+std::vector<std::string> EventDesk::files(const std::vector<std::string>& endings, const std::string& under) const {
+    std::vector<std::string> out = on_disk(endings, under);
+    for (const auto& [file, h] : held) {
+        const auto i = std::lower_bound(out.begin(), out.end(), file);
+        const bool there = i != out.end() && *i == file;
+        if (there && !h.now && h.broken.empty()) out.erase(i);
+        else if (!there && h.now && (under.empty() || file.starts_with(under + "/")) && std::any_of(endings.begin(), endings.end(), [&](const std::string& e) { return file.ends_with(e); })) out.insert(i, file);
+    }
+    return out;
+}
 std::vector<std::string> EventDesk::owned() const {
-    std::vector<std::string> all = files({std::string(EventFile::Ending)}, "eventos");
-    for (const std::string& f : files({std::string(Language::Ending)}, "idiomas")) if (f.find('/', 8) == f.npos) all.push_back(f);
+    std::vector<std::string> all = on_disk({std::string(EventFile::Ending)}, "eventos");
+    for (const std::string& f : on_disk({std::string(Language::Ending)}, "idiomas")) if (f.find('/', 8) == f.npos) all.push_back(f);
     std::error_code none;
     if (fs::exists(path(State), none)) all.push_back(State);
     return all;
