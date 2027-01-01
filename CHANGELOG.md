@@ -40,3 +40,4 @@ Dois módulos grudados não deixam fresta: giro de 90 em 90 graus sai exato, e a
 Animação em quadros: a folha de quadros vira animações com nome, tempo por quadro e aviso no quadro marcado, e dura o mesmo com qualquer número de quadros por segundo.
 Mapa de azulejos: pintar, preencher e apagar por comandos, com a borda que se acerta sozinha, num arquivo em que mudar um azulejo muda uma linha. Veja com `build/azulejos/azulejos`.
 Modelo de fora e material: `trazer` põe um glTF conferido na pasta do projeto, e `revestir` dá a ele um material escrito em texto. Veja `docs/materiais.md`.
+Textura viva: salvar a imagem no Krita, no GIMP ou no PhotoCraft atualiza a cena em até um segundo, sem piscar. O material aceita `.kra`, `.ora` e `.psd`. Veja `docs/textura-viva.md`.

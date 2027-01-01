@@ -62,7 +62,8 @@ Medido em 30/12/2026, só o lado do Blender 5.3.1, já aberto, ao mudar uma medi
 | GIMP 3 | a testar | por `.ora`, a testar | a testar |
 
 Para mostrar um `.kra` na cena não é preciso nenhum deles: o arquivo é um zip e traz a imagem pronta em `mergedimage.png`. O `.ora` também, e o `.psd`
-traz a dele no fim. Quem lê os três, e o `.png`, é o motor: [como usar](../motor/LEIA-ME.md#arquivos-de-pintura).
+traz a dele no fim. Quem lê os três, e o `.png`, é o motor: [como usar](../motor/LEIA-ME.md#arquivos-de-pintura). E salvar
+atualiza a cena: [textura-viva.md](textura-viva.md).
 
 ### Agentes
 
@@ -81,7 +82,7 @@ traz a dele no fim. Quem lê os três, e o `.png`, é o motor: [como usar](../mo
 | `animacao/` | ossos, movimentos, mistura e pé no chão; só conta, sem placa de vídeo: [animacao.md](animacao.md) | MIT |
 | `mcp/` | servidor para agentes | MIT |
 | `pontes/blender/` | o que roda dentro do Blender: o script que espera os pedidos, e os exemplos | GPL 3.0 ou mais nova |
-| `pontes/pintura/` | vigia de arquivos e conversa com os programas de pintura; a leitura de `.kra`, `.ora` e `.psd` ficou no motor, junto das outras imagens | MIT |
+| `pontes/pintura/` | a [textura viva](textura-viva.md): o vigia de arquivos e quem troca a imagem salva; depois, a conversa com os programas de pintura; a leitura de `.kra`, `.ora` e `.psd` ficou no motor, junto das outras imagens | MIT |
 | `demos/` | onze jogos pequenos, com testes e passo a passo: [demos.md](demos.md) | MIT; na arte, a licença de cada arquivo |
 | `ferramentas/` | regras do repositório | MIT |
 
