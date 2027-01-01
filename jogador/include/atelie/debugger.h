@@ -33,7 +33,7 @@ public:
 
     bool on() const override { return live; }
     std::optional<ScriptStop> here(std::string_view file, int line, ScriptPause&) override;
-    bool fails(bool caught) const override { return caught ? held_error : loose_error; }
+    bool fails(bool caught) const override { return !closed && (caught ? held_error : loose_error); }
     ScriptGo stop(ScriptStop, const std::string& what, ScriptPause&) override;
 
 private:
@@ -63,6 +63,7 @@ private:
     std::function<void()> then;                             // o que fazer logo depois de responder
     bool live = false, ready = false;                       // entrou; e já mandou começar
     bool pausing = false, loose_error = true, held_error = false, ends_game = false;
+    bool closed = false;                                    // fecharam a janela com o jogo parado: não para mais
     int first_line = 1;                                     // como o outro lado conta as linhas
     std::map<int, std::map<std::string, std::string, std::less<>>> points;  // linha, arquivo e condição
     ScriptPause* paused = nullptr;
