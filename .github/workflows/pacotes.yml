@@ -82,14 +82,16 @@ jobs:
           apt-get update && apt-get install -y --no-install-recommends ./pacote/*.deb
       - name: Criar e testar um jogo, e abrir o editor sem tela
         run: |
-          ! ldd /usr/lib/atelie/build/*/* 2>/dev/null | grep "not found"
+          if ldd /usr/lib/atelie/build/*/* 2>/dev/null | grep "not found"; then exit 1; fi
           cd "$(mktemp -d)"
           atelie-novo "Ilha do Fim" --2d
           atelie-testar ilha-do-fim
           apt-get install -y --no-install-recommends mesa-vulkan-drivers  # a placa de vídeo, imitada pelo processador
           atelie --sem-janela editor.png
           atelie-jogar ilha-do-fim --sem-janela --passos 30 --foto jogo.png
-          test -s editor.png && test -s jogo.png
+          test -s editor.png
+          test -s jogo.png
+          ls -l *.png
 
   instala-rpm:
     needs: rpm
@@ -107,11 +109,13 @@ jobs:
           dnf install -y --setopt=install_weak_deps=False ./pacote/*.rpm
       - name: Criar e testar um jogo, e abrir o editor sem tela
         run: |
-          ! ldd /usr/lib/atelie/build/*/* 2>/dev/null | grep "not found"
+          if ldd /usr/lib/atelie/build/*/* 2>/dev/null | grep "not found"; then exit 1; fi
           cd "$(mktemp -d)"
           atelie-novo "Ilha do Fim" --2d
           atelie-testar ilha-do-fim
           dnf install -y --setopt=install_weak_deps=False mesa-vulkan-drivers  # a placa de vídeo, imitada pelo processador
           atelie --sem-janela editor.png
           atelie-jogar ilha-do-fim --sem-janela --passos 30 --foto jogo.png
-          test -s editor.png && test -s jogo.png
+          test -s editor.png
+          test -s jogo.png
+          ls -l *.png

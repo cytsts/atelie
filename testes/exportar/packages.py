@@ -98,7 +98,9 @@ def without_screen(probe):
         recipe = pacote.spec(package, place / "50% pronto")
         assert "Summary: Vila 100%% %%(touch pego) Ação\n" in recipe and "50%% pronto" in recipe and "Requires: libc.so.6(GLIBC_2.38)(64bit)\n" in recipe and "AutoReqProv: no" in recipe, recipe
         assert f"%dir /usr/share/doc/{short}\n" in recipe and "Recommends: alsa-lib\n" in recipe and "libasound2" in control, recipe
-        package.system, package.versions = {"libstdc++.so.6"}, {"GLIBCXX": (3, 4, max(pacote.CPP) + 1)}
+        package.system, package.versions = {"libstdc++.so.6"}, {"GLIBCXX": (3, 4, 31), "CXXABI": (1, 3, 15)}
+        assert pacote.debian_needs(package) == ["libstdc++6 (>= 14)"], pacote.debian_needs(package)
+        package.versions = {"GLIBCXX": (3, 4, 99)}
         try:
             sys.exit(f"ERRO: declarou uma libstdc++ que não conhece: {pacote.debian_needs(package)}")
         except Problem as problem:
