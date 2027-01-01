@@ -14,12 +14,6 @@ constexpr int White = 0;                                    // a primeira imagem
 constexpr float Letter = 16, Small = 14;
 static const Color Void = hex(0x26282C);                    // atrás do mapa, onde não há azulejo
 
-// O arquivo fica dentro da pasta também depois de seguidos os atalhos: um projeto baixado não faz o editor ler o que é de fora dele.
-static bool stays_in(const std::filesystem::path& file, const std::filesystem::path& folder) {
-    std::error_code bad, worse;
-    const auto real = std::filesystem::weakly_canonical(file, bad), top = std::filesystem::weakly_canonical(folder, worse);
-    return !bad && !worse && std::mismatch(top.begin(), top.end(), real.begin(), real.end()).first == top.end();
-}
 static std::string text_of(const std::filesystem::path& file) { const auto bytes = load_file(file.string()); return {bytes.begin(), bytes.end()}; }
 
 bool MapPanel::open(Renderer* renderer, Queue* queue, std::string& why) {

@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: MIT
 #include "atelie/map_tree.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <functional>
 #include <set>
 
 namespace atelie {
 namespace fs = std::filesystem;
+bool stays_in(const fs::path& file, const fs::path& folder) {
+    std::error_code bad, worse;
+    const auto real = fs::weakly_canonical(file, bad), top = fs::weakly_canonical(folder, worse);
+    return !bad && !worse && std::mismatch(top.begin(), top.end(), real.begin(), real.end()).first == top.end();
+}
 MapTree MapTree::load(const std::string& root) {
     MapTree tree;
     std::error_code bad;
@@ -18,6 +24,7 @@ MapTree MapTree::load(const std::string& root) {
         if (i->is_directory(unseen)) { if (name.starts_with(".")) i.disable_recursion_pending(); continue; }
         if (!name.ends_with(".mapa.toml")) continue;
         const std::string file = i->path().lexically_relative(root).generic_string();
+        if (i->is_symlink(unseen) && !stays_in(i->path(), root)) { tree.unread.push_back(file + ": é um atalho para fora da pasta do projeto"); continue; }
         if (i->is_regular_file(unseen) && i->file_size(unseen) > MostBytes) { tree.unread.push_back(file + ": passa de " + std::to_string(MostBytes >> 20) + " MB, e a árvore não o leu"); continue; }
         Flaws flaws;
         if (const auto map = TileMap::load(i->path().string(), flaws)) tree.maps.emplace(file, map->outline());

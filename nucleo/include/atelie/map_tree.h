@@ -4,6 +4,7 @@
 //     for (const MapTree::Line& l : tree.lines()) ...     // na ordem em que se mostra, com a profundidade
 #pragma once
 #include <cstdint>
+#include <filesystem>
 #include <map>
 #include <string>
 #include <vector>
@@ -11,6 +12,9 @@
 #include "atelie/tilemap.h"
 
 namespace atelie {
+// Se o arquivo fica dentro da pasta também depois de seguidos os atalhos: um projeto baixado não faz o programa ler o que é de fora dele.
+bool stays_in(const std::filesystem::path& file, const std::filesystem::path& folder);
+
 class MapTree {
 public:
     static constexpr int MostLooked = 20000;                // arquivos e pastas que se olham; além disso a pasta não é a de um projeto

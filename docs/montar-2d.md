@@ -53,7 +53,7 @@ que já está dito, e cada clique ou arrasto é um passo.
 | | dizer para que lado se chega olhando | **Chega olhando**, até aparecer o lado |
 | | dizer o tamanho do mapa | **Tamanho**, e arraste o retângulo |
 | | fazer o mapa dar a volta | **Volta lados** e **Volta alto** |
-| | abrir outro mapa do projeto | clique nele na árvore. Cada mapa guarda os passos dele, e se grava por si, com **Ctrl+S**. O que tem `*` mudou e não foi gravado |
+| | abrir outro mapa do projeto | clique nele na árvore. Cada mapa guarda os passos dele, e se grava por si, com **Ctrl+S**. O que tem `*` mudou e não foi gravado. O que é atalho para fora da pasta do projeto não entra na árvore |
 | | pôr este mapa dentro de outro | **Dentro de**, e clique no outro; nele mesmo, fica solto |
 | **Azulejos** | dar profundidade a uma camada | **Fundo**: 0.75, 0.5, 0.25, 0 e de volta |
 

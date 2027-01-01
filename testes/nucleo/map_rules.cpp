@@ -243,6 +243,13 @@ static void tree() {
     const auto big = t.flaws();
     const auto told = [&](const std::string& what) { return std::find(big.begin(), big.end(), what) != big.end(); };
     check(told("porao.mapa.toml, passagem.escada: leva a enorme.mapa.toml, que não foi lido: passa de 64 MB, e a árvore não o leu") && told("casas/ferreiro.mapa.toml: o pai, enorme.mapa.toml, não foi lido: passa de 64 MB, e a árvore não o leu"), "de quem aponta para um mapa que não se leu, diz por que não se leu");
+
+    // Um mapa que é atalho: para dentro do projeto, serve; para fora dele, não.
+    const auto away = std::filesystem::path(folder.string() + "-fora.mapa.toml");
+    std::filesystem::copy_file(folder / "vila.mapa.toml", away), std::filesystem::create_symlink(away, folder / "fora.mapa.toml"), std::filesystem::create_symlink("vila.mapa.toml", folder / "perto.mapa.toml");
+    t = MapTree::load(folder.string());
+    check(t.maps.contains("perto.mapa.toml") && !t.maps.contains("fora.mapa.toml") && std::find(t.unread.begin(), t.unread.end(), "fora.mapa.toml: é um atalho para fora da pasta do projeto") != t.unread.end(), "o mapa que é atalho para fora da pasta não se lê, e a árvore diz");
+    std::filesystem::remove(away);
     std::filesystem::remove_all(folder);
 
     TileMap crowd;
