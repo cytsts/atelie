@@ -30,4 +30,5 @@ Janela do editor, em `build/atelie/atelie`: painéis que se arrastam, se encaixa
 Animação: o personagem com ossos toca e mistura os movimentos do modelo, e assenta os pés no chão inclinado. Veja com `build/modelos/modelos --boneco`.
 Script em Lua: cria e muda peças pelos mesmos comandos, atende eventos, e o erro dele diz a linha sem derrubar a cena. Veja `docs/scripts.md`.
 Arquivo de pintura abre sem o programa que o gravou: `.kra`, `.ora`, `.psd` e `.png`. `build/motor/atelie_painting` diz o tamanho ou grava o PNG.
+Contrato de ferramenta: um arquivo diz o nome, o script e cada medida, com limite e padrão. `build/nucleo/ferramenta` confere, e recusa medida sem limite.
 Salvar a partida: vários espaços e um automático; a gravação anterior fica guardada, e arquivo estragado ou cortado é percebido sem derrubar o jogo.

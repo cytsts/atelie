@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
-# atelie::core   a cena, as que entram dentro dela, os comandos que a mudam e a partida guardada; não precisa de placa de vídeo nem de janela
-add_library(atelie_core STATIC src/commands.cpp src/library.cpp src/save.cpp src/scene.cpp)
+# atelie::core   a cena, as que entram dentro dela, os comandos que a mudam, a partida guardada e o contrato das ferramentas; não precisa de placa de vídeo nem de janela
+add_library(atelie_core STATIC src/commands.cpp src/library.cpp src/save.cpp src/scene.cpp src/tool.cpp)
 add_library(atelie::core ALIAS atelie_core)
 atelie_defaults(atelie_core)
 target_include_directories(atelie_core PUBLIC include)
@@ -17,6 +17,9 @@ if(NOT ANDROID)                                             # ferramenta de quem
   add_executable(cena tools/scene.cpp)
   atelie_defaults(cena)
   target_link_libraries(cena PRIVATE atelie_core)
+  add_executable(ferramenta tools/tool.cpp)
+  atelie_defaults(ferramenta)
+  target_link_libraries(ferramenta PRIVATE atelie_core)
   add_library(atelie_summary STATIC src/model.cpp src/summary.cpp)
   add_library(atelie::summary ALIAS atelie_summary)
   atelie_defaults(atelie_summary)

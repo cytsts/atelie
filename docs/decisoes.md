@@ -6,6 +6,10 @@ Uma por parágrafo, com o motivo. A mais nova em cima.
 existia e um defeito se lê a olho. A soma vai na primeira linha porque texto cortado no fim de uma linha parece inteiro. Uma cópia de segurança só,
 a gravação anterior: cobre a queda de luz e o disco cheio sem encher o celular. [Salvar](salvar.md).
 
+**31/12/2026 — O contrato de ferramenta é TOML, como a cena, e não aceita medida sem limite.** O leitor é o mesmo, e o arquivo começa por
+`[ferramenta]` com `formato = 1`, do jeito que a cena começa por `[cena]`. Controle, catálogo e agente tiram do limite o que podem pedir; sem ele,
+cada um inventaria o seu. [Contrato](contrato-de-ferramenta.md).
+
 **31/12/2026 — A física se pode trocar.** O Jolt e o Box2D ficam cada um num módulo, atrás de uma interface nossa. Biblioteca de fora pode parar,
 mudar de licença ou não servir no celular, e o jogo não deve ser refeito por isso. [Arquitetura](arquitetura.md).
 
