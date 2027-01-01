@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+fundo = 0
+prende = false
+
+[placar]
+tipo = "caixa"
+largura = 340
+ancora = "cima-esquerda"
+
+[vez]
+tipo = "texto"
+em = "placar"
+texto = ""
+
+[aviso]
+tipo = "texto"
+em = "placar"
+texto = ""
+visivel = false
+tamanho = "pequeno"
+
+[partida]
+tipo = "caixa"
+largura = 340
+ancora = "cima-direita"
+
+[pontos]
+tipo = "texto"
+em = "partida"
+texto = ""
+
+[meta]
+tipo = "texto"
+em = "partida"
+texto = ""
+tamanho = "pequeno"
+
+[botoes]
+tipo = "caixa"
+largura = 340
+ancora = "baixo-direita"
+
+[pausar]
+tipo = "botao"
+em = "botoes"
+texto = "@jogo.pausar"
