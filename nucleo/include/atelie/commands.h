@@ -97,7 +97,7 @@ public:
 
     Guard watch(Guard g) { return std::exchange(guard, std::move(g)); }  // devolve a de antes
 
-    // Se um comando não dá certo, ou deixaria a cena com defeito, nada muda.
+    // Se um comando não dá certo, ou deixaria a cena com defeito, nada muda. Se ele lança exceção, também não, e ela chega a quem chamou.
     Answer run(std::string_view name, const Arguments& with);
     Answer run(std::string_view line);                      // mover peca="mesa" em=[1, 2, 0]
     Answer run(const std::vector<std::string>& lines);      // todos ou nenhum, e um desfazer tira todos
@@ -121,7 +121,8 @@ private:
     };
     std::string apply(Change& change, std::string_view name, const Arguments& with) const;
     std::string apply(Change& change, std::string_view line) const;
-    Answer finish(Change& change, std::string wrong, std::string what);
+    Answer attempt(Change& change, const std::string& what, const std::function<std::string()>& work);  // vale tudo, ou nada muda
+    void take_back(const Change& change);                   // a cena, as fichas e a pasta como estavam antes dele
     std::string check(const Rule& rule, const Value& v) const;
     void put(const std::string& id, const std::optional<Piece>& p);
     void put(const CardId& id, const std::optional<Card>& c);

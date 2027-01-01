@@ -338,15 +338,24 @@ std::string Editor::apply(Change& change, std::string_view line) const {
     if (std::string wrong = read_command(line, name, with); !wrong.empty()) return wrong;
     return apply(change, name, with);
 }
-Answer Editor::finish(Change& change, std::string wrong, std::string what) {
-    if (wrong.empty() && guard.after) wrong = guard.after(change);
-    if (!wrong.empty()) {
-        for (const auto& [id, p] : change.before) put(id, p);
-        for (const auto& [id, c] : change.cards_before) put(id, c);
-        for (auto back = change.outside.rbegin(); back != change.outside.rend(); ++back) (*back)();  // o último que entrou sai primeiro
-        return {false, std::move(wrong)};
+void Editor::take_back(const Change& change) {
+    for (const auto& [id, p] : change.before) put(id, p);
+    for (const auto& [id, c] : change.cards_before) put(id, c);
+    for (auto back = change.outside.rbegin(); back != change.outside.rend(); ++back) (*back)();  // o último que entrou sai primeiro
+}
+// Faz `work` no que `change` segura. Se ela diz por que não deu, ou se quem confere diz, tudo volta. O comando do jogo que lança exceção também volta
+// inteiro, e ela segue para quem chamou: o que ele fez até ali não passou por conferência nenhuma.
+Answer Editor::attempt(Change& change, const std::string& what, const std::function<std::string()>& work) {
+    std::string wrong;
+    try {
+        wrong = work();
+        if (wrong.empty() && guard.after) wrong = guard.after(change);
+    } catch (...) {
+        take_back(change);
+        throw;
     }
-    Step step{std::move(what), {}, {}};
+    if (!wrong.empty()) return take_back(change), Answer{false, std::move(wrong)};
+    Step step{what, {}, {}};
     for (auto& [id, c] : change.cards_before) {
         const Card* now = held.find(id.first, id.second);
         auto after = now ? std::optional(*now) : std::nullopt;
@@ -363,17 +372,18 @@ Answer Editor::finish(Change& change, std::string wrong, std::string what) {
     }
     return {true, change.made};
 }
-Answer Editor::run(std::string_view name, const Arguments& with) { Change c(live, library, &held); std::string wrong = apply(c, name, with); return finish(c, std::move(wrong), std::string(name)); }
+Answer Editor::run(std::string_view name, const Arguments& with) { Change c(live, library, &held); return attempt(c, std::string(name), [&] { return apply(c, name, with); }); }
 Answer Editor::run(std::string_view line) { return run(std::vector<std::string>{std::string(line)}); }
 Answer Editor::run(const std::vector<std::string>& lines) {
     Change c(live, library, &held);
     c.together = lines.size() > 1;
-    std::string wrong, what;
-    for (size_t i = 0; i < lines.size() && wrong.empty(); i++) {
-        wrong = apply(c, lines[i]), what += (i ? "; " : "") + lines[i];
-        if (!wrong.empty() && lines.size() > 1) wrong = "comando " + std::to_string(i + 1) + ", " + wrong;
-    }
-    return finish(c, std::move(wrong), std::move(what));
+    std::string what;
+    for (size_t i = 0; i < lines.size(); i++) what += (i ? "; " : "") + lines[i];
+    return attempt(c, what, [&] {
+        for (size_t i = 0; i < lines.size(); i++)
+            if (const std::string wrong = apply(c, lines[i]); !wrong.empty()) return (lines.size() > 1 ? "comando " + std::to_string(i + 1) + ", " : "") + wrong;
+        return std::string();
+    });
 }
 
 // ---- desfazer ----

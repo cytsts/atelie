@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <random>
+#include <stdexcept>
 
 #include "atelie/commands.h"
 #include "atelie/image.h"
@@ -286,6 +287,33 @@ static void watched() {
     e.watch({});
     check(e.run("rodar").ok && ran == 1 && e.run("apagar peca=\"sala\"").ok && e.scene().pieces.empty(), "sem quem confira, tudo vale");
 }
+static Cards heroes() {                                     // um tipo de ficha, sem ficha nenhuma
+    Flaws f;
+    return *Cards::read({{"heroi.tipo.toml", "[tipo]\nformato = 1\nnome = \"Heróis\"\n\n[campos.vida]\nnome = \"Vida\"\ntipo = \"inteiro\"\nde = 0\nate = 10\npadrao = 5\n"}}, f);
+}
+// O comando do jogo que apaga onze peças, muda uma ficha, põe um arquivo na pasta e lança exceção: volta tudo, sem virar passo, e ela chega a quem chamou.
+static void thrown() {
+    Scene s;
+    for (int i = 0; i < 12; i++) s.pieces["pedra-" + std::to_string(i)] = {"Pedra", "", "", {}};
+    Cards cards = heroes();
+    cards.cards["heroi"]["ana"].insert_or_assign("vida", 7);
+    Editor e(s, nullptr, "", cards);
+    int files = 0;
+    e.teach(Command{"estourar", "Dá errado.", {}, [&](Change& c, const Arguments&) -> std::string {
+        for (int i = 0; i < 11; i++) c.remove("pedra-" + std::to_string(i));
+        c.edit("nova").name = "Nova", c.card("heroi", "ana").insert_or_assign("vida", 1), c.card("heroi", "bia").insert_or_assign("vida", 2);
+        files++, c.made_outside([&] { files--; });
+        throw std::runtime_error("bum");
+    }});
+    const auto burst = [&](const std::function<void()>& work) { try { work(); return std::string(); } catch (const std::runtime_error& x) { return std::string(x.what()); } };
+    const auto same = [&] { return e.scene() == s && e.cards() == cards && files == 0 && e.undoable() == 0; };
+    check(burst([&] { e.run("estourar", {}); }) == "bum" && same(), "o comando que apaga onze e lança não muda nada, e a exceção segue");
+    check(burst([&] { e.run(std::vector<std::string>{"nomear peca=\"pedra-11\" nome=\"Outra\"", "apagar_ficha tipo=\"heroi\" nome=\"ana\"", "estourar"}); }) == "bum" && same(), "no meio de outros, o que eles fizeram também volta");
+    e.watch({{}, [](const Change&) -> std::string { throw std::runtime_error("guarda"); }});
+    check(burst([&] { e.run("apagar peca=\"pedra-0\""); }) == "guarda" && same(), "e se quem lança é quem confere, também");
+    e.watch({});
+    check(e.run("apagar peca=\"pedra-0\"").ok && e.undoable() == 1 && !e.undo().empty() && same(), "depois disso o editor segue, e se desfaz como antes");
+}
 
 int main(int argc, char** argv) {
     if (argc != 3) return 2;
@@ -293,7 +321,7 @@ int main(int argc, char** argv) {
     const std::string folder = argv[1];
     const auto yard = Scene::load(folder + "/patio.cena.toml", f), square = Scene::load(folder + "/praca.cena.toml", f);
     if (!yard || !square) return 2;
-    each(*yard), refusals(*yard), together(*yard), taught(*yard), clumsy(*yard), ceiling(*yard), watched();
+    each(*yard), refusals(*yard), together(*yard), taught(*yard), clumsy(*yard), ceiling(*yard), watched(), thrown();
     for (unsigned seed = 1; seed <= 20; seed++) hundred(seed % 2 ? *yard : *square, seed);
     hundred(Scene{}, 21), big(), tool(folder, argv[2]);
     printf("%d conferências, %d erros\n", done, errors);

@@ -658,6 +658,12 @@ static void mass() {
     editor.teach(Command{"limpar", "Tira tudo.", {}, [](Change& change, const Arguments&) { while (!change.scene().pieces.empty()) change.remove(change.scene().pieces.begin()->first); return std::string(); }});
     said = call(server, "limpar");
     check(refused(said, "limpar: apaga 31 peças num pedido", "apagar-em-massa") && editor.scene() == s, "o comando do jogo que apaga também pede: " + said.text);
+
+    // O que apaga onze e estoura não fica com elas apagadas: nem sozinho, nem dentro de `fazer`.
+    editor.teach(Command{"estourar", "Apaga onze e dá errado.", {}, [](Change& change, const Arguments&) -> std::string { change.remove("pedra-0"); throw std::runtime_error("bum"); }});
+    check(failed(ask(server, "tools/call", "{\"name\":\"estourar\",\"arguments\":{}}")) == "-32603 o servidor tropeçou: bum" && editor.scene() == s && !editor.undoable(), "o comando que apaga onze e estoura não muda a cena");
+    check(failed(ask(server, "tools/call", "{\"name\":\"fazer\",\"arguments\":{\"comandos\":[\"nomear peca=\\\"solta\\\" nome=\\\"Outra\\\"\",\"estourar\"]}}")) == "-32603 o servidor tropeçou: bum" && editor.scene() == s && !editor.undoable(), "nem dentro de fazer, com o que veio antes dele");
+
     Mcp freed(editor, "", nullptr, {}, {.erase = true});
     check(call(freed, "fazer", three).ok && editor.scene().pieces.size() == 20, "liberado, apaga");
     check(editor.run("limpar", {}).ok && editor.scene().pieces.empty(), "fora do servidor, no editor, a pessoa não precisa liberar nada");

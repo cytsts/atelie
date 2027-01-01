@@ -239,7 +239,7 @@ O que não chega a ser um pedido volta como erro do JSON-RPC, e o servidor conti
 | -32600 | não é um pedido: falta `method`, `jsonrpc` não é `"2.0"`, vieram vários numa lista, ou a linha passa de 1 MiB |
 | -32601 | método que o servidor não tem. Ele tem `initialize`, `ping`, `tools/list` e `tools/call` |
 | -32602 | `params` fora do formato, ou ferramenta que não há |
-| -32603 | um comando do jogo estourou no meio. O que ele já tinha mudado fica: confira com `ver` |
+| -32603 | um comando do jogo estourou no meio. Nada muda: o que ele, ou os outros do mesmo `fazer`, já tinham feito volta ao que era |
 
 O JSON é lido com limites: até 64 níveis um dentro do outro, chave repetida é recusada, e texto tem de ser UTF-8.
 
