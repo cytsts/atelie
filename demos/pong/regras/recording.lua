@@ -59,7 +59,24 @@ function recording.save(tape)
   }
 end
 
--- O que dá para ver sem jogar. Cada troca é conferida ao repetir.
+-- Cem mil trocas, uma a uma, não caberiam no teto de instruções de uma chamada. Por isso quem as confere é o gsub, com estas tabelas: cada ordem
+-- que existe vira um ponto, e cada letra de duração vira tantos pontos quanto vale, para o tamanho do texto ser a soma.
+local known, dots = {}, {}
+for order = 0, rules.LAST_ORDER do
+  if rules.is_order(order) then known[letters(order)] = "." end
+end
+for i = 1, #LETTERS do dots[LETTERS:sub(i, i)] = ("."):rep(i - 1) end
+
+local function orders_trouble(orders, steps)
+  local wrong = orders:gsub("(....)..", "%1"):gsub("..", known):find("[^.]")
+  if wrong then return "troca " .. (wrong + 1) // 2 .. ": essa ordem não existe" end
+  local empty = orders:gsub("....(..)", "%1"):gsub("..", {AA = "."}):find(".", 1, true)
+  if empty then return "troca " .. (empty + 1) // 2 .. ": não dura nenhum passo" end
+  local total = #orders:gsub("....(.).", "%1"):gsub(".", dots) * 64 + #orders:gsub(".....(.)", "%1"):gsub(".", dots)
+  if total ~= steps then return "a gravação diz ter " .. steps .. " passos, e tem " .. total end
+end
+
+-- O que dá para ver sem jogar. Só ao repetir se vê se há passos depois do fim da partida.
 local function trouble(saved)
   if type(saved) ~= "table" then return "não é uma gravação" end
   if saved.rules ~= recording.RULES then return "a gravação é de outra versão das regras" end
@@ -72,6 +89,7 @@ local function trouble(saved)
   if wrong then return "troca " .. (wrong - 1) // PIECE + 1 .. ": há uma letra que não serve" end
   if math.type(saved.steps) ~= "integer" or saved.steps < 0 then return "não diz quantos passos tem" end
   if saved.full ~= nil and saved.full ~= true then return "não diz direito se encheu" end
+  return orders_trouble(orders, saved.steps)
 end
 
 -- Abre uma gravação guardada no meio da partida, para continuar a anotar nela. Estragada, devolve nil e o motivo.
@@ -92,7 +110,7 @@ end
 function recording.replay(saved)
   local why = trouble(saved)
   if why then return nil, why end
-  return {game = rules.new_game(saved.seed, saved.goal), orders = saved.orders, steps = saved.steps, at = 1, done = 0, left = 0, right = 0, count = 0}
+  return {game = rules.new_game(saved.seed, saved.goal), orders = saved.orders, at = 1, left = 0, right = 0, count = 0}
 end
 
 -- Repete até `most` passos, e deixa em `run.game` a partida depois deles. Devolve true quando a gravação acabou, e false se ainda há passos;
@@ -100,17 +118,13 @@ end
 function recording.advance(run, most, see)
   for _ = 1, most do
     if run.count == 0 then
-      if run.at > #run.orders then
-        if run.done ~= run.steps then return nil, "a gravação diz ter " .. run.steps .. " passos, e tem " .. run.done end
-        return true
-      end
+      if run.at > #run.orders then return true end
       run.left, run.right, run.count = piece(run.orders, run.at)
       run.at = run.at + PIECE
-      if run.count == 0 then return nil, "troca " .. run.at // PIECE .. ": não dura nenhum passo" end
     end
     local game, notices = rules.step(run.game, run.left, run.right)
     if not game then return nil, "troca " .. run.at // PIECE .. ": " .. notices end
-    run.game, run.count, run.done = game, run.count - 1, run.done + 1
+    run.game, run.count = game, run.count - 1
     if see then see(game, notices) end
   end
   return false

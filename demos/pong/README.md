@@ -155,7 +155,7 @@ build/nucleo/testar demos/pong                    # todos, em 20 segundos
 Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` os roda. As regras abrem num
 ambiente que só tem contas com inteiros: se usarem `math.sin`, o sorteio do Lua ou a cena, o teste cai.
 
-Um passo com duas máquinas e a gravação gasta 458 instruções, de um teto de um milhão por chamada. Repetir mil passos de uma gravação, 301 mil.
+Um passo com duas máquinas e a gravação gasta 460 instruções, de um teto de um milhão por chamada. Repetir mil passos de uma gravação, 298 mil.
 
 ## O que falta
 

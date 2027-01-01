@@ -79,7 +79,10 @@ teste("cheia, a gravação avisa, para de anotar, e o que tem ainda serve", func
   assert(recording.add(tape, 3, 0), "a mesma ordem ainda cabe")
   same(select(2, recording.add(tape, 4, 0)), "a gravação encheu")
   local function still_full(what)                              -- a ordem da última troca também não entra: abriria um buraco no meio da partida
-    for _, order in ipairs({3, 4, 3}) do same({recording.add(tape, order, 0) or false, select(2, recording.add(tape, order, 0))}, {false, "a gravação encheu"}, what) end
+    for _, order in ipairs({3, 4, 3}) do
+      local noted, why = recording.add(tape, order, 0)
+      same(not noted and why, "a gravação encheu", what)
+    end
     local saved = recording.save(tape)
     same({saved.steps, #saved.orders}, {4, 18}, what)
     return saved
@@ -101,6 +104,10 @@ teste("gravação estragada é recusada, com o motivo", function()
     {"goal", 0, "a partida vai de 1 a 99 pontos"}, {"goal", nil, "não diz até quantos pontos vai"}, {"orders", "AAAAA", "as ordens estão cortadas"},
     {"orders", 7, "as ordens estão cortadas"}, {"orders", "AAAAAFAA AAF", "troca 2: há uma letra que não serve"},
     {"orders", "AAAAAé", "as ordens estão cortadas"}, {"steps", -1, "não diz quantos passos tem"}, {"steps", "5", "não diz quantos passos tem"},
+    {"steps", 6, "a gravação diz ter 6 passos, e tem 5"}, {"orders", "", "a gravação diz ter 5 passos, e tem 0"},
+    {"orders", "AAAAAFAAAAAA", "troca 2: não dura nenhum passo"},
+    {"orders", "AAAAABBlAAAE", "troca 2: essa ordem não existe"},        -- Bl é 101, a tecla com força zero
+    {"orders", "AAAAABAAg1AE", "troca 2: essa ordem não existe"},        -- g1 é 2101, um a mais que o último lugar do dedo
     {"full", false, "não diz direito se encheu"},
     {"orders", ("A"):rep(recording.MOST * 6 + 6), "a gravação é comprida demais"},
   }
@@ -113,15 +120,11 @@ teste("gravação estragada é recusada, com o motivo", function()
     end
   end
   same(select(2, recording.replay(nil)), "não é uma gravação")
-  local late = {
-    {"steps", 6, "a gravação diz ter 6 passos, e tem 5"}, {"orders", "AAAAAA", "troca 1: não dura nenhum passo"},
-    {"orders", "AAAAABBlAAAE", "troca 2: essa ordem não existe"},        -- Bl é 101, a tecla com força zero
-  }
-  for index, case in ipairs(late) do
-    local saved = tape()
-    saved[case[1]] = case[2]
-    local done, why = recording.advance(assert(recording.replay(saved)), 100)
-    same(done == nil and why, case[3], "ao repetir, caso " .. index)
+  local _, cut = play(3, 1, common.simple(), common.computer("easy", 1))
+  cut.orders = cut.orders:sub(1, -7)
+  for _, open in ipairs({recording.replay, recording.open}) do
+    local got, why = open(cut)
+    assert(got == nil and why:find("^a gravação diz ter %d+ passos, e tem %d+$"), "cortada numa troca inteira: " .. tostring(why))
   end
   local _, whole = play(2, 1, common.simple(), common.computer("easy", 1))
   whole.orders, whole.steps = whole.orders .. "AAAAAB", whole.steps + 1
@@ -168,11 +171,13 @@ teste("o passo é barato, e toda chamada cabe em 800 mil instruções", function
   dizer("repetir mil passos: " .. spent .. " instruções")
   assert(spent > 1000 and spent < 800000)
 
-  local long = {rules = recording.RULES, seed = 1, goal = 7, steps = recording.MOST, orders = ("AAAAAB"):rep(recording.MOST)}
-  coroutine.yield()
-  whole = restam()
-  assert(recording.save(assert(recording.open(long))).orders == long.orders and recording.replay(long))
-  rules.restore(game)
-  machine.restore(left)
-  assert(whole - restam() < 10000, "abrir e guardar a maior: " .. whole - restam())
+  for letters, count in pairs({AAAAAB = 1, ["AAAA__"] = 4095}) do         -- a maior, com a troca mais curta e com a mais comprida
+    local long = {rules = recording.RULES, seed = 1, goal = 7, steps = recording.MOST * count, orders = letters:rep(recording.MOST)}
+    coroutine.yield()
+    whole = restam()
+    assert(recording.save(assert(recording.open(long))).orders == long.orders and recording.replay(long))
+    rules.restore(game)
+    machine.restore(left)
+    assert(whole - restam() < 20000, "abrir e guardar a maior: " .. whole - restam())
+  end
 end)
