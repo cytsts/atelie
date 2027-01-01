@@ -48,8 +48,8 @@ local function textos()
   local quais = contra() and "cores" or "nos"
   mudar_na_tela("pontos", "texto", "@jogo.pontos_" .. quais .. "|" .. jogo.score[1] .. "|" .. jogo.score[2], "placar")
   mudar_na_tela("regra", "texto", "@jogo.regra_" .. variante.name .. "|" .. variante.goal, "placar")
-  cartas.escreve("vale", "@jogo.vale|" .. jogo.worth, {x = -250, y = -244, altura = 24, cor = CREME})
-  cartas.escreve("vazas", "@jogo.vazas", {x = -250, y = -322, altura = 16, cor = CREME})
+  cartas.escreve("vale", "@jogo.vale|" .. jogo.worth, {x = -226, y = -244, altura = 24, cor = CREME})
+  cartas.escreve("vazas", "@jogo.vazas", {x = -226, y = -322, altura = 16, cor = CREME})
   for vaza = 1, 3 do
     local fechada = jogo.tricks[vaza]
     local quem = fechada and fechada.winner
@@ -281,7 +281,7 @@ local function fecha_vaza(vaza)                              -- a carta que ganh
   mesa.depois(function()
     sem_estrelas()
     aviso()
-    leva(jogadas, vaza.winner > 0 and lado(melhor.jogador).mao or {-250, -286}, 0.3)
+    leva(jogadas, vaza.winner > 0 and lado(melhor.jogador).mao or {-226, -286}, 0.3)
     jogadas = {}
     tocar("som/carta.wav")
     mesa.depois(continua)
@@ -350,7 +350,7 @@ function comeco()
   cartas.imagem("Pano", "arte/pano.png", 0, 0, 0)
   monte = cartas.nova{x = MONTE.x, y = MONTE.y, escala = MONTE.escala, ordem = 4}
   for vaza = 1, 3 do
-    local disco = criar{nome = "Vaza", numero = "vaza-" .. vaza, em = {-250 + (vaza - 2) * 46, -286}}
+    local disco = criar{nome = "Vaza", numero = "vaza-" .. vaza, em = {-226 + (vaza - 2) * 46, -286}}
     mudar(disco, "imagem.arquivo", "arte/vaza.png")
     mudar(disco, "imagem.lisa", true)
     mudar(disco, "imagem.ordem", 3)

@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
 [tela]
 formato = 1
-fundo = 0.2
+fundo = 0
 comeca = "de-novo"
 volta = "menu"
 
 [quadro]
 tipo = "caixa"
-largura = 440
+largura = 360
 ancora = "baixo-direita"
 
 [resultado]

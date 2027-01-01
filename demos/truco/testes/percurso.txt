@@ -19,8 +19,6 @@ espera 20
 foto resposta
 espera 800
 clica 656 622                # o cinco de ouros, com o mouse
-espera 10
-foto clicou
 espera 800
 botao GPAD_A                 # a dama, com o controle
 espera 800
