@@ -125,7 +125,9 @@ public:
     int picture(const std::string& file, Filter);           // o lugar dela em `pictures`; abre se ainda não está lá
     int picture(const std::string& name, Pixels made, Filter);  // uma feita em memória, de 4 canais: outra a cada chamada, e por isso só uma vez por jogo
     const FrameSheet* sheet(const std::string& file);       // a folha de quadros, que vale até o jogo acabar; nulo, com aviso, se não abre
-    void trouble(const std::string& what);                  // avisa um defeito, uma vez só cada um; o jogo segue
+    void trouble(const std::string& what) { trouble(what, place(), false); }  // avisa um defeito, uma vez só cada um; o jogo segue
+    ScriptPlace place() const { return acting ? acting->at() : ScriptPlace{}; }  // onde está o script que chamou a função do motor que roda agora; sem linha, se nenhum
+    std::string speaking() const { return acting ? *speaker : ""; }  // a peça do script que está rodando, ou "cena"; vazio se nenhum
 
     Project project;
     Settings settings;                                      // o que a pessoa escolheu nas opções. O módulo oferece as dele em `offer` e as lê a cada quadro: docs/opcoes-e-idiomas.md
@@ -140,6 +142,8 @@ public:
     bool still = false;                                     // quem joga está a caminho de outro mapa: `acao`, `apertou` e `dedo` dizem ao script que nada está apertado. O que segue apertado volta a valer na chegada
     bool over = false;                                      // alguém pediu para fechar o jogo, como o botão de sair de uma tela: quem tem a janela olha a cada quadro
     std::function<void(const std::string&)> says;           // o que os scripts dizem; sem ela, vai para a saída do programa
+    std::function<void(const std::string& what, const ScriptPlace&, bool fell)> warns;  // cada defeito novo, e onde; `fell`: um script parou com esse erro
+    ScriptDebugger* debugger = nullptr;                     // quem depura os scripts que ainda vão abrir
 
 private:
     struct Input { float value = 0; bool pressed = false, stale = false; };  // `stale`: já estava apertada quando um módulo ficou com a entrada
@@ -202,6 +206,10 @@ private:
     size_t births = 0;
     size_t asked = 0;                                       // quantos já esperaram neste passo
     bool running = false;                                   // há um script rodando
+    const Script* acting = nullptr;                         // e qual
+    const std::string* speaker = nullptr;
+    void trouble(const std::string& what, const ScriptPlace& where, bool fell);
+    template <class F> auto act(const Script& who, const std::string& piece, F work) { running = true, acting = &who, speaker = &piece; const auto r = work(); running = false, acting = nullptr; return r; }
     std::vector<Ground> floors;
     struct Drawn { std::string piece; size_t first, end; };
     std::vector<Drawn> touchable;                           // as imagens de `sprites.list` que são de peça com script

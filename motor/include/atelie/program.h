@@ -50,6 +50,7 @@ public:
     void render();                                          // um quadro, já; é assim que `check` anda
     bool replay(const std::string& file);                   // em `check`: chama `update` com cada momento gravado, no tempo em que veio; falso, com aviso, se não der
     void quit();
+    bool breathe();                                         // no meio de um `update` que demora, como o do jogo parado pelo depurador: a janela atende, e mostra de novo o que `draw` der. O tempo até aqui não conta para o próximo quadro. Falso: quem usa a fechou
     void toggle_fullscreen();                               // entra e sai dela
     bool fullscreen() const;
     void set_vsync(bool);                                   // um quadro por vez que a tela mostra; vale a partir do próximo quadro

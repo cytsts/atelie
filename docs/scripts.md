@@ -159,6 +159,41 @@ caixa.lua, linha 3: unexpected symbol near '='
 - Um comando recusado também é erro. Para tentar sem parar, o script usa `pcall(mover, caixa, lugar)`.
 - A mensagem do próprio Lua vem em inglês, como ele a escreve.
 
+## Depurar
+
+O jogador espera um depurador antes de abrir o jogo, e fala com ele por um protocolo aberto, o [DAP](https://microsoft.github.io/debug-adapter-protocol/):
+
+```
+ATELIE_DEPURAR_SENHA=uma-senha-de-16-letras-ou-mais build/jogador/jogador PASTA --depurar 4711
+```
+
+Depois de `--depurar` vem uma porta de `127.0.0.1`, em que `0` é qualquer uma livre, ou o caminho de um soquete do Unix. Ele nunca ouve fora da máquina. A senha é
+sua, outra a cada vez, e serve a um programa só: quando ele entra, a porta se fecha. Se ele some, o jogo segue sem depurador.
+
+No VS Code, crie a pasta `~/.vscode/extensions/atelie-0.0.1` com este `package.json`, que só dá nome ao tipo, e abra o programa de novo:
+
+```json
+{"name": "atelie", "publisher": "local", "version": "0.0.1", "engines": {"vscode": "^1.70.0"},
+ "contributes": {"breakpoints": [{"language": "lua"}], "debuggers": [{"type": "atelie", "label": "Ateliê", "languages": ["lua"]}]}}
+```
+
+E no projeto, em `.vscode/launch.json`, com o jogador já aberto e esperando:
+
+```json
+{"version": "0.2.0", "configurations": [
+  {"name": "Ateliê", "type": "atelie", "request": "attach", "debugServer": 4711, "senha": "uma-senha-de-16-letras-ou-mais"}]}
+```
+
+- Há ponto de parada com condição, entrar, passar por cima, sair, pausar, a pilha, as variáveis e os campos da peça, que também se mudam, e contas com o script parado.
+- O script para sozinho no erro que ele não segura. Os que ele segura com `pcall`, só se você marcar.
+- Parado, o jogo não anda: nem o relógio, nem o som, nem o teto de instruções. A janela continua atendendo. No começo da primeira cena ela ainda não abriu.
+- **Pausar** para na próxima linha de script que rodar: numa cena em que nenhum tem `passo`, só quando algo acontecer.
+- **Passar por cima** de um `coroutine.yield()` espera aquela corrotina voltar. No fim da função que o motor chamou, para na próxima vez que o script rodar.
+- O que o script diz, os avisos do motor e os erros chegam como `output`, com arquivo e linha. Em `data.tipo` vem `dizer`, `aviso` ou `erro`.
+- A conta de `pensar` roda ao lado do jogo, e ali não se para. Nas regras de herói dos [eventos](eventos.md) também não.
+
+Sem `--depurar`, nada disso é ligado, e o script custa o mesmo.
+
 ## O que o script não faz
 
 - **Não alcança arquivo sozinho nem roda programa.** Só há `incluir` e `ler_texto`, que o motor atende. Não há `io`, `os`, `package`, `debug`, `require`, `dofile` nem `loadfile`: nem são compilados.
@@ -202,7 +237,7 @@ Se a função muda a cena, faça um [comando](comandos.md#um-comando-do-jogo) em
 
 ### Outra linguagem
 
-O Lua fica todo em `nucleo/src/lua.cpp`, atrás de `Script`, e nenhum outro arquivo o inclui. Outra linguagem entra com outro arquivo como esse e
+O Lua fica todo em `nucleo/src/lua.cpp`, com o depurador em `lua_debug.h`, que é um pedaço dele, atrás de `Script`, e nenhum outro arquivo o inclui. Outra linguagem entra com outro arquivo como esse e
 uma função como `lua_script`, que recebe a mesma lista. O jogo, a cena e os comandos não mudam. Os testes de `testes/nucleo/script.cpp` e
 `testes/nucleo/match.cpp` dizem o que ela precisa cumprir.
 

@@ -30,6 +30,11 @@ set_tests_properties(game_maps_example PROPERTIES REQUIRED_FILES "${lands}")
 add_test(NAME game_maps_photos COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/maps.py" $<TARGET_FILE:jogador> $<TARGET_FILE:atelie_compare> "${CMAKE_BINARY_DIR}/fotos-mapas")
 set_tests_properties(game_maps_photos PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK jogador LABELS gpu REQUIRED_FILES "${lands}")
 
+# O depurador do jogador, por um cliente DAP pequeno: cada pedido, e o que dá errado. Sem janela; e, na tela virtual, o jogo parado com a janela atendendo.
+add_test(NAME debugger COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/debugger.py" $<TARGET_FILE:jogador>)
+add_test(NAME debugger_window COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/debugger.py" $<TARGET_FILE:jogador> --janela)
+set_tests_properties(debugger debugger_window PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK jogador LABELS gpu REQUIRED_FILES "${CMAKE_CURRENT_SOURCE_DIR}/../motor/virtual_screen.py")
+
 # Os movimentos e efeitos ligados ao jogo: cenas pequenas, e o jogo de exemplo, que é o do guia.
 add_executable(atelie_game_effects_test effects.cpp)
 atelie_defaults(atelie_game_effects_test)

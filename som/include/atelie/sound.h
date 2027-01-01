@@ -65,6 +65,7 @@ public:
     void person(const Volumes& all);                        // o que a pessoa escolheu nas opções: multiplica o do jogo, que continua sendo o que volume() diz
     void listen(Vec3 at, Vec3 front = {0, 1, 0}, Vec3 up = {0, 0, 1});  // de onde se ouve: quase sempre, a câmera
 
+    void hold(bool on);                                     // tudo se cala onde está, e depois segue dali: para o jogo parado pelo depurador. Em Memory não há o que parar: quem anda o som é mix()
     std::vector<float> mix(double seconds);                 // só em Memory: anda esse tempo e devolve o que se ouviria
 
 private:

@@ -39,7 +39,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/formato-da-cena.md](docs/formato-da-cena.md): como uma cena se escreve, em 2D e 3D, e como conferir uma
 - [docs/formatos.md](docs/formatos.md): a versão de cada arquivo e das ferramentas do MCP, o que quebra, o conversor que se exige e o teste que cobra
 - [docs/comandos.md](docs/comandos.md): os comandos que mudam uma cena, os limites, o desfazer e como fazer um novo
-- [docs/scripts.md](docs/scripts.md): dar comportamento às peças com um script em Lua, em um arquivo ou vários, os eventos, os tetos e a lista do que o motor oferece
+- [docs/scripts.md](docs/scripts.md): dar comportamento às peças com um script em Lua, em um arquivo ou vários, os eventos, os tetos, o depurador e a lista do que o motor oferece
 - [docs/telas.md](docs/telas.md): menu, opções, placar, tabuleiro e cartas: o arquivo da tela, as funções do script, as teclas e como ela se ajeita em qualquer janela
 - [docs/eventos.md](docs/eventos.md): eventos sem código, em comandos em português: baú, porta, loja, missão e conversa; chaves, variáveis, grupo e bolsa, o contrato com o script e a batalha, o teste em texto e a conferência
 - [docs/opcoes-e-idiomas.md](docs/opcoes-e-idiomas.md): a tela de Opções pronta ou a do jogo, os textos num arquivo por idioma, a conferência de tradução, as opções de um módulo e o que a letra cobre

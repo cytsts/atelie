@@ -30,6 +30,13 @@ extern uint32_t gMonitorCount;
 extern bool gCaptureCursorOnMouseDown;
 extern "C" bool initMemAlloc(const char*);
 extern "C" void exitMemAlloc(void);
+#ifdef __ANDROID__                                          // lá quem atende a janela é o sistema
+static void platformUpdateLastInputState() {}
+static bool handleMessages(WindowDesc*) { return false; }
+#else
+void platformUpdateLastInputState();
+bool handleMessages(WindowDesc*);
+#endif
 
 namespace atelie {
 using Clock = std::chrono::steady_clock;
@@ -185,6 +192,19 @@ public:
         std::this_thread::sleep_for(std::chrono::duration<double>(p.quality.rest(std::chrono::duration<double>(t.time_since_epoch()).count())));
         p.spent.rest += since(t);
     }
+    bool breathe() {
+        const int w = mSettings.mWidth, h = mSettings.mHeight;
+        platformUpdateLastInputState();
+        if (handleMessages(p.window)) return requestShutdown(), false;
+        before = Clock::now();
+        if (w != mSettings.mWidth || h != mSettings.mHeight) {  // o motor só refaria as telas no fim do quadro, e até lá não haveria onde desenhar
+            ReloadDesc d = {};
+            d.mType = RELOAD_TYPE_RESIZE, Unload(&d), Load(&d), shown = {};
+        }
+        if (p.window->minimized || !loaded || before - shown < std::chrono::milliseconds(100)) return true;
+        Draw(), shown = before = Clock::now();
+        return true;
+    }
     void change(Level to) {
         if (to == wanted) return;
         wanted = to;
@@ -269,7 +289,7 @@ private:
     SwapChain* swapchain = nullptr;
     int frame = 0;
     std::ofstream recording;
-    Clock::time_point before;
+    Clock::time_point before, shown;                        // `shown`: a última vez que se desenhou no meio de um quadro
     bool started = false;
     Moment last;
 };
@@ -289,6 +309,7 @@ bool Program::replay(const std::string& file) {
     for (const Moment& m : list) keyboard.repeat(m.held), mouse.moved_x = m.look.x, mouse.moved_y = m.look.y, actions.read(m), update(m.step());
     return true;
 }
+bool Program::breathe() { return !window || shell->breathe(); }
 void Program::quit() { if (window) requestShutdown(); }
 void Program::toggle_fullscreen() { if (window) toggleFullscreen(window); }
 bool Program::fullscreen() const { return window && window->fullScreen; }
