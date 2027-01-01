@@ -82,6 +82,7 @@ public:
         std::string focus;
         std::map<std::string, float, std::less<>> rolled;   // quanto cada caixa e cada lista andou
         std::map<std::string, int, std::less<>> rows;       // em que linha o foco está, em cada lista
+        std::map<std::string, int, std::less<>> chosen;     // a linha escolhida da última conta: mudou por fora, a lista vai até ela
         std::string revealed, focus_in;                     // quem já foi trazido à vista, e a caixa de quem tem o foco
         Region focus_at, window;                            // onde ele estava, e em que janela: se ele some, o foco passa ao vizinho
         const Spot* find(std::string_view id) const { for (const Spot& s : spots) if (s.id == id) return &s; return nullptr; }

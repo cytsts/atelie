@@ -149,7 +149,11 @@ void Screens::place(const GameScreen& s, Shown& o, const Control& c, Region all,
             me.row = row, me.content = row * float(c.items().size()), me.view = all;
             float& rolled = o.rolled[c.id];
             rolled = std::clamp(rolled, 0.f, std::max(0.f, me.content - me.view.h));
-            int& at = o.rows.try_emplace(c.id, std::max(0, int(c.number("escolhido")) - 1)).first->second;
+            int &at = o.rows[c.id], &was = o.chosen[c.id];
+            if (const int chosen = int(c.number("escolhido")); chosen != was) {
+                was = chosen;
+                if (chosen > 0) at = chosen - 1, rolled = std::clamp(rolled, std::max(0.f, float(chosen) * row - me.view.h), float(at) * row);
+            }
             at = std::clamp(at, 0, std::max(0, int(c.items().size()) - 1));
             break;
         }

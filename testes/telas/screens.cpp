@@ -304,6 +304,10 @@ static void used() {
         p.mouse = Vec2{a.x, a.y + 2}, p.frame(), check(p.focus() == "fases" && p.s.shown()[0].rows.at("fases") == 5 && p.s.focused(), "passar o mouse por cima dá o foco, na linha certa");
         p.tap(K_ENTER), check(p.said() == "fases=6 ", "e o Enter escolhe ela");
     }
+    {   // o script escolhe uma linha que não está à vista
+        Person p;
+        p.s.find("t")->change("fases", "escolhido", 8), p.frame(), check(p.s.shown()[0].rows.at("fases") == 7 && p.rolled("fases") == 5 * p.s.theme.row, "mudar o escolhido leva o foco da lista e a rola até ele");
+    }
     {   // segurar a direção
         Person p;
         p.tap(K_DOWNARROW), p.tap(K_DOWNARROW), p.now.held = {K_DOWNARROW};
