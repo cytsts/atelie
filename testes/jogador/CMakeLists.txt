@@ -59,7 +59,7 @@ add_test(NAME game_together COMMAND atelie_together_test "${CMAKE_CURRENT_BINARY
 set(bilingual "${CMAKE_SOURCE_DIR}/exemplos/idiomas")
 add_test(NAME options COMMAND atelie_options_test "${CMAKE_CURRENT_BINARY_DIR}/opcoes" "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf" "${CMAKE_SOURCE_DIR}/docs/opcoes-e-idiomas.md" "${bilingual}")
 file(GLOB_RECURSE bilingual_files CONFIGURE_DEPENDS "${bilingual}/*")
-set_tests_properties(options PROPERTIES REQUIRED_FILES "${CMAKE_SOURCE_DIR}/docs/opcoes-e-idiomas.md;${bilingual_files}")
+set_tests_properties(options PROPERTIES TIMEOUT 60 REQUIRED_FILES "${CMAKE_SOURCE_DIR}/docs/opcoes-e-idiomas.md;${bilingual_files}")
 add_test(NAME languages COMMAND idiomas "${bilingual}")
 set_tests_properties(languages PROPERTIES REQUIRED_FILES "${bilingual_files}")
 function(options_window suffix label environment)

@@ -29,6 +29,7 @@ public:
     static constexpr const char* Itself = "tela";           // o nome da própria tela, para ler e mudar os campos dela
     float veil = .6f;                                       // quanto escurece o que está atrás: 0 é nada, 1 é preto
     bool grabs = true;                                      // fica com todo toque e toda tecla. Falso no placar: só os botões dele recebem, e o jogo segue por baixo
+    bool built_in = false;                                  // veio pronta do Ateliê. Nem o arquivo nem o script a põem: a que toma o lugar de uma pronta já não é
     std::string first, back;                                // quem começa com o foco, e quem o Esc ou o B aciona
 
     const std::vector<Control>& controls() const { return all; }  // na ordem em que aparecem; a caixa vem antes do que está nela

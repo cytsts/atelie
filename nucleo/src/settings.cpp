@@ -37,7 +37,8 @@ std::string Settings::set(std::string_view field, const Value& v) {
     const Option* o = find(field);
     if (!o) return "não há a opção " + std::string(field);
     if (std::string why = wrong(*o, v); !why.empty()) return std::string(field) + ": " + why;
-    if (value(field) != v) chosen.insert_or_assign(std::string(field), v), changed++;
+    const auto was = chosen.find(field);                    // o que está guardado, mesmo que não esteja valendo: escolher o padrão no lugar dele também é mudança
+    if ((was == chosen.end() ? o->otherwise : was->second) != v) chosen.insert_or_assign(std::string(field), v), changed++;
     return "";
 }
 void Settings::reset(std::string_view start) { if (std::erase_if(chosen, [&](const auto& c) { return c.first.starts_with(start); })) changed++; }
