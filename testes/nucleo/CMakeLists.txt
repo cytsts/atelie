@@ -74,7 +74,7 @@ add_test(NAME rules_command COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SO
 file(GLOB_RECURSE mold CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/ferramentas/moldes/*")
 set_tests_properties(rules_command PROPERTIES REQUIRED_FILES "${mold};${CMAKE_SOURCE_DIR}/ferramentas/novo.py;${CMAKE_SOURCE_DIR}/ferramentas/arte_2d.py;${CMAKE_SOURCE_DIR}/ferramentas/comum.py;${CMAKE_SOURCE_DIR}/docs/testar-o-jogo.md")
 atelie_rules_test(rules_mold "${CMAKE_SOURCE_DIR}/ferramentas/moldes/2d")
-foreach(demo 2048 damas domino jogo-da-velha poquer truco xadrez)  # os demorados, de testes/longos/, são à mão: o README de cada uma diz como
+foreach(demo 2048 damas domino jogo-da-velha pong poquer truco xadrez)  # os demorados, de testes/longos/, são à mão: o README de cada uma diz como
   atelie_rules_test(rules_${demo} "${CMAKE_SOURCE_DIR}/demos/${demo}")
 endforeach()
 add_executable(atelie_sidecar_test sidecar.cpp)
