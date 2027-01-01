@@ -54,10 +54,10 @@ que não existe, fica de fora, e o resto do movimento vale.
 | Para | Use |
 |---|---|
 | tocar um movimento | `mixer.play(clip)` |
-| passar para outro sem tranco | `mixer.play(outro, segundos)`: um some enquanto o outro entra |
+| passar para outro sem tranco | `mixer.play(outro, segundos)`: um some enquanto o outro entra. Com zero, troca na hora: a pose seguinte já é só a dele |
 | tocar dois juntos, como andar e correr | ponha os dois em `mixer.playing` e mude o `weight` de cada um |
 | mais devagar, mais rápido, de trás para a frente | `speed` |
-| tocar uma vez só | `loop = false`: para no fim |
+| tocar uma vez só | `loop = false`: para no fim. Depois de acabar, `mixer.play` nele de novo recomeça |
 | a conta crua | `sample` põe um instante de um movimento numa pose; `mix` mistura duas poses |
 
 Os pesos não precisam somar um: a mistura acerta. O lugar e o tamanho vão em linha reta; o giro, pelo caminho mais curto. Com três ou mais, cada um

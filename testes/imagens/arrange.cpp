@@ -183,7 +183,7 @@ static void following() {
 // O canto que dois azulejos vizinhos dividem tem de chegar igual à placa, bit a bit: é o que a faz pintar cada ponto uma vez só, sem fresta e sem dobra.
 static void tiles() {
     bool joined = true;
-    for (const Camera2D& c : {Camera2D{.at = {.37f, .61f}, .zoom = 1.37f, .turn = 17}, Camera2D{.at = {5.5f, 2.5f}, .zoom = 2}, Camera2D{.at = {.2f, .9f}, .zoom = 2.37f}, Camera2D{.at = {3.1f, 0}, .zoom = 3, .turn = 180}}) {
+    for (const Camera2D& c : {Camera2D{.at = {.37f, .61f}, .zoom = 1.37f, .turn = 17}, Camera2D{.at = {5.5f, 2.5f}, .zoom = 2}, Camera2D{.at = {.37f, .61f}, .zoom = 3}, Camera2D{.at = {.2f, .9f}, .zoom = 2.37f}, Camera2D{.at = {3.1f, 0}, .zoom = 3, .turn = 180}}) {
         Sprites s;
         for (int y = 0; y < 6; y++) for (int x = 0; x < 10; x++) s.list.push_back({.region = cell(5, 4, 16, 16), .at = {float(x * 16 - 80), float(y * 16 - 48)}, .anchor = {0, 0}});
         s.arrange(c, Sheets, W, H);

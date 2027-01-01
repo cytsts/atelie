@@ -145,6 +145,22 @@ std::string Editor::check(const Rule& r, const Value& v) const {
     if (!(inner(id) ? library && library->original(live, id) : live.pieces.contains(id))) return "não há peça " + id;
     return r.kind == Rule::OwnPiece && inner(id) ? id + " é de dentro de uma peça pronta: isto se faz na original" : "";
 }
+std::string Editor::check(const std::vector<Rule>& rules, const Arguments& with) const {
+    for (const auto& [given, v] : with) if (std::none_of(rules.begin(), rules.end(), [&](const Rule& r) { return r.name == given; })) return "não usa " + given;
+    for (const Rule& r : rules) {
+        const auto given = with.find(r.name);
+        const auto field = fields.find(r.field);
+        if (given == with.end()) { if (r.needed) return "falta " + r.name + ", " + (field == fields.end() ? r.about : field->second.about); continue; }
+        if (const std::string wrong = check(field == fields.end() ? r : field->second, given->second); !wrong.empty()) return r.name + ": " + wrong;
+    }
+    return "";
+}
+std::optional<Piece> Editor::piece(const std::string& id) const {
+    if (id == TheScene) return live.self;
+    if (inner(id) && library) return library->piece(live, id);
+    const auto i = live.pieces.find(id);
+    return i == live.pieces.end() ? std::nullopt : std::optional(i->second);
+}
 std::string Editor::apply(Change& change, std::string_view name, const Arguments& with) const {
     const auto c = std::find_if(known.begin(), known.end(), [&](const Command& k) { return k.name == name; });
     if (c == known.end()) {
@@ -153,13 +169,7 @@ std::string Editor::apply(Change& change, std::string_view name, const Arguments
         return "não há o comando " + std::string(name) + ". Há " + all;
     }
     const std::string at = c->name + ": ";
-    for (const auto& [given, v] : with) if (std::none_of(c->rules.begin(), c->rules.end(), [&](const Rule& r) { return r.name == given; })) return at + "não usa " + given;
-    for (const Rule& r : c->rules) {
-        const auto given = with.find(r.name);
-        const auto field = fields.find(r.field);
-        if (given == with.end()) { if (r.needed) return at + "falta " + r.name + ", " + (field == fields.end() ? r.about : field->second.about); continue; }
-        if (const std::string wrong = check(field == fields.end() ? r : field->second, given->second); !wrong.empty()) return at + r.name + ": " + wrong;
-    }
+    if (const std::string wrong = check(c->rules, with); !wrong.empty()) return at + wrong;
     if (const auto known_field = fields.find(text(with, "campo")); known_field != fields.end() && with.contains("valor"))
         if (const std::string wrong = check(known_field->second, with.find("valor")->second); !wrong.empty()) return at + known_field->first + ": " + wrong;
     if (std::string wrong = c->run(change, with); !wrong.empty() || !(wrong = change.trim()).empty()) return at + wrong;

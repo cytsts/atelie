@@ -2,7 +2,7 @@
 #include "atelie/dock_view.h"
 
 namespace atelie {
-void draw_dock(Brush& brush, const Dock& dock, const std::function<void(const std::string&, Rect)>& body) {
+void draw_dock(Brush& brush, const Dock& dock, const std::function<void(const std::string&, Rect)>& body, const std::string& bare) {
     constexpr float Letter = 17, Margin = 14;
     const Style& style = brush.style;
     const Color between = mix(style.background, hex(0x000000), .55f), strip = mix(style.background, style.text, .035f), inside = mix(style.background, style.text, .085f);
@@ -11,7 +11,8 @@ void draw_dock(Brush& brush, const Dock& dock, const std::function<void(const st
         brush.text(fits, ink, r.x + Margin, r.y + (r.h - brush.measure(fits, Letter).y) / 2, Letter);
     };
     for (const Dock::Pane& p : dock.panes()) {
-        brush.rect(strip, p.bar.x, p.bar.y, p.bar.w, p.bar.h), brush.rect(inside, p.body.x, p.body.y, p.body.w, p.body.h);
+        brush.rect(strip, p.bar.x, p.bar.y, p.bar.w, p.bar.h);
+        if (bare.empty() || p.tabs.empty() || p.tabs[size_t(p.active)] != bare) brush.rect(inside, p.body.x, p.body.y, p.body.w, p.body.h);
         for (int i = 0; i < int(p.tabs.size()); i++) {
             const Rect tab = p.tab(i);
             const bool front = i == p.active;

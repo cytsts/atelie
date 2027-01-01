@@ -22,16 +22,23 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [exemplos/cenas/LEIA-ME.md](exemplos/cenas/LEIA-ME.md): as duas cenas de prova em 3D, com as teclas e onde está cada coisa
 - [docs/modelos.md](docs/modelos.md): ler um modelo, fazer as versões de longe e desenhar milhares de cópias, com os tempos medidos
 - [docs/imagens-2d.md](docs/imagens-2d.md): imagens recortadas de uma folha, camadas com paralaxe e câmera 2D que não borra nem treme, com o teto de tempo
+- [docs/tapado.md](docs/tapado.md): a placa de vídeo deixa de fora as cópias tapadas por outras, sem piscar; como usar, desligar e quanto custa
 - [docs/mapa-de-azulejos.md](docs/mapa-de-azulejos.md): o mapa de azulejos: pintar, preencher, a borda que se acerta sozinha, o arquivo feito para o git e quanto custa
 - [docs/plataformas.md](docs/plataformas.md): o que o Linux desktop e o Android exigem, e as regras de desempenho
 - [docs/formato-da-cena.md](docs/formato-da-cena.md): como uma cena se escreve, em 2D e 3D, e como conferir uma
 - [docs/comandos.md](docs/comandos.md): os comandos que mudam uma cena, os limites, o desfazer e como fazer um novo
+- [docs/scripts.md](docs/scripts.md): dar comportamento às peças com um script em Lua, os eventos, os tetos e a lista do que o motor oferece
+- [docs/mcp.md](docs/mcp.md): ligar um agente de IA aos comandos, as ferramentas que ele ganha e o que é recusado
 - [docs/pecas-prontas.md](docs/pecas-prontas.md): pôr uma cena dentro de outra, e o que cada cópia tem de diferente
+- [docs/contrato-de-ferramenta.md](docs/contrato-de-ferramenta.md): como uma ferramenta diz as medidas dela, com limite e padrão, e como conferir um contrato
+- [docs/programa-ao-lado.md](docs/programa-ao-lado.md): rodar um script no Blender sem janela, o que volta, queda e volta, o canal e quanto custa
 - [docs/resumos.md](docs/resumos.md): contar e medir um modelo ou uma cena sem abrir o arquivo
+- [docs/salvar.md](docs/salvar.md): guardar a partida de um jogo: espaços, salvamento automático, cópia de segurança e o formato do arquivo
 - [docs/fisica.md](docs/fisica.md): corpos, colisão, raios e consultas, e como trocar a biblioteca de física
 - [docs/caminhos.md](docs/caminhos.md): achar caminho pelo chão do mundo, avisar de uma parede nova, o que a grade não vê e quanto custa
 - [docs/paineis.md](docs/paineis.md): a janela do editor, com painéis que se encaixam, e o arquivo que guarda a arrumação
 - [docs/animacao.md](docs/animacao.md): personagem com ossos: tocar e misturar movimentos, e assentar os pés no chão
+- [docs/montar.md](docs/montar.md): escolher, mover e girar peças na vista 3D do editor, a grade, os pontos de encaixe e quando o encaixe é exato
 - [docs/cenas.md](docs/cenas.md): cenas em 2D e 3D e os jeitos de criar
 - [docs/demos.md](docs/demos.md): os onze jogos do marco 0.5 e o que cada um prova
 - [docs/comparacao-rpg-maker.md](docs/comparacao-rpg-maker.md): o que ele oferece e onde o plano cobre

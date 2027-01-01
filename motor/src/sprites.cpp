@@ -25,13 +25,14 @@ static View view(const Camera2D& c, const Layer& l, int width, int height) {
     v.snapped = c.snap && c.whole();
     const float zoom = v.snapped ? std::round(c.zoom) : c.zoom, a = v.snapped ? 0 : c.turn * Degree, k = std::cos(a) * zoom, s = std::sin(a) * zoom;
     v.xx = k, v.xy = s, v.yx = -s, v.yy = k;                // a câmera gira para um lado, e o que ela vê, para o outro
-    const float x = l.offset.x - c.at.x * l.parallax.x, y = l.offset.y - c.at.y * l.parallax.y;
-    v.tx = float(width) / 2 + v.xx * x + v.xy * y, v.ty = float(height) / 2 + v.yx * x + v.yy * y;
-    // A camada inteira anda de ponto em ponto da tela: as imagens dela não mudam de distância umas das outras, e a linear não é lida entre dois pontos.
-    // O meio da tela, o deslocamento da camada e a câmera viram ponto inteiro cada um por si, e só então se somam: ver `nearest`.
     if (v.snapped) {
+        // A camada inteira anda de ponto em ponto da tela: as imagens dela não mudam de distância umas das outras, e a linear não é lida entre dois pontos.
+        // O meio da tela, o deslocamento da camada e a câmera viram ponto inteiro cada um por si, e só então se somam: ver `nearest`.
         v.tx = std::floor(float(width) / 2) + nearest(zoom, l.offset.x) - nearest(zoom, c.at.x * l.parallax.x);
         v.ty = std::floor(float(height) / 2) + nearest(zoom, l.offset.y) - nearest(zoom, c.at.y * l.parallax.y);
+    } else {
+        const float x = l.offset.x - c.at.x * l.parallax.x, y = l.offset.y - c.at.y * l.parallax.y;
+        v.tx = float(width) / 2 + v.xx * x + v.xy * y, v.ty = float(height) / 2 + v.yx * x + v.yy * y;
     }
     return v;
 }

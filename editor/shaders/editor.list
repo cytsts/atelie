@@ -1,0 +1,13 @@
+#include "@FORGE@/Common_3/Graphics/FSL/defaults.h"
+
+#vert editor-sight.vert
+#include "@HERE@/Sight.vert.fsl"
+#end
+
+#frag editor-sight-back.frag
+#include "@HERE@/Back.frag.fsl"
+#end
+
+#frag editor-sight-final.frag
+#include "@HERE@/Final.frag.fsl"
+#end

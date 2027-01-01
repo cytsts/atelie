@@ -2,6 +2,19 @@
 
 Uma por parágrafo, com o motivo. A mais nova em cima.
 
+**31/12/2026 — O canal com o Blender é um soquete herdado, sem nome, e quem chama não fala em Blender.** Com nome na pasta temporária, sobraria
+arquivo depois de uma queda e outro programa poderia entrar na conversa. Herdado, ele fecha sozinho quando um dos lados acaba, e é por aí que o
+Blender sabe que o Ateliê morreu. O pedido que derruba o Blender não é repetido, e três subidas seguidas sem resposta param a volta: script que trava
+uma vez trava de novo. Quem chama fala com um "programa ao lado", e outro programa entra com outro script de espera. [Guia](programa-ao-lado.md).
+
+**31/12/2026 — A partida guardada é texto com soma, e a de antes fica ao lado.** Texto, com os valores escritos como na cena, porque o leitor já
+existia e um defeito se lê a olho. A soma vai na primeira linha porque texto cortado no fim de uma linha parece inteiro. Uma cópia de segurança só,
+a gravação anterior: cobre a queda de luz e o disco cheio sem encher o celular. [Salvar](salvar.md).
+
+**31/12/2026 — O contrato de ferramenta é TOML, como a cena, e não aceita medida sem limite.** O leitor é o mesmo, e o arquivo começa por
+`[ferramenta]` com `formato = 1`, do jeito que a cena começa por `[cena]`. Controle, catálogo e agente tiram do limite o que podem pedir; sem ele,
+cada um inventaria o seu. [Contrato](contrato-de-ferramenta.md).
+
 **31/12/2026 — A física se pode trocar.** O Jolt e o Box2D ficam cada um num módulo, atrás de uma interface nossa. Biblioteca de fora pode parar,
 mudar de licença ou não servir no celular, e o jogo não deve ser refeito por isso. [Arquitetura](arquitetura.md).
 

@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: MIT
+#include "atelie/arrange.h"
+
+#include <charconv>
+#include <set>
+
+namespace atelie {
+constexpr float Marker = .25f;                              // a meia medida da caixa de quem não tem forma nenhuma
+
+Arrange::Arrange(Scene scene, std::string folder, std::string f, Read r) : library(std::move(folder)), editor(std::move(scene), &library, f), file(std::move(f)), read(std::move(r)) { refresh(); }
+
+static std::string field_of(std::string_view name) { return name == "giro" ? "lugar.giro" : "lugar.em"; }
+static std::string in_quotes(const std::string& id) { return "\"" + id + "\""; }
+static Value three(const std::array<double, 3>& n) { return Value(Vec3{float(n[0]), float(n[1]), float(n[2])}); }  // pelo float: 0,1 + 0,2 sai 0.3, e não 0.30000000000000004
+
+std::array<double, 3> Arrange::numbers(const Piece& p, std::string_view name) const {
+    std::array<double, 3> n{};
+    const Value* v = p.find(field_of(name));
+    if (const auto* list = v ? v->as<Value::Numbers>() : nullptr) for (size_t k = 0; k < std::min<size_t>(3, list->size()); k++) n[k] = (*list)[k];
+    return n;
+}
+std::array<double, 3> Arrange::numbers(std::string_view name) const {
+    const auto me = whole.pieces.find(chosen);
+    return me == whole.pieces.end() ? std::array<double, 3>{} : numbers(me->second, name);
+}
+
+// ---- o que se vê ----
+const Arrange::Shape* Arrange::shape(const std::string& id, const std::string& model) {
+    const auto [at, fresh] = shapes.try_emplace(model);
+    Shape& s = at->second;
+    if (!fresh || !read) return s.ok ? &s : nullptr;
+    std::string why;
+    auto mesh = read(model, why);
+    if (!mesh || mesh->points.empty()) { flaws.push_back({id, "malha.arquivo", model + ": " + (why.empty() ? "não deu para ler" : why)}); return nullptr; }
+    s.mesh = std::move(*mesh), s.low = {INFINITY, INFINITY, INFINITY}, s.high = -s.low, s.ok = true;
+    for (const Point& p : s.mesh.points) for (int k = 0; k < 3; k++) s.low[k] = std::min(s.low[k], p.p[k]), s.high[k] = std::max(s.high[k], p.p[k]);
+    return &s;
+}
+void Arrange::refresh() {
+    Flaws missing;
+    whole = library.whole(editor.scene(), file, missing), grid = grid_of(editor.scene());
+    std::erase_if(flaws, [](const Flaw& f) { return f.field != "malha.arquivo"; });  // o modelo que não abriu continua sem abrir; o resto se confere de novo
+    flaws.insert(flaws.end(), missing.begin(), missing.end());
+    if (!chosen.empty() && !whole.pieces.contains(chosen)) chosen.clear();
+    std::set<std::string_view> holders;                     // quem tem peça dentro não ganha caixa de marca: o que se vê é o que está nela
+    for (const auto& [id, p] : whole.pieces) if (!p.parent.empty()) holders.insert(p.parent);
+    seen.clear();
+    for (const auto& [id, p] : whole.pieces) {
+        Target t{id, {}, {-Marker, -Marker, -Marker}, {Marker, Marker, Marker}, nullptr, true};
+        const std::string model = p.text("malha.arquivo");
+        const Value* size = p.find("colisao.medida");
+        const auto* box = size ? size->as<Value::Numbers>() : nullptr;
+        if (const Shape* s = model.empty() ? nullptr : shape(id, model)) t.mesh = &s->mesh, t.low = s->low, t.high = s->high, t.marker = false;
+        else if (box && box->size() == 3 && std::min({(*box)[0], (*box)[1], (*box)[2]}) > 0) t.high = Vec3{float((*box)[0]), float((*box)[1]), float((*box)[2])} * .5f, t.low = -t.high, t.marker = false;
+        else if (holders.contains(id) || p.original()) continue;
+        seen.push_back(std::move(t));
+    }
+    place_all();
+}
+void Arrange::place_all() { for (Target& t : seen) t.place = whole.place(t.id); }
+bool Arrange::look_at(const std::string& piece) {
+    Vec3 low{INFINITY, INFINITY, INFINITY}, high = -low;
+    for (const Target& t : seen) if (piece.empty() || owner(t.id) == piece) for (int i = 0; i < 8; i++) {
+        const Vec3 corner = t.place.apply({i & 1 ? t.high.x : t.low.x, i & 2 ? t.high.y : t.low.y, i & 4 ? t.high.z : t.low.z});
+        for (int k = 0; k < 3; k++) low[k] = std::min(low[k], corner[k]), high[k] = std::max(high[k], corner[k]);
+    }
+    if (!(low.x <= high.x)) return false;
+    sight.frame((low + high) * .5f, length(high - low) * .5f);
+    return true;
+}
+
+// ---- o ponteiro ----
+std::optional<Handles> Arrange::handles(Rect view) const {
+    if (whole.flat || !editor.scene().pieces.contains(chosen)) return std::nullopt;  // só se move o que é desta cena, e não o de dentro de uma peça pronta
+    return handles_for(whole, chosen, sight, view);
+}
+bool Arrange::tap(float x, float y, Rect view) {
+    if (!view.has(x, y) || whole.flat) return false;
+    if (const auto h = handles(view); h && h->at(sight, view, x, y) != Grip::None) return false;  // um clique na alça, sem arrastar, não troca a escolha
+    const auto hit = pick(sight.ray(x, y, view), seen);
+    std::string now = hit ? owner(seen[size_t(hit->target)].id) : std::string();
+    if (now == chosen) return false;
+    chosen = std::move(now);
+    return true;
+}
+bool Arrange::drag(bool down, Vec2 from, Vec2 at, Rect view, bool pan, bool loose) {
+    if (!down) {
+        const bool changed = mode == Mode::Carrying && drop();
+        mode = Mode::Idle, stuck.reset();
+        return changed;
+    }
+    if (mode == Mode::Ignored) return false;
+    if (mode == Mode::Idle) {                               // o arrasto começou: numa alça, leva a peça; fora dela, mexe a câmera
+        if (!view.has(from.x, from.y) || whole.flat) { mode = Mode::Ignored; return false; }
+        const auto h = handles(view);
+        grip = h ? h->at(sight, view, from.x, from.y) : Grip::None;
+        mode = grip == Grip::None ? Mode::Looking : Mode::Carrying, moved = false, last = from, sight_before = sight;
+        if (h) held = *h, at_before = numbers("em"), turn_before = numbers("giro");
+    }
+    if (!moved && std::hypot(at.x - from.x, at.y - from.y) < slop) return false;
+    moved = true;
+    if (mode == Mode::Looking) {
+        if (pan) sight.pan(at.x - last.x, at.y - last.y, view); else sight.orbit(at.x - last.x, at.y - last.y);
+        last = at;
+        return false;
+    }
+    Piece& piece = whole.pieces.at(chosen);
+    const Ray start = sight.ray(from.x, from.y, view), now = sight.ray(at.x, at.y, view);
+    const int k = axis_of(grip);
+    auto place = at_before, turn = turn_before;
+    stuck.reset();
+    if (moves(grip)) {
+        place[size_t(k)] += double(slide(start, now, held.origin, held.move[k]) / held.stretch[k]);
+        if (!loose) place[size_t(k)] = grid.place(place[size_t(k)]);
+    } else {
+        turn[size_t(k)] += double(swing(start, now, held.origin, held.turn[k]));
+        if (!loose) turn[size_t(k)] = grid.angle(turn[size_t(k)]);
+    }
+    const auto put = [&](const char* field, const std::array<double, 3>& to, const std::array<double, 3>& was) {  // o que não saiu do lugar fica como estava escrito
+        const Value* written = editor.scene().pieces.at(chosen).find(field);
+        if (to != was) piece.fields.insert_or_assign(field, three(to)); else if (written) piece.fields.insert_or_assign(field, *written); else piece.fields.erase(field);
+    };
+    put("lugar.em", place, at_before), put("lugar.giro", turn, turn_before);
+    if (moves(grip) && !loose && (stuck = join(whole, chosen, reach))) {
+        piece.fields.insert_or_assign("lugar.em", stuck->at);
+        if (stuck->turn) piece.fields.insert_or_assign("lugar.giro", *stuck->turn);
+    }
+    place_all();
+    return false;
+}
+bool Arrange::drop() {
+    const Piece &now = whole.pieces.at(chosen), &was = editor.scene().pieces.at(chosen);
+    std::vector<std::string> lines;
+    for (const auto& [command, parameter, field] : {std::tuple{"mover", "em", "lugar.em"}, {"girar", "giro", "lugar.giro"}}) {
+        const Value *a = now.find(field), *b = was.find(field);
+        if (a && (!b || *a != *b)) lines.push_back(std::string(command) + " peca=" + in_quotes(chosen) + " " + parameter + "=" + a->write());
+    }
+    if (lines.empty()) return false;
+    return run(lines).ok;
+}
+void Arrange::cancel() {
+    if (mode == Mode::Looking) sight = sight_before;
+    if (mode == Mode::Carrying) refresh();                  // a cena de antes, sem o que o arrasto tinha mudado
+    if (mode != Mode::Idle) mode = Mode::Ignored;
+    stuck.reset();
+}
+
+// ---- por número, e desfazer ----
+Answer Arrange::run(const std::vector<std::string>& lines) {
+    const Scene before = editor.scene();
+    Answer a = editor.run(lines);
+    if (a.ok && !(editor.scene() == before)) changes++;
+    refresh();
+    return a;
+}
+std::string Arrange::set(std::string_view name, int axis, std::string_view text) {
+    if (!editor.scene().pieces.contains(chosen)) return "escolha uma peça primeiro";
+    if (axis < 0 || axis > 2 || (name != "em" && name != "giro")) return "o número é de em ou de giro, em x, y ou z";
+    std::string plain(text);
+    std::erase_if(plain, [](char c) { return c == ' ' || c == '\t'; });
+    std::replace(plain.begin(), plain.end(), ',', '.');
+    const size_t sign = plain.starts_with('+') ? 1 : 0;
+    double v = 0;
+    const auto [end, problem] = std::from_chars(plain.data() + sign, plain.data() + plain.size(), v);
+    if (plain.empty() || problem != std::errc() || end != plain.data() + plain.size() || !std::isfinite(v)) return "não é um número: " + std::string(text);
+    auto n = numbers(editor.scene().pieces.at(chosen), name);
+    n[size_t(axis)] = v;
+    const Answer a = run({std::string(name == "giro" ? "girar" : "mover") + " peca=" + in_quotes(chosen) + " " + std::string(name) + "=" + Value(Value::Numbers{n[0], n[1], n[2]}).write()});
+    return a.ok ? "" : a.said;
+}
+bool Arrange::undo() {
+    cancel();
+    const bool did = !editor.undo().empty();
+    changes += did, refresh();
+    return did;
+}
+bool Arrange::redo() {
+    cancel();
+    const bool did = !editor.redo().empty();
+    changes += did, refresh();
+    return did;
+}
+}  // namespace atelie

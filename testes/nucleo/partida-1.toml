@@ -1,0 +1,9 @@
+formato = 1
+nome = "Antes do chefe"
+fase.nome = "Torre do relógio"
+heroi.vida = 2.5
+heroi.moedas = 128
+heroi.habilidades = ["pulo duplo", "gancho"]
+lugar.em = [12, -3.5, 0]
+portas.abertas = ["torre-1", "torre-2"]
+chefe.vencido = false
