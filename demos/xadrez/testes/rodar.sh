@@ -1,12 +1,12 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 # Roda os testes das regras do xadrez, sem tela, com o Lua do projeto.
-#   demos/xadrez/testes/rodar.sh rapido     segundos: cada regra, FEN, PGN e as contagens menores
-#   demos/xadrez/testes/rodar.sh longo      meio minuto: as contagens cheias
+#   demos/xadrez/testes/rodar.sh rapido     segundos: cada regra, FEN, PGN, a máquina e as contagens menores
+#   demos/xadrez/testes/rodar.sh longo      uns cinco minutos: as contagens cheias e as cem partidas entre os níveis
 set -eu
 case "${1:-rapido}" in
-  rapido) tests="rules notation count" ;;
-  longo) tests="count_full" ;;
+  rapido) tests="rules notation machine count" ;;
+  longo) tests="count_full levels" ;;
   *) sed -n '4,5s/^# *//p' "$0"; exit 2 ;;
 esac
 here=$(cd "$(dirname "$0")" && pwd)
@@ -51,5 +51,5 @@ if ! cmp -s "$out/main.c.new" "$out/main.c" || [ ! -x "$out/lua" ]; then
 fi
 
 # As regras num texto só, como o motor as abre: um script dele não chama outro arquivo.
-cat "$here/../regras/board.lua" "$here/../regras/notation.lua" > "$out/xadrez.lua"
+cat "$here/../regras/board.lua" "$here/../regras/notation.lua" "$here/../regras/machine.lua" > "$out/xadrez.lua"
 for test in $tests; do "$out/lua" "$out/xadrez.lua" "$here/check.lua" "$here/$test.lua"; done
