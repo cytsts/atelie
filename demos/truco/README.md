@@ -114,7 +114,8 @@ Medido com as contas de [docs/demos.md](../../docs/demos.md), em mil partidas ca
 
 ```
 build/nucleo/testar demos/truco                   # as regras, a mão escondida, gravar e abrir, em meio minuto
-build/nucleo/testar demos/truco --longos          # os níveis e os blefes, em mil partidas cada, em um minuto
+build/nucleo/testar demos/truco --longos          # os níveis e os blefes, em mil partidas cada: três testes de um a dois minutos
+build/nucleo/testar demos/truco --longos --so mineiro   # um só, pelo nome
 ```
 
 Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
