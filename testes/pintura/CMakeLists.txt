@@ -5,6 +5,14 @@ atelie_defaults(atelie_watch_test)
 target_link_libraries(atelie_watch_test PRIVATE atelie::live)
 add_test(NAME file_watch COMMAND atelie_watch_test "${CMAKE_CURRENT_BINARY_DIR}/vigia")
 
+# Sair no meio de uma leitura, sem placa. Preso, o programa não acaba nunca: o prazo é a prova.
+add_executable(atelie_live_exit_test live_exit.cpp)
+atelie_defaults(atelie_live_exit_test)
+target_link_libraries(atelie_live_exit_test PRIVATE atelie::live)
+add_test(NAME live_exit COMMAND atelie_live_exit_test "${CMAKE_CURRENT_BINARY_DIR}/saida" sair)
+add_test(NAME live_exit_stop COMMAND atelie_live_exit_test "${CMAKE_CURRENT_BINARY_DIR}/saida" parar)
+set_tests_properties(live_exit live_exit_stop PROPERTIES TIMEOUT 60)
+
 # A imagem trocada no meio dos quadros, com placa e sem janela: nenhum quadro mostra outra coisa, e a nova chega em até um segundo.
 add_executable(atelie_live_test live.cpp)
 atelie_defaults(atelie_live_test)

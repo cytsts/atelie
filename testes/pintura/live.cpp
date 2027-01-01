@@ -45,7 +45,7 @@ public:
         finish(m), copies.push_back({models.add(m), {}}), copies.push_back({models.add(m), {.at = {0, -.01f, 0}}});  // duas vezes o mesmo arquivo, a segunda na frente
         return true;
     }
-    void close() override { models.close(); }
+    void close() override { live.stop(), models.close(); }
     void add_shaders() override { models.add_shaders(); }
     void remove_shaders() override { models.remove_shaders(); }
     void add_targets(int w, int h) override { image = make_target(renderer, TinyImageFormat_R8G8B8A8_UNORM, w, h, "imagem"), depth = make_target(renderer, TinyImageFormat_D32_SFLOAT, w, h, "fundo"); }

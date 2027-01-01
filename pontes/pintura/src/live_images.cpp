@@ -16,10 +16,13 @@ static std::tuple<ino_t, off_t, time_t, long> mark(const std::string& file) {
     return {s.st_ino, s.st_size, s.st_ctim.tv_sec, s.st_ctim.tv_nsec};
 }
 
-LiveImages::~LiveImages() {
+LiveImages::LiveImages() { Pool::get(); }                   // nasce antes, e por isso morre depois: quem relê precisa dele até o fim
+LiveImages::~LiveImages() { stop(); }
+void LiveImages::stop() {
     { std::lock_guard l(lock); quit = true; }
     wake.notify_all();
     if (reader.joinable()) reader.join();
+    quit = false, jobs.clear(), done.clear(), followed.clear();
 }
 void LiveImages::ask(const std::string& file, uint32_t uses) {
     {

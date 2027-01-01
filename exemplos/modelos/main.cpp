@@ -57,7 +57,7 @@ public:
         loading = now_ms() - start;
         return true;
     }
-    void close() override { models.close(), clock.close(), on_gpu.close(); for (auto*& n : numbers) release(n); }
+    void close() override { live.stop(), models.close(), clock.close(), on_gpu.close(); for (auto*& n : numbers) release(n); }
     void add_shaders() override {
         models.add_shaders(), on_gpu.add_shaders();
         for (int k = 0; k < 2; k++) { ShaderLoadDesc s = {}; s.mVert.pFileName = "view.vert", s.mFrag.pFileName = k ? "view-final.frag" : "view-sky.frag", addShader(renderer, &s, &shaders[k]); }

@@ -51,6 +51,7 @@ de um segundo: a cena continua andando com a antiga enquanto isso. Arquivo de pi
 LiveImages live;
 live.update(models);                                       // a cada quadro, em `update`, antes de desenhar
 for (const auto& [file, why] : live.broken) warn(file, why);
+live.stop();                                               // ao fechar, antes de `models.close()`
 ```
 
 `Models` sabe de que arquivo veio cada imagem por `Mesh::image_files`, que `load_mesh` e `dress` preenchem. Em malha feita por código, preencha você.
