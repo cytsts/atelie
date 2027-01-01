@@ -6,6 +6,7 @@ Um comando faz o pacote que se entrega a outra pessoa. Por enquanto, só para Li
 python3 ferramentas/exportar.py build/imagens/imagens --nome "Vila"               # um programa que já traz o jogo dentro
 python3 ferramentas/exportar.py build/jogador/jogador ~/jogos/meu-jogo             # um projeto 2D do novo.py, com o jogador
 python3 ferramentas/exportar.py PROGRAMA PASTA --nome "Meu jogo" --icone icone.png  # outro programa que abre a pasta de um jogo
+python3 ferramentas/exportar.py ~/jogos/meu-jogo --tipo deb --versao 1.2           # o projeto 2D num pacote que se instala
 ```
 
 O programa já tem de estar compilado, na pasta em que foi: copiado sem as sombras compiladas ou as letras, ele é recusado. Com `PASTA`, ela vai inteira no pacote, menos o que começa com ponto, e o programa a recebe como primeiro
@@ -13,7 +14,23 @@ parâmetro. O pacote sai em `out/pacotes/`, ou onde `--para` disser, menos dentr
 da própria `PASTA`. Sem `--nome`, o jogo se chama como diz o `projeto.toml` da pasta; sem esse arquivo, como o programa. O nome cabe numa linha, com até
 80 letras e sem caractere de controle.
 
+## Pacote que se instala: `.deb` e `.rpm`
+
+`--tipo deb` serve ao Debian, ao Ubuntu e ao Mint, e sai em qualquer Linux. `--tipo rpm` serve ao Fedora e aos da família Red Hat, e pede o `rpmbuild`.
+Os dois saem da mesma lista. O jogo fica em `/usr/lib/jogo-NOME`, aparece no menu com nome e ícone, e o comando é `jogo-NOME`. Nada se grava ali:
+partida e opções vão para `~/.local/share/atelie`, e o que o motor guarda, para `~/.cache/atelie` e `~/.local/state/atelie`, numa pasta de cada jogo.
+Desinstalar tira o jogo e deixa as partidas. Aumente `--versao` a cada entrega: é por ela que o sistema sabe que o pacote é mais novo.
+
+## O pacote do próprio Ateliê
+
+`python3 ferramentas/empacotar.py deb`, ou `rpm`, empacota o que está em `build/`. Instalado, o editor é `atelie`, e cada ferramenta é um comando:
+`atelie-novo`, `atelie-jogar`, `atelie-testar`, `atelie-exportar`, `atelie-mcp` e outras, com as mesmas opções. `atelie-exportar` deixa o pacote na
+pasta em que se está. A cada etiqueta `v*`, e por um botão, o GitHub faz os dois e a soma de cada um: `.github/workflows/pacotes.yml`.
+Provado a cada vez: o `.deb` instala no Ubuntu 24.04, e o `.rpm`, no AlmaLinux 10, compatível com o Red Hat 10, e no Fedora 45. Sistema mais velho não serve.
+
 ## O que vai dentro
+
+Do `.tar.gz`:
 
 ```
 vila-linux-x86_64.tar.gz
@@ -28,8 +45,8 @@ vila-linux-x86_64.tar.gz
 ```
 
 Quem recebe descompacta e abre `jogar`. O GNOME pode mostrar o arquivo como texto: nele, clique com o botão direito e escolha "Executar como um programa", ou
-abra um terminal na pasta e escreva `./jogar`. O `LEIA-ME.txt` diz o mesmo. Não instala nada, e a pasta pode mudar de lugar. Ela precisa aceitar escrita: o motor guarda registros e a memória
-das sombras ao lado do programa.
+abra um terminal na pasta e escreva `./jogar`. O `LEIA-ME.txt` diz o mesmo. Não instala nada, e a pasta pode mudar de lugar. O motor guarda registros e a memória
+das sombras ao lado do programa ou, se a pasta não aceita escrita, na da pessoa.
 
 **A mesma entrada dá o mesmo pacote, byte a byte:** datas, donos, permissões e ordem dos arquivos são fixos. Outra versão do Python ou da zlib pode
 comprimir diferente.
@@ -82,5 +99,6 @@ Se algum arquivo do pacote traz escrito um caminho da sua máquina, o comando av
 ## O que já foi testado
 
 Os testes `export` e `export_opens` abrem o pacote numa caixa que só tem o sistema e a pasta dele, com ambiente limpo e sem ver o projeto: em janela, em
-tela cheia com F11 e de volta. É uma tela virtual, com um gerente de janelas mínimo feito no teste. **Falta** abrir em outro computador, em
+tela cheia com F11 e de volta. Os testes `export_packages` e `package_installed` instalam e desinstalam o `.deb` numa raiz de mentira, e usam o
+Ateliê e dois jogos dele com o `/usr` só de leitura. O `.rpm` só se confere onde há `rpmbuild`. É uma tela virtual, com um gerente de janelas mínimo feito no teste. **Falta** abrir em outro computador, em
 outra distribuição e nos gerentes de janelas de verdade.

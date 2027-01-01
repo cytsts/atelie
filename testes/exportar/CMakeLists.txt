@@ -7,10 +7,17 @@ atelie_defaults(atelie_probe)
 target_link_libraries(atelie_probe PRIVATE atelie_probe_lib)
 target_link_options(atelie_probe PRIVATE -Wl,--disable-new-dtags)
 set_target_properties(atelie_probe atelie_probe_lib PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/probe" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/probe/lib" BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "\$ORIGIN/lib")
-set(used "${CMAKE_SOURCE_DIR}/ferramentas/exportar.py" "${CMAKE_SOURCE_DIR}/ferramentas/conferir.py" "${CMAKE_SOURCE_DIR}/ferramentas/comum.py" "${CMAKE_SOURCE_DIR}/ferramentas/icone-do-jogo.svg"
+set(used "${CMAKE_SOURCE_DIR}/ferramentas/exportar.py" "${CMAKE_SOURCE_DIR}/ferramentas/conferir.py" "${CMAKE_SOURCE_DIR}/ferramentas/comum.py" "${CMAKE_SOURCE_DIR}/ferramentas/pacote.py" "${CMAKE_SOURCE_DIR}/ferramentas/icone-do-jogo.svg"
   "${CMAKE_SOURCE_DIR}/licencas.toml" "${CMAKE_CURRENT_SOURCE_DIR}/outside.py")
 add_test(NAME export COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/package.py" $<TARGET_FILE:atelie_probe> $<TARGET_FILE:colisao> $<TARGET_FILE:atelie_sound_test>)
 set_tests_properties(export PROPERTIES REQUIRED_FILES "${used}")
+
+# O .deb e o .rpm: o que há dentro, instalar e desinstalar numa raiz de mentira, e a receita do .rpm.
+find_program(DPKG_DEB dpkg-deb)
+if(DPKG_DEB)
+  add_test(NAME export_packages COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/packages.py" $<TARGET_FILE:atelie_probe>)
+  set_tests_properties(export_packages PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120 REQUIRED_FILES "${used}")
+endif()
 
 # Um exemplo de verdade, aberto do pacote numa tela virtual, em janela e em tela cheia, sem ver a pasta do projeto.
 list(APPEND used "${CMAKE_SOURCE_DIR}/testes/motor/virtual_screen.py")
@@ -21,6 +28,13 @@ set_tests_properties(export_opens PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RES
 set(whole ${used} "${CMAKE_SOURCE_DIR}/ferramentas/novo.py" "${CMAKE_SOURCE_DIR}/ferramentas/arte_2d.py")
 add_test(NAME export_game COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/game.py" $<TARGET_FILE:jogador> $<TARGET_FILE:atelie_compare>)
 set_tests_properties(export_game PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK jogador LABELS gpu REQUIRED_FILES "${whole}")
+# O Ateliê do .deb, com a pasta do sistema só de leitura: cria um jogo, testa, joga, abre o editor e exporta.
+set(tools "${whole}" "${CMAKE_SOURCE_DIR}/ferramentas/empacotar.py" $<TARGET_FILE:atelie> $<TARGET_FILE:jogador> $<TARGET_FILE:foto> $<TARGET_FILE:mcp> $<TARGET_FILE:testar>)
+set(packages ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/packages.py" --instalado "${CMAKE_BINARY_DIR}")
+if(DPKG_DEB)
+  add_test(NAME package_installed COMMAND ${packages})
+  set_tests_properties(package_installed PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 400 LABELS gpu REQUIRED_FILES "${tools}")
+endif()
 file(GLOB lavapipe /usr/share/vulkan/icd.d/lvp_icd*.json)
 if(lavapipe)
   list(GET lavapipe 0 lavapipe)
@@ -28,4 +42,8 @@ if(lavapipe)
   set_tests_properties(export_opens-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK imagens LABELS software REQUIRED_FILES "${used}" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
   add_test(NAME export_game-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/game.py" $<TARGET_FILE:jogador> $<TARGET_FILE:atelie_compare>)
   set_tests_properties(export_game-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK jogador LABELS software REQUIRED_FILES "${whole}" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+  if(DPKG_DEB)
+    add_test(NAME package_installed-no-card COMMAND ${packages})
+    set_tests_properties(package_installed-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 400 LABELS software REQUIRED_FILES "${tools}" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+  endif()
 endif()

@@ -7,6 +7,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+INSTALLED = not (ROOT / "CMakeLists.txt").exists()         # o Ateliê que veio de um pacote, em /usr/lib/atelie: nele nada se grava
 LETTERS = (".ttf", ".otf", ".woff", ".woff2")
 # Imagem, som, modelo e vídeo: o que alguém fez e, como a letra, precisa de ficha. Quem confere o repositório e quem faz o pacote leem daqui.
 MEDIA = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tga", ".svg", ".psd", ".kra", ".ora", ".xcf", ".ktx", ".ktx2", ".dds", ".exr", ".hdr", ".tif", ".tiff", ".ico", ".avif", ".aseprite",

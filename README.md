@@ -66,6 +66,9 @@ poeira. Cada um se desliga sem mudar o jogo. [Como funciona](docs/movimentos-e-e
 `build/jogador/jogador demos/jogo-da-velha` é a primeira das [onze demos](docs/demos.md) que se joga inteira: contra a máquina ou outra pessoa, por dedo, mouse,
 teclado ou controle. `python3 ferramentas/novo.py "Meu jogo" --demo mesa` cria outra, que já roda.
 
+`python3 ferramentas/exportar.py PASTA --tipo deb` faz do jogo um pacote que se instala, no Debian e no Ubuntu; há também `rpm` e `tar`. O próprio Ateliê
+vira pacote com `ferramentas/empacotar.py`. [Como funciona](docs/exportar.md).
+
 ## A ideia
 
 Quem faz um jogo sozinho ou em grupo pequeno vive pulando entre programas que não se conhecem. O Ateliê junta tudo em volta de uma cena:

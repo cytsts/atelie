@@ -21,7 +21,7 @@ import unicodedata
 from pathlib import Path
 
 import arte_2d
-from comum import ROOT, Problem
+from comum import INSTALLED, ROOT, Problem
 
 MOLDS = ROOT / "ferramentas" / "moldes"
 NAME = "NOME DO JOGO"                                       # no molde, onde vai o nome
@@ -209,7 +209,7 @@ def main(args):
         print("As regras que já havia ficaram. Falta scripts/jogo.lua usar as suas, no lugar das do molde: docs/demos.md diz como.")
     if chosen.demo and (lacking := without_card(folder)):
         print(f"Falta dizer em fichas.toml de quem é: {', '.join(lacking)}. Já estavam na pasta, e só você sabe.")
-    print(f"{folder} pronto. Para jogar, na pasta do Ateliê:\n    build/jogador/jogador {shlex.quote(str(folder))}")
+    print(f"{folder} pronto. Para jogar{'' if INSTALLED else ', na pasta do Ateliê'}:\n    {'atelie-jogar' if INSTALLED else 'build/jogador/jogador'} {shlex.quote(str(folder))}")
     return 0
 
 

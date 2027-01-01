@@ -99,3 +99,4 @@ O Pong se joga: contra a máquina, com dedo, mouse, teclado ou controle, ou dois
 Demo do RPG pequeno, do menu ao fim: vila, serra, mina, conversa com escolha, loja, equipamento, batalha por turno e chefe, feitos de fichas, mapas e eventos. Só a batalha tem script. Veja `demos/rpg-pequeno/README.md`.
 O evento sem código fecha o jogo com `fechar`, e a função `texto` lê os idiomas também nos testes sem janela.
 O evento sem código sabe se há partida guardada, com `se partida=true`, e o script sabe o tamanho da janela, com `janela()`, e ouve `virou(largura, altura)` quando ele muda, também com uma tela que prende. Depois de uma derrota, `continuar outra_sorte=true` não repete a mesma luta.
+Pacotes que se instalam: `ferramentas/exportar.py PASTA --tipo deb` ou `rpm` põe o jogo no menu, e `ferramentas/empacotar.py` faz o do próprio Ateliê. O programa instalado não grava na pasta do sistema: registros e memória das sombras vão para a da pessoa. Veja `docs/exportar.md`.

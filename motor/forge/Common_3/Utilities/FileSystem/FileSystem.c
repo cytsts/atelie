@@ -185,6 +185,10 @@ void parse_path_statement(char* PathStatment, size_t size)
             continue;
         }
 
+        // Ateliê: a pasta que o programa escolheu antes, com fsSetPathForResourceDir, vale mais que a da lista.
+        if (gResourceDirectories[rd].mPath[0] != 0)
+            continue;
+
         strncpy(gResourceDirectories[rd].mPath, resourcePath, resourcePathLen);
         gResourceDirectories[rd].mBundled = bundled;
     }

@@ -9,6 +9,8 @@
 #include <fstream>
 #include <thread>
 
+#include <unistd.h>
+
 #include "atelie/image.h"
 #include "atelie/gpu.h"
 
@@ -322,8 +324,31 @@ std::vector<std::string> read_options(int argc, char** argv, Options& o) {
     }
     return rest;
 }
+// Onde o motor escreve. Ao lado do programa, se ali há Logs/ e ela aceita escrita: é o de quem compila e o do jogo descompactado. Senão, na pasta da pessoa,
+// com uma parte só deste programa: o caminho dele, com + no lugar de cada barra. Assim dois jogos instalados, que usam o mesmo jogador, não se misturam.
+static void choose_written_folders() {
+    namespace fs = std::filesystem;
+    if (access("Logs", W_OK) == 0) return;
+    std::string part;
+    for (const char c : program_folder().relative_path().string())
+        if (c == '/') part += '+'; else if (c == '+' || c == '%') part += c == '+' ? "%2B" : "%25"; else part += c;
+    const char* home = getenv("HOME");
+    const auto set = [&](const char* given, const char* usual, const char* name, std::initializer_list<ResourceDirectory> which) {
+        const char* base = getenv(given);
+        fs::path folder = base && *base == '/' ? fs::path(base) : home && *home == '/' ? fs::path(home) / usual : fs::path();
+        if (folder.empty()) return;
+        folder = folder / "atelie" / part / name;
+        const std::string text = folder.string() + "/";
+        std::error_code failed;                             // sem a pasta, o motor abre igual, e só não guarda
+        fs::create_directories(folder, failed);
+        if (text.size() + 64 < FS_MAX_PATH) for (const ResourceDirectory one : which) fsSetPathForResourceDir(pSystemFileIO, one, text.c_str());  // 64: o nome do arquivo, que o motor junta
+    };
+    set("XDG_CACHE_HOME", ".cache", "sombras", {RD_PIPELINE_CACHE});  // ainda ninguém guarda; quando guardar, já é ali
+    set("XDG_STATE_HOME", ".local/state", "registros", {RD_LOG, RD_DEBUG, RD_SCREENSHOTS});
+}
 int run(int argc, char** argv, Program& p, const Options& o, const std::vector<std::string>& requests) {
     std::filesystem::current_path(program_folder());        // o motor procura as pastas dele a partir daqui
+    choose_written_folders();
     IApp::argc = argc, IApp::argv = const_cast<const char**>(argv);
     gCaptureCursorOnMouseDown = false;                      // aqui o clique prende o cursor até o programa soltar, e não só enquanto o botão está apertado
     static Shell shell(p, o);
