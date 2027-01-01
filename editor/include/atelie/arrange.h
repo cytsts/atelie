@@ -56,7 +56,8 @@ public:
 
     // ---- por número, e desfazer ----
     std::array<double, 3> numbers(std::string_view field) const;  // "em" ou "giro" da peça escolhida
-    std::string set(std::string_view field, int axis, std::string_view text);  // um número só, como se escreve: "2,5" ou "2.5". Devolve por que não deu
+    // Um número só, como se escreve: "2,5" ou "2.5". Devolve por que não deu. Texto vazio mantém o valor que havia, e não vira passo.
+    std::string set(std::string_view field, int axis, std::string_view text);
     Answer run(const std::vector<std::string>& lines);      // qualquer comando do núcleo; a vista acompanha
     bool undo(), redo();
     bool save(const std::string& path, Flaws& why) const { return editor.scene().save(path, why); }

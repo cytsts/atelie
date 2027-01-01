@@ -162,10 +162,11 @@ std::string Arrange::set(std::string_view name, int axis, std::string_view text)
     std::string plain(text);
     std::erase_if(plain, [](char c) { return c == ' ' || c == '\t'; });
     std::replace(plain.begin(), plain.end(), ',', '.');
+    if (plain.empty()) return "";                           // quem abriu o campo e não escreveu nada fica com o valor de antes
     const size_t sign = plain.starts_with('+') ? 1 : 0;
     double v = 0;
     const auto [end, problem] = std::from_chars(plain.data() + sign, plain.data() + plain.size(), v);
-    if (plain.empty() || problem != std::errc() || end != plain.data() + plain.size() || !std::isfinite(v)) return "não é um número: " + std::string(text);
+    if (problem != std::errc() || end != plain.data() + plain.size() || !std::isfinite(v)) return "não é um número: " + std::string(text);
     auto n = numbers(editor.scene().pieces.at(chosen), name);
     n[size_t(axis)] = v;
     const Answer a = run({std::string(name == "giro" ? "girar" : "mover") + " peca=" + in_quotes(chosen) + " " + std::string(name) + "=" + Value(Value::Numbers{n[0], n[1], n[2]}).write()});

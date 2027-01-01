@@ -196,6 +196,17 @@ seen = number.run("por-numero", scene)
 assert last(seen, "lugar a") == "lugar a 0 3.5 1.5" and last(seen, "escreve") == "escreve -" and stored(scene) == {"em": [0, 3.5, 1.5]}, f"o número escrito no campo não foi para a cena: {seen[-12:]}"
 scene.write_text(untouched)
 
+# Campo aberto sem nada escrito: Tab passa ao seguinte e Enter fecha, com o valor de antes e sem aviso.
+blank = Script()
+blank.tap(wall), blank.tap(field), blank.press("K_TAB")
+seen = blank.run("campo-vazio-tab", scene)
+assert last(seen, "escreve") == "escreve em 2 []" and last(seen, "aviso") == "aviso -", f"Tab num campo vazio devia só passar ao seguinte: {seen[-6:]}"
+blank.press("K_ENTER"), blank.press("K_LCTRL", "K_S")
+seen = blank.run("campo-vazio", scene)
+assert last(seen, "escreve") == "escreve -" and last(seen, "lugar a") == "lugar a 0 0 1.5" and last(seen, "mudanças") == "mudanças 0", f"Enter num campo vazio devia fechar sem mudar nada: {seen[-6:]}"
+assert stored(scene) == {"em": [0, 0, 1.5]}, f"campo vazio mudou o valor: {stored(scene)}"
+scene.write_text(untouched)
+
 # Solta onde o comando recusa, a peça volta e o aviso diz por quê. A parede já deu cem voltas, o limite do giro: para um dos lados não há mais como girar.
 scene.write_text(untouched.replace('[a]\n', '[a]\nlugar.giro = [0, 0, 36000]\n'))
 told = []
