@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <map>
+#include <utility>
 
 #define STB_VORBIS_HEADER_ONLY
 #include <stb_vorbis.c>                                     // antes, para o miniaudio saber que pode ler Ogg
@@ -22,7 +23,9 @@ namespace atelie {
 namespace {
 constexpr ma_uint32 Chunk = Sound::Rate / 100;              // de quanto em quanto mix() anda: bem menos que o pedaço de um segundo que se lê adiante
 constexpr int Buses = 5;
-struct Playing { ma_sound sound; bool placed = false; };    // o miniaudio guarda o endereço: não pode mudar de lugar
+enum class Seat { Common, Music };                          // só os comuns contam no teto: a música tem lugar próprio
+constexpr int Songs = 4;                                    // a da vez e as que ainda somem. Mais que isso, a mais antiga é cortada
+struct Playing { ma_sound sound; bool placed = false; Seat seat = Seat::Common; };  // o miniaudio guarda o endereço: não pode mudar de lugar
 
 constexpr size_t Most = size_t(64) << 20;                   // bytes que a leitura reserva de uma vez só. Um arquivo pode mentir, e nenhum pedaço honesto de som chega a isso
 void* take(size_t size, void*) { return size <= Most ? std::malloc(size) : nullptr; }
@@ -127,7 +130,10 @@ struct Sound::Inner {
     }
     Playing* find(Voice v) const { const auto i = voices.find(v.id); return i == voices.end() ? nullptr : i->second.get(); }
     static bool alive(const Playing& p) { return ma_sound_is_playing(&p.sound) && !ma_sound_at_end(&p.sound); }
-    void sweep() { std::erase_if(voices, [](auto& v) { if (alive(*v.second)) return false; ma_sound_uninit(&v.second->sound); return true; }); }
+    template <class F> void drop(F which) { std::erase_if(voices, [&](auto& v) { if (!which(*v.second)) return false; ma_sound_uninit(&v.second->sound); return true; }); }
+    void sweep() { drop([](const Playing& p) { return !alive(p); }); }
+    auto seated(Seat s) const { return size_t(std::count_if(voices.begin(), voices.end(), [&](const auto& v) { return v.second->seat == s; })); }
+    Voice play(const std::string& path, const Play& how, Seat seat);
 };
 
 Sound::Sound(Output output, size_t most) : inner(std::make_unique<Inner>(output, most)) {}
@@ -153,17 +159,21 @@ Voice Sound::play(const std::string& path, const Play& how) {
     inner->wrong.clear();
     if (how.at && !real(*how.at)) return inner->wrong = path + ": o lugar do som não é um número", Voice{};
     inner->sweep();
-    if (inner->voices.size() >= inner->most) return {};
+    if (inner->seated(Seat::Common) >= inner->most || (!streamed(how.bus) && !load(path))) return {};
+    return inner->play(path, how, Seat::Common);
+}
+
+Voice Sound::Inner::play(const std::string& path, const Play& how, Seat seat) {
     const bool disk = streamed(how.bus);
-    if (!disk && !load(path)) return {};
-    const std::string name = disk ? one_name(path) : inner->kept.at(path);
-    ma_sound_config config = ma_sound_config_init_2(&inner->engine);
+    const std::string name = disk ? one_name(path) : kept.at(path);
+    ma_sound_config config = ma_sound_config_init_2(&engine);
     config.pFilePath = name.c_str();
-    config.pInitialAttachment = &inner->buses[size_t(how.bus)];
+    config.pInitialAttachment = &buses[size_t(how.bus)];
     config.flags = MA_SOUND_FLAG_UNKNOWN_LENGTH | (disk ? MA_SOUND_FLAG_STREAM : MA_SOUND_FLAG_DECODE) | (how.at ? 0 : MA_SOUND_FLAG_NO_SPATIALIZATION);
     config.isLooping = how.repeat;
     auto p = std::make_unique<Playing>();
-    if (const ma_result r = ma_sound_init_ex(&inner->engine, &config, &p->sound); r != MA_SUCCESS) return inner->wrong = reason(path, r), Voice{};
+    p->seat = seat;
+    if (const ma_result r = ma_sound_init_ex(&engine, &config, &p->sound); r != MA_SUCCESS) return wrong = reason(path, r), Voice{};
     ma_sound_set_volume(&p->sound, between(how.volume, 0, 4));
     if (how.at) {
         p->placed = true;
@@ -174,9 +184,9 @@ Voice Sound::play(const std::string& path, const Play& how) {
         ma_sound_set_max_distance(&p->sound, std::max(near * 1.001f, between(how.far, 0, 1e7f)));
     }
     if (how.fade > 0) ma_sound_set_fade_in_milliseconds(&p->sound, 0, 1, milliseconds(how.fade));
-    if (const ma_result r = ma_sound_start(&p->sound); r != MA_SUCCESS) { ma_sound_uninit(&p->sound); return inner->wrong = reason(path, r), Voice{}; }
-    inner->voices.emplace(++inner->last, std::move(p));
-    return {inner->last};
+    if (const ma_result r = ma_sound_start(&p->sound); r != MA_SUCCESS) { ma_sound_uninit(&p->sound); return wrong = reason(path, r), Voice{}; }
+    voices.emplace(++last, std::move(p));
+    return {last};
 }
 
 void Sound::stop(Voice v, float seconds) { if (Playing* p = inner->find(v); p && Inner::alive(*p)) ma_sound_stop_with_fade_in_milliseconds(&p->sound, milliseconds(seconds)); }
@@ -189,8 +199,13 @@ bool Sound::music(const std::string& path, float seconds) {
     inner->wrong.clear();
     const std::string name = path.empty() ? path : one_name(path);
     if (name == inner->song_path && (path.empty() || playing(inner->song))) return true;
+    inner->sweep();
     Voice next;
-    if (!path.empty() && !(next = play(path, {.bus = Bus::Music, .repeat = true, .fade = seconds}))) return false;  // a que tocava continua
+    if (!path.empty() && !(next = inner->play(path, {.bus = Bus::Music, .repeat = true, .fade = seconds}, Seat::Music))) return false;  // a que tocava continua
+    if (inner->seated(Seat::Music) > Songs) {
+        bool first = true;
+        inner->drop([&](const Playing& p) { return p.seat == Seat::Music && std::exchange(first, false); });
+    }
     stop(inner->song, std::max(seconds, .02f));
     inner->song = next, inner->song_path = name;
     return true;

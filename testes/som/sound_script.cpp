@@ -76,6 +76,7 @@ parar(999999)
 local quantos = 0
 while tocar("porta.wav") do quantos = quantos + 1 end
 assert(quantos > 200, quantos)
+musica("floresta.wav")
 musica("")
 )";
     check(script->load(wrong, "errado.lua"), "o que se pede errado é recusado, e som demais só não toca" + said());

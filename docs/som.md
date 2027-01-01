@@ -56,7 +56,8 @@ ponha quem ouve alguns metros para fora da tela: `sound.listen({x, y, 5}, {0, 0,
 ## Quando não dá
 
 - **Arquivo que falta ou não serve:** `play` devolve um `Voice` vazio, e `sound.error()` diz o nome e o motivo. O jogo segue.
-- **Sons demais:** cabem 256 ao mesmo tempo, ou quantos o segundo argumento de `Sound` disser. O que passa não toca, e não é erro.
+- **Sons demais:** cabem 256 ao mesmo tempo, ou quantos o segundo argumento de `Sound` disser. O que passa não toca, e não é erro. A música tem lugar
+  próprio, fora dessa conta: ela troca mesmo com tudo cheio. Trocada muitas vezes seguidas, só as quatro últimas continuam a tocar.
 - **Sem placa de som:** tudo funciona igual e no tempo certo, só não se ouve. `sound.silent()` avisa.
 - **Música nova que não abre:** a que tocava continua.
 

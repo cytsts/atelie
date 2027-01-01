@@ -35,7 +35,7 @@ class Sound {
 public:
     static constexpr int Rate = 48000;                      // quadros por segundo de mix(); cada quadro tem o lado esquerdo e o direito
 
-    explicit Sound(Output output = Output::Speaker, size_t most = 256);  // `most` sons ao mesmo tempo
+    explicit Sound(Output output = Output::Speaker, size_t most = 256);  // `most` sons ao mesmo tempo, fora a música
     ~Sound();
     Sound(const Sound&) = delete;
     Sound& operator=(const Sound&) = delete;
@@ -52,6 +52,7 @@ public:
     void place(Voice v, Vec3 at);                           // só para o que nasceu com lugar
 
     // A música da vez: a de antes some enquanto esta chega. A mesma continua de onde está; caminho vazio só tira a que toca.
+    // O lugar dela é só dela: toca mesmo com o resto cheio. Se não der, error() sempre diz por quê.
     bool music(const std::string& path, float seconds = 2);
 
     void volume(Bus b, float volume);                       // de 0 a 4, e vale para o que já toca

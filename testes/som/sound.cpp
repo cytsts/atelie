@@ -192,6 +192,22 @@ static void fails() {
     check(bool(sound.play(la)), "quando um acaba, cabe outro");
 }
 
+// Cheio, a música ainda troca: o lugar dela é só dela. E trocar sem parar não junta músicas.
+static void full() {
+    Sound sound(Output::Memory, 3);
+    const std::string la = file("cheio.wav", tone(440, 1, 48000, .1f), 48000);
+    while (sound.play(la, {.repeat = true})) {}
+    check(sound.size() == 3 && sound.music(file("um.wav", tone(300, 1, 48000), 48000), 0) && sound.error().empty(), "cheio, a música começa");
+    check(sound.music(file("dois.wav", tone(700, 1, 48000), 48000), .5f) && sound.size() == 5, "e troca");
+    sound.mix(.6);
+    const auto s = sound.mix(.1);
+    check(near_to(hear(s, 700, 0, .1).loud, .5, .01) && hear(s, 300, 0, .1).loud < .001 && sound.size() == 4, "só a nova fica");
+    check(!sound.play(la) && sound.error().empty(), "e os outros continuam sem lugar");
+    check(!sound.music((folder / "nao-ha.wav").string()) && has(sound.error(), "não achei"), "se a música não dá, o motivo vem, mesmo cheio");
+    for (int i = 0; i < 50; i++) check(sound.music((folder / (i % 2 ? "dois.wav" : "um.wav")).string(), 60), "troca de novo");
+    check(sound.size() == 7, "das que somem, só ficam as últimas: " + std::to_string(sound.size()));
+}
+
 static void stop_twice() {
     Sound sound(Output::Memory);
     const Voice v = sound.play(file("duas.wav", tone(440, 1, 48000), 48000), {.repeat = true});
@@ -236,7 +252,7 @@ int main(int argc, char** argv) {
     if (argc != 3) return 2;
     folder = fs::path(argv[2]) / "sons";
     fs::remove_all(folder), fs::create_directories(folder);
-    plays(), repeats(), has_place(), long_music(), volumes(), changes_music(), formats(argv[1]), fails(), stop_twice(), one_name(), no_card(), writes();
+    plays(), repeats(), has_place(), long_music(), volumes(), changes_music(), formats(argv[1]), fails(), full(), stop_twice(), one_name(), no_card(), writes();
     fs::remove_all(folder);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
