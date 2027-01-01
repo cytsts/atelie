@@ -7,12 +7,15 @@
 
 #include <condition_variable>
 #include <cstdlib>
+#include <cstring>
 #include <deque>
 #include <mutex>
 #include <thread>
+#include <tuple>
 
 #include "atelie/data.h"
 #include "atelie/match.h"
+#include "atelie/script_debug.h"
 #include "reader.h"
 
 #define LUA_CORE
@@ -41,7 +44,9 @@
 #include <lua.h>
 #include <lualib.h>
 
-static int luaB_setmetatable(lua_State* L);                 // o setmetatable do Lua, que está lá no fim do arquivo
+static int luaB_setmetatable(lua_State* L);                 // as do Lua, que está lá no fim do arquivo
+static int luaB_pcall(lua_State* L);
+static int luaB_xpcall(lua_State* L);
 
 namespace atelie {
 namespace {
@@ -99,6 +104,15 @@ struct Machine final : Script {
     std::string source;                                     // o texto do script: a conta ao lado o carrega de novo, no Lua dela
     std::unique_ptr<Aside> aside;                           // as contas ao lado; só existe depois da primeira
     int asked = 0;                                          // o número da última conta pedida
+    ScriptPlace at() const override;
+    void debug(ScriptDebugger* d) override { debugger = d; }
+    void walk(lua_State* L, ScriptGo how);                  // como seguir depois de parado em `L`
+    bool arrived(lua_State* L);                             // o passo que se pediu acaba aqui
+    lua_State* here = nullptr;                              // quem chamou a função do motor que está rodando: a do jogo, ou uma corrotina
+    ScriptDebugger* debugger = nullptr;
+    bool looking = false;                                   // o script está parado, e o que roda é uma conta do depurador
+    struct { ScriptGo how = ScriptGo::On; lua_State* from = nullptr; int depth = 0, kept = LUA_NOREF; } going;
+    std::string told;                                       // o último erro em que se parou nesta chamada: o mesmo, passado adiante, não para de novo
     const std::atomic<bool>* stop = nullptr;                // só na máquina que faz a conta ao lado: alguém cancelou
 };
 struct Source { std::string_view text; std::string name; };
@@ -122,10 +136,10 @@ void count(lua_State* L, lua_Debug* at) {
     Machine& self = machine(L);
     if (self.stop && *self.stop) self.left = 0;
     if (self.left > 0) {
-        if (lua_gethookcount(L) != Every) lua_sethook(L, count, LUA_MASKCOUNT, Every);  // uma corrotina que sobrou de uma chamada estourada
+        if (lua_gethookcount(L) != Every) lua_sethook(L, lua_gethook(L), lua_gethookmask(L), Every);  // uma corrotina que sobrou de uma chamada estourada
         if ((self.left -= Every) > 0) return;
     }
-    lua_sethook(L, count, LUA_MASKCOUNT, 1);                // daqui em diante cada instrução para de novo: um pcall do script não segura o laço
+    lua_sethook(L, lua_gethook(L), lua_gethookmask(L), 1);  // daqui em diante cada instrução para de novo: um pcall do script não segura o laço
     lua_getinfo(L, "Sl", at);
     lua_pushfstring(L, "%s:%d: passou de %I instruções numa chamada só: há um laço sem fim?", at->short_src, at->currentline, static_cast<long long>(self.limits.steps));
     lua_error(L);
@@ -287,6 +301,7 @@ int call(lua_State* L) {
         if (size_t(given) > f.rules.size()) return refuse(f.name + ": recebe até " + std::to_string(f.rules.size()) + " argumentos, e vieram " + std::to_string(given));
         for (int i = 1; i <= given; i++) if (!lua_isnil(L, i)) with.insert_or_assign(f.rules[size_t(i - 1)].name, take(f.rules[size_t(i - 1)].name, i));
     }
+    machine(L).here = L;
     ScriptReply reply;
     try { reply = f.run(with); } catch (const std::exception& e) { reply.wrong = f.name + ": " + e.what(); }
     if (!reply.wrong.empty()) return refuse(reply.wrong);
@@ -358,7 +373,7 @@ struct Aside {
 };
 Machine::Machine(std::vector<ScriptFunction> f, ScriptLimits l, ScriptFiles from) : functions(std::move(f)), limits(l), files(std::move(from)) {}
 Machine::~Machine() { close(); }
-void Machine::close() { aside.reset(); if (state) lua_close(state); state = nullptr; }
+void Machine::close() { aside.reset(), here = nullptr, going = {}; if (state) lua_close(state); state = nullptr; }
 
 // Põe na pilha a função do script com este nome. As do motor e as do Lua não contam.
 bool find_function(lua_State* L, std::string_view name) {
@@ -549,12 +564,17 @@ ScriptError parse(std::string_view text) {                  // "porta.lua:12: o 
     return {"", std::string(text), 0};
 }
 
+#include "lua_debug.h"
+
 // Roda `work` de um jeito que erro nenhum escapa: nem o do script, nem a falta de memória, nem o laço sem fim.
 bool Machine::guarded(lua_CFunction work, void* job) {
     struct Turn { bool& on; explicit Turn(bool& b) : on(b) { on = true; } ~Turn() { on = false; } } turn(busy);
-    left = limits.steps, line = 0, full = false, file.clear();
+    left = limits.steps, line = 0, full = false, file.clear(), told.clear(), here = nullptr;
     lua_settop(state, 0);
-    lua_sethook(state, count, LUA_MASKCOUNT, Every);
+    if (debugger && debugger->on()) {
+        if (going.from == state) walk(state, ScriptGo::In);  // a chamada em que se dava o passo acabou: para na próxima linha deste script
+        lua_sethook(state, watch, LUA_MASKLINE | LUA_MASKCOUNT, Every);
+    } else lua_sethook(state, count, LUA_MASKCOUNT, Every);
     lua_pushcfunction(state, where), lua_pushcfunction(state, work), lua_pushlightuserdata(state, job);
     const int status = lua_pcall(state, 1, 0, 1);
     if (status == LUA_OK) { lua_settop(state, 0); return true; }
@@ -614,6 +634,11 @@ void think(const Machine& game, Work& w) {
 std::unique_ptr<Script> lua_script(std::vector<ScriptFunction> functions, ScriptLimits limits, ScriptFiles files) { return std::make_unique<Machine>(std::move(functions), limits, std::move(files)); }
 }  // namespace atelie
 
+// Todo erro do Lua sai por aqui, com a pilha de quem errou ainda de pé. Uma corrotina que espera também: por isso olha-se o motivo.
+#define luai_jmpbuf int
+#define LUAI_TRY(L, c, a) try { a } catch (...) { if ((c)->status == 0) (c)->status = -1; }
+#define LUAI_THROW(L, c) { if ((c)->status == LUA_ERRRUN) atelie::thrown(L); throw(c); }
+
 // O Lua, como veio. Fica no fim para as macros dele, de nomes curtos, não alcançarem o nosso código.
 #if defined(__GNUC__) && !defined(__clang__)                // avisos que o GCC dá depois de juntar funções, e que não respeitam a pasta de fora
 #pragma GCC diagnostic ignored "-Wstringop-overflow"
@@ -646,3 +671,18 @@ std::unique_ptr<Script> lua_script(std::vector<ScriptFunction> functions, Script
 #include <lstrlib.c>
 #include <ltablib.c>
 #include <lutf8lib.c>
+
+namespace atelie {
+static void lines_of(const Proto* p, std::vector<int>& lines) {
+    for (int i = p->is_vararg ? 1 : 0; i < p->sizecode; i++) lines.push_back(luaG_getfuncline(p, i));  // a primeira de quem recebe `...` só arruma a pilha
+    for (int i = 0; i < p->sizep; i++) lines_of(p->p[i], lines);
+}
+std::vector<int> lua_lines(std::string_view text) {
+    std::vector<int> lines;
+    const std::unique_ptr<lua_State, void (*)(lua_State*)> L(luaL_newstate(), lua_close);
+    if (!L || luaL_loadbufferx(L.get(), text.data(), text.size(), "=linhas", "t") != LUA_OK) return lines;
+    lines_of(getproto(s2v(L->top.p - 1)), lines);
+    std::sort(lines.begin(), lines.end()), lines.erase(std::unique(lines.begin(), lines.end()), lines.end());
+    return lines;
+}
+}  // namespace atelie
