@@ -203,7 +203,8 @@ void GameMaps::offer(Game& g, std::vector<ScriptFunction>& list) {
                         const Passage* p = m->passage_at(c[0], c[1]);
                         if (!p || p == inside) return ScriptReply{Value(false), ""};
                         Trip t;
-                        t.map = p->to, t.cell = std::array{p->x, p->y}, t.who = id;
+                        t.map = p->to, t.cell = std::array{p->x, p->y};
+                        if (const auto* asked = text(with, "quem")) t.who = *asked;  // sem ele, do outro lado é quem a câmera de lá segue
                         if (p->facing >= 0) t.side = SideNames[p->facing];
                         const std::string why = go(std::move(t));
                         return why.empty() ? ScriptReply{Value(true), ""} : no(why);

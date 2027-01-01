@@ -191,6 +191,18 @@ static void crosses_scenes() {
     p.clean("de cena em cena");
 }
 // O caminho de quem não é script, como os eventos: a cena, e uma peça dela ou um lugar em pontos.
+static void follows_over() {                                // quem a câmera segue pode ter outro número na outra cena
+    const std::string script = "function passo() if acao(\"direita\") > 0 then atravessar() end end\n", look = "[olho]\ncamera.segue = \"";
+    build(script);
+    write("mapas/a.mapa.toml", room(door("sai", 2, "mapas/b.mapa.toml", 6))), write("mapas/b.mapa.toml", room());
+    std::string other = Hero;
+    other.replace(0, 7, "[bia]");
+    scene("a.cena.toml", holds("mapas/a.mapa.toml") + Hero + look + "heroi\"\n"), scene("cenas/b.cena.toml", holds("mapas/b.mapa.toml") + other + look + "bia\"\n");
+    Person p;
+    p.keys = {K_D};
+    check(p.until([&] { return p.g->playing() == "cenas/b.cena.toml" && !p.maps->going(); }, 90) && near(p.at("bia").x, 104, 1), "atravessar sem quem leva quem a câmera segue em cada cena: " + std::to_string(p.at("bia").x));
+    p.clean("outro número");
+}
 static void serves_others() {
     build(Scenes, "a.cena.toml");
     write("a.mapa.toml", room());
@@ -403,7 +415,7 @@ int main(int argc, char** argv) {
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);  // as opções e as partidas de quem usa esta máquina não entram no teste
     if (how == "--percurso") route(fs::absolute(argv[2]), argv[3]);
     else if (how == "--refazer") { const std::string tape = story(fs::absolute(argv[2])); if (!errors) check(save_file(argv[3], tape.data(), tape.size()), "gravar o percurso"); }
-    else asks(), picks_the_map(), meets(), crosses_rooms(), crosses_scenes(), serves_others(), keeps_the_map(), yields(), remembers(), refuses(), holds_up(), goes_round();
+    else asks(), picks_the_map(), meets(), crosses_rooms(), crosses_scenes(), follows_over(), serves_others(), keeps_the_map(), yields(), remembers(), refuses(), holds_up(), goes_round();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }
