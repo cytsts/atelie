@@ -193,6 +193,13 @@ tests["jogada que não pode é recusada e não muda nada"] = function()
     local done, why = rules.apply(paulista, state, action)
     assert(not done and why, "aceitou " .. tostring(action.kind))
   end
+  for _, action in ipairs({false, 7, "raise", true, print, {"raise"}, {kind = "raise", card = "4P"}, {kind = 1}, {kind = {}}, {card = state.hands[1][1]},
+                           {kind = "play", card = {state.hands[1][1]}}, {kind = "play", card = state.hands[1][1], place = 1}}) do
+    local done, why = rules.apply(paulista, state, action)
+    assert(not done and type(why) == "string", "jogada malfeita passou")
+  end
+  local done, why = rules.apply(paulista, state, nil)
+  assert(not done and type(why) == "string", "jogada nenhuma passou")
   assert(not rules.next_hand(paulista, state), "mão seguinte no meio desta")
   equal(common.text(state), before, "a partida")
 end

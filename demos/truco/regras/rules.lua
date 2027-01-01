@@ -177,6 +177,7 @@ end
 
 -- Faz a jogada de quem está na vez. Jogada que não está em `actions` é recusada com o motivo, e a partida não muda.
 function rules.apply(variant, state, action)
+  if type(action) ~= "table" then return nil, "a jogada é uma tabela, com o tipo em kind" end
   local place
   for _, legal in ipairs(rules.actions(variant, state)) do
     if legal.kind == action.kind and legal.card == action.card and legal.place == action.place then
