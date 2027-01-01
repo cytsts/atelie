@@ -24,6 +24,10 @@ build/atelie/atelie --fichas minhas-fichas   # e as fichas do jogo dessa pasta n
 Nenhum painel fica menor que 160 × 120, fora a faixa das abas, na unidade do pincel (uma janela de 16 por 9 tem 1920 × 1080 delas): a divisória
 para ali, e um painel não cai onde não cabem dois. **F11** põe a janela em tela cheia.
 
+O **teclado** é de um painel por vez. Com a tabela das fichas à frente, um clique nela o leva para lá: Delete, as letras e as setas não chegam à cena. Um
+clique na Vista, nas Peças ou nas Propriedades o traz de volta. **Ctrl+Z**, **Ctrl+Y** e **Ctrl+S** valem em qualquer um: a fila de desfazer é uma só, da
+cena e das fichas, e cada batida tira um passo.
+
 ## O arquivo
 
 A arrumação fica em `paineis.txt`, na pasta dita. É texto, e pode ser escrito à mão:

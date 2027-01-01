@@ -27,11 +27,13 @@ public:
     using Read = std::function<std::optional<Mesh>(const std::string& file, std::string& why)>;  // no computador, `load_mesh`, com a pasta do projeto na frente
 
     // `folder` é a pasta do projeto e `file` o caminho da cena a partir dela, para as peças prontas. Sem `read`, peça com malha aparece como caixa.
-    explicit Arrange(Scene scene = {}, std::string folder = {}, std::string file = {}, Read read = {});
+    // `cards` são as fichas do jogo: a vista não as mostra, mas elas mudam pelos mesmos comandos e se desfazem na mesma fila.
+    explicit Arrange(Scene scene = {}, std::string folder = {}, std::string file = {}, Read read = {}, Cards cards = {});
     Arrange(const Arrange&) = delete;                       // os comandos guardam o endereço da biblioteca daqui
     Arrange& operator=(const Arrange&) = delete;
 
     const Scene& scene() const { return editor.scene(); }   // a que se grava
+    Editor& commands() { return editor; }                   // para outro painel da janela, como a tabela das fichas, que não mexe na cena. Desfazer é só por `undo`, daqui: a vista precisa acompanhar
     const Scene& shown() const { return whole; }            // a inteira, com as peças prontas abertas e o arrasto que ainda não foi solto
     const std::vector<Target>& targets() const { return seen; }  // o que se vê e se escolhe: uma caixa ou uma malha por peça
     std::string owner(const std::string& id) const { return id.substr(0, id.find('/')); }  // de quem é o que se clicou: a peça pronta inteira
@@ -76,7 +78,8 @@ public:
     // Um número só, como se escreve: "2,5" ou "2.5". Devolve por que não deu. Texto vazio mantém o valor que havia, e não vira passo.
     std::string set(std::string_view field, int axis, std::string_view text);
     Answer run(const std::vector<std::string>& lines);      // qualquer comando do núcleo; a vista acompanha, e o arrasto em curso é largado
-    bool undo(), redo();                                    // a escolha acompanha: se a peça escolhida deixa de existir, nada fica escolhido
+    // A escolha acompanha: se a peça escolhida deixa de existir, nada fica escolhido. Em `what` vem o que foi desfeito ou refeito, da cena ou das fichas.
+    bool undo(std::string* what = nullptr), redo(std::string* what = nullptr);
     size_t undoable() const { return editor.undoable(); }   // quantos passos há para desfazer; o teto é o do núcleo, `Editor::keep`
     size_t redoable() const { return editor.redoable(); }
     bool save(const std::string& path, Flaws& why) const { return editor.scene().save(path, why); }
@@ -89,7 +92,7 @@ private:
     std::array<double, 3> numbers(const Piece&, std::string_view field) const;
     std::string fresh_name(std::string like) const;
     Answer apply(const std::vector<std::string>& lines);
-    bool drop();
+    bool drop(), step(bool back, std::string* what);
 
     Library library;
     Editor editor;

@@ -12,7 +12,7 @@ constexpr float FarGround = 1000;                           // metros: além dis
 constexpr int DeepFolders = 3, MostLooked = 5000;           // até onde se procuram cenas na pasta do projeto: pastas dentro de pastas, e arquivos olhados
 constexpr size_t MostOffers = 32, MostLetters = 200;        // quantas peças prontas se oferecem, e o tamanho do nome que o comando aceita
 
-Arrange::Arrange(Scene scene, std::string folder, std::string f, Read r) : library(folder), editor(std::move(scene), &library, f), file(std::move(f)), read(std::move(r)) { refresh(), find_offers(folder); }
+Arrange::Arrange(Scene scene, std::string folder, std::string f, Read r, Cards cards) : library(folder), editor(std::move(scene), &library, f, std::move(cards)), file(std::move(f)), read(std::move(r)) { refresh(), find_offers(folder); }
 
 static std::string field_of(std::string_view name) { return name == "giro" ? "lugar.giro" : "lugar.em"; }
 static std::string in_quotes(const std::string& id) { return "\"" + id + "\""; }
@@ -310,16 +310,15 @@ std::string Arrange::set(std::string_view name, int axis, std::string_view text)
     const Answer a = run({std::string(name == "giro" ? "girar" : "mover") + " peca=" + in_quotes(chosen) + " " + std::string(name) + "=" + Value(Value::Numbers{n[0], n[1], n[2]}).write()});
     return a.ok ? "" : a.said;
 }
-bool Arrange::undo() {
+bool Arrange::step(bool back, std::string* what) {
     cancel();
-    const bool did = !editor.undo().empty();
-    changes += did, refresh();
-    return did;
+    const Scene before = editor.scene();
+    std::string did = back ? editor.undo() : editor.redo();
+    if (!(editor.scene() == before)) changes++, refresh();  // o passo pode ser só das fichas
+    const bool any = !did.empty();
+    if (what) *what = std::move(did);
+    return any;
 }
-bool Arrange::redo() {
-    cancel();
-    const bool did = !editor.redo().empty();
-    changes += did, refresh();
-    return did;
-}
+bool Arrange::undo(std::string* what) { return step(true, what); }
+bool Arrange::redo(std::string* what) { return step(false, what); }
 }  // namespace atelie

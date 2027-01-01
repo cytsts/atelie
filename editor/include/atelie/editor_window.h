@@ -25,10 +25,9 @@ public:
     std::filesystem::path cards_folder;                     // as fichas do jogo: lidas ao abrir, e gravadas a cada mudança aceita; vazia, não há fichas
     std::filesystem::path scene_path;                       // a cena que se abre e se grava; vazia, abre a de exemplo, que não se grava
     Dock dock;
-    std::unique_ptr<Arrange> arrange;                       // a cena e quem a monta
+    std::unique_ptr<Arrange> arrange;                       // a cena e quem a monta; é dele o `Editor` da janela, com as fichas e a fila de desfazer
     std::string notice;                                     // o último aviso a quem usa: o que se gravou, ou por que não deu
-    Editor editor;                                          // a cena e as fichas, com os comandos e o desfazer: os mesmos do script e do agente
-    CardTable cards{editor};                                // o miolo do painel "fichas"
+    std::unique_ptr<CardTable> cards;                       // o miolo do painel "fichas", sobre o mesmo `Editor`
 
     bool open() override;
     void close() override;
@@ -38,9 +37,13 @@ public:
     void update(float seconds) override;
     RenderTarget* draw(Cmd*, int frame) override;
     int check(const std::vector<std::string>& requests) override;  // sem janela: <foto.png> [momentos.txt]. Repete a gravação, se houver, e guarda a foto
+    bool in_front(const std::string& panel) const;          // é a aba à vista do lugar dele; vale já antes do primeiro quadro, quando ainda não há medida
     Rect front_body(const std::string& panel) const;        // o miolo de um painel, na unidade do pincel; sem tamanho se ele está atrás de outra aba
 
 protected:
+    // Quem recebe o teclado: a tabela das fichas, se ela está à frente e foi nela o último clique; se não, a cena, com a lista e as propriedades.
+    // É o único lugar que decide isso.
+    bool cards_hear() const { return in_cards && front_body("fichas").w > 0; }
     virtual void paint_panel(const std::string& panel, Rect body);  // o miolo de um painel, na unidade do pincel
     struct Field { Rect box; const char* part; int axis; };  // um número das propriedades em que se clica para escrever: "em" ou "giro", e o eixo
     std::vector<Field> number_fields(Rect body) const;      // onde fica cada um, com as propriedades neste miolo; nenhum sem peça escolhida
@@ -64,16 +67,19 @@ protected:
 private:
     enum { Choose, Cancel, Fullscreen };
     void paint_sight(Rect body), paint_properties(Rect body), paint_pieces(Rect body);
-    void shortcuts(), keys(float seconds), type();
+    void hear_from(float x, float y);                       // um clique, ou o começo de um arrasto: o painel dali passa a receber o teclado
+    std::vector<char32_t> read_letters();                   // as deste quadro: lidas uma vez só, e sempre, para as de antes não caírem no campo que abrir depois
+    void shortcuts(), keys(float seconds), type(const std::vector<char32_t>& letters), card_keys(const std::vector<char32_t>& letters);
+    void step(bool back), save_cards();
     bool tap_pieces(float x, float y);
     void copy_chosen(), erase_chosen();
     bool save();
-    void use_cards(float scale);                            // o teclado e o mouse no painel das fichas, quando ele está à frente
     BrushRenderer on_gpu;
     SceneView view;
     TextInput typed;
     RenderTarget* image = nullptr;
-    bool dragging = false, drag_in_sight = false;
+    bool dragging = false, drag_in_sight = false, in_cards = false;  // `in_cards`: o último clique foi na tabela das fichas
+    int cards_kept = 0;                                     // as mudanças de `cards` que já se mandou gravar
 };
 
 // Lê as opções e abre a janela: as de `read_options`, `--arrumacao PASTA`, `--fichas PASTA` e o caminho de uma cena, que acaba em .cena.toml. Sem a

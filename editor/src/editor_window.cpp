@@ -34,28 +34,31 @@ static Scene starter() {
     return s;
 }
 
-EditorWindow::EditorWindow() : dock({{"pecas", "Peças"}, {"vista", "Vista"}, {"propriedades", "Propriedades"}, {"arquivos", "Arquivos"}, {"conversa", "Conversa"}, {CardsPanel, "Fichas"}}, Usual), arrange(std::make_unique<Arrange>(starter())) {}
+EditorWindow::EditorWindow() : dock({{"pecas", "Peças"}, {"vista", "Vista"}, {"propriedades", "Propriedades"}, {"arquivos", "Arquivos"}, {"conversa", "Conversa"}, {CardsPanel, "Fichas"}}, Usual), arrange(std::make_unique<Arrange>(starter())), cards(std::make_unique<CardTable>(arrange->commands())) {}
 
 bool EditorWindow::open() {
     if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
-    if (!scene_path.empty()) {
-        Flaws flaws;
+    Flaws flaws;
+    std::optional<Cards> held = Cards{};
+    if (!cards_folder.empty()) {                            // fichas com defeito não abrem pela metade: a pessoa conserta o arquivo, com a linha na mão
+        held = Cards::load(cards_folder.string(), flaws);
+        for (const Flaw& flaw : flaws) fprintf(stderr, "%s/%s\n", cards_folder.string().c_str(), flaw.say().c_str());
+        if (!held) return fail("As fichas de " + cards_folder.string() + " têm defeito: " + flaws.at(0).say());
+    }
+    if (scene_path.empty()) arrange = std::make_unique<Arrange>(starter(), "", "", Arrange::Read(), std::move(*held));
+    else {
         auto scene = Scene::load(scene_path.string(), flaws);
         if (!scene) return fail(scene_path.string() + ": " + flaws[0].say());
         const std::string project = scene_path.parent_path().string();  // por enquanto, a pasta do projeto é a da cena
-        arrange = std::make_unique<Arrange>(std::move(*scene), project, scene_path.filename().string(), [project](const std::string& file, std::string& why) { return load_mesh(project + "/" + file, why); });
+        arrange = std::make_unique<Arrange>(std::move(*scene), project, scene_path.filename().string(), [project](const std::string& file, std::string& why) { return load_mesh(project + "/" + file, why); }, std::move(*held));
         arrange->look_at();                                 // a cena pode estar longe da origem
     }
+    cards = std::make_unique<CardTable>(arrange->commands()), cards_kept = 0;
     on_gpu.open(renderer, brush), view.open(renderer, queue);
     actions.bind(Choose, {Source::tap()}), actions.bind(Cancel, {K_ESCAPE}), actions.bind(Fullscreen, {K_F11});
     actions.quick_tap = 3600;                               // com o mouse, um clique demorado ainda é um clique
     if (!folder.empty()) dock.load(folder);                 // sem arquivo, ou com um que não se entende, fica a arrumação padrão
-    if (cards_folder.empty()) return true;
-    Flaws flaws;
-    auto read = Cards::load(cards_folder.string(), flaws);  // fichas com defeito não abrem pela metade: a pessoa conserta o arquivo, com a linha na mão
-    for (const Flaw& flaw : flaws) fprintf(stderr, "%s/%s\n", cards_folder.string().c_str(), flaw.say().c_str());
-    if (!read) return fail("As fichas de " + cards_folder.string() + " têm defeito: " + flaws.at(0).say());
-    editor = Editor({}, nullptr, {}, std::move(*read));
+    in_cards = !in_front("vista");                          // aberta com a tabela no lugar da vista, é ela que recebe o teclado, antes de qualquer clique
     return true;
 }
 void EditorWindow::close() { view.close(), on_gpu.close(); }
@@ -66,10 +69,11 @@ void EditorWindow::remove_targets() { view.remove_targets(), release(renderer, i
 void EditorWindow::add_pipelines() { on_gpu.add_pipelines(), view.add_pipelines(); }
 void EditorWindow::remove_pipelines() { view.remove_pipelines(), on_gpu.remove_pipelines(); }
 
-Rect EditorWindow::front_body(const std::string& panel) const {
+bool EditorWindow::in_front(const std::string& panel) const {
     const Dock::Pane* pane = dock.pane(panel);
-    return pane && !pane->tabs.empty() && pane->tabs[size_t(pane->active)] == panel ? pane->body : Rect{};
+    return pane && !pane->tabs.empty() && pane->tabs[size_t(pane->active)] == panel;
 }
+Rect EditorWindow::front_body(const std::string& panel) const { return in_front(panel) ? dock.pane(panel)->body : Rect{}; }
 bool EditorWindow::save() {
     if (scene_path.empty()) return notice = "A cena de exemplo não se grava: abra o editor com o caminho de uma cena.", false;
     Flaws why;
@@ -78,24 +82,47 @@ bool EditorWindow::save() {
     return ok;
 }
 
-// ---- o teclado ----
-// Os atalhos que valem sempre, também com um campo de número aberto. Gravar deixa o campo como está: o que se escreveu nele ainda não é da cena.
+// ---- o teclado: um painel por vez o recebe, e quem diz qual é `cards_hear` ----
+void EditorWindow::hear_from(float x, float y) {
+    std::string front;
+    for (const Dock::Pane& p : dock.panes()) if (!p.tabs.empty() && p.all.has(x, y)) front = p.tabs[size_t(p.active)];
+    if (front == CardsPanel) in_cards = true, editing = -1;
+    else if (front == "vista" || front == "propriedades" || front == "pecas") {
+        if (in_cards) cards->commit();                      // sair da tabela manda o que estava escrito, como ir a outra célula; recusado, a célula fica aberta, com o motivo
+        in_cards = false;
+    }
+}
+std::vector<char32_t> EditorWindow::read_letters() {        // com janela, vêm já prontas; sem ela, repetindo uma gravação, das teclas dos números
+    if (has_window()) return typed.read();
+    static const std::pair<InputEnum, char32_t> Keys[] = {{K_0, '0'}, {K_1, '1'}, {K_2, '2'}, {K_3, '3'}, {K_4, '4'}, {K_5, '5'}, {K_6, '6'}, {K_7, '7'}, {K_8, '8'}, {K_9, '9'}, {K_PERIOD, '.'}, {K_COMMA, ','}, {K_MINUS, '-'}, {K_BACKSPACE, 8}};
+    std::vector<char32_t> now;
+    for (const auto& [key, letter] : Keys) if (keyboard.pressed(key)) now.push_back(letter);
+    return now;
+}
+// Um passo para trás, ou para a frente, na fila única da janela: pode ser da cena ou das fichas, e os dois painéis acompanham.
+void EditorWindow::step(bool back) {
+    std::string what;
+    const bool did = back ? arrange->undo(&what) : arrange->redo(&what);
+    editing = -1, typing.clear();
+    notice = did ? (back ? "Desfeito." : "Refeito.") : back ? "Não há o que desfazer." : "Não há o que refazer.";
+    cards->followed(what, back);
+}
+// Os atalhos que valem sempre, em qualquer painel e também com um campo aberto. Gravar deixa o campo como está: o que se escreveu nele ainda não é da cena.
 // Desfazer e refazer fecham o campo sem usar o que se escreveu, porque a peça dele pode nem existir mais depois.
 void EditorWindow::shortcuts() {
-    Arrange& a = *arrange;
     const bool ctrl = keyboard.down(K_LCTRL) || keyboard.down(K_RCTRL), shift = keyboard.down(K_LSHIFT) || keyboard.down(K_RSHIFT);
     const bool back = ctrl && !shift && keyboard.pressed(K_Z), again = ctrl && ((shift && keyboard.pressed(K_Z)) || keyboard.pressed(K_Y));
-    if (back || again) editing = -1, typing.clear();
-    if (back) notice = a.undo() ? "Desfeito." : "Não há o que desfazer.";
-    if (again) notice = a.redo() ? "Refeito." : "Não há o que refazer.";
+    if (back) step(true);
+    if (again) step(false);
     if (ctrl && keyboard.pressed(K_S)) save();
 }
 void EditorWindow::keys(float seconds) {
     Arrange& a = *arrange;
     const bool ctrl = keyboard.down(K_LCTRL) || keyboard.down(K_RCTRL), shift = keyboard.down(K_LSHIFT) || keyboard.down(K_RSHIFT);
-    if (const float turn = float(keyboard.down(MOUSE_WHEEL_UP)) - float(keyboard.down(MOUSE_WHEEL_DOWN)); turn != 0) a.sight.zoom(turn);
     if (keyboard.pressed(K_DEL)) erase_chosen();
     if (ctrl && keyboard.pressed(K_D)) copy_chosen();
+    if (front_body("vista").w <= 0) return;                 // a câmera é da vista: atrás de outra aba, não se mexe
+    if (const float turn = float(keyboard.down(MOUSE_WHEEL_UP)) - float(keyboard.down(MOUSE_WHEEL_DOWN)); turn != 0) a.sight.zoom(turn);
     if (ctrl) return;                                       // Ctrl+S grava e Ctrl+D duplica, e não andam para trás nem para o lado
     const auto held = [&](InputEnum one, InputEnum other) { return float(keyboard.down(one) || keyboard.down(other)); };
     const float pace = std::max(a.sight.distance, 1.f) * .8f * seconds * (shift ? 3.f : 1.f);  // de longe, anda mais a cada passo
@@ -122,21 +149,31 @@ bool EditorWindow::tap_pieces(float x, float y) {
     for (const PieceList::Line& line : list.lines) if (line.box.has(x, y)) return arrange->choose(line.id), notice.clear(), true;
     return false;
 }
-// O número que se escreve num campo das propriedades. Com janela, vêm as letras já prontas; sem ela, repetindo uma gravação, as teclas.
-void EditorWindow::type() {
-    std::string now;
-    if (has_window()) { for (const char32_t c : typed.read()) if (c == 8 || (c < 128 && strchr("0123456789.,-+", int(c)))) now += char(c); }
-    else {
-        static const std::pair<InputEnum, char> Keys[] = {{K_0, '0'}, {K_1, '1'}, {K_2, '2'}, {K_3, '3'}, {K_4, '4'}, {K_5, '5'}, {K_6, '6'}, {K_7, '7'}, {K_8, '8'}, {K_9, '9'}, {K_PERIOD, '.'}, {K_COMMA, ','}, {K_MINUS, '-'}, {K_BACKSPACE, char(8)}};
-        for (const auto& [key, letter] : Keys) if (keyboard.pressed(key)) now += letter;
+// O número que se escreve num campo das propriedades.
+void EditorWindow::type(const std::vector<char32_t>& letters) {
+    for (const char32_t c : letters) {
+        if (c == 8) { if (!typing.empty()) typing.pop_back(); }
+        else if (c < 128 && strchr("0123456789.,-+", int(c))) typing += char(c);
     }
-    for (const char c : now) { if (c != 8) typing += c; else if (!typing.empty()) typing.pop_back(); }
     const bool next = keyboard.pressed(K_TAB);
     if (!next && !keyboard.pressed(K_ENTER) && !keyboard.pressed(K_KP_ENTER)) return;
     const Field& f = fields[size_t(editing)];
     notice = arrange->set(f.part, f.axis, typing);          // se não deu, o campo continua aberto, com o motivo embaixo
     if (!notice.empty()) return;
     editing = next ? (editing + 1) % int(fields.size()) : -1, typing.clear();
+}
+void EditorWindow::card_keys(const std::vector<char32_t>& letters) {
+    cards->write(letters);
+    static constexpr struct { InputEnum key; CardTable::Key does; } Keys[] = {{K_ENTER, CardTable::Key::Enter}, {K_KP_ENTER, CardTable::Key::Enter}, {K_ESCAPE, CardTable::Key::Escape}, {K_UPARROW, CardTable::Key::Up}, {K_DOWNARROW, CardTable::Key::Down},
+                                                                                {K_LEFTARROW, CardTable::Key::Left}, {K_RIGHTARROW, CardTable::Key::Right}, {K_PGUP, CardTable::Key::PageUp}, {K_PGDN, CardTable::Key::PageDown}};
+    for (const auto& k : Keys) if (keyboard.pressed(k.key)) cards->press(k.does);
+    if (const int turn = int(keyboard.down(MOUSE_WHEEL_DOWN)) - int(keyboard.down(MOUSE_WHEEL_UP))) cards->scroll(3 * turn);
+}
+// Como a arrumação: gravadas a cada mudança, e só o arquivo que mudou. A recusa aparece no rodapé da tabela e, com ela fora de uso, também nas propriedades.
+void EditorWindow::save_cards() {
+    if (cards->changes == std::exchange(cards_kept, cards->changes) || cards_folder.empty() || cards->save(cards_folder.string())) return;
+    fprintf(stderr, "Não deu para gravar as fichas em %s: %s\n", cards_folder.string().c_str(), cards->message.c_str());
+    if (!cards_hear()) notice = "As fichas não foram gravadas: " + cards->message;
 }
 
 void EditorWindow::update(float seconds) {
@@ -146,9 +183,16 @@ void EditorWindow::update(float seconds) {
     fields = number_fields(front_body("propriedades")), list = piece_list(front_body("pecas"));
     if (editing >= int(fields.size())) editing = -1;
     if (placing >= int(arrange->offers().size())) placing = -1;
-    if (actions.pressed(Cancel) || !keyboard.focused) dock.cancel(), arrange->cancel(), editing = -1, placing = -1;
+    const std::vector<char32_t> letters = read_letters();
+    const Rect table = front_body(CardsPanel);
+    if (table.w > 0) cards->place(table);
+    const bool for_cards = cards_hear(), carrying = !dock.carried().empty();  // com uma aba sendo levada, o Esc é dela
+    if (actions.pressed(Cancel) || !keyboard.focused) dock.cancel();
+    if ((actions.pressed(Cancel) && !for_cards) || !keyboard.focused) arrange->cancel(), editing = -1, placing = -1;
     shortcuts();
-    if (editing >= 0) type(); else keys(seconds);
+    if (for_cards) { if (!carrying) card_keys(letters); }
+    else if (editing >= 0) type(letters);
+    else keys(seconds);
     if (actions.pressed(Fullscreen)) toggle_fullscreen();
 
     const Actions::Drag& d = actions.drag;
@@ -157,6 +201,7 @@ void EditorWindow::update(float seconds) {
     bool changed = dock.drag(d.fingers > 0, from.x, from.y, at.x, at.y);
     if (d.fingers > 0 && !dragging) {                       // a vista fica com o arrasto que não é dos painéis: o que começa dentro dela, longe das divisórias
         const float edge = dock.grip + 1;
+        hear_from(from.x, from.y);
         drag_in_sight = dock.carried().empty() && Rect{body.x + edge, body.y + edge, body.w - 2 * edge, body.h - 2 * edge}.has(from.x, from.y);
     }
     dragging = d.fingers > 0;
@@ -165,10 +210,11 @@ void EditorWindow::update(float seconds) {
     else if (!arrange->refused.empty()) notice = std::exchange(arrange->refused, {});  // o lugar em que a peça foi solta não serve: diz por quê
     if (const auto where = actions.place(Choose); where && actions.pressed(Choose)) {
         const float x = where->x / s, y = where->y / s;
-        changed |= dock.tap(x, y);
+        changed |= dock.tap(x, y), hear_from(x, y);         // depois da aba, que pode ter trocado quem está à frente
         int field = -1;
         for (size_t i = 0; i < fields.size(); i++) if (fields[i].box.has(x, y)) field = int(i);
-        if (field >= 0) { editing = field, typing.clear(), notice.clear(); if (has_window()) typed.read(); }  // o que se bateu antes de clicar não entra no campo
+        if (field >= 0) { editing = field, typing.clear(), notice.clear(); }
+        else if (table.has(x, y)) cards->tap(x, y);
         else if (tap_pieces(x, y)) editing = -1;
         else if (body.has(x, y) && placing >= 0) {          // há o que criar: a peça nasce onde o clique aponta no chão, e fica escolhida
             const std::string why = arrange->create(size_t(placing), x, y, body);
@@ -178,25 +224,7 @@ void EditorWindow::update(float seconds) {
         else if (body.has(x, y)) editing = -1, arrange->tap(x, y, body);
     }
     if (changed && !folder.empty() && !dock.save(folder)) fprintf(stderr, "Não deu para guardar a arrumação dos painéis em %s\n", folder.string().c_str());
-    use_cards(s);
-}
-void EditorWindow::use_cards(float s) {
-    const Dock::Pane* pane = dock.pane(CardsPanel);
-    if (!pane || pane->tabs[size_t(pane->active)] != CardsPanel || !dock.carried().empty()) return;
-    const int before = cards.changes;
-    const bool control = keyboard.down(K_LCTRL) || keyboard.down(K_RCTRL);
-    cards.place(pane->body);
-    if (const auto where = actions.place(Choose); where && actions.pressed(Choose)) cards.tap(where->x / s, where->y / s);
-    if (has_window()) cards.write(typed.read());
-    static constexpr struct { InputEnum key; CardTable::Key does; } Keys[] = {{K_ENTER, CardTable::Key::Enter}, {K_KP_ENTER, CardTable::Key::Enter}, {K_ESCAPE, CardTable::Key::Escape}, {K_UPARROW, CardTable::Key::Up}, {K_DOWNARROW, CardTable::Key::Down},
-                                                                                {K_LEFTARROW, CardTable::Key::Left}, {K_RIGHTARROW, CardTable::Key::Right}, {K_PGUP, CardTable::Key::PageUp}, {K_PGDN, CardTable::Key::PageDown}};
-    for (const auto& k : Keys) if (keyboard.pressed(k.key)) cards.press(k.does);
-    if (const int turn = int(keyboard.down(MOUSE_WHEEL_DOWN)) - int(keyboard.down(MOUSE_WHEEL_UP))) cards.scroll(3 * turn);
-    if (control && keyboard.pressed(K_Z)) cards.undo();
-    if (control && keyboard.pressed(K_Y)) cards.redo();
-    if (cards.changes == before || cards_folder.empty()) return;
-    // Como a arrumação: gravado a cada mudança, e só o arquivo que mudou. A recusa aparece no rodapé da tabela.
-    if (!cards.save(cards_folder.string())) fprintf(stderr, "Não deu para gravar as fichas em %s: %s\n", cards_folder.string().c_str(), cards.message.c_str());
+    save_cards();
 }
 
 // ---- o desenho ----
@@ -220,7 +248,7 @@ void EditorWindow::paint_panel(const std::string& panel, Rect body) {
     if (panel == "vista") return paint_sight(body);
     if (panel == "propriedades") return paint_properties(body);
     if (panel == "pecas") return paint_pieces(body);
-    if (panel == CardsPanel) return cards.place(body), draw_cards(brush, cards);
+    if (panel == CardsPanel) return cards->place(body), draw_cards(brush, *cards);
     const std::string title = brush.shorten(dock.title(panel), 30, body.w - 24, Face::Title);  // vazio, por enquanto: só o nome, apagado, no meio
     if (body.h > 60) brush.text(title, with(brush.style.text, .22f), body.x + body.w / 2, body.y + body.h / 2 - 18, 30, Face::Title, Align::Center);
 }

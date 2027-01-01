@@ -37,18 +37,19 @@ public:
         }
         static const char* const Sides[] = {"esquerda", "direita", "cima", "baixo", "meio"};
         const Dock::Drop& to = dock.aim();
+        say("teclado ", cards_hear() ? "fichas" : "cena");
         say("leva ", dock.carried().empty() ? "-" : dock.carried());
         say("cai ", to.valid ? std::string(Sides[int(to.side)]) + " " + (to.beside.empty() ? "janela" : to.beside) : "-");
         say("mouse ", std::to_string(int(Mouse::x())) + " " + std::to_string(int(Mouse::y())));
         if (const Dock::Pane* pane = dock.pane("fichas"); pane && pane->tabs[size_t(pane->active)] == "fichas") {
             const auto middle = [&](Rect r) { snprintf(line, sizeof line, "%.0f %.0f", double((r.x + r.w / 2) * s), double((r.y + r.h / 2) * s)); return std::string(line); };
-            for (const CardTable::Type& t : cards.types()) say("tipo " + t.id + " ", middle(t.rect) + (t.chosen ? " escolhido " : " - ") + std::to_string(t.count));
-            say("nova ", middle(cards.add()));
-            say("linhas ", std::to_string(cards.first()) + " " + std::to_string(cards.rows().size()) + " " + std::to_string(cards.total()));
-            for (const CardTable::Row& r : cards.rows()) say("apaga " + std::to_string(r.row - cards.first()) + " ", middle(r.remove) + " " + r.card);
-            for (const CardTable::Cell& c : cards.cells()) say("celula " + std::to_string(c.row - cards.first()) + " " + (c.field.empty() ? "ficha" : c.field) + " ", middle(c.rect) + (c.open ? " aberta " : " fechada ") + c.text);
-            say("digita ", cards.editing() ? cards.typing() : "-");
-            say("recado ", (cards.refused ? "recusa " : "") + cards.message);
+            for (const CardTable::Type& t : cards->types()) say("tipo " + t.id + " ", middle(t.rect) + (t.chosen ? " escolhido " : " - ") + std::to_string(t.count));
+            say("nova ", middle(cards->add()));
+            say("linhas ", std::to_string(cards->first()) + " " + std::to_string(cards->rows().size()) + " " + std::to_string(cards->total()));
+            for (const CardTable::Row& r : cards->rows()) say("apaga " + std::to_string(r.row - cards->first()) + " ", middle(r.remove) + " " + r.card);
+            for (const CardTable::Cell& c : cards->cells()) say("celula " + std::to_string(c.row - cards->first()) + " " + (c.field.empty() ? "ficha" : c.field) + " ", middle(c.rect) + (c.open ? " aberta " : " fechada ") + c.text);
+            say("digita ", cards->editing() ? cards->typing() : "-");
+            say("recado ", (cards->refused ? "recusa " : "") + cards->message);
             say("desenhou ", std::to_string(brush.quads.size()));
         }
         if (!ready && elapsed > .3f) ready = true, puts("PRONTO");

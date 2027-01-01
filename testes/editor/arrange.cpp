@@ -364,10 +364,26 @@ static void looking() {
     check(near(a.sight.yaw, turned.yaw) && !let_go(a), "e um clique parado não gira a câmera");
 }
 
+// As fichas do jogo no mesmo editor da cena: uma fila só de desfazer, e a vista só se refaz no passo que é dela.
+static void with_cards() {
+    Flaws flaws;
+    auto cards = Cards::read({{"item.tipo.toml", "[tipo]\nformato = 1\nnome = \"Itens\"\n[campos.preco]\ntipo = \"inteiro\"\nde = 0\nate = 99\npadrao = 1\n"}, {"item.fichas.toml", "[fichas]\nformato = 1\n[anel]\n"}}, flaws);
+    check(cards.has_value(), "as fichas do teste são lidas");
+    if (!cards) return;
+    Arrange a(walls({6, 0, 1.5f}, 0), {}, {}, {}, *cards);
+    const Scene start = a.scene();
+    const auto price = [&] { return *a.commands().cards().value("item", "anel", "preco"); };
+    check(a.run({"mover peca=\"b\" em=[7, 0, 1.5]"}).ok && a.commands().run("mudar_ficha tipo=\"item\" nome=\"anel\" campo=\"preco\" valor=5").ok && a.undoable() == 2 && a.changes == 1, "a cena e as fichas mudam pelo mesmo editor, e contam na mesma fila");
+    std::string what;
+    check(a.undo(&what) && what.starts_with("mudar_ficha") && price() == Value(1) && a.changes == 1 && !(a.scene() == start), "o primeiro desfazer é o da ficha, que foi a última, e a cena fica");
+    check(a.undo(&what) && what.starts_with("mover") && a.scene() == start && a.changes == 2 && near(a.shown().place("b").at, {6, 0, 1.5f}), "o segundo é o da cena, e a vista acompanha");
+    check(!a.undo(&what) && what.empty() && a.redo() && a.redo(&what) && what.starts_with("mudar_ficha") && price() == Value(5) && !a.redo(), "refazer põe os dois de volta, na ordem em que vieram");
+}
+
 int main(int argc, char** argv) {
     const std::filesystem::path folder = std::filesystem::path(argc > 1 ? argv[1] : ".") / "montar";
     std::filesystem::remove_all(folder);
-    sight(), picking(), choosing(), moving(), snapping(), by_number(), shapes(folder), looking();
+    sight(), picking(), choosing(), moving(), snapping(), by_number(), shapes(folder), looking(), with_cards();
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

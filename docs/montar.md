@@ -63,6 +63,8 @@ diz quantas estão à mostra.
 ## Desfazer sem perda
 
 Criar, duplicar, apagar, mover, girar e escrever um número são passos do mesmo desfazer. **Ctrl+Z** volta um, e **Ctrl+Shift+Z** refaz.
+Com [fichas do jogo](fichas.md#na-janela) abertas, a fila é a mesma: um passo pode ser delas. Com a tabela em uso, as teclas da cena não valem, até um
+clique na vista, nas peças ou nas propriedades. A câmera só anda e gira com a vista à frente.
 
 - **Cada gesto é um passo só.** O arrasto inteiro, mesmo quando a peça mudou de lugar e de giro ao grudar; a peça que nasce com forma e pontos de
   encaixe; a que sai com tudo o que tinha dentro.

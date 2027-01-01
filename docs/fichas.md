@@ -202,10 +202,10 @@ linha e cada campo é uma coluna; a primeira coluna é o nome fixo.
 | criar uma ficha | **+ Nova ficha**: ela nasce com o padrão, já aberta para você dar o nome |
 | apagar uma ficha | o **×** no começo da linha |
 | rolar | a roda do mouse, as setas, **PgUp** e **PgDn**. As setas para os lados trazem as colunas que não cabem |
-| desfazer e refazer | **Ctrl+Z** e **Ctrl+Y** |
+| desfazer e refazer | **Ctrl+Z** e **Ctrl+Y**: a fila é a mesma da cena |
 
 Cada célula chama o mesmo comando da tabela acima. Se ele é recusado, o motivo aparece no rodapé e a célula continua aberta, com o que você
-escreveu, para consertar. Cada mudança aceita é gravada na hora, e só o arquivo que mudou.
+escreveu, para consertar. Clicar fora da tabela, na vista ou na lista das peças, também manda o que estava na célula. Cada mudança aceita é gravada na hora, e só o arquivo que mudou.
 
 Com a janela aberta, as fichas também podem mudar por fora: num editor de texto, ou por um agente. O que outro escreveu não se perde:
 
@@ -277,9 +277,10 @@ editor.cards().save("fichas", flaws);                       // só os tipos que 
 | `cards` | o exemplo, dezenas de recusas com arquivo e linha, os comandos e o desfazer, cem comandos ao acaso, o arquivo mudado por fora, o teto, o programa `fichas` e este guia | nada |
 | `card_table` | a tabela sem janela: escolher, abrir célula, escrever, recusa, criar, apagar, rolar, a recusa de gravar, e que só as linhas que aparecem vão para o pincel | nada |
 | `mcp_client` | por MCP, de ponta a ponta: criar, mudar, campo errado recusado com o motivo, desfazer, gravar, arquivo mudado por fora e reabrir | Python |
+| `editor_keyboard` | na janela, com a vista e a tabela lado a lado: só a que está em uso recebe as teclas, e a fila de desfazer é uma só | placa de vídeo e `Xvfb` |
 | `editor_cards` | na janela, com mouse e teclado: o mesmo caminho, o arquivo no disco a cada mudança, e a roda em duas mil fichas | placa de vídeo e `Xvfb` |
 
-Sem placa, o último roda como `editor_cards-no-card`, na imitada pelo processador.
+Sem placa, os dois últimos rodam como `editor_keyboard-no-card` e `editor_cards-no-card`, na imitada pelo processador.
 
 ## Falta
 

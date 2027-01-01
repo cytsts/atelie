@@ -119,16 +119,13 @@ bool CardTable::remove(const std::string& card) {
     place(area);
     return done;
 }
-void CardTable::undo() {
-    const std::string what = editor.undo();
-    open_card.clear(), refused = what.empty(), message = what.empty() ? "não há o que desfazer" : "desfeito: " + what, changes += !what.empty();
+void CardTable::followed(const std::string& what, bool back) {
+    open_card.clear(), refused = what.empty(), changes += !what.empty();
+    message = what.empty() ? (back ? "não há o que desfazer" : "não há o que refazer") : (back ? "desfeito: " : "refeito: ") + what;
     place(area);
 }
-void CardTable::redo() {
-    const std::string what = editor.redo();
-    open_card.clear(), refused = what.empty(), message = what.empty() ? "não há o que refazer" : "refeito: " + what, changes += !what.empty();
-    place(area);
-}
+void CardTable::undo() { followed(editor.undo(), true); }
+void CardTable::redo() { followed(editor.redo(), false); }
 bool CardTable::save(const std::string& folder) {
     Flaws flaws;
     if (editor.cards().save(folder, flaws)) return true;
