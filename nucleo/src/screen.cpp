@@ -93,7 +93,7 @@ static bool same_anchor(const std::vector<Control>& all, std::string_view self, 
 }
 static std::string taken(std::string_view anchor) { return "já há uma caixa em " + std::string(anchor) + ": ponha uma dentro da outra, ou mude a ancora"; }
 
-std::string GameScreen::add(const std::string& id, std::string_view kind, const std::string& parent, const ControlFields& fields) {
+std::string GameScreen::add(const std::string& id, std::string_view kind, const std::string& parent, const ControlFields& fields, int position) {
     if (!good_id(id) || id == Itself) return id == Itself ? "este nome é da própria tela: use outro" : "o nome tem só minúsculas sem acento, algarismos, - e _, e começa por letra";
     if (find(id)) return "já há nesta tela algo com o nome " + id;
     if (all.size() >= MostControls) return "a tela já tem " + std::to_string(MostControls) + " coisas, que é o máximo";
@@ -124,7 +124,25 @@ std::string GameScreen::add(const std::string& id, std::string_view kind, const 
     for (const char* name : {"valor", "escolhido"}) if (const std::string wrong = settle(c, fields.contains(name) ? name : ""); !wrong.empty()) return wrong;
     if (parent.empty() && same_anchor(all, id, c.text("ancora", "centro"))) return "ancora: " + taken(c.text("ancora", "centro"));
     all.push_back(std::move(c));
+    if (const std::string wrong = position ? move(id, position) : ""; !wrong.empty()) { all.pop_back(); return wrong; }
     return "";
+}
+
+std::string GameScreen::move(std::string_view id, int position) {
+    const Control* c = find(id);
+    if (!c) return "não há nesta tela " + std::string(id);
+    std::vector<std::string> beside;                        // os irmãos, sem ele
+    for (const Control& k : all) if (k.parent == c->parent && k.id != id) beside.push_back(k.id);
+    if (position < 1 || size_t(position) > beside.size() + 1) return "posicao: vai de 1 a " + std::to_string(beside.size() + 1);
+    const auto with = family(id);
+    const auto cut = std::stable_partition(all.begin(), all.end(), [&](const Control& k) { return std::find(with.begin(), with.end(), k.id) == with.end(); });
+    if (size_t(position) <= beside.size()) std::rotate(std::find_if(all.begin(), cut, [&](const Control& k) { return k.id == beside[size_t(position) - 1]; }), cut, all.end());
+    return "";
+}
+std::vector<std::string> GameScreen::family(std::string_view id) const {
+    std::vector<std::string> o{std::string(id)};            // quem está dentro vem sempre depois
+    for (const Control& c : all) if (std::find(o.begin(), o.end(), c.parent) != o.end()) o.push_back(c.id);
+    return o;
 }
 
 std::string GameScreen::change(std::string_view id, std::string_view field, const Value& v) {
@@ -157,8 +175,7 @@ std::string GameScreen::change(std::string_view id, std::string_view field, cons
 
 std::string GameScreen::remove(std::string_view id) {
     if (!find(id)) return "não há nesta tela " + std::string(id);
-    std::vector<std::string> gone{std::string(id)};         // quem está dentro vem sempre depois
-    for (const Control& c : all) if (std::find(gone.begin(), gone.end(), c.parent) != gone.end()) gone.push_back(c.id);
+    const auto gone = family(id);
     const auto out = [&](std::string_view name) { return std::find(gone.begin(), gone.end(), name) != gone.end(); };
     std::erase_if(all, [&](const Control& c) { return out(c.id); });
     for (Control& c : all) if (c.kind == Control::Tabs && out(c.text("escolhida"))) c.fields.erase("escolhida");

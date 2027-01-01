@@ -96,6 +96,8 @@ static GameScreen sample() {
     return s.value_or(GameScreen{});
 }
 
+static std::string order(const GameScreen& s, const std::string& in) { std::string o; for (const Control& c : s.controls()) if (c.parent == in) o += c.id; return o; }
+
 // ---- o arquivo ----
 static void file() {
     const GameScreen s = sample();
@@ -473,6 +475,20 @@ static void shrunk() {
     b.set_picture(9, 32, 16, half(true)), check(shows({0, 0, 16, 16}) == 0xFFFF0000, "a figura trocada aparece na hora");
 }
 
+// Pôr no meio, mudar de lugar e tirar: a ordem entre irmãos, com o que cada um tem dentro.
+static void orders() {
+    GameScreen t;
+    t.add("c", "caixa", "");
+    for (const char* id : {"a", "b", "d"}) t.add(id, "caixa", "c"), t.add(std::string(id) + "1", "botao", id);
+    check(t.add("x", "botao", "c", {}, 1).empty() && t.add("y", "botao", "c", {}, 3).empty() && t.add("z", "botao", "c", {}, 6).empty() && order(t, "c") == "xaybdz", "põe no começo, no meio e no fim: " + order(t, "c"));
+    check(has(t.add("w", "botao", "c", {}, 8), "vai de 1 a 7") && !t.find("w"), "fora da conta é recusado");
+    check(t.move("d", 1).empty() && order(t, "c") == "dxaybz" && t.move("d", 6).empty() && order(t, "c") == "xaybzd" && t.move("x", 2).empty() && order(t, "c") == "axybzd", "muda de lugar: " + order(t, "c"));
+    check(t.move("a", 7).size() && t.move("nada", 1).size() && order(t, "a") == "a1" && order(t, "d") == "d1", "o que está dentro vai junto");
+    bool before = true;
+    for (size_t i = 0; i < t.controls().size(); i++) for (size_t k = 0; k < i; k++) before = before && t.controls()[k].parent != t.controls()[i].id;
+    check(before, "e a caixa continua antes do que está nela");
+}
+
 // O corte do pincel: o que passa da caixa some, e o que fica mostra o mesmo pedaço da folha.
 static void cut() {
     brush.begin(1920, 1080);
@@ -499,7 +515,7 @@ static void cost(const std::string& folder) {
 
 int main(int, char** argv) {
     if (!brush.open({font = argv[1]})) return 1;
-    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), shrunk(), cut(), example(argv[2]), cost(argv[2]);
+    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), orders(), shrunk(), cut(), example(argv[2]), cost(argv[2]);
     check(stolen == 0, "os tipos de dentro das telas não se misturam com os de outro módulo: " + std::to_string(stolen) + " chamadas trocadas");
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;

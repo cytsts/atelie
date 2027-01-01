@@ -143,7 +143,8 @@ end
 | `fechar_tela` | (`tela`) | fecha, e devolve se estava aberta; sem ela, a de cima |
 | `tela_aberta` | | devolve o nome da que está por cima, ou `nil` |
 | `criar_tela` | `tela` | faz uma vazia; a que tinha este nome é trocada |
-| `por_na_tela` | `nome`, `tipo`, (`em`), (os campos), (`tela`) | põe mais uma coisa |
+| `por_na_tela` | `nome`, `tipo`, (`em`), (os campos), (`tela`), (`posicao`) | põe mais uma coisa: no fim, ou no lugar dito, contado do um entre as que estão na mesma caixa |
+| `mover_na_tela` | `nome`, `posicao`, (`tela`) | muda o lugar dela entre as da mesma caixa, com o que está dentro |
 | `mudar_na_tela` | `nome`, `campo`, `valor`, (`tela`) | muda um campo. Com o nome `tela`, muda `fundo`, `prende`, `comeca` ou `volta` |
 | `ler_da_tela` | `nome`, `campo`, (`tela`) | devolve o valor, ou `nil` |
 | `tirar_da_tela` | `nome`, (`tela`) | tira, com o que está dentro |

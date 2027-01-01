@@ -32,8 +32,9 @@ public:
 
     const std::vector<Control>& controls() const { return all; }  // na ordem em que aparecem; a caixa vem antes do que está nela
     const Control* find(std::string_view id) const;
-    // As três mudanças devolvem por que não deu, ou nada. O que é recusado não muda nada.
-    std::string add(const std::string& id, std::string_view kind, const std::string& parent, const ControlFields& fields = {});
+    // As mudanças devolvem por que não deu, ou nada. O que é recusado não muda nada. `position`: o lugar entre os que estão na mesma caixa, contado do um.
+    std::string add(const std::string& id, std::string_view kind, const std::string& parent, const ControlFields& fields = {}, int position = 0);  // zero é no fim
+    std::string move(std::string_view id, int position);    // com tudo o que está dentro
     std::string change(std::string_view id, std::string_view field, const Value& value);
     std::string remove(std::string_view id);                // com tudo o que está dentro
     std::optional<Value> read(std::string_view id, std::string_view field) const;  // o valor, ou o de costume se ninguém disse; nada se ela não tem o campo
@@ -43,6 +44,7 @@ public:
 
 private:
     Control* own(std::string_view id);
+    std::vector<std::string> family(std::string_view id) const;  // ele e tudo o que está dentro
     std::string names_missing() const;                      // `first`, `back` ou uma aba escolhida que não existe
     std::vector<Control> all;
 };

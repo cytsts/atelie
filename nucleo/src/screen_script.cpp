@@ -4,6 +4,7 @@
 #include <algorithm>
 
 namespace atelie {
+static int whole(const Arguments& a, std::string_view name) { const auto i = a.find(name); const auto* n = i == a.end() ? nullptr : i->second.as<double>(); return n ? int(*n) : 0; }
 static std::string text(const Arguments& a, std::string_view name) { const auto i = a.find(name); const auto* t = i == a.end() ? nullptr : i->second.as<std::string>(); return t ? *t : ""; }
 // Os argumentos contra as regras: nenhum de fora, nenhum faltando, e cada um no seu limite.
 static std::string check(const std::vector<Rule>& rules, const Arguments& with) {
@@ -48,11 +49,14 @@ std::vector<ScriptFunction> screen_functions(Screens& screens) {
 
     std::vector<Rule> all{control, {"tipo", "caixa, texto, botao, lista, abas, aba, imagem, deslizante ou ligar", Rule::Text, 0, 80}, {"em", "a caixa em que fica; só uma caixa pode ficar solta", Rule::Text, 0, 80, false}};
     for (const ControlField& f : control_fields()) if (std::none_of(all.begin(), all.end(), [&](const Rule& r) { return r.name == f.name; })) all.push_back({std::string(f.name), std::string(f.about), Rule::Any, -1e300, 1e300, false});
-    all.push_back(which);
+    all.push_back(which), all.push_back({"posicao", "o lugar entre os que estão na mesma caixa, contado do um; sem isto, no fim", Rule::Whole, 1, 1000, false});
     offer("por_na_tela", "Põe mais uma coisa na tela, com os campos dela.", all, "", [with_screen, does](const Arguments& with) {
         ControlFields fields(with.begin(), with.end());
-        for (const char* own : {"nome", "tipo", "em", "tela"}) fields.erase(own);
-        return with_screen(with, [&](GameScreen& s) { return does(s.add(text(with, "nome"), text(with, "tipo"), text(with, "em"), fields)); });
+        for (const char* own : {"nome", "tipo", "em", "tela", "posicao"}) fields.erase(own);
+        return with_screen(with, [&](GameScreen& s) { return does(s.add(text(with, "nome"), text(with, "tipo"), text(with, "em"), fields, whole(with, "posicao"))); });
+    });
+    offer("mover_na_tela", "Muda o lugar de uma coisa entre as que estão na mesma caixa, com o que está dentro dela.", {control, {"posicao", "o lugar novo, contado do um", Rule::Whole, 1, 1000}, which}, "", [with_screen, does](const Arguments& with) {
+        return with_screen(with, [&](GameScreen& s) { return does(s.move(text(with, "nome"), whole(with, "posicao"))); });
     });
     offer("mudar_na_tela", "Muda um campo do que está na tela.", {control, field, {"valor", "o valor novo", Rule::Any, -1e300, 1e300}, which}, "", [with_screen, does](const Arguments& with) {
         return with_screen(with, [&](GameScreen& s) { return does(s.change(text(with, "nome"), text(with, "campo"), with.find("valor")->second)); });
