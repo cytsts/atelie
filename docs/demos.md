@@ -51,7 +51,7 @@ da arte que já havia, `novo.py` diz quais arquivos estão sem ficha, e você es
 | `cenas/menu.cena.toml` | o menu, com o fundo; no molde de mesa, também dez palitos de enfeite | no de mesa, tira as peças `[palito-1]` a `[palito-10]`, ou põe nelas uma imagem sua: sem `arte/palito.png`, aparecem como quadrados cor-de-rosa, e `conferir.py demo` recusa |
 | `som/`, `fichas.toml` | os sons, copiados de `arte/sons`, e de quem é cada arte e som | uma ficha por arquivo |
 | `testes/percurso.txt` | as teclas de uma partida inteira, com uma saída no meio | escreve; as ordens estão em `ferramentas/demo.py` |
-| `README.md`, `COMO-FOI-FEITO.md` | o que é, e como refazer do zero | escreve: o do molde fala de outro jogo, e é recusado |
+| `README.md` | o que é, as regras, como jogar e testar | escreve: o do molde fala de outro jogo, e é recusado |
 | `comum/` | menu, pausa, partida nova, mesa e pincel, iguais em todas | **não muda.** Faltou algo? Mude no molde, em `ferramentas/moldes/`, e rode `novo.py --comum demos/*/` |
 
 `novo.py --comum` diz cada arquivo que trocou ou repôs. O que era diferente fica ao lado, como `comum/menu.lua.antes`: veja se havia ali algo seu, e apague, porque
@@ -211,7 +211,7 @@ percurso, o dedo e o mouse são só para a mesa. Botão de tela que prende se ac
 Toda em português do Brasil, como a do projeto. O `README.md` tem a parte **"O que a linguagem precisou"**: o que foi fácil, o que
 faltou e o que ficou feio em Lua. É dela que saem os [requisitos da Seriema](seriema.md).
 
-O `COMO-FOI-FEITO.md` é conferido por quem não escreveu: a pessoa, ou um agente, segue só o texto e chega ao mesmo jogo.
+O código claro é o passo a passo: demo nova não traz guia de como refazê-la.
 
 Regra separada da tela: assim o teste roda sem placa de vídeo, e a mesma regra pode passar para outra linguagem depois. Código repetido é aceito em duas
 demos; na terceira, vira peça do molde.

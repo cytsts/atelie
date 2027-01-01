@@ -60,7 +60,6 @@ def with_turn(folder, back="pausar"):
 
 # O estrago, e um pedaço do motivo que tem de aparecer.
 WRONG = {
-    "sem o passo a passo": (lambda d: (d / "COMO-FOI-FEITO.md").unlink(), "falta COMO-FOI-FEITO.md"),
     "sem uma parte do README": (lambda d: change(d / "README.md", "## Créditos", "## Fim"), '"## Créditos"'),
     "regra nova com o texto do molde": (lambda d: change(d / "regras/jogo.lua", "palitos = 13", "palitos = 12"), "README.md: ainda é o do molde"),
     "parte comum mexida": (lambda d: add(d / "comum/mesa.lua", "-- meu\n"), "comum/mesa.lua: é igual em todas"),

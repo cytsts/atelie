@@ -32,10 +32,10 @@ import novo
 from comum import ROOT, Problem
 
 KEYS = {"esquerda": "K_A", "direita": "K_D", "cima": "K_W", "baixo": "K_S", "pular": "K_SPACE", "agir": "K_E", "voltar": "K_BACKSPACE", "pausa": "K_ESCAPE"}
-NEEDS = ("projeto.toml", "README.md", "COMO-FOI-FEITO.md", "fichas.toml", "cenas/menu.cena.toml", "cenas/jogo.cena.toml", "scripts/jogo.lua", "telas/menu.tela.toml", "telas/pausa.tela.toml", "telas/fim.tela.toml",
+NEEDS = ("projeto.toml", "README.md", "fichas.toml", "cenas/menu.cena.toml", "cenas/jogo.cena.toml", "scripts/jogo.lua", "telas/menu.tela.toml", "telas/pausa.tela.toml", "telas/fim.tela.toml",
          "idiomas/pt-BR.idioma.toml", "idiomas/en.idioma.toml", "arte/pintar.py", "testes/percurso.txt")
-STORY = ("projeto.toml", "README.md", "COMO-FOI-FEITO.md", "fichas.toml", "eventos/estado.toml", "idiomas/pt-BR.idioma.toml", "idiomas/en.idioma.toml", "arte/pintar.py", "testes/percurso.txt")  # a feita de eventos, que não tem o menu nem a tela do molde
-PARTS = {"README.md": ("## As regras", "## Como jogar", "## Testar", "## O que a linguagem precisou", "## Créditos"), "COMO-FOI-FEITO.md": ("## 1.",)}
+STORY = ("projeto.toml", "README.md", "fichas.toml", "eventos/estado.toml", "idiomas/pt-BR.idioma.toml", "idiomas/en.idioma.toml", "arte/pintar.py", "testes/percurso.txt")  # a feita de eventos, que não tem o menu nem a tela do molde
+PARTS = {"README.md": ("## As regras", "## Como jogar", "## Testar", "## O que a linguagem precisou", "## Créditos")}
 BACK = {"menu": None, "nova": "voltar", "pausa": "seguir", "fim": "menu"}  # o que Esc faz nas telas do molde; em toda outra que prende, pausa
 STORY_BACK = BACK | {"grupo": "fechar"}                      # na de eventos, o menu do grupo é a pausa de quem anda
 OPEN_ART = ("CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0")
