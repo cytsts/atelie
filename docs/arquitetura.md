@@ -1,6 +1,6 @@
 # Arquitetura
 
-Desenho. Do que está aqui, já há código do motor, dos [modelos](modelos.md), da cena em texto e dos comandos. O que já foi medido está dito. Os alvos estão em [plataformas.md](plataformas.md), e a cena em [cenas.md](cenas.md).
+Desenho. Do que está aqui, já há código do motor, dos [modelos](modelos.md), da [animação](animacao.md), da cena em texto, dos comandos e da [janela do editor](paineis.md). O que já foi medido está dito. Os alvos estão em [plataformas.md](plataformas.md), e a cena em [cenas.md](cenas.md).
 
 ```
  pessoa ──► painéis ─┐                       ┌─► motor ──► tela
@@ -27,7 +27,7 @@ Quanto mais perto, melhor. A ordem de preferência é:
 
 ### Biblioteca que se pode trocar
 
-Biblioteca de fora que entra a partir de agora, como o Jolt, o Box2D e o som, fica num módulo só, atrás de uma interface nossa. O jogo, a cena e os
+Biblioteca de fora que entra a partir de agora, como o Jolt, o Lua, o Box2D e o som, fica num módulo só, atrás de uma interface nossa. O jogo, a cena e os
 comandos falam com a interface, e nada fora do módulo inclui o cabeçalho dela. Trocar é escrever outro módulo com a mesma interface e passar nos
 mesmos testes.
 
@@ -74,9 +74,10 @@ traz a dele no fim. Quem lê os três, e o `.png`, é o motor: [como usar](../mo
 | Pasta | O que tem | Licença |
 |---|---|---|
 | `motor/` | desenho, janela, som e arquivos | MIT |
-| `editor/` | painéis e telas | MIT |
-| `nucleo/` | cena, peça pronta, comandos, desfazer e resumos para IA; roda sem placa de vídeo | MIT |
-| `fisica/` | colisão, raios e consultas, com o Jolt escondido dentro: [fisica.md](fisica.md) | MIT |
+| `editor/` | a janela e os painéis que se encaixam: [paineis.md](paineis.md) | MIT |
+| `nucleo/` | cena, peça pronta, comandos, desfazer, resumos para IA e [scripts](scripts.md), com o Lua escondido num arquivo só; roda sem placa de vídeo | MIT |
+| `fisica/` | colisão, raios e consultas, com o Jolt escondido dentro: [fisica.md](fisica.md); e achar caminho: [caminhos.md](caminhos.md) | MIT |
+| `animacao/` | ossos, movimentos, mistura e pé no chão; só conta, sem placa de vídeo: [animacao.md](animacao.md) | MIT |
 | `mcp/` | servidor para agentes | MIT |
 | `pontes/blender/` | o que roda dentro do Blender | GPL 3.0 ou mais nova |
 | `pontes/pintura/` | vigia de arquivos e conversa com os programas de pintura; a leitura de `.kra`, `.ora` e `.psd` ficou no motor, junto das outras imagens | MIT |

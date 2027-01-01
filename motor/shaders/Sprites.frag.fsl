@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MIT
+// A cor da folha já vem vezes o alfa dela; a que sai, também.
+#include "Sprites.srt.h"
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float2, uv, TEXCOORD0);
+    DATA(FLAT(float4), piece, TEXCOORD1);
+    DATA(FLAT(float2), texel, TEXCOORD2);
+    DATA(FLAT(float4), color, TEXCOORD3);
+};
+ROOT_SIGNATURE(DefaultRootSignature)
+float4 PS_MAIN(VSOutput In)
+{
+    INIT_MAIN;
+    // A leitura fica meio ponto para dentro do pedaço: assim não alcança o vizinho dele na folha, e não há costura entre dois azulejos.
+    float reach = 0.5;
+    float level = 0.0;
+#ifndef POINT
+    // De longe, a alisada lê as versões menores da folha, em que cada ponto vale por 2, 4, 8: o meio ponto cresce junto. A conta da versão é
+    // feita aqui, e não pela placa, que a aproxima: girada, ela lia um pouco da versão menor mesmo de perto.
+    float2 across = ddx(In.uv) / In.texel;
+    float2 down = ddy(In.uv) / In.texel;
+    level = 0.5 * log2(max(max(dot(across, across), dot(down, down)), 1.0));
+    level = level < 0.01 ? 0.0 : level;
+    reach = 0.5 * exp2(ceil(level));
+#endif
+    float2 inside = min(In.texel * reach, (In.piece.zw - In.piece.xy) * 0.5);
+    float2 uv = clamp(In.uv, In.piece.xy + inside, In.piece.zw - inside);
+#ifdef POINT
+    float4 c = SampleLvlTex2D(gImage, gSamplerPointClamp, uv, 0);
+#else
+    float4 c = SampleLvlTex2D(gImage, gSamplerTrilinearClamp, uv, level);
+#endif
+    RETURN(c * In.color);
+}
