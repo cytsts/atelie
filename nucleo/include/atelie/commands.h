@@ -119,6 +119,11 @@ public:
     std::string check(const std::vector<Rule>& rules, const Arguments& with) const;  // por que `with` não serve, ou nada
     std::optional<Piece> piece(const std::string& id) const;  // "cena" é a cena inteira; a de dentro de uma peça pronta vem inteira
 
+    // Um passo que não é da cena nem das fichas, como uma mudança nos eventos do projeto, na mesma fila. Ele já está feito: `turn(true)` o desfaz, e
+    // `turn(false)` o refaz. Com `with_last`, sai e volta junto do passo de antes. Quem o dá vive mais que os passos.
+    void add_step(std::string what, std::function<void(bool back)> turn, bool with_last = false);
+    std::string add_type(CardType t);                       // um tipo de ficha novo, que não é passo; por que não deu, ou nada
+
     std::string undo();                                     // o que foi desfeito, ou nada se não havia o que desfazer
     std::string redo();
     size_t undoable() const { return now; }                 // quantos passos há para desfazer
@@ -133,7 +138,9 @@ private:
         std::string what;
         std::map<std::string, std::pair<std::optional<Piece>, std::optional<Piece>>> pieces;  // de cada uma, o antes e o depois
         std::map<CardId, std::pair<std::optional<Card>, std::optional<Card>>> cards;
+        std::vector<std::function<void(bool)>> others = {}; // os de fora, na ordem em que foram feitos
     };
+    void push(Step);
     std::string apply(Change& change, std::string_view name, const Arguments& with) const;
     std::string apply(Change& change, std::string_view line) const;
     Answer attempt(Change& change, const std::string& what, const std::function<std::string()>& work);  // vale tudo, ou nada muda

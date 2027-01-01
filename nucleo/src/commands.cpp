@@ -386,10 +386,22 @@ Answer Editor::attempt(Change& change, const std::string& what, const std::funct
         if (after != p) step.pieces.emplace(id, std::pair{std::move(p), std::move(after)});
     }
     if (!step.pieces.empty() || !step.cards.empty()) {                      // o que não mudou nada não vira passo, e não mexe nos que há
-        steps.resize(now), steps.push_back(std::move(step)), now++, changed++;
-        while (steps.size() > keep) steps.pop_front(), now--;  // além do teto, o passo mais antigo sai
+        push(std::move(step));
     }
     return {true, change.made};
+}
+void Editor::push(Step step) {
+    steps.resize(now), steps.push_back(std::move(step)), now++, changed++;
+    while (steps.size() > keep) steps.pop_front(), now--;   // além do teto, o passo mais antigo sai
+}
+void Editor::add_step(std::string what, std::function<void(bool)> turn, bool with_last) {
+    if (!with_last || !now) { Step s{std::move(what), {}, {}}; s.others.push_back(std::move(turn)); return push(std::move(s)); }
+    steps.resize(now), steps[now - 1].others.push_back(std::move(turn)), changed++;
+}
+std::string Editor::add_type(CardType t) {
+    if (held.types.contains(t.id)) return "já há o tipo " + t.id;
+    const std::string id = t.id;
+    return held.types.emplace(id, std::move(t)), changed++, "";
 }
 Answer Editor::run(std::string_view name, const Arguments& with) { Change c(live, library, &held, counted ? &*counted : nullptr); return attempt(c, std::string(name), [&] { return apply(c, name, with); }); }
 Answer Editor::run(std::string_view line) { return run(std::vector<std::string>{std::string(line)}); }
@@ -424,6 +436,7 @@ std::string Editor::undo() {
     changed++;
     for (const auto& [id, p] : s.pieces) put(id, p.first);
     for (const auto& [id, c] : s.cards) put(id, c.first);
+    for (auto i = s.others.rbegin(); i != s.others.rend(); ++i) (*i)(true);
     return s.what;
 }
 std::string Editor::redo() {
@@ -432,6 +445,7 @@ std::string Editor::redo() {
     changed++;
     for (const auto& [id, p] : s.pieces) put(id, p.second);
     for (const auto& [id, c] : s.cards) put(id, c.second);
+    for (const auto& turn : s.others) turn(false);
     return s.what;
 }
 }  // namespace atelie
