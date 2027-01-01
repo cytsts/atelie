@@ -18,6 +18,7 @@ MapTree MapTree::load(const std::string& root) {
         if (i->is_directory(unseen)) { if (name.starts_with(".")) i.disable_recursion_pending(); continue; }
         if (!name.ends_with(".mapa.toml")) continue;
         const std::string file = i->path().lexically_relative(root).generic_string();
+        if (i->is_regular_file(unseen) && i->file_size(unseen) > MostBytes) { tree.unread.push_back(file + ": passa de " + std::to_string(MostBytes >> 20) + " MB, e a árvore não o leu"); continue; }
         Flaws flaws;
         if (const auto map = TileMap::load(i->path().string(), flaws)) tree.maps.emplace(file, map->outline());
         else tree.unread.push_back(file + ": " + flaws[0].say());

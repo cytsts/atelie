@@ -3,7 +3,10 @@
 // as passagens e a árvore dos mapas. Cada um por comando, com desfazer, no arquivo, e respondendo ao jogo e ao script.
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
 #include <random>
+
+#include <sys/stat.h>
 
 #include "atelie/map_tree.h"
 #include "atelie/script.h"
@@ -219,7 +222,20 @@ static void tree() {
     const auto wrong = t.flaws();
     const auto says = [&](const char* what) { return std::any_of(wrong.begin(), wrong.end(), [&](const std::string& w) { return w.find(what) != w.npos; }); };
     check(says("chega em [2, 8], fora do tamanho de casas/ferreiro.mapa.toml") && says("leva a torre.mapa.toml, que não está no projeto") && says("vila.mapa.toml: ele fica dentro de si mesmo") && t.lines().size() == 3, "passagem para fora, mapa que não há e círculo na árvore são ditos, e todos os mapas aparecem");
+
+    // O que tem nome de mapa e não é um: uma fila, que ninguém escreve e se leria para sempre, e um arquivo enorme.
+    check(mkfifo((folder / "fila.mapa.toml").c_str(), 0600) == 0, "a fila de prova");
+    std::ofstream(folder / "enorme.mapa.toml").put(' '), std::filesystem::resize_file(folder / "enorme.mapa.toml", MapTree::MostBytes + 1);
+    t = MapTree::load(folder.string());
+    std::sort(t.unread.begin(), t.unread.end());
+    check(t.maps.size() == 3 && t.unread == std::vector<std::string>{"enorme.mapa.toml: passa de 64 MB, e a árvore não o leu", "fila.mapa.toml: não é um arquivo comum"}, "fila e arquivo enorme são ditos, e não travam a árvore");
     std::filesystem::remove_all(folder);
+
+    TileMap crowd;
+    for (size_t i = 0; i < MostPassages; i++) crowd.passages["p" + std::to_string(i)].from = {0, 0, 0, 0};
+    const size_t clashes = crowd.flaws().size();
+    crowd.passages["demais"].from = {5, 5, 5, 5};
+    check(clashes == MostPassages - 1 && crowd.flaws().size() == 1 && crowd.flaws()[0].say().find("1001 passagens, e cabem 1000") != std::string::npos, "passagens têm teto, e cada uma se queixa de uma só: " + std::to_string(clashes));
 
     MapTree ring;                                           // a e b em círculo, e c pendurado nele, por fora
     ring.maps["a"].parent = "b", ring.maps["b"].parent = "a", ring.maps["c"].parent = "a";

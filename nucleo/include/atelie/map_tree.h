@@ -3,6 +3,7 @@
 //     MapTree tree = MapTree::load("jogo");               // lê todo .mapa.toml da pasta, e das que estão nela
 //     for (const MapTree::Line& l : tree.lines()) ...     // na ordem em que se mostra, com a profundidade
 #pragma once
+#include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
@@ -13,6 +14,7 @@ namespace atelie {
 class MapTree {
 public:
     static constexpr int MostLooked = 20000;                // arquivos e pastas que se olham; além disso a pasta não é a de um projeto
+    static constexpr uintmax_t MostBytes = 64u << 20;       // de um mapa: maior do que isto, a árvore não o lê
     struct Line { std::string file; int depth; bool operator==(const Line&) const = default; };
 
     std::map<std::string, TileMap, std::less<>> maps;       // pelo caminho a partir da pasta do projeto; cada um sem os azulejos, como em `TileMap::outline`

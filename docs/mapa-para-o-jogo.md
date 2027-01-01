@@ -76,7 +76,7 @@ pintar do outro lado. Para guardar o lugar na partida, `wrap` o traz para dentro
 ## Passagens e a árvore
 
 Uma passagem é um lugar, ou um retângulo, que leva a um lugar de outro mapa, e diz para que lado se chega olhando. O caminho do mapa é a partir da pasta
-do projeto. Ela só diz aonde leva: abrir o outro mapa é do jogo. Duas passagens não dividem lugar.
+do projeto. Ela só diz aonde leva: abrir o outro mapa é do jogo. Duas passagens não dividem lugar, e cabem 1000 num mapa.
 
 No mapa que dá a volta, ela pode passar da emenda: num mapa de 0 a 15, a que vai de 14 a 17 vale em 14, 15, 0 e 1, e aparece dos dois lados na janela.
 
@@ -90,8 +90,9 @@ vila.mapa.toml  Vila
   casa.mapa.toml  Casa do ferreiro
 ```
 
-São defeitos: pai que não há, mapa que fica dentro de si mesmo, e passagem que leva a mapa que não há ou para fora do tamanho dele. No programa,
-`MapTree::load(pasta)` lê todos, com `lines()` e `flaws()`, em [map_tree.h](../nucleo/include/atelie/map_tree.h).
+São defeitos: arquivo que não abre, não é comum ou passa de 64 MB, pai que não há, mapa que fica dentro de si mesmo, e passagem que leva a mapa que não há
+ou para fora do tamanho dele. No programa, `MapTree::load(pasta)` lê todos, com `lines()` e `flaws()`, em
+[map_tree.h](../nucleo/include/atelie/map_tree.h).
 
 ## Comandos
 

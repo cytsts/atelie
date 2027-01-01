@@ -3,6 +3,7 @@
 
 #include <charconv>
 #include <climits>
+#include <filesystem>
 #include <set>
 #include <tuple>
 
@@ -266,14 +267,15 @@ Flaws TileMap::flaws() const {
     std::set<int> unknown;
     for (const auto& [key, chunk] : zoned.chunks()) for (const int z : chunk.tiles) if (z != NoTile && !zones.contains(z)) unknown.insert(z);
     for (const int z : unknown) wrong("regioes", "", "há lugares da região " + std::to_string(z) + ", e não há [regiao." + std::to_string(z) + "]");
-    for (auto p = passages.begin(); p != passages.end(); ++p) {
+    if (passages.size() > MostPassages) wrong("mapa", "", "são " + std::to_string(passages.size()) + " passagens, e cabem " + std::to_string(MostPassages));
+    else for (auto p = passages.begin(); p != passages.end(); ++p) {
         const std::string piece = "passagem." + p->first;
         const Cells& c = p->second.from;
         if (!good_id(p->first)) wrong(piece, "", BadId);
         if (far(c)) wrong(piece, "em", "é [x, y], e ate é o outro canto, para baixo e para a direita, dentro do alcance do mapa");
         if (!p->second.to.empty() && !good_map(p->second.to)) wrong(piece, "para", MapFile);
         if (!within(p->second.x, p->second.y)) wrong(piece, "chega", "fica fora do alcance do mapa");
-        for (auto q = passages.begin(); q != p; ++q) if (meet(q->second.from, c)) wrong(piece, "em", "um lugar dela já é da passagem " + q->first);
+        for (auto q = passages.begin(); q != p; ++q) if (meet(q->second.from, c)) { wrong(piece, "em", "um lugar dela já é da passagem " + q->first); break; }
     }
     return out;
 }
@@ -560,6 +562,8 @@ std::optional<TileMap> TileMap::read(std::string_view text, Flaws& out) {
     return std::nullopt;
 }
 std::optional<TileMap> TileMap::load(const std::string& path, Flaws& out) {
+    std::error_code bad;
+    if (std::filesystem::exists(path, bad) && !std::filesystem::is_regular_file(path, bad)) return out = {{"", "", "não é um arquivo comum"}}, std::nullopt;  // ler uma fila esperaria para sempre
     const std::vector<uint8_t> bytes = load_file(path);
     if (!bytes.empty()) return read({reinterpret_cast<const char*>(bytes.data()), bytes.size()}, out);
     out = {{"", "", "não consegui ler " + path + ", ou está vazio"}};
