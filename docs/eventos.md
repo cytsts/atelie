@@ -1,7 +1,8 @@
 # Eventos sem código
 
 Um baú que se abre, uma porta trancada, um morador que dá uma missão, uma loja. Cada um é um arquivo de texto curto, com comandos em português, e a peça
-da cena diz o nome dele. Não é preciso script. Por enquanto no Linux, e o arquivo se escreve à mão: a janela para montar evento vem depois.
+da cena diz o nome dele. Não é preciso script. Escreve-se [na janela](#na-janela), à mão ou por um
+[agente](mcp.md#as-ferramentas), e o arquivo é o mesmo. Por enquanto no Linux.
 
 ![A vila do exemplo: a conversa com escolha, e a loja](imagens/eventos.jpg)
 
@@ -156,6 +157,50 @@ Vale no campo de qualquer comando e em `quem` e `rosto` de `[evento]`. Em chave,
 
 Além de `evento.nome`, a peça pode ter `evento.alcance`, a quantos metros se age, que sem ele é 1, como para falar por cima de um balcão; e
 `evento.tamanho`, `[largura, altura]` em pontos, que dá tamanho a uma peça sem imagem, como a entrada de uma casa.
+
+## Na janela
+
+```
+python3 ferramentas/novo.py "Meu jogo" --2d --em ~     # um jogo novo, se você ainda não tem um
+build/atelie/atelie ~/meu-jogo                         # abre a pasta do jogo; a aba Eventos fica atrás da Vista
+```
+
+![O painel Eventos: a lista, as páginas em abas com os comandos em português, os campos do comando escolhido e a fala como aparece no jogo](imagens/eventos-janela.jpg)
+
+Um baú que dá um item, do começo ao fim:
+
+1. **Começar**, se o jogo ainda não tem eventos: cria `eventos/estado.toml` e o tipo de ficha dos itens.
+2. Em **Peças**, **+ Nova peça**. Dê o nome, o lugar e a figura.
+3. **Criar um evento para ela**: ele já abre, ligado à peça.
+4. **+ Comando**, **Mostrar uma fala**, e escreva. Embaixo aparece a caixa como no jogo, com as páginas em que o texto se parte.
+5. **+ Comando**, **Dar um item**. Escreva o nome: se o item não existe, **+ Novo item** o cria.
+6. **+ Comando**, **Ligar uma chave**, e escolha `eu.aberto`, que é só desta peça, e **Enter**: numa lista, dá para marcar mais de uma.
+7. **+ Página**, com a chave `eu.aberto` na condição: é o que acontece depois de aberto.
+8. **Ctrl+S** grava a cena. Os eventos já vão para o disco a cada mudança. Jogue com `build/jogador/jogador ~/meu-jogo`.
+
+| Aba | Para |
+|---|---|
+| **Eventos** | montar: a lista à esquerda, as páginas e os comandos no meio, os campos à direita. Um clique no título do evento mostra os dados dele: nome, quem fala, rosto, arquivo e onde é usado |
+| **Peças** | criar uma peça, ligá-la a um evento e dar os valores dela |
+| **Chaves e variáveis** | procurar, criar, trocar o nome em todo lugar que a usa, e ver onde é usada; um clique leva ao lugar |
+| **Defeitos** | o que não serve, conferido enquanto se monta; um clique leva ao comando |
+| **Testes** | rodar os [casos de teste](#testar-um-evento) e ler a resposta |
+
+| Tecla | Faz |
+|---|---|
+| **Cima** e **Baixo** | escolhem outro comando; com **Alt**, movem o escolhido, com o que está dentro dele |
+| **Enter** | abre o primeiro campo; dentro de um campo, usa o que se escreveu. **Shift+Enter** muda de linha |
+| **Tab** | usa e vai ao campo seguinte |
+| **Ctrl+C**, **Ctrl+X**, **Ctrl+V**, **Ctrl+D** | copiam, recortam, colam e duplicam o comando, também em outra página ou outro evento |
+| **Del** | tira o comando |
+| **Ctrl+A** | num campo, marca tudo: o que se escrever toma o lugar |
+| **Ctrl+Z** e **Ctrl+Y** | desfazem e refazem, na mesma fila da cena e das fichas |
+| **Esc** | fecha o campo sem usar, ou desiste do comando pela metade |
+
+- **O que falta completar** fica à vista, em vermelho, e só entra no arquivo quando serve.
+- **Texto em mais de um idioma:** **Guardar nos idiomas, por chave** cria a chave em todos e mostra um campo para cada. Começar com `@` escolhe um texto que já há.
+- **Arquivo mudado por outro programa** entra em um segundo. O que você estava escrevendo num campo fica.
+- **Com o jogo rodando pelo F5**, o painel fica parado. O **F5** de hoje joga a cena 3D com os scripts, e não roda eventos: não há chave para ver nem mudar ali.
 
 ## O arquivo
 
@@ -517,7 +562,7 @@ Serve para `chave`, `variavel`, `item`, `heroi`, `evento`, `cena`, `peca`, `tela
 
 ## Para programas
 
-Tudo o que se edita passa por comandos com desfazer, como no [mapa](mapa-de-azulejos.md). É por aqui que a janela e os agentes vão entrar.
+Tudo o que se edita passa por comandos com desfazer, como no [mapa](mapa-de-azulejos.md). A janela e os [agentes](mcp.md#as-ferramentas) entram por aqui.
 
 ```
 build/nucleo/eventos --fazer eventos/bau.evento.toml 'por pagina="fechado" linha=3 texto="dinheiro 5"' 'mudar pagina="fechado" campo="gatilho" valor="encostar"'
@@ -526,7 +571,7 @@ build/nucleo/eventos --arrumar eventos/bau.evento.toml       # grava como o Atel
 
 | Comando | O que faz |
 |---|---|
-| `pagina nome= [posicao=]` | cria uma página, no fim ou no lugar dito, ou muda uma de lugar |
+| `pagina nome= [posicao=] [novo=]` | cria uma página, no fim ou no lugar dito, ou muda uma de lugar ou de nome |
 | `tirar_pagina nome=` | tira uma página |
 | `mudar campo= [valor=] [pagina=]` | dá valor a um campo da página ou, sem `pagina`, do evento. Sem `valor`, tira |
 | `por pagina= [linha=] texto=` | põe comandos antes da linha dita, contada do um, ou no fim. `\n` separa dois. O que abre um bloco ganha o `fim` |
@@ -543,6 +588,9 @@ const Answer a = editor.run(R"(por pagina="fechado" texto="fala \"Oi\"")");     
 editor.undo();
 editor.file().save(path, flaws);
 ```
+
+Com o projeto inteiro na mão, `EventDesk`, em [event_desk.h](../nucleo/include/atelie/event_desk.h), junta a estes os comandos das chaves, dos textos e dos casos, na fila
+de desfazer do editor; é o que a janela e o servidor MCP usam. `say_line`, em [event_forms.h](../nucleo/include/atelie/event_forms.h), diz um comando em português.
 
 `Tales`, em [story.h](../nucleo/include/atelie/story.h), lê a pasta inteira, e `uses` percorre tudo o que um evento aponta. `Story` os roda, e `StoryWorld` é o que há em volta: o
 jogador faz um de verdade, e os testes, um que só anota. `Story::state` se lê e se muda com o jogo rodando.
@@ -632,13 +680,18 @@ Uma página só é conferida de novo quando uma chave, uma variável ou o grupo 
 | Teste | O que prova |
 |---|---|
 | [events.cpp](../testes/nucleo/events.cpp) | o arquivo volta igual, cada defeito diz a linha, desfazer devolve tudo, cada comando faz o que diz, o laço para no teto, a partida volta, três mil edições sorteadas se abrem iguais, cano e arquivo enorme não travam, a peça dá os valores dela, e a conferência acha 28 enganos. Com `--tempo`, a primeira e a última medida da tabela |
+| [event_desk.cpp](../testes/nucleo/event_desk.cpp) | os comandos do projeto, a troca de nome em todo lugar, o desfazer que devolve cada arquivo letra por letra, o disco mudado por fora, e a frase de cada comando. Com `--tempo`, as seis mil chaves e as 25 páginas |
+| [event_panel.cpp](../testes/editor/event_panel.cpp) | o painel por contas: do projeto vazio ao baú, partes, conversa em dois idiomas, chaves, defeitos, e nada que saia do lugar |
+| [events.py](../testes/editor/events.py), do editor | o mesmo baú pela janela, com mouse e teclado, e o jogador que o abre |
+| [events.py](../testes/mcp/events.py), do MCP | um agente monta um baú e uma loja, erra, desfaz, testa e grava |
 | [eventos.py](../testes/nucleo/eventos.py) | os arquivos e as respostas do terminal deste guia são os do exemplo, e os comandos, os do programa |
 | [events.cpp](../testes/jogador/events.cpp), do jogador | a conversa pelo teclado, pelo controle e pelo dedo, a loja, rota, gatilho e partida; a batalha do [RPG pequeno](demos.md), na vitória, na derrota e na fuga, com o grupo de volta; e a vila inteira, nos dois idiomas, cujo [percurso gravado](../testes/jogador/percursos) termina igual |
 | [events.py](../testes/jogador/events.py) | as fotos da conversa e da loja, com a placa imitada |
 
 ## O que ainda não faz
 
-- **A janela para montar evento**, e os comandos no [MCP](mcp.md). O arquivo, os comandos e a lista que elas vão usar já estão.
+- **Na janela:** escrever os casos de teste, mudar os campos de `[estado]` (o grupo, o dinheiro e a bolsa do começo), arrastar um comando com o mouse, pôr a peça com um clique no
+  mapa, e ver ou mudar chaves com o jogo rodando. Os dois primeiros se fazem no arquivo ou por [MCP](mcp.md).
 - **Perguntar ao mapa.** Passagem por lado, balcão, região e encontro são da tarefa 5.23. Até ela entrar, só barra o terreno `solido`, e para falar por cima de um
   balcão se usa `evento.alcance`.
 - **Plural no texto**, como no resto dos [idiomas](opcoes-e-idiomas.md#falta).

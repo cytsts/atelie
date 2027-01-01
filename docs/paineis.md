@@ -3,10 +3,11 @@
 A janela do editor é dividida em painéis. Cada um tem uma aba com o nome, e você os arruma como quiser: a arrumação é guardada e volta igual ao
 reabrir. A **Vista** mostra a cena em 3D, as **Propriedades** os números da peça escolhida, e as **Peças** a lista da cena, com o que se pode criar:
 veja [montar.md](montar.md). Atrás da Vista, o **Mapa** é onde se pinta um mapa de azulejos, em [montar-2d.md](montar-2d.md), e as **Fichas** têm a
-tabela das [fichas do jogo](fichas.md#na-janela). Os outros ainda estão vazios; cada tarefa do marco 0.4 enche o seu.
+tabela das [fichas do jogo](fichas.md#na-janela). Em **Eventos** se montam os [eventos e as conversas](eventos.md#na-janela). Os outros ainda estão vazios; cada tarefa do marco 0.4 enche o seu.
 
 ```
 build/atelie/atelie                          # a arrumação fica em ~/.config/atelie
+build/atelie/atelie meu-jogo                 # a pasta de um jogo: a cena em que ele começa, as fichas e os eventos
 build/atelie/atelie --arrumacao minha-pasta  # ou na pasta que você disser
 build/atelie/atelie --fichas minhas-fichas   # e as fichas do jogo dessa pasta na aba Fichas
 ```
@@ -36,7 +37,7 @@ lado 0.18
   abas 0 pecas
   pilha 0.74
     lado 0.77
-      abas 0 vista mapa fichas
+      abas 0 vista mapa fichas eventos
       abas 0 propriedades
     abas 0 arquivos conversa
 ```
@@ -51,16 +52,17 @@ O arquivo é gravado a cada mudança, inteiro e de uma vez: se o programa cair n
 **Arquivo estragado não derruba o editor.** Se a primeira linha é de outra versão, se uma linha não se entende, se falta ou sobra nó, se o mesmo
 painel aparece duas vezes ou se o arquivo passa de 64 KB, vale a arrumação padrão, e a sua volta a ser gravada na primeira mudança. Painel que o
 programa não tem mais é tirado, e painel novo, que o arquivo não conhecia, entra como aba junto de quem
-divide o lugar com ele na arrumação padrão: o **Mapa** e as **Fichas**, com a **Vista**. Sem nenhum desses, no primeiro lugar.
+divide o lugar com ele na arrumação padrão: o **Mapa**, as **Fichas** e os **Eventos**, com a **Vista**. Sem nenhum desses, no primeiro lugar.
 
 ## De quem são as teclas
 
-Cada tecla vai para um painel só. Eles formam três mesas:
+Cada tecla vai para um painel só. Eles formam quatro mesas:
 
 | Mesa | Painéis | Ctrl+Z e Ctrl+Y | Ctrl+S | Esc | Ao perder a vez |
 |---|---|---|---|---|---|
 | a cena | **Vista**, **Peças** e **Propriedades** | a fila da cena e das fichas | grava a cena | larga o arrasto, o campo e a peça que se ia pôr | o mesmo que **Esc** |
 | as fichas | **Fichas** | a mesma fila | grava a cena: as fichas já vão para o disco a cada mudança | fecha a célula sem mudar a ficha | manda o que estava na célula |
+| os eventos | **Eventos** | a mesma fila | grava a cena: os eventos já vão para o disco a cada mudança | fecha o campo, ou desiste do comando pela metade | usa o que estava no campo |
 | o mapa | **Mapa** | a fila do mapa que está à frente | grava esse mapa | larga o traço, o campo aberto e a chegada que se ia apontar | o mesmo |
 
 As teclas e a roda do mouse são da mesa do último painel em que se clicou, enquanto ele estiver à frente. Se outra aba o cobriu, são da primeira mesa
@@ -82,6 +84,7 @@ A conta e o desenho são separados, e nenhum dos dois precisa de placa de vídeo
 | [editor_window.h](../editor/include/atelie/editor_window.h) | a janela: liga o mouse à arrumação pelas ações do motor, e guarda quando muda |
 | [map_panel.h](../editor/include/atelie/map_panel.h) | o miolo do painel do mapa: [montar-2d.md](montar-2d.md#no-código) |
 | [card_table.h](../editor/include/atelie/card_table.h) | o miolo do painel das fichas: a tabela, a célula aberta e o desenho. Também não conhece janela |
+| [event_panel.h](../editor/include/atelie/event_panel.h) | o miolo do painel dos eventos: a lista, as páginas, os campos e a conversa. Também não conhece janela |
 
 Para pôr um painel novo, acrescente o nome dele em `EditorWindow`, em [editor_window.cpp](../editor/src/editor_window.cpp), e desenhe o miolo em
 `paint_panel`. O nome que vai para o arquivo não tem espaço nem acento; o título da aba pode ter. O miolo de um painel pode ficar sem fundo, para

@@ -189,7 +189,7 @@ nomear_ficha: novo: já há a ficha tomas em heroi
 
 ## Na janela
 
-Com `--fichas PASTA`, a aba **Fichas** fica atrás da Vista. Os tipos ficam à esquerda, com quantas fichas cada um tem. À direita, cada ficha é uma
+Com `--fichas PASTA`, ou com a pasta de um [projeto](projeto.md) que as tem em `fichas/`, a aba **Fichas** fica atrás da Vista. Os tipos ficam à esquerda, com quantas fichas cada um tem. À direita, cada ficha é uma
 linha e cada campo é uma coluna; a primeira coluna é o nome fixo.
 
 | Para | Faça |
