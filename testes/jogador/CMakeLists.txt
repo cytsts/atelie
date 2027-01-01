@@ -66,6 +66,13 @@ endif()
 add_executable(atelie_game_events_test events.cpp)
 atelie_defaults(atelie_game_events_test)
 target_link_libraries(atelie_game_events_test PRIVATE atelie::game atelie::sound)
+
+# O RPG pequeno, do menu ao fim, jogado por um robô que só aperta teclas.
+add_executable(atelie_rpg_test rpg.cpp)
+atelie_defaults(atelie_rpg_test)
+target_link_libraries(atelie_rpg_test PRIVATE atelie::game atelie::sound)
+add_test(NAME game_rpg COMMAND atelie_rpg_test "${CMAKE_SOURCE_DIR}/demos/rpg-pequeno" "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf" "${CMAKE_SOURCE_DIR}/demos/rpg-pequeno/testes/caminho.txt")
+
 file(GLOB_RECURSE village CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/exemplos/vila/*")
 list(APPEND village "${CMAKE_SOURCE_DIR}/ferramentas/arte_2d.py" "${CMAKE_CURRENT_SOURCE_DIR}/percursos/vila-pt.momentos" "${CMAKE_CURRENT_SOURCE_DIR}/percursos/vila-en.momentos" "${CMAKE_CURRENT_SOURCE_DIR}/percursos/marcas.txt" "${CMAKE_SOURCE_DIR}/docs/eventos.md")
 add_test(NAME game_events COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/events.py" $<TARGET_FILE:atelie_game_events_test> "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
