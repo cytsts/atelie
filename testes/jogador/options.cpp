@@ -451,6 +451,18 @@ static void tries_again() {                                 // o disco encheu, e
         fs::remove(file.parent_path());
     }
     check(has(slurp(file), "som.geral = 20"), "ao fechar, tenta de novo e grava");
+    for (const bool change : {true, false}) {
+        fs::remove_all(file.parent_path()), write(file.parent_path(), "um arquivo no lugar da pasta");
+        Person p(game);
+        p.g->settings.set("som.geral", 30);
+        for (int i = 0; i < 3; i++) p.frame(1);
+        fs::remove(file.parent_path());
+        for (int i = 0; i < 30; i++) p.frame(1);
+        check(p.g->troubles.size() == 1 && !fs::exists(file), "depois da falha, não insiste a cada quadro");
+        if (change) p.g->settings.set("som.geral", 40);
+        for (int i = 0; i < (change ? 3 : 32); i++) p.frame(1);
+        check(has(slurp(file), change ? "som.geral = 40" : "som.geral = 30"), change ? "a mudança seguinte grava, sem esperar o minuto" : "sem mudança nenhuma, um minuto depois grava");
+    }
 }
 static void spares_damaged() {                              // o estragado não pôde ir para o lado: ninguém grava por cima dele
     const fs::path game = field("preso"), file = persons("preso");
