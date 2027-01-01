@@ -99,7 +99,7 @@ static bool read_match(const std::string& text, Match& match) {  // tudo ou nada
     return true;
 }
 
-std::vector<ScriptFunction> save_functions(Saves& saves, Match& match) {
+std::vector<ScriptFunction> save_functions(Saves& saves, Match& match, const SaveMore* more) {
     std::vector<ScriptFunction> list;
     const auto add = [&](const char* name, const char* about, std::vector<Rule> rules, const char* gives, std::function<ScriptReply(const Arguments&)> run, const char* table, bool gives_table) {
         list.push_back({name, about, rules, gives, [name = std::string(name), rules, run = std::move(run)](const Arguments& with) {
@@ -113,18 +113,19 @@ std::vector<ScriptFunction> save_functions(Saves& saves, Match& match) {
     const Rule slot{"espaco", "de 1 a 99; sem isto, o automático", Rule::Whole, Saves::Auto, Saves::Last, false};
     const auto place = [](const Arguments& with) { const auto i = with.find("espaco"); return i == with.end() ? Saves::Auto : int(*i->second.as<double>()); };
     add("guardar", "Guarda a partida inteira.", {{"partida", "a tabela com o estado do jogo", Rule::Text, 0, double(Data::MostText)}, slot, {"nome", "como a pessoa a chama", Rule::Text, 0, 200, false}}, "nada, se deu certo; se o disco não deixou, o motivo",
-        [&saves, &match, place](const Arguments& with) -> ScriptReply {
+        [&saves, &match, place, more](const Arguments& with) -> ScriptReply {
             Piece game;
             std::string why;
             const std::string luck = write_match(match, why);
             if (!why.empty()) return {std::nullopt, why};
             if (const auto name = with.find("nome"); name != with.end()) game.name = *name->second.as<std::string>();
             game.fields.insert_or_assign(GameTable, with.find("partida")->second), game.fields.insert_or_assign(GameMatch, luck);
+            if (more && more->put) more->put(game);
             if (saves.save(place(with), game, why)) return {};
             return {Value(why), ""};
         }, "partida", false);
     add("recuperar", "Abre a partida guardada.", {slot}, "a tabela, ou nada se o espaço está vazio ou estragado",
-        [&saves, &match, place](const Arguments& with) -> ScriptReply {
+        [&saves, &match, place, more](const Arguments& with) -> ScriptReply {
             const Saved found = saves.load(place(with));
             if (!found) return {};
             const Value* table = found.game.find(GameTable);
@@ -133,6 +134,7 @@ std::vector<ScriptFunction> save_functions(Saves& saves, Match& match) {
             if (!read_data(*table->as<std::string>(), why)) return {std::nullopt, "os dados estão estragados: " + why};
             const std::string luck = found.game.text(GameMatch);
             if (!luck.empty() && !read_match(luck, match)) return {std::nullopt, "os sorteios guardados estão estragados"};
+            if (more && more->take) if (const std::string wrong = more->take(found.game); !wrong.empty()) return {std::nullopt, wrong};
             return {*table, ""};
         }, "", true);
     add("espacos", "Diz as partidas guardadas, para a tela de escolher uma.", {}, "uma lista; cada uma tem espaco, nome, estado e, se houve defeito, aviso",

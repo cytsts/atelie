@@ -65,6 +65,7 @@ public:
     // Uma função que o script chamou não avisa nem recarrega esse mesmo script: as duas chamadas são recusadas, com falso, e ele segue. Guarde o
     // aviso e mande quando o `send` de fora voltar, como faz o jogador.
     virtual bool send(std::string_view event, const std::vector<Value>& with = {}) = 0;
+    virtual bool hears(std::string_view event) = 0;         // tem uma função com este nome; falso também se parou, ou no meio de uma chamada dele
     const std::optional<ScriptError>& error() const { return stopped; }  // por que parou; vazio enquanto está rodando
     bool open(const std::string& path, const std::string& name = {});  // load() com o que está no arquivo. Sem `name`, o erro diz só o nome dele, sem a pasta
 

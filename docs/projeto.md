@@ -25,6 +25,7 @@ arte/                        as imagens, e heroi.quadros.toml, com as animaçõe
 fichas/                      as fichas do jogo, se ele tem: o molde não traz
 telas/                       se houver: menu, placar e as outras telas do jogo
 idiomas/                     se houver: os textos, um arquivo por idioma
+eventos/                     se houver: o que cada baú, porta e morador faz, sem script
 ```
 
 Todo caminho, em qualquer desses arquivos, conta a partir da pasta do projeto.
@@ -135,6 +136,9 @@ O teste [new.py](../testes/jogador/new.py) tira este script daqui e o roda num p
 As ações são `esquerda`, `direita`, `cima`, `baixo`, `pular` (espaço), `agir` (E ou Enter) e `voltar` (Backspace), e respondem também ao controle. Com o
 dedo ou o mouse, arrastar e segurar anda para aquele lado, e um toque pula, e também chega à peça tocada. `agir` e `voltar` não têm gesto: num jogo de dedo, são botões na tela.
 
+Sem script nenhum, a pasta `eventos/` faz baú, porta, conversa, missão e loja, e move o personagem: está em [eventos sem código](eventos.md). O script também lê e muda as
+chaves, as variáveis e o grupo deles.
+
 Para [telas](telas.md#no-script), há `abrir_tela` e as outras; para [opções e textos](opcoes-e-idiomas.md), `abrir_opcoes`, `opcao`, `mudar_opcao` e `texto`. Uma tela ou um
 botão avisa todos os scripts da cena com `acionou(nome, valor, tela)`. A pessoa troca a tecla de cada ação na tela de Opções.
 
@@ -177,7 +181,7 @@ Para entregar o jogo a outra pessoa: `python3 ferramentas/exportar.py build/joga
 
 ## Ligar um módulo
 
-O som, a partida, a [física 2D](../jogador/src/physics.cpp), os [efeitos](../jogador/src/game_effects.cpp), as telas e as opções são módulos, e outro entra do mesmo jeito, sem mudar o jogador. Cada um é uma classe com as funções de que precisa, e uma linha em
+O som, a partida, a [física 2D](../jogador/src/physics.cpp), os [efeitos](../jogador/src/game_effects.cpp), os [eventos](../jogador/src/game_events.cpp), as telas e as opções são módulos, e outro entra do mesmo jeito, sem mudar o jogador. Cada um é uma classe com as funções de que precisa, e uma linha em
 [modules.cpp](../jogador/src/modules.cpp):
 
 ```cpp

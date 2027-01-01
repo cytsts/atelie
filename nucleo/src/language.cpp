@@ -7,8 +7,8 @@
 #include <filesystem>
 #include <set>
 
-#include "atelie/image.h"
 #include "atelie/project.h"
+#include "atelie/save.h"
 #include "reader.h"
 
 namespace atelie {
@@ -108,7 +108,6 @@ std::vector<std::string> Languages::wrong() const {
     return out;
 }
 
-static std::string slurp(const fs::path& p) { const auto b = load_file(p.string()); return {b.begin(), b.end()}; }
 std::vector<std::string> Languages::load(const std::string& project, const std::function<bool(const std::string&)>& may) {
     std::vector<std::string> names, out;
     std::error_code none;
@@ -119,11 +118,11 @@ std::vector<std::string> Languages::load(const std::string& project, const std::
         const std::string code = name.substr(0, name.size() - Language::Ending.size());
         if (code.empty() || code.size() > 35 || std::any_of(code.begin(), code.end(), [](char c) { return c != '-' && !std::isalnum(uint8_t(c)); })) { out.push_back("idiomas/" + name + ": o arquivo tem o código do idioma, como pt-BR" + std::string(Language::Ending)); continue; }
         if (may && !may("idiomas/" + name)) continue;
-        const fs::path file = fs::path(project) / "idiomas" / name;
-        if (!fs::is_regular_file(file, none)) { out.push_back("idiomas/" + name + ": não é um arquivo comum"); continue; }  // de um cano, a leitura não voltaria
-        if (const auto size = fs::file_size(file, none); none || size > Language::Most) { out.push_back("idiomas/" + name + ": o arquivo é grande demais: cabem " + std::to_string(Language::Most >> 20) + " MB"); continue; }
+        std::string why;
+        const auto text = read_safely((fs::path(project) / "idiomas" / name).string(), why, Language::Most);
+        if (!text) { out.push_back("idiomas/" + name + ": " + why); continue; }
         Flaws flaws;
-        auto l = Language::read(slurp(file), flaws);
+        auto l = Language::read(*text, flaws);
         for (const Flaw& one : flaws) out.push_back("idiomas/" + name + ": " + one.say());
         if (l) l->code = code, all.push_back(std::move(*l));
     }
@@ -157,10 +156,14 @@ std::vector<std::string> language_flaws(const std::string& folder) {
     // Quem pede uma chave: "@chave" nas telas e nos scripts, e texto("chave"). A que o script monta aos pedaços não dá para ver daqui.
     std::error_code none;
     std::vector<fs::path> users;
-    for (auto i = fs::recursive_directory_iterator(folder, fs::directory_options::skip_permission_denied, none); !none && i != fs::end(i); i.increment(none)) if (const std::string p = i->path().string(); p.ends_with(".lua") || p.ends_with(".tela.toml")) users.push_back(i->path());
+    for (auto i = fs::recursive_directory_iterator(folder, fs::directory_options::skip_permission_denied, none); !none && i != fs::end(i); i.increment(none)) if (const std::string p = i->path().string(); (p.ends_with(".lua") || p.ends_with(".tela.toml")) && !fs::is_directory(i->path())) users.push_back(i->path());
     std::sort(users.begin(), users.end());
     for (const fs::path& f : users) {
-        const std::string text = slurp(f), name = fs::relative(f, folder, none).string();
+        std::string why;
+        const std::string name = fs::relative(f, folder, none).string();
+        const auto read = read_safely(f.string(), why, MostScript);
+        if (!read) { out.push_back(name + ": " + why); continue; }
+        const std::string& text = *read;
         int line = 1;
         for (size_t i = 0; i < text.size(); i++) {
             if (text[i] == '\n') { line++; continue; }

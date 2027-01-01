@@ -1,0 +1,19 @@
+caso passa
+  dinheiro
+    quanto = 10
+  responde
+    respostas = [1]
+  agir
+    evento = "ponte"
+    peca = "guarda"
+  espera
+    ate_dinheiro = 0
+    chave = "ponte-aberta"
+    fala = "@guarda.pede"
+caso recusa
+  responde
+    respostas = ["@nao"]
+  agir
+    evento = "ponte"
+  espera
+    sem_chave = "ponte-aberta"

@@ -68,6 +68,7 @@ public:
     std::string top() const { return opened.empty() ? "" : opened.back().name; }
     bool is_open(std::string_view name) const;
     bool grabs() const { return keys() >= 0; }              // há uma tela que fica com a entrada: o jogo espera
+    std::string holder() const { return grabs() ? opened[size_t(keys())].name : ""; }  // que tela fica com ela
 
     std::vector<ScreenEvent> update(const ScreenInput&);    // uma vez por quadro
     std::vector<Region> touch_areas() const;                // onde o dedo é das telas quando nenhuma prende: os botões do placar
@@ -82,8 +83,8 @@ public:
         float content = 0;                                  // da caixa e da lista: a altura do que há dentro; se passa do espaço, rola
         Region view;                                        // e o espaço
         float row = 0;                                      // da lista: a altura de uma linha
-        float letter = 0;                                   // do texto
-        std::vector<std::string> lines;
+        float letter = 0;                                   // do texto, e da lista que quebra
+        std::vector<std::string> lines;                     // as do texto; da lista que quebra, uma por item, com \n onde ela quebra
         std::vector<std::pair<std::string, Region>> tabs;
         int holder = -1, line = 0, column = 0;              // dentro de uma grade ou de uma fileira: qual, em `Shown::spots`, e em que casa
         std::string front;                                  // das abas: a que aparece
@@ -112,6 +113,7 @@ private:
     void release_all() { held = ScreenInput{.x = 2, .y = 2, .confirm = true, .back = true, .previous = true, .next = true}, press = {}, ignore_finger = true; }
     void lay(Shown&);
     float tall(const GameScreen&, const Control&, float width);
+    float row_of(const Control& list, float width, std::vector<std::string>* lines = nullptr);  // a altura de cada linha dela; `lines`: como cada uma quebrou
     void place(const GameScreen&, Shown&, const Control&, Region, int box, Region clip);
     void hold(const GameScreen&, Shown&, const Control&, Region, int box, Region clip);  // a grade e a fileira
     struct Cells { float w, h, gap; };

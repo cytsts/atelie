@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+[fichas]
+formato = 1
+
+[caldo]
+nome = "@item.caldo"
+sobre = "@item.caldo_sobre"
+preco = 12
+
+[chave-da-adega]
+nome = "@item.chave"
+sobre = "@item.chave_sobre"
+preco = 15
+
+[limao]
+nome = "@item.limao"
+sobre = "@item.limao_sobre"
+preco = 4

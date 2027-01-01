@@ -62,6 +62,23 @@ if(lavapipe)
   set_tests_properties(game_effects_photos-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK jogador LABELS software REQUIRED_FILES "${table}" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
 endif()
 
+# Os eventos sem código no jogador: a vila do exemplo jogada do começo ao fim, com as contas e, com placa, com as fotos.
+add_executable(atelie_game_events_test events.cpp)
+atelie_defaults(atelie_game_events_test)
+target_link_libraries(atelie_game_events_test PRIVATE atelie::game atelie::sound)
+file(GLOB_RECURSE village CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/exemplos/vila/*")
+list(APPEND village "${CMAKE_SOURCE_DIR}/ferramentas/arte_2d.py" "${CMAKE_CURRENT_SOURCE_DIR}/percursos/vila-pt.momentos" "${CMAKE_CURRENT_SOURCE_DIR}/percursos/vila-en.momentos" "${CMAKE_CURRENT_SOURCE_DIR}/percursos/marcas.txt" "${CMAKE_SOURCE_DIR}/docs/eventos.md")
+add_test(NAME game_events COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/events.py" $<TARGET_FILE:atelie_game_events_test> "${ATELIE_ENGINE_DIR}/fonts/NotoSans-Regular.ttf")
+set_tests_properties(game_events PROPERTIES REQUIRED_FILES "${village}")
+function(events_photos suffix label environment)
+  add_test(NAME game_events_photos${suffix} COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/events.py" --fotos $<TARGET_FILE:jogador> $<TARGET_FILE:atelie_compare> "${CMAKE_BINARY_DIR}/fotos-eventos${suffix}")
+  set_tests_properties(game_events_photos${suffix} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK jogador LABELS ${label} ENVIRONMENT "${environment}" REQUIRED_FILES "${village}")
+endfunction()
+events_photos("" gpu "")
+if(lavapipe)
+  events_photos(-no-card software "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+endif()
+
 # As opções, os idiomas e as telas no jogador: só com números, a conferência de tradução no exemplo e, com placa, as fotos e a janela.
 add_executable(atelie_options_test options.cpp)
 atelie_defaults(atelie_options_test)

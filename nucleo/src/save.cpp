@@ -137,6 +137,15 @@ bool write_safely(const std::string& path, std::string_view text) {
     settle(folder.empty() ? "." : folder);
     return true;
 }
+std::optional<std::string> read_safely(const std::string& path, std::string& why, uintmax_t most) {
+    std::error_code none;                                   // tudo se confere antes de abrir
+    if (!fs::is_regular_file(path, none)) { why = fs::exists(path, none) ? "não é um arquivo comum" : "não há este arquivo"; return std::nullopt; }
+    const auto size = fs::file_size(path, none);
+    if (none || size > most) { why = none ? "não consegui ler o arquivo" : "o arquivo é grande demais: cabem " + std::to_string(most >> 20) + " MB"; return std::nullopt; }
+    const auto bytes = load_file(path);
+    if (bytes.empty() && size) { why = "não consegui ler o arquivo"; return std::nullopt; }
+    return std::string(bytes.begin(), bytes.end());
+}
 // Um arquivo do disco, se servir. Que não abre, vazio ou grande demais é defeito como outro qualquer, e não queda.
 static std::optional<Piece> fetch(const std::string& file, std::string& why, int* format = nullptr) {
     std::error_code none;

@@ -20,6 +20,8 @@ testes/palitos.lua
 
 O projeto que `novo.py` cria já traz um teste, `testes/animacao.lua`. Serve a qualquer pasta que tenha `testes/`, mesmo sem `projeto.toml`.
 
+O mesmo comando roda os testes dos [eventos sem código](eventos.md#testar-um-evento), de `testes/NOME.eventos.toml`.
+
 ## Escrever um teste
 
 Ponha a conta do jogo em `regras/`, longe da tela, e [inclua](scripts.md#vários-arquivos) esse arquivo. Cada `.lua` de `testes/` é rodado, e o que não chama

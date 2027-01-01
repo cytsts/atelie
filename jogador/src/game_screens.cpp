@@ -52,13 +52,14 @@ void GameScreens::input(Game& game, GameFrame& f) {
     if (!f.view.brush) return;
     if (brush != f.view.brush) brush = f.view.brush, numbers.clear();
     if (of != &f.actions) of = &f.actions, keys.emplace(f.actions);
-    const bool was = screens.grabs();                       // a batida que fecha a tela ainda é dela
+    const bool was = screens.grabs(), stopped = holds();    // a batida que fecha a tela ainda é dela
     brush->begin(f.view.width, f.view.height), fit(screens, *brush, f.view);
     ScreenInput in = keys->read(screens, f.seconds, f.mouse);
     touched = !std::exchange(finger, in.finger.has_value()) && finger;
     if (f.taken) in = {.seconds = f.seconds, .lost = true};  // um módulo de cima já ficou com ela
     for (const ScreenEvent& e : screens.update(in)) if (!first || !first(game, e)) game.tell(Activated, {e.control, e.value, e.screen});
-    if (was || screens.grabs()) f.taken = f.held = true;
+    if (was || screens.grabs()) f.taken = true;
+    if (stopped || holds()) f.held = true;
     const float s = screens.space.scale;                    // sobre um botão do placar, o mouse é dele. O dedo que encosta ali já é, pelas ações
     if (f.mouse) for (const Region& r : screens.touch_areas()) if (Area{r.x * s, r.y * s, r.w * s, r.h * s}.has(*f.mouse)) { f.mouse.reset(); break; }
 }

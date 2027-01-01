@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+quem = "@rosa.nome"
+rosto = "arte/rosto-rosa.png"
+
+[pagina.pede]
+faz = '''
+fala "@rosa.pede"
+escolha
+opcao "@rosa.aceito"
+  ligar "limoes-pedidos"
+  fala "@rosa.obrigada"
+opcao "@rosa.agora_nao"
+  fala "@rosa.pena"
+fim
+'''
+
+[pagina.espera]
+chave = "limoes-pedidos"
+faz = '''
+se item="limao" quantos=3
+  tirar "limao" quantos=3
+  dinheiro 30
+  ligar "limoes-entregues"
+  fala "@rosa.pronto"
+senao
+  fala "@rosa.faltam"
+fim
+'''
+
+[pagina.depois]
+chave = "limoes-entregues"
+faz = '''
+fala "@rosa.depois"
+'''

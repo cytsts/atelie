@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MIT
+[teste]
+formato = 1
+
+[caso.a-missao-inteira]
+faz = '''
+responde [1]
+agir "rosa"
+espera chave="limoes-pedidos" fala="@rosa.obrigada"
+dar "limao" quantos=2
+agir "rosa"
+espera fala="@rosa.faltam" sem_chave="limoes-entregues"
+dar "limao"
+agir "rosa"
+espera chave="limoes-entregues" sem_item="limao" dinheiro=50
+'''
+
+[caso.recusar-nao-muda-nada]
+faz = '''
+responde [2]
+agir "rosa"
+espera sem_chave="limoes-pedidos" fala="@rosa.pena"
+'''
+
+[caso.a-porta-pede-a-chave]
+faz = '''
+agir "porta"
+espera fala="@porta.trancada" sem_chave="adega-aberta"
+responde ["chave-da-adega", "vende caldo", "sair"]
+agir "nilo"
+espera item="chave-da-adega" sem_item="caldo" ate_dinheiro=11
+agir "porta"
+espera chave="adega-aberta" sem_item="chave-da-adega" tocou="sons/porta.wav"
+'''
+
+[caso.o-bau-so-da-uma-vez]
+faz = '''
+agir "bau" peca="bau-1"
+agir "bau" peca="bau-1"
+espera item="caldo" quantos=3 sem_item="limao"
+agir "bau" peca="bau-2"
+espera item="limao" fala="@bau.achou"
+'''

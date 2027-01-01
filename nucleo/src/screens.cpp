@@ -118,13 +118,30 @@ Vec2 Screens::card(const Control& c, float width) const {
     return {w * less, float(c.number("altura", 240)) * u * less};
 }
 
+float Screens::row_of(const Control& c, float width, std::vector<std::string>* lines) {
+    const float u = unit(), row = theme.row * u, letter = theme.body * u;
+    if (!c.yes("quebra")) return row;
+    size_t most = 1;
+    for (const std::string& item : c.items()) {
+        const auto& parts = wrap(say(item), letter, std::max(width - 48 * u, 1.f));  // a margem com que ela se desenha
+        most = std::max(most, parts.size());
+        if (!lines) continue;
+        std::string& all = lines->emplace_back();
+        for (size_t i = 0; i < parts.size(); i++) all += (i ? "\n" : "") + parts[i];
+    }
+    return row + float(most - 1) * (space.measure ? space.measure("A", letter).y : letter * 1.4f);
+}
+
 float Screens::tall(const GameScreen& s, const Control& c, float width) {
     const float u = unit(), row = theme.row * u, gap = theme.gap * u;
     const auto stacked = [&](const std::vector<const Control*>& list, float w) { float h = 0; for (const Control* k : list) h += tall(s, *k, w) + gap; return list.empty() ? 0 : h - gap; };
     switch (c.kind) {
         case Control::Text: { const float letter = letter_of(c, theme, u); return float(wrap(say(c.text("texto")), letter, width).size()) * (space.measure ? space.measure("A", letter).y : letter * 1.4f); }
         case Control::Button: case Control::Slider: case Control::Switch: return row;
-        case Control::List: return row * float(std::min(std::max(c.items().size(), size_t(1)), size_t(c.number("linhas", 6))));
+        case Control::List: {                               // linhas mais altas: cabem menos delas, e a lista não cresce mais do que diz `linhas`
+            const float each = row_of(c, width);
+            return each * float(std::min(std::max(c.items().size(), size_t(1)), std::max(size_t(float(c.number("linhas", 6)) * row / each + .01f), size_t(1))));
+        }
         case Control::Picture: case Control::Figure: return float(c.number("altura", 240)) * u * std::min(1.f, width / (float(c.number("largura", 240)) * u));
         case Control::Tabs: { float h = 0; for (const Control* t : inside(s, c.id)) h = std::max(h, tall(s, *t, width)); return row + gap + h; }  // a mais alta: trocar de aba não mexe na caixa
         case Control::Tab: return stacked(inside(s, c.id), width);
@@ -198,13 +215,14 @@ void Screens::place(const GameScreen& s, Shown& o, const Control& c, Region all,
         }
         case Control::Grid: case Control::Row: hold(s, o, c, all, box, clip); break;
         case Control::List: {
-            me.row = row, me.content = row * float(c.items().size()), me.view = all;
+            const float each = row_of(c, all.w, &me.lines);
+            me.row = each, me.letter = theme.body * u, me.content = each * float(c.items().size()), me.view = all;
             float& rolled = o.rolled[c.id];
             rolled = std::clamp(rolled, 0.f, std::max(0.f, me.content - me.view.h));
             int &at = o.rows[c.id], &was = o.chosen[c.id];
             if (const int chosen = int(c.number("escolhido")); chosen != was) {
                 was = chosen;
-                if (chosen > 0) at = chosen - 1, rolled = std::clamp(rolled, std::max(0.f, float(chosen) * row - me.view.h), float(at) * row);
+                if (chosen > 0) at = chosen - 1, rolled = std::clamp(rolled, std::max(0.f, float(chosen) * each - me.view.h), float(at) * each);
             }
             at = std::clamp(at, 0, std::max(0, int(c.items().size()) - 1));
             break;

@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Adega"
+
+[bau-3]
+nome = "Baú da adega"
+evento.nome = "bau"
+imagem.arquivo = "arte/bau.png"
+imagem.pedaco = [0, 0, 48, 48]
+lugar.em = [352, 160]
+valor.item = "caldo"
+valor.quantos = 2
+
+[camera]
+nome = "Câmera"
+camera.altura = 448
+lugar.em = [352, 224]
+
+[entrada]
+nome = "Onde se chega"
+lugar.em = [352, 340]
+
+[heroi]
+nome = "Caio"
+imagem.apoio = [0.5, 0.95]
+imagem.ordem = 2
+lugar.em = [352, 340]
+quadros.arquivo = "arte/heroi.quadros.toml"
+quadros.toca = "para-cima"
+
+[mapa]
+nome = "Chão da adega"
+mapa.arquivo = "mapas/adega.mapa.toml"
+
+[saida]
+nome = "Escada para a vila"
+evento.nome = "sair"
+imagem.arquivo = "arte/escada.png"
+lugar.em = [352, 416]
