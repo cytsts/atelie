@@ -63,6 +63,8 @@ Os outros trechos têm um `tipo` e, em `em`, a caixa em que ficam:
 | `aba` | guarda o que aparece quando ela está à frente |
 | `imagem` | uma figura, sem mudar de proporção. Não atende a toque |
 | `botao-figura` | uma figura inteira que se aciona, com texto por cima se quiser. Sem figura, é um quadro liso |
+| `grade` | casas do mesmo tamanho, em linhas e colunas. Só guarda `imagem` e `botao-figura` |
+| `fileira` | os mesmos dois, lado a lado, como cartas na mão. Os que não cabem se cobrem |
 | `deslizante` | um número entre dois limites |
 | `ligar` | sim ou não |
 
@@ -82,8 +84,13 @@ Os outros trechos têm um `tipo` e, em `em`, a caixa em que ficam:
 | `destaque` | `imagem`, `botao-figura` | tem a marca de destaque, azul, como a casa aonde a peça pode ir | `false` |
 | `figura` | `imagem`, `botao`, `botao-figura` | o arquivo, a partir da pasta do projeto, como `"arte/pecas.png"`; ou o número, na pasta do pincel | nenhuma |
 | `recorte` | `imagem`, `botao`, `botao-figura` | o pedaço da figura: `[x, y, largura, altura]`, em pontos dela | ela inteira |
-| `largura` | `caixa`, `imagem`, `botao-figura` | em unidades do pincel: 1920 é a largura de uma janela de 16 por 9 | `720`, `240` e `240` |
-| `altura` | `imagem`, `botao-figura` | nas mesmas unidades | `240` |
+| `casa` | o que está na `grade` | em que casa fica, contada do um, da esquerda para a direita e de cima para baixo | a próxima |
+| `linhas` | `grade` | quantas linhas de casas, até 50 | `3` |
+| `colunas` | `grade` | quantas colunas, até 50 | `3` |
+| `proporcao` | `grade` | a largura da casa dividida pela altura: `1` é quadrada | `1` |
+| `vao` | `grade` | o espaço entre as casas | `0` |
+| `largura` | `caixa`, `grade`, `imagem`, `botao-figura` | em unidades do pincel: 1920 é a largura de uma janela de 16 por 9. A da grade é a maior | `720`, `720`, `240` e `240` |
+| `altura` | `imagem`, `botao-figura` | nas mesmas unidades. Na grade, largura e altura só dizem a proporção; sem elas, a figura ocupa a casa | `240` |
 | `ancora` | `caixa` de fora | `centro`, `cima`, `baixo`, `esquerda`, `direita`, `cima-esquerda`, `cima-direita`, `baixo-esquerda` ou `baixo-direita`. Uma caixa em cada lugar | `centro` |
 | `linha` | `caixa` | o que está nela vai lado a lado | `false` |
 | `moldura` | `caixa` | tem fundo e margem | `true` |

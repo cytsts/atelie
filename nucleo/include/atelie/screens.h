@@ -80,6 +80,7 @@ public:
         float letter = 0;                                   // do texto
         std::vector<std::string> lines;
         std::vector<std::pair<std::string, Region>> tabs;
+        int holder = -1, line = 0, column = 0;              // dentro de uma grade ou de uma fileira: qual, em `Shown::spots`, e em que casa
         std::string front;                                  // das abas: a que aparece
         bool rolls() const { return content > view.h + .5f; }
     };
@@ -107,6 +108,10 @@ private:
     void lay(Shown&);
     float tall(const GameScreen&, const Control&, float width);
     void place(const GameScreen&, Shown&, const Control&, Region, int box, Region clip);
+    void hold(const GameScreen&, Shown&, const Control&, Region, int box, Region clip);  // a grade e a fileira
+    struct Cells { float w, h, gap; };
+    Cells cells(const Control& grid, float width) const;
+    Vec2 card(const Control&, float width) const;           // o tamanho de uma figura na fileira
     const std::vector<std::string>& wrap(const std::string&, float letter, float width);
     void roll(Shown&, const Spot&, float by);
     void reveal(Shown&, const std::string& id);
@@ -119,6 +124,7 @@ private:
 
     std::map<std::string, GameScreen, std::less<>> known;
     std::vector<Shown> opened;
+    float squeeze = 1;                                      // da tela que se arruma agora: quanto as grades e as fileiras encolhem para tudo caber
     std::map<std::tuple<std::string, float, float, float>, std::vector<std::string>> wrapped;
     struct { bool on = false, rolling = false, sliding = false, inside = false; std::string screen, id, roller; Vec2 from, at; } press;
     ScreenInput held;                                       // como as teclas estavam no quadro anterior

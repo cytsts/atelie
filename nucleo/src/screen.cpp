@@ -9,7 +9,7 @@ namespace atelie {
 using namespace toml;
 constexpr int Format = 1;
 constexpr size_t MostFlaws = 20, MostControls = 500, MostItems = 2000, MostDeep = 8;
-constexpr const char* KindNames[] = {"caixa", "texto", "botao", "lista", "abas", "aba", "imagem", "deslizante", "ligar", "botao-figura"};
+constexpr const char* KindNames[] = {"caixa", "texto", "botao", "lista", "abas", "aba", "imagem", "deslizante", "ligar", "botao-figura", "grade", "fileira"};
 constexpr const char* Anchors = "centro cima baixo esquerda direita cima-esquerda cima-direita baixo-esquerda baixo-direita";
 
 // Cada campo, uma vez só: em que coisas ele existe, o que aceita e o que vale quando ninguém o diz. `options` são as palavras aceitas.
@@ -30,6 +30,12 @@ static const std::vector<Field>& table() {
         {"linhas", "lista", Rule::Whole, 1, 50, 6, "", "quantas linhas aparecem de uma vez"},
         {"escolhido", "imagem botao-figura", Rule::Yes, 0, 0, false, "", "tem a marca de escolhido"},
         {"destaque", "imagem botao-figura", Rule::Yes, 0, 0, false, "", "tem a marca de destaque, como a casa aonde a peça pode ir"},
+        {"casa", "imagem botao-figura", Rule::Whole, 0, 2500, 0, "", "na grade: em que casa fica, contada do um, da esquerda para a direita e de cima para baixo; zero é a próxima"},
+        {"linhas", "grade", Rule::Whole, 1, 50, 3, "", "quantas linhas de casas"},
+        {"colunas", "grade", Rule::Whole, 1, 50, 3, "", "quantas colunas de casas"},
+        {"proporcao", "grade", Rule::Number, .1, 10, 1, "", "a largura da casa dividida pela altura: 1 é quadrada"},
+        {"vao", "grade", Rule::Number, 0, 200, 0, "", "o espaço entre as casas"},
+        {"largura", "grade", Rule::Number, 16, 8000, 720, "", "a maior; encolhe para caber na janela"},
         {"figura", "imagem botao botao-figura", Rule::Any, 0, 1e6, 0, "", "o arquivo da figura, a partir da pasta do projeto, ou o número dela no pincel"},
         {"recorte", "imagem botao botao-figura", Rule::Any, 0, 1e6, Value::Numbers{}, "", "o pedaço da figura: x, y, largura e altura, em pontos dela"},
         {"largura", "caixa", Rule::Number, 16, 8000, 720, "", "em unidades do pincel; a tela estreita a encolhe"},
@@ -40,7 +46,7 @@ static const std::vector<Field>& table() {
         {"moldura", "caixa", Rule::Yes, 0, 0, true, "", "tem fundo e margem"},
         {"tamanho", "texto", Rule::Text, 0, 80, "corpo", "corpo titulo pequeno", "o tamanho da letra"},
         {"lado", "texto", Rule::Text, 0, 80, "esquerda", "esquerda centro direita", "para que lado o texto encosta"},
-        {"visivel", "caixa texto botao lista abas aba imagem deslizante ligar botao-figura", Rule::Yes, 0, 0, true, "", "aparece na tela"},
+        {"visivel", "caixa texto botao lista abas aba imagem deslizante ligar botao-figura grade fileira", Rule::Yes, 0, 0, true, "", "aparece na tela"},
         {"ativo", "botao lista abas deslizante ligar botao-figura", Rule::Yes, 0, 0, true, "", "pode ser usado"},
     };
     return list;
@@ -102,6 +108,7 @@ Control* GameScreen::own(std::string_view id) { return const_cast<Control*>(find
 static bool same_anchor(const std::vector<Control>& all, std::string_view self, std::string_view anchor) {
     return std::any_of(all.begin(), all.end(), [&](const Control& c) { return c.parent.empty() && c.id != self && c.text("ancora", "centro") == anchor; });
 }
+constexpr const char* NoCell = "casa: só o que está dentro de uma grade tem";
 static std::string taken(std::string_view anchor) { return "já há uma caixa em " + std::string(anchor) + ": ponha uma dentro da outra, ou mude a ancora"; }
 
 std::string GameScreen::add(const std::string& id, std::string_view kind, const std::string& parent, const ControlFields& fields, int position) {
@@ -117,7 +124,10 @@ std::string GameScreen::add(const std::string& id, std::string_view kind, const 
         const Control* in = find(parent);
         if (!in) return "não há antes disto uma caixa chamada " + parent;
         if ((c.kind == Control::Tab) != (in->kind == Control::Tabs)) return c.kind == Control::Tab ? "a aba fica dentro de algo do tipo abas" : "dentro de abas só vai aba";
-        if (in->kind != Control::Box && in->kind != Control::Tab && in->kind != Control::Tabs) return parent + " não guarda nada dentro: só caixa e aba guardam";
+        const bool holder = in->kind == Control::Grid || in->kind == Control::Row;
+        if (in->kind != Control::Box && in->kind != Control::Tab && in->kind != Control::Tabs && !holder) return parent + " não guarda nada dentro: só caixa, aba, grade e fileira guardam";
+        if (holder && c.kind != Control::Picture && c.kind != Control::Figure) return "dentro de grade e de fileira só vai imagem e botao-figura";
+        if (in->kind != Control::Grid && fields.contains("casa")) return NoCell;
         size_t deep = 1;
         for (const Control* up = in; !up->parent.empty(); up = find(up->parent)) deep++;
         if (deep > MostDeep) return "em: uma coisa fica dentro de até " + std::to_string(MostDeep) + " outras, e esta ficaria dentro de " + std::to_string(deep);
@@ -135,6 +145,7 @@ std::string GameScreen::add(const std::string& id, std::string_view kind, const 
     for (const char* name : {"valor", "escolhido"}) if (const std::string wrong = settle(c, fields.contains(name) ? name : ""); !wrong.empty()) return wrong;
     if (parent.empty() && same_anchor(all, id, c.text("ancora", "centro"))) return "ancora: " + taken(c.text("ancora", "centro"));
     all.push_back(std::move(c));
+    if (const Control* in = find(parent); in && in->kind == Control::Grid) if (const std::string wrong = crowded(*in); !wrong.empty()) { all.pop_back(); return wrong; }
     if (const std::string wrong = position ? move(id, position) : ""; !wrong.empty()) { all.pop_back(); return wrong; }
     return "";
 }
@@ -174,13 +185,23 @@ std::string GameScreen::change(std::string_view id, std::string_view field, cons
     const Field* f = field_of(c->kind, field);
     if (!f) return std::string(field) + ": " + KindNames[c->kind] + " não tem este campo";
     if (std::string wrong = wrong_value(*f, v); !wrong.empty()) return std::string(field) + ": " + wrong;
+    const Control* in = find(c->parent);
+    if (field == "casa" && (!in || in->kind != Control::Grid)) return NoCell;
     if (field == "ancora" && !c->parent.empty()) return "ancora: só a caixa que não está dentro de outra tem";
     if (field == "ancora" && same_anchor(all, id, *v.as<std::string>())) return "ancora: " + taken(*v.as<std::string>());
     if (field == "escolhida") if (const Control* tab = find(*v.as<std::string>()); !tab || tab->parent != id) return "escolhida: não há aqui uma aba chamada " + *v.as<std::string>();
     Control next = *c;
     next.fields.insert_or_assign(std::string(field), v);
     if (std::string wrong = settle(next, field); !wrong.empty()) return wrong;
-    *c = std::move(next);
+    std::swap(*c, next);
+    const Control* grid = c->kind == Control::Grid ? c : field == "casa" ? in : nullptr;
+    if (const std::string wrong = grid ? crowded(*grid) : ""; !wrong.empty()) { std::swap(*c, next); return wrong; }
+    return "";
+}
+std::string GameScreen::crowded(const Control& grid) const {
+    const double cells = grid.number("linhas", 3) * grid.number("colunas", 3);
+    double loose = 0;
+    for (const Control& c : all) if (c.parent == grid.id) if (const double at = c.number("casa"); at > cells || (at == 0 && ++loose > cells)) return (at ? "casa: " : "") + grid.id + " tem " + Value(cells).write() + " casas" + (at ? ", e " + c.id + " ficaria na " + Value(at).write() : ", todas com uma coisa: diga em casa a de cada peça que fica por cima");
     return "";
 }
 

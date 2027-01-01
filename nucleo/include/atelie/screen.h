@@ -13,7 +13,7 @@
 namespace atelie {
 // Uma coisa da tela. Os campos são os do arquivo, e se leem como os de uma peça da cena: `number`, `text` e `yes`.
 struct Control : Piece {
-    enum Kind { Box, Text, Button, List, Tabs, Tab, Picture, Slider, Switch, Figure };  // no arquivo: caixa, texto, botao, lista, abas, aba, imagem, deslizante, ligar e botao-figura
+    enum Kind { Box, Text, Button, List, Tabs, Tab, Picture, Slider, Switch, Figure, Grid, Row };  // no arquivo: caixa, texto, botao, lista, abas, aba, imagem, deslizante, ligar, botao-figura, grade e fileira
     std::string id;
     Kind kind = Box;
     bool acts() const { return kind == Button || kind == List || kind == Tabs || kind == Slider || kind == Switch || kind == Figure; }  // recebe toque e foco
@@ -45,6 +45,7 @@ public:
 private:
     Control* own(std::string_view id);
     std::vector<std::string> family(std::string_view id) const;  // ele e tudo o que está dentro
+    std::string crowded(const Control& grid) const;         // o que está na grade e não tem casa nela
     std::string names_missing() const;                      // `first`, `back` ou uma aba escolhida que não existe
     std::vector<Control> all;
 };

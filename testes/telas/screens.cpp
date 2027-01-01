@@ -528,6 +528,89 @@ static void figures() {
     p.s.find("m")->change("carta", "figura", "arte/nao-ha.png"), paint(), check(asked.back() == "arte/nao-ha.png" && brush.quads.size() > 20, "a figura que não há vira uma moldura com o nome dela");
 }
 
+// Um tabuleiro com `side` casas de lado e, embaixo, `cards` cartas na mão.
+static GameScreen table(int side, int cards) {
+    GameScreen t;
+    const auto put = [&](const std::string& id, const char* kind, const char* in, const ControlFields& with) { const std::string why = t.add(id, kind, in, with); check(why.empty(), id + " entra na mesa: " + why); };
+    put("c", "caixa", "", {{"largura", 1400}}), put("aviso", "texto", "c", {{"texto", "Sua vez"}});
+    put("mesa", "grade", "c", {{"linhas", side}, {"colunas", side}, {"largura", 1300}}), put("mao", "fileira", "c", {});
+    for (int i = 1; i <= side * side; i++) put("casa" + std::to_string(i), "botao-figura", "mesa", {{"figura", "arte/folha.png"}, {"recorte", piece(0)}});
+    for (int i = 1; i <= cards; i++) put("carta" + std::to_string(i), "botao-figura", "mao", {{"figura", "arte/folha.png"}, {"recorte", piece(i % 3)}, {"largura", 150}, {"altura", 210}});
+    return t;
+}
+static void boards() {
+    for (const Window& w : Windows) for (const auto& [side, cards] : {std::pair{3, 5}, std::pair{8, 20}}) {
+        Screens s;
+        s.put("t", table(side, cards)), fit(s, w), s.open("t"), s.update({});
+        const std::string where = std::to_string(side) + " por " + std::to_string(side) + " em " + std::to_string(w.w) + "x" + std::to_string(w.h) + ": ";
+        const auto& o = s.shown()[0];
+        const Region first = o.find("casa1")->all, room = o.find("c")->view;
+        const float dot = 1 / s.space.scale;
+        bool same = true, square = std::fabs(first.w - first.h) < .01f, apart = true, inside = true, kept = true, left = true;
+        for (int i = 0; i < side * side; i++) {
+            const Region& a = o.find("casa" + std::to_string(i + 1))->all;
+            same = same && std::fabs(a.w - first.w) < .01f && std::fabs(a.h - first.h) < .01f && std::fabs(a.x - first.x - first.w * float(i % side)) < .02f && std::fabs(a.y - first.y - first.h * float(i / side)) < .02f;
+            apart = apart && std::fabs(a.w / dot - std::round(a.w / dot)) < .01f;
+            inside = inside && a.x >= room.x - dot && a.x + a.w <= room.x + room.w + dot;
+        }
+        for (int i = 1; i <= cards; i++) {
+            const Region& a = o.find("carta" + std::to_string(i))->all;
+            kept = kept && std::fabs(a.w / a.h - 150.f / 210) < .01f && a.x >= room.x - .5f && a.x + a.w <= room.x + room.w + .5f;
+            if (i > 1) left = left && a.x > o.find("carta" + std::to_string(i - 1))->all.x + 1;
+        }
+        check(same && square, where + "as casas são quadradas, iguais e encostadas");
+        check(apart, where + "cada casa tem um número inteiro de pontos da tela: não há risco entre elas");
+        check(inside && kept && left, where + "a grade e as cartas cabem na largura, e de cada carta se vê a beira");
+        if (w.w >= 1280 && w.h >= 720 && w.mm < 10) check(!o.find("c")->rolls(), where + "a grade encolhe para a mesa caber sem rolar");
+    }
+    {   // os lugares: a casa dita, a casa na ordem, a peça por cima, e o que não pode
+        GameScreen t = table(3, 2);
+        check(has(t.add("mais", "imagem", "mesa"), "9 casas") && has(t.add("mais", "imagem", "mesa", {{"casa", 10}}), "9 casas") && !t.find("mais"), "a grade cheia não recebe mais um sem casa, nem numa casa que não há");
+        check(t.add("peca", "imagem", "mesa", {{"casa", 5}}).empty() && has(t.change("peca", "casa", 10), "9 casas") && has(t.change("mesa", "linhas", 2), "6 casas") && *t.read("mesa", "linhas") == Value(3) && *t.read("peca", "casa") == Value(5), "a peça vai por cima, e a grade não encolhe por baixo dela");
+        check(has(t.add("z", "botao", "mesa"), "imagem") && has(t.change("carta1", "casa", 2), "grade") && has(t.add("z", "imagem", "c", {{"casa", 2}}), "grade") && has(t.add("z", "imagem", "carta1"), "não guarda"), "na grade só vai figura, e casa só há na grade");
+        Screens s;
+        t.change("mesa", "proporcao", .5), t.change("mesa", "vao", 10), t.add("torre", "imagem", "mesa", {{"casa", 1}, {"largura", 50}, {"altura", 50}});
+        s.put("t", t), fit(s, Desk), s.open("t"), s.update({});
+        const auto at = [&](const char* id) { return s.shown()[0].find(id)->all; };
+        check(std::fabs(at("casa1").w * 2 - at("casa1").h) < 2 && at("casa2").x - at("casa1").x - at("casa1").w > 2 && at("peca") == at("casa5"), "a casa pode ser comprida e ter vão, e a peça ocupa a casa dela");
+        check(std::fabs(at("torre").w - at("torre").h) < .1f && std::fabs(at("torre").w - at("casa1").w) < .1f && std::fabs(at("torre").y + at("torre").h / 2 - at("casa1").y - at("casa1").h / 2) < .1f, "com largura e altura, a peça guarda a proporção dela, no meio da casa");
+    }
+    {   // as setas andam casa a casa, e saem da grade para a mão
+        Person p;
+        p.s.put("m", table(3, 8)), p.s.open("m"), p.frame(), p.frame();
+        const auto walk = [&](InputEnum k, const char* to) { p.tap(k), check(p.focus() == to, std::string("o foco vai a ") + to + ", e foi a " + p.focus()); };
+        check(p.focus() == "casa1", "o foco começa na primeira casa");
+        walk(K_RIGHTARROW, "casa2"), walk(K_DOWNARROW, "casa5"), walk(GPAD_LEFT, "casa4"), walk(GPAD_DOWN, "casa7"), walk(K_RIGHTARROW, "casa8"), walk(K_RIGHTARROW, "casa9"), walk(K_RIGHTARROW, "casa9"), walk(K_UPARROW, "casa6");
+        p.tap(K_ENTER), check(p.said() == "casa6=true ", "o Enter aciona a casa");
+        GameScreen& t = *p.s.find("m");
+        t.add("rei", "botao-figura", "mesa", {{"casa", 6}}), p.frame(), check(p.focus() == "rei", "a peça posta por cima recebe o foco");
+        p.touch("casa6"), check(p.said() == "rei=true ", "e o dedo");
+        t.change("rei", "casa", 2), p.frame(), check(p.focus() == "rei" && p.s.shown().back().find("rei")->all == p.s.shown().back().find("casa2")->all, "ela anda com o foco, só com a mudança da casa");
+        t.remove("rei"), p.frame(), check(p.focus() == "casa2", "e quando sai, o foco fica na casa: " + p.focus());
+        t.change("casa5", "ativo", false), walk(K_DOWNARROW, "casa4"), walk(K_RIGHTARROW, "casa6");
+        walk(K_DOWNARROW, "casa9"), p.tap(K_DOWNARROW);
+        check(p.focus().starts_with("carta"), "da última linha, desce para a mão: " + p.focus());
+        while (p.focus() != "carta1") { const std::string was = p.focus(); p.tap(K_LEFTARROW); if (p.focus() == was) break; }
+        check(p.focus() == "carta1", "as setas andam na mão"), walk(K_RIGHTARROW, "carta2"), walk(K_RIGHTARROW, "carta3");
+        t.remove("carta3"), p.frame(), check(p.focus() == "carta2" || p.focus() == "carta4", "a carta jogada passa o foco à vizinha: " + p.focus());
+        p.said();
+        const Region a = p.s.shown().back().find("carta1")->all, b = p.s.shown().back().find("carta2")->all;
+        if (b.x < a.x + a.w) p.finger({b.x + 5, b.y + 20}, {b.x + 5, b.y + 20}), check(p.said() == "carta2=true ", "onde duas cartas se cobrem, o toque é da que está por cima");
+    }
+    {   // damas: só as casas escuras atendem, e as setas chegam a todas
+        Screens s;
+        GameScreen t = table(8, 0);
+        for (int i = 0; i < 64; i++) if ((i / 8 + i % 8) % 2 == 0) t.change("casa" + std::to_string(i + 1), "ativo", false);
+        s.put("t", t), fit(s, Desk), s.open("t"), s.update({});
+        std::vector<std::string> reached{s.shown()[0].focus};
+        for (size_t i = 0; i < reached.size(); i++) for (const auto& [x, y] : {std::pair{0, 1}, std::pair{0, -1}, std::pair{1, 0}, std::pair{-1, 0}}) {
+            s.find("t")->change("tela", "comeca", reached[i]), s.open("t"), s.update({}), s.update({.x = x, .y = y});
+            if (const std::string& f = s.shown()[0].focus; std::find(reached.begin(), reached.end(), f) == reached.end()) reached.push_back(f);
+        }
+        check(reached.size() == 32, "no tabuleiro de damas as setas chegam às 32 casas: " + std::to_string(reached.size()));
+    }
+}
+
 // O corte do pincel: o que passa da caixa some, e o que fica mostra o mesmo pedaço da folha.
 static void cut() {
     brush.begin(1920, 1080);
@@ -545,6 +628,13 @@ static void cut() {
 
 // Quanto custa um quadro de uma tela cheia de coisas: é o número de docs/telas.md. Só diz, não reprova: depende da máquina.
 static void cost(const std::string& folder) {
+    Screens board;
+    GameScreen chess = table(8, 0);
+    for (int i = 0; i < 32; i++) chess.add("peca" + std::to_string(i), "imagem", "mesa", {{"casa", i < 16 ? i + 1 : i + 33}, {"figura", "arte/folha.png"}, {"recorte", piece(1 + i / 16)}});
+    give_art(board), board.put("t", chess), fit(board, Desk), board.open("t");
+    const auto before = std::chrono::steady_clock::now();
+    for (int i = 0; i < 500; i++) brush.begin(1920, 1080), board.update({}), draw_screens(brush, board);
+    printf("um quadro do tabuleiro de xadrez, 64 casas e 32 peças: %.1f µs\n", std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - before).count() / 500);
     Screens s;
     s.load(folder), fit(s, Desk), s.open("opcoes");
     const auto start = std::chrono::steady_clock::now();
@@ -554,7 +644,7 @@ static void cost(const std::string& folder) {
 
 int main(int, char** argv) {
     if (!brush.open({font = argv[1]})) return 1;
-    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), orders(), shrunk(), figures(), cut(), example(argv[2]), cost(argv[2]);
+    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), orders(), shrunk(), figures(), boards(), cut(), example(argv[2]), cost(argv[2]);
     check(stolen == 0, "os tipos de dentro das telas não se misturam com os de outro módulo: " + std::to_string(stolen) + " chamadas trocadas");
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;

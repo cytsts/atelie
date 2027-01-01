@@ -95,15 +95,27 @@ static const Control* front_tab(const GameScreen& s, const Control& tabs) {
     return list.empty() ? nullptr : list[0];
 }
 // A largura de cada um, lado a lado: quem diz a sua fica com ela, e os outros dividem o resto. Vazio se não couber: aí vai um embaixo do outro.
-static std::vector<float> columns(const std::vector<const Control*>& list, float width, float gap, float u, float narrow) {
+static std::vector<float> columns(const std::vector<const Control*>& list, float width, float gap, float u, float narrow, float squeeze) {
     std::vector<float> o;
     float fixed = 0;
     int free = 0;
-    for (const Control* c : list) { const bool own = c->kind == Control::Picture || c->kind == Control::Figure || c->find("largura"); o.push_back(own ? float(c->number("largura", 240)) * u : 0), fixed += o.back(), free += !own; }
+    for (const Control* c : list) { const bool own = c->kind == Control::Picture || c->kind == Control::Figure || c->find("largura"); o.push_back(own ? float(c->number("largura", 240)) * u * (c->kind == Control::Grid ? squeeze : 1) : 0), fixed += o.back(), free += !own; }
     const float room = width - gap * float(list.size() - 1) - fixed;
     if (room < (free ? float(free) * narrow * u : -.01f)) return {};
     for (float& w : o) if (w == 0) w = room / float(free);
     return o;
+}
+
+// A casa de uma grade: todas iguais, com um número inteiro de pontos da tela, para não sobrar um risco entre duas.
+Screens::Cells Screens::cells(const Control& c, float width) const {
+    const float u = unit() * squeeze, count = float(c.number("colunas", 3)), wide = std::min(float(c.number("largura", 720)) * u, width), dot = 1 / space.scale;
+    const auto whole = [&](float v) { return std::max(1.f, std::floor(v / dot + .01f)) * dot; };
+    const float gap = c.number("vao") > 0 ? whole(std::min(float(c.number("vao")) * u, wide / count / 2)) : 0, w = whole((wide - gap * (count - 1)) / count);
+    return {w, whole(w / float(c.number("proporcao", 1))), gap};
+}
+Vec2 Screens::card(const Control& c, float width) const {
+    const float u = unit() * squeeze, w = float(c.number("largura", 240)) * u, less = std::min(1.f, width / w);
+    return {w * less, float(c.number("altura", 240)) * u * less};
 }
 
 float Screens::tall(const GameScreen& s, const Control& c, float width) {
@@ -116,10 +128,12 @@ float Screens::tall(const GameScreen& s, const Control& c, float width) {
         case Control::Picture: case Control::Figure: return float(c.number("altura", 240)) * u * std::min(1.f, width / (float(c.number("largura", 240)) * u));
         case Control::Tabs: { float h = 0; for (const Control* t : inside(s, c.id)) h = std::max(h, tall(s, *t, width)); return row + gap + h; }  // a mais alta: trocar de aba não mexe na caixa
         case Control::Tab: return stacked(inside(s, c.id), width);
+        case Control::Grid: { const Cells k = cells(c, width); const float lines = float(c.number("linhas", 3)); return k.h * lines + k.gap * (lines - 1); }
+        case Control::Row: { float h = 0; for (const Control* k : inside(s, c.id)) h = std::max(h, card(*k, width).y); return h; }
         case Control::Box: {
             const float pad = c.yes("moldura", true) ? theme.pad * u : 0, room = width - 2 * pad;
             const auto list = inside(s, c.id);
-            if (c.yes("linha") && !list.empty()) if (const auto w = columns(list, room, gap, u, theme.narrow); !w.empty()) {
+            if (c.yes("linha") && !list.empty()) if (const auto w = columns(list, room, gap, u, theme.narrow, squeeze); !w.empty()) {
                 float h = 0;
                 for (size_t i = 0; i < list.size(); i++) h = std::max(h, tall(s, *list[i], w[i]));
                 return h + 2 * pad;
@@ -128,6 +142,43 @@ float Screens::tall(const GameScreen& s, const Control& c, float width) {
         }
     }
     return 0;
+}
+
+void Screens::hold(const GameScreen& s, Shown& o, const Control& c, Region all, int box, Region clip) {
+    const int self = int(o.spots.size()) - 1;
+    const auto list = inside(s, c.id);
+    const auto put = [&](const Control& k, const Region& r, int line, int column) {
+        Spot p{.id = k.id, .kind = k.kind, .all = r, .seen = common(r, clip), .box = box};
+        p.holder = self, p.line = line, p.column = column, o.spots.push_back(std::move(p));
+    };
+    if (c.kind == Control::Grid) {
+        const Cells k = cells(c, all.w);
+        const int columns = int(c.number("colunas", 3)), lines = int(c.number("linhas", 3));
+        const float w = (k.w + k.gap) * float(columns) - k.gap, dot = 1 / space.scale;
+        const Vec2 from{std::floor((all.x + (all.w - w) / 2) / dot + .5f) * dot, std::floor(all.y / dot + .5f) * dot};
+        o.spots.back().all = {from.x, from.y, w, all.h}, o.spots.back().seen = common(o.spots.back().all, clip);
+        int next = 0;
+        for (const Control* i : list) {
+            const int at = int(i->number("casa")) > 0 ? int(i->number("casa")) - 1 : next++;
+            if (at >= columns * lines) continue;
+            Region r{from.x + (k.w + k.gap) * float(at % columns), from.y + (k.h + k.gap) * float(at / columns), k.w, k.h};
+            if (i->find("largura") || i->find("altura")) {  // só a proporção conta: a maior que cabe na casa, no meio dela
+                const float a = float(i->number("largura", 240) / i->number("altura", 240)), wide = std::min(r.w, r.h * a), high = wide / a;
+                r = {r.x + (r.w - wide) / 2, r.y + (r.h - high) / 2, wide, high};
+            }
+            put(*i, r, at / columns, at % columns);
+        }
+        return;
+    }
+    // A fileira: no meio, com o espaço de costume; se não cabem, cada carta cobre um pedaço da anterior.
+    float sum = 0, widest = 0;
+    for (const Control* i : list) { const float w = card(*i, all.w).x; sum += w, widest = std::max(widest, w); }
+    const float between = float(std::max<size_t>(list.size(), 2) - 1), gap = std::min(theme.gap * unit(), (all.w - sum) / between), step = gap < 0 ? (all.w - widest) / between : 0;
+    float x = all.x + std::max(0.f, (all.w - sum - gap * between) / 2);
+    for (size_t i = 0; i < list.size(); i++) {
+        const Vec2 size = card(*list[i], all.w);
+        put(*list[i], {x, all.y + (all.h - size.y) / 2, size.x, size.y}, 0, int(i)), x += gap < 0 ? step : size.x + gap;
+    }
 }
 
 void Screens::place(const GameScreen& s, Shown& o, const Control& c, Region all, int box, Region clip) {
@@ -145,6 +196,7 @@ void Screens::place(const GameScreen& s, Shown& o, const Control& c, Region all,
             me.all = {all.x + (all.w - w) / 2, all.y, w, all.h}, me.seen = common(me.all, clip);
             break;
         }
+        case Control::Grid: case Control::Row: hold(s, o, c, all, box, clip); break;
         case Control::List: {
             me.row = row, me.content = row * float(c.items().size()), me.view = all;
             float& rolled = o.rolled[c.id];
@@ -175,7 +227,7 @@ void Screens::place(const GameScreen& s, Shown& o, const Control& c, Region all,
                 rolled = std::clamp(rolled, 0.f, std::max(0.f, me.content - view.h)), in.y -= rolled;
             }
             const auto list = inside(s, c.id);
-            const auto w = c.yes("linha") && !list.empty() ? columns(list, in.w, gap, u, theme.narrow) : std::vector<float>{};
+            const auto w = c.yes("linha") && !list.empty() ? columns(list, in.w, gap, u, theme.narrow, squeeze) : std::vector<float>{};
             if (w.empty()) { stack(c.id, in, roller, shown); break; }
             float high = 0, used = gap * float(w.size() - 1);
             for (size_t i = 0; i < list.size(); i++) high = std::max(high, tall(s, *list[i], w[i])), used += w[i];
@@ -186,29 +238,47 @@ void Screens::place(const GameScreen& s, Shown& o, const Control& c, Region all,
     }
 }
 
+// Na mesma casa da grade, quem recebe o foco e o dedo é o que está por cima.
+static const Screens::Spot* top_of(const GameScreen& s, const Screens::Shown& o, const Screens::Spot& p) {
+    const Screens::Spot* top = &p;
+    if (p.holder >= 0) for (const auto& k : o.spots) if (k.holder == p.holder && k.line == p.line && k.column == p.column && s.find(k.id)->on()) top = &k;
+    return top;
+}
+
 // As caixas de fora: três faixas, a de cima, a do meio e a de baixo, com até três caixas lado a lado em cada uma. Nenhuma passa por cima de outra,
 // e nenhuma sai da área segura: a que não cabe rola.
 void Screens::lay(Shown& o) {
-    o.spots.clear();
+    o.spots.clear(), squeeze = 1;
     const GameScreen* s = find(o.name);
     if (!s) return;
     const float u = unit(), gap = theme.gap * u, margin = std::min(theme.margin * u, std::min(space.safe.w, space.safe.h) * .05f);
     const Region room = shrink(space.safe, margin);
-    struct Outer { const Control* c = nullptr; float w = 0, h = 0; } grid[3][3];
+    struct Outer { const Control* c = nullptr; float w = 0, h = 0, fit = 1; } grid[3][3];
     float band[3] = {};
     for (const Control* c : inside(*s, "")) {
         const std::string anchor = c->text("ancora", "centro");
         const int line = anchor.starts_with("cima") ? 0 : anchor.starts_with("baixo") ? 2 : 1, column = anchor.ends_with("esquerda") ? 0 : anchor.ends_with("direita") ? 2 : 1;
         grid[line][column] = {c, std::min(float(c->number("largura", 720)) * u, room.w), 0};
     }
-    for (int line = 0; line < 3; line++) {
+    const auto measure = [&] { for (int line = 0; line < 3; line++) {
         auto& g = grid[line];
         const float sides = std::max(g[0].w, g[2].w), half = room.w / 2;
         float fit = 1;
         if (g[1].c && sides > 0) fit = std::min(1.f, (half - gap) / (g[1].w / 2 + sides));
         else if (g[0].c && g[2].c) fit = std::min(1.f, (room.w - gap) / (g[0].w + g[2].w));
-        for (Outer& b : g) if (b.c) b.w *= fit, b.h = tall(*s, *b.c, b.w), band[line] = std::max(band[line], b.h);
+        band[line] = 0;
+        for (Outer& b : g) if (b.c) b.h = tall(*s, *b.c, b.w * fit), band[line] = std::max(band[line], b.h);
+        for (Outer& b : g) b.fit = fit;
+    } };
+    measure();
+    // Falta altura, e há tabuleiro ou cartas: eles encolhem, até um quarto, para tudo aparecer sem rolar. Se nem assim, ficam pela metade, e a caixa rola.
+    const auto fits = [&] { float h = 0; for (const float b : band) if (b > 0) h += b + gap; return h - gap <= room.h; };
+    if (!fits() && std::any_of(s->controls().begin(), s->controls().end(), [](const Control& c) { return (c.kind == Control::Grid || c.kind == Control::Row) && c.seen(); })) {
+        float low = .25f, high = 1;
+        if (squeeze = low, measure(); fits()) { for (int i = 0; i < 10; i++) squeeze = (low + high) / 2, measure(), (fits() ? low : high) = squeeze; } else low = .5f;
+        squeeze = low, measure();
     }
+    for (auto& g : grid) for (Outer& b : g) b.w *= b.fit;
     const auto free_for = [&](int line) { float h = room.h; for (int k = 0; k < 3; k++) if (k != line && band[k] > 0) h -= band[k] + gap; return h; };
     if (band[1] > 0 && free_for(1) < band[1]) for (int line : {0, 2}) band[line] = std::min(band[line], room.h * .3f);  // falta altura: as pontas cedem primeiro, e o meio fica com o resto
     else if (free_for(0) < band[0]) { const float half = (room.h - gap) / 2; if (band[2] <= half) band[0] = free_for(0); else if (band[0] <= half) band[2] = free_for(2); else band[0] = band[2] = half; }
@@ -234,6 +304,7 @@ void Screens::lay(Shown& o) {
     }
     const Spot* p = o.find(o.focus);
     if (!p) return;
+    p = top_of(*s, o, *p), o.focus = p->id;
     o.focus_in = s->find(o.focus)->parent, o.focus_at = p->all;
     if (!show_focus || press.on || (o.revealed == o.focus && o.window == space.safe)) return;  // com o dedo, nada rola sozinho
     o.revealed = o.focus, o.window = space.safe;
@@ -338,11 +409,20 @@ void Screens::step(Shown& o, int x, int y, std::vector<ScreenEvent>& out) {
         }
         if (y && c->kind == Control::List) if (const int next = o.rows[c->id] + y; next >= 0 && next < int(c->items().size())) { o.rows[c->id] = next, reveal(o, c->id); return; }
     }
+    if (me && me->holder >= 0) {                            // na grade e na fileira: para o lado, a próxima da mesma linha; para cima e para baixo, a linha seguinte que tem alguma, na coluna mais perto
+        const Spot* next = nullptr;
+        std::pair<int, int> near{1 << 30, 0};
+        for (const Spot& p : o.spots) {
+            const int across = std::abs(x ? p.line - me->line : p.column - me->column), ahead = x ? (p.column - me->column) * x : (p.line - me->line) * y;
+            if (p.holder == me->holder && ahead > 0 && !(x && across) && std::pair{ahead, across} < near && s.find(p.id)->on()) near = {ahead, across}, next = &p;
+        }
+        if (next) { const std::string id = top_of(s, o, *next)->id; o.focus = id, reveal(o, id); return; }
+    }
     const Spot* best = nullptr;
     float least = 1e30f;
     for (const Spot& p : o.spots) {
         const Control* k = s.find(p.id);
-        if (&p == me || !k->on()) continue;
+        if (&p == me || !k->on() || (me && me->holder >= 0 && p.holder == me->holder)) continue;
         if (!me) { best = &p; break; }
         const Region &a = me->all, &b = p.all;
         const float ahead = x > 0 ? b.x - (a.x + a.w) : x < 0 ? a.x - (b.x + b.w) : y > 0 ? b.y - (a.y + a.h) : a.y - (b.y + b.h);
@@ -351,7 +431,7 @@ void Screens::step(Shown& o, int x, int y, std::vector<ScreenEvent>& out) {
         if (ahead < -1 || (x && aside > 0)) continue;       // para o lado, só o que está na mesma altura
         if (const float far = ahead + aside * 2 + off * .1f; far < least) least = far, best = &p;
     }
-    if (best) { const std::string id = best->id; o.focus = id, reveal(o, id); } else if (y) roll_box();
+    if (best) { const std::string id = top_of(s, o, *best)->id; o.focus = id, reveal(o, id); } else if (y) roll_box();
 }
 
 // ---- o dedo ----

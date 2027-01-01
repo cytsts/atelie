@@ -65,8 +65,9 @@ struct Painter {
         brush.box(with(t.quiet, .8f), x - w / 2, s.view.y + (s.view.h - high) * rolled / (s.content - s.view.h), w, high, w / 2, true);
     }
 
+    bool focused(const Screens::Spot& s) const { return all.focused() == &o && o.focus == s.id; }
     void paint(const Screens::Spot& s, const Control& c) {
-        const bool on = c.on(), pressed = all.is_pressed(o, s.id), focus = all.focused() == &o && o.focus == s.id;
+        const bool on = c.on(), pressed = all.is_pressed(o, s.id), focus = focused(s);
         const Color ink = on || !c.acts() ? t.text : with(t.quiet, .55f);
         switch (s.kind) {
             case Control::Box: break;                       // o fundo vem antes de tudo, e não leva corte
@@ -133,9 +134,8 @@ struct Painter {
                 brush.cut(from, s.view.x, s.view.y, s.view.w, s.view.h), thumb(s);
                 break;
             }
-            case Control::Tab: break;
+            case Control::Tab: case Control::Grid: case Control::Row: break;
         }
-        if (focus) ring(s.all, t.accent, 4);
     }
 };
 }
@@ -148,17 +148,21 @@ void draw_screens(Brush& brush, Screens& screens) {
         Painter p{brush, screens, o, *s};
         const ScreenTheme& t = screens.theme;
         if (s->veil > 0 && s->grabs) brush.rect(with(t.veil, s->veil), 0, 0, brush.width, brush.height);
+        const auto cut = [&](size_t from, const Screens::Spot& spot) {
+            const Screens::Spot& box = o.spots[size_t(spot.box)];
+            const float ring = (box.rolls() ? 4 : 6) * p.u;  // o anel do foco passa um pouco da borda
+            brush.cut(from, box.view.x - ring, box.view.y - ring, box.view.w + 2 * ring, box.view.h + 2 * ring);
+        };
         for (const Screens::Spot& spot : o.spots) {
             const Control& c = *s->find(spot.id);
             const size_t from = brush.quads.size();
             if (spot.kind == Control::Box && c.yes("moldura", true) && spot.box < 0) brush.box(t.box, spot.all.x, spot.all.y, spot.all.w, spot.all.h, t.radius * p.u * 1.5f, true), brush.box(t.line, spot.all.x, spot.all.y, spot.all.w, spot.all.h, t.radius * p.u * 1.5f, false), p.thumb(spot);
             if (spot.box < 0 || spot.seen.h <= 0) continue;
             if (spot.kind == Control::Box && c.yes("moldura", true)) brush.box(t.line, spot.all.x, spot.all.y, spot.all.w, spot.all.h, t.radius * p.u, false);
-            p.paint(spot, c);
-            const Region& view = o.spots[size_t(spot.box)].view;
-            const float ring = (o.spots[size_t(spot.box)].rolls() ? 4 : 6) * p.u;  // o anel do foco passa um pouco da borda
-            brush.cut(from, view.x - ring, view.y - ring, view.w + 2 * ring, view.h + 2 * ring);
+            p.paint(spot, c), cut(from, spot);
         }
+        // O anel do foco por último: na grade e na mão, a vizinha o cobriria.
+        for (const Screens::Spot& spot : o.spots) if (p.focused(spot) && spot.box >= 0 && spot.seen.h > 0) { const size_t from = brush.quads.size(); p.ring(spot.all, t.accent, 4), cut(from, spot); }
     }
 }
 }  // namespace atelie
