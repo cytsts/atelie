@@ -69,12 +69,14 @@ E estas são dos [eventos sem código](eventos.md), as mesmas operações do pai
 |---|---|
 | `eventos_ver` | os eventos, as chaves, as variáveis e os idiomas do projeto; com `evento`, as páginas dele e cada comando com o número da linha; com `comandos=true`, tudo o que uma página aceita |
 | `eventos_mudar` | os comandos de `comandos`: criar e mudar eventos, páginas, chaves, textos e casos de teste. Valem todos ou nenhum, e um `desfazer` tira todos. Responde as linhas que mudaram; com `previa=true`, só as mostra |
-| `eventos_renomear` | troca o nome de uma chave, de uma variável ou de um evento, e de quem usa; também com `previa` |
+| `eventos_renomear` | troca o nome de uma chave, de uma variável ou de um evento, e de quem usa; também com `previa`. A cena aberta muda na memória: depois, `gravar` e `eventos_gravar` |
 | `eventos_onde` | onde uma chave, um item, um texto, um som ou outra coisa é usada, com o arquivo e a linha |
 | `eventos_conferir` | os defeitos de todos os eventos, com o arquivo e a linha |
 | `eventos_testar` | roda os casos de teste, com o que está na memória |
 | `eventos_gravar` | grava no disco o que mudou nos eventos; a cena se grava com `gravar`, e as fichas com `gravar_fichas` |
 | `eventos_comecar` | prepara o projeto que ainda não tem eventos. Grava na hora, e não se desfaz |
+
+Se outro programa mudou um arquivo dos eventos, a resposta seguinte começa com `aviso:`, uma vez só.
 
 Um baú, depois de `eventos_comecar` e de criar a ficha do item com `criar_ficha`:
 
