@@ -133,7 +133,7 @@ struct Person {
     std::vector<std::string> said;
     int w = 1280, h = 720;
     bool lost = false;
-    explicit Person(const fs::path& folder, bool effects = true) {
+    explicit Person(const fs::path& folder, bool effects = true, std::unique_ptr<Module> more = nullptr) {
         std::vector<std::unique_ptr<Module>> list;
         auto one = std::make_unique<Shaker>();
         auto two = std::make_unique<Speaker>();
@@ -141,6 +141,7 @@ struct Person {
         auto four = std::make_unique<GameOptions>(*three);
         shaker = one.get(), speaker = two.get(), screens = three.get();
         if (effects) list.push_back(std::move(one));
+        if (more) list.push_back(std::move(more));          // depois do outro: o que ele oferece com o mesmo campo fica
         list.push_back(std::move(two)), list.push_back(std::move(three)), list.push_back(std::move(four));
         g = std::make_unique<Game>(std::move(list)), g->says = [this](const std::string& s) { said.push_back(s); };
         std::string why;
@@ -344,7 +345,7 @@ static void hosts() {
         check(!p.shaker->on, "e o módulo a recebe na hora");
         const auto& tabs = p.spot("partes").tabs;
         check(std::none_of(tabs.begin(), tabs.end(), [](const auto& t) { return t.first == "idioma"; }), "sem dois idiomas, não há aba para eles");
-        check(std::none_of(p.said.begin(), p.said.end(), [](const std::string& s) { return s.starts_with("opcoes.") && s != "opcoes.partes"; }), "o que é das Opções não vai para o script: " + all(p.said));
+        check(std::none_of(p.said.begin(), p.said.end(), [](const std::string& s) { return s.starts_with("opcoes."); }), "o que é das Opções, também a troca de aba, não vai para o script: " + all(p.said));
     }
     {
         Person p(game, false);
@@ -424,6 +425,75 @@ end
     check(p.g->troubles.size() == 1 && has(p.g->troubles[0], "idiomas/fr_FR.idioma.toml: o arquivo tem o código do idioma"), "o nome de arquivo que não é um código: " + all(p.g->troubles));
 }
 
+// Uma atualização do jogo traz o arquivo de um idioma com defeito, e a seguinte o conserta: a escolha da pessoa continua lá.
+static void keeps_language() {
+    speaks("pt_BR.UTF-8");
+    const fs::path game = field("idioma"), file = persons("idioma");
+    const std::string english = "[idioma]\nformato = 1\nnome = \"E\"\na.b = \"one\"\n";
+    write(game / "idiomas/pt-BR.idioma.toml", "[idioma]\nformato = 1\nnome = \"P\"\na.b = \"um\"\n"), write(game / "idiomas/en.idioma.toml", english + "torto\n");
+    write(file, "[opcoes]\nformato = 1\nidioma.atual = \"en\"\nteclas.pular = \"K_NADA\"\n");
+    { Person p(game); check(p.g->languages.text("a.b") == "um", "sem o arquivo do idioma escolhido, vale o padrão"); }
+    check(has(slurp(file), "idioma.atual = \"en\"") && !has(slurp(file), "K_NADA"), "e a escolha não se apaga, mesmo quando o arquivo é regravado: " + slurp(file));
+    write(game / "idiomas/en.idioma.toml", english);
+    Person p(game);
+    check(p.g->languages.text("a.b") == "one", "consertado, ela volta a valer");
+}
+static void tries_again() {                                 // o disco encheu, e depois abriu espaço
+    const fs::path game = field("disco"), file = persons("disco");
+    write(file.parent_path(), "um arquivo no lugar da pasta");
+    {
+        Person p(game);
+        p.g->settings.set("som.geral", 20);
+        for (int i = 0; i < 70; i++) p.frame();
+        check(p.g->troubles.size() == 1, "não gravou, e avisou uma vez: " + all(p.g->troubles));
+        fs::remove(file.parent_path());
+    }
+    check(has(slurp(file), "som.geral = 20"), "ao fechar, tenta de novo e grava");
+}
+static void spares_damaged() {                              // o estragado não pôde ir para o lado: ninguém grava por cima dele
+    const fs::path game = field("preso"), file = persons("preso");
+    write(file, "lixo"), write(file.string() + ".antes/ocupado", "uma pasta no lugar");
+    {
+        Person p(game);
+        check(p.g->troubles.size() == 1 && has(p.g->troubles[0], "não serão guardadas"), "o aviso diz que não guarda: " + all(p.g->troubles));
+        p.g->settings.set("som.geral", 20);
+        for (int i = 0; i < 70; i++) p.frame();
+    }
+    check(slurp(file) == "lixo", "e o arquivo fica como estava: " + slurp(file));
+}
+static void refuses_names() {
+    struct Bad : Module { void offer(Game& g, std::vector<ScriptFunction>&) override { g.settings.offer({"efeitos.Câmera lenta", "Lenta", "", true}), g.settings.offer({"zoom", "", Rule::Number, 0, 9}, 1); } };
+    std::vector<std::unique_ptr<Module>> list;
+    auto screens = std::make_unique<GameScreens>();
+    auto options = std::make_unique<GameOptions>(*screens);
+    list.push_back(std::make_unique<Bad>()), list.push_back(std::move(screens)), list.push_back(std::move(options));
+    Game g(std::move(list));
+    std::string why;
+    check(g.open(field("nomes").string(), why) && g.settings.switches().empty() && !g.settings.find("zoom") && !g.settings.set("zoom", 2).empty(), "a opção com nome que o arquivo não aceita não entra");
+    check(g.troubles.size() == 2 && has(g.troubles[0], "\"efeitos.Câmera lenta\": o nome de uma opção se escreve parte.campo"), "e o jogo avisa: " + all(g.troubles));
+}
+static void limits_files() {
+    const fs::path game = field("tetos");
+    const std::string good = "[idioma]\nformato = 1\nnome = \"E\"\n";
+    write(game / "idiomas/en.idioma.toml", good + "#" + std::string(Language::Most - good.size() - 1, 'x')), write(game / "idiomas/fr.idioma.toml", good + "#" + std::string(Language::Most - good.size(), 'x'));
+    fs::create_directories(game / "idiomas/de.idioma.toml");
+    Languages l;
+    const auto said = l.load(game.string());
+    check(l.all.size() == 1 && l.all[0].code == "en", "no teto, abre; um byte a mais, não");
+    check(said.size() == 2 && has(said[0], "de.idioma.toml: não é um arquivo comum") && has(said[1], "fr.idioma.toml: o arquivo é grande demais: cabem 4 MB"), "e cada um diz por quê: " + all(said));
+}
+static void translates_switches() {                         // o nome e a explicação da chave de um módulo, pela chave do texto
+    struct Keyed : Module { void offer(Game& g, std::vector<ScriptFunction>&) override { g.settings.offer({"efeitos.tremer", "@efeitos.tremer", "@efeitos.sobre_tremer", true}); } };
+    speaks("pt_BR.UTF-8");
+    const fs::path game = field("traduz");
+    write(game / "idiomas/pt-BR.idioma.toml", "[idioma]\nformato = 1\nnome = \"P\"\nefeitos.tremer = \"Treme\"\nefeitos.sobre_tremer = \"Nas batidas\"\n");
+    write(game / "idiomas/en.idioma.toml", "[idioma]\nformato = 1\nnome = \"E\"\nefeitos.tremer = \"Shakes\"\nefeitos.sobre_tremer = \"On hits\"\n");
+    Person p(game, true, std::make_unique<Keyed>());
+    p.frame(), p.tap(K_BACKSPACE), p.tab("efeitos");
+    check(p.written("opcoes", "efeitos-tremer") == "Treme" && p.shown("sobre-efeitos-tremer") == "Nas batidas", "a chave do módulo aparece no idioma de agora");
+    p.g->settings.set("idioma.atual", "en"), p.frame(), p.frame();
+    check(p.written("opcoes", "efeitos-tremer") == "Shakes" && p.shown("sobre-efeitos-tremer") == "On hits", "e muda com ele, com a tela aberta: " + p.shown("sobre-efeitos-tremer"));
+}
 // ---- o guia ----
 static void guide(const std::string& path) {
     const std::string text = slurp(path);
@@ -465,7 +535,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1);
     check(brush.open({argv[2]}), "a letra abre");
-    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), guide(argv[3]), letters();
+    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), tries_again(), spares_damaged(), refuses_names(), limits_files(), translates_switches(), guide(argv[3]), letters();
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

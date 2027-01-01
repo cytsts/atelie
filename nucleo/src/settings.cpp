@@ -6,9 +6,14 @@
 #include "reader.h"
 
 namespace atelie {
-void Settings::offer(Rule rule, Value otherwise, std::string words) { std::string field = rule.name; known.insert_or_assign(std::move(field), Option{std::move(rule), std::move(otherwise), std::move(words)}); }
+void Settings::offer(Rule rule, Value otherwise, std::string words) {
+    if (!good_field(rule.name)) return refused.push_back(Value(rule.name).write() + ": o nome de uma opção se escreve parte.campo, com minúsculas sem acento, números e _");
+    std::string field = rule.name;
+    known.insert_or_assign(std::move(field), Option{std::move(rule), std::move(otherwise), std::move(words)});
+}
 void Settings::offer(const Switch& s) {
     offer({s.field, s.about, Rule::Yes}, s.otherwise);
+    if (!find(s.field)) return;
     const auto was = std::find_if(list.begin(), list.end(), [&](const Switch& o) { return o.field == s.field; });
     if (was == list.end()) list.push_back(s); else *was = s;
 }
@@ -51,10 +56,10 @@ std::string Settings::write() const {
     for (const auto& [field, v] : chosen) o += field + " = " + v.write() + "\n";
     return o;
 }
-std::vector<std::string> Settings::mend() {
+std::vector<std::string> Settings::mend(std::string_view spared) {
     std::vector<std::string> out;
-    for (const auto& [field, v] : chosen) if (const Option* o = find(field)) if (const std::string why = wrong(*o, v); !why.empty()) out.push_back(field + ": " + why);
-    if (std::erase_if(chosen, [&](const auto& c) { const Option* o = find(c.first); return o && !wrong(*o, c.second).empty(); })) changed++;
+    for (const auto& [field, v] : chosen) if (const Option* o = find(field); o && field != spared) if (const std::string why = wrong(*o, v); !why.empty()) out.push_back(field + ": " + why);
+    if (std::erase_if(chosen, [&](const auto& c) { const Option* o = find(c.first); return o && c.first != spared && !wrong(*o, c.second).empty(); })) changed++;
     return out;
 }
 }  // namespace atelie

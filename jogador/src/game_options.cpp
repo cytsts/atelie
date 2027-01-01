@@ -72,13 +72,16 @@ void GameOptions::read(Game& game) {
     Flaws flaws;
     if (s.read({reinterpret_cast<const char*>(bytes.data()), bytes.size()}, flaws)) return;
     std::filesystem::rename(file, file + ".antes", none);   // nada se perde: o estragado fica ao lado
-    game.trouble("As opções voltaram ao padrão, porque o arquivo delas estragou: " + flaws[0].say() + ". Ele ficou em opcoes.toml.antes.");
+    const std::string why = "As opções voltaram ao padrão, porque o arquivo delas estragou: " + flaws[0].say();
+    if (none) { game.trouble(why + ". Não consegui pô-lo ao lado, e por isso as de agora não serão guardadas: tire-o de " + file), file.clear(); return; }
+    game.trouble(why + ". Ele ficou em opcoes.toml.antes.");
     fresh = true;
 }
 void GameOptions::save(Game& game) {
     if (file.empty()) return;
-    saved = game.settings.changes(), quiet = 0;
-    if (!write_safely(file, game.settings.write())) game.trouble("Não consegui guardar as opções em " + file);
+    if (write_safely(file, game.settings.write())) { saved = game.settings.changes(), quiet = 0; return; }
+    saved = size_t(-1), quiet = -60;                        // tenta de novo daqui a um minuto, na próxima mudança e ao fechar
+    game.trouble("Não consegui guardar as opções em " + file);
 }
 
 // ---- entrar no jogo ----
@@ -128,10 +131,11 @@ void GameOptions::offer(Game& game, std::vector<ScriptFunction>& list) {
 }
 // Só agora todos os módulos já ofereceram as deles.
 void GameOptions::open(Game& game) {
-    for (const std::string& wrong : game.settings.mend()) game.trouble("opcoes.toml: " + wrong + "; ficou o padrão"), fresh = true;
-    apply(game);
+    for (const std::string& wrong : std::exchange(game.settings.refused, {})) game.trouble(wrong);
+    for (const std::string& wrong : game.settings.mend("idioma.atual")) game.trouble("opcoes.toml: " + wrong + "; ficou o padrão"), fresh = true;
+    apply(game);                                            // o idioma cujo arquivo veio com defeito continua escolhido: volta quando o arquivo voltar
     if (std::exchange(fresh, false)) save(game);
-    if (!screens.screens.find(Screen)) screens.screens.put(Screen, ready(game));
+    if ((ours = !screens.screens.find(Screen))) screens.screens.put(Screen, ready(game));
     show(game);
 }
 void GameOptions::close(Game& game) {
@@ -214,7 +218,7 @@ bool GameOptions::act(Game& game, const ScreenEvent& e) {
     else if (field == "teclas.padrao") s.reset("teclas."), s.reset("botoes.");
     else if (field == "video.nivel" && row) s.set(field, Levels[std::clamp(int(*row), 1, 3) - 1]);
     else if (field == "idioma.atual" && row && *row >= 1 && size_t(*row) <= game.languages.all.size()) s.set(field, game.languages.all[size_t(*row) - 1].code);
-    else if (!s.find(field)) return false;
+    else if (!s.find(field)) return ours;                     // na pronta, trocar de aba não é assunto do script
     else if (field.starts_with("teclas.") || field.starts_with("botoes.")) waiting = field, listening = false;
     else s.set(field, e.value);
     return true;

@@ -119,8 +119,11 @@ std::vector<std::string> Languages::load(const std::string& project, const std::
         const std::string code = name.substr(0, name.size() - Language::Ending.size());
         if (code.empty() || code.size() > 35 || std::any_of(code.begin(), code.end(), [](char c) { return c != '-' && !std::isalnum(uint8_t(c)); })) { out.push_back("idiomas/" + name + ": o arquivo tem o código do idioma, como pt-BR" + std::string(Language::Ending)); continue; }
         if (may && !may("idiomas/" + name)) continue;
+        const fs::path file = fs::path(project) / "idiomas" / name;
+        if (!fs::is_regular_file(file, none)) { out.push_back("idiomas/" + name + ": não é um arquivo comum"); continue; }  // de um cano, a leitura não voltaria
+        if (const auto size = fs::file_size(file, none); none || size > Language::Most) { out.push_back("idiomas/" + name + ": o arquivo é grande demais: cabem " + std::to_string(Language::Most >> 20) + " MB"); continue; }
         Flaws flaws;
-        auto l = Language::read(slurp(fs::path(project) / "idiomas" / name), flaws);
+        auto l = Language::read(slurp(file), flaws);
         for (const Flaw& one : flaws) out.push_back("idiomas/" + name + ": " + one.say());
         if (l) l->code = code, all.push_back(std::move(*l));
     }
