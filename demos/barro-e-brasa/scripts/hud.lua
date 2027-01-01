@@ -34,7 +34,7 @@ function hud.boss(b)
   local parts = math.ceil(b.life / b.top * 12)
   if told.parts == parts then return end
   told.parts = parts
-  for i = 1, 12 do mudar_na_tela("fole" .. i, "recorte", {i <= parts and 48 or 72, 0, 24, 24}, "placar") end
+  for i = 1, 12 do mudar_na_tela("fole" .. i, "recorte", {i <= parts and 48 or 72, 4, 24, 16}, "placar") end
 end
 
 -- O nome da tecla de uma ação, como a pessoa a escolheu.

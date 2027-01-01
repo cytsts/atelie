@@ -73,106 +73,96 @@ lado = "centro"
 tamanho = "pequeno"
 
 [chefe_vida]
-tipo = "caixa"
+tipo = "grade"
 em = "chefe"
-linha = true
-moldura = false
+linhas = 1
+colunas = 12
+proporcao = 1.5
+largura = 600
 
 [fole1]
 tipo = "imagem"
 em = "chefe_vida"
+casa = 1
 figura = "arte/placar.png"
-recorte = [48, 0, 24, 24]
-largura = 40
-altura = 40
+recorte = [48, 4, 24, 16]
 
 [fole2]
 tipo = "imagem"
 em = "chefe_vida"
+casa = 2
 figura = "arte/placar.png"
-recorte = [48, 0, 24, 24]
-largura = 40
-altura = 40
+recorte = [48, 4, 24, 16]
 
 [fole3]
 tipo = "imagem"
 em = "chefe_vida"
+casa = 3
 figura = "arte/placar.png"
-recorte = [48, 0, 24, 24]
-largura = 40
-altura = 40
+recorte = [48, 4, 24, 16]
 
 [fole4]
 tipo = "imagem"
 em = "chefe_vida"
+casa = 4
 figura = "arte/placar.png"
-recorte = [48, 0, 24, 24]
-largura = 40
-altura = 40
+recorte = [48, 4, 24, 16]
 
 [fole5]
 tipo = "imagem"
 em = "chefe_vida"
+casa = 5
 figura = "arte/placar.png"
-recorte = [48, 0, 24, 24]
-largura = 40
-altura = 40
+recorte = [48, 4, 24, 16]
 
 [fole6]
 tipo = "imagem"
 em = "chefe_vida"
+casa = 6
 figura = "arte/placar.png"
-recorte = [48, 0, 24, 24]
-largura = 40
-altura = 40
+recorte = [48, 4, 24, 16]
 
 [fole7]
 tipo = "imagem"
 em = "chefe_vida"
+casa = 7
 figura = "arte/placar.png"
-recorte = [48, 0, 24, 24]
-largura = 40
-altura = 40
+recorte = [48, 4, 24, 16]
 
 [fole8]
 tipo = "imagem"
 em = "chefe_vida"
+casa = 8
 figura = "arte/placar.png"
-recorte = [48, 0, 24, 24]
-largura = 40
-altura = 40
+recorte = [48, 4, 24, 16]
 
 [fole9]
 tipo = "imagem"
 em = "chefe_vida"
+casa = 9
 figura = "arte/placar.png"
-recorte = [48, 0, 24, 24]
-largura = 40
-altura = 40
+recorte = [48, 4, 24, 16]
 
 [fole10]
 tipo = "imagem"
 em = "chefe_vida"
+casa = 10
 figura = "arte/placar.png"
-recorte = [48, 0, 24, 24]
-largura = 40
-altura = 40
+recorte = [48, 4, 24, 16]
 
 [fole11]
 tipo = "imagem"
 em = "chefe_vida"
+casa = 11
 figura = "arte/placar.png"
-recorte = [48, 0, 24, 24]
-largura = 40
-altura = 40
+recorte = [48, 4, 24, 16]
 
 [fole12]
 tipo = "imagem"
 em = "chefe_vida"
+casa = 12
 figura = "arte/placar.png"
-recorte = [48, 0, 24, 24]
-largura = 40
-altura = 40
+recorte = [48, 4, 24, 16]
 
 [direita]
 tipo = "caixa"

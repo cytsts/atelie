@@ -183,7 +183,7 @@ def backdrop(area):
                 for x in range(-size - 4, size + 5):
                     d = math.hypot(x, min(0, y))
                     if d < size + 4 and y < size - 2:
-                        c.dot(x0 + x, y0 + y, ROCK[area][1] if d >= size else GLOW[0] if d > size - 3 else 0xD9502A if d > size - 7 else spark)
+                        c.dot(x0 + x, y0 + y, ROCK[area][1] if d >= size else 0x6A2A2C if d > size - 3 else 0x84382C if d > size - 7 else 0x9C4A30)  # apagadas: as que brilham são as de verdade
     return c
 
 
