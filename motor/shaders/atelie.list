@@ -33,6 +33,11 @@
 #include "@HERE@/Models.vert.fsl"
 #end
 
+#vert atelie-models-boned.vert
+#define BONED
+#include "@HERE@/Models.vert.fsl"
+#end
+
 #frag atelie-models.frag
 #include "@HERE@/Models.frag.fsl"
 #end
