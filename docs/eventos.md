@@ -257,6 +257,7 @@ Na lista, o campo entre colchetes pode faltar; e o que não tem `=` é o valor p
 | `fuga` | O que fazer se ele foge. |  |
 | `guardar` | Guarda a partida. Ponha por último: ao abrir, o evento não continua. | `[espaco=]`: de 1 a 99; sem isto, o automático |
 | `continuar` | Abre a partida guardada, na cena em que ela estava. Se o espaço está vazio, o evento segue. | `[espaco=]`: de 1 a 99; sem isto, o automático |
+| `fechar` | Fecha o jogo, como o botão Sair de um menu. |  |
 | `script` | Avisa os scripts da cena, pelo nome de uma função deles. | `funcao`: o nome da função; `[com=]`: uma lista de números ou de textos |
 
 **Som**

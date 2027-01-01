@@ -246,6 +246,7 @@ static void commands() {
     s.run("esperar 0.5\nvariavel \"t\" poe=1", 30), check(s.story->busy(), "espera meio segundo"), s.story->step(.1), check(st.number("t") == 1, "e não mais");
     s.run("guardar espaco=3\nligar \"depois\"\ncontinuar espaco=4\nligar \"vazio\"\ncontinuar espaco=3\nligar \"nunca\"");
     check(!st.on("depois") && !st.on("vazio") && !st.on("nunca") && !s.story->busy(), "guardar e continuar: o que veio depois some, e o evento não segue");
+    s.run("ligar \"a\"\nfechar\nligar \"nunca\""), check(s.world.log.back() == "fechar_jogo" && st.on("a") && !st.on("nunca") && !s.story->busy(), "fechar pede ao jogo, e o evento acaba");
     s.run("ligar \"a\"\nrecomecar"), check(!st.on("a") && st.money == 50, "recomeçar");
 }
 static void pages() {

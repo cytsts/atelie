@@ -519,6 +519,7 @@ bool Story::one(Run& r) {
         if (!yes("espera")) return next();
         return r.wait = amount(find(l, "segundos"), .5), wait(Run::Time);
     }
+    case Fechar: if (const std::string why = world.call("fechar_jogo", {}); !why.empty()) hurt(why); return r.stack.clear(), true;
     case Guardar: { if (const std::string why = world.save(slot()); !why.empty()) hurt(why); return next(); }
     case Continuar: {
         bool found = false;
