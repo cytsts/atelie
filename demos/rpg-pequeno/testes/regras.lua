@@ -141,6 +141,14 @@ teste("item: gasta um, faz o golpe dele, e o último some da bolsa", function()
   equal(fight.party.bag.cafe, nil, "o último café")
 end)
 
+teste("cura e fôlego de quem já está cheio não dão aviso", function()
+  local all = calm()
+  local fight = turn(all, start(all, "ratos"), NARA)
+  fight.party.heroes[NARA].energy = 3
+  equal(said(assert(rules.act(all, fight, {kind = "skill", skill = "emplastro", target = TIAO}))), "skill turn", "cura de zero")
+  equal(said(assert(rules.act(all, turn(all, fight, DALVA), {kind = "item", item = "cafe", target = DALVA}))), "item turn", "fôlego de zero")
+end)
+
 teste("quem caiu não age nem é alvo, e o sal grosso o levanta", function()
   local all = calm()
   local fight = start(all, "ratos")

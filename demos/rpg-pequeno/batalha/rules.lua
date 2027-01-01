@@ -208,12 +208,12 @@ local function perform(all, fight, user, skill, targets, element, tell)
       amount = math.max(0, math.min(amount, full.hp - one.hp))
       if skill.levanta then amount = math.max(1, amount) tell("raised", {target = i}) end
       one.hp = one.hp + amount
-      tell("heal", {target = i, amount = amount})
+      if amount > 0 then tell("heal", {target = i, amount = amount}) end
     end
     if skill.folego > 0 then
       local amount = math.min(skill.folego, full.energy - one.energy)
       one.energy = one.energy + amount
-      tell("energy", {target = i, amount = amount})
+      if amount > 0 then tell("energy", {target = i, amount = amount}) end
     end
     for _, name in ipairs(skill.tira) do
       if fight.status[i].states[name] then
