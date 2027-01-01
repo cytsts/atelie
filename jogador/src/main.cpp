@@ -23,7 +23,7 @@
 using namespace atelie;
 namespace {
 struct Order { std::string what, with; };                   // um item de O QUE FAZER
-static bool input(std::string_view name) { for (const char* one : Game::Inputs) if (name == one) return true; return false; }
+static bool input(std::string_view name) { for (const char* one : Game::Inputs) if (name == one) return true; return name == "pausa"; }  // que não é das que o script lê: é o Esc
 
 class Player : public Program {
 public:
@@ -114,6 +114,7 @@ private:
             Moment m;
             m.seconds = Game::Step, m.width = width(), m.height = height();
             for (size_t k = 0; k < std::size(Game::Inputs); k++) if (down.contains(Game::Inputs[k])) m.held.push_back(game.origins[k][0].input);
+            if (down.contains("pausa")) m.held.push_back(K_ESCAPE);
             if (tape.is_open()) tape << write_moment(m, last), last = m;
             actions.read(m);
             GameFrame now{actions, view(), Game::Step};
@@ -134,7 +135,7 @@ private:
 int usage(const std::string& why) {
     fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA] [--nivel celular|medio|alto] [--recorte ESQUERDA,CIMA,DIREITA,BAIXO] [--semente NÚMERO]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] [--repetir PERCURSO] ... [--gravar PERCURSO]\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());
     for (const char* name : Game::Inputs) fprintf(stderr, " %s", name);
-    return fprintf(stderr, "\n"), 2;
+    return fprintf(stderr, " pausa\n"), 2;
 }
 }  // namespace
 

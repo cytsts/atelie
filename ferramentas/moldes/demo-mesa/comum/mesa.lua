@@ -5,6 +5,7 @@
 --   mesa.lugares{{nome = "casa-1", x = 0, y = 0, largura = 90, altura = 90}, ...}   onde se pode pôr o foco; x e y são o meio. Se dois se cobrem, o último fica por cima
 --   mesa.passo(segundos)         o nome do lugar que a pessoa escolheu neste passo, ou nil
 --   mesa.anda(deslizar, {peca = "xis-1", em = {0, 0}, segundos = 0.2})   qualquer movimento de peça; enquanto um anda, ninguém escolhe, e um toque o apressa
+--                                com um terceiro valor, o nome de uma função global deste script, ela recebe a peça que chegou, e tem de chamar mesa_chegou()
 --   mesa.depois(funcao)          chama quando tudo o que anda chegar
 --   mesa.pensa("maquina", {jogo = jogo}, funcao)   a função global `maquina` deste script pensa ao lado, e `funcao` recebe o que ela devolveu
 --   mesa.para()                  esquece o que a máquina está pensando: use ao desfazer
@@ -99,8 +100,8 @@ function mesa.marca(nomes, imagem)
 end
 
 -- ---- o que anda ----
-function mesa.anda(movimento, como)
-  como.aviso = "mesa_chegou"
+function mesa.anda(movimento, como, aviso)
+  como.aviso = aviso or "mesa_chegou"
   andando = andando + 1
   return movimento(como)
 end
