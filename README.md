@@ -51,6 +51,9 @@ mudar um azulejo muda uma linha. [Como funciona](docs/mapa-de-azulejos.md).
 `build/telas/telas` mostra as telas de um jogo: menu, opções com abas, placar, pausa, tabuleiro e cartas, escritas em texto e ligadas por um script em
 Lua. Atendem igual a dedo, mouse, teclado e controle, e se ajeitam em janela de qualquer tamanho. [Como funciona](docs/telas.md).
 
+`build/jogador/jogador exemplos/idiomas` mostra um jogo em dois idiomas, com a tela de Opções que todo jogo ganha: imagem, som, teclas e idioma.
+[Como funciona](docs/opcoes-e-idiomas.md).
+
 ## A ideia
 
 Quem faz um jogo sozinho ou em grupo pequeno vive pulando entre programas que não se conhecem. O Ateliê junta tudo em volta de uma cena:

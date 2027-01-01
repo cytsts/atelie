@@ -1,0 +1,4 @@
+[cena]
+formato = 1
+tipo = "2d"
+script.arquivo = "scripts/limoes.lua"

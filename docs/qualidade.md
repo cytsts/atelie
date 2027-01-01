@@ -47,7 +47,7 @@ Ao abrir, o programa olha o tipo da placa: a separada fica no `alto`, a que vem 
 `celular`. `Options::level` ou `--nivel` mandam mais que isso. Quem joga troca quando quiser, e o jogo chama `set_level`: as telas se refazem, sem
 fechar nada.
 
-A escolha ainda não fica guardada para a próxima vez. Isso é da tarefa 5.7, a das opções.
+No jogador, a pessoa escolhe o nível na [tela de Opções](opcoes-e-idiomas.md), e ele fica guardado para a próxima vez.
 
 ## Medido
 

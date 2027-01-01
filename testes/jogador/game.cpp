@@ -698,6 +698,7 @@ int main(int argc, char** argv) {
     const std::string how = argc == 3 ? argv[1] : "";
     if (argc != 2 && how != "--novo" && how != "--medir") return 2;
     root = std::filesystem::absolute(argv[argc - 1]).string();
+    setenv("XDG_DATA_HOME", (root + "/pessoa").c_str(), 1);  // as opções de quem usa esta máquina não entram no teste
     if (how == "--novo") fresh_project();
     else if (how == "--medir") build(), measure();
     else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains();

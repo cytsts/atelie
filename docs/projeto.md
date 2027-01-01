@@ -20,6 +20,8 @@ cenas/inicio.cena.toml       as peças
 mapas/inicio.mapa.toml       o chão de azulejos
 scripts/heroi.lua            como o personagem anda
 arte/                        as imagens, e heroi.quadros.toml, com as animações
+telas/                       se houver: menu, placar e as outras telas do jogo
+idiomas/                     se houver: os textos, um arquivo por idioma
 ```
 
 Todo caminho, em qualquer desses arquivos, conta a partir da pasta do projeto.
@@ -87,6 +89,9 @@ Além dos [comandos e perguntas](scripts.md#o-que-o-script-chama) de sempre:
 As ações são `esquerda`, `direita`, `cima`, `baixo`, `pular` (espaço), `agir` (E ou Enter) e `voltar` (Backspace), e respondem também ao controle. Com o
 dedo ou o mouse, arrastar e segurar anda para aquele lado, e um toque pula, e também chega à peça tocada. `agir` e `voltar` não têm gesto: num jogo de dedo, são botões na tela.
 
+Para [telas](telas.md#no-script), há `abrir_tela` e as outras; para [opções e textos](opcoes-e-idiomas.md), `abrir_opcoes`, `opcao`, `mudar_opcao` e `texto`. Uma tela ou um
+botão avisa todos os scripts da cena com `acionou(nome, valor, tela)`. A pessoa troca a tecla de cada ação na tela de Opções.
+
 A peça criada no meio do jogo, com `criar` ou `usar`, ganha o script dela no passo seguinte. Se não se escolhe o número, ele vem em sequência, como
 `bala-00001`, e o mesmo jogo dá sempre os mesmos. A peça apagada no meio do passo não recebe mais nada. Jogando, nada se guarda para desfazer.
 
@@ -112,7 +117,7 @@ Sai com erro se o jogo teve algum defeito. Sem placa nem foto, um teste em C++ u
 
 ## Ligar um módulo
 
-Som, telas, física 2D e sorteio entram sem mudar o jogador. Cada um é uma classe com as funções de que precisa, e uma linha em
+Som, física 2D e sorteio entram sem mudar o jogador, como as telas e as opções já entraram. Cada um é uma classe com as funções de que precisa, e uma linha em
 [modules.cpp](../jogador/src/modules.cpp):
 
 ```cpp
@@ -167,7 +172,7 @@ Cabem dez mil desses num passo; os outros se perdem, com aviso: é o que acontec
 
 ## O que ainda não faz
 
-- **Mudar as teclas.** As sete ações e as origens delas são fixas.
+- **Ação nova.** A pessoa troca as teclas, mas as ações são só as sete.
 - **Script mandar evento a outro.** Por enquanto, um escreve num campo e o outro lê.
 - **Recarregar sozinho.** Mudou um arquivo, abra o jogo de novo.
 - **Deslizar entre passos.** Numa tela de mais de 60 quadros por segundo, o movimento continua em 60.

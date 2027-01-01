@@ -101,7 +101,19 @@ Os outros trechos têm um `tipo` e, em `em`, a caixa em que ficam. Uma coisa fic
 
 Arquivo com defeito é recusado inteiro, e cada defeito vem com a linha: `linha 31, fases: não há antes disto uma caixa chamada outra`.
 
-## No jogo
+## No jogador
+
+Um [projeto 2D](projeto.md) não precisa de código: toda `telas/NOME.tela.toml` da pasta dele se abre pelo script, com `abrir_tela("NOME")`.
+
+- **Ela recebe antes do jogo** o dedo, o mouse, as teclas e o controle. A que prende faz o jogo esperar, e a tecla que a fechou não faz o personagem pular. Com uma
+  que não prende, como o placar, o jogo segue, e o dedo num botão dela não chega a ele.
+- **`figura` é um arquivo do projeto**, como `"arte/pecas.png"`.
+- **O texto que começa com `@`** é uma chave do [idioma](opcoes-e-idiomas.md#os-textos).
+- **Fica nítida em qualquer nível**: é desenhada no tamanho da tela, por cima da cena.
+- **Trocar de cena fecha todas**, e os arquivos são lidos de novo: o que o script mudou numa tela não passa para a cena seguinte. Quem quer o placar na cena nova o abre no `comeco` dela.
+- O nome `opcoes` é o da [tela de Opções](opcoes-e-idiomas.md), que já vem pronta.
+
+## No seu programa
 
 ```cpp
 #include "atelie/screen_keys.h"
@@ -223,6 +235,7 @@ screens.figure = [&](const std::string& name) -> std::optional<Figure> {
   soltar na vizinha também não aciona nenhuma.
 - **Quem some passa o foco ao vizinho.** Carta jogada, à do lado; peça tirada, à casa dela.
 - **A figura que não há** aparece como um quadro com o nome dela. O `recorte` que sai da folha, ou do pedaço dela que o jogo deu, também.
+  No `botao`, nos dois casos só o ícone some, e o texto fica.
 - Uma tela tem até 500 coisas. Um tabuleiro de xadrez com as peças tem 96.
 
 ## Como se usa
@@ -235,7 +248,6 @@ screens.figure = [&](const std::string& name) -> std::optional<Figure> {
 | trocar de aba | **Q**, **E** ou **Tab**; com o foco nelas, as setas | **L1** e **R1** | tocar na aba |
 | mudar o número | setas para os lados | o mesmo | arrastar, ou tocar no trilho |
 | rolar | o foco leva junto; sem foco para onde ir, as setas rolam | o mesmo | arrastar, ou a roda |
-  No `botao`, nos dois casos só o ícone some, e o texto fica.
 
 Direção segurada se repete depois de 0,4 segundo. Sair de cima antes de soltar desiste. Tecla e dedo que já estavam apertados quando a tela abriu não a
 acionam.

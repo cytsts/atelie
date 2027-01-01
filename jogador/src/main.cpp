@@ -24,7 +24,7 @@ class Player : public Program {
 public:
     Game game{modules()};
     std::vector<Order> orders;
-    std::string rehearsal;
+    std::string rehearsal, level;                           // `level`: o último nível das opções que se seguiu
 
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
@@ -47,9 +47,9 @@ public:
             if (waited > 1.5f) quit();
             return prepare();
         }
-        if (actions.pressed(Fullscreen)) toggle_fullscreen();
+        if (actions.pressed(Fullscreen)) game.settings.set("video.cheia", !fullscreen());
         GameFrame now{actions, view(), dt, Vec2{Mouse::x(), Mouse::y()}};
-        game.update(now), prepare();
+        game.update(now), obey(), prepare();
         if (game.over || (actions.pressed(Quit) && !now.taken)) quit();
     }
     // Monta o quadro e sobe as imagens que ele pede. Fora do desenho: é onde a placa aceita imagem nova.
@@ -67,12 +67,14 @@ public:
     RenderTarget* draw(Cmd* cmd, int frame) override {
         transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
         on_gpu.draw(cmd, frame, game.sprites, width(), height());
+        unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}});
+        return image;
+    }
+    void draw_on_top(Cmd* cmd, int frame) override {        // já no tamanho da tela: letra nítida em qualquer nível
         brush.begin(width(), height());
         game.paint(brush, view());
         if (has_window()) for (size_t i = 0; i < std::min<size_t>(game.troubles.size(), 8); i++) brush.text(game.troubles[i], hex(0xFFD0C0), 30, 24 + float(i) * 34, 24, Face::Body, Align::Left, true);
         words.draw(cmd, frame, brush, width(), height());
-        unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}});
-        return image;
     }
     int check(const std::vector<std::string>&) override {
         int errors = 0;
@@ -88,14 +90,19 @@ public:
 
 private:
     enum { Fullscreen = Game::Tap + 1, Quit };
-    GameView view() const { return {width(), height(), {0, 0, float(width()), float(height())}}; }
+    GameView view() { return {width(), height(), safe_area(), rehearsal.empty() ? actions.mm : Moment{}.mm, &brush, quality.level}; }  // o ensaio tem a medida de quando não há janela, para a foto sair igual em qualquer monitor
+    void obey() {                                           // a imagem que a pessoa escolheu nas opções, sem reabrir
+        if (game.settings.yes("video.cheia") != fullscreen()) toggle_fullscreen();
+        set_vsync(game.settings.yes("video.sincronia"));
+        if (const std::string now = game.settings.text("video.nivel"); now != std::exchange(level, now)) if (Level l; read_level(now, l)) set_level(l);
+    }
     void follow(const Order& o) {
         if (o.what == "--segura") down.insert(o.with), game.hold(o.with, 1);
         else if (o.what == "--solta") down.erase(o.with), game.hold(o.with, 0);
         else if (o.what == "--passos") for (int i = std::stoi(o.with); i > 0 && !game.over; i--) {  // pelo mesmo caminho da janela, como se a tecla estivesse apertada: os módulos também veem
             Moment m;
             m.seconds = Game::Step, m.width = width(), m.height = height();
-            for (size_t k = 0; k < std::size(Game::Inputs); k++) if (down.contains(Game::Inputs[k])) m.held.push_back(Game::sources(k)[0].input);
+            for (size_t k = 0; k < std::size(Game::Inputs); k++) if (down.contains(Game::Inputs[k])) m.held.push_back(game.origins[k][0].input);
             actions.read(m);
             GameFrame now{actions, view(), Game::Step};
             game.update(now);
@@ -111,7 +118,7 @@ private:
     bool asked = false, followed = false;
 };
 int usage(const std::string& why) {
-    fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA] [--semente NÚMERO]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] ...\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());
+    fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA] [--nivel celular|medio|alto] [--recorte ESQUERDA,CIMA,DIREITA,BAIXO] [--semente NÚMERO]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] ...\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());
     for (const char* name : Game::Inputs) fprintf(stderr, " %s", name);
     return fprintf(stderr, "\n"), 2;
 }
@@ -142,7 +149,9 @@ int main(int argc, char** argv) {
     if (!first.headless && player.rehearsal.empty() && !player.orders.empty()) return usage(player.orders[0].what + " só vale com --sem-janela ou --ensaio");
     std::string why;
     if (!player.game.open(std::filesystem::absolute(folder).string(), why)) return fprintf(stderr, "%s\n", why.c_str()), 1;
-    options = first, options.name = player.game.project.name, options.width = player.game.project.width, options.height = player.game.project.height;
+    player.level = player.game.settings.text("video.nivel");  // --nivel vale mais que o guardado, só desta vez
+    if (Level l; !first.level && read_level(player.level, l)) options.level = l;
+    options.vsync = player.game.settings.yes("video.sincronia"), options.name = player.game.project.name, options.width = player.game.project.width, options.height = player.game.project.height;
     read_options(argc, argv, options);                      // --tela vale mais que o projeto
     return run(argc, argv, player, options);
 }

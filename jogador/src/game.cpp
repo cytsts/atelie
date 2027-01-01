@@ -48,7 +48,7 @@ static const std::string* words(const Piece& p, std::string_view field) { const 
 Game::Game(std::vector<std::unique_ptr<Module>> m) : parts(std::move(m)) {
     std::random_device dice;
     seed = uint64_t(dice()) << 32 | dice();
-    for (const char* name : Inputs) inputs[name];
+    for (size_t i = 0; i < std::size(Inputs); i++) inputs[Inputs[i]], origins[i] = sources(i);
 }
 Game::~Game() { close(); }
 
@@ -242,7 +242,7 @@ const std::vector<Source>& Game::sources(size_t input) {
     return all[input];
 }
 void Game::bind(Actions& actions) const {
-    for (size_t i = 0; i < std::size(Inputs); i++) actions.bind(int(i), sources(i));
+    for (size_t i = 0; i < std::size(Inputs); i++) actions.bind(int(i), origins[i]);
     actions.bind(Tap, {Source::tap()});
 }
 void Game::feed(const GameFrame& f) {
