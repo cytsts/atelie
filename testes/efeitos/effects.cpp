@@ -338,16 +338,23 @@ static void mixed() {
     uint32_t dice = 5;
     const auto pick = [&](int n) { return int((dice = dice * 1664525 + 1013904223) >> 16) % n; };
     const auto some = [&] { return std::to_string(pick(5)); };
-    int wrong = 0;
+    int wrong = 0, lost = 0;
     for (int round = 0; round < 400; round++) {
         World on, off;
         for (auto& s : off.effects.switches) s.on = false;
-        std::string all;
+        const bool mirrored = pick(3) == 0;
+        if (mirrored) on.run("mudar('carta', 'lugar.escala', {-1, 1})"), off.run("mudar('carta', 'lugar.escala', {-1, 1})");
+        std::string all = mirrored ? "espelhada\n" : "";
+        std::string wanted[9];                              // de cada valor, o do último pedido, escrito como no script: lugar, giro, tamanho, cor, opacidade, escuro, tom, pedaço e arquivo
         for (int id = 1; id <= 8; id++) {
             const std::string kinds[] = {"deslizar{em = {" + some() + ", 1}", "rodar{giro = " + some(), "crescer{escala = 1." + some(), "colorir{cor = {0." + some() + ", 1, 1}", "opacidade{quanto = 0." + some(), "escurecer{quanto = 0." + some(), "tom{cor = {0." + some() + ", 1, 1}",
                 "virar{pedaco = {" + some() + ", 0, 16, 24}", "virar{arquivo = '" + some() + ".png'", "virar{pedaco = {" + some() + ", 0, 16, 24}, arquivo = '" + some() + ".png'", "crescer{escala = 2." + some()};
             const int k = pick(round % 2 ? 11 : 4) + (round % 2 ? 0 : 7);  // metade das vezes, só viradas e tamanho
             std::string call = kinds[k] + ", segundos = 0." + some() + ", aviso = 'fim" + std::to_string(id) + "'" + (k == 5 || k == 6 ? "" : ", peca = 'carta'");
+            const auto said = [&](const char* name) { const size_t at = kinds[k].find(name); return at == kinds[k].npos ? std::string() : kinds[k].substr(at + std::string(name).size()); };
+            if (k < 7) wanted[k] = said(" = ");
+            else if (k == 10) wanted[2] = said(" = ");
+            else for (const auto& [slot, name] : {std::pair{7, "pedaco = "}, {8, "arquivo = "}}) if (!said(name).empty()) wanted[slot] = said(name);
             if (id > 1 && pick(2)) call += ", depois = " + std::to_string(1 + pick(id - 1));
             all += call + "}\n";
             on.run(call + "}"), off.run(call + "}");
@@ -355,11 +362,20 @@ static void mixed() {
             on.step(wait), off.step(wait);
         }
         on.step(300), off.step(300);
+        on.draw();
+        const auto number = [](const std::string& s) { return std::stod(s.substr(s.find_first_of("0123456789"))); };
+        const float dark = on.drawn("#escuro", 0) ? on.sprites.list.back().color.a : 0;
+        const auto is = [&](int slot, double got, double otherwise) { return near(got, wanted[slot].empty() ? otherwise : number(wanted[slot]), 1e-6); };
+        const auto first = [&](const char* name, double otherwise) { return on.field("carta", name) ? on.at("carta", name) : otherwise; };
+        const bool right = is(0, on.at("carta", "lugar.em"), 10) && is(1, first("lugar.giro", 0), 0) && is(2, first("lugar.escala", 1) * (mirrored ? -1 : 1), 1) && is(3, first("imagem.cor", 1), 1) && is(4, first("imagem.opacidade", 1), 1) && is(5, double(dark), 0) && is(6, double(on.sprites.list[0].color.r), 1)
+            && is(7, on.at("carta", "imagem.pedaco"), 0) && (wanted[8].empty() ? !on.field("carta", "imagem.arquivo") : *on.field("carta", "imagem.arquivo") == Value(wanted[8].substr(1, 5)));
+        if (!right && !lost++) check(false, "não fica o último pedido:\n" + all + on.editor.scene().write());
         std::sort(on.heard.begin(), on.heard.end()), std::sort(off.heard.begin(), off.heard.end());
         if (on.editor.scene() == off.editor.scene() && on.picture() == off.picture() && on.heard == off.heard && on.heard.size() == 8) continue;
         if (!wrong++) check(false, "ligado e desligado acabam diferentes:\n" + all + "ligado:\n" + on.editor.scene().write() + "desligado:\n" + off.editor.scene().write());
     }
     check(!wrong, "em 400 sequências sorteadas, o fim muda em " + std::to_string(wrong));
+    check(!lost, "e não fica o último pedido em " + std::to_string(lost));
 }
 
 static void screen() {
