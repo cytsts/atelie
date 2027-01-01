@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // A arrumação dos painéis de uma janela: uma árvore de divisões, lado a lado ou em pilha, com abas em cada folha. Aqui estão só as contas: onde fica
-// cada painel, onde cai o que se arrasta, até onde a divisória anda, e o arquivo de texto que guarda tudo. Não conhece janela nem placa de vídeo.
+// cada painel, onde cai o que se arrasta, até onde a divisória anda, e o arquivo de texto que guarda tudo. Não conhece janela nem placa de vídeo; quem
+// desenha é `dock_view.h`.
 //     Dock dock({{"cena", "Cena"}, {"vista", "Vista"}}, "atelie-paineis 1\nlado 0.25\nabas 0 cena\nabas 0 vista\n");
 //     dock.load(folder);                                  // a de antes; se não houver, ou estiver estragada, fica a padrão
 //     dock.place({0, 0, 1920, 1080});                     // a cada quadro, com o tamanho da janela

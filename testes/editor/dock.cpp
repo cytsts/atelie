@@ -6,6 +6,7 @@
 #include <sstream>
 
 #include "atelie/dock.h"
+#include "atelie/dock_view.h"
 
 using namespace atelie;
 static int errors = 0, done = 0;
@@ -217,10 +218,37 @@ static void small() {
     check(d.write() == before && same(at(d, "vista"), view), "e, quando a janela volta ao tamanho, cada um volta ao que tinha");
 }
 
-int main() {
+// O desenho, até onde dá para conferir sem placa de vídeo: o que o pincel recebeu.
+static void view(const std::string& font) {
+    Brush brush;
+    check(brush.open({font}), "a letra abre");
+    brush.begin(1920, 1080);
+    Dock d(Panels, Usual);
+    d.place({0, 0, brush.width, brush.height});
+    std::vector<std::pair<std::string, Rect>> bodies;
+    const auto paint = [&] { brush.begin(1920, 1080), bodies.clear(), draw_dock(brush, d, [&](const std::string& panel, Rect body) { bodies.push_back({panel, body}); }); return brush.quads.size(); };
+    const auto covers = [&](Rect r) {                      // há um retângulo liso do tamanho deste?
+        for (const Brush::Quad& q : brush.quads) if (q.textured == 0 && std::fabs(q.center[0] - r.x - r.w / 2) <= 1 && std::fabs(q.center[1] - r.y - r.h / 2) <= 1 && std::fabs(q.size[0] - r.w) <= 1 && std::fabs(q.size[1] - r.h) <= 1) return true;
+        return false;
+    };
+    const size_t still = paint();
+    check(bodies.size() == 4 && bodies[0].first == "pecas" && bodies[3].first == "arquivos" && same(bodies[3].second, d.pane("arquivos")->body), "o miolo é pedido uma vez por lugar, para o painel que está à frente");
+    check(still > 40 && covers(d.pane("vista")->body) && covers(d.pane("vista")->bar) && covers(d.dividers()[0].rect) && covers(d.pane("conversa")->tab(0)) && !covers(d.pane("conversa")->tab(1)), "cada lugar tem fundo, faixa e divisória, e só a aba da frente é destacada");
+    const Rect tab = d.pane("conversa")->tab(1), spot = d.pane("vista")->all;
+    d.drag(true, middle_x(tab), middle_y(tab), spot.x + spot.w * .9f, middle_y(spot));
+    const Rect target = d.aim().rect;
+    check(!covers(target) && paint() > still && covers(target) && covers(d.pane("conversa")->tab(1)) && bodies.size() == 4 && bodies[3].first == "conversa", "arrastando, aparece o lugar onde o painel vai cair, e a aba dele vem para a frente");
+    d.cancel();
+    check(paint() == still && !covers(target), "largado, o desenho volta ao de antes");
+    d.place({0, 0, 0, 0});
+    check(paint() < still && bodies.empty(), "sem tamanho nenhum, nada de miolo");
+}
+
+int main(int argc, char** argv) {
     const auto folder = std::filesystem::temp_directory_path() / ("atelie-dock-" + std::to_string(std::hash<std::string>{}(std::filesystem::current_path().string())));
     std::filesystem::remove_all(folder), std::filesystem::create_directories(folder);
     standard(), docking(), dividers(), carrying(), files(folder), broken(folder / "estragados"), small();
+    if (argc > 1) view(argv[1]);
     std::filesystem::remove_all(folder);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
