@@ -5,7 +5,7 @@ name: pacotes
 on:
   push:
     tags: ["v*"]
-    branches: ["pre-release/**"]
+    branches: ["feature/5.41-pacotes", "pre-release/**"]
     paths: [".github/workflows/pacotes.yml", "ferramentas/pacote.py", "ferramentas/empacotar.py"]  # não vale para etiqueta: nela, roda sempre
   workflow_dispatch:
 permissions:
@@ -41,11 +41,11 @@ jobs:
 
   rpm:
     runs-on: ubuntu-24.04
-    container: fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+    container: almalinux:10@sha256:ccf217024b3d5e268cc208d1edb384a1edee6359370cf6ea1ecbc42254e57375  # o irmão livre do Red Hat 10: a glibc dele é mais velha que a do Fedora, e o .rpm serve aos dois
     timeout-minutes: 90
     steps:
       - name: O que falta para compilar
-        run: dnf install -y --setopt=install_weak_deps=False git cmake ninja-build gcc-c++ binutils python3 rpm-build libX11 libXrandr gtk3 glib2 systemd-libs vulkan-loader
+        run: dnf install -y --enablerepo=crb --setopt=install_weak_deps=False git cmake ninja-build gcc-c++ binutils python3 rpm-build libX11 libXrandr gtk3 glib2 systemd-libs vulkan-loader
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -96,7 +96,11 @@ jobs:
   instala-rpm:
     needs: rpm
     runs-on: ubuntu-24.04
-    container: fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: ["almalinux:10@sha256:ccf217024b3d5e268cc208d1edb384a1edee6359370cf6ea1ecbc42254e57375", "fedora:45@sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c"]
+    container: ${{ matrix.sistema }}
     timeout-minutes: 20
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

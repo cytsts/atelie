@@ -26,6 +26,7 @@ Desinstalar tira o jogo e deixa as partidas. Aumente `--versao` a cada entrega: 
 `python3 ferramentas/empacotar.py deb`, ou `rpm`, empacota o que está em `build/`. Instalado, o editor é `atelie`, e cada ferramenta é um comando:
 `atelie-novo`, `atelie-jogar`, `atelie-testar`, `atelie-exportar`, `atelie-mcp` e outras, com as mesmas opções. `atelie-exportar` deixa o pacote na
 pasta em que se está. A cada etiqueta `v*`, e por um botão, o GitHub faz os dois e a soma de cada um: `.github/workflows/pacotes.yml`.
+O `.deb` feito ali instala no Ubuntu 24.04 ou mais novo e no Debian 13; o `.rpm`, no Red Hat 10, no AlmaLinux 10 e no Fedora 45.
 
 ## O que vai dentro
 
