@@ -358,7 +358,12 @@ static void dark() {                                       // na viagem de um sc
     Person q(game("em = {0, 0}"));
     q.frame(8), q.touch(spot(q)), q.frame(80), check(!q.maps->going() && q.state().number("m") == 0, "o toque dado no escuro não vale na chegada");
     q.touch(spot(q)), check(q.state().number("m") == 1, "e o de depois vale");
-    check(p.g->troubles.empty() && q.g->troubles.empty(), all(p.g->troubles) + all(q.g->troubles));
+    Person r(field({{"a.cena.toml", scene(piece("porta", "porta", "[40, 0]") + piece("outra", "porta", "[0, 200]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"eventos/porta.evento.toml", event("variavel \"n\" soma=1", "gatilho = \"encostar\"\npassa = true\n")},
+        {"s.lua", "local n = 0\nfunction passo() n = n + 1 ir{em = {n, 200}, quem = 'outra', segundos = 0} end\n"}}));
+    r.frame(3), r.keys = {K_RIGHTARROW}, r.frame(20), check(r.at().x > 20 && r.at("outra").x > 20 && r.state().number("n") == 1, "a viagem de outra peça, sem escuro, não o prende: " + std::to_string(r.at().x) + ", " + std::to_string(r.at("outra").x));
+    Person s(field({{"a.cena.toml", scene(piece("outra", "nada", "[0, 200]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"eventos/nada.evento.toml", event("parar")}, {"s.lua", "local n = 0\nfunction passo() n = n + 1 if n == 5 then ir{em = {9, 200}, quem = 'outra', segundos = 0.5} end end\n"}}));
+    s.frame(8), s.keys = {K_RIGHTARROW}, s.frame(20), check(s.maps->going() && s.at().x == 0, "mas com a tela escurecendo ele espera: " + std::to_string(s.at().x));
+    check(p.g->troubles.empty() && q.g->troubles.empty() && r.g->troubles.empty(), all(p.g->troubles) + all(q.g->troubles) + all(r.g->troubles));
 }
 static void beside() {                                     // o paralelo que pede a viagem segue do outro lado, como o que prende
     const std::string Side = "gatilho = \"paralelo\"\n";

@@ -26,6 +26,7 @@ public:
 
     std::string go(Trip);                                   // começa a viagem; por que não dá, ou nada. Serve ao script, e a quem mais troca de cena e de lugar
     bool going() const { return trip.has_value(); }         // do pedido até a chegada. Até lá, `acao` e `apertou` dizem ao script que nada está apertado
+    bool stops(const std::string& who) const { return trip && (trip->seconds > 0 || traveller(trip->who) == who); }  // se ele espera: a tela escurece, ou é ele que viaja
     const TileMap* here() { const Game::Ground* g = ground(); return g ? g->map : nullptr; }                                  // o mapa que responde: o de `camera.limite` ou, sem ele, o primeiro da cena. Nulo se não há
     std::string file();                                     // o arquivo dele; vazio se não há
     std::array<int, 2> cell_of(const std::string& piece);   // o lugar da grade em que a peça pisa
