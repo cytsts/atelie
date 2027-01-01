@@ -25,7 +25,8 @@ vila-linux-x86_64.tar.gz
     dados/             a PASTA do jogo
 ```
 
-Quem recebe descompacta e abre `jogar`. Não instala nada, e a pasta pode mudar de lugar. Ela precisa aceitar escrita: o motor guarda registros e a memória
+Quem recebe descompacta e abre `jogar`. O GNOME pode mostrar o arquivo como texto: nele, clique com o botão direito e escolha "Executar como um programa", ou
+abra um terminal na pasta e escreva `./jogar`. O `LEIA-ME.txt` diz o mesmo. Não instala nada, e a pasta pode mudar de lugar. Ela precisa aceitar escrita: o motor guarda registros e a memória
 das sombras ao lado do programa.
 
 **A mesma entrada dá o mesmo pacote, byte a byte:** datas, donos, permissões e ordem dos arquivos são fixos. Outra versão do Python ou da zlib pode
@@ -56,6 +57,9 @@ atender.
 Do sistema saem X11, GTK 3, GLib, udev, a biblioteca do C++ e o Vulkan, que todo Linux desktop tem ou ganha com o driver. O Vulkan não aparece na lista porque o
 programa só o procura depois de aberto. Não levamos cópia dessas: o driver da placa precisa das dele. Qualquer outra vai junto, desde que o
 programa tenha sido ligado com `atelie_program`, que o faz procurar em `lib/`, e a licença dela esteja declarada.
+
+Antes de abrir, `jogar` confere se o computador serve: AVX2, glibc, biblioteca do C++ e bibliotecas que faltam. Não servindo, diz em português o que
+falta, no terminal e, se houver `zenity` ou `kdialog`, numa janela. Falta de Vulkan ele não percebe: aí quem avisa é o programa.
 
 Se algum arquivo do pacote traz escrito um caminho da sua máquina, o comando avisa.
 

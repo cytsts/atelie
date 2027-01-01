@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """O pacote de um jogo: igual a cada vez, abre noutro lugar, leva só o que precisa e diz de quem é cada peça. Uso: package.py <atelie_probe> <colisao>"""
-import contextlib, io, os, shutil, subprocess, sys, tempfile
+import contextlib, io, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 from outside import ROOT, boxed, unpack
@@ -32,6 +32,17 @@ def run(folder, *command):
     line, env = boxed(folder, command)
     done = subprocess.run(line, env=env, cwd="/", capture_output=True, text=True, timeout=60)
     return done.stdout + done.stderr
+
+
+def opens(folder, processor=None, **env):
+    """Abre o jogo como quem o recebeu e devolve a saída e o que ele disse. `processor` troca o /proc/cpuinfo, e só a caixa consegue."""
+    line, env = boxed(folder, ["PACOTE/jogar"], **env)
+    line[0] = shutil.which(line[0]) or line[0]              # o PATH que o teste muda é o do jogo, e não o de quem abre a caixa
+    if processor:
+        at = line.index("--bind")
+        line[at:at] = ["--ro-bind", str(processor), "/proc/cpuinfo"]
+    done = subprocess.run(line, env=env, cwd="/", capture_output=True, text=True, timeout=60)
+    return done.returncode, done.stdout + done.stderr
 
 
 with tempfile.TemporaryDirectory() as place:
@@ -148,6 +159,37 @@ with tempfile.TemporaryDirectory() as place:
     assert texts.pop("atelie.txt") == (ROOT / "LICENSE").read_text(), "uma peça sobrescreveu a licença do Ateliê"
     assert {name: text.split("licença número ")[1].strip() for name, text in texts.items()} == {"sonda.txt": "0", "sonda-2.txt": "1", "sonda-3.txt": "2", "atelie-2.txt": "3", "peca.txt": "4"}, texts
     print("certo: peças de mesmo nome não se sobrescrevem")
+
+    # Num computador que não serve, `jogar` diz o que falta. As versões que não existem são postas à mão no programa, que nem chega a abrir.
+    program, library = folder / "programa/atelie_probe", folder / "programa/lib/libatelie_probe_lib.so"
+    good, tools = program.read_bytes(), folder / "comandos"
+    tools.mkdir()
+    for name in ("sh", "dirname", "readlink", "uname", "grep", "sed", "sort", "tail", "cat"):
+        (tools / name).symlink_to(shutil.which(name, path="/usr/bin:/bin"))
+    here = "/outra pasta" if boxed(folder, [])[0] else str(folder)
+    minor = re.search(r"glibc 2\.(\d+) ou mais nova", (folder / "LEIA-ME.txt").read_text())[1]
+    for old, new, why in ((rb"GLIBC_2\.", b"GLIBC_9.", f"- glibc 9.{minor} ou mais nova"), (rb"GLIBCXX_3\.", b"GLIBCXX_9.", "(libstdc++) com GLIBCXX_9.4")):
+        program.write_bytes(re.sub(old, new, good))
+        assert program.read_bytes() != good
+        code, said = opens(folder)
+        assert code == 1 and said.startswith("O jogo não abre neste computador. Falta:\n- ") and why in said and said.count("\n- ") == 1, said
+    program.write_bytes(good), library.rename(folder / "guardada")
+    alert = "O jogo não abre neste computador. Falta:\n- a biblioteca libatelie_probe_lib.so\n"
+    for window in (None, "kdialog", "zenity"):              # sem nenhuma das duas; só com a do KDE; com as duas, vale a zenity
+        if window:
+            (tools / window).write_text(f'#!/bin/sh\nprintf "{window}: %s\\n" "$@" > "{here}/janela"\n'), (tools / window).chmod(0o755)
+        assert opens(folder, PATH=f"{here}/comandos", DISPLAY=":77") == (1, alert)
+        assert (folder / "janela").is_file() == bool(window) and (not window or f"{window}: --error" in (shown := (folder / "janela").read_text()) and alert.strip() in shown), window
+    (folder / "janela").unlink()
+    assert opens(folder, PATH=f"{here}/comandos") == (1, alert) and not (folder / "janela").exists(), "abriu janela sem haver tela"
+    (folder / "guardada").rename(library)
+    if boxed(folder, [])[0]:
+        (place / "velho").write_text("flags : fpu avx avx2x f16c\n")
+        assert opens(folder, place / "velho") == (1, "O jogo não abre neste computador. Falta:\n- um processador com AVX2\n")
+    assert opens(folder) == (0, right)
+    guide = (folder / "LEIA-ME.txt").read_text()
+    assert "./jogar" in guide and "Executar como um programa" in guide, guide
+    print("certo: diz o que falta no computador, no terminal e numa janela")
 
     # Os créditos são só do que está no programa.
     credits = (folder / "CREDITOS.txt").read_text()

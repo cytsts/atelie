@@ -33,9 +33,41 @@ SYSTEM = {"libc.so.6", "libm.so.6", "libdl.so.2", "libpthread.so.0", "librt.so.1
 DATE = 315532800                                            # 01/01/1980: a data de dentro do pacote não pode mudar a cada vez
 NO_TEXT = ("domínio público", "CC0-1.0")                    # as que não pedem o texto da licença junto
 
-LAUNCHER = """#!/bin/sh
-# Abre o jogo, de qualquer pasta. O que vier depois do nome vai para o programa.
+LAUNCHER = r"""#!/bin/sh
+# Abre o jogo, de qualquer pasta. O que vier depois do nome vai para o programa. Antes, confere se este computador serve.
 here=$(dirname "$(readlink -f "$0")")
+loader=/lib64/ld-linux-x86-64.so.2
+lacks=
+lack() {{ lacks="$lacks
+- $1"; }}
+newest() {{ printf '%s\n' "$said" | sed -n "s/.*version .$1\([0-9.]*\)' not found.*/\1/p" | sort -V | tail -n 1; }}
+
+if [ "$(uname -m)" != x86_64 ] || [ ! -e "$loader" ]; then
+  lack "um Linux de 64 bits, para Intel ou AMD, com glibc"
+else
+  grep -qw avx2 /proc/cpuinfo || lack "um processador com AVX2"
+  # Quem diz o que falta é o carregador do sistema, o mesmo que abriria o programa. Aqui ele só olha.
+  said=$(LC_ALL=C LD_TRACE_LOADED_OBJECTS=1 "$loader" "$here/programa/{program}" 2>&1)
+  version=$(newest GLIBC_)
+  [ -z "$version" ] || lack "glibc $version ou mais nova: o Linux daqui é mais velho do que o jogo pede"
+  for kind in GLIBCXX_ CXXABI_; do
+    version=$(newest $kind)
+    [ -z "$version" ] || lack "a biblioteca do C++ (libstdc++) com $kind$version ou mais nova"
+  done
+  for library in $(printf '%s\n' "$said" | sed -n 's/^[[:space:]]*\([^ ]*\) => not found.*/\1/p' | sort -u); do
+    lack "a biblioteca $library"
+  done
+fi
+if [ -n "$lacks" ]; then
+  text="O jogo não abre neste computador. Falta:$lacks"
+  printf '%s\n' "$text" >&2
+  if [ -n "$DISPLAY$WAYLAND_DISPLAY" ]; then
+    if command -v zenity >/dev/null; then zenity --error --no-markup --text="$text" 2>/dev/null
+    elif command -v kdialog >/dev/null; then kdialog --error "$text" 2>/dev/null
+    fi
+  fi
+  exit 1
+fi
 exec "$here/programa/{program}"{folder} "$@"
 """
 DESKTOP = """[Desktop Entry]
@@ -58,6 +90,13 @@ echo "no menu. Para tirar: rm '$menu/{slug}.desktop'"
 README = """{name}
 
 Para jogar, abra o arquivo "jogar". Para ter o jogo no menu, rode "por-no-menu.sh" uma vez.
+
+Abriu um texto em vez do jogo? O GNOME faz isso. Clique no arquivo com o botão direito e escolha "Executar como um programa", ou abra um
+terminal nesta pasta e escreva:
+
+    ./jogar
+
+Se faltar alguma coisa no computador, ele diz o quê.
 
 Precisa de Linux de 64 bits com glibc {glibc} ou mais nova, processador com AVX2 e placa de vídeo com Vulkan 1.1.
 Do sistema, o programa usa: {system}.
