@@ -31,7 +31,7 @@ Em `scripts/caminho.lua`, também sem tela, com teste em `testes/caminho.lua`. P
 na de antes; a carroça fica atravessada. Ao chegar na beira, uma pedra fica em pé e a fila volta. Se não cabe, tenta de novo com a pedra menor. O teste joga mil rodadas e cobra que nenhuma pedra
 saia do espaço nem fique em cima de outra.
 
-O espaço tem 620 por 404 pontos, e a pedra, de 50 a 24 no lado curto. Os 620 não são à toa: numa janela de 640 por 360, o que passa disso fica atrás das caixas de `placar`. A mão e os outros três cabem na mesma largura.
+O espaço tem 610 por 404 pontos, e a pedra, de 50 a 24 no lado curto. Os 610 não são à toa: numa janela de 640 por 360, o que passa disso fica atrás das caixas de `placar`. A mão e os outros três cabem na mesma largura.
 
 ## 6. A arte
 
@@ -78,9 +78,9 @@ Em `scripts/jogo.lua`. Tudo cabe no quadrado de 720 pontos da câmera:
 
 | O quê | Onde e de que tamanho | Ordem |
 |---|---|---|
-| os outros três | `y = -312`, `x = -188, 22, 232`; o disco 90 à esquerda, com 58; as viradas de 52 por 27, a cada 19 | 10 |
+| os outros três | `y = -312`, `x = -180, 24, 228`; o disco 90 à esquerda, com 58; as viradas de 52 por 27, a cada 19 | 10 |
 | a mesa | em volta de `y = -48`; a pedra tem de 24 a 50 no lado curto, como disser `caminho.lugares` | 20 |
-| a mão | `y = 262`, 12 acima se serve e mais 14 se foi escolhida; 84 por 168, a cada 90 | 60 |
+| a mão | `y = 262`, 12 acima se serve e mais 14 se foi escolhida; 84 por 168, a cada 87 | 60 |
 | o balão de quem passou | ao lado do disco | 90 |
 
 A pedra da mesa usa a folha menor, e a da mão, a maior. Na mesa o número pode estar virado: gira-se 180 a mais quando o primeiro algarismo é o menor.

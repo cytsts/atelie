@@ -25,6 +25,16 @@ local function escondida(onde)
   motor.entradas = {}
 end
 
+-- Quanto da peça se vê, na largura, sem a beira vazia da imagem; nada, se ela não é da mesa ou está apagada.
+local function largura_visivel(nome, uma)
+  local arquivo, tamanho = uma["imagem.arquivo"], uma["imagem.tamanho"]
+  if uma["imagem.visivel"] == false then return nil end
+  if arquivo == "arte/ponta.png" then return 80 end
+  if nome == "vez" then return 70 end
+  if nome:find("^lugar") or arquivo == "arte/verso.png" then return tamanho[uma.giro % 180 == 90 and 2 or 1] end
+  if nome:find("^pedra") or nome:find("^verso") then return uma.giro % 180 == 90 and tamanho[2] * 84 / 92 or tamanho[1] * 168 / 176 end
+end
+
 -- Tudo parado: a mesa e a sua mão estão na tela, cada pedra no seu lugar, e a tela que prende é a que o estado pede.
 local function parado(onde)
   if motor.presa() == "pausa" then motor.botao("seguir", "pausa") end
@@ -44,10 +54,9 @@ local function parado(onde)
     confere(uma and math.abs(uma.em[1] - lugares[i].x) < 0.01 and math.abs(uma.em[2] - lugares[i].y + 48) < 0.01, onde .. ": a pedra " .. numero .. " não está no lugar")
   end
   for _, pedra in ipairs(agora.hands[1]) do confere(pecas["pedra-" .. pedra] and pecas["pedra-" .. pedra].em[2] > 200, onde .. ": a pedra " .. pedra .. " da mão não aparece") end
-  for nome, uma in pairs(pecas) do                           -- numa janela de 640 por 360 as caixas da tela ocupam o que passa de 310
-    local pedra = nome:find("^pedra") or nome:find("^verso") and uma["imagem.visivel"]
-    local meia = pedra and (uma.giro % 180 == 90 and uma["imagem.tamanho"] and uma["imagem.tamanho"][2] or uma["imagem.tamanho"] and uma["imagem.tamanho"][1] or 0) / 2 or 0
-    confere(not pedra or math.abs(uma.em[1]) + meia <= 320, onde .. ": " .. nome .. " fica atrás de uma caixa")
+  for nome, uma in pairs(pecas) do                           -- numa janela de 640 por 360 as caixas da tela ocupam o que passa de 306
+    local corpo = largura_visivel(nome, uma)
+    confere(not corpo or math.abs(uma.em[1]) + corpo / 2 <= 305.01, onde .. ": " .. nome .. " fica atrás de uma caixa")
   end
   local pede = agora.phase == "round_over" and "rodada" or agora.phase == "match_over" and "fim" or rules.moves(agora.hands[1], agora.line, agora.round)[1].pass and "passe" or nil
   confere(agora.phase ~= "playing" or agora.turn == 1, onde .. ": a máquina parou de jogar")
