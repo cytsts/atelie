@@ -36,9 +36,17 @@ end)
 
 teste("a fase errada diz o arquivo e a linha dele", function()
   local file = "-- licença\nreturn [[\nnome: Aberta\n#####\n#@$. \n#####\n]]\n"
-  local env = {string = string, math = math}
+  local env = {string = string, math = math, type = type}
   function env.incluir(name) return name:find("^fases/") and load(file)() or incluir(name) end
   same({incluir("regras/levels.lua", env).open(7)}, {[2] = "fases/07.lua, linha 5: a fase está aberta: andando, a pessoa sai do desenho por aqui"})
+end)
+
+teste("arquivo de fase que não devolve texto é recusado, com o nome dele", function()
+  for _, file in ipairs({"", "local fase = [[\nnome: X\n]]", "return {}", "return 12"}) do
+    local env = {string = string, math = math, type = type}
+    function env.incluir(name) if name:find("^fases/") then return load(file)() end return incluir(name) end
+    same({incluir("regras/levels.lua", env).open(7)}, {[2] = "fases/07.lua: não devolve o texto da fase: falta o return antes de [["})
+  end
 end)
 
 teste("a solução gravada põe todas as caixas no lugar, no último passo", function()
