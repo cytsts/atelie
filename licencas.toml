@@ -68,6 +68,17 @@ licenca = "MIT-0"
 entra = "dentro"
 origem = "https://github.com/mackron/miniaudio"
 para = "som"
+situacao = "em uso"
+pasta = "som/externos/miniaudio"
+
+[[peca]]
+nome = "stb_vorbis"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/nothings/stb"
+para = "ler som em Ogg Vorbis"
+situacao = "em uso"
+pasta = "som/externos/stb_vorbis"
 
 [[peca]]
 nome = "FidelityFX SDK 1.1.4"

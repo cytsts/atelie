@@ -17,7 +17,8 @@ Compilado junto. Só licença permissiva.
 | [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | colisão, pano e corpo mole | MIT | em uso |
 | [Box2D](https://github.com/erincatto/box2d) | colisão em 2D | MIT | planejado |
 | [Recast Navigation](https://github.com/recastnavigation/recastnavigation) | achar caminho | Zlib | planejado |
-| [miniaudio](https://github.com/mackron/miniaudio) | som | MIT-0 | planejado |
+| [miniaudio](https://github.com/mackron/miniaudio) | som | MIT-0 | em uso |
+| [stb_vorbis](https://github.com/nothings/stb) | ler som em Ogg Vorbis | MIT | em uso |
 | [FidelityFX SDK 1.1.4](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK) | FSR, luz rebatida e redutor de ruído | MIT | planejado |
 | [SMAA](https://github.com/iryoku/smaa) | suavização de bordas | MIT | planejado |
 | [cgltf](https://github.com/jkuhlmann/cgltf) | ler modelos glTF e GLB | MIT | em uso |
