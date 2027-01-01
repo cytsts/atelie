@@ -16,7 +16,7 @@ import subprocess
 import sys
 import tarfile
 import unicodedata
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import conferir
 from comum import ROOT, Problem, read_toml
@@ -30,8 +30,13 @@ WRITTEN = ("Debug", "Logs", "PipelineCaches")               # onde ele escreve: 
 # O que todo Linux de mesa já tem. Levar junto atrapalharia: o driver da placa precisa das dele, e não das nossas.
 SYSTEM = {"libc.so.6", "libm.so.6", "libdl.so.2", "libpthread.so.0", "librt.so.1", "ld-linux-x86-64.so.2", "libstdc++.so.6", "libgcc_s.so.1",
           "libX11.so.6", "libXrandr.so.2", "libgtk-3.so.0", "libglib-2.0.so.0", "libudev.so.1", "libvulkan.so.1"}
+DRAWN = ROOT / "ferramentas/icone-do-jogo.svg"              # o ícone de quem não trouxe o seu
 DATE = 315532800                                            # 01/01/1980: a data de dentro do pacote não pode mudar a cada vez
 NO_TEXT = ("domínio público", "CC0-1.0")                    # as que não pedem o texto da licença junto
+LETTERS = (".ttf", ".otf", ".woff", ".woff2")
+# Imagem, som, modelo e vídeo: o que alguém fez e precisa de ficha.
+MEDIA = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tga", ".svg", ".psd", ".kra", ".ora", ".xcf", ".ktx", ".ktx2", ".dds", ".exr", ".hdr", ".tif", ".tiff", ".ico", ".avif", ".aseprite",
+         ".wav", ".ogg", ".mp3", ".flac", ".opus", ".aac", ".m4a", ".mid", ".glb", ".gltf", ".fbx", ".obj", ".stl", ".blend", ".mp4", ".mov", ".webm")
 
 LAUNCHER = r"""#!/bin/sh
 # Abre o jogo, de qualquer pasta. O que vier depois do nome vai para o programa. Antes, confere se este computador serve.
@@ -250,12 +255,40 @@ def pieces(program, names, game):
     return chosen
 
 
-def credits(name, chosen):
-    kinds = {"dentro": "Dentro do programa", "letra": "Letras", "arte": "Arte", "texto": "Textos"}
+def cards(game, inside):
+    """As fichas dos fichas.toml do jogo: o nome de cada arquivo no pacote -> autor, origem, licença e para que serve."""
+    found = {}
+    for part in sorted(inside):
+        if not part.startswith("dados/") or PurePosixPath(part).name != "fichas.toml":
+            continue
+        where = part.removeprefix("dados/")
+        for entry in listed(game, where, "arquivo"):
+            fields = {field: entry.get(field) for field in ("nome", "autor", "origem", "licenca", "para")}
+            label = f"{where}: {fields['nome'] or 'ficha sem nome'}"
+            if lacks := [field for field, value in fields.items() if not isinstance(value, str) or not value.strip()]:
+                raise Problem(f"{label}: falta {', '.join(lacks)}, entre aspas")
+            # Só conta o que já está no pacote: assim a ficha não consegue apontar para fora da pasta.
+            target = (PurePosixPath(part).parent / fields["nome"]).as_posix()
+            if target not in inside:
+                print(f"aviso: {label}: esse arquivo não está no pacote, e a ficha ficou fora dos créditos")
+                continue
+            kind = "letra" if target.lower().endswith(LETTERS) else "arte"
+            if fields["licenca"] not in conferir.ALLOWED[kind]:
+                raise Problem(f"{label}: a licença {fields['licenca']} não pode entrar como '{kind}'")
+            if target in found:
+                raise Problem(f"{label}: tem duas fichas")
+            found[target] = fields
+    return found
+
+
+def credits(name, chosen, carded):
+    kinds = {"dentro": "Dentro do programa", "letra": "Letras", "arte": "Arte e som", "texto": "Textos"}
     lines = [f"Créditos de {name}", "", "Feito com o Ateliê, editor e motor abertos, de licença MIT: https://github.com/cytsts/atelie"]
     for kind, title in kinds.items():
         some = [piece for piece, _text in chosen if piece["entra"] == kind]
-        lines += ["", title, ""] * bool(some) + [f"- {piece['nome']}: {piece['para']}. Licença {piece['licenca']}. {piece['origem']}" for piece in some]
+        made = [(part, card) for part, card in carded.items() if kind == ("letra" if part.lower().endswith(LETTERS) else "arte")]
+        lines += ["", title, ""] * bool(some or made) + [f"- {piece['nome']}: {piece['para']}. Licença {piece['licenca']}. {piece['origem']}" for piece in some]
+        lines += [f"- {part.removeprefix('dados/')}: {card['para']}. De {card['autor']}. Licença {card['licenca']}. {card['origem']}" for part, card in made]
     return "\n".join(lines) + "\n"
 
 
@@ -290,8 +323,8 @@ def pack(target, folder, entries):
 
 def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
     """Faz o pacote e devolve onde ele ficou."""
-    program, game = Path(program).resolve(), Path(game).resolve() if game else None
-    icon = Path(os.path.abspath(icon)) if icon else ROOT / "ferramentas/icone-do-jogo.svg"
+    program, game, asked = Path(program).resolve(), Path(game).resolve() if game else None, game and os.path.abspath(game)
+    icon = Path(os.path.abspath(icon)) if icon else DRAWN
     if not program.is_file():
         raise Problem(f"não achei o programa {program.name}: compile antes")
     if game and not game.is_dir():
@@ -304,8 +337,10 @@ def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
         raise Problem("o nome do jogo precisa de ao menos uma letra ou número, numa linha só e sem barra invertida")
     if icon.suffix not in (".svg", ".png"):
         raise Problem("o ícone é um arquivo .png ou .svg")
-    home = game if game and icon.is_relative_to(game) else icon.parent
-    own(home, icon.relative_to(home), "o ícone")
+    if game and icon.is_relative_to(asked):
+        icon = own(game, icon.relative_to(asked), "o ícone")
+    else:
+        own(icon.parent, icon.name, "o ícone")
 
     carried, system, glibc = libraries(program)
     inside = {f"programa/{program.name}": program, f"icone{icon.suffix}": icon}
@@ -322,11 +357,16 @@ def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
         inside |= tree(game, "dados")
 
     names = {Path(part).name for part in inside}
-    chosen = pieces(program, names, game)
-    declared = {piece.get("arquivo") for piece, _text in chosen}
+    chosen, carded = pieces(program, names, game), cards(game, inside)
+    known = {piece.get("arquivo") for piece, _text in chosen}
+    known |= {Path(part).name for part, card in carded.items() if part.lower().endswith(LETTERS) and card["licenca"] in NO_TEXT}
     for part in sorted(names):
-        if (part in carried or part.endswith((".ttf", ".otf"))) and part not in declared:
+        if (part in carried or part.lower().endswith(LETTERS)) and part not in known:
             raise Problem(f"{part} vai no pacote e ninguém disse a licença: ponha em licencas.toml uma peça com arquivo = \"{part}\"")
+    credited, shown = {inside[part] for part in carded}, {path: part for part, path in inside.items() if part.startswith("dados/")}
+    for path, part in {icon: f"o ícone {icon.name}", **shown}.items():
+        if path != DRAWN and path.name.lower().endswith(MEDIA) and path not in credited and path.name not in known:
+            print(f"aviso: {part} não tem ficha, e os créditos não dizem de quem é: ponha autor, origem e licença num fichas.toml")
 
     entries = {part: (path.read_bytes(), part == f"programa/{program.name}") for part, path in inside.items()}
     if (program.parent / "PathStatement.txt").is_file():
@@ -336,7 +376,7 @@ def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
         "por-no-menu.sh": MENU.format(slug=short, icon=f"icone{icon.suffix}"),
         f"{short}.desktop": DESKTOP.format(name=name, slug=short),
         "LEIA-ME.txt": README.format(name=name, glibc=glibc, system=", ".join(system)),
-        "CREDITOS.txt": credits(name, chosen),
+        "CREDITOS.txt": credits(name, chosen, carded),
         "licencas/atelie.txt": (ROOT / "LICENSE").read_text(encoding="utf-8"),
     }
     for piece, text in chosen:

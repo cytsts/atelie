@@ -9,6 +9,7 @@ from comum import Problem, read_toml
 
 probe, collision = map(Path, sys.argv[1:3])
 DRAWING = '[[peca]]\nnome = "Desenho de teste"\nlicenca = "CC-BY-4.0"\nentra = "arte"\norigem = "https://exemplo.org"\npara = "o herói"\n'
+CARD = '[[arquivo]]\nnome = "%s"\nautor = "Ana de Teste"\norigem = "https://exemplo.org/vento"\nlicenca = "%s"\npara = "o vento da montanha"\n'
 LIBRARY = '[[peca]]\nnome = "Sonda"\nlicenca = "MIT"\nentra = "dentro"\norigem = "https://exemplo.org"\npara = "provar"\narquivo = "libatelie_probe_lib.so"\ntexto = "sonda.txt"\n'
 
 
@@ -117,6 +118,30 @@ with tempfile.TemporaryDirectory() as place:
     (game / "projeto.toml").unlink()
     assert quietly(probe, game, out=place)[0].name == "atelie-probe-linux-x86_64.tar.gz"
     print("certo: o nome vem de --nome, do projeto.toml ou do programa, nesta ordem")
+
+    # A ficha de cada arte e som vira crédito; o que não tem ficha é avisado pelo nome.
+    for part in ("arte/sons/vento.wav", "arte/HEROI.PNG", "arte/mapa.toml", "arte/letra.ttf", "marca.png"):
+        (game / part).parent.mkdir(parents=True, exist_ok=True), (game / part).write_text("x")
+    (game / "arte/fichas.toml").write_text(CARD % ("sons/vento.wav", "CC-BY-4.0") + CARD % ("letra.ttf", "CC0-1.0") + CARD % ("nao-ha.png", "CC0-1.0") + CARD % ("../../pessoal.txt", "CC0-1.0") + CARD % (personal, "CC0-1.0"))
+    made, said = quietly(probe, game, out=place / "fichas")
+    warned = [line for line in said.splitlines() if line.startswith("aviso: ")]
+    assert [line.split(" não tem ficha")[0] for line in warned if "não tem ficha" in line] == ["aviso: dados/arte/HEROI.PNG", "aviso: dados/marca.png"], said
+    assert len([line for line in warned if "esse arquivo não está no pacote" in line]) == 3 and len(warned) == 5, said
+    credits = (unpack(made, place / "fichas-aberto") / "CREDITOS.txt").read_text()
+    assert "\nArte e som\n\n- Desenho de teste: " in credits and "\n- arte/sons/vento.wav: o vento da montanha. De Ana de Teste. Licença CC-BY-4.0. https://exemplo.org/vento\n" in credits, credits
+    assert "\nLetras\n\n- arte/letra.ttf: " in credits and "nao-ha" not in credits and "pessoal" not in credits, credits
+    (game / "fichas.toml").write_text(CARD % ("marca.png", "CC0-1.0") + CARD % ("arte/HEROI.PNG", "CC0-1.0"))
+    (place / "marca-minha.png").write_text("x"), (place / "pelo-atalho").symlink_to(game)
+    for icon, warns in ((None, 0), (game / "marca.png", 0), (place / "pelo-atalho/marca.png", 0), (place / "marca-minha.png", 1)):
+        _made, said = quietly(probe, place / "pelo-atalho", icon=icon, out=place / "fichas")
+        assert said.count("não tem ficha") == said.count("aviso: o ícone marca-minha.png não tem ficha") == warns, said
+    for wrong, why in (("[[arquivo]\n", "arte/fichas.toml: não se lê"), ("x = 1\n", "arte/fichas.toml: falta [[arquivo]]"), (CARD.replace("Ana de Teste", " ") % ("sons/vento.wav", "CC0-1.0"), "sons/vento.wav: falta autor"),
+                       (CARD % ("sons/vento.wav", "CC-BY-NC-4.0"), "a licença CC-BY-NC-4.0 não pode entrar como 'arte'"), (CARD % ("sons/vento.wav", "CC0-1.0") * 2, "tem duas fichas"), (CARD % ("HEROI.PNG", "CC0-1.0"), "tem duas fichas"),
+                       (CARD % ("letra.ttf", "OFL-1.1"), "letra.ttf vai no pacote e ninguém disse a licença")):
+        (game / "arte/fichas.toml").write_text(wrong)
+        refuses(why, probe, game, out=place)
+    shutil.rmtree(game / "arte"), (game / "marca.png").unlink(), (game / "fichas.toml").unlink()
+    print("certo: as fichas do jogo viram créditos, e arte ou som sem ficha é avisado")
 
     # Um licencas.toml mal escrito dá uma frase, e não uma pilha de erros do Python.
     for wrong, why in (("[[peca]\n", "licencas.toml: não se lê"), ("nome = 'sem aspas\n", "licencas.toml: não se lê"), ("", "licencas.toml: falta [[peca]]"), ("peca = 3\n", "licencas.toml: falta [[peca]]"), ("peca = [3]\n", "licencas.toml: falta [[peca]]"),

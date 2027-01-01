@@ -42,9 +42,22 @@ Saem de [licencas.toml](../licencas.toml), só com o que vai no pacote, e cada p
 | `simbolo` | o que procurar entre as funções do programa: achou, a peça está nele. Sem a linha, a peça vai sempre |
 | `arquivo` | a letra ou a biblioteca que é a peça: ela vai se o arquivo for |
 
-A arte, o som e as letras **do jogo** se declaram num `licencas.toml` na pasta dele, no mesmo formato. Ali tudo conta como em uso, e os caminhos
+A arte e o som **do jogo** têm uma ficha cada, num `fichas.toml` na pasta do arquivo ou numa de cima, e as fichas viram créditos:
+
+```toml
+[[arquivo]]
+nome = "sons/vento.wav"                        # a partir da pasta da ficha
+autor = "Quem fez"
+origem = "https://exemplo.org/vento"
+licenca = "CC-BY-4.0"                          # arte e som: CC0-1.0, CC-BY-4.0 ou CC-BY-SA-4.0
+para = "o vento da montanha"
+```
+
+Arte ou som sem ficha vai no pacote, e o comando avisa o nome de cada um.
+
+As letras e as bibliotecas do jogo, que precisam do texto da licença junto, se declaram num `licencas.toml` na pasta dele, no mesmo formato do nosso. Para letra CC0 basta a ficha. Ali tudo conta como em uso, e os caminhos
 partem daquela pasta e não saem dela: caminho absoluto, `..`, atalho e nome que começa com ponto são recusados, para que um projeto baixado de alguém
-não ponha no pacote um arquivo seu. O ícone e o que fica ao lado do programa seguem a mesma regra dos atalhos. Letra ou biblioteca que ninguém declarou é recusada. Arte e som sem declaração **não** são percebidos: confira você.
+não ponha no pacote um arquivo seu. O ícone e o que fica ao lado do programa seguem a mesma regra dos atalhos. Letra ou biblioteca que ninguém declarou é recusada.
 
 Programa que passou por `strip` perde os nomes das funções. O comando avisa e põe os créditos de todas as peças.
 
