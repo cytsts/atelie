@@ -19,6 +19,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/arquitetura.md](docs/arquitetura.md): partes do programa e como se ligam
 - [mapa.json](mapa.json): cada módulo do código, um por linha: para que serve, o que oferece, o que usa e que teste passa por ele
 - [motor/LEIA-ME.md](motor/LEIA-ME.md): partes do motor e como fazer um programa com ele
+- [exemplos/moedas/LEIA-ME.md](exemplos/moedas/LEIA-ME.md): um jogo 2D inteiro, só com texto, para copiar: menu, pausa, opções, física, som, guardar e continuar, dois idiomas, e um percurso gravado que se repete
 - [exemplos/cenas/LEIA-ME.md](exemplos/cenas/LEIA-ME.md): as duas cenas de prova em 3D, com as teclas e onde está cada coisa
 - [docs/modelos.md](docs/modelos.md): ler um modelo, fazer as versões de longe e desenhar milhares de cópias, com os tempos medidos
 - [docs/materiais.md](docs/materiais.md): trazer um glTF de fora para o projeto por comando, o arquivo de material com os limites, dar material a uma peça ou a uma parte, e o que é recusado

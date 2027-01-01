@@ -54,6 +54,9 @@ Lua. Atendem igual a dedo, mouse, teclado e controle, e se ajeitam em janela de 
 `build/jogador/jogador exemplos/idiomas` mostra um jogo em dois idiomas, com a tela de Opções que todo jogo ganha: imagem, som, teclas e idioma.
 [Como funciona](docs/opcoes-e-idiomas.md).
 
+`python3 exemplos/moedas/criar.py ~/moedas` cria um jogo inteiro, pequeno, para copiar: menu, pausa, opções, física, som, partida guardada e dois idiomas, só com
+arquivos de texto. [O que há nele](exemplos/moedas/LEIA-ME.md).
+
 `build/efeitos/efeitos` mostra os movimentos e efeitos 2D que um script chama numa linha: a peça desliza, a carta vira, a tela escurece e treme, chove e sobe
 poeira. Cada um se desliga sem mudar o jogo. [Como funciona](docs/movimentos-e-efeitos.md).
 

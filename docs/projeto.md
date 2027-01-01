@@ -108,7 +108,7 @@ E o que vem dos módulos e da pasta do projeto, sem configurar nada:
 | [`deslizar`, `virar`, `escurecer`, `tremer` e os outros](movimentos-e-efeitos.md#as-funções) | os efeitos | andam com os passos do jogo; os avisos vão a todos os scripts da cena. Na troca de cena tudo para, e só o escuro fica, até o primeiro passo |
 | [`ficha`, `fichas`](fichas.md) | a pasta `fichas`, se há uma | lê ao abrir. O que um script muda vale até o jogo fechar, também nas outras cenas, e não vai para o disco. Com defeito, o jogo não abre, e diz a linha |
 
-Um exemplo com tudo isso, o script da cena. Falta só dizer qual é, em `[cena]`, com `script.arquivo = "scripts/cena.lua"`, e pôr os sons e as fichas na pasta:
+Um jogo inteiro com quase tudo isso, para copiar, está em [exemplos/moedas](../exemplos/moedas/LEIA-ME.md). E aqui, um exemplo curto, o script da cena. Falta só dizer qual é, em `[cena]`, com `script.arquivo = "scripts/cena.lua"`, e pôr os sons e as fichas na pasta:
 
 ```lua
 local partida
@@ -227,7 +227,7 @@ O mouse parado sobre ele ainda chega a `cursor()`: quem não quer esvazia `quadr
 **Falar com o jogo.** `game.send("heroi", "bateu", {"parede"})` avisa o script de uma peça, e `game.tell("acionou", {"jogar"})` avisa todos. `game.scene().pieces.contains("heroi")` diz se a
 peça ainda está na cena: a que um script apagou já não aparece no `step` do mesmo passo. `game.go("cenas/fim.cena.toml")` troca de cena no fim do passo,
 e se pode chamar de qualquer lugar. `game.over = true` fecha o jogo. `game.trouble` avisa um defeito. `game.project.fields` tem o que é do módulo no
-`projeto.toml`, `game.seed` é a semente da partida, e `game.inside(arquivo)` diz se um caminho fica na pasta do projeto: pergunte antes de abrir `game.path(arquivo)`.
+`projeto.toml`, `game.seed` é a semente da partida, `game.opened()` diz quantos projetos já se abriram, para o módulo largar o que era do anterior, e `game.inside(arquivo)` diz se um caminho fica na pasta do projeto: pergunte antes de abrir `game.path(arquivo)`.
 
 Uma função que o módulo dá aos scripts também pode usar `send` e `tell`. Como há um script rodando, o aviso espera ele voltar, e chega na ordem dos pedidos.
 Cabem dez mil desses num passo; os outros se perdem, com aviso: é o que acontece com dois scripts que se avisam sem parar. Já `open`, `close`, `update` e
