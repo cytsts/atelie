@@ -14,8 +14,9 @@ C++20 sobre a [nossa cópia do The Forge](forge/LEIA-ME.md). Hoje roda no Linux:
 | `mesh.h`, `models.h` | [modelos](../docs/modelos.md): a malha, as versões de longe e o desenho de milhares de cópias |
 | `sprites.h`, `sprite_renderer.h` | [imagens 2D](../docs/imagens-2d.md): pedaços de uma folha, em camadas, vistos por uma câmera que não borra nem treme |
 | `base.h`, `image.h`, `compress.h` | matemática, tarefas em paralelo, PNG e JPEG, compressão de textura |
+| `painting.h` | arquivos de pintura: `.kra`, `.ora`, `.psd` e `.png` viram pontos sem o programa que os gravou |
 
-As sombras ficam em `shaders/`, a letra em `fonts/` e a ferramenta que comprime imagens em `tools/`.
+As sombras ficam em `shaders/`, a letra em `fonts/` e, em `tools/`, as ferramentas que comprimem imagens, comparam fotos e abrem arquivos de pintura.
 
 ## O seu primeiro programa
 
@@ -30,6 +31,29 @@ Copie [exemplos/ola](../exemplos/ola/main.cpp) para outra pasta de `exemplos/`, 
 `atelie_program`, no CMake, compila as sombras e monta a pasta de onde o programa roda. Todo programa entende `--sem-janela` e
 `--tela 1280x720`. O exemplo guarda uma foto assim: `build/ola/ola --sem-janela foto.png 18.5`. Para ver um programa maior, com 3D, sombra e reflexo, há as
 [cenas de prova](../exemplos/cenas/LEIA-ME.md).
+
+## Arquivos de pintura
+
+`load_painting`, de `painting.h`, abre `.kra`, `.ora`, `.psd` e `.png` sem Krita, GIMP nem Photoshop instalados, e devolve os pontos em RGBA de 8 bits:
+
+```cpp
+std::string why;
+const Pixels p = load_painting("textura.kra", why);      // vazio se não deu, com o motivo em why
+```
+
+```
+build/motor/atelie_painting textura.kra                # diz o tamanho, ou por que não abre
+build/motor/atelie_painting textura.kra textura.png    # e grava a imagem em PNG
+```
+
+- Vem a **imagem juntada**, a que se vê com todas as camadas. As camadas não são lidas.
+- O formato sai do conteúdo, e não do nome. O `.kra` e o `.ora` são zip, e deles só se abre o `mergedimage.png` da raiz; nada é gravado em disco.
+- Do `.psd`, o de RGB com 8 bits por canal, com a imagem juntada crua ou comprimida em linhas. Quem grava o arquivo precisa deixar essa imagem: no
+  Photoshop, é a opção de compatibilidade.
+- Arquivo estragado ou feito para atacar é recusado com o motivo. Os tetos estão em `painting.h`: 16384 pontos de lado, 8192 × 8192 no total,
+  256 MB de PNG e 1 GB de arquivo.
+
+**Falta:** PSD em tons de cinza, CMYK, 16 bits e PSB; zip de mais de 4 GB; e reler sozinho quando o arquivo muda, que é de outra tarefa.
 
 ## Ações: teclado, mouse, controle e dedo
 
@@ -105,6 +129,7 @@ ferramentas/pesado.py ferramentas/ctest.py build
 | `units` | imagem, acento, pincel, opções, gestos de um e dois dedos e a gravação deles | nada |
 | `images` | a ferramenta que comprime imagens, com listas certas e erradas | nada |
 | `compare` | o comparador de fotos: a mesma dá zero, e um ponto trocado aparece no lugar certo | nada |
+| `paintings` | `.kra`, `.ora`, `.psd` e `.png` abrem com os pontos certos; o cortado, o que mente o tamanho, a bomba e o caminho malicioso são recusados | nada |
 | `shaders` | as sombras compilam de novo | nada |
 | `no-driver` | sem driver de Vulkan, o programa diz o que falta em vez de quebrar | nada |
 | `window` | a janela mostra o mesmo que a foto sem janela, ponto por ponto | placa de vídeo e `Xvfb` |
