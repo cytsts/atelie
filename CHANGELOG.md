@@ -21,3 +21,4 @@ Peça pronta: uma cena entra dentro de outra, mudar a original muda todas, e cad
 Resumo para IA: `build/nucleo/resumo .` escreve ao lado de cada modelo e cena quantos são, que tamanho têm e o que está perto de quê.
 Validar não trava mais a máquina: um quarto das threads, prioridade baixa, e uma prova por vez na placa de vídeo.
 Validar demora menos: só roda de novo o que mudou. `validar.py rodar --completa` faz tudo do zero.
+Um agente de IA usa os comandos do editor por MCP: `build/mcp/mcp` abre uma cena e entrega criar, mover, desfazer e os outros. Veja `docs/mcp.md`.

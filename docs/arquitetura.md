@@ -1,6 +1,6 @@
 # Arquitetura
 
-Desenho. Do que está aqui, já há código do motor, da cena em texto e dos comandos. O que já foi medido está dito. Os alvos estão em [plataformas.md](plataformas.md), e a cena em [cenas.md](cenas.md).
+Desenho. Do que está aqui, já há código do motor, da cena em texto, dos comandos e do servidor MCP. O que já foi medido está dito. Os alvos estão em [plataformas.md](plataformas.md), e a cena em [cenas.md](cenas.md).
 
 ```
  pessoa ──► painéis ─┐                       ┌─► motor ──► tela
@@ -64,7 +64,7 @@ Para mostrar um `.kra` na cena não é preciso nenhum deles: o arquivo é um zip
 
 ### Agentes
 
-- **MCP:** o Ateliê oferece os comandos, a foto da cena e as medidas. Serve para qualquer agente.
+- **MCP:** o Ateliê oferece os comandos, a foto da cena e as medidas. Serve para qualquer agente. Os comandos já estão: [mcp.md](mcp.md).
 - **ACP:** protocolo aberto para conversar com o agente dentro do editor. Ao abrir a conversa, o editor já entrega o MCP a ele.
 - Ler é livre. Rodar script livre, apagar em massa e sair da pasta do projeto pedem o sim da pessoa.
 
