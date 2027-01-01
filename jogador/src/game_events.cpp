@@ -72,7 +72,7 @@ void GameEvents::offer(Game& g, std::vector<ScriptFunction>& list) {
 }
 void GameEvents::open(Game& g) {
     if (!tales.any) return;
-    talk.ready(g), worn.clear(), actors.clear(), routes.clear(), seen.reset(), tapped.clear(), stood.reset(), hero = tales.state.text("quem_joga", "heroi");
+    talk.ready(g), worn.clear(), actors.clear(), placed.clear(), routes.clear(), seen.reset(), tapped.clear(), stood.reset(), hero = tales.state.text("quem_joga", "heroi");
     if (!fighter.empty()) fighter.clear(), fought.clear(), story.answer("fuga");  // a cena trocou no meio dela
     for (const auto& [id, p] : g.scene().pieces) for (const Rule& r : fields()) if (const Value* v = p.find(r.name)) {
         std::string wrong = fits(r, *v);
@@ -102,17 +102,16 @@ void GameEvents::look() {
     for (Actor& a : actors) a.page = story.page(a.piece);   // ela muda sem que nada mude na cena
     if (seen == game->editor().changes()) return;
     const auto all = seats();
-    size_t n = 0;
-    bool same = true;
-    for (const Story::Place& p : all) if (!p.piece.empty() && p.piece != "cena") same = same && n < actors.size() && actors[n].piece == p.piece && actors[n].event == p.event, n++;
-    if (!same || n != actors.size()) {                      // nasceu ou sumiu alguém, ou mudou de evento
+    const auto is = [](const Story::Place& a) { return [&a](const Story::Place& b) { return a.piece == b.piece && a.event == b.event; }; };
+    if (!std::equal(all.begin(), all.end(), placed.begin(), placed.end(), [&](const auto& a, const auto& b) { return is(a)(b); })) {  // nasceu ou sumiu alguém, ou ele ou a cena mudou de evento, ou ficou sem
+        for (const Story::Place& p : placed) if (std::none_of(all.begin(), all.end(), is(p))) dress(p.piece, story.page(p.piece), nullptr);  // tira o que a página do evento de antes punha nela
         std::vector<Actor> next;
         for (const Story::Place& p : all) if (!p.piece.empty() && p.piece != "cena") {
             const auto old = std::find_if(actors.begin(), actors.end(), [&](const Actor& a) { return a.piece == p.piece; });
-            if (old != actors.end() && old->event != p.event) dress(p.piece, old->page, nullptr), old->event = p.event;  // tira o que a página do outro evento punha nela
+            if (old != actors.end()) old->event = p.event;
             next.push_back(old != actors.end() ? *old : Actor{p.piece, p.event});
         }
-        actors = std::move(next), story.place(all);
+        actors = std::move(next), placed = all, story.place(all);
     }
     for (Actor& a : actors) {
         a.page = story.page(a.piece), a.reach = 1;

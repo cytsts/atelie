@@ -66,6 +66,7 @@ private:
     std::map<std::string, ScriptFunction, std::less<>> known;  // dos outros módulos, as que os comandos usam
     std::map<std::string, std::map<std::string, std::optional<Value>>> worn;  // como era cada campo que uma página mudou
     std::vector<Actor> actors;
+    std::vector<Story::Place> placed;                       // as peças com evento, e a cena, como `story` as tem
     std::map<std::string, Route, std::less<>> routes;
     std::optional<size_t> seen;
     std::string hero, facing = "baixo", tapped, lent;  // `lent`: a última tela que um evento abriu

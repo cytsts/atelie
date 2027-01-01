@@ -160,7 +160,7 @@ void GameTrial::write(InputEnum k) {
     if (k == K_TAB) return turn_to(Part((part + 1) % 3));
     const char digit = k >= K_0 && k <= K_9 ? char('0' + (k - K_0)) : char(0), letter = k >= K_A && k <= K_Z ? char('a' + (k - K_A)) : k == K_SPACE || k == K_MINUS ? ' ' : digit;
     if (!editing.empty()) {
-        if (k == K_ESCAPE || k == GPAD_B) {
+        if (k == K_ESCAPE || k == GPAD_B || k == GPAD_START) {
             if (changed) return;                            // não há número no meio: fecha a tela, como nas outras abas
             kept = true, editing.clear(), number.clear();
         }

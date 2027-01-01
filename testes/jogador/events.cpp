@@ -609,6 +609,15 @@ static void just_given() {                                  // a peça que o scr
         check(color && (*color)[1] == 1 && !now.find("imagem.visivel"), told + ", e veste só a página do evento novo");
     }
 }
+static void changed_by_hand() {                             // a cena que muda de evento, e a peça que fica sem o dela
+    const auto side = [](const std::string& line) { return event(line, "gatilho = \"paralelo\"\n"); };
+    const std::string bound = std::string(scene("")).insert(scene("").find("\n[camera]"), "evento.nome = \"um\"\n");
+    Person p(field({{"a.cena.toml", bound + piece("p", "tinge", "[90, 90]") + "\n[s]\nscript.arquivo = \"s.lua\"\n"}, {"eventos/um.evento.toml", side("ligar \"a\"")}, {"eventos/dois.evento.toml", side("ligar \"b\"")},
+        {"eventos/tinge.evento.toml", "[evento]\nformato = 1\n\n[pagina.a]\nimagem.cor = [1, 0, 0]\n"}, {"s.lua", "local n = 0\nfunction passo() n = n + 1 if n == 20 then mudar('cena', 'evento.nome', 'dois') elseif n == 40 then tirar('p', 'evento.nome') end end\n"}}));
+    p.frame(10), check(p.state().on("a") && !p.state().on("b") && p.g->scene().pieces.at("p").find("imagem.cor"), "antes, vale o evento de cada um" + all(p.g->troubles));
+    p.frame(20), check(p.state().on("b"), "a cena que muda de evento passa a fazer o novo" + all(p.g->troubles)), p.frame(20);
+    check(!p.g->scene().pieces.at("p").find("imagem.cor"), "e a peça sem evento perde a aparência que ele dava" + all(p.g->troubles));
+}
 static void broken() {                                      // o que some, falha ou não abre no meio de um evento não prende o jogo
     {
         Person p(field({{"a.cena.toml", scene(piece("p", "pede", "[0, -25]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"s.lua", "local n = 0\nfunction passo() n = n + 1 if n == 40 and chave('a') then apagar('p') end end\n"},
@@ -789,6 +798,7 @@ static void trials_by_pad() {                               // só com o control
     p.push(GPAD_LY, 1), p.tap(GPAD_A), check(p.state().on("a"), "e sobe");
     p.tap(GPAD_R1), p.push(GPAD_LY, -1), p.tap(GPAD_A), check(shown(p, "numero", "visivel") == "true", "R1 troca de aba, e A escolhe a variável");
     p.tap(GPAD_B), check(p.trial->open() && shown(p, "numero", "visivel") == "false", "B desiste do número, e a tela fica");
+    p.tap(GPAD_A), check(shown(p, "numero", "visivel") == "true", "A abre o número outra vez"), p.tap(GPAD_START), check(p.trial->open() && shown(p, "numero", "visivel") == "false", "Start também só desiste do número");
     p.tap(GPAD_B), check(!p.trial->open(), "de novo, volta ao jogo");
     const Vec2 was = p.at();
     p.sticks = {{GPAD_LX, 1}}, p.frame(10), p.sticks.clear(), p.frame(), check(p.at().x > was.x, "e a alavanca é do jogo outra vez");
@@ -860,7 +870,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[2]}), "a letra abre");
-    talks(), nothing_lost(), triggers(), routes(), travels(), curtain(), halts(), beside(), dark(), rules(), fights(), real_fight(argv[5]), others(), by_script(), just_given(), broken(), trials(), trials_by_pad(), trials_in_between(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
+    talks(), nothing_lost(), triggers(), routes(), travels(), curtain(), halts(), beside(), dark(), rules(), fights(), real_fight(argv[5]), others(), by_script(), just_given(), changed_by_hand(), broken(), trials(), trials_by_pad(), trials_in_between(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }
