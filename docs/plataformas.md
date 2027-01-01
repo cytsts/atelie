@@ -31,7 +31,8 @@ entrada na 2.3.
 2. **Todo teto se mede no celular de verdade.** Meta: 60 quadros por segundo em 2D e 30 em 3D, por dez minutos, sem cair pelo calor. A memória
    ganha teto quando o primeiro aparelho for medido. O Android 17 limita a memória de cada aplicativo conforme o aparelho.
 3. **O jogo pode parar a qualquer momento.** Ligação, tela bloqueada, giro e outro aplicativo na frente: ele pausa, guarda e volta igual.
-4. **A tela pode ter qualquer formato.** Nada importante fica sob o recorte da câmera nem nas bordas de gesto.
+4. **A tela pode ter qualquer formato.** Nada importante fica sob o recorte da câmera nem nas bordas de gesto: as [telas do jogo](telas.md) cuidam
+   disso, com a área segura que a plataforma diz.
 5. **A regra do jogo não conhece o aparelho.** Ela recebe "pular", não "tecla espaço" nem "toque no canto".
 
 ## O que pesa no celular, e o que fazemos

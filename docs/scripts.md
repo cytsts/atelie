@@ -65,6 +65,8 @@ ensina ao editor também vira função, se for ensinado antes de `script_functio
 | `filhas` | (`pai`) | a lista dos números das peças que estão em `pai`; sem ele, das que estão soltas na cena |
 | `dizer` | `recado` | nada. Escreve um recado para quem está fazendo o jogo |
 
+Para abrir e mudar menu, opções e placar há outra lista, em [telas.md](telas.md#no-script).
+
 Os argumentos vão na ordem da tabela, ou pelo nome, entre chaves:
 
 ```lua
