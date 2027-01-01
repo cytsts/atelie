@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <map>
+#include <new>
 #include <tuple>
 #include <utility>
 
@@ -77,28 +78,33 @@ ma_result info_file(ma_vfs* vfs, ma_vfs_file file, ma_file_info* info) {
     if (r == MA_SUCCESS) info->sizeInBytes = ma_uint64(ma_int64(info->sizeInBytes) - f.rest + ma_int64(f.head.size()));
     return r;
 }
-ma_result open_file(ma_vfs* vfs, const char* path, ma_uint32 mode, ma_vfs_file* file) {
-    ma_vfs* disk = &static_cast<Disk*>(vfs)->real;
-    auto f = std::make_unique<File>();
-    ma_result r = ma_default_vfs_open(disk, path, mode, &f->real);
-    if (r != MA_SUCCESS) return r;
+// Põe em `head` o que os leitores veem no lugar do começo de um Ogg, e em `rest` onde o arquivo continua.
+ma_result find_start(ma_vfs* disk, File& f) {
     std::vector<uint8_t> start;
     const auto more = [&](size_t size) {                    // lê até o tamanho que se quer; diz se o arquivo chega lá
         const size_t had = start.size();
         size_t got = 0;
-        start.resize(size), ma_default_vfs_read(disk, f->real, start.data() + had, size - had, &got), start.resize(had + got);
+        start.resize(size), ma_default_vfs_read(disk, f.real, start.data() + had, size - had, &got), start.resize(had + got);
         return start.size() == size;
     };
-    if (more(4) && std::equal(start.begin(), start.end(), "OggS")) {
-        OggStart ogg;
-        for (size_t size = OggFirst;; size *= 2) {
-            const bool full = more(size);
-            ogg = ogg_start(start);
-            if (ogg.said != Ogg::Cut || !full || size >= OggMost) break;
-        }
-        if (ogg.said != Ogg::Fits) r = ogg.said == Ogg::Cut && start.size() == OggMost ? MA_TOO_BIG : MA_INVALID_FILE;
-        f->head = std::move(ogg.head), f->rest = ma_int64(ogg.rest);
+    if (!more(4) || !std::equal(start.begin(), start.end(), "OggS")) return MA_SUCCESS;
+    OggStart ogg;
+    for (size_t size = OggFirst;; size *= 2) {
+        const bool full = more(size);
+        ogg = ogg_start(start);
+        if (ogg.said != Ogg::Cut || !full || size >= OggMost) break;
     }
+    if (ogg.said != Ogg::Fits) return ogg.said == Ogg::Cut && start.size() == OggMost ? MA_TOO_BIG : MA_INVALID_FILE;
+    f.head = std::move(ogg.head), f.rest = ma_int64(ogg.rest);
+    return MA_SUCCESS;
+}
+ma_result open_file(ma_vfs* vfs, const char* path, ma_uint32 mode, ma_vfs_file* file) {
+    ma_vfs* disk = &static_cast<Disk*>(vfs)->real;
+    std::unique_ptr<File> f(new (std::nothrow) File);
+    if (!f) return MA_OUT_OF_MEMORY;
+    ma_result r = ma_default_vfs_open(disk, path, mode, &f->real);
+    if (r != MA_SUCCESS) return r;
+    try { r = find_start(disk, *f); } catch (const std::bad_alloc&) { r = MA_OUT_OF_MEMORY; }  // quem chama é C, e exceção não pode passar por ele
     if (r == MA_SUCCESS) r = ma_default_vfs_seek(disk, f->real, f->rest, ma_seek_origin_start);
     if (r != MA_SUCCESS) return ma_default_vfs_close(disk, f->real), r;
     *file = f.release();
