@@ -264,6 +264,11 @@ int Story::choose(const std::string& event, const std::string& where) const {
 void Story::look() {
     if (seen == state.changes) return;
     seen = state.changes;
+    for (auto& [key, r] : side) if (r.away && !r.stack.empty()) {  // quem corre fora da cena dele também deixa de repetir quando a página já não vale
+        const Tales::Code* code = r.stack.front().code;
+        const int page = choose(code->event, r.home);
+        r.old |= page < 0 || code != &tales.code(code->event, size_t(page));
+    }
     for (Seat& s : seats) {
         const int page = choose(s.event, s.home), was = s.page;
         if (page == was) continue;

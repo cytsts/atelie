@@ -121,13 +121,21 @@ std::string GameMaps::go(Trip t) {
     if (!dark) { left = trip->seconds > 0 ? trip->seconds + 2 * double(Game::Step) : 0; if (left > 0) veil(1, trip->seconds); }
     return "";
 }
-void GameMaps::veil(double much, double seconds, int after) {
+void GameMaps::veil(double much, double seconds, int after, const Value::Numbers* color) {
     const auto f = known.find("escurecer");
     if (f == known.end()) return;
     Arguments with{{"quanto", much}, {"segundos", seconds}};
     if (after) with.emplace("depois", after);
+    if (color) with.emplace("cor", Value(Value::Numbers(color->begin(), color->begin() + 3)));
     const ScriptReply r = f->second(with);
     veiled = r.gives && r.gives->as<double>() ? int(*r.gives->as<double>()) : 0;
+}
+void GameMaps::wait() { alone = Alone, heard = effects.veils; }
+void GameMaps::clear_alone(double seconds) {
+    if (alone <= 0) return;
+    if (effects.veils != heard || (!effects.effects.covering() && effects.effects.cover()[3] < 1)) { alone = 0; return; }  // alguém já cuida disso, ou não há o que clarear
+    if (effects.effects.covering() || (busy && busy())) return;
+    if ((alone -= seconds) <= 1e-6) alone = 0, veil(0, Trip{}.seconds);
 }
 void GameMaps::arrive(Game& g) {
     const Trip t = *std::exchange(trip, {});
@@ -164,12 +172,14 @@ void GameMaps::arrive(Game& g) {
     if (landed) landed(who, t.side);
 }
 void GameMaps::open(Game& g) {
-    looked = false, news.reset();
+    looked = false, news.reset(), alone = 0;
+    const auto color = std::exchange(dark, {});
     if (!trip) { inside = nullptr; return; }
     if (trip->scene != g.playing()) { trip.reset(), leaving = false, g.still = false; return; }  // outro pediu outra cena no mesmo passo: o lugar não é desta
     const double seconds = trip->seconds;
     arrive(g);
     if (seconds > 0) veil(1, 0), veil(0, seconds, veiled);   // abre escura, e clareia
+    else if (color) veil(1, 0, 0, &*color), wait();         // quem sai com a tela coberta chega com ela coberta: clareia quem a escureceu
 }
 void GameMaps::before(Game& g, float) {
     looked = false;
@@ -177,24 +187,29 @@ void GameMaps::before(Game& g, float) {
     if (inside) { const TileMap* m = here(); if (!m || !g.scene().pieces.contains(walker)) inside = nullptr; else if (const auto c = cell_of(walker); m->passage_at(c[0], c[1]) != inside) inside = nullptr; }
 }
 void GameMaps::step(Game& g, float seconds) {
-    if (!trip) return;
+    if (!trip) return clear_alone(double(seconds));
     if (leaving) {                                          // a cena não abriu, e o aviso já diz por quê: a de antes continua, e volta a clarear
         const double back = trip->seconds;
-        trip.reset(), leaving = false, g.still = false;
-        if (back > 0) veil(0, back);
+        trip.reset(), leaving = false, g.still = false, dark.reset();
+        if (back > 0) veil(0, back); else wait();
         return;
     }
     if ((left -= double(seconds)) > 1e-6) return;
-    if (!trip->scene.empty()) { leaving = true, g.go(trip->scene); return; }
+    if (!trip->scene.empty()) {
+        if (const auto& now = effects.effects.cover(); trip->seconds <= 0 && now[3] >= 1) dark = now;
+        leaving = true, g.go(trip->scene);
+        return;
+    }
     const double back = trip->seconds;
+    const bool other = !trip->map.empty();                  // só mudar de lugar não mexe no escuro, que é de quem conta a cena
     arrive(g);
-    if (back > 0) veil(0, back);
+    if (back > 0) alone = 0, veil(0, back); else if (other) wait();
 }
 
 // ---- o que os scripts ganham ----
 void GameMaps::offer(Game& g, std::vector<ScriptFunction>& list) {
     game = &g, looked = false;
-    if (std::exchange(of, g.opened()) != g.opened()) trip.reset(), leaving = false, g.still = false, inside = nullptr, news.reset();
+    if (std::exchange(of, g.opened()) != g.opened()) trip.reset(), leaving = false, g.still = false, inside = nullptr, news.reset(), dark.reset(), alone = 0;
     known.clear();
     for (const ScriptFunction& f : list) if (f.name == "escurecer" || f.name == "sortear") known.emplace(f.name, f.run);
     for (ScriptFunction& f : map_questions([this] { return here(); })) list.push_back(std::move(f));

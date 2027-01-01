@@ -69,6 +69,7 @@ private:
     std::optional<size_t> seen;
     std::string hero, facing = "baixo", tapped, lent;  // `lent`: a última tela que um evento abriu
     Vec2 was;                                               // onde quem joga estava no passo anterior
+    size_t mover = 0;                                       // o evento que prendia o jogo na última chegada; zero, nenhum
     bool walks = false, wiped = false;                      // `wiped`: o dedo que fechou a conversa ainda pode valer como toque
     std::optional<Kept> resume;
     std::optional<std::array<int, 2>> stood;                // o lugar da grade em que quem joga estava

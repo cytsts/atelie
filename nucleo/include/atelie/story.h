@@ -155,6 +155,7 @@ public:
     bool call(const Tales::Code&, const std::string& piece);  // estes comandos, que vivem até ele acabar
     bool automatic = true;                                  // começa sozinho os gatilhos sozinho e paralelo; falso nos testes
     bool busy() const { return main.has_value(); }          // há um que prende
+    size_t holder() const { return main ? main->number : 0; }  // qual; zero, nenhum. O número não se repete
     void step(double seconds);
     void answer(const Value& v);                            // a opção, o número, ou "vitoria", "derrota" e "fuga"
     bool waits() const { return asking.has_value(); }       // alguém espera resposta

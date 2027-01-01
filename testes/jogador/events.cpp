@@ -358,7 +358,12 @@ static void dark() {                                       // na viagem de um sc
     Person q(game("em = {0, 0}"));
     q.frame(8), q.touch(spot(q)), q.frame(80), check(!q.maps->going() && q.state().number("m") == 0, "o toque dado no escuro não vale na chegada");
     q.touch(spot(q)), check(q.state().number("m") == 1, "e o de depois vale");
-    check(p.g->troubles.empty() && q.g->troubles.empty(), all(p.g->troubles) + all(q.g->troubles));
+    Person r(field({{"a.cena.toml", scene(piece("porta", "porta", "[40, 0]") + piece("outra", "porta", "[0, 200]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"eventos/porta.evento.toml", event("variavel \"n\" soma=1", "gatilho = \"encostar\"\npassa = true\n")},
+        {"s.lua", "local n = 0\nfunction passo() n = n + 1 ir{em = {n, 200}, quem = 'outra', segundos = 0} end\n"}}));
+    r.frame(3), r.keys = {K_RIGHTARROW}, r.frame(20), check(r.at().x > 20 && r.at("outra").x > 20 && r.state().number("n") == 1, "a viagem de outra peça, sem escuro, não o prende: " + std::to_string(r.at().x) + ", " + std::to_string(r.at("outra").x));
+    Person s(field({{"a.cena.toml", scene(piece("outra", "nada", "[0, 200]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"eventos/nada.evento.toml", event("parar")}, {"s.lua", "local n = 0\nfunction passo() n = n + 1 if n == 5 then ir{em = {9, 200}, quem = 'outra', segundos = 0.5} end end\n"}}));
+    s.frame(8), s.keys = {K_RIGHTARROW}, s.frame(20), check(s.maps->going() && s.at().x == 0, "mas com a tela escurecendo ele espera: " + std::to_string(s.at().x));
+    check(p.g->troubles.empty() && q.g->troubles.empty() && r.g->troubles.empty(), all(p.g->troubles) + all(q.g->troubles) + all(r.g->troubles));
 }
 static void beside() {                                     // o paralelo que pede a viagem segue do outro lado, como o que prende
     const std::string Side = "gatilho = \"paralelo\"\n";
@@ -379,16 +384,52 @@ static void halts() {                                      // a chegada acaba co
     p.frame(200), check(p.at().x == 0 && p.at().y == 100 && p.at("q").x == 0 && p.at("q").y == 300 && p.state().on("b"), "e continua lá, como a outra peça que viajou, e quem esperava a rota segue: " + std::to_string(p.at().x) + ", " + std::to_string(p.at("q").x));
     check(p.g->troubles.empty(), all(p.g->troubles));
 }
-static void curtain() {                                    // o escuro do guia, quando a cena troca: a nova já aparece coberta, e clareia
-    Person p(field({{"a.cena.toml", scene(piece("p", "leva", "[-100, -100]"))}, {"b.cena.toml", scene("")}, {"eventos/leva.evento.toml", event("efeito \"escurecer\" quanto=1 segundos=0.3 espera=true\nir \"b.cena.toml\"\nefeito \"escurecer\" quanto=1 segundos=0\nefeito \"escurecer\" quanto=0 segundos=0.5", "gatilho = \"sozinho\"\nsem_chave = \"a\"\n")}}));
-    const auto cover = [&] { p.g->show(1280, 720); float a = 0; for (const Sprite& one : p.g->sprites.list) if (one.size.x >= 300) a = std::max(a, one.color.a); return a; };
-    for (int i = 0; i < 100 && p.g->playing() != "b.cena.toml"; i++) p.frame();
-    p.state().turn("a", true);
-    const float first = cover();
-    p.frame(15);
-    const float half = cover();
-    p.frame(30), check(first > .9f && half > .2f && half < .8f && cover() < .02f, "a cena nova aparece coberta, e clareia aos poucos: " + std::to_string(first) + ", " + std::to_string(half) + ", " + std::to_string(cover()));
-    check(p.g->troubles.empty(), all(p.g->troubles));
+static void curtain() {                                    // quem sai com a tela coberta chega com ela coberta, e assim fica até alguém clarear
+    const std::string Once = "gatilho = \"sozinho\"\nsem_chave = \"a\"\n", Dark = "ligar \"a\"\nesperar 0.8\nefeito \"escurecer\" quanto=1 segundos=0.3 espera=true\n", Clear = "\nefeito \"escurecer\" quanto=0 segundos=0.3";
+    const auto play = [&](const std::string& commands, const std::string& script, const std::string& there, int frames, int shade = 0) {  // quanto da tela está coberto a cada quadro, e em que quadro se chega
+        std::map<std::string, std::string> files{{"folha.png", sheet()}, {"mapas/a.mapa.toml", map()}, {"mapas/c.mapa.toml", map()}, {"a.cena.toml", scene(holds("mapas/a.mapa.toml") + (commands.empty() ? "" : piece("p", "leva", "[-100, -100]")) + (script.empty() ? "" : "\n[s]\nscript.arquivo = \"s.lua\"\n"))},
+            {"b.cena.toml", scene(holds("mapas/c.mapa.toml") + (there.empty() ? "" : "\n[t]\nscript.arquivo = \"t.lua\"\n"))}, {"s.lua", "local n = 0\n" + script}, {"t.lua", "local n = 0\n" + there}};
+        if (!commands.empty()) files["eventos/leva.evento.toml"] = event(commands, Once);
+        Person p(field(files));
+        std::pair<std::vector<float>, size_t> seen{{}, 0};
+        bool tinted = true;
+        for (int i = 0; i < frames; i++) {
+            p.frame(), p.g->show(1280, 720);
+            float a = 0;
+            for (const Sprite& one : p.g->sprites.list) if (one.size.x >= 300) { a = std::max(a, one.color.a); if (one.color.r != float(shade)) tinted = false; }
+            seen.first.push_back(a);
+            if (!seen.second && p.maps->file() == "mapas/c.mapa.toml") seen.second = seen.first.size() - 1;
+        }
+        check(tinted && seen.second, "a cor é a de quem escureceu, e se chega");
+        check(p.g->troubles.empty(), all(p.g->troubles));
+        return seen;
+    };
+    const auto smooth = [](const char* what, const std::pair<std::vector<float>, size_t>& seen, size_t least, size_t most) {  // escurece, fica, e só então clareia, sem voltar atrás nem de uma vez; `least` e `most`: quantos quadros fica coberta depois de chegar
+        const auto& [a, arrived] = seen;
+        size_t first = 0, last = 0;
+        for (size_t i = 0; i < a.size(); i++) if (a[i] >= .999f) { if (!first) first = i; last = i; }
+        bool good = first > 0 && arrived >= first && arrived <= last && a.back() == 0;
+        for (size_t i = 1; i < a.size(); i++) good = good && (i <= first ? a[i] >= a[i - 1] : i <= last ? a[i] >= .999f : a[i] <= a[i - 1] && a[i] > a[i - 1] - .2f);
+        std::string told;
+        for (size_t i = arrived > 3 ? arrived - 3 : 0; i < std::min(a.size(), arrived + 6); i++) told += " " + std::to_string(a[i]);
+        check(good && last - arrived >= least && last - arrived <= most, std::string(what) + ": coberta do quadro " + std::to_string(first) + " ao " + std::to_string(last) + ", e chegou no " + std::to_string(arrived) + ":" + told);
+    };
+    for (const auto& [where, to] : {std::pair{"ir \"b.cena.toml\"", "cena = 'b.cena.toml'"}, std::pair{"ir mapa=\"mapas/c.mapa.toml\"", "mapa = 'mapas/c.mapa.toml'"}}) {
+        const bool other = std::string(to).starts_with("cena");
+        const std::string leaves = std::string("function passo() n = n + 1 if n == 50 then escurecer(1, 0.3) end if n == 75 then ir{") + to + ", segundos = 0} end", opens = "function comeco() escurecer(0, 0.3) end";
+        smooth(where, play(Dark + where + Clear, "", "", 150), 0, 3);
+        smooth("a viagem logo depois de o jogo abrir", play(std::string(Dark).replace(Dark.find("0.8"), 3, "0.1") + where + Clear, "", "", 110), 0, 3);
+        smooth(to, play("", leaves + (other ? " end" : " if n == 76 then escurecer(0, 0.3) end end"), other ? opens : "", 150), 0, 3);
+        smooth("o evento que espera no escuro", play(Dark + where + "\nesperar 2" + Clear, "", "", 300), 115, 125);
+        smooth("o evento que não clareia", play(Dark + where, "", "", 200), 55, 65);
+        smooth("o script que não clareia", play("", leaves + " end", "", 200), 55, 65);
+        smooth("o script que pede o escuro de novo", play("", leaves + (other ? " end" : " if n == 76 then escurecer(1, 0) end if n == 196 then escurecer(0, 0.3) end end"), other ? "function passo() n = n + 1 if n == 1 then escurecer(1, 0) end if n == 121 then escurecer(0, 0.3) end end" : "", 300), 115, 125);
+        smooth("o escuro pedido de novo fica quanto se quer", play(Dark + where + "\nefeito \"escurecer\" quanto=1 segundos=0\nesperar 2" + Clear, "", "", 300), 115, 125);
+    }
+    const std::string white = std::string(Dark).replace(Dark.find("quanto=1"), 8, "quanto=1 cor=[1, 1, 1]");
+    smooth("o branco continua branco", play(white + "ir \"b.cena.toml\"" + Clear, "", "", 150, 1), 0, 3);
+    const auto half = play(std::string(Dark).replace(Dark.find("quanto=1"), 8, "quanto=0.5") + "ir \"b.cena.toml\"", "", "", 120);
+    check(std::fabs(half.first[half.second - 1] - .5f) < .02f && half.first[half.second + 2] == 0, "e a meia luz não passa para a outra cena");
 }
 static void rules() {                                       // o que o mapa diz vale para quem anda por evento: lado fechado, balcão e região
     const std::string tiles = "[azulejo.3]\nfecha = [\"direita\"]\n\n[azulejo.4]\nbalcao = true\nfecha = [\"cima\", \"direita\", \"baixo\", \"esquerda\"]\n\n[azulejo.5]\nfecha = [\"baixo\"]\n\n";

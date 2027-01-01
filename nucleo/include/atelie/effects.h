@@ -48,6 +48,8 @@ public:
     // ---- para conferir ----
     size_t moving() const { return moves.size(); }
     size_t dust() const { return motes.size(); }
+    const Value::Numbers& cover() const { return veil; }    // vermelho, verde, azul, e quanto da tela o script tem coberto agora
+    bool covering() const { for (const Move& m : moves) if (m.kind == Veil && !m.lost) return true; return false; }  // isso ainda vai mudar
 
 private:
     enum Kind : uint8_t { Slide, Turn, Grow, Tint, Fade, Flip, Veil, Tone, Shake, Rain, Dust, Strike };  // na ordem de `switches`
