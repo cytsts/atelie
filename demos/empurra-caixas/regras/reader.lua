@@ -1,7 +1,10 @@
 -- SPDX-License-Identifier: MIT
 -- Lê uma fase do texto: a linha do nome e o desenho. Fase errada é recusada, com a linha e o motivo.
 -- O que cada letra do desenho quer dizer está no README.
-local reader = {LARGEST = 32}                                  -- casas de cada lado: a fase inteira se lê numa chamada
+local reader = {
+  LARGEST = 32,                                                -- casas de cada lado: a fase inteira se lê numa chamada
+  LONGEST_LINE = 200, LONGEST_TEXT = 8192,                     -- em bytes: tirar espaços de uma linha enorme demora, e o teto de instruções não vê
+}
 
 local MEANS = {
   ["#"] = {wall = true}, [" "] = {}, ["$"] = {box = true}, ["."] = {goal = true}, ["@"] = {player = true},
@@ -12,9 +15,12 @@ local function at(line, why) return nil, "linha " .. line .. ": " .. why end
 
 -- As linhas do desenho e o nome. `first` é o número da primeira linha do texto no arquivo.
 local function split(text, first)
+  if #text > reader.LONGEST_TEXT then return at(first, "o texto da fase tem no máximo " .. reader.LONGEST_TEXT .. " letras") end
   local rows, name, top, ended, number = {}, nil, nil, false, first - 1
   for line in (text .. "\n"):gmatch("(.-)\n") do
-    number, line = number + 1, line:gsub("%s+$", "")
+    number = number + 1
+    if #line > reader.LONGEST_LINE then return at(number, "a linha tem no máximo " .. reader.LONGEST_LINE .. " letras") end
+    line = line:gsub("%s+$", "")
     if line == "" then
       ended = top ~= nil
     elseif not name then
