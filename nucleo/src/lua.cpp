@@ -196,10 +196,25 @@ struct Data {
     bool table = false;
     std::vector<Data> pairs;                                // da tabela: chave, valor, chave, valor
 };
-// Copia o que está em `at`. `room` é quanto ainda cabe, em bytes; `path` diz onde está o que não pode passar.
-void gather(lua_State* L, int at, Data& out, size_t& room, const std::string& path, int depth = 0) {
+// O nome como sai na mensagem: o comprido, só o começo, sem partir uma letra.
+std::string short_name(const std::string& name) {
+    size_t size = std::min<size_t>(name.size(), 60);
+    while (size < name.size() && size && (uint8_t(name[size]) & 0xC0) == 0x80) size--;
+    return name.substr(0, size) + (size < name.size() ? "..." : "");
+}
+// As tabelas em volta do valor que está sendo copiado, da de dentro para a de fora. `key` é a chave de onde ele está em `table`.
+struct Around { const void* table; const Around* out; int depth; const Data* key; };
+// Onde ele está, como .casas[3]. Só se monta ao recusar: fazer isto a cada valor, com uma chave enorme, pararia o quadro.
+std::string trail(const Around* a) {
+    if (!a) return "";
+    const auto* text = std::get_if<std::string>(&a->key->one);
+    const auto* whole = std::get_if<lua_Integer>(&a->key->one);
+    return trail(a->out) + (text ? "." + short_name(*text) : whole ? "[" + std::to_string(*whole) + "]" : "[?]");
+}
+// Copia o que está em `at`. `room` é quanto ainda cabe, em bytes; `name` é como o valor se chama na recusa.
+void gather(lua_State* L, int at, Data& out, size_t& room, const char* name, const Around* around = nullptr) {
     at = lua_absindex(L, at);
-    const auto refuse = [&](const char* why) { luaL_error(L, "%s: %s", path.c_str(), why); };
+    const auto refuse = [&](const char* why) { luaL_error(L, "%s%s: %s", name, trail(around).c_str(), why); };
     const auto spend = [&](size_t bytes) { if (bytes > room) refuse("é grande demais para passar entre o jogo e a conta ao lado"); room -= bytes; };
     spend(sizeof(Data));
     switch (lua_type(L, at)) {
@@ -210,16 +225,20 @@ void gather(lua_State* L, int at, Data& out, size_t& room, const std::string& pa
     case LUA_TTABLE: break;
     default: refuse("só passam valores: sim ou não, número, texto e tabela deles");
     }
-    if (depth == 50) refuse("tabela dentro de tabela demais, ou uma que contém ela mesma");
+    const void* itself = lua_topointer(L, at);
+    const int depth = around ? around->depth + 1 : 0;
+    for (const Around* a = around; a; a = a->out) if (a->table == itself) refuse("não passa uma que contém ela mesma");
+    if (depth == 50) refuse("tabela dentro de tabela demais");
     luaL_checkstack(L, 4, "tabela dentro de tabela demais");
     out.table = true;
     for (lua_pushnil(L); lua_next(L, at); lua_pop(L, 1)) {
         const int kind = lua_type(L, -2);
         if (kind == LUA_TTABLE) refuse("a chave de uma tabela é número, texto, ou sim ou não");
-        gather(L, -2, out.pairs.emplace_back(), room, path, depth + 1);
-        const auto* text = std::get_if<std::string>(&out.pairs.back().one);
-        const auto* whole = std::get_if<lua_Integer>(&out.pairs.back().one);
-        gather(L, -1, out.pairs.emplace_back(), room, text ? path + "." + *text : path + (whole ? "[" + std::to_string(*whole) + "]" : "[?]"), depth + 1);
+        out.pairs.resize(out.pairs.size() + 2);
+        Data &key = out.pairs[out.pairs.size() - 2], &value = out.pairs.back();
+        gather(L, -2, key, room, name, around);
+        const Around here{itself, around, depth, &key};
+        gather(L, -1, value, room, name, &here);
     }
 }
 void push(lua_State* L, const Data& d) {
@@ -402,7 +421,7 @@ int compute(lua_State* L) {
     push(L, w.with);
     lua_call(L, 1, 1);
     size_t room = machine(L).limits.memory;
-    gather(L, -1, w.gives, room, w.name + ": resultado");
+    gather(L, -1, w.gives, room, (w.name + ": resultado").c_str());
     return 0;
 }
 int arrive(lua_State* L) {
