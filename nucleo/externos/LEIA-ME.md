@@ -11,5 +11,5 @@ Só `nucleo/src/lua.cpp` inclui o que está em `lua/`, e o validador recusa quem
 [docs/scripts.md](../../docs/scripts.md#outra-linguagem).
 
 A soma de cada arquivo do Lua está em `lua/SHA256SUMS`, e se confere com `cd nucleo/externos/lua && sha256sum -c SHA256SUMS`. O `LICENSE` é o
-texto que fecha o `lua.h`. Os arquivos vieram da cópia da versão 5.4.8 que o pacote `lua-src` 550.0.0, do crates.io, traz; **falta compará-los uma
-vez com o `lua-5.4.8.tar.gz` de lua.org**.
+texto que fecha o `lua.h`. Os arquivos são os do `lua-5.4.8.tar.gz` de lua.org
+(SHA-256 `4f18ddae154e793e46eeab727c59ef1c0c0c2b744e7b94219710d76f530629ae`), conferidos um a um.
