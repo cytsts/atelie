@@ -272,8 +272,13 @@ end
 --   kings_only     15 lances de cada lado só de damas, sem tomada (8.4)
 --   balance        os dois com dama, sem tomada nem dama nova: 30 lances de cada lado com 4 ou 5 peças, 60 com 6 ou 7 (8.5)
 --   long_diagonal  três peças, com dama, contra uma dama na diagonal grande, 5 lances de cada lado (8.6)
+--   too_long       chegou ao tamanho máximo, draughts.LONGEST, sem vencedor; quem diz é o projeto, e não a FMJD
 --   few_pieces     duas damas, dama e pedra, ou uma dama, contra uma dama, 5 lances de cada lado (8.7)
-function draughts.outcome(game) return ended(game, draughts.moves(game)) end
+function draughts.outcome(game)
+  local winner, why = ended(game, draughts.moves(game))
+  if not why and #game.log >= draughts.LONGEST then return 0, "too_long" end
+  return winner, why
+end
 
 local TOO_LONG = "a partida passa do tamanho máximo, de " .. draughts.LONGEST .. " meios-lances"
 
@@ -312,6 +317,7 @@ end
 
 -- Joga de novo uma partida gravada, aos poucos para caber no teto do script, e recusa o que a regra não deixa. Devolve uma função: cada
 -- chamada, com quantos meios-lances refazer agora, devolve nil enquanto falta; no fim, a partida, ou false e o porquê.
+-- A lista é copiada ao começar: mudá-la depois não muda o que se lê.
 draughts.SLICE = 100                                        -- quantos meios-lances refazer por passo do jogo
 function draughts.replaying(list)
   local game, wrong, done = nil, nil, 2
@@ -323,6 +329,7 @@ function draughts.replaying(list)
     wrong = "depois da posição vem a semente da máquina, ou um texto vazio"
   else
     game, wrong = draughts.new(list[1], tonumber(list[2]))
+    list = table.move(list, 1, #list, 1, {})
   end
   return function(slice)
     if wrong then return false, wrong end

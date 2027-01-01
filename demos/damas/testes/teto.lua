@@ -50,7 +50,8 @@ local function stretch()
     if not move.taken then
       local king = math.abs(long.board[move.from]) == 2
       assert(draughts.play(long, move))
-      local bad = draughts.outcome(long) or draughts.moves(long).most > 0
+      local _, why = draughts.outcome(long)
+      local bad = why and why ~= "too_long" or draughts.moves(long).most > 0
       draughts.undo(long)
       luck, seed = draughts.draw(seed, 50)
       local worth = luck + (king == (long.kings_only < 28) and 100 or 0)
@@ -64,7 +65,9 @@ end
 local function keep()
   if not saved then
     saved = assert(draughts.record(long))
-    reading = draughts.replaying(saved)
+    local lent = table.move(saved, 1, #saved, 1, {})
+    reading = draughts.replaying(lent)
+    for i = 3, #lent do lent[i] = "a1-h8" end               -- quem emprestou a lista mexe nela, e a leitura não muda
     return
   end
   if not longest then
@@ -75,7 +78,12 @@ local function keep()
   end
   if table.concat(draughts.record(longest), " ") ~= table.concat(saved, " ") then error("a partida refeita é outra") end
   local next_move = draughts.moves(longest)[1]
-  if draughts.outcome(longest) then error("a partida comprida acabou sozinha") end
+  local winner, how = draughts.outcome(longest)
+  if winner ~= 0 or how ~= "too_long" then error("no tamanho máximo a partida acaba empatada: " .. tostring(winner) .. ", " .. tostring(how)) end
+  local last = longest.log[#longest.log].move
+  draughts.undo(longest)
+  if draughts.outcome(longest) then error("a partida acabou antes do tamanho máximo") end
+  assert(draughts.play(longest, last))
   local function refused(what, done, why)
     if done ~= false or not tostring(why):find("tamanho máximo") then error(what .. " aceitou a partida comprida demais: " .. tostring(why)) end
   end

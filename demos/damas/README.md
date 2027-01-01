@@ -77,7 +77,7 @@ gravada no meio e aberta depois segue igual até o fim, desde que se guarde a qu
 número como `double`. Entre duas pessoas, não precisa dela.
 
 **Partida comprida.** A regra deixa uma partida durar milhares de lances. Aqui ela tem no máximo 1.000 meios-lances, em `draughts.LONGEST`: daí em
-diante `play`, `record` e `replaying` recusam, com o motivo, e a tela encerra a partida. Abrir uma desse tamanho gasta 2 milhões de
+diante `play`, `record` e `replaying` recusam, com o motivo, e `outcome` responde empate, `too_long`, se ninguém venceu no último lance. Abrir uma desse tamanho gasta 2 milhões de
 instruções, o dobro do teto de um script, e por isso vai de 100 em 100 meios-lances: a fatia mais cara gastou 210 mil. Gravar cabe numa chamada, com
 17 mil. `draughts.replay(saved)` faz tudo de uma vez, e serve fora do script ou para partida curta: trezentos meios-lances gastam 592 mil.
 
