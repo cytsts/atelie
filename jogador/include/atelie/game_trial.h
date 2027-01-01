@@ -42,8 +42,10 @@ private:
     Part part = Switches;
     std::vector<Entry> all[3];
     std::vector<size_t> found;
+    std::string typed() const;                              // o número que se escreve, com a vírgula do idioma
     std::string wanted, editing, number;                    // o que se procura; a variável escolhida, e o número que se escreve para ela
     std::vector<InputEnum> before;                          // o que estava apertado no quadro anterior
+    bool changed = false;                                   // a escolhida já mudou, e não há outro número no meio: Esc fecha
     bool kept = false;                                      // o Enter ou o Esc foi de quem escrevia, até soltar
 };
 }  // namespace atelie

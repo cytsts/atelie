@@ -2,6 +2,7 @@
 #include "atelie/game_trial.h"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <set>
 
@@ -87,7 +88,7 @@ void GameTrial::find() {
     fill();
     to_first_row();
     put("procura", "texto", tell("procura", {wanted + "_", game.languages.number(double(found.size())), game.languages.number(double(many))}));
-    say(tell(found.empty() ? "nada" : found.size() < many ? "mais" : part == Switches ? "dica_chave" : part == Variables ? "dica_variavel" : "dica_evento"));
+    say(tell(list.empty() ? std::array{"sem_chave", "sem_variavel", "sem_evento"}[part] : found.empty() ? "nada" : found.size() < many ? "mais" : part == Switches ? "dica_chave" : part == Variables ? "dica_variavel" : "dica_evento"));
 }
 void GameTrial::to_first_row() {                            // a lista vai à linha quando a escolhida muda: escolhe a primeira, e no fim nenhuma fica marcada
     for (const int row : {0, found.empty() ? 0 : 1, 0}) put(Lists[part], "escolhido", row), screens.arrange();
@@ -105,7 +106,12 @@ void GameTrial::fill() {
     const bool edits = part == Variables && !editing.empty();
     put("numero", "visivel", edits);
     put("fundo", "visivel", edits);
-    if (edits) put("numero", "texto", tell("numero", {shorten(editing, 120), game.languages.number(state.number(editing)), number + "_"}));
+    if (edits) put("numero", "texto", tell("numero", {shorten(editing, 120), game.languages.number(state.number(editing)), typed() + "_"}));
+}
+std::string GameTrial::typed() const {
+    std::string s = number;
+    if (const size_t dot = s.find('.'); dot != s.npos) s.replace(dot, 1, game.languages.text("numero.virgula"));
+    return s;
 }
 void GameTrial::turn_to(Part p) {
     GameScreen* s = screens.find(Name);
@@ -147,15 +153,21 @@ void GameTrial::paint(Brush& b, const GameView& v) {
 
 // ---- mudar ----
 void GameTrial::write(InputEnum k) {
+    static constexpr std::pair<InputEnum, InputEnum> Pad[] = {{K_KP_INS, K_0}, {K_KP_END, K_1}, {K_KP_DOWNARROW, K_2}, {K_KP_PGDN, K_3}, {K_KP_LEFTARROW, K_4}, {K_KP_NUMPAD_5, K_5}, {K_KP_RIGHTARROW, K_6}, {K_KP_HOME, K_7},
+                                                              {K_KP_UPARROW, K_8}, {K_KP_PGUP, K_9}, {K_KP_MINUS, K_MINUS}, {K_KP_DEL, K_PERIOD}};  // o teclado numérico: o motor dá a tecla, e não o que o NumLock faz dela
+    for (const auto& [pad, same] : Pad) if (k == pad) k = same;
     if (k == K_F9) return leave();
     if (k == K_TAB) return turn_to(Part((part + 1) % 3));
     const char digit = k >= K_0 && k <= K_9 ? char('0' + (k - K_0)) : char(0), letter = k >= K_A && k <= K_Z ? char('a' + (k - K_A)) : k == K_SPACE || k == K_MINUS ? ' ' : digit;
     if (!editing.empty()) {
-        if (k == K_ESCAPE || k == GPAD_B) kept = true, editing.clear(), number.clear();
+        if (k == K_ESCAPE || k == GPAD_B) {
+            if (changed) return;                            // não há número no meio: fecha a tela, como nas outras abas
+            kept = true, editing.clear(), number.clear();
+        }
         else if ((k == K_ENTER || k == K_KP_ENTER) && !number.empty()) {
             double n = 0;
             kept = true;
-            if (const auto [end, wrong] = std::from_chars(number.data(), number.data() + number.size(), n); wrong != std::errc() || end != number.data() + number.size()) return say(tell("numero_errado", {number}));
+            if (const auto [end, wrong] = std::from_chars(number.data(), number.data() + number.size(), n); wrong != std::errc() || end != number.data() + number.size()) return say(tell("numero_errado", {typed()}));
             return change(n);
         }
         else if (digit && number.size() < 15) number += digit;
@@ -163,6 +175,7 @@ void GameTrial::write(InputEnum k) {
         else if ((k == K_PERIOD || k == K_COMMA) && number.find('.') == number.npos) number += '.';
         else if (k == K_BACKSPACE && !number.empty()) number.pop_back();
         else return;
+        changed = false;
         return fill();
     }
     if (k == K_BACKSPACE && !wanted.empty()) wanted.pop_back();
@@ -170,7 +183,7 @@ void GameTrial::write(InputEnum k) {
     else return;
     find();
 }
-void GameTrial::change(double value) { events.story.state.set(editing, value), number.clear(), fill(), say(tell("mudou", {shorten(editing, 120), game.languages.number(events.story.state.number(editing))})); }
+void GameTrial::change(double value) { events.story.state.set(editing, value), number.clear(), changed = true, fill(), say(tell("mudou", {shorten(editing, 120), game.languages.number(events.story.state.number(editing))})); }
 void GameTrial::chosen(const ScreenEvent& e) {
     if (e.control == "sair") return leave();
     if (e.control == "partes") {
@@ -184,7 +197,7 @@ void GameTrial::chosen(const ScreenEvent& e) {
     put(Lists[part], "escolhido", 0);
     GameState& state = events.story.state;
     if (part == Switches) state.turn(one.name, !state.on(one.name)), fill(), say(tell("mudou", {shorten(one.label, 120), tell(state.on(one.name) ? "ligada" : "desligada")}));
-    else if (part == Variables) editing = one.name, number.clear(), fill(), say(tell("dica_numero"));
+    else if (part == Variables) editing = one.name, number.clear(), changed = false, fill(), say(tell("dica_numero"));
     else if (const std::string why = events.begin(one.name); !why.empty()) say(tell(why.c_str()));
     else leave();
 }

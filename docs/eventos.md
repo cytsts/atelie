@@ -524,9 +524,9 @@ Com `build/jogador/jogador PASTA` na janela, **F9** para o jogo e abre a tela de
 | letras e números | procura, no nome e na frase de `estado.toml`. Maiúscula, acento e a ordem das palavras não importam |
 | **Tab** | passa de chaves a variáveis e a eventos |
 | **Enter** | liga ou desliga a chave; escolhe a variável, e aí se escreve o número; volta ao jogo e começa o evento |
-| **Esc** ou **F9** | volta ao jogo |
+| **Esc** ou **F9** | volta ao jogo. Com um número no meio, **Esc** só desiste dele |
 
-Também com o mouse. As chaves próprias das peças desta cena estão na lista, como `bau-1 · aberto`. O evento começa pela primeira peça da cena que o tem, na página que serve agora, e não
+Também com o mouse, com o controle e com o teclado numérico. As chaves próprias das peças desta cena estão na lista, como `bau-1 · aberto`. O evento começa pela primeira peça da cena que o tem, na página que serve agora, e não
 começa se outro já prende o jogo. Ao voltar, as páginas se conferem, como se um comando tivesse mudado a chave.
 
 A tela não grava nada. Mas o que se mudou é do jogo, e vai na partida se ele a guardar depois. Com `--gravar`, o tempo dela aberta fica fora do percurso, e a mudança também: o percurso repetido

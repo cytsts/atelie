@@ -493,7 +493,10 @@ static void trials() {
         p.tap(K_ENTER);
         const auto press = [&](const char* id) { for (const auto& s : p.trial->screens.shown()) if (const auto* at = s.find(id)) { const float k = p.trial->screens.space.scale; p.touch({(at->seen.x + at->seen.w / 2) * k, (at->seen.y + at->seen.h / 2) * k}); return; } check(false, std::string("não aparece ") + id); };
         press("mais-10"), press("mais-1"), check(p.state().number("n") == -1.5, "os botões somam, com o dedo: " + Value(p.state().number("n")).write());
-        p.tap(K_ESCAPE), p.tap(K_ESCAPE), check(!p.trial->open(), "Esc volta ao jogo");
+        p.tap(K_KP_MINUS), p.tap(K_KP_END), p.tap(K_KP_INS), p.tap(K_KP_DEL), p.tap(K_KP_NUMPAD_5), check(has(shown(p, "numero"), "n: -1,5. Novo número: -10,5_"), "o teclado numérico escreve, com a vírgula do idioma: " + shown(p, "numero"));
+        p.tap(K_KP_ENTER), check(p.state().number("n") == -10.5 && shown(p, "fundo", "visivel") == "true", "e o Enter dele muda, com os botões ainda lá");
+        press("mais-10"), check(p.state().number("n") == -.5, "que somam depois do Enter");
+        p.tap(K_ESCAPE), check(!p.trial->open(), "depois de mudar o número, um Esc só volta ao jogo");
         check(p.g->troubles.empty() && p.said.empty(), "o jogo não ouviu nada do que se escreveu: " + all(p.said) + all(p.g->troubles));
         p.frame(3), check(p.gone("p"), "ao fechar, a página da peça se confere");
 
@@ -502,6 +505,13 @@ static void trials() {
         type(p, "comum"), p.tap(K_ENTER), p.frame(3), check(!p.trial->open() && p.state().number("m") == 5 && p.talks() && p.events->story.busy(), "começa um evento, e volta ao jogo");
         p.tap(K_F9), check(p.trial->open() && p.talks(), "abre por cima da conversa"), type(p, "comum"), p.tap(K_ENTER), check(p.trial->open() && has(shown(p, "aviso"), "Já há um evento"), "com outro no meio, diz: " + shown(p, "aviso"));
         p.tap(K_F9), check(!p.trial->open() && p.talks(), "F9 também fecha, e a conversa continua"), p.tap(K_ENTER), p.tap(K_ENTER), p.frame(3), check(!p.talks(), "e acaba");
+    }
+    {
+        Person p(field({{"a.cena.toml", scene("")}, {"eventos/estado.toml", "[estado]\nformato = 1\n\n[chaves]\na1 = \"\"\n"}}));
+        p.trial.emplace(*p.g, *p.events), p.frame(3), p.tap(K_F9), p.tap(K_A), p.tap(K_KP_END), check(has(shown(p, "chave", "itens"), "a1"), "o teclado numérico também procura");
+        p.tap(K_TAB), check(has(shown(p, "aviso"), "não tem nenhuma variável"), "projeto sem variável diz isso: " + shown(p, "aviso"));
+        p.tap(K_TAB), check(has(shown(p, "aviso"), "não tem nenhum evento"), "e sem evento: " + shown(p, "aviso"));
+        p.tap(K_TAB), p.tap(K_Z), check(has(shown(p, "aviso"), "Nada com este nome"), "o que não se acha é outra coisa: " + shown(p, "aviso"));
     }
     {                                                       // quem só olha não muda nada: nem a partida, nem o percurso
         const fs::path game = field(files);
