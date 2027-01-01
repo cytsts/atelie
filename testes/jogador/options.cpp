@@ -449,6 +449,17 @@ static void tries_again() {                                 // o disco encheu, e
     }
     check(has(slurp(file), "som.geral = 20"), "ao fechar, tenta de novo e grava");
 }
+static void spares_damaged() {                              // o estragado não pôde ir para o lado: ninguém grava por cima dele
+    const fs::path game = field("preso"), file = persons("preso");
+    write(file, "lixo"), write(file.string() + ".antes/ocupado", "uma pasta no lugar");
+    {
+        Person p(game);
+        check(p.g->troubles.size() == 1 && has(p.g->troubles[0], "não serão guardadas"), "o aviso diz que não guarda: " + all(p.g->troubles));
+        p.g->settings.set("som.geral", 20);
+        for (int i = 0; i < 70; i++) p.frame();
+    }
+    check(slurp(file) == "lixo", "e o arquivo fica como estava: " + slurp(file));
+}
 // ---- o guia ----
 static void guide(const std::string& path) {
     const std::string text = slurp(path);
@@ -490,7 +501,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1);
     check(brush.open({argv[2]}), "a letra abre");
-    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), tries_again(), guide(argv[3]), letters();
+    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), tries_again(), spares_damaged(), guide(argv[3]), letters();
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

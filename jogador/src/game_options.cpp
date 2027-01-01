@@ -69,7 +69,9 @@ void GameOptions::read(Game& game) {
     Flaws flaws;
     if (s.read({reinterpret_cast<const char*>(bytes.data()), bytes.size()}, flaws)) return;
     std::filesystem::rename(file, file + ".antes", none);   // nada se perde: o estragado fica ao lado
-    game.trouble("As opções voltaram ao padrão, porque o arquivo delas estragou: " + flaws[0].say() + ". Ele ficou em opcoes.toml.antes.");
+    const std::string why = "As opções voltaram ao padrão, porque o arquivo delas estragou: " + flaws[0].say();
+    if (none) { game.trouble(why + ". Não consegui pô-lo ao lado, e por isso as de agora não serão guardadas: tire-o de " + file), file.clear(); return; }
+    game.trouble(why + ". Ele ficou em opcoes.toml.antes.");
     fresh = true;
 }
 void GameOptions::save(Game& game) {
