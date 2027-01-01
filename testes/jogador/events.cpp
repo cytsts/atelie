@@ -371,6 +371,14 @@ static void beside() {                                     // o paralelo que ped
     r.frame(120), check(r.state().number("m") >= 3 && r.state().number("n") == 1, "e o que volta à cena dele é o mesmo, e não mais um: " + Value(r.state().number("n")).write() + ", " + Value(r.state().number("m")).write());
     check(p.g->troubles.empty() && q.g->troubles.empty() && r.g->troubles.empty(), all(p.g->troubles) + all(q.g->troubles) + all(r.g->troubles));
 }
+static void halts() {                                      // a chegada acaba com a rota de quem viajou: ela não o leva de volta
+    Person p(field({{"a.cena.toml", scene(piece("p", "leva", "[-100, -100]") + piece("q", "anda", "[0, 200]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"eventos/leva.evento.toml", event("ligar \"a\"\nmover \"quem_joga\" [\"direita 5\"]\nesperar 0.2\nir em=[0, 100]", "gatilho = \"sozinho\"\nsem_chave = \"a\"\n")},
+        {"eventos/anda.evento.toml", event("mover \"eu\" [\"direita 5\"] espera=true\nligar \"b\"\nesperar 100", "gatilho = \"paralelo\"\n")}, {"s.lua", "local n = 0\nfunction passo() n = n + 1 if n == 40 then ir{em = {0, 300}, quem = 'q', segundos = 0} end end\n"}}));
+    p.frame(10), check(p.at().x > 0, "a rota leva quem joga"), p.frame(20);
+    check(p.at().x == 0 && p.at().y == 100, "quem joga fica onde chegou: " + std::to_string(p.at().x) + ", " + std::to_string(p.at().y));
+    p.frame(200), check(p.at().x == 0 && p.at().y == 100 && p.at("q").x == 0 && p.at("q").y == 300 && p.state().on("b"), "e continua lá, como a outra peça que viajou, e quem esperava a rota segue: " + std::to_string(p.at().x) + ", " + std::to_string(p.at("q").x));
+    check(p.g->troubles.empty(), all(p.g->troubles));
+}
 static void rules() {                                       // o que o mapa diz vale para quem anda por evento: lado fechado, balcão e região
     const std::string tiles = "[azulejo.3]\nfecha = [\"direita\"]\n\n[azulejo.4]\nbalcao = true\nfecha = [\"cima\", \"direita\", \"baixo\", \"esquerda\"]\n\n[azulejo.5]\nfecha = [\"baixo\"]\n\n";
     Person p(field({{"folha.png", sheet()}, {"a.cena.toml", scene(piece("p", "vai", "[70, 50]", "[16, 16]") + piece("loja", "vende", "[70, 110]", "[10, 10]") + holds("a.mapa.toml"))},
@@ -583,7 +591,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[2]}), "a letra abre");
-    talks(), nothing_lost(), triggers(), routes(), travels(), beside(), dark(), rules(), fights(), real_fight(argv[5]), others(), broken(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
+    talks(), nothing_lost(), triggers(), routes(), travels(), halts(), beside(), dark(), rules(), fights(), real_fight(argv[5]), others(), broken(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

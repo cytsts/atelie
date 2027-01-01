@@ -147,7 +147,12 @@ void GameEvents::turn(const std::string& id, const std::string& side, bool moves
     if (s && s->find(clip) >= 0 && p->second.text("quadros.toca") != clip) change(id, "quadros.toca", clip);
 }
 void GameEvents::landed(const std::string& who, const std::string& side) {
-    if (!tales.any || who != hero) return;
+    if (!tales.any) return;
+    if (const auto r = routes.find(who); r != routes.end()) {  // a rota era do lugar de antes, e o levaria de volta
+        routes.erase(r), seen.reset();
+        if (who != hero && here(who)) if (const std::string clip = game->scene().pieces.find(who)->second.text("quadros.toca"); clip.starts_with("anda-")) turn(who, side.empty() ? clip.substr(5) : side, false);
+    }
+    if (who != hero) return;
     if (!side.empty()) facing = side;
     if (!game->scene().pieces.contains(hero)) return;
     stood.reset(), turn(hero, facing, false), was = place_of(hero), seen.reset(), look(), meet(false);

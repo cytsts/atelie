@@ -203,7 +203,7 @@ cenas podem usar o mesmo mapa, como a vila de dia e a de noite: aí `ir` diz a `
 ### O que o mapa diz
 
 As [regras do mapa](mapa-para-o-jogo.md#as-regras) valem para quem joga, no movimento que os eventos dão, e para as peças em `mover`: ninguém passa por um lado fechado, nem sai do tamanho
-do mapa. `atravessa=true` ignora tudo. Com um azulejo de balcão no meio, fala-se com quem está logo depois dele, sem `evento.alcance`. Vale o mapa que responde
+do mapa. `atravessa=true` ignora tudo. A rota de quem viaja acaba na chegada. Com um azulejo de balcão no meio, fala-se com quem está logo depois dele, sem `evento.alcance`. Vale o mapa que responde
 ao script: o de `camera.limite` ou, sem ele, o da primeira peça.
 
 ### O encontro

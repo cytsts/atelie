@@ -44,7 +44,7 @@ private:
     std::optional<Area> feet(const std::string& piece, bool whole, Area* picture = nullptr);  // onde ela pisa; `whole`: o tamanho todo, de quem está parado
     bool here(const std::string& piece);
     Vec2 place_of(const std::string& piece);
-    void landed(const std::string& who, const std::string& side);  // quem joga chegou a um lugar, pelo evento ou pelo script
+    void landed(const std::string& who, const std::string& side);  // uma peça chegou a um lugar, pelo evento ou pelo script: a rota dela acaba
     void turn(const std::string& piece, const std::string& side, bool moves);  // a animação, se a folha tem uma com este nome
     Area below(const Actor&, const Area& body, bool up);     // o lugar de quem joga diante dela: de baixo de outra pessoa, conta também o corpo, para não a cobrir
     bool blocked(const std::string& piece, Area box, bool also_player, bool up);
