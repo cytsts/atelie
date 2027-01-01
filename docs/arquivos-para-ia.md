@@ -26,6 +26,7 @@ velho e arquivo sem essa frase. Se dois ramos mudarem o mapa e o git reclamar, j
 - **[Resumo](resumos.md) ao lado de todo modelo.** `porta.glb` ganha `porta.glb.resumo.json`: medidas em metros, triângulos, materiais, furos na
   malha, origem, licença e uma frase do que é.
 - **[Resumo da cena](resumos.md#de-uma-cena)**, com contagem por tipo, limites e o que está perto de quê, sem listar milhares de pedras uma a uma.
+- **[Contrato de ferramenta](contrato-de-ferramenta.md)** ao lado de cada script que faz peça: as medidas que ele aceita, com limite e padrão.
 
 ## Regras
 
