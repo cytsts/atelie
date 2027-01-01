@@ -122,6 +122,16 @@ with Screen() as screen, tempfile.TemporaryDirectory() as place:
     text = (art / "fichas.toml").read_text()
     assert text.startswith(cards) and text.count("[[arquivo]]") == 2 and '"arte/foco.png"' in text, f"mexeu nas fichas que havia: {text}"
 
+    # Com fichas.toml quebrado, nada entra: se entrasse, na vez seguinte o que é do molde passaria por arte da pessoa.
+    torn = place / "gamao"
+    (torn / "arte").mkdir(parents=True), (torn / "arte/dado.png").write_bytes(b"meu dado"), (torn / "fichas.toml").write_text("isto não\n")
+    line = [sys.executable, "-B", ROOT / "ferramentas/novo.py", "Gamão", "--demo", "mesa", "--em", place]
+    done = subprocess.run(line, capture_output=True, text=True)
+    assert done.returncode and "não é um TOML certo" in done.stderr and sorted(path.name for path in torn.rglob("*")) == ["arte", "dado.png", "fichas.toml"], f"trouxe algo sem poder dar ficha: {done}"
+    (torn / "fichas.toml").write_text("")
+    said = subprocess.run(line, capture_output=True, text=True, check=True).stdout
+    assert novo.without_card(torn) == ["arte/dado.png"] and "de quem é: arte/dado.png. " in said, f"consertado, não deu ficha ao que é do molde: {said}"
+
     # --comum diz cada arquivo que trocou ou repôs, guarda o que era diferente, e sabe que é de mesa sem comum/mesa.lua.
     menu = old / "comum/menu.lua"
     (old / "comum/mesa.lua").unlink()
