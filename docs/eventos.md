@@ -209,7 +209,11 @@ efeito "escurecer" quanto=0 segundos=0.3
 ```
 
 Quem sai com a tela toda coberta chega com ela coberta, da mesma cor, e assim ela fica até alguém usar `escurecer`. O evento que prende o jogo pode esperar ou falar no escuro
-quanto quiser. Se ele acaba sem clarear, ou se é `"paralelo"`, a tela espera um segundo e clareia sozinha. Meia luz, como `quanto=0.5`, não passa para a outra cena.
+quanto quiser. Se ele acaba sem clarear, ou se é `"paralelo"`, a tela espera um segundo e clareia sozinha. Isso só vale
+quando muda a cena ou o mapa: depois de um `ir` só com `lugar` ou `em`, na mesma cena, ela fica coberta até alguém clarear. Meia luz, como `quanto=0.5`, não passa para a outra cena.
+
+O evento `"sozinho"` da cena nova que narra no escuro começa com `efeito "escurecer" quanto=1 segundos=0`. A tela só espera pelo evento que pediu a viagem: sem essa linha,
+ela clareia um segundo depois de ele acabar, no meio da narração.
 
 ### O que o mapa diz
 
