@@ -25,3 +25,4 @@ A cena vira colisão sozinha: o que se vê é o que para quem anda. `build/fisic
 Achar caminho em 3D: bichos e pessoas desviam de parede, sobem rampa e degrau, e o caminho se refaz quando uma parede entra ou sai.
 Validar não trava mais a máquina: um quarto das threads, prioridade baixa, e uma prova por vez na placa de vídeo.
 Validar demora menos: só roda de novo o que mudou. `validar.py rodar --completa` faz tudo do zero.
+Janela do editor, em `build/atelie/atelie`: painéis que se arrastam, se encaixam e viram abas, e voltam para o lugar ao reabrir. Ainda vazios.
