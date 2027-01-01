@@ -291,7 +291,7 @@ Layered decode_layers(const uint8_t* f, size_t n, std::string& why) {
     if (listed != Found::Yes) return {};
 
     const char* const Broken = "a lista de camadas (stack.xml) está estragada";
-    struct Level { std::string_view tag; size_t path; double opacity; bool visible, stack; };  // o que está aberto: `path` é o tamanho do caminho antes dele
+    struct Level { std::string_view tag; size_t path; double opacity; bool visible, stack; std::string blend; };  // o que está aberto: `path` é o tamanho do caminho antes dele
     std::vector<Level> open;
     std::string path;                                       // os nomes dos grupos abertos, juntados por /
     std::string_view s(reinterpret_cast<const char*>(data), size);
@@ -311,7 +311,7 @@ Layered decode_layers(const uint8_t* f, size_t n, std::string& why) {
         const bool first = open.empty();
         if (first && !all.width && t.name != "image") return no("a lista de camadas (stack.xml) não começa por <image>");
         if (first ? all.width != 0 : t.name == "image" || open.size() >= 64) return no(Broken);  // uma imagem só, e grupos dentro de grupos até 64
-        Level level{t.name, path.size(), first ? 1 : open.back().opacity, first || open.back().visible, t.name == "stack"};
+        Level level{t.name, path.size(), first ? 1 : open.back().opacity, first || open.back().visible, t.name == "stack", first ? "" : open.back().blend};
         if (first) {
             int64_t w = 0, h = 0;
             if (!whole(t, "w", 0, INT32_MAX, 0, w) || !whole(t, "h", 0, INT32_MAX, 0, h)) return no(Broken);
@@ -326,6 +326,11 @@ Layered decode_layers(const uint8_t* f, size_t n, std::string& why) {
                 return no("uma camada diz uma opacidade que não é número de 0 a 1");
             const std::string* seen = t.find("visibility");
             level.opacity *= opacity, level.visible = level.visible && !(seen && *seen == "hidden");
+            // A mistura do grupo vale para as camadas de dentro: quem não sabe fazê-la tem de saber que ela existe. O nome é curto, porque cada camada leva o seu.
+            if (const std::string* mode = t.find("composite-op"); mode && !mode->empty() && *mode != "svg:src-over") {
+                if (mode->size() > 80) return no("uma camada diz uma mistura com nome de mais de 80 letras");
+                level.blend = *mode;
+            }
             // O nome do grupo de fora, o que fica direto em <image>, não conta: o Krita o chama de "root", e o GIMP não lhe dá nome.
             if (const std::string* own = t.find("name"); own && !own->empty() && (layer || open.back().stack)) name += (name.empty() ? "" : "/") + *own;
             if (name.size() > 4096) return no("o nome de uma camada, com os grupos, passa de 4096 letras");
@@ -348,13 +353,12 @@ Layered decode_layers(const uint8_t* f, size_t n, std::string& why) {
             const Pixels said = image_size(file, bytes);
             if ((points += size_t(said.width) * size_t(said.height)) > painting_points) return no("as camadas somam mais pontos que o teto, de 8192 x 8192");
             PaintLayer& l = all.layers.emplace_back();
-            l.name = std::move(name), l.x = int(x), l.y = int(y), l.opacity = int(level.opacity * 255 + .5), l.visible = level.visible;
-            if (const std::string* mode = t.find("composite-op"); mode && *mode != "svg:src-over") l.blend = *mode;
+            l.name = std::move(name), l.x = int(x), l.y = int(y), l.opacity = int(level.opacity * 255 + .5), l.visible = level.visible, l.blend = level.blend;
             sources.push_back(*src);
         }
         if (!t.alone) {
             if (level.stack) path = std::move(name);
-            open.push_back(level);
+            open.push_back(std::move(level));
         }
     }
     if (got < 0 || !open.empty() || !all.width) return no(Broken);

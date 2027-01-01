@@ -27,12 +27,12 @@ def chunk(kind, data):
     return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
 
-def ora(names, side=8):
-    """Um .ora pequeno, com uma camada branca de 2 × 2 para cada nome."""
+def ora(names, side=8, group=""):
+    """Um .ora pequeno, com uma camada branca de 2 × 2 para cada nome, todas num grupo sem nome com os atributos `group`."""
     png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 2, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress((b"\0" + b"\xff" * 8) * 2)) + chunk(b"IEND", b"")
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as z:
-        z.writestr("stack.xml", f'<image w="{side}" h="{side}"><stack>' + "".join(f'<layer name="{name}" src="data/a.png" x="3" y="3"/>' for name in names) + "</stack></image>")
+        z.writestr("stack.xml", f'<image w="{side}" h="{side}"><stack><stack {group}>' + "".join(f'<layer name="{name}" src="data/a.png" x="3" y="3"/>' for name in names) + "</stack></stack></image>")
         z.writestr("data/a.png", png)
     return out.getvalue()
 
@@ -93,9 +93,11 @@ for name, (text, why) in cases.items():
     refused(why, one / f"{name}.personagem.toml")
     assert not (one / f"{name}.png").exists() and not (one / f"{name}.quadros.toml").exists(), f"{name}: a receita recusada gravou alguma coisa"
 refused("solta.ora: cabeca, lisa/cima/1: solta", "--conferir", one / "solta.ora")
+(one / "misturada.ora").write_bytes(ora(["corpo/magro/baixo/1"], group='composite-op="svg:multiply"'))
+refused("corpo/magro/baixo/1: usa a mistura svg:multiply", "--conferir", one / "misturada.ora")
 refused("não consegui ler", one / "nao-existe.personagem.toml")
 refused("só são lidas do .ora", "--conferir", one / "ruiva.png")
 refused("o nome dela acaba em .png", one / "ruiva.personagem.toml", one / "saida" / "folha.jpg")
 for wrong in ((), ("--conferir",), ("--nada", "x"), ("a", "b", "c")):
     assert "uso: personagem" in run(tool, *wrong, code=2)
-print("a folha e as animações saem iguais em duas voltas e iguais às montadas na memória; cinco receitas e três arquivos com defeito recusados com o motivo")
+print("a folha e as animações saem iguais em duas voltas e iguais às montadas na memória; cinco receitas e quatro arquivos com defeito recusados com o motivo")

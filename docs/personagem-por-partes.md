@@ -47,7 +47,8 @@ a camada `1`. O programa junta os nomes com `/`, do grupo de fora para a camada.
 - **Camada escondida entra.** Para pintar, é preciso esconder as opções que não se está vendo; o olho da camada não muda nada.
 - **O que não segue a convenção fica de fora:** a camada com menos de quatro nomes, como `rascunho` ou `referencia/foto`, é ignorada, e o
   `--conferir` diz quantas foram. Com quatro nomes e um deles errado, é recusada, para o erro de digitação não sumir calado.
-- **Só a mistura normal.** Camada com outra mistura, como multiplicar, é recusada. A opacidade da camada e a dos grupos vale.
+- **Só a mistura normal.** Camada com outra mistura, como multiplicar, ou dentro de um grupo com outra, é recusada. A opacidade da camada e
+  a dos grupos vale.
 - A parte que muda de cor é pintada numa cor só, com o claro e escuro dela. Veja [a troca de cor](#a-troca-de-cor).
 
 ### A âncora: quem segura quem

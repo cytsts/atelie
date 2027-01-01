@@ -268,6 +268,12 @@ with tempfile.TemporaryDirectory() as folder:
     assert open_it(layered(), "com-camadas.ora")[2] == (WIDE, TALL, POINTS), "a imagem juntada do mesmo arquivo continua abrindo"
     bare = layered('<image w="2" h="3"><stack/></image>')
     assert layers_of(bare)[1] == ["2 x 3, 0 camadas"], "um .ora sem camada nenhuma abre vazio"
+    # A mistura de um grupo vale para as camadas de dentro, e a da própria camada ganha dela; fora do grupo, nada muda.
+    blended = layered('<image w="9" h="5"><stack><layer name="fora" src="data/a.png"/><stack name="g" composite-op="svg:multiply"><layer name="1" src="data/a.png"/>'
+                      '<stack name="h" composite-op="svg:src-over"><layer name="2" src="data/a.png" composite-op="svg:src-over"/><layer name="3" src="data/a.png" composite-op="svg:screen"/>'
+                      '</stack></stack><layer name="fundo" src="data/a.png"/></stack></image>')
+    said = [line.split("\t") for line in layers_of(blended)[1][1:]]
+    assert [(line[1], line[7:]) for line in said] == [("fundo", []), ("g/h/3", ["svg:screen"]), ("g/h/2", ["svg:multiply"]), ("g/1", ["svg:multiply"]), ("fora", [])], said
     big = SIGN + chunk(b"IHDR", struct.pack(">IIBBBBB", 4096, 4096, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(4096 * (4096 * 4 + 1)), 9)) + chunk(b"IEND", b"")  # transparente: 64 MB de pontos em poucos milhares de bytes
     many = "".join(f'<layer name="{i}" src="data/a.png"/>' for i in range(4097))
     last = '<layer name="4096" src="data/a.png"/>'
@@ -285,6 +291,7 @@ with tempfile.TemporaryDirectory() as folder:
         (layered(files=(("data/a.png", png()), ("data/b.png", png(says=(60000, 5))), ("data/c.png", png()))), "a camada data/b.png: a imagem diz 60000 x 5"),
         (layered(files=(("data/a.png", png()), ("data/b.png", tiny_bomb), ("data/c.png", png()))), "a camada data/b.png: o PNG está estragado"),
         (layered(f'<image w="9" h="5"><stack>{many}</stack></image>'), "mais de 4096 camadas"),
+        (layered(STACK.replace("svg:multiply", "m" * 5000)), "mistura com nome de mais de 80 letras"),
         # Um ponto só e 8 MB de zeros atrás, em poucos milhares de bytes, citado 4096 vezes: seriam 32 GB desdobrados. Recusa antes de passar de 256 MB.
         (layered(f'<image w="9" h="5"><stack>{many.replace(last, "")}</stack></image>', files=(("data/a.png", png(POINTS[:4], 1, 1) + bytes(8 << 20)),)), "desdobradas, somam mais que o teto de 256 MB"),
         (layered('<image w="9" h="5"><stack>' + '<layer name="grande" src="data/a.png"/>' * 5 + "</stack></image>", files=(("data/a.png", big),)), "somam mais pontos que o teto"),

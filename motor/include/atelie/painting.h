@@ -27,7 +27,7 @@ struct PaintLayer {
     int x = 0, y = 0;                                       // onde o canto dela fica na imagem; a camada pode sair da imagem
     int opacity = 255;                                      // de 0 a 255, já com a dos grupos em que ela está
     bool visible = true;                                    // falso se ela, ou um grupo em que ela está, está escondida
-    std::string blend;                                      // vazio: a mistura normal; senão, o nome que o arquivo dá, como "svg:multiply"
+    std::string blend;                                      // vazio: a mistura normal; senão, o nome que o arquivo dá a ela, ou à do grupo em que está, como "svg:multiply"
     Pixels image;                                           // RGBA de 8 bits, com a transparência solta das cores
 };
 struct Layered { int width = 0, height = 0; std::vector<PaintLayer> layers; };  // a imagem e as camadas dela, da de baixo para a de cima
