@@ -362,10 +362,85 @@ static void owns() {
     check(s.story->count("limao") == 3 && w.log == std::vector<std::string>{"vai b.cena.toml \"p2\" ", "anda p cima 1"}, "o valor entra no campo, e fica com o evento depois de mudar de cena: " + told(w.log));
     check(w.asked.size() == 3 && w.asked[0].text == "limao: 3, 3" && w.asked[0].who == "Bia" && w.asked[1].options == std::vector<std::string>{"Bia"} && s.story->state.number("n") == 4, "no texto, no nome, na opção e na resposta: " + (w.asked.empty() ? "" : w.asked[0].text + " " + w.asked[0].who));
     check(s.story->state.on("#p.aberto"), "e a chave própria continua a ser outra coisa");
+    {                                                       // dez moradores num arquivo: o nome e o rosto são de cada um
+        Stage many({{"e", "[evento]\nformato = 1\nquem = \"eu.quem\"\nrosto = \"eu.rosto\"\n\n[pagina.a]\nfaz = '''\nfala \"oi, {eu.frase}\"\nfala \"eu... não sei\" quem=\"Outro\"\n'''\n"}});
+        many.world.mine = {{"quem", "@Bia"}, {"rosto", "b.png"}, {"frase", "de {eu.quem}"}}, many.world.replies = {true, true};
+        many.story->arrive("x", {{"p", "e"}}), many.story->start("p"), many.story->step(.1), many.story->step(.1);
+        const auto& a = many.world.asked;
+        check(a.size() == 2 && a[0].who == "Bia" && a[0].face == "b.png" && a[0].text == "oi, de Bia" && a[1].who == "Outro" && a[1].face == "b.png" && a[1].text == "eu... não sei" && many.world.log.empty(), "quem e rosto de [evento] vêm da peça, e um valor pode usar outro: " + (a.empty() ? "" : a[0].who + " " + a[0].face + " " + a[0].text) + told(many.world.log));
+    }
     w.gone = {}, w.log.clear(), w.mine = {{"item", 3}, {"quantos", -2}};
     s.run("se item=\"eu.item\"\n  ligar \"k1\"\nsenao\n  ligar \"k1\"\nfim\ndar \"limao\" quantos=\"eu.quantos\"\nmusica \"eu.nada\"\nligar \"k2\"");
     check(w.log.size() == 3 && has(w.log[0], "linha 6, uma: se: item: valor.item: ") && has(w.log[1], "dar: quantos: valor.quantos: -2 passa do limite") && has(w.log[2], "musica: arquivo: a peça não diz valor.nada"), "o que falta ou não serve é dito: " + told(w.log));
     check(!s.story->state.on("k1") && s.story->state.on("k2") && s.story->count("limao") == 3, "e só aquele comando se pula, com o bloco dele");
+}
+
+// Todo lugar do arquivo em que se escreve um valor: ou "eu.NOME" vale ali, e a conferência e quem roda pedem o valor à peça, ou é recusado com a linha e o motivo. Os campos
+// saem das listas do motor: um novo que se esqueça disto cai aqui.
+static void everywhere(const fs::path& root) {
+    fs::remove_all(root);
+    struct Spot { std::string where, text; bool words, key, test, state = false; };
+    std::vector<Spot> spots;                                // XXX é o valor
+    // O que mais a linha precisa para valer, quando não é só o que a lista marca como preciso.
+    const std::map<std::string, std::string> with{{"efeito.nome", "quanto=1"}, {"efeito.quanto", "nome=\"escurecer\""}, {"efeito.cor", "nome=\"tom\""}, {"efeito.forca", "nome=\"tremer\""}, {"efeito.onde", "nome=\"poeira\""}, {"efeito.folha", "nome=\"golpe\" onde=[1, 1]"}, {"efeito.segundos", "nome=\"chuva\" quanto=1"}, {"efeito.espera", "nome=\"chuva\" quanto=1"},
+        {"variavel.nome", "poe=1"}, {"variavel", "ate=1"}, {"ao_menos", "variavel=\"n\""}, {"ate", "variavel=\"n\""}, {"igual", "variavel=\"n\""}, {"quantos", "item=\"caldo\""}};
+    const auto sample = [](const EventField& f) -> std::string {
+        if (!f.options.empty()) return Value(f.options[0]).write();
+        if (f.name == "caminho") return "[\"cima 1\"]";
+        return f.kind == Rule::Text ? "\"a\"" : f.points == EventField::Amount || f.name == "respostas" ? "1" : "\"a\"";
+    };
+    const auto place = [&](const EventCommand& c, const EventField& f, bool condition) {
+        std::string line = c.name + " " + f.name + "=XXX";
+        for (const EventField& other : c.rules) if (other.needed && other.name != f.name && c.name != "efeito") line += " " + other.name + "=" + sample(other);
+        if (const auto more = with.find(condition ? f.name : c.name + "." + f.name); more != with.end()) line += " " + more->second;
+        if (c.name == "variavel" && !f.needed) line = "variavel nome=\"n\" " + f.name + "=XXX";
+        if (c.name == "opcao") line = "escolha\n" + line + "\nfim"; else if (c.opens) line += c.name == "batalha" ? "\nvitoria\nfim" : "\nfim";
+        spots.push_back({c.name + "." + f.name, c.test ? "[teste]\nformato = 1\n\n[caso.um]\nfaz = '''\n" + line + "\n'''\n" : body(line), f.points == EventField::Words, f.points == EventField::Switch, c.test});
+    };
+    for (const EventCommand& c : event_commands()) { for (const EventField& f : c.rules) place(c, f, false); if (c.conditions) for (const EventField& f : event_conditions()) place(c, f, true); }
+    for (const EventField& f : event_head()) spots.push_back({"[evento]." + f.name, "[evento]\nformato = 1\n" + f.name + " = XXX\n\n[pagina.uma]\nfaz = '''\nfala \"oi\"\n'''\n", f.points == EventField::Words, false, false});
+    for (const auto* rules : {&event_page_head(), &event_conditions()}) for (const EventField& f : *rules) spots.push_back({"pagina." + f.name, body("parar", f.name + " = XXX\n"), false, f.points == EventField::Switch, false});
+    for (const char* f : {"imagem.arquivo", "imagem.pedaco", "imagem.visivel", "quadros.arquivo", "quadros.toca", "texto.frase", "lugar.em", "nova.qualquer"}) spots.push_back({std::string("pagina.") + f, body("parar", std::string(f) + " = XXX\n"), false, false, false});
+
+    for (const EventField& f : StateFile::rules()) spots.push_back({"[estado]." + f.name, "[estado]\nformato = 1\n" + f.name + " = XXX\n", false, false, false, true});
+
+    std::string scene = "[cena]\nformato = 1\ntipo = \"2d\"\n";
+    std::vector<std::pair<std::string, const Spot*>> taken;   // os que o leitor aceitou, pela peça
+    int refused = 0;
+    for (const Spot& s : spots) for (const char* value : {"\"eu.x\"", "[\"eu.x\"]", "\"eu.Xis\"", "\"{eu.x}\"", "\"{nome.eu.x}\""}) {
+        std::string text = s.text;
+        text.replace(text.find("XXX"), 3, value);
+        const bool inside = value[1] == '{', whole = std::string(value) == "\"eu.x\"";
+        Flaws f;
+        if (!(s.state ? StateFile::read(text, f).has_value() : s.test ? EventTests::read(text, f).has_value() : EventFile::read(text, f).has_value())) {
+            refused++;
+            bool told = false;
+            for (const Flaw& w : f) told = told || (w.line > 0 && has(w.what, "eu."));
+            check(told && !(s.words && inside), s.where + " = " + value + " é recusado com a linha e o motivo:" + all(f));
+            continue;
+        }
+        if (s.key && !inside) continue;                     // em chave, eu. é a chave própria da peça
+        if (s.test) { check(s.words && inside, s.where + " = " + value + ": um caso de teste não tem peça, e isto passou calado"); continue; }
+        check(!s.state && (whole || (s.words && inside)), s.where + " = " + value + " passou, e ninguém o troca");
+        if (s.state) continue;
+        const std::string id = "p" + std::to_string(taken.size());
+        taken.push_back({id, &s}), write(root / ("eventos/" + id + ".evento.toml"), text), scene += "\n[" + id + "]\nevento.nome = \"" + id + "\"\n";
+        if (!whole) continue;
+        Stage run({{"e", text}});                           // quem roda também o pede, e não o mostra como está
+        run.world.replies = {1, 1, 1}, run.story->arrive("x", {{"p", "e"}});
+        check(run.story->start("p"), s.where + ": começa");
+        for (int i = 0; i < 9 && run.story->busy(); i++) run.story->step(1);
+        std::string shown;
+        for (const StoryAsk& a : run.world.asked) shown += a.who + "|" + a.face + "|" + a.text + "|" + told(a.options) + "|";
+        check(has(told(run.world.log), "a peça não diz valor.x") && !has(shown, "eu.x"), s.where + ": sem o valor, quem roda avisa: " + told(run.world.log) + shown);
+    }
+    write(root / "cenas/a.cena.toml", scene), write(root / "eventos/estado.toml", "[estado]\nformato = 1\n\n[variaveis]\nn = \"\"\n");
+    Flaws flaws;
+    const Tales t = Tales::load(root.string(), flaws);
+    check(flaws.empty(), "a pasta se lê:" + all(flaws));
+    const Flaws found = t.check();
+    for (const auto& [id, s] : taken) check(std::any_of(found.begin(), found.end(), [&](const Flaw& f) { return f.piece == id && f.field == "valor.x" && f.line > 0 && has(f.what, "falta"); }), s->where + ": a conferência aponta a peça sem o valor: " + s->text);
+    check(spots.size() > 100 && taken.size() > 60 && refused > 200, "foram muitos: " + std::to_string(spots.size()) + " campos, " + std::to_string(taken.size()) + " aceitos, " + std::to_string(refused) + " recusados");
 }
 
 // ---- a pasta ----
@@ -373,26 +448,27 @@ static void own_folder(const fs::path& root) {
     fs::remove_all(root);
     const auto put = [&](const char* name, const std::string& text) { write(root / name, text); };
     const std::string scene = "[cena]\nformato = 1\ntipo = \"2d\"\n";
-    put("idiomas/pt-BR.idioma.toml", "[idioma]\nformato = 1\nnome = \"P\"\na.ola = \"{eu.nota} {nome.eu.item}\"\na.outro = \"{eu.fundo}\"\n");
+    put("idiomas/pt-BR.idioma.toml", "[idioma]\nformato = 1\nnome = \"P\"\na.ola = \"{eu.nota} {nome.eu.item}\"\na.outro = \"{eu.fundo}\"\na.roda = \"de novo {eu.fala}\"\n");
     put("fichas/item.tipo.toml", "[tipo]\nformato = 1\nnome = \"I\"\n\n[campos.nome]\nnome = \"N\"\ntipo = \"texto\"\nate = 9\npadrao = \"\"\n"), put("fichas/item.fichas.toml", "[fichas]\nformato = 1\n\n[caldo]\n");
     put("eventos/estado.toml", "[estado]\nformato = 1\nem_toda_cena = [\"dentro\"]\n");
     put("eventos/bau.evento.toml", body("dar \"eu.item\" quantos=\"eu.quantos\"\nfala \"eu.fala\"\nir \"eu.cena\" em=\"eu.porta\"\nchamar \"dentro\"\nchamar \"eu.depois\"")), put("eventos/dentro.evento.toml", body("fala \"@a.ola\"")), put("eventos/fim.evento.toml", body("esperar \"eu.tempo\""));
     const auto piece = [](const char* name, const char* more) { return "\n[" + std::string(name) + "]\nevento.nome = \"bau\"\nvalor.cena = \"cenas/b.cena.toml\"\nvalor.depois = \"fim\"\nvalor.nota = 1\n" + more; };
     put("cenas/b.cena.toml", scene + "\n[porta]\n");
-    put("cenas/a.cena.toml", scene + piece("certo", "valor.fala = \"oi\"\nvalor.item = \"caldo\"\nvalor.porta = \"porta\"\nvalor.quantos = 2\nvalor.tempo = 1\n") + piece("errado", "valor.fala = \"@a.outro\"\nvalor.item = \"cado\"\nvalor.porta = \"certo\"\nvalor.quantos = 0\n"));
-    put("testes/t.eventos.toml", "[teste]\nformato = 1\n\n[caso.um]\nfaz = '''\nagir \"bau\" peca=\"certo\"\nespera fala=\"@a.ola\" item=\"caldo\" quantos=2 cena=\"cenas/b.cena.toml\"\n'''\n");
+    put("cenas/a.cena.toml", scene + piece("certo", "valor.fala = \"oi\"\nvalor.item = \"caldo\"\nvalor.porta = \"porta\"\nvalor.quantos = 2\nvalor.tempo = 1\n") + piece("roda", "valor.fala = \"@a.roda\"\nvalor.item = \"caldo\"\nvalor.porta = \"porta\"\nvalor.quantos = 1\nvalor.tempo = 1\n") + piece("errado", "valor.fala = \"@a.outro\"\nvalor.item = \"cado\"\nvalor.porta = \"certo\"\nvalor.quantos = 0\n"));
+    put("testes/t.eventos.toml", "[teste]\nformato = 1\n\n[caso.um]\nfaz = '''\nagir \"bau\" peca=\"certo\"\nespera fala=\"@a.ola\" item=\"caldo\" quantos=2 cena=\"cenas/b.cena.toml\" sem_chave=\"eu.a\"\nligar \"eu.a\"\nespera chave=\"eu.a\"\n'''\n\n[caso.dois]\nfaz = '''\nligar \"eu.a\"\n'''\n\n[caso.tres]\nfaz = '''\nse item=\"caldo\"\n  ligar \"eu.a\"\nfim\n'''\n\n[caso.quatro]\nfaz = '''\nespera sem_chave=\"eu.a\"\n'''\n");
     Flaws flaws;
     const Tales t = Tales::load(root.string(), flaws);
     check(flaws.empty(), "a pasta se lê:" + all(flaws));
     const Flaws found = t.check();
-    const char* wanted[] = {"linha 17, errado, valor.fundo: falta, e quem o usa é idiomas/pt-BR.idioma.toml, a.outro", "linha 17, errado, valor.tempo: falta, e quem o usa é eventos/fim.evento.toml: linha 6, uma", "errado, valor.item: não há o item cado; há caldo", "errado, valor.item: não há item nem herói chamado cado", "errado, valor.porta: não há a peça certo em cenas/b.cena.toml", "errado, valor.quantos: 0 passa do limite",
+    const char* wanted[] = {"linha 21, roda, valor.fala: o texto dela dá a volta", "linha 28, errado, valor.fundo: falta, e quem o usa é idiomas/pt-BR.idioma.toml, a.outro", "linha 28, errado, valor.tempo: falta, e quem o usa é eventos/fim.evento.toml: linha 6, uma", "errado, valor.item: não há o item cado; há caldo", "errado, valor.item: não há item nem herói chamado cado", "errado, valor.porta: não há a peça certo em cenas/b.cena.toml", "errado, valor.quantos: 0 passa do limite",
                             "eventos/estado.toml: linha 3, em_toda_cena: o evento dentro usa eu.nota"};
     for (const char* w : wanted) check(has(all(found), w), std::string("a conferência dos valores diz \"") + w + "\":" + all(found));
     check(found.size() == std::size(wanted) && !has(all(found), "certo, valor"), "e só isso:" + all(found));
     std::vector<std::string> said;
     std::string why;
     const EventReport r = run_event_tests(t, "t", read_safely((root / "testes/t.eventos.toml").string(), why).value_or(""), "", [&](const std::string& line) { said.push_back(line); });
-    check(r.ran == 1 && !r.fell, "o teste em texto usa os valores da peça na cena: " + told(said));
+    check(r.ran == 4 && r.fell == 3 && said[0] == "  ok    um", "o teste em texto usa os valores e as chaves da peça que agiu: " + told(said));
+    check(has(told(said), "ligar: a chave eu. é de uma peça, e nenhuma agiu ainda") && has(told(said), "se: a chave eu. é de uma peça") && has(told(said), "espera: a chave eu. é de uma peça"), "e antes de uma agir, eu. não é de ninguém: " + told(said));
 }
 static void folder(const fs::path& root) {
     fs::remove_all(root);
@@ -480,7 +556,7 @@ int main(int argc, char** argv) {
     const std::string what = argc > 1 ? argv[1] : "";
     if (what.empty()) return fprintf(stderr, "uso: atelie_events_test PASTA | --tempo\n"), 2;
     if (what == "--tempo") return times() ? 1 : 0;
-    writes(), edits(), any_text(), commands(), pages(), loops(), ends(), keeps(), owns(), folder(what), own_folder(what + std::string("-valores"));
+    writes(), edits(), any_text(), commands(), pages(), loops(), ends(), keeps(), owns(), folder(what), own_folder(what + std::string("-valores")), everywhere(what + std::string("-campos"));
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

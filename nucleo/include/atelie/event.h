@@ -35,6 +35,8 @@ struct EventCommand {
 };
 const std::vector<EventCommand>& event_commands();          // todos, na ordem do guia. As partes, como senao, também estão aqui
 const EventCommand* event_command(std::string_view name);
+const std::vector<EventField>& event_head();                // os campos de [evento]
+const std::vector<EventField>& event_page_head();           // os de uma página, fora as condições e os da peça
 const std::vector<EventField>& event_conditions();          // o que serve numa página, em `se` e em `espera`
 inline constexpr const char* Triggers[] = {"agir", "encostar", "encostado", "sozinho", "paralelo"};
 
@@ -49,7 +51,8 @@ struct EventLine {
     static std::optional<EventLine> read(std::string_view text, std::string& why);
 };
 using EventLines = std::vector<EventLine>;
-// O valor que a peça dá ao evento dela: na cena, `valor.item = "limao"`; na linha, "eu.item" no lugar de qualquer valor que não seja chave nem um de uma lista fechada.
+// O valor que a peça dá ao evento dela: na cena, `valor.item = "limao"`; no evento, "eu.item" no lugar de qualquer valor de um comando, e em `quem` e `rosto` de [evento].
+// Não serve em chave, em que eu. é a chave própria, num campo de opções fechadas, dentro de uma lista, na página nem nos casos de teste: ali `event_misfit` o recusa.
 inline constexpr std::string_view OwnPart = "valor.";
 std::string own_value(const EventField&, const Value&);     // o nome dele, ou nada se o valor é um comum
 std::string event_misfit(const EventField&, const Value&);  // por que o valor não serve no campo, ou nada
@@ -76,6 +79,7 @@ public:
     static constexpr std::string_view Ending = ".evento.toml";
     std::string heading;                                    // os comentários do topo
     Arguments fields;                                       // de [evento], menos `formato`: nome, quem e rosto
+    std::map<std::string, int, std::less<>> places = {};    // a linha de cada um, no arquivo
     std::vector<EventPage> pages;                           // vale a última que serve
     const EventPage* find(std::string_view page) const;
     bool operator==(const EventFile& o) const { return heading == o.heading && fields == o.fields && pages == o.pages; }

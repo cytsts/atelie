@@ -134,9 +134,25 @@ valor.quantos = 2
 ```
 
 **Os valores da peça.** `valor.NOME`, na cena, é qualquer nome que você escolher. No evento, `"eu.NOME"` vai no lugar de um valor, como em
-`ir "eu.cena" em="eu.porta"`, e no texto se escreve `{eu.quantos}`, `{nome.eu.item}` ou `{item.eu.item}`. Não vale em chave, em que `eu.` é a
-[chave própria](#o-estado-do-jogo), nem nas condições de uma página. A conferência aponta a peça em que falta um, e o que não serve. O evento que já começou
-fica com os valores que leu.
+`ir "eu.cena" em="eu.porta"`, e no texto se escreve `{eu.quantos}`, `{nome.eu.item}` ou `{item.eu.item}`. Assim dez moradores usam um
+arquivo só, cada um com o seu nome e a sua fala:
+
+```
+[evento]
+formato = 1
+quem = "eu.quem"
+rosto = "eu.rosto"
+
+[pagina.sempre]
+faz = '''
+fala "{eu.frase}"
+'''
+```
+
+Vale no campo de qualquer comando e em `quem` e `rosto` de `[evento]`. Em chave, `eu.` é outra coisa, a [chave própria](#o-estado-do-jogo). No resto o arquivo
+é recusado, com a linha e o motivo: nos outros campos da página, como `imagem.arquivo`, que a própria peça já diz; num campo de opções fechadas, como
+`olha`; dentro de uma lista, que pode ser inteira um valor; em `estado.toml`; e nos casos de teste. `{eu.NOME}` é só dos textos que o jogo mostra. Um valor que
+é texto pode usar outro, sem dar a volta. A conferência aponta a peça em que falta um, e o que não serve. O evento que já começou fica com os valores que leu.
 
 Além de `evento.nome`, a peça pode ter `evento.alcance`, a quantos metros se age, que sem ele é 1, como para falar por cima de um balcão; e
 `evento.tamanho`, `[largura, altura]` em pontos, que dá tamanho a uma peça sem imagem, como a entrada de uma casa.
@@ -405,7 +421,7 @@ return {
 ```
 
 **Na partida.** `guardar`, do evento ou do [script](salvar.md#do-script), leva junto o estado inteiro, a cena e o lugar de quem joga. `recuperar`, do script, traz de volta o
-estado; o comando `continuar` traz o estado e vai para a cena. Uma partida guardada antes de o jogo ter eventos os começa do começo. O evento que guardou não continua de onde estava: deixe `guardar` por último.
+estado e acaba com o evento que corria, que era do jogo de antes; o comando `continuar` faz o mesmo e vai para a cena. Uma partida guardada antes de o jogo ter eventos os começa do começo. O evento que guardou não continua de onde estava: deixe `guardar` por último.
 
 ## Testar um evento
 
@@ -471,6 +487,7 @@ testes/vila.eventos.toml
 - `responde` é a fila das respostas, na ordem: o número da opção, o número pedido, ou, na batalha, `"vitoria"`, `"derrota"` ou `"fuga"`. Na loja, o nome do
   item compra um, `"vende caldo"` vende um, e `"sair"` sai. Faltar resposta reprova, e sobrar também.
 - `agir` duas vezes no mesmo evento é a mesma peça: a chave `eu.aberto` fica. Com `peca="bau-2"`, é outra, com os valores que ela tem na cena.
+- Depois de `agir`, `espera sem_chave="eu.aberto"` e os outros comandos do caso falam da peça que agiu. Antes, `eu.` reprova: não é de ninguém.
 
 ## Conferir e procurar
 

@@ -182,7 +182,22 @@ static std::string bad_path(const Value& v) {
     }
     return "";
 }
-std::string event_misfit(const F& f, const Value& v) { return f.name == "caminho" ? bad_path(v) : misfit(f, v); }
+// Por que um valor de peça não serve aqui, ou nada se não há um. Todo valor do arquivo passa por aqui: nenhum fica escrito na tela como "eu.nome".
+static std::string stray_own(const Value& v, bool words, bool key) {
+    const auto* one = v.as<std::string>();
+    const auto* list = v.as<Value::Texts>();
+    for (const std::string& s : one ? std::vector<std::string>{*one} : list ? *list : std::vector<std::string>{}) {
+        if (!words) for (const char* place : {"{eu.", "{item.eu.", "{nome.eu."}) if (s.find(place) != s.npos) return std::string(place) + "...} não vale aqui: ele é dos textos que o jogo mostra";
+        if (key || !s.starts_with("eu.") || s.size() < 4 || s[3] == '.' || s.find(' ') != s.npos) continue;  // "eu... não sei" é uma fala
+        if (!toml::good_id(std::string_view(s).substr(3))) return "depois de eu. vem um nome de minúsculas sem acento, números, - e _";
+        return "eu. não vale aqui: " + std::string(list ? "dentro de uma lista não há valor da peça; a lista inteira pode ser um" : "o valor da peça só serve no campo de um comando, e em quem e rosto de [evento]");
+    }
+    return "";
+}
+std::string event_misfit(const F& f, const Value& v) {
+    if (std::string wrong = stray_own(v, f.points == F::Words, f.points == F::Switch); !wrong.empty()) return wrong;
+    return f.name == "caminho" ? bad_path(v) : misfit(f, v);
+}
 static const F* field_of(const EventCommand& c, const std::string& field) {
     for (const F& f : c.rules) if (f.name == field) return &f;
     if (c.conditions) for (const F& f : event_conditions()) if (f.name == field) return &f;
@@ -385,28 +400,28 @@ static std::optional<File> load_as(const std::string& path, Flaws& out) {
 std::string EventPage::trigger() const { const auto i = fields.find("gatilho"); const auto* t = i == fields.end() ? nullptr : i->second.as<std::string>(); return t ? *t : Triggers[0]; }
 const EventPage* EventFile::find(std::string_view page) const { for (const EventPage& p : pages) if (p.name == page) return &p; return nullptr; }
 
-static const std::vector<F>& event_head() {
+const std::vector<F>& event_head() {
     static const std::vector<F> all{one("nome", "como a pessoa o vê na lista", Rule::Text, 0, 200), one("quem", "quem fala, quando a fala não diz", Rule::Text, 0, 200, F::Words), one("rosto", "a imagem de quem fala, quando a fala não diz", Rule::Text, 0, 1000, F::Picture)};
     return all;
 }
 static std::string misfit(const std::vector<F>& rules, const std::string& field, const Value& v) {
-    for (const F& f : rules) if (f.name == field) return misfit(f, v);
+    for (const F& f : rules) if (f.name == field) return &rules == &event_head() && f.points != F::Nothing && !own_value(f, v).empty() ? "" : event_misfit(f, v);
     std::string all;
     for (const F& f : rules) all += (all.empty() ? "" : ", ") + f.name;
     return "não há este campo; há " + all;
 }
-static const std::vector<F>& page_head() {
+const std::vector<F>& event_page_head() {
     static const std::vector<F> all{one("gatilho", "o que a começa", Rule::Text, 1, 20, F::Nothing, false, false, {std::begin(Triggers), std::end(Triggers)}), one("passa", "true deixa quem joga passar por cima da peça", Rule::Yes, 0, 0)};
     return all;
 }
 static std::string misfit_page(const std::string& field, const Value& v) {
-    if (field.find('.') != field.npos) return !good_field(field) ? "o campo da peça é parte.campo" : field.starts_with("evento.") || field.starts_with(OwnPart) ? "a página não muda o evento da peça, nem os valores que ela dá a ele" : v.flaw();
-    for (const auto* rules : {&page_head(), &event_conditions()}) for (const F& f : *rules) if (f.name == field) return misfit(f, v);
+    if (field.find('.') != field.npos) return !good_field(field) ? "o campo da peça é parte.campo" : field.starts_with("evento.") || field.starts_with(OwnPart) ? "a página não muda o evento da peça, nem os valores que ela dá a ele" : v.flaw().empty() ? stray_own(v, false, false) : v.flaw();
+    for (const auto* rules : {&event_page_head(), &event_conditions()}) for (const F& f : *rules) if (f.name == field) return event_misfit(f, v);
     return "não há este campo: é gatilho, passa, uma condição, ou parte.campo da peça";
 }
 Flaws EventFile::flaws() const {
     Flaws out;
-    for (const auto& [field, v] : fields) if (const std::string wrong = misfit(event_head(), field, v); !wrong.empty()) out.push_back({"evento", field, wrong});
+    for (const auto& [field, v] : fields) if (const std::string wrong = misfit(event_head(), field, v); !wrong.empty()) { const auto i = places.find(field); out.push_back({"evento", field, wrong, i == places.end() ? 0 : i->second}); }
     if (pages.empty()) out.push_back({"evento", "", "falta uma página, como [pagina.sempre]"});
     for (const EventPage& p : pages) {
         const auto at = [&](const std::string& f) { const auto i = p.places.find(f); return i == p.places.end() ? p.line : i->second; };
@@ -423,7 +438,7 @@ std::string EventFile::write() const {
     for (const F& f : event_head()) if (const auto v = fields.find(f.name); v != fields.end()) o += f.name + " = " + v->second.write() + "\n";
     for (const EventPage& p : pages) {
         o += "\n[pagina." + p.name + "]\n";
-        for (const auto* rules : {&page_head(), &event_conditions()}) for (const F& f : *rules) if (const auto v = p.fields.find(f.name); v != p.fields.end()) o += f.name + " = " + v->second.write() + "\n";
+        for (const auto* rules : {&event_page_head(), &event_conditions()}) for (const F& f : *rules) if (const auto v = p.fields.find(f.name); v != p.fields.end()) o += f.name + " = " + v->second.write() + "\n";
         for (const auto& [field, v] : p.fields) if (field.find('.') != field.npos) o += field + " = " + v.write() + "\n";
         if (!p.lines.empty()) o += write_lines(p.lines);
     }
@@ -441,7 +456,7 @@ std::optional<EventFile> EventFile::read(std::string_view text, Flaws& out) {
         return page = &e.pages.emplace_back(EventPage{name.substr(7), {}, {}, line}), "";
     }, [&](const std::string& f, const Value& v, const Block* b, int line) -> std::string {
         if (b && (!page || f != "faz")) return "só `faz`, numa página, leva um bloco '''";
-        if (!page) return put(e.fields, f, v);
+        if (!page) return e.places[f] = line, put(e.fields, f, v);
         if (b) return page->lines.empty() ? (page->lines = read_lines(*b, page->name, inner), "") : "o campo veio duas vezes";
         if (f == "faz") return "os comandos vão entre ''' e ''', um por linha";
         return page->places[f] = line, put(page->fields, f, v);
@@ -499,7 +514,7 @@ Flaws StateFile::flaws() const {
     for (const auto& [field, v] : fields) {
         std::string wrong = misfit(rules(), field, v);
         const auto rule = std::find_if(rules().begin(), rules().end(), [&](const F& f) { return f.name == field; });
-        if (rule != rules().end() && rule->kind == Rule::Any) { const auto *n = v.as<Value::Numbers>(); wrong = v.as<Value::Texts>() || (n && n->empty()) ? "" : "é uma lista de nomes, como [\"ana\"]"; }
+        if (rule != rules().end() && rule->kind == Rule::Any && stray_own(v, false, false).empty()) { const auto *n = v.as<Value::Numbers>(); wrong = v.as<Value::Texts>() || (n && n->empty()) ? "" : "é uma lista de nomes, como [\"ana\"]"; }
         if (!wrong.empty()) out.push_back({"estado", field, wrong, at(field)});
     }
     for (const auto& [all, table] : {std::pair{&switches, "chave"}, std::pair{&variables, "variavel"}}) for (const auto& [name, about] : *all)
