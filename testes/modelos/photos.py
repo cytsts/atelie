@@ -51,18 +51,21 @@ def square(name, color, two_sided=True):
 def thousand():
     said = shoot("colunas")
     shoot("colunas-de-novo"), shoot("colunas-inteiras", "--inteiras"), shoot("colunas-versoes", "--versoes")
+    said_covered = shoot("colunas-tapadas", "--tapadas")    # o processador escolhe, e o que está tapado também é desenhado
+    covered, covered_whole = counted(said_covered, "com as versões de longe")[0], counted(said_covered, "sem elas")[0]
     every, *_ = counted(shoot("colunas-todas", "--todas"), "com as versões de longe")
     seen, light, draws = counted(said, "com as versões de longe")
     seen_whole, heavy, draws_whole = counted(said, "sem elas")
     assert changed("colunas", "colunas-de-novo") == 0, "duas voltas deram fotos diferentes"
-    assert seen == seen_whole > 1000, f"era para haver mais de mil cópias à vista, e as mesmas nos dois jeitos: {seen:.0f} e {seen_whole:.0f}"
-    assert every > seen + 100 and changed("colunas", "colunas-todas") == 0, "uma cópia que aparecia foi pulada, ou nenhuma foi"
+    assert covered == covered_whole > 1000, f"era para haver mais de mil cópias à vista, e as mesmas nos dois jeitos: {covered:.0f} e {covered_whole:.0f}"
+    assert every > covered + 100 and changed("colunas", "colunas-todas") == 0, "uma cópia que aparecia foi pulada, ou nenhuma foi"
+    assert 0 < seen < covered and 0 < seen_whole < covered and changed("colunas", "colunas-tapadas") == 0, f"a placa deixou de fora uma cópia que aparecia, ou nenhuma das tapadas: {seen:.0f} de {covered:.0f}"
     assert light * 10 < heavy and draws < 200, f"as versões de longe pouparam pouco: {light} de {heavy} milhões de triângulos, em {draws:.0f} desenhos"
     apart = float(re.search(r"em média ([\d.]+)", compared("colunas", "colunas-inteiras"))[1])
     painted = float(re.search(r"em média ([\d.]+)", compared("colunas", "colunas-versoes"))[1])
     assert 0 < apart < 1.6, f"com as versões de longe a foto mudou demais, ou nada: {apart} de 255, em média"
     assert painted > 10, "pintar cada versão de uma cor não mudou a foto"
-    print(f"{seen:.0f} cópias à vista: {light} milhões de triângulos em vez de {heavy}, e a foto muda {apart} de 255 em média")
+    print(f"{covered:.0f} cópias à vista, {seen:.0f} sem as tapadas: {light} milhões de triângulos em vez de {heavy}, e a foto muda {apart} de 255 em média")
 
 
 if "--soltos" not in sys.argv:                              # a placa imitada pelo processador levaria minutos nas colunas

@@ -6,6 +6,7 @@
 //   modelos --sem-janela --provas <pasta>              a foto e o tempo de dois lugares das colunas, para ferramentas/comparar.py
 //   modelos --sem-janela --inteiras <foto.png> [...]   a foto sem as versões de longe
 //   modelos --sem-janela --todas <foto.png> [...]      a foto sem pular as cópias que não aparecem: tem de sair igual
+//   modelos --sem-janela --tapadas <foto.png> [...]    a foto com o processador escolhendo, e as cópias tapadas também desenhadas: tem de sair igual
 //   modelos --sem-janela --versoes <foto.png> [...]    a foto com cada versão de uma cor
 #include <chrono>
 #include <cstdio>
@@ -91,6 +92,7 @@ public:
         if (keyboard.pressed(K_H)) words = !words;
         if (keyboard.pressed(K_V)) models.show_levels = !models.show_levels;
         if (keyboard.pressed(K_L)) models.slack = models.slack > 0 ? 0 : 1;
+        if (keyboard.pressed(K_T)) models.hide_covered = !models.hide_covered;
         if (keyboard.pressed(MOUSE_1) && !mouse.captured) capture_mouse(true);
         if (mouse.captured) yaw -= mouse.moved_x * .09f, pitch = std::clamp(pitch - mouse.moved_y * .09f, -89.f, 89.f);
         const auto held = [&](InputEnum a, InputEnum b) { return float(keyboard.down(a) || keyboard.down(b)); };
@@ -110,9 +112,9 @@ public:
 
         clock.begin(cmd, f);
         clock.measure(cmd, "modelos", [&] {
-            transition(cmd, {{light, Read, Paint}, {depth, Read, Sink}}), bind_targets(cmd, {light}, LOAD_ACTION_CLEAR, depth, LOAD_ACTION_CLEAR);
+            transition(cmd, {{light, Read, Paint}, {depth, Read, Sink}});
             const double start = now_ms();
-            models.draw(cmd, f, camera, day, copies, w, h), choosing = now_ms() - start;
+            models.draw(cmd, f, camera, day, copies, light, depth), choosing = now_ms() - start;  // limpa as telas e as deixa presas
             cover(0);
             unbind_targets(cmd), transition(cmd, {{light, Paint, Read}, {depth, Sink, Read}});
         });
@@ -138,9 +140,11 @@ public:
             models.slack = s;
             double least = 1e9, choose = 1e9;
             for (int i = 0; i < 12; i++) { render(); if (i > 3) least = std::min(least, clock.total()), choose = std::min(choose, choosing); }
+            models.recount();
             printf("%-24s %6.2f ms na placa, %5.2f ms para escolher, %zu à vista, %.2f milhões de triângulos, %zu desenhos\n", s > 0 ? "com as versões de longe" : "sem elas", least, choose, models.count.copies, double(models.count.triangles) / 1e6, models.count.draws);
         }
-        printf("%.1f MB de cópias à vista\n", mb(models.weight.copies));
+        printf("%.1f MB de cópias\n", mb(models.weight.copies));
+        if (!models.cannot_hide.empty()) printf("O processador escolhe as cópias, e as tapadas também são desenhadas: %s\n", models.cannot_hide.c_str());
         return save_photo(requests[0]) ? 0 : 1;
     }
 
@@ -194,6 +198,8 @@ private:
         char text[200];
         snprintf(text, sizeof text, "%zu cópias, %zu à vista    %.2f milhões de triângulos, de %.1f    %.1f ms na placa    %.0f MB", copies.size(), models.count.copies, double(models.count.triangles) / 1e6, double(models.count.whole) / 1e6, clock.total(), mb(models.weight.all()));
         brush.text(text, with(ink, .95f), 36, 28, 24, Face::Body, Align::Left, true);
+        const std::string covered = !models.cannot_hide.empty() ? "As cópias tapadas também são desenhadas: " + models.cannot_hide : models.hide_covered ? "[T] desenhar também as cópias tapadas" : "As cópias tapadas também são desenhadas  [T] voltar";
+        brush.text(covered, with(ink, .8f), 36, 60, 20, Face::Body, Align::Left, true);
         brush.floating_phrase(models.slack > 0 ? "[W] [A] [S] [D] andar  [Q] [E] descer e subir  [Shift] correr  [Botão esquerdo] olhar com o mouse  [V] versões em cores  [L] sem as versões de longe  [H] esconder  [Esc] sair" : "Sem as versões de longe: cada cópia inteira  [L] voltar  [V] versões em cores  [Esc] sair", ink, brush.width / 2, brush.height - 52, 20);
     }
 
@@ -226,6 +232,7 @@ int main(int argc, char** argv) {
         else if (r == "--provas") viewer.proofs = true;
         else if (r == "--inteiras") viewer.models.slack = 0;
         else if (r == "--todas") viewer.models.skip_unseen = false;
+        else if (r == "--tapadas") viewer.models.hide_covered = false;
         else if (r == "--versoes") viewer.models.show_levels = true;
         else if ((options.headless || rehearsal) && photo.empty()) photo.push_back(std::filesystem::absolute(r).string());
         else viewer.file = std::filesystem::absolute(r).string();
