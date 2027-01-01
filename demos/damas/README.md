@@ -71,7 +71,7 @@ build/jogador/jogador demos/damas
   há mais de um, para e espera a escolha. Até o fim do lance, **Backspace** volta tudo.
 - **Lance que não vale:** o recado diz por quê: tomar é obrigatório; há um lance que toma mais, e quantas; a peça está trancada, ou não chega lá.
 - Tocar direto na última casa de uma tomada também vale, se só há um caminho até ela; se há mais de um, o recado pede a próxima parada.
-- Quem começa joga de brancas. Se não é você, o tabuleiro já vem virado, com as suas peças embaixo. Em **Jogar de novo**, quem começa se alterna.
+- Quem começa joga de brancas. Se não é você, o tabuleiro já vem virado, com as suas peças embaixo. Em **De novo**, quem começa se alterna.
 - Contra a máquina, desfazer tira o lance dela e o seu; enquanto ela pensa, só o seu. O lance com que ela abre a partida não se desfaz, nem a partida que acabou. Com uma
   peça escolhida, ou no dedo, desfazer só a solta.
 - **B** e **Start** dentro de uma tela: na pausa, voltam ao jogo; no fim, vão ao menu. Nenhum dos dois desfaz lance ali.
@@ -155,6 +155,9 @@ build/nucleo/testar demos/damas                   # as regras, as contagens, gra
 build/nucleo/testar demos/damas --longos          # as partidas entre os níveis, em um minuto e meio
 python3 ferramentas/conferir.py demo demos/damas  # tudo: também o percurso do menu ao fim, nos dois idiomas, e o pacote exportado
 ```
+
+[testes/caixas.lua](testes/caixas.lua) confere que o placar e a tela do fim cabem ao lado do tabuleiro em 640 por 360, e em cima e embaixo dele em 480 por 800, com o texto mais
+comprido de cada linha, nas duas línguas.
 
 Os das regras rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
 primeiros; os demorados são à mão, depois de mexer aqui. Entre os níveis são 40 partidas de cada vez; as cem levam dois minutos e meio: ponha

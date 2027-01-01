@@ -7,17 +7,10 @@ volta = "menu"
 
 [quadro]
 tipo = "caixa"
-largura = 390
-ancora = "cima-direita"
+largura = 280
+ancora = "cima-esquerda"
 
 [resultado]
-tipo = "texto"
-em = "quadro"
-texto = ""
-tamanho = "titulo"
-lado = "centro"
-
-[motivo]
 tipo = "texto"
 em = "quadro"
 texto = ""
@@ -30,9 +23,20 @@ texto = ""
 tamanho = "pequeno"
 lado = "centro"
 
+[porque]
+tipo = "caixa"
+largura = 280
+ancora = "cima-direita"
+
+[motivo]
+tipo = "texto"
+em = "porque"
+texto = ""
+lado = "centro"
+
 [botoes]
 tipo = "caixa"
-largura = 390
+largura = 280
 ancora = "baixo-direita"
 
 [de-novo]
@@ -48,4 +52,4 @@ texto = "@jogo.pausar"
 [menu]
 tipo = "botao"
 em = "botoes"
-texto = "@pausa.menu"
+texto = "@fim.menu"

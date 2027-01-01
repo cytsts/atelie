@@ -174,16 +174,32 @@ teste("desfazer com o dedo já na tela: ele não joga enquanto as peças voltam"
   confere(quantos() == 0, "jogou: " .. quantos())
 end)
 
-teste("o toque que apressa a peça só apressa: não escolhe outra", function()
+local function esta(imagem, casa)
+  local lugar = em(casa)
+  for _, uma in ipairs(motor.pecas()) do if uma.imagem == imagem and uma.em[1] == lugar[1] and uma.em[2] == lugar[2] then return true end end
+  return false
+end
+
+teste("o toque com a peça no ar a faz chegar, e não escolhe outra", function()
   nova(PESSOA)
   motor.toca(em("e2")) motor.toca(em("e4")) motor.passos(3)
   confere(motor.anda(), "a peça já chegou")
-  motor.dedo(em("e7")) motor.passos(40)                      -- a das pretas, que jogam agora: o dedo fica, e a peça chega
+  motor.toca(em("e4"))                                        -- encosta e solta; sozinha, ela levaria mais dez passos
+  confere(not motor.anda() and esta("arte/peao-branco.png", "e4"), "o toque não apressou")
+  motor.passos(5)
+  confere(not motor.marcada("arte/escolhida.png"), "escolheu")
+end)
+
+teste("o dedo que encosta com a peça no ar, e só sai depois que ela chega, não escolhe outra", function()
+  nova(PESSOA)
+  motor.arrasta(em("e2"), em("e5"))                         -- ela não chega lá, e volta para casa
+  confere(motor.anda(), "não voltou")
+  motor.dedo(em("d2")) motor.passos(20)
   confere(not motor.anda(), "ainda anda")
   motor.dedo(nil) motor.passos(5)
-  confere(not motor.marcada("arte/escolhida.png"), "escolheu")
-  motor.toca(em("e7"))
-  confere(motor.marcada("arte/escolhida.png"), "o toque seguinte não escolhe")
+  confere(esta("arte/escolhida.png", "e2"), "trocou a escolhida")
+  motor.toca(em("d2"))
+  confere(esta("arte/escolhida.png", "d2"), "o toque seguinte não escolhe")
 end)
 
 -- ---- ao acaso ----

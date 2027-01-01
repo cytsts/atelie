@@ -45,6 +45,12 @@ local function parado(o_que)
   return agora
 end
 
+local function esta(imagem, casa)
+  local lugar = em(casa)
+  for _, uma in ipairs(motor.pecas()) do if uma.imagem == imagem and uma.em[1] == lugar[1] and uma.em[2] == lugar[2] then return true end end
+  return false
+end
+
 teste("a partida congelada: desfazer enquanto a máquina pensa no primeiro lance não a cala", function()
   motor.abre{escolhas = {adversario = CONTRA_MAQUINA, nivel = 1, comeca = 2}}
   motor.passos(1)
@@ -96,6 +102,40 @@ teste("dois caminhos para a mesma casa: pede a próxima parada", function()
   confere(quantos() == 1 or motor.marcada("arte/escolhida.png"), "não seguiu")
 end)
 
+teste("a tomada em roda, que passa pela casa de onde saiu, joga-se parada por parada, e a próxima vale antes da mais adiante", function()
+  local RODA = "B:Wf2,h2,Kc3,e3,c5,e5,g5,Kf6:BKf4,a5,Kg7"    -- f4 dá a volta por d2, b4 e d6, para os dois lados, e acaba em h6; ou sai dela em g3 e acaba em e1
+  local inicio = draughts.new(RODA)
+  local voltas = 0
+  for _, lance in ipairs(draughts.moves(inicio)) do
+    for _, caminho in ipairs(ways.all(inicio.board, lance)) do
+      nova(PESSOA, RODA)
+      motor.toca(em("f4"))
+      for _, parada in ipairs(caminho) do
+        if quantos() == 0 and not esta("arte/escolhida.png", ways.name(parada)) then motor.toca(em(ways.name(parada))) motor.passos(200) end
+      end
+      confere(quantos() == 1, "parou no meio de " .. draughts.text(lance) .. ", e diz " .. tostring(motor.campo("aviso", "texto")))
+      confere(jogo().log[1].move.to == lance.to, "jogou outro lance: " .. draughts.text(lance))
+      voltas = voltas + 1
+    end
+  end
+  confere(voltas == 3, "são três voltas, e vieram " .. voltas)
+  nova(PESSOA, RODA)
+  motor.toca(em("f4")) motor.toca(em("d6")) motor.passos(200)  -- d6 é a próxima de uma e a terceira das outras
+  confere(quantos() == 1 and jogo().log[1].move.to == ways.number("h6"), "a próxima parada não valeu primeiro")
+end)
+
+teste("a peça que não joga não fica escolhida, e a que estava continua", function()
+  nova(PESSOA)
+  motor.toca(em("a1"))
+  confere(motor.campo("aviso", "texto") == "@jogo.porque_stuck|0" and not motor.marcada("arte/escolhida.png"), "a presa")
+  motor.toca(em("c5"))
+  confere(motor.campo("aviso", "texto") == "@jogo.escolha_uma", "sem escolhida, disse " .. tostring(motor.campo("aviso", "texto")))
+  motor.toca(em("c3")) motor.toca(em("a1"))
+  confere(esta("arte/escolhida.png", "c3"), "a que estava saiu")
+  motor.toca(em("c5"))
+  confere(motor.campo("aviso", "texto") == "@jogo.porque_far|0", "com escolhida, disse " .. tostring(motor.campo("aviso", "texto")))
+end)
+
 teste("cada recusa chega à tela com o motivo", function()
   nova(PESSOA, "W:Wa1,h4:Bb2,b4,g5,e7,c7")
   motor.toca(em("a1"))
@@ -125,16 +165,26 @@ teste("desfazer com o dedo já na tela: ele não joga enquanto as peças voltam"
   confere(quantos() == 0, "jogou: " .. quantos())
 end)
 
-teste("o toque que apressa a peça só apressa: não escolhe outra", function()
+teste("o toque com a peça no ar a faz chegar, e não escolhe outra", function()
   nova(PESSOA)
   motor.toca(em("c3")) motor.toca(em("d4")) motor.passos(3)
   confere(motor.anda(), "a peça já chegou")
-  motor.dedo(em("d6")) motor.passos(40)                      -- a das pretas, que jogam agora: o dedo fica, e a peça chega
+  motor.toca(em("d4"))                                        -- encosta e solta; sozinha, ela levaria mais dez passos
+  confere(not motor.anda() and esta("arte/pedra-branca.png", "d4"), "o toque não apressou")
+  motor.passos(5)
+  confere(not motor.marcada("arte/escolhida.png"), "escolheu")
+end)
+
+teste("o dedo que encosta com a peça no ar, e só sai depois que ela chega, não escolhe outra", function()
+  nova(PESSOA)
+  motor.arrasta(em("c3"), em("c5"))                         -- ela não chega lá, e volta para casa
+  confere(motor.anda(), "não voltou")
+  motor.dedo(em("e3")) motor.passos(20)
   confere(not motor.anda(), "ainda anda")
   motor.dedo(nil) motor.passos(5)
-  confere(not motor.marcada("arte/escolhida.png"), "escolheu")
-  motor.toca(em("d6"))
-  confere(motor.marcada("arte/escolhida.png"), "o toque seguinte não escolhe")
+  confere(esta("arte/escolhida.png", "c3"), "trocou a escolhida")
+  motor.toca(em("e3"))
+  confere(esta("arte/escolhida.png", "e3"), "o toque seguinte não escolhe")
 end)
 
 -- ---- ao acaso ----

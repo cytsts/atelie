@@ -6,7 +6,7 @@ prende = false
 
 [placar]
 tipo = "caixa"
-largura = 390
+largura = 280
 ancora = "cima-esquerda"
 
 [vez]
@@ -20,14 +20,9 @@ em = "placar"
 texto = ""
 tamanho = "pequeno"
 
-[aviso]
-tipo = "texto"
-em = "placar"
-texto = ""
-
 [historico]
 tipo = "caixa"
-largura = 390
+largura = 280
 ancora = "cima-direita"
 
 [lances]
@@ -36,9 +31,20 @@ em = "historico"
 itens = []
 linhas = 3
 
+[recado]
+tipo = "caixa"
+largura = 280
+ancora = "baixo-direita"
+visivel = false
+
+[aviso]
+tipo = "texto"
+em = "recado"
+texto = ""
+
 [botoes]
 tipo = "caixa"
-largura = 390
+largura = 280
 ancora = "baixo-esquerda"
 
 [desfazer]
