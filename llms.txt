@@ -31,7 +31,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/pecas-prontas.md](docs/pecas-prontas.md): pôr uma cena dentro de outra, e o que cada cópia tem de diferente
 - [docs/contrato-de-ferramenta.md](docs/contrato-de-ferramenta.md): como uma ferramenta diz as medidas dela, com limite e padrão, e como conferir um contrato
 - [docs/programa-ao-lado.md](docs/programa-ao-lado.md): rodar um script no Blender sem janela, o que volta, queda e volta, o canal e quanto custa
-- [docs/peca-na-memoria.md](docs/peca-na-memoria.md): o formato do bloco de memória em que a malha de uma peça chega sem arquivo, e o que é conferido
+- [docs/peca-na-memoria.md](docs/peca-na-memoria.md): a malha do Blender chega ao Ateliê sem arquivo: como o script entrega, o formato do bloco de memória e o que é conferido
 - [docs/resumos.md](docs/resumos.md): contar e medir um modelo ou uma cena sem abrir o arquivo
 - [docs/salvar.md](docs/salvar.md): guardar a partida de um jogo: espaços, salvamento automático, cópia de segurança e o formato do arquivo
 - [docs/fisica.md](docs/fisica.md): corpos, colisão, raios e consultas, e como trocar a biblioteca de física

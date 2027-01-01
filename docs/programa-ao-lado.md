@@ -4,7 +4,8 @@ O Ateliê roda scripts num programa que fica **ao lado**, em outro processo: hoj
 alcance de uma [ferramenta](contrato-de-ferramenta.md), a GPL dele não passa para o Ateliê, e um erro nele não derruba a cena. O porquê está na
 [arquitetura](arquitetura.md#blender).
 
-Quem chama não fala em Blender: pede "rode este script com estas medidas" a um `Sidecar` e recebe o que o script imprimiu, ou o erro com a linha.
+Quem chama não fala em Blender: pede "rode este script com estas medidas" a um `Sidecar` e recebe o que o script imprimiu e as
+[peças que ele entregou](peca-na-memoria.md), ou o erro com a linha.
 
 ```cpp
 #include "atelie/sidecar.h"
@@ -20,6 +21,7 @@ const auto values = tool->fill({{"largura", 2}}, flaws);              // as medi
 const SidecarReply reply = beside.run_file("pontes/blender/exemplos/" + tool->script, *values);
 if (reply.ok()) puts(reply.output.c_str());                           // caixa de 2 x 1 x 0.5 m, com 8 vértices e 6 faces
 else puts(reply.say().c_str());                                       // caixa.py, linha 12: NameError: ...
+for (const Mesh& piece : reply.pieces) models.add(piece);             // a caixa, que veio pela memória, sem arquivo
 ```
 
 No CMake: `target_link_libraries(programa PRIVATE atelie::sidecar)`. Não precisa de janela nem de placa de vídeo. Só Linux, por enquanto.
@@ -35,11 +37,12 @@ O Blender sobe no primeiro pedido, ou em `start()`, e fica esperando os seguinte
 | O script tem | O que é |
 |---|---|
 | `medidas` | um dicionário com o valor de cada medida, pelo nome do contrato: `medidas["largura"]` |
+| `entregar` | `entregar(objeto)` manda a malha do objeto ao Ateliê pela memória: [como vai](peca-na-memoria.md#entregar-no-script) |
 | `__file__` | o nome com que o script foi pedido; com `run_file`, o caminho dele |
 | o Blender vazio | sem cubo, luz nem câmera de partida, e sem o que o script anterior criou |
 | variáveis só dele | o que um script define não aparece no seguinte |
 
-O que ele imprime com `print` volta como texto: é o resultado, por enquanto. A malha pela memória dividida é a tarefa 6.3.
+O que ele imprime com `print` volta como texto. A malha volta com `entregar`, num bloco de memória dividida, sem gravar arquivo.
 
 Não é desfeito entre um pedido e outro: módulo que o script importou, classe ou operador que registrou no Blender, preferência que mudou e arquivo
 que gravou. O que a biblioteca do Blender escreve por conta própria, fora do `print`, vai para a saída de erro do Ateliê, e não para a resposta.
@@ -49,8 +52,8 @@ Passou de 1 MiB, o que o script imprimiu é cortado.
 
 | `reply.what` | Quando | O que vem |
 |---|---|---|
-| `Done` | o script rodou até o fim, ou saiu com `sys.exit()` | `output` |
-| `Failed` | exceção, erro de sintaxe, `sys.exit(3)`, script que não se pôde ler ou que passa do teto de uma mensagem | `why`, `line` e `output` até o erro; `say()` junta: `b.py, linha 3: ValueError: medida ruim` |
+| `Done` | o script rodou até o fim, ou saiu com `sys.exit()` | `output`, e em `pieces` as peças que ele entregou, já conferidas |
+| `Failed` | exceção, erro de sintaxe, `sys.exit(3)`, script que não se pôde ler ou que passa do teto de uma mensagem, ou peça que chegou estragada | `why`, `line` e `output` até o erro; `say()` junta: `b.py, linha 3: ValueError: medida ruim` |
 | `Down` | o programa não respondeu: não subiu, caiu ou passou do tempo | `why` |
 
 A linha é a do script. Se o erro foi dentro de uma biblioteca, é a linha do script que a chamou. Depois de `Failed`, o mesmo Blender atende o pedido
@@ -105,9 +108,9 @@ Isso é `5\nsair?`. As mensagens, com `\n` no lugar da quebra de linha:
 
 | Quem manda | Corpo | Quando |
 |---|---|---|
-| programa | `pronto 1 5.3.1` | uma vez, ao subir: a versão do canal, que é `1`, e a do programa |
+| programa | `pronto 2 5.3.1` | uma vez, ao subir: a versão do canal, que é `2`, e a do programa |
 | Ateliê | `rodar T NOME\n` + medidas + script | um pedido. `T` é o tamanho das medidas em bytes, e `NOME`, o nome do script, até o fim da linha |
-| programa | `certo\n` + o que o script imprimiu | deu certo |
+| programa | `certo P\n` + o que o script imprimiu | deu certo. `P` é quantas peças vêm junto, de `0` a `64`: um descritor de [bloco de memória](peca-na-memoria.md#como-o-bloco-viaja) para cada uma |
 | programa | `erro L T\n` + mensagem + o que o script imprimiu | deu erro. `L` é a linha, ou `0`; `T`, o tamanho da mensagem em bytes |
 | Ateliê | `sair` | para o programa sair; não há resposta |
 
@@ -121,6 +124,9 @@ print(medidas["largura"] * 2)
 
 O programa responde a cada pedido com uma mensagem, na ordem, e não fala sem ser perguntado. Se o canal fechar, ele sai. O que chega fora do formato
 encerra a conversa: o Ateliê derruba o programa e sobe outro.
+
+A versão `2` do canal trouxe as peças: na `1`, a resposta certa era só `certo\n` e o texto. Quem fala outra versão é recusado ao subir, com
+`Blender fala a versão 1 do canal, e este Ateliê fala a 2`.
 
 O lado do Blender é [pontes/blender/espera.py](../pontes/blender/espera.py), GPL 3.0 ou mais nova. O lado do Ateliê é MIT.
 
@@ -145,12 +151,13 @@ espera por ela; o seguinte, se vier em cima, espera. O resto da memória é o pr
 ferramentas/pesado.py ferramentas/ctest.py build -R sidecar
 ```
 
-`sidecar` confere o canal, o limite de tempo, a volta e o teto com um programa de mentira, e roda em qualquer máquina. `sidecar_blender` sobe o Blender
-de verdade, um por vez na máquina, e é pulado onde ele não existe. Os dois conferem, no fim, que nenhum processo que subiram ficou para trás.
+`sidecar` confere o canal, as peças, o limite de tempo, a volta e o teto com um programa de mentira, e roda em qualquer máquina. `sidecar_blender` sobe o
+Blender de verdade, um por vez na máquina, e é pulado onde ele não existe. Os dois conferem, no fim, que nenhum processo que subiram ficou para trás.
 
 ## O que ainda não faz
 
-- Não devolve malha: é a tarefa 6.3. Os controles são da 6.4, e a conferência da peça, da 6.5.
+- Não faz os controles da peça, que são da tarefa 6.4, nem confere a qualidade dela, que é da 6.5. O que a peça ainda não traz está
+  [no guia dela](peca-na-memoria.md#o-que-ainda-não-faz).
 - Não cerca o script: ele lê e grava arquivo e abre programa, como qualquer script do Blender. Rode só o que você leria.
 - Não acha o script de espera sozinho: quem chama diz onde está `pontes/blender/espera.py`.
 - Só Linux. Em outro sistema, o aviso de que o Ateliê morreu é outro.

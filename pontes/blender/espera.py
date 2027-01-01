@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Espera os pedidos do Ateliê dentro de um Blender sem janela: roda cada script num espaço limpo e devolve o que ele imprimiu, ou o erro com a linha.
+"""Espera os pedidos do Ateliê dentro de um Blender sem janela: roda cada script num espaço limpo e devolve o que ele imprimiu e as peças que entregou, ou o erro com a linha.
 
     blender --background --factory-startup --python espera.py      com o canal em ATELIE_CANAL; quem sobe é o Ateliê
 
@@ -10,13 +10,18 @@ import contextlib
 import io
 import os
 import socket
+import sys
 import traceback
 
 import bpy
 
-CHANNEL = 1                                                 # a versão das mensagens; é a mesma de nucleo/include/atelie/sidecar.h
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # o Blender não põe a pasta do script entre as dos módulos
+import bloco
+
+CHANNEL = 2                                                 # a versão das mensagens; é a mesma de nucleo/include/atelie/sidecar.h
 MOST = 16 << 20                                             # teto de uma mensagem, em bytes
 MOST_SAID = 1 << 20                                         # teto do que um script imprime, em letras
+MOST_PIECES = 64                                            # teto de peças num pedido
 
 
 def receive(reader):
@@ -30,8 +35,11 @@ def receive(reader):
     return body if len(body) == int(head) else None
 
 
-def send(channel, body):
-    channel.sendall(b"%d\n" % len(body) + body)
+def send(channel, body, blocks=()):
+    """Manda a mensagem e, junto dela, os descritores dos blocos de memória (SCM_RIGHTS). O Ateliê fica com a cópia dele; a daqui é de quem chamou."""
+    data = b"%d\n" % len(body) + body
+    sent = socket.send_fds(channel, [data], list(blocks)) if blocks else 0
+    channel.sendall(data[sent:])
 
 
 def clean():
@@ -58,9 +66,16 @@ def problem(line, what, said=""):
 
 
 def run(name, text, measures):
-    """Roda o script com as medidas e devolve a resposta. O que ele fizer de errado vira resposta, e nunca erro deste programa."""
-    said, error = io.StringIO(), None
-    space = {"__name__": "__main__", "__file__": name, "medidas": measures}  # um espaço novo: nada do script anterior aparece aqui
+    """Roda o script com as medidas e devolve a resposta e os blocos das peças que ele entregou. O que ele fizer de errado vira resposta, e nunca erro deste programa."""
+    said, error, blocks = io.StringIO(), None, []
+
+    def deliver(piece):
+        """`entregar(objeto)`, para o script: a malha do objeto vai ao Ateliê pela memória, junto com a resposta."""
+        if len(blocks) >= MOST_PIECES:
+            raise ValueError("um pedido entrega até %d peças" % MOST_PIECES)
+        blocks.append(bloco.write(piece))
+
+    space = {"__name__": "__main__", "__file__": name, "medidas": measures, "entregar": deliver}  # um espaço novo: nada do script anterior aparece aqui
     try:
         with contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
             exec(compile(text, name, "exec"), space)
@@ -71,8 +86,10 @@ def run(name, text, measures):
     if len(said) > MOST_SAID:
         said = said[:MOST_SAID] + "\n[o script imprimiu mais que isto, e o resto foi cortado]\n"
     if error is None:
-        return b"certo\n" + said.encode("utf-8", "replace")
-    return problem(line_of(error, name), traceback.format_exception_only(type(error), error)[-1].strip(), said)
+        return b"certo %d\n" % len(blocks) + said.encode("utf-8", "replace"), blocks
+    for block in blocks:                                    # com erro, nenhuma peça vai
+        os.close(block)
+    return problem(line_of(error, name), traceback.format_exception_only(type(error), error)[-1].strip(), said), []
 
 
 def answer(body):
@@ -80,11 +97,11 @@ def answer(body):
     head, _, rest = body.partition(b"\n")
     words = head.decode("utf-8", "replace").split(" ", 2)
     if len(words) < 3 or words[0] != "rodar" or not words[1].isdigit() or int(words[1]) > len(rest):
-        return problem(0, "pedido que este programa não entende: " + head[:80].decode("utf-8", "replace"))
+        return problem(0, "pedido que este programa não entende: " + head[:80].decode("utf-8", "replace")), []
     try:
         measures, text = tomllib.loads(rest[:int(words[1])].decode("utf-8")), rest[int(words[1]):].decode("utf-8")
     except ValueError as wrong:                             # texto que não é UTF-8, ou medidas que não são TOML
-        return problem(0, "pedido estragado: %s" % wrong)
+        return problem(0, "pedido estragado: %s" % wrong), []
     return run(words[2], text, measures)
 
 
@@ -100,7 +117,12 @@ def main():
             body = receive(reader)
             if body is None or body == b"sair":
                 break
-            send(channel, answer(body))
+            reply, blocks = answer(body)
+            try:
+                send(channel, reply, blocks)
+            finally:
+                for block in blocks:                        # o Ateliê já tem os dele: fechados aqui, a memória é solta quando ele acabar de ler
+                    os.close(block)
             clean()                                         # depois de responder: o pedido não espera a limpeza, e o Blender parado fica leve
     except OSError:
         pass                                                # o Ateliê fechou o canal no meio de uma mensagem
