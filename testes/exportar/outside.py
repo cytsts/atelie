@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+"""Abre um pacote como outra pessoa abriria: noutra pasta, com ambiente limpo e sem a pasta do projeto à vista."""
+import os, shutil, subprocess, sys, tarfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "ferramentas"))
+CARDS = ("/dev/dri", "/dev/nvidia0", "/dev/nvidiactl", "/dev/nvidia-modeset", "/dev/nvidia-uvm")
+
+
+def unpack(package, folder):
+    with tarfile.open(package) as tar:
+        tar.extractall(folder, filter="data")
+    return next(Path(folder).iterdir())
+
+
+def boxed(folder, command, **more):
+    """O comando, dentro de uma caixa que só tem o sistema e a pasta do pacote, aberta como '/outra pasta'. Sem o bwrap, só o ambiente é limpo."""
+    env = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "LANG": "C.UTF-8", **{key: os.environ[key] for key in ("VK_DRIVER_FILES", "VK_ICD_FILENAMES") if key in os.environ}, **more}
+    box = ["bwrap", "--die-with-parent", "--unshare-pid", "--ro-bind", "/usr", "/usr", "--ro-bind", "/etc", "/etc", "--proc", "/proc", "--dev", "/dev", "--ro-bind", "/sys", "/sys", "--tmpfs", "/tmp", "--ro-bind-try", "/tmp/.X11-unix", "/tmp/.X11-unix"]
+    for name in ("bin", "sbin", "lib", "lib64"):
+        path = Path("/", name)
+        box += ["--symlink", os.readlink(path), str(path)] if path.is_symlink() else ["--ro-bind-try", str(path), str(path)]
+    for card in CARDS:
+        box += ["--dev-bind-try", card, card]
+    box += ["--bind", str(folder), "/outra pasta", "--chdir", "/"]
+    if shutil.which("bwrap") and subprocess.run([*box, "true"], capture_output=True).returncode == 0:
+        assert subprocess.run([*box, "test", "-e", str(ROOT)]).returncode, "a caixa vê a pasta do projeto"
+        return [*box, *(part.replace("PACOTE", "/outra pasta") for part in command)], env
+    print("aviso: sem o bwrap, o pacote abre fora da caixa, e a pasta do projeto continua à vista")
+    return [part.replace("PACOTE", str(folder)) for part in command], env

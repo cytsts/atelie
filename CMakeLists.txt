@@ -13,6 +13,7 @@ endif()
 
 option(ATELIE_TESTS "Compila os testes e os exemplos" ${PROJECT_IS_TOP_LEVEL})
 option(ATELIE_STRICT "Trata os avisos como erro" ${PROJECT_IS_TOP_LEVEL})
+add_compile_options("-fmacro-prefix-map=${PROJECT_SOURCE_DIR}/=")   # o jogo pronto não leva escrito o caminho da máquina em que foi compilado
 
 if(NOT ANDROID)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)     # quem compila as sombras é um script do The Forge
@@ -47,4 +48,5 @@ if(ATELIE_TESTS AND NOT ANDROID)
   add_subdirectory(testes/formatos)
   add_subdirectory(testes/arte)
   add_subdirectory(testes/pintura)
+  add_subdirectory(testes/exportar)
 endif()

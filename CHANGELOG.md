@@ -56,3 +56,5 @@ Pelo MCP, apagar mais de 10 peças e fichas num pedido, sair da pasta do projeto
 Três níveis de qualidade, que se trocam com o jogo aberto. Cada um tem teto de quadros, e a cena pode ser menor que a tela sem borrar os botões.
 As cenas de prova não congelam mais quando a janela muda de tamanho.
 Jogar no lugar: **F5** na janela do editor roda uma cópia da cena, com scripts e física, e **F5** de novo volta à de antes, idêntica. Começa de outra cena, lugar ou partida.
+Exportar com um comando, no Linux: um `.tar.gz` que abre sem o Ateliê, com os créditos e as licenças do que vai nele. Veja `docs/exportar.md`.
+A tela cheia pede ao gerente de janelas do jeito que a regra manda: antes, alguns podiam não ver o pedido.
