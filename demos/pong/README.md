@@ -108,6 +108,16 @@ pontos, o que a câmera mostra numa tela de 16 por 9. `paddles` e `ball` dão o 
 | `point` | `side`, de quem é, e `y`, a altura em que a bola saiu |
 | `over` | `side`: quem ganhou. Vem logo depois do `point` |
 
+### O que a tela decide
+
+- **De que lado é cada dedo:** do lado da quadra em que ele encostou, até soltar, mesmo que atravesse o meio.
+- **Dois dedos do mesmo lado:** vale o que encostou primeiro. O outro só passa a valer quando esse solta. `rules.order` recebe um dedo só: quem
+  escolhe é a tela.
+- **Fita cheia:** `recording.add` devolve `nil` e o motivo, e daí em diante recusa tudo. O jogo segue; mostre uma vez que a gravação parou ali. O que
+  já está nela se guarda e se repete, até aquele passo.
+- **Repetir em blocos:** para mostrar, um passo de `advance` por passo do jogo. Para pular adiante, no máximo 2.000 por chamada, que gastam uns 600 mil
+  do milhão de instruções; menos, se a função que você passa fizer muita conta. O resto fica para o passo seguinte do jogo.
+
 ### Guardar e abrir
 
 ```lua
