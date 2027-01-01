@@ -1,12 +1,8 @@
 -- SPDX-License-Identifier: MIT
--- Os testes de toda hora: cada regra da mesa, a conta das mãos e a mão escondida.
-local help = dofile("demos/poquer/testes/apoio.lua")
-local hands = help.rules("hands")
-local draw = help.rules("draw")
-local game = help.rules("table", hands, draw)
-local bot = help.rules("machine", hands, draw)
-local same, tests = help.same, {}
-local function test(name, work) tests[#tests + 1] = {name, work} end
+-- Cada regra da mesa, a conta das mãos e a mão escondida.
+local help = incluir("testes/apoio/comum.lua")
+local hands, draw, game, bot = help.rules()
+local same = help.same
 
 -- Uma mão já começada, com as cartas que o teste quer: `holes`, uma por lugar, e `board`, na ordem em que as cinco se abrem.
 -- O botão fica em `button`. O baralho embaralhado é trocado por estas cartas, e as jogadas valem dali em diante.
@@ -36,14 +32,14 @@ local function chips(t)
   return list
 end
 
-test("as dez categorias, com a sequência que começa no ás", function()
+teste("as dez categorias, com a sequência que começa no ás", function()
   local list = {"Ae Ko 9c 7p 2e", "Ae Ao 9c 7p 2e", "Ae Ao 9c 9p 2e", "Ae Ao Ac 7p 2e", "Ae 2o 3c 4p 5e", "Ae Ke 9e 7e 2e", "Ae Ao Ac 7p 7e",
     "Ae Ao Ac Ap 2e", "Ae 2e 3e 4e 5e", "Ae Ke Qe Je 10e"}
   for category, text in ipairs(list) do same(hands.category(hands.score(hands.read(text))), category, text) end
   same(hands.category(hands.score(hands.read("Qe Ko Ac 2p 3e"))), 1, "a sequência não dá a volta no ás")
 end)
 
-test("o desempate vai até a última carta que conta", function()
+teste("o desempate vai até a última carta que conta", function()
   local function order(high, low)
     assert(hands.score(hands.read(high)) > hands.score(hands.read(low)), high .. " ganha de " .. low)
   end
@@ -56,7 +52,7 @@ test("o desempate vai até a última carta que conta", function()
   same(hands.score(hands.read("Ae Ke 9o 7c 2p")), hands.score(hands.read("Ac Ko 9e 7p 2o")), "naipe não desempata")
 end)
 
-test("a melhor de sete cartas", function()
+teste("a melhor de sete cartas", function()
   local function seven(text, wanted)
     local cards = hands.read(text)
     local five, score = hands.best(cards)
@@ -72,7 +68,8 @@ test("a melhor de sete cartas", function()
   seven("2e 3o 4c 5p 6e 7o 8c", "4c 5p 6e 7o 8c")
   seven("9e 9o 9c 9p Ko Kc Ae", "9e 9o 9c 9p Ae")
   local random = help.dice(3)
-  for _ = 1, 500 do
+  for i = 1, 500 do
+    if i % 50 == 0 then coroutine.yield() end
     local cards, used = {}, {}
     while #cards < 7 do
       local card = random(52) - 1
@@ -83,7 +80,7 @@ test("a melhor de sete cartas", function()
   end
 end)
 
-test("as cegas e a vez, com três e com dois", function()
+teste("as cegas e a vez, com três e com dois", function()
   local t = deal({100, 100, 100}, 1, {}, "2e 3e 4e 5e 7o")
   same({t.seats[1].bet, t.seats[2].bet, t.seats[3].bet, t.turn}, {0, 5, 10, 1}, "três")
   go(t, "call call")
@@ -99,7 +96,7 @@ test("as cegas e a vez, com três e com dois", function()
   same({t.street, #t.board, t.turn}, {"river", 5, 2}, "até o rio")
 end)
 
-test("o botão anda, pula quem saiu, e ninguém paga a cega grande duas vezes seguidas", function()
+teste("o botão anda, pula quem saiu, e ninguém paga a cega grande duas vezes seguidas", function()
   local t = game.new{players = 4, chips = 100, small = 5, big = 10, seed = 4, machine_seed = -4}
   local function hand()
     game.start(t)
@@ -116,7 +113,7 @@ test("o botão anda, pula quem saiu, e ninguém paga a cega grande duas vezes se
   same(hand(), {1, 2}, "depois, alternam")
 end)
 
-test("o que pode e o que não pode em cada vez", function()
+teste("o que pode e o que não pode em cada vez", function()
   local t = deal({100, 100, 100}, 1, {}, "2e 3e 4e 5e 7o")
   local before = help.write(t)
   for _, move in ipairs{"check", "raise:19", "raise:101", "raise", "pular"} do
@@ -136,7 +133,7 @@ test("o que pode e o que não pode em cada vez", function()
   same(game.act(t, "check"), nil, "depois do fim não há jogada")
 end)
 
-test("apostar tudo por menos que um aumento inteiro não deixa aumentar de novo", function()
+teste("apostar tudo por menos que um aumento inteiro não deixa aumentar de novo", function()
   local t = deal({130, 500, 500, 500}, 4, {}, "2e 3e 4e 5e 7o")
   go(t, "raise:100 call all_in fold")                       -- o 1 só chega a 130: faltava ir a 190
   same({t.turn, t.price}, {3, 130}, "volta a quem apostou")
@@ -150,7 +147,7 @@ test("apostar tudo por menos que um aumento inteiro não deixa aumentar de novo"
   same(game.moves(t).raise, {from = 285, to = 500}, "a soma dos dois reabre")
 end)
 
-test("o pote dividido, com a ficha que sobra", function()
+teste("o pote dividido, com a ficha que sobra", function()
   -- A mesa é a melhor mão de todos: os três que ficaram dividem.
   local t = deal({100, 100, 100, 100}, 1, {"2e 3o", "2c 3p", "2o 3c", "2p 3e"}, "Ae Ko Qc Jp 10e")
   go(t, "call call fold check")                             -- 10 de três e 5 da cega pequena: 35
@@ -163,7 +160,7 @@ test("o pote dividido, com a ficha que sobra", function()
   same(chips(t), {105, 105, 90}, "meio a meio")
 end)
 
-test("os potes laterais, e o que ninguém cobriu volta", function()
+teste("os potes laterais, e o que ninguém cobriu volta", function()
   local t = deal({50, 200, 120, 300}, 4, {"Ae Ao", "Qe Qo", "Ke Ko", "2c 7p"}, "3e 4o 9c Jp 6e")
   go(t, "all_in all_in all_in all_in")                      -- o 3 fala primeiro: 120, 300, 50, 200
   same(t.result.back, {seat = 4, chips = 100}, "volta")
@@ -175,7 +172,7 @@ test("os potes laterais, e o que ninguém cobriu volta", function()
   same(#t.board, 5, "a mesa se abre até o fim")
 end)
 
-test("quem desiste deixa as fichas no pote e não leva nada", function()
+teste("quem desiste deixa as fichas no pote e não leva nada", function()
   local t = deal({50, 200, 200}, 1, {"Ae Ao", "Ke Ko", "Qe Qo"}, "3e 4o 9c Jp 6e")
   go(t, "all_in call call raise:60 raise:120 fold")
   same(t.result.back, {seat = 3, chips = 60}, "a parte que o 2 não cobriu")
@@ -183,14 +180,14 @@ test("quem desiste deixa as fichas no pote e não leva nada", function()
   same(chips(t), {150, 90, 210}, "fichas")
 end)
 
-test("a cega que não cabe nas fichas", function()
+teste("a cega que não cabe nas fichas", function()
   local t = deal({100, 3}, 1, {}, "3e 4o 9c Jp 6e")
   same({t.street, t.result.back, t.result.pots[1].chips}, {"over", {seat = 1, chips = 2}, 6}, "já está coberta: não há o que falar")
   t = deal({100, 100, 3}, 1, {"Ae Ao", "Ke Ko", "2c 7p"}, "3e 4o 9c Jp 6e")
   same(game.moves(t).call, 10, "com mais gente, o preço é a cega inteira")
 end)
 
-test("em 30 partidas, as fichas somam sempre o mesmo", function()
+teste("em 30 partidas, as fichas somam sempre o mesmo", function()
   local random = help.dice(30)
   for _ = 1, 30 do
     local players = 1 + random(9)
@@ -202,12 +199,11 @@ test("em 30 partidas, as fichas somam sempre o mesmo", function()
 end)
 
 -- Os geradores não podem guardar nada fora da mesa. Por isso a partida parada joga fora as regras e o sorteio, e abre tudo de novo.
-test("gravada em qualquer ponto e aberta do zero, a partida segue igual até haver vencedor", function()
+teste("gravada em qualquer ponto e aberta do zero, a partida segue igual até haver vencedor", function()
   local function run(seed, stops)                           -- stops(n): grava e fecha antes da jogada n?
     local hands, draw, game, bot, t, n
     local function open(saved)
-      hands, draw = help.rules("hands"), help.rules("draw")
-      game, bot = help.rules("table", hands, draw), help.rules("machine", hands, draw)
+      hands, draw, game, bot = help.rules()
       t = saved and help.read(saved)
     end
     open()
@@ -222,6 +218,7 @@ test("gravada em qualquer ponto e aberta do zero, a partida segue igual até hav
         used[t.turn] = true
         assert(game.act(t, help.bot_move(game, bot, t, t.turn)))  -- o lugar diz o nível: os três jogam
         story[#story + 1] = help.write(t)
+        coroutine.yield()
       end
     end
     same(used, {true, true, true}, "níveis que jogaram")
@@ -239,7 +236,7 @@ test("gravada em qualquer ponto e aberta do zero, a partida segue igual até hav
   end
 end)
 
-test("a mesma semente dá as mesmas cartas, faça a máquina o que fizer", function()
+teste("a mesma semente dá as mesmas cartas, faça a máquina o que fizer", function()
   local function decks(change)
     local t, list = game.new{players = 3, chips = 1000, small = 5, big = 10, seed = 12, machine_seed = -12}, {}
     if change then t.machine_seed = t.machine_seed + 1 end
@@ -247,6 +244,7 @@ test("a mesma semente dá as mesmas cartas, faça a máquina o que fizer", funct
       game.start(t)
       list[hand] = help.write{t.deck, t.seats[1].hole, t.seats[2].hole, t.seats[3].hole}
       if change then help.bot_move(game, bot, t, 3) end     -- pensa, e a mesa não usa
+      coroutine.yield()
       while t.turn > 0 do go(t, "fold") end
     end
     return list
@@ -256,9 +254,10 @@ test("a mesma semente dá as mesmas cartas, faça a máquina o que fizer", funct
   assert(list[1] ~= list[2], "duas mãos com as mesmas cartas")
 end)
 
-test("uma semente não sai da outra, e as duas vêm de fora", function()
+teste("uma semente não sai da outra, e as duas vêm de fora", function()
   local seen = {}
   for seed = 1, 500 do                                      -- com a mesma semente da máquina, qualquer baralho
+    if seed % 20 == 0 then coroutine.yield() end
     local t = game.new{players = 2, chips = 100, small = 5, big = 10, seed = seed, machine_seed = 77777}
     game.start(t)
     same(t.machine_seed, 77777, "a da máquina, depois de dar as cartas")
@@ -272,11 +271,12 @@ test("uma semente não sai da outra, e as duas vêm de fora", function()
   end
 end)
 
-test("o sorteio responde sempre igual, e vai de 1 a n por igual", function()
+teste("o sorteio responde sempre igual, e vai de 1 a n por igual", function()
   local seed, got, count = 2027, {}, {0, 0, 0, 0, 0, 0}
   for i = 1, 3 do got[i], seed = draw(seed, 1000000) end
   same({got, seed}, {{735357, 679770, 663499}, 1808887718050858}, "respostas do mesmo sorteio no dominó")
-  for _ = 1, 60000 do
+  for i = 1, 60000 do
+    if i % 5000 == 0 then coroutine.yield() end
     local side
     side, seed = draw(seed, 6)
     count[side] = count[side] + 1
@@ -284,7 +284,7 @@ test("o sorteio responde sempre igual, e vai de 1 a n por igual", function()
   for side = 1, 6 do assert(math.abs(count[side] - 10000) < 400, "o " .. side .. " saiu " .. count[side]) end
 end)
 
-test("a visão não traz carta escondida, e mexer nela não muda a mesa", function()
+teste("a visão não traz carta escondida, e mexer nela não muda a mesa", function()
   local t = deal({100, 100, 100}, 1, {"Ae Ao", "Ke Ko", "2c 7p"}, "3e 4o 9c Jp 6e")
   local view = game.view(t, 1)
   same(view.seats[1].hole, hands.read("Ae Ao"), "as dele")
@@ -303,7 +303,7 @@ test("a visão não traz carta escondida, e mexer nela não muda a mesa", functi
 end)
 
 -- A prova da mão escondida: as mesmas apostas e a mesma semente, com todas as cartas que a máquina não vê trocadas de lugar.
-test("trocar as cartas que a máquina não vê não muda a decisão dela", function()
+teste("trocar as cartas que a máquina não vê não muda a decisão dela", function()
   local random, looked, swapped = help.dice(11), 0, 0
   for match = 1, 12 do
     local t = game.new{players = 2 + match % 3, chips = 400, small = 5, big = 10, seed = match, machine_seed = -match}
@@ -324,6 +324,7 @@ test("trocar as cartas que a máquina não vê não muda a decisão dela", funct
         if help.write(other) ~= help.write(t) then swapped = swapped + 1 end
         local seed = random(1 << 30)
         for level = 1, 3 do
+          coroutine.yield()
           local move, amount, after = bot.decide(game.view(t, me), level, seed, 30)
           local other_move, other_amount, other_after = bot.decide(game.view(other, me), level, seed, 30)
           same({other_move, other_amount or 0, other_after}, {move, amount or 0, after}, "decisão do nível " .. level)
@@ -336,9 +337,15 @@ test("trocar as cartas que a máquina não vê não muda a decisão dela", funct
   assert(looked > 100 and swapped == looked, "poucas decisões olhadas: " .. looked)
 end)
 
-test("a chance estimada chega perto da conhecida", function()
+teste("a chance estimada chega perto da conhecida", function()
   local t = deal({1000, 1000}, 1, {"Ae Ao", "2c 7p"}, "3e 4o 9c Jp 6e")
-  local chance = bot.chance(game.view(t, 1), 4000, 5)
+  local chance, seed = 0, 5
+  for _ = 1, 20 do                                          -- quatro mil contas, em partes que cabem numa chamada
+    local part, rivals
+    part, rivals, seed = bot.chance(game.view(t, 1), 200, seed)
+    chance = chance + part / 20
+    coroutine.yield()
+  end
   assert(math.abs(chance - 0.852) < 0.02, "par de ases contra uma mão qualquer ganha 85,2%, e deu " .. chance)
   t = deal({1000, 1000}, 1, {"Ae Ke", "2c 7p"}, "Qe Je 10e 2o 3c")
   go(t, "call check")
@@ -348,7 +355,7 @@ test("a chance estimada chega perto da conhecida", function()
 end)
 
 -- O motor dá um milhão de instruções por chamada. Aqui ver, decidir e jogar são uma chamada só, e sobram duzentas mil para o resto.
-test("a vez mais cara do nível 3 cabe no teto de um script, em toda rodada de aposta", function()
+teste("a vez mais cara do nível 3 cabe no teto de um script, em toda rodada de aposta", function()
   local most, all = {preflop = 0, flop = 0, turn = 0, river = 0}, 0
   for _, players in ipairs{2, 3, 4, 6, 10} do
     for seed = 1, 8 do
@@ -361,7 +368,7 @@ test("a vez mais cara do nível 3 cabe no teto de um script, em toda rodada de a
         local move, amount = moves.check and "check" or "call", nil
         if now ~= street then move, amount, street = "raise", math.min(math.max(t.price + 2 * pot, 5 * t.big), moves.raise.to), now end
         if now == "preflop" and t.price > 4 * t.big then feared = true end  -- aí a máquina sorteia quatro mãos para quem apostou
-        most[now] = math.max(most[now], count(function()
+        most[now] = math.max(most[now], help.spent(function()
           help.bot_move(game, bot, t, 3)                    -- o que ela decidiu não importa: a jogada é a do teste
           assert(game.act(t, move, amount))
         end))
@@ -371,11 +378,9 @@ test("a vez mais cara do nível 3 cabe no teto de um script, em toda rodada de a
     end
   end
   for _, street in ipairs{"preflop", "flop", "turn", "river"} do
-    print(("        %-8s %d"):format(street, most[street]))
+    dizer(("%-8s %d"):format(street, most[street]))
     assert(most[street] > 1000, "não mediu " .. street)
     all = math.max(all, most[street])
   end
   assert(all < 800000, "gastou " .. all .. " de um milhão")
 end)
-
-help.run("rápido", tests)

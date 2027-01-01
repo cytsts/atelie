@@ -8,7 +8,7 @@ local closed = setmetatable({}, {
   __index = function(_, name) return allowed[name] or error("as regras usaram '" .. name .. "', que não é delas", 2) end,
   __newindex = function(_, name) error("as regras criaram a variável global '" .. name .. "'", 2) end,
 })
-help.rules = assert(loadfile("demos/2048/regras/rules.lua", "t", closed))()
+help.rules = incluir("regras/rules.lua", closed)
 
 -- A tabela como texto, sempre na mesma ordem. Recusa o que não se grava. load("return " .. texto) a traz de volta.
 function help.text(value)
@@ -35,17 +35,6 @@ end
 -- Uma partida com a mesa dada, para os testes de um lance.
 function help.at(cells, score, best)
   return {cells = cells, score = score or 0, best = best or 0, won = false, seed = 1, past = {}}
-end
-
--- Roda os testes de uma lista {nome, função} e para com erro se algum falhou.
-function help.run(tests)
-  local failed = 0
-  for _, test in ipairs(tests) do
-    local ok, why = pcall(test[2])
-    print((ok and "ok      " or "FALHOU  ") .. test[1] .. (ok and "" or ": " .. tostring(why)))
-    if not ok then failed = failed + 1 end
-  end
-  if failed > 0 then error(failed .. " de " .. #tests .. " testes falharam", 0) end
 end
 
 return help

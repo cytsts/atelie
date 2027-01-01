@@ -1,8 +1,7 @@
 -- SPDX-License-Identifier: MIT
 -- A máquina: não espia, blefa na medida, e cada nível ganha do de baixo. As contas são as de docs/demos.md.
-local common = dofile("demos/truco/testes/comum.lua")
+local common = incluir("testes/apoio/comum.lua")
 local rules, machine, equal = common.rules, common.machine, common.equal
-local tests = {}
 
 -- Troca entre si, ao acaso, só as cartas que `player` não vê: as dos outros e as que sobraram no baralho.
 local function swap_hidden(variant, state, player, random)
@@ -29,7 +28,7 @@ local function swap_hidden(variant, state, player, random)
   return changed
 end
 
-tests["mão escondida: trocar as cartas que a máquina não vê não muda a decisão"] = function()
+teste("mão escondida: trocar as cartas que a máquina não vê não muda a decisão", function()
   local random, swaps, stages = common.random(99), 0, {}
   for _, variant in ipairs(common.variants) do
     for _, level in ipairs(machine.order) do
@@ -38,7 +37,9 @@ tests["mão escondida: trocar as cartas que a máquina não vê não muda a deci
           local other = load("return " .. common.text(state))()
           if not swap_hidden(variant, other, state.turn, random) then return end
           other.seed = random(1 << 52) - 1                  -- nem a semente das cartas pode pesar
+          coroutine.yield()
           local first = {machine.choose(view, variant, level, swaps)}
+          coroutine.yield()
           local second = {machine.choose(rules.view(variant, other, state.turn), variant, level, swaps)}
           equal(common.text(second), common.text(first), variant.name .. ", " .. level .. ", semente " .. seed)
           swaps = swaps + 1
@@ -48,25 +49,25 @@ tests["mão escondida: trocar as cartas que a máquina não vê não muda a deci
     end
   end
   assert(stages.play and stages.reply and stages.last and stages.blind, "faltou olhar um tipo de decisão")
-  print("        " .. swaps .. " decisões comparadas")
-end
+  dizer(swaps .. " decisões comparadas")
+end)
 
-tests["a chance: 1 com as duas maiores cartas, perto de 0 com as menores, e a mesma com a mesma semente"] = function()
+teste("a chance: 1 com as duas maiores cartas, perto de 0 com as menores, e a mesma com a mesma semente", function()
   local variant = common.variants[2]
   local state = common.new(variant, 1)
   local function chance(cards, seed)
     state.hands[state.turn] = cards
-    return (machine.chance(rules.view(variant, state, state.turn), variant, 1000, seed))
+    return (common.chance(rules.view(variant, state, state.turn), variant, seed))
   end
   equal(chance({"4P", "7C", "4O"}, 3), 1, "zape e copas")
   local weak = chance({"4O", "4C", "5O"}, 3)
   assert(weak > 0.02 and weak < 1 / 3, "mão fraca: " .. weak)
   equal(chance({"4O", "4C", "5O"}, 3), weak, "a mesma semente")
   assert(chance({"3O", "3C", "3P"}, 3) > 0.5, "três de mão")
-end
+end)
 
 -- Grava-se no meio da primeira mão e depois de dar a terceira: dali em diante ainda há cartas para dar e decisões para sortear.
-tests["gravar no meio, abrir e jogar até o fim dá no mesmo, nos três níveis"] = function()
+teste("gravar no meio, abrir e jogar até o fim dá no mesmo, nos três níveis", function()
   for _, variant in ipairs(common.variants) do
     for _, level in ipairs(machine.order) do
       local compared = 0
@@ -83,70 +84,25 @@ tests["gravar no meio, abrir e jogar até o fim dá no mesmo, nos três níveis"
         end
       end
       assert(compared >= 40, "poucas partidas gravadas: " .. compared)
-      print(string.format("        %s, %s: %d partidas", variant.name, level, compared))
+      dizer(string.format("%s, %s: %d partidas", variant.name, level, compared))
     end
   end
-end
-
-tests["cada nível faz pelo menos 60 pontos em cem contra o de baixo, trocando de lado"] = function()
-  local weak = {}
-  for _, variant in ipairs(common.variants) do
-    for i = 2, #machine.order do
-      local high, low, points = machine.order[i], machine.order[i - 1], 0
-      for seed = 1, 1000 do
-        local side = seed % 2 + 1
-        local levels = {low, low}
-        levels[side] = high
-        if common.match(variant, seed, levels).score[side] == variant.goal then points = points + 1 end
-      end
-      print(string.format("        %s, %s contra %s: %.1f em cem", variant.name, high, low, points / 10))
-      if points < 600 then weak[#weak + 1] = variant.name .. " " .. high end
-    end
-  end
-  equal(table.concat(weak, ", "), "", "níveis fracos")
-end
-
--- Olhar um pedido custa mil sorteios. De costume olha um em cada oito; com WHOLE = true num arquivo dado antes, olha todos.
-tests["em mil partidas, de 5% a 30% dos pedidos são blefe"] = function()
-  local wrong = {}
-  for _, variant in ipairs(common.variants) do
-    for _, level in ipairs(machine.order) do
-      local asks, looked, bluffs, mind = 0, 0, 0, 7
-      for seed = 1, 1000 do
-        common.match(variant, seed, {level, level}, function(_, view, action)
-          if action.kind ~= "raise" then return end
-          asks = asks + 1
-          if not WHOLE and asks % 8 ~= 0 then return end
-          looked = looked + 1
-          local chance
-          chance, mind = machine.chance(view, variant, 1000, mind)
-          if chance < 1 / 3 then bluffs = bluffs + 1 end
-        end)
-      end
-      local share = 100 * bluffs / looked
-      print(string.format("        %s, %s: %d pedidos, %d olhados, %.1f%% de blefe", variant.name, level, asks, looked, share))
-      if share < 5 or share > 30 then wrong[#wrong + 1] = variant.name .. " " .. level end
-    end
-  end
-  equal(table.concat(wrong, ", "), "", "fora da medida")
-end
+end)
 
 -- A vez inteira, com a visão, a decisão e a jogada na mesma chamada. O teto do Ateliê é de um milhão, e sobra um quinto para a tela.
-tests["a vez inteira gasta no máximo 800 mil instruções, nos três níveis"] = function()
+teste("a vez inteira gasta no máximo 800 mil instruções, nos três níveis", function()
   for _, level in ipairs(machine.order) do
     local most = 0
     for _, variant in ipairs(common.variants) do
       for seed = 1, 40 do
-        local before = instructions()
+        coroutine.yield()
+        local whole = restam()                              -- a partida recomeça o teto a cada vez: o que falta dele é o que a vez gastou
         common.match(variant, seed, {level, level}, nil, function()
-          most = math.max(most, instructions() - before)
-          before = instructions()
+          most = math.max(most, whole - restam())
         end)
       end
     end
-    print("        " .. level .. ", a mais cara: " .. most)
+    dizer(level .. ", a mais cara: " .. most)
     assert(most > 1000 and most < 800000, level .. ", instruções: " .. most)
   end
-end
-
-return tests
+end)

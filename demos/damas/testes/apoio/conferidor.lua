@@ -100,6 +100,7 @@ end
 function checker.count(grid, side, depth)
   local moves = checker.moves(grid, side)
   if depth == 1 then return #moves end
+  if depth == 2 then coroutine.yield() end                  -- o teto de instruções é por chamada, e a conta é comprida
   local sum = 0
   for _, move in ipairs(moves) do sum = sum + checker.count(move.grid, side == "w" and "b" or "w", depth - 1) end
   return sum

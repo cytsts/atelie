@@ -1,9 +1,9 @@
 -- SPDX-License-Identifier: MIT
 -- O que os testes dividem: um sorteio só deles, a conferência e a partida de máquina contra máquina.
-local common = {folder = "demos/truco/"}
-common.rules = dofile(common.folder .. "regras/rules.lua")
-common.machine = dofile(common.folder .. "regras/machine.lua")(common.rules)
-common.variants = {dofile(common.folder .. "regras/paulista.lua"), dofile(common.folder .. "regras/mineiro.lua")}
+local common = {}
+common.rules = incluir("regras/rules.lua")
+common.machine = incluir("regras/machine.lua")(common.rules)
+common.variants = {incluir("regras/paulista.lua"), incluir("regras/mineiro.lua")}
 local rules, machine = common.rules, common.machine
 
 -- Um sorteio só do teste, à parte das sementes da partida.
@@ -55,6 +55,7 @@ function common.finish(variant, state, levels, watch, after)
       common.turn(variant, state, levels[rules.team(state.turn)], watch)
     end
     if after then after(state) end
+    coroutine.yield()                                       -- o teto de instruções é por vez, como no jogo
     moves = moves + 1
     assert(moves < 5000, "a partida não acaba")
   end
@@ -62,5 +63,16 @@ function common.finish(variant, state, levels, watch, after)
 end
 
 function common.match(variant, seed, levels, watch, after) return common.finish(variant, common.new(variant, seed), levels, watch, after) end
+
+-- A chance de ganhar a mão com mil sorteios, e a semente seguinte. Mil não cabem numa chamada: vão de cem em cem.
+function common.chance(view, variant, seed)
+  local sum, part = 0, nil
+  for _ = 1, 10 do
+    coroutine.yield()
+    part, seed = machine.chance(view, variant, 100, seed)
+    sum = sum + part * 100
+  end
+  return sum / 1000, seed
+end
 
 return common

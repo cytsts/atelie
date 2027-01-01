@@ -2,7 +2,7 @@
 -- O que os testes dividem: abrir as regras sem nada do mundo de fora, gravar como texto e partida jogada pela máquina.
 local help = {}
 
--- As regras abrem só com isto. Sorteio do Lua, arquivo, hora, print ou variável global nova param o teste com erro.
+-- As regras abrem só com isto. Sorteio do Lua, função do motor ou variável global nova param o teste com erro.
 local function closed()
   local allowed = {assert = assert, error = error, ipairs = ipairs, pairs = pairs, type = type, table = table, math = {huge = math.huge, max = math.max, type = math.type}}
   return setmetatable({}, {
@@ -11,7 +11,7 @@ local function closed()
   })
 end
 
-local function open(name) return assert(loadfile("demos/domino/regras/" .. name, "t", closed()))() end
+local function open(name) return incluir("regras/" .. name, closed()) end
 
 help.rules = open("rules.lua")
 help.machine = open("machine.lua")(help.rules)
@@ -50,11 +50,20 @@ function help.finish(state, levels, before, after)
     local kept = before and before(state)
     local move = help.turn(state, levels[state.turn])
     if after then after(state, move, kept) end
+    coroutine.yield()                                       -- o teto de instruções é por vez, como no jogo
   end
   return state
 end
 
 function help.new(mode, seed) return help.rules.new(mode, seed, -seed) end
 function help.match(mode, levels, seed, before, after) return help.finish(help.new(mode, seed), levels, before, after) end
+
+-- Quantas instruções uma chamada gasta, de mil em mil. Ela tem o teto inteiro.
+function help.spent(run, ...)
+  coroutine.yield()
+  local before = restam()
+  run(...)
+  return before - restam()
+end
 
 return help

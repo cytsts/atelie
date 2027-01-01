@@ -1,17 +1,13 @@
 -- SPDX-License-Identifier: MIT
 -- Os testes que demoram: todas as mãos de cinco cartas, mil partidas e os três níveis da máquina um contra o outro.
-local help = dofile("demos/poquer/testes/apoio.lua")
-local hands = help.rules("hands")
-local draw = help.rules("draw")
-local game = help.rules("table", hands, draw)
-local bot = help.rules("machine", hands, draw)
-local tests = {}
-local function test(name, work) tests[#tests + 1] = {name, work} end
+local help = incluir("testes/apoio/comum.lua")
+local hands, draw, game, bot = help.rules()
 
-test("as 2.598.960 mãos batem nas dez categorias", function()
+teste("as 2.598.960 mãos batem nas dez categorias", function()
   local count, seen, kinds, total = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, {}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0
   local five = {}
   for a = 0, 47 do five[1] = a for b = a + 1, 48 do five[2] = b for c = b + 1, 49 do five[3] = c
+    coroutine.yield()
     for d = c + 1, 50 do five[4] = d for e = d + 1, 51 do
       five[5] = e
       local score = hands.score(five)
@@ -26,9 +22,10 @@ test("as 2.598.960 mãos batem nas dez categorias", function()
   help.same(kinds, {1277, 2860, 858, 858, 10, 1277, 156, 156, 9, 1}, "valores diferentes de cada")
 end)
 
-test("em 50 mil sorteios de sete cartas, a conta direta é a melhor das 21 escolhas de cinco", function()
+teste("em 50 mil sorteios de sete cartas, a conta direta é a melhor das 21 escolhas de cinco", function()
   local random = help.dice(7)
-  for _ = 1, 50000 do
+  for i = 1, 50000 do
+    if i % 50 == 0 then coroutine.yield() end
     local deck, seven = {}, {}
     for card = 0, 51 do deck[card + 1] = card end
     for i = 1, 7 do seven[i] = table.remove(deck, random(#deck)) end
@@ -37,7 +34,7 @@ test("em 50 mil sorteios de sete cartas, a conta direta é a melhor das 21 escol
   end
 end)
 
-test("em mil partidas até o fim, a soma das fichas nunca muda", function()
+teste("em mil partidas até o fim, a soma das fichas nunca muda", function()
   local random, played = help.dice(2026), 0
   for _ = 1, 1000 do
     local players, chips, sum = 1 + random(9), {}, 0
@@ -56,10 +53,10 @@ test("em mil partidas até o fim, a soma das fichas nunca muda", function()
     help.same(t.seats[winner].chips, sum, "fichas de quem ganhou")
     played = played + hands_played
   end
-  print("        " .. played .. " mãos")
+  dizer(played .. " mãos")
 end)
 
-test("em cem partidas, cada nível faz pelo menos 60 pontos contra o de baixo", function()
+teste("em cem partidas, cada nível faz pelo menos 60 pontos contra o de baixo", function()
   for level = 2, 3 do
     local points = 0
     for match = 1, 100 do
@@ -70,9 +67,7 @@ test("em cem partidas, cada nível faz pelo menos 60 pontos contra o de baixo", 
       end)
       if winner == strong then points = points + 1 end
     end
-    print(("        nível %d contra o %d: %d pontos"):format(level, level - 1, points))
+    dizer(("nível %d contra o %d: %d pontos"):format(level, level - 1, points))
     assert(points >= 60, "poucos pontos")
   end
 end)
-
-help.run("longo", tests)

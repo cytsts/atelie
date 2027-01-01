@@ -1,7 +1,8 @@
 -- SPDX-License-Identifier: MIT
 -- A máquina que joga. Ela pensa por número de contas, e não por tempo: o mesmo limite dá o mesmo lance em qualquer aparelho.
--- Uma conta é uma posição olhada. Precisa de rules.lua carregado antes.
-machine = {}
+-- Uma conta é uma posição olhada.
+local rules = incluir("regras/rules.lua")
+local machine = {}
 
 -- Quantas contas cada nível faz por lance. O fácil só vê que pode fechar a linha; o médio vê também o que o outro vai fechar; no difícil
 -- cabem todas as posições a partir do tabuleiro vazio, e por isso ele não perde.
@@ -82,3 +83,5 @@ function machine.choose(game, budget, draw)
   local list = machine.best_moves(game, budget)
   return list[#list > 1 and draw(#list) or 1]
 end
+
+return machine

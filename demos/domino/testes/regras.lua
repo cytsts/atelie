@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: MIT
 -- Cada regra, com a mesa montada à mão.
-local help = dofile("demos/domino/testes/apoio.lua")
+local help = incluir("testes/apoio/comum.lua")
 local rules, same = help.rules, help.same
 
 -- Uma rodada pela metade: a mesa, as quatro mãos e quem joga.
@@ -8,8 +8,7 @@ local function table_with(mode, line, hands, turn)
   return {mode = mode, target = 6, round = 2, score = mode == "pairs" and {0, 0} or {0, 0, 0, 0}, starter = 1, turn = turn or 1, hands = hands, line = line, passed = {{}, {}, {}, {}}, passes = 0, phase = "playing", seed = 1, machine_seed = 2}
 end
 
--- Dar: 28 pedras, sete para cada um, e o duplo seis sai na primeira rodada.
-do
+teste("dar: 28 pedras, sete para cada um, e o duplo seis sai na primeira rodada", function()
   same(#rules.tiles(), 28)
   local state = help.new("pairs", 1)
   for player = 1, 4 do same(#state.hands[player], 7) end
@@ -17,10 +16,9 @@ do
   assert(rules.play(state, {tile = 66, side = "right"}))
   same(state.line, {66})
   same(#rules.moves({10, 21}, {}, 2), 2, "nas outras rodadas sai qualquer pedra")
-end
+end)
 
--- Encaixar: a pedra vira sozinha, e a que não serve é recusada sem mudar nada.
-do
+teste("encaixar: a pedra vira sozinha, e a que não serve é recusada sem mudar nada", function()
   local state = table_with("single", {36}, {{31, 64, 20}, {51, 0}, {52, 11}, {22, 41}})
   same(rules.moves(state.hands[1], state.line, 2), {{tile = 31, side = "left"}, {tile = 64, side = "right"}})
   local before = help.text(state)
@@ -29,7 +27,7 @@ do
     assert(done == false and type(why) == "string", "jogada errada passou: " .. help.text(move))
   end
   for _, move in ipairs{
-    false, 31, "31", true, print, {31, "left"},
+    false, 31, "31", true, error, {31, "left"},
     {tile = "31", side = "left"}, {tile = 31}, {side = "left"}, {tile = 31, side = "left", pass = true}, {pass = 1},
   } do
     local done, why = rules.play(state, move)
@@ -46,10 +44,9 @@ do
   local float = table_with("single", {36}, {{64, 0}, {0}, {11}, {22}})
   assert(rules.play(float, {tile = 64.0, side = "right"}))
   same(float.line, {36, 64}, "vai para a mesa a pedra da mão, e não o número que veio de fora")
-end
+end)
 
--- Passar: fica anotado em que números, sem repetir.
-do
+teste("passar: fica anotado em que números, sem repetir", function()
   local state = table_with("single", {36}, {{0}, {63, 10}, {11, 22}, {44, 55}})
   assert(rules.play(state, {pass = true}))
   same(state.passed, {{3, 6}, {}, {}, {}})
@@ -58,24 +55,24 @@ do
   same(state.passes, 0, "quem joga zera a conta de passes seguidos")
   for _ = 1, 3 do assert(rules.play(state, {pass = true})) end
   same(state.passed, {{3, 6}, {}, {6}, {6}})
-end
+end)
 
--- As quatro batidas, e o ponto de cada uma.
-for _, case in ipairs{
-  {{36}, 31, "left", "simple", 1}, {{36}, 33, "left", "double", 2}, {{36}, 63, "right", "both", 3}, {{36, 63}, 33, "left", "cross", 4},
-  {{36, 63}, 31, "right", "both", 3},
-} do
-  local line, tile, side, kind, points = table.unpack(case)
-  local state = table_with("pairs", line, {{11, 0}, {tile}, {55}, {44, 20}}, 2)
-  assert(rules.play(state, {tile = tile, side = side}))
-  same(state.result, {kind = kind, player = 2, side = 2, points = points, pips = {2, 0, 10, 10}}, "batida com " .. tile)
-  same(state.score, {0, points})
-  same(state.phase, "round_over")
-  assert(rules.next_round(state))
-  same({state.turn, state.round, state.phase}, {2, 3, "playing"}, "sai quem ganhou")
-end
+teste("as quatro batidas, e o ponto de cada uma", function()
+  for _, case in ipairs{
+    {{36}, 31, "left", "simple", 1}, {{36}, 33, "left", "double", 2}, {{36}, 63, "right", "both", 3}, {{36, 63}, 33, "left", "cross", 4},
+    {{36, 63}, 31, "right", "both", 3},
+  } do
+    local line, tile, side, kind, points = table.unpack(case)
+    local state = table_with("pairs", line, {{11, 0}, {tile}, {55}, {44, 20}}, 2)
+    assert(rules.play(state, {tile = tile, side = side}))
+    same(state.result, {kind = kind, player = 2, side = 2, points = points, pips = {2, 0, 10, 10}}, "batida com " .. tile)
+    same(state.score, {0, points})
+    same(state.phase, "round_over")
+    assert(rules.next_round(state))
+    same({state.turn, state.round, state.phase}, {2, 3, "playing"}, "sai quem ganhou")
+  end
+end)
 
--- Trancar: ganha a menor soma, da mão ou da dupla; igual, ninguém.
 local function lock(mode, hands)
   local state = table_with(mode, {36, 63}, hands)
   for _ = 1, 4 do
@@ -84,7 +81,8 @@ local function lock(mode, hands)
   end
   return state
 end
-do
+
+teste("trancar: ganha a menor soma, da mão ou da dupla; igual, ninguém", function()
   local hands = function() return {{10}, {20}, {55}, {21}} end
   same(lock("single", hands()).result, {kind = "blocked", player = 1, side = 1, points = 1, pips = {1, 2, 10, 3}})
   same(lock("pairs", hands()).result, {kind = "blocked", player = 2, side = 2, points = 1, pips = {1, 2, 10, 3}}, "na dupla vale a soma dos dois")
@@ -96,19 +94,17 @@ do
   same(tied.turn, 3, "no empate sai de novo quem tinha saído")
   same(lock("single", {{20}, {11}, {10}, {44}}).result.player, 3, "empate de quem não é o menor não conta")
   same(lock("pairs", {{20}, {55}, {11}, {44}}).result.player, 1, "na dupla, com mãos iguais, o primeiro na ordem da vez")
-end
+end)
 
--- A partida acaba em seis pontos, e nada mais anda.
-do
+teste("a partida acaba em seis pontos, e nada mais anda", function()
   local state = table_with("pairs", {36}, {{33}, {11}, {55}, {44}})
   state.score = {4, 5}
   assert(rules.play(state, {tile = 33, side = "left"}))
   same({state.phase, state.winner, state.score}, {"match_over", 1, {6, 5}})
   assert(not rules.next_round(state) and not rules.play(state, {pass = true}))
-end
+end)
 
--- A visão é cópia e não traz a mão de ninguém mais.
-do
+teste("a visão é cópia e não traz a mão de ninguém mais", function()
   local state = help.new("pairs", 4)
   local before, view = help.text(state), rules.view(state, 2)
   same(view.hand, state.hands[2])
@@ -119,10 +115,9 @@ do
   end
   view.hand[1], view.line[1], view.score[1], view.passed[1][1] = 99, 99, 99, 99
   same(help.text(state), before, "mexer na visão mexeu na partida")
-end
+end)
 
--- As sementes: a das pedras decide só as pedras, e a da máquina não muda nenhuma. Uma igual à outra, ou que não é inteiro, é recusada.
-do
+teste("as sementes: a das pedras decide só as pedras, e a da máquina não muda nenhuma; iguais ou que não são inteiros, são recusadas", function()
   local one, two, other = rules.new("pairs", 7, 100), rules.new("pairs", 7, 200), rules.new("pairs", 8, 100)
   same(one.hands, two.hands, "a semente da máquina mudou as pedras")
   same(one.seed, two.seed)
@@ -139,4 +134,4 @@ do
   end
   same(#times, 7)
   for _, count in ipairs(times) do assert(count > 850 and count < 1150, "sorteio torto: " .. help.text(times)) end
-end
+end)

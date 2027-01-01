@@ -1,9 +1,8 @@
 -- SPDX-License-Identifier: MIT
 -- As regras, uma a uma, nas duas variantes, e partidas inteiras com jogadas sorteadas.
-local common = dofile("demos/truco/testes/comum.lua")
+local common = incluir("testes/apoio/comum.lua")
 local rules, equal = common.rules, common.equal
 local paulista, mineiro = common.variants[1], common.variants[2]
-local tests = {}
 
 -- Uma mão montada: o jogador 1 abre. `hands` são quatro textos, como "4P 7C AE".
 local function table_with(variant, hands, vira, score)
@@ -26,7 +25,7 @@ local function can(variant, state, kind)
   return false
 end
 
-tests["baralho de 40 cartas, três para cada um, e a virada só onde existe"] = function()
+teste("baralho de 40 cartas, três para cada um, e a virada só onde existe", function()
   for _, variant in ipairs(common.variants) do
     local state, seen, many = common.new(variant, 5), {}, 0
     for _, hand in ipairs(state.hands) do
@@ -38,9 +37,9 @@ tests["baralho de 40 cartas, três para cada um, e a virada só onde existe"] = 
     equal(many, 40, "baralho")
     equal(state.vira ~= nil, variant == paulista, "há virada")
   end
-end
+end)
 
-tests["manilha do paulista é a carta depois da virada, e a do mineiro é fixa"] = function()
+teste("manilha do paulista é a carta depois da virada, e a do mineiro é fixa", function()
   local s = rules.strengths(paulista, "KO")
   assert(s["AP"] > s["AC"] and s["AC"] > s["AE"] and s["AE"] > s["AO"] and s["AO"] > s["3P"], "ordem das manilhas")
   assert(s["3P"] > s["2P"] and s["2P"] > s["KP"] and s["KP"] > s["JP"] and s["JP"] > s["QP"] and s["QP"] > s["7P"], "ordem das outras")
@@ -50,18 +49,18 @@ tests["manilha do paulista é a carta depois da virada, e a do mineiro é fixa"]
   s = rules.strengths(mineiro)
   assert(s["4P"] > s["7C"] and s["7C"] > s["AE"] and s["AE"] > s["7O"] and s["7O"] > s["3P"], "manilhas do mineiro")
   assert(s["4O"] < s["5O"] and s["7P"] < s["QO"] and s["AP"] < s["2O"], "as outras do mesmo valor são comuns")
-end
+end)
 
-tests["quem ganha a mão, com todos os empates"] = function()
+teste("quem ganha a mão, com todos os empates", function()
   for _, case in ipairs({
     {{1}, nil}, {{0}, nil}, {{1, 1}, 1}, {{2, 2}, 2}, {{1, 2}, nil}, {{1, 2, 2}, 2}, {{1, 2, 1}, 1},
     {{0, 1}, 1}, {{0, 2}, 2}, {{1, 0}, 1}, {{2, 0}, 2}, {{1, 2, 0}, 1}, {{2, 1, 0}, 2}, {{0, 0}, nil}, {{0, 0, 2}, 2},
   }) do equal(rules.hand_winner(case[1], 1, "first"), case[2], "vazas " .. table.concat(case[1], " ")) end
   equal(rules.hand_winner({0, 0, 0}, 2, "first"), 2, "três empates no paulista")
   equal(rules.hand_winner({0, 0, 0}, 2, "none"), 0, "três empates no mineiro")
-end
+end)
 
-tests["três vazas empatadas: no paulista ganha quem abriu; no mineiro ninguém marca"] = function()
+teste("três vazas empatadas: no paulista ganha quem abriu; no mineiro ninguém marca", function()
   for _, case in ipairs({{paulista, "2O", 1, 1}, {mineiro, nil, 0, 0}}) do
     local state = table_with(case[1], {"KP QP 6P", "KC QC 6C", "4O 4E 4C", "5O 5E 5C"}, case[2])
     play(case[1], state, "KP KC 4O 5O QP QC 4E 5E 6P 6C 4C 5C")
@@ -69,9 +68,9 @@ tests["três vazas empatadas: no paulista ganha quem abriu; no mineiro ninguém 
     equal(state.score[1], case[4], case[1].name .. ": pontos")
     equal(state.stage, "scored", "fim da mão")
   end
-end
+end)
 
-tests["quem abre depois do empate muda com a variante, e parceiros não empatam entre si"] = function()
+teste("quem abre depois do empate muda com a variante, e parceiros não empatam entre si", function()
   local hands = {"5P QP 6P", "KC QC 6C", "KO 4E 4C", "5O 5E 5C"}
   for _, case in ipairs({{paulista, "2O", 1}, {mineiro, nil, 2}}) do
     local state = table_with(case[1], hands, case[2])
@@ -83,9 +82,9 @@ tests["quem abre depois do empate muda com a variante, e parceiros não empatam 
   play(paulista, state, "KP 5O KO 5C")
   equal(state.tricks[1].winner, 1, "iguais na mesma dupla")
   equal(state.turn, 1, "abre quem jogou primeiro")
-end
+end)
 
-tests["pedido, aumento e fuga, com os valores de cada variante"] = function()
+teste("pedido, aumento e fuga, com os valores de cada variante", function()
   for _, case in ipairs({{paulista, {1, 3, 6, 9, 12}}, {mineiro, {2, 4, 8, 10, 12}}}) do
     local variant, values = case[1], case[2]
     for asks = 1, 4 do
@@ -108,9 +107,9 @@ tests["pedido, aumento e fuga, com os valores de cada variante"] = function()
       end
     end
   end
-end
+end)
 
-tests["a mão ganha vale o que foi aceito, e a partida acaba em 12"] = function()
+teste("a mão ganha vale o que foi aceito, e a partida acaba em 12", function()
   local state = table_with(paulista, {"4P QP 6P", "5O QC 6C", "KO 4E 4C", "5C 5E 7C"}, "3O", {10, 0})
   act(paulista, state, "raise")
   act(paulista, state, "accept")
@@ -119,9 +118,9 @@ tests["a mão ganha vale o que foi aceito, e a partida acaba em 12"] = function(
   equal(state.stage, "over", "fim")
   equal(#rules.actions(paulista, state), 0, "jogadas depois do fim")
   assert(not rules.next_hand(paulista, state), "não há mão seguinte")
-end
+end)
 
-tests["mão de onze no paulista e de dez no mineiro: vê o parceiro, joga ou corre, e ninguém pede"] = function()
+teste("mão de onze no paulista e de dez no mineiro: vê o parceiro, joga ou corre, e ninguém pede", function()
   for _, case in ipairs({{paulista, 11, 3, 1}, {mineiro, 10, 4, 2}}) do
     local variant, near, worth, run = table.unpack(case)
     for team = 1, 2 do
@@ -142,9 +141,9 @@ tests["mão de onze no paulista e de dez no mineiro: vê o parceiro, joga ou cor
     end
   end
   equal(table_with(paulista, nil, "KO", {10, 0}).stage, "play", "dez não é especial no paulista")
-end
+end)
 
-tests["mão de ferro: ninguém vê as cartas, não se pede, e quem ganha fecha a partida"] = function()
+teste("mão de ferro: ninguém vê as cartas, não se pede, e quem ganha fecha a partida", function()
   for _, case in ipairs({{paulista, 11, "3O"}, {mineiro, 10}}) do
     local variant = case[1]
     local state = table_with(variant, {"4P QP 6P", "5O QC 6C", "KO 4E 4C", "5C 5E 7E"}, case[3], {case[2], case[2]})
@@ -155,9 +154,9 @@ tests["mão de ferro: ninguém vê as cartas, não se pede, e quem ganha fecha a
     equal(state.stage, "over", "fim")
     equal(state.score[1], 12, "placar")
   end
-end
+end)
 
-tests["as sementes: a das cartas decide só as cartas, a da máquina não muda nenhuma, e iguais são recusadas"] = function()
+teste("as sementes: a das cartas decide só as cartas, a da máquina não muda nenhuma, e iguais são recusadas", function()
   for _, variant in ipairs(common.variants) do
     local one, two, other = rules.new_game(variant, 7, 100), rules.new_game(variant, 7, 200), rules.new_game(variant, 8, 100)
     equal(common.text(one.hands), common.text(two.hands), "mãos com outra semente da máquina")
@@ -183,9 +182,9 @@ tests["as sementes: a das cartas decide só as cartas, a da máquina não muda n
   end
   equal(#times, 7, "faces")
   for _, count in ipairs(times) do assert(count > 850 and count < 1150, "sorteio torto: " .. count) end
-end
+end)
 
-tests["quem dá as cartas roda a cada mão, e abre o seguinte"] = function()
+teste("quem dá as cartas roda a cada mão, e abre o seguinte", function()
   for _, variant in ipairs(common.variants) do
     local state = common.new(variant, 3)
     local dealer = state.dealer
@@ -199,9 +198,9 @@ tests["quem dá as cartas roda a cada mão, e abre o seguinte"] = function()
       dealer = dealer % 4 + 1
     end
   end
-end
+end)
 
-tests["pedido recusado diz por quê"] = function()
+teste("pedido recusado diz por quê", function()
   local function refused(state, wanted)
     local before = common.text(state)
     local done, why = rules.apply(paulista, state, {kind = "raise"})
@@ -224,9 +223,9 @@ tests["pedido recusado diz por quê"] = function()
   act(paulista, state, "raise")
   act(paulista, state, "run")
   refused(state, "a mão já acabou")
-end
+end)
 
-tests["jogada que não pode é recusada e não muda nada"] = function()
+teste("jogada que não pode é recusada e não muda nada", function()
   local state = table_with(paulista)
   local before = common.text(state)
   for _, action in ipairs({{kind = "accept"}, {kind = "run"}, {kind = "play", card = "9P"}, {kind = "play", card = state.hands[2][1]},
@@ -234,7 +233,7 @@ tests["jogada que não pode é recusada e não muda nada"] = function()
     local done, why = rules.apply(paulista, state, action)
     assert(not done and why, "aceitou " .. tostring(action.kind))
   end
-  for _, action in ipairs({false, 7, "raise", true, print, {"raise"}, {kind = "raise", card = "4P"}, {kind = 1}, {kind = {}}, {card = state.hands[1][1]},
+  for _, action in ipairs({false, 7, "raise", true, error, {"raise"}, {kind = "raise", card = "4P"}, {kind = 1}, {kind = {}}, {card = state.hands[1][1]},
                            {kind = "play", card = {state.hands[1][1]}}, {kind = "play", card = state.hands[1][1], place = 1}}) do
     local done, why = rules.apply(paulista, state, action)
     assert(not done and type(why) == "string", "jogada malfeita passou")
@@ -243,10 +242,10 @@ tests["jogada que não pode é recusada e não muda nada"] = function()
   assert(not done and type(why) == "string", "jogada nenhuma passou")
   assert(not rules.next_hand(paulista, state), "mão seguinte no meio desta")
   equal(common.text(state), before, "a partida")
-end
+end)
 
 -- Jogadas sorteadas, com a partida gravada em texto e lida de volta a cada jogada: tem de dar no mesmo.
-tests["duas mil partidas sorteadas acabam, e a gravada continua igual"] = function()
+teste("duas mil partidas sorteadas acabam, e a gravada continua igual", function()
   for seed = 1, 1000 do
     for _, variant in ipairs(common.variants) do
       local last
@@ -260,6 +259,7 @@ tests["duas mil partidas sorteadas acabam, e a gravada continua igual"] = functi
           end
           if saved == 1 then state = load("return " .. common.text(state))() end
           moves = moves + 1
+          coroutine.yield()
           assert(moves < 5000, "não acaba")
         end
         equal(math.max(state.score[1], state.score[2]), 12, "placar do fim")
@@ -269,6 +269,4 @@ tests["duas mil partidas sorteadas acabam, e a gravada continua igual"] = functi
       end
     end
   end
-end
-
-return tests
+end)
