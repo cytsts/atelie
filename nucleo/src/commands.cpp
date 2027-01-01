@@ -41,7 +41,12 @@ std::string Change::trim() {
     }
     return "";
 }
-void Change::remove(const std::string& id) { for (auto& [gone, p] : live.remove(id)) if (!before.contains(gone)) before[gone] = std::move(p); }
+void Change::remove(const std::string& id) {
+    for (auto& [out, p] : live.remove(id)) {
+        const auto was = before.try_emplace(out, std::move(p)).first;
+        if (was->second && !inner(out)) gone.insert(out);   // a que nasceu neste mesmo pedido não é perda
+    }
+}
 Card& Change::card(const std::string& type, const std::string& name) {
     const Card* was = set.find(type, name);
     cards_before.try_emplace({type, name}, was ? std::optional(*was) : std::nullopt);
@@ -291,6 +296,7 @@ std::string Editor::apply(Change& change, std::string_view name, const Arguments
         for (const Command& k : known) all += (all.empty() ? "" : ", ") + k.name;
         return "não há o comando " + std::string(name) + ". Há " + all;
     }
+    if (std::string wrong = guard.before ? guard.before(*c) : ""; !wrong.empty()) return wrong;
     const std::string at = c->name + ": ";
     if (const std::string wrong = check(c->rules, with); !wrong.empty()) return at + wrong;
     if (const auto known_field = fields.find(text(with, "campo")); known_field != fields.end() && with.contains("valor"))
@@ -333,6 +339,7 @@ std::string Editor::apply(Change& change, std::string_view line) const {
     return apply(change, name, with);
 }
 Answer Editor::finish(Change& change, std::string wrong, std::string what) {
+    if (wrong.empty() && guard.after) wrong = guard.after(change);
     if (!wrong.empty()) {
         for (const auto& [id, p] : change.before) put(id, p);
         for (const auto& [id, c] : change.cards_before) put(id, c);

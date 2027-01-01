@@ -10,7 +10,7 @@ build/mcp/mcp --pasta meu-jogo fases/praia.cena.toml
 
 `--pasta` é a pasta do projeto, de onde contam os caminhos; sem ela, vale a pasta em que o servidor foi aberto. Sem arquivo, a cena começa vazia,
 em 3D, e fica só na memória. Cena com defeito, ou de fora da pasta do projeto, não abre, e o motivo sai no erro padrão. `--foto` diz onde está o
-programa que desenha; sem isso, vale o `build/foto/foto`, que a construção deixa ao lado.
+programa que desenha; sem isso, vale o `build/foto/foto`, que a construção deixa ao lado. `--liberar` dá o [sim da pessoa](#o-que-pede-o-sim).
 
 ## Ligar um agente
 
@@ -83,6 +83,43 @@ Se a pasta do projeto tem uma pasta `fichas`, o servidor abre as [fichas do jogo
 Com as fichas abertas há mais um comando, `gravar_fichas`, que grava na pasta `fichas` só os arquivos que mudaram. Se outro programa escreveu num
 deles desde a leitura, `gravar_fichas` recusa com o motivo e não toca em nada. Ele vai sozinho: dentro de um `fazer` com outros comandos é recusado,
 porque gravar não se desfaz. Fichas com defeito não abrem: o servidor diz o arquivo, a linha, a ficha, o campo e o motivo no erro padrão, e sai.
+
+## O que pede o sim
+
+Um agente errado não pode estragar o trabalho. Cada coisa que ele pede cai num destes casos:
+
+| O que é | Sem o sim | Quem abre o servidor libera com |
+|---|---|---|
+| ler a cena: `ver`, `resumo`, `medidas`, `foto` | livre | |
+| mudar a cena aberta, desfazer, refazer e `gravar` no arquivo dela | livre | |
+| apagar em massa: mais de 10 peças num pedido | recusado | `--liberar apagar-em-massa` |
+| ler ou gravar arquivo de fora da pasta do projeto | recusado | `--liberar fora-da-pasta` |
+| rodar código livre | recusado | `--liberar codigo` |
+
+```
+build/mcp/mcp --pasta meu-jogo --liberar apagar-em-massa fases/praia.cena.toml
+```
+
+O sim vale enquanto o servidor estiver aberto, e só para o que foi dito; para liberar duas coisas, escreva `--liberar` duas vezes. Nenhuma ferramenta
+e nenhum parâmetro o dá. A recusa diz ao agente o que ia acontecer e o que a pessoa deve fazer, e nada muda:
+
+```
+apagar: apaga 11 peças num pedido, e sem o sim são até 10, e isso pede o sim de uma pessoa. O agente não pode dar esse sim: conte a ela o que quer fazer, e espere. Se ela concordar, grava o que quiser guardar, fecha este servidor e o abre de novo com --liberar apagar-em-massa
+```
+
+- **Apagar em massa** conta as peças que já havia e que o pedido tira, com tudo o que está nelas. Em `fazer`, soma todos os comandos da lista. Uma
+  [peça pronta](pecas-prontas.md) conta como uma. O comando do jogo que apaga entra na mesma conta. Desfazer e refazer não contam. Vários pedidos
+  pequenos, um depois do outro, não se somam: cada um é um passo que `desfazer` devolve, até o servidor fechar.
+- **Sair da pasta** se confere pelo caminho de verdade, com `..` e atalhos simbólicos seguidos, a cada leitura e a cada gravação. A cena de fora é
+  recusada em `usar` e ao abrir o servidor; o modelo de fora, na `foto`. No `resumo` e nas `medidas` ele não é lido, aparece em `faltam` com o
+  motivo, e o resto é medido. Mesmo com o sim, o caminho escrito dentro de uma cena conta da pasta do projeto, sem `..` nem barra no começo: o sim
+  vale para o atalho e para a cena dada na linha de comando.
+- **Código livre** ainda não tem ferramenta. A trava já existe e está provada com uma de mentira: o comando do jogo que roda código se declara com
+  `code = true` em `atelie::Command`, e passa a pedir o sim, sozinho ou dentro de `fazer`.
+
+O que isto não cobre: os arquivos que um `.gltf` puxa da pasta dele, como o `.bin` e as imagens, são conferidos pelo nome, e não pelo atalho. E o
+servidor só cuida do que passa por ele: o agente que também escreve arquivos ou roda programas por outro caminho pode mudar o `.mcp.json` e se
+liberar. Confira esse arquivo, ou não deixe o agente escrever nele.
 
 ## Ver e medir
 
@@ -208,6 +245,7 @@ O JSON é lido com limites: até 64 níveis um dentro do outro, chave repetida �
 
 ## O que ainda não há
 
-- **Pedir o sim da pessoa** antes de apagar em massa: tarefa 4.9. O servidor só escreve no arquivo em que foi aberto, em `gravar`, e na pasta `fichas`, em `gravar_fichas`.
+- **Dar o sim sem fechar o servidor.** O MCP tem um pedido de confirmação (elicitation), e este servidor ainda não o usa.
+- **Uma ferramenta que rode código livre.**
 - **A cena que está aberta no editor.** Hoje o servidor abre a cena do arquivo; quando houver editor, ele entrega a que está na janela.
 - Pedidos em lote do JSON-RPC, recursos e prompts do MCP.

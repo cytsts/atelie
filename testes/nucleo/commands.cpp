@@ -268,13 +268,32 @@ static void tool(const std::string& folder, const std::string& program) {
     }
 }
 
+// Quem atende um agente confere antes de um comando rodar e antes de o pedido valer: o que ele recusa não muda nada, e desfazer não passa por ele.
+static void watched() {
+    Scene s;
+    s.pieces["sala"] = {"Sala", "", "", {}}, s.pieces["mesa"] = {"Mesa", "sala", "", {}}, s.pieces["vaso"] = {"Vaso", "mesa", "", {}}, s.pieces["banco"] = {"Banco", "", "", {}};
+    using Lines = std::vector<std::string>;
+    Editor e(s);
+    size_t lost = 0;
+    int ran = 0;
+    e.teach(Command{"rodar", "Roda código.", {}, [&](Change&, const Arguments&) { ran++; return std::string(); }, true});
+    e.watch({[](const Command& c) { return std::string(c.code ? "código não" : ""); }, [&](const Change& c) { lost = c.lost(); return std::string(lost > 2 ? "é demais" : ""); }});
+    check(e.run("apagar peca=\"sala\"").said == "é demais" && lost == 3 && e.scene() == s && e.undo().empty(), "a conta leva as que estão nela, e o que foi recusado não muda nada");
+    check(!e.run(Lines{"apagar peca=\"mesa\"", "apagar peca=\"banco\""}).ok && lost == 3 && e.scene() == s, "e vale para o pedido inteiro");
+    check(!e.run(Lines{"apagar peca=\"sala\"", "criar nome=\"Sala\" numero=\"sala\"", "apagar peca=\"sala\""}).ok && lost == 3 && e.scene() == s, "criar de novo com o mesmo número não devolve a que se perdeu, nem a conta duas vezes");
+    check(e.run(Lines{"criar nome=\"A\" numero=\"a\"", "criar nome=\"B\" numero=\"b\"", "apagar peca=\"a\"", "apagar peca=\"b\"", "apagar peca=\"banco\""}).ok && lost == 1, "a que nasceu no mesmo pedido não é perda");
+    check(e.run("rodar").said == "código não" && e.run(Lines{"apagar peca=\"vaso\"", "rodar"}).said == "comando 2, código não" && ran == 0 && e.scene().pieces.contains("vaso"), "o código recusado não chega a rodar, nem no meio de outros");
+    e.watch({});
+    check(e.run("rodar").ok && ran == 1 && e.run("apagar peca=\"sala\"").ok && e.scene().pieces.empty(), "sem quem confira, tudo vale");
+}
+
 int main(int argc, char** argv) {
     if (argc != 3) return 2;
     Flaws f;
     const std::string folder = argv[1];
     const auto yard = Scene::load(folder + "/patio.cena.toml", f), square = Scene::load(folder + "/praca.cena.toml", f);
     if (!yard || !square) return 2;
-    each(*yard), refusals(*yard), together(*yard), taught(*yard), clumsy(*yard), ceiling(*yard);
+    each(*yard), refusals(*yard), together(*yard), taught(*yard), clumsy(*yard), ceiling(*yard), watched();
     for (unsigned seed = 1; seed <= 20; seed++) hundred(seed % 2 ? *yard : *square, seed);
     hundred(Scene{}, 21), big(), tool(folder, argv[2]);
     printf("%d conferências, %d erros\n", done, errors);

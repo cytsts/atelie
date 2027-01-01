@@ -20,6 +20,7 @@ Piece difference(const Piece& now, const Piece& was) {
 static std::string kind(const Scene& s) { return s.flat ? "2D" : "3D"; }
 
 const Scene* Library::find(const std::string& file, std::string& why) {
+    if (const std::string wrong = forbids ? forbids(path(file)) : ""; !wrong.empty()) return why = file + ": " + wrong, nullptr;
     if (const auto i = read.find(file); i != read.end()) return &i->second;
     Flaws flaws;
     auto scene = Scene::load(path(file), flaws);

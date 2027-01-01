@@ -355,9 +355,53 @@ def cards(folder):
     shutil.rmtree(kept)
 
 
+def permissions(folder):
+    """O que pede o sim da pessoa, pela porta de verdade: recusado sem --liberar, e feito com ele. Código livre ainda não tem ferramenta: o teste dele está em server.cpp."""
+    home, away = folder / "jogo", folder / "fora"
+    home.mkdir(), away.mkdir()
+    (home / "fase.cena.toml").write_text(START, encoding="utf-8"), (away / "porta.cena.toml").write_text(START, encoding="utf-8")
+    box(away / "caixa.gltf", 2, 1, 3)
+    (home / "vizinho").symlink_to(away, target_is_directory=True)
+    stones = [f'criar nome="Pedra {n}" numero="pedra-{n}" pai="mesa"' for n in range(10)]
+    yes = "O agente não pode dar esse sim"
+
+    agent = Agent("--pasta", str(home), "fase.cena.toml")
+    check(agent.call("fazer", comandos=stones)[1], "dez pedras na mesa")
+    full = agent.scene()
+    for tool, arguments, why, word in (("apagar", {"peca": "mesa"}, "apagar: apaga 11 peças num pedido", "apagar-em-massa"), ("fazer", {"comandos": ['apagar peca="mesa"']}, "fazer: apaga 11 peças num pedido", "apagar-em-massa"),
+                                       ("usar", {"arquivo": "vizinho/porta.cena.toml", "numero": "p"}, "usar: p, cena.arquivo: vizinho/porta.cena.toml: está fora da pasta", "fora-da-pasta")):
+        said, good = agent.call(tool, **arguments)
+        check(not good and said.startswith(why) and yes in said and said.endswith("--liberar " + word) and agent.scene() == full, f"{tool} pede o sim, e nada muda: {said}")
+    check(not agent.call("usar", arquivo="../fora/porta.cena.toml")[1] and not agent.call("usar", arquivo=str(away / "porta.cena.toml"))[1] and agent.scene() == full, "com .. ou com o caminho inteiro também não")
+    check(agent.call("mudar", peca="mesa", campo="malha.arquivo", valor="vizinho/caixa.gltf")[1], "a mesa mostra um modelo de fora")
+    said, good = agent.call("foto", lugar=[6, -8, 5], alvo=[1, 0.5, 1.5])
+    check(not good and said.startswith("foto: mesa, malha.arquivo: vizinho/caixa.gltf: está fora da pasta") and yes in said, f"e a foto dela pede o sim: {said}")
+    said, good = agent.call("resumo")
+    summary = json.loads(said) if good else {}
+    check(summary.get("altura_m") == 0 and len(summary.get("faltam", [])) == 1 and yes in summary["faltam"][0], f"o resumo não mede o modelo de fora, e diz por quê: {summary.get('faltam')}")
+    (home / "fase.cena.toml").unlink(), (home / "fase.cena.toml").symlink_to(away / "roubada.toml")
+    said, good = agent.call("gravar")
+    check(not good and said.startswith("gravar: fase.cena.toml: está fora da pasta") and not (away / "roubada.toml").exists(), f"o arquivo que virou atalho para fora não é gravado: {said}")
+    check(agent.close() == 0, "fechada a entrada, o servidor sai sem erro")
+
+    (home / "fase.cena.toml").unlink(), (home / "fase.cena.toml").write_text(START, encoding="utf-8")
+    agent = Agent("--liberar", "apagar-em-massa", "--pasta", str(home), "--liberar", "fora-da-pasta", "fase.cena.toml")
+    check(agent.call("fazer", comandos=stones)[1] and agent.call("apagar", peca="mesa")[1] and agent.scene().keys() == {"cena"}, "com o sim de quem abriu, apaga as onze")
+    check(agent.call("usar", arquivo="vizinho/porta.cena.toml")[1] and agent.close() == 0, "e usa a cena de fora")
+
+    (home / "atalho.cena.toml").symlink_to(away / "porta.cena.toml")
+    for arguments, why in ((["atalho.cena.toml"], "fora da pasta do projeto"), ([str(away / "porta.cena.toml")], "fora da pasta do projeto"), (["--liberar", "tudo", "fase.cena.toml"], "não há o que liberar com o nome tudo"), (["--liberar"], "uso: mcp")):
+        done = subprocess.run([SERVER, "--pasta", str(home), *arguments], input="", capture_output=True, text=True, timeout=20)
+        check(done.returncode == 2 and why in done.stderr and not done.stdout, f"{arguments} não abre, e diz por quê: {done.returncode} {done.stderr}")
+    done = subprocess.run([SERVER, "--pasta", str(home), "--liberar", "fora-da-pasta", "../fora/porta.cena.toml"], input="", capture_output=True, text=True, timeout=20)
+    check(done.returncode == 0, f"com o sim, a cena de fora abre: {done.stderr}")
+    guide = GUIDE.read_text(encoding="utf-8")
+    check(all(f"`--liberar {word}`" in guide for word in ("codigo", "apagar-em-massa", "fora-da-pasta")) and "mais de 10 peças" in guide, "o guia diz o que pede o sim e como a pessoa o dá")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="atelie-mcp-") as folder:
-        session(Path(folder)), looking(Path(folder)), no_card(Path(folder)), without_file(Path(folder)), refused_to_open(Path(folder)), cards(Path(folder))
+        session(Path(folder)), looking(Path(folder)), no_card(Path(folder)), without_file(Path(folder)), refused_to_open(Path(folder)), cards(Path(folder)), permissions(Path(folder))
     print(f"{checks} conferências, {wrong} erros")
     sys.exit(1 if wrong else 0)
 
