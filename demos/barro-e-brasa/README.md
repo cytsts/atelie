@@ -3,7 +3,7 @@
 O grande forno de uma olaria debaixo do morro se apagou. Moringa, uma moringa de barro com uma brasa dentro, acorda no nicho e vai acendê-lo de novo.
 É o minimetroidvania das [onze demos](../../docs/demos.md): salas ligadas, três habilidades que abrem caminho, mapa, um chefe e pontos de salvar.
 
-## O mapa das salas
+## As regras
 
 Quinze salas, em três áreas. Cada quadro é uma tela de 20 por 11 azulejos:
 
@@ -46,7 +46,7 @@ e que nenhuma habilidade é precisa antes de se poder pegá-la. O caminho que el
 
 - **Portas e peso saem do desenho.** O teste inunda os azulejos de cada ligação com cada porta e cada chão rachado fechado e aberto, na ida e na volta, e
   compara com o que está escrito. Porta a mais, chão rachado que sumiu ou coisa atrás de uma porta: ele diz em que ligação.
-- **Duplo e garra estão escritos à mão**, porque são pulo, e a conta não tem física. Quem prova que os pulos cabem é o [percurso gravado](#o-percurso). Que não
+- **Duplo e garra estão escritos à mão**, porque são pulo, e a conta não tem física. Quem prova que os pulos cabem é o [percurso gravado](#testar). Que não
   se passa sem a habilidade, ninguém mede: ao mexer numa beira, confira jogando.
 
 ## Como jogar
@@ -57,10 +57,11 @@ e que nenhuma habilidade é precisa antes de se poder pegá-la. O caminho que el
 | pular; segure para ir mais alto | **Espaço** | **A** | tocar |
 | golpear com a brasa | **E** ou **Enter** | **X** | tocar num bicho, num jarro ou numa alavanca, de perto |
 | descer da tábua; com o Peso, no ar, cair com força | **S** | para baixo | arrastar para baixo |
-| mapa e pausa | **Backspace** | **B** | o botão **Mapa** |
+| mapa e pausa | **Esc** | **Start** | o botão **Mapa** |
 
-As teclas se trocam em **Opções**, e as dicas do jogo mostram as escolhidas. **Esc**, e o **Start** do controle, fecham o jogo: é do motor, vale em todo jogo
-dele, e o que fica é o que o último forninho guardou.
+As teclas de andar, pular e golpear se trocam em **Opções**, e as dicas do jogo mostram as escolhidas. Nas telas, **B** volta, como **Esc** e **Start**: fecha o mapa, na do achado o abre, e na do fim vai para o menu.
+
+A partida se guarda nos forninhos, e quando o Fole cai. Quem sai antes volta ao último guardado. Depois do fim, **Continuar** segue a mesma partida, para achar o que faltou.
 
 Brasas são a vida. Jarro devolve uma; forninho devolve todas e guarda a partida. Cada cântaro, e há dois, aumenta uma para sempre. Espinho, água e brasa do
 chão tiram uma e devolvem a Moringa ao último chão firme. Apagou, ela acorda no último forninho com o que tinha lá.
@@ -75,17 +76,20 @@ chão tiram uma e devolvem a Moringa ao último chão firme. Apagou, ela acorda 
 
 Na última fase o sopro vem em dobro: pule, pouse e pule de novo.
 
-## Rodar, testar e exportar
+## Testar
 
 Da raiz do repositório, depois de compilar:
 
 ```bash
-build/jogador/jogador demos/barro-e-brasa
-build/nucleo/testar demos/barro-e-brasa
-python3 testes/jogador/barro.py build/testes/jogador/atelie_walk_test motor/fonts/NotoSans-Regular.ttf
+build/jogador/jogador demos/barro-e-brasa                      # jogar
+build/nucleo/testar demos/barro-e-brasa                        # as regras e o caminho
+python3 ferramentas/conferir.py demo demos/barro-e-brasa       # tudo o que se cobra de uma demo: também o percurso do menu ao fim, nos dois idiomas, e o pacote exportado
+python3 testes/jogador/barro.py build/testes/jogador/atelie_walk_test motor/fonts/NotoSans-Regular.ttf    # o que só esta tem: sem efeitos, só com o dedo, pausa em todo momento, entradas ao acaso
 python3 ferramentas/exportar.py build/jogador/jogador demos/barro-e-brasa
-python3 demos/barro-e-brasa/arte/fazer.py conferir
 ```
+
+[testes/percurso.txt](testes/percurso.txt) é uma partida inteira: as quinze salas, as três habilidades, as três portas, um cântaro, o chefe e o fim, com uma ida ao menu e uma saída no meio. Dura três minutos, porque
+quem a joga sabe o caminho. Mudou o jogo de propósito? `--refazer` no fim do comando do `barro.py` joga de novo e grava outra. Se um pulo deixa de caber, ele diz em que sala parou.
 
 ## Mexer no jogo
 
@@ -105,7 +109,7 @@ python3 demos/barro-e-brasa/arte/fazer.py conferir
   Passagem que não casa com a da sala ao lado, letra desconhecida e bicho boiando: o `testar` diz a sala, a coluna e a fileira.
 - **Uma sala nova** e **um inimigo novo** têm [receita](#receita-uma-sala-nova).
 - **Os números** dos bichos, do chefe e da Moringa estão em `fichas/`, com limite e explicação.
-- **A arte e o som** saem de `arte/fazer.py escrever`, em Python puro. Imagem trocada à mão passa a pedir a própria ficha em `fichas.toml`.
+- **A arte** sai de `arte/pintar.py`, e **o som**, de `arte/toques.py`, em Python puro. Arquivo novo pede a ficha dele em `fichas.toml`.
 
 ### Receita: uma sala nova
 
@@ -146,9 +150,9 @@ O exemplo é o `tatu`, que só anda.
    vida = 4
    velocidade = 20
    ```
-4. **`arte/pintura.py`:** uma função que desenha um quadro de 24 por 24, com o pé embaixo no meio, virado para a direita. Ela entra **no fim** de `FOES`, e os
-   quadros dela, em `everything`, na lista de `arte/bichos.quadros.toml`: `"tatu": (f(10), 1, True)`. O número é o lugar em `FOES`, do zero. Depois:
-   `python3 demos/barro-e-brasa/arte/fazer.py escrever`.
+4. **`arte/pintar.py`:** uma função que desenha um quadro de 24 por 24, com o pé embaixo no meio, virado para a direita. Ela entra **no fim** de `FOES`, e os
+   quadros dela, em `everything`, na lista de `bichos.quadros.toml`: `"tatu": (f(10), 1, True)`. O número é o lugar em `FOES`, do zero. Depois:
+   `python3 demos/barro-e-brasa/arte/pintar.py`.
 5. **Uma sala:** ponha a letra no desenho, com chão embaixo. Se ele voa, ponha a letra ao lado de `p` no teste "o que fica no chão", de `testes/rooms.lua`.
 6. **Confira:** `build/nucleo/testar demos/barro-e-brasa`. Bicho sem ficha, sem tamanho ou sem quadros cai em `testes/foes.lua`. Depois o `barro.py`: numa sala do percurso, ele
    atrapalha quem joga, e o percurso pede `--refazer`.
@@ -156,26 +160,9 @@ O exemplo é o `tatu`, que só anda.
 | Pasta | O que tem |
 |---|---|
 | `regras/` | a conta: salas, estado, Moringa, bichos, chefe, câmera e mapa. Não conhece tela, som nem tecla |
-| `scripts/` | `game.lua` liga tudo a cada passo; `view.lua` monta a sala; `hud.lua` escreve por cima; `controls.lua` lê o que a pessoa pediu; `menu.lua` |
-| `testes/` | os das regras; `apoio/player.lua` é quem joga o percurso |
-
-## O percurso
-
-`percurso.txt` é uma partida inteira, tecla por tecla: o menu, as quinze salas, as três habilidades, as três portas, um cântaro, sair para o menu e continuar
-da partida guardada, a pausa com as Opções, o chefe, o fim e sair. Dura três minutos, porque quem a joga sabe o caminho.
-
-`testes/jogador/barro.py` a repete duas vezes e compara tudo: o que o jogo disse, a última cena e cada arquivo guardado. Depois repete com todos os efeitos e
-sons desligados, e a partida guardada tem de ser a mesma.
-
-Mudou o jogo de propósito? `--refazer` no fim do comando joga de novo e grava outro. Quem joga é `testes/apoio/player.lua`: ele entra numa cópia do jogo, no
-lugar de `controls.lua`, vê onde estão as peças e aperta teclas. O percurso guarda só as teclas, e roda no jogo de verdade;
-`percurso.fotos.txt` diz em que quadro se tira cada foto. Se um pulo deixa de caber, ele diz
-em que sala parou.
-
-## Créditos
-
-Escrito do zero para o Ateliê, com licença MIT, como a arte, os sons e as músicas, que são feitos por código daqui. O gênero vem de *Metroid*, de 1986, e de
-*Castlevania: Symphony of the Night*, de 1997; nada deles foi copiado.
+| `scripts/` | `jogo.lua` liga tudo a cada passo; `view.lua` monta a sala; `hud.lua` escreve por cima; `controls.lua` lê o que a pessoa pediu; `menu.lua`, o que o menu desta tem a mais |
+| `comum/` | menu, pausa e pincel, iguais em todas as demos |
+| `testes/` | os das regras; `apoio/player.lua` é quem joga o percurso, e `apoio/watch.lua`, quem vigia as entradas ao acaso |
 
 ## O que a linguagem precisou
 
@@ -186,3 +173,8 @@ Escrito do zero para o Ateliê, com licença MIT, como a arte, os sons e as mús
 - **Ficou feio:** lista de argumentos com um vazio no meio. `ipairs{...}` para no primeiro `nil`, e a tecla seguinte se perdia sem erro; custou uma luta contra
   o chefe em que nenhum golpe saía. É preciso `select("#", ...)`. E apagar de uma lista enquanto se anda por ela, que só dá certo de trás para a frente.
 - **Número:** a mesma conta dá o mesmo resultado em toda rodada. O jogo não usa seno nem sorteio, para isso não depender da máquina.
+
+## Créditos
+
+Escrito do zero para o Ateliê, com licença MIT, como a arte, os sons e as músicas, que são feitos por código daqui. O gênero vem de *Metroid*, de 1986, e de
+*Castlevania: Symphony of the Night*, de 1997; nada deles foi copiado.
