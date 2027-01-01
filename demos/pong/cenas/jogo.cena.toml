@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Jogo"
+script.arquivo = "scripts/jogo.lua"
+
+[camera]
+nome = "Câmera"
+camera.altura = 890
+camera.largura = 1330
+camera.livre = true
+lugar.em = [0, -50]
+
+[fundo]
+nome = "Em volta da quadra"
+camada.ordem = -10
+camada.paralaxe = [0, 0]
+imagem.arquivo = "arte/fundo.png"
+imagem.camada = "fundo"
+imagem.lisa = true
+imagem.tamanho = [5000, 3000]
+
+[quadra]
+nome = "Quadra"
+imagem.arquivo = "arte/quadra.png"
+imagem.lisa = true
+
+[pausa]
+nome = "A pausa e o fim"
+script.arquivo = "comum/pausa.lua"
+
+[plateia-cima]
+nome = "Plateia, na janela em pé"
+lugar.em = [0, -760]
+lugar.giro = 0
+imagem.arquivo = "arte/plateia.png"
+imagem.lisa = true
+
+[plateia-baixo]
+nome = "Plateia, na janela em pé"
+lugar.em = [0, 660]
+lugar.giro = 180
+imagem.arquivo = "arte/plateia.png"
+imagem.lisa = true

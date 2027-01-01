@@ -142,6 +142,17 @@ dedo ou o mouse, arrastar e segurar anda para aquele lado, e um toque pula, e ta
 Sem script nenhum, a pasta `eventos/` faz baú, porta, conversa, missão e loja, e move o personagem: está em [eventos sem código](eventos.md). O script também lê e muda as
 chaves, as variáveis e o grupo deles.
 
+**Ações do projeto.** Precisa de outra, como duas pessoas no mesmo teclado? Diga-a no `projeto.toml`, com as teclas e os botões dela, e pergunte por ela como pelas
+sete, com `acao` e `apertou`:
+
+```toml
+acoes.sobe_esquerda = ["K_W"]
+acoes.sobe_direita = ["K_UPARROW", "GPAD_UP", "GPAD_LY+"]
+```
+
+O nome segue as regras de um campo: minúsculas sem acento, números e `_`. No eixo de uma alavanca, `+` ou `-` no fim diz o lado. Cabem 32. **Esc**, **F11** e **Start** não
+entram, e as sete de sempre continuam com as teclas delas: **W** também é `cima`. A tela de Opções ainda não as troca.
+
 Para [telas](telas.md#no-script), há `abrir_tela` e as outras; para [opções e textos](opcoes-e-idiomas.md), `abrir_opcoes`, `opcao`, `mudar_opcao` e `texto`. Uma tela ou um
 botão avisa todos os scripts da cena com `acionou(nome, valor, tela)`. A pessoa troca a tecla de cada ação na tela de Opções.
 
@@ -244,7 +255,8 @@ Cabem dez mil desses num passo; os outros se perdem, com aviso: é o que acontec
 
 ## O que ainda não faz
 
-- **Ação nova.** A pessoa troca as teclas, mas as ações são só as sete.
+- **Trocar a tecla de uma ação do projeto.** Na tela de Opções só estão as sete.
+- **Dois controles.** Só o primeiro é lido.
 - **Script mandar evento a outro.** Por enquanto, um escreve num campo e o outro lê.
 - **Recarregar sozinho.** Mudou um arquivo, abra o jogo de novo.
 - **Deslizar entre passos.** Numa tela de mais de 60 quadros por segundo, o movimento continua em 60.

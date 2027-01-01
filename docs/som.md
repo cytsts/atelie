@@ -122,6 +122,9 @@ Quem ouve, o programa diz com `listen`.
 `Sound sound(Output::Memory)` não toca em placa nenhuma: `mix(segundos)` anda esse tempo e devolve o que se ouviria, sempre igual, e `wav` faz disso um
 arquivo. É assim que os testes medem cada tom, cada lado e cada emenda.
 
+`atelie_sound_delay_test SOM.wav...` mede o atraso de um som: o que a chamada segura o jogo, e quanto vai de pedi-lo até ele se ouvir na mistura. Não conta a placa de
+som, que pede o som aos pedaços e soma o tempo dela: isso só se mede com ela e um microfone.
+
 ## Trocar de biblioteca
 
 Só `som/src/miniaudio.cpp` conhece o miniaudio e o stb_vorbis, que lê o Ogg. O validador recusa quem os incluir em outro lugar. Para trocar,

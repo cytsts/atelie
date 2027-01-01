@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+# O nome do jogo está só aqui, em `nome`: a janela, o menu e a pasta das partidas guardadas o leem desta linha.
+[projeto]
+formato = 1
+nome = "Raquetes"
+cena = "cenas/menu.cena.toml"
+pontos_por_metro = 100
+janela = [1280, 720]
+idioma.base = "pt-BR"
+# Cada lado com as suas teclas, para dois jogarem no mesmo aparelho. O controle é da direita.
+acoes.sobe_esquerda = ["K_W"]
+acoes.desce_esquerda = ["K_S"]
+acoes.sobe_direita = ["K_UPARROW", "GPAD_UP", "GPAD_LY+"]
+acoes.desce_direita = ["K_DOWNARROW", "GPAD_DOWN", "GPAD_LY-"]

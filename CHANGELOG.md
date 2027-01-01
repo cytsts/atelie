@@ -73,16 +73,9 @@ Movimentos e efeitos em 2D: a peça desliza, a carta vira, a tela escurece, trem
 Um jogo inteiro para copiar, só com arquivos de texto: menu, pausa, opções, física, som, guardar e continuar, em dois idiomas. Veja `exemplos/moedas/LEIA-ME.md`.
 O jogador repete uma partida gravada, com `--repetir`, e o script fecha o jogo com `fechar_jogo()`.
 Demo Empurra-caixas: vinte fases nossas em texto, com a solução mais curta provada, numa grade que guarda o seu recorde de cada uma; joga-se por setas, controle, botão ou toque no chão, e se desfaz até o começo. Veja `demos/empurra-caixas/README.md`.
-Regras da demo Pong: a bola que não atravessa a raquete, dedo e tecla dos dois lados, máquina em três níveis e a gravação que dá o mesmo jogo. Ainda sem tela. Veja `demos/pong/README.md`.
+Regras da demo Pong: a bola que não atravessa a raquete, dedo e tecla dos dois lados, máquina em três níveis e a gravação que dá o mesmo jogo. Veja `demos/pong/README.md`.
 Pintar o mapa na janela: `build/atelie/atelie fase.mapa.toml` abre o painel Mapa, com pincel, borracha, balde, camadas e grade, e cada traço é um passo do desfazer. Veja `docs/montar-2d.md`.
-As regras de sete das onze demos, em Lua, com testes. Ainda sem tela, menu nem som: não dá para jogar com a mão. Cada uma diz como rodar, em `demos/`.
-Jogo da velha: as regras, o placar e a máquina que joga.
-2048: as regras, com o sorteio que se repete pela semente.
-Damas: a regra brasileira inteira e a máquina em três níveis.
-Xadrez: a regra completa, a máquina em três níveis, e a partida lida e gravada em texto.
-Dominó: quatro jogadores, em dupla ou cada um por si, com a máquina que não vê a mão de ninguém.
-Truco: paulista e mineiro no mesmo código, com pedido, aumento, mão de onze e a máquina que blefa.
-Pôquer: Texas hold'em sem limite, de dois a dez lugares, com fichas que não valem nada, e o adversário.
+Dominó: quatro jogadores, em dupla ou cada um por si, com a máquina que não vê a mão de ninguém. Só as regras, ainda sem tela.
 Mapa que o jogo entende: lado fechado, dano, balcão, escada, regiões com encontros, fundo, mapa que dá a volta, passagens e árvore de mapas, pintados na janela e perguntados pelo script do jogo. Na árvore, `*` é mapa por gravar. Veja `docs/mapa-para-o-jogo.md`.
 De um mapa a outro numa linha do script: `atravessar("heroi")` segue a passagem do mapa, e `ir(mapa, lugar, olha)` vai de qualquer lugar, com a tela que escurece e clareia. O evento sem código faz o mesmo com `ir mapa="mapas/vila.mapa.toml" lugar=[12, 7]`. Quem sai com a tela coberta chega com ela coberta, e clareia quando quiser. `onde()` guarda na partida o mapa e o lugar, e `encontrar(regiao)` sorteia quem aparece. Veja com `python3 exemplos/mapas/criar.py PASTA`.
 Na física da cena, o azulejo fechado dos quatro lados segura, mesmo fora de terreno, e o que fecha em cima e deixa algum lado aberto é plataforma. Camada de fundo, com paralaxe, não segura mais ninguém. O mapa que dá a volta segura em todas as voltas.
@@ -101,3 +94,5 @@ Damas, do menu ao fim: três níveis ou duas pessoas, tocando ou arrastando a pe
 Xadrez, do menu ao fim: três níveis ou duas pessoas, lista dos lances, promoção com escolha, cada fim com o motivo, e a partida guardada e aberta em FEN e PGN. Veja com `build/jogador/jogador demos/xadrez`.
 O percurso de uma demo também arrasta o dedo, com `arrasta X Y X Y`.
 Demo do pôquer, do menu ao fim: Texas hold'em de dois a seis, com potes divididos, aumento fácil de escolher e a mão dita em palavras. As fichas não valem nada. Veja `demos/poquer/README.md`.
+Num projeto 2D, o jogo cria ações com as teclas dele, no `projeto.toml`: `acoes.sobe_esquerda = ["K_W"]`. Assim duas pessoas dividem o teclado.
+O Pong se joga: contra a máquina, com dedo, mouse, teclado ou controle, ou dois no mesmo teclado, até 3, 7 ou 11 pontos. Abra com `build/jogador/jogador demos/pong`.
