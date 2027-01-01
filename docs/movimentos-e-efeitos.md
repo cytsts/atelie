@@ -218,6 +218,8 @@ dez mil imagens são 0,01 ms por quadro, no processador, medidos em 01/01/2027 p
 
 - **Laço movido por aviso.** Um script que, a cada aviso, pede o movimento seguinte anda um passo por vez com o efeito desligado: ida e volta viram um
   pisca-pisca da peça, sessenta vezes por segundo. Para o que se repete sem fim, conte o tempo em `passo`.
+- **Pedido feito de dentro de um aviso.** Com o efeito desligado os avisos saem antes, e o pedido pode chegar em outra ordem. Como fica o último, o fim
+  pode mudar: peça na ordem certa com `depois`, ou não mexa no mesmo valor em dois lugares.
 - **Guardar a partida no meio de uma virada** guarda a carta fina, como ela está. Guarde depois do aviso, ou chame `apressar_movimento()` e espere um passo.
 - **Peça com `quadros.arquivo`** mostra o quadro da animação dela: `virar` a estreita e alarga, mas não troca a imagem.
 
