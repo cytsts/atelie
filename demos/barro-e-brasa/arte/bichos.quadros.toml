@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+# Feito por arte/fazer.py: não edite.
+[folha]
+formato = 1
+imagem = "arte/bichos.png"
+
+[bolota]
+pedacos = [96, 0, 24, 24]
+tempo = 1.0
+repete = true
+
+[bolota-agacha]
+pedacos = [120, 0, 24, 24]
+tempo = 1.0
+repete = true
+
+[bolota-salta]
+pedacos = [144, 0, 24, 24]
+tempo = 1.0
+repete = true
+
+[caco]
+pedacos = [0, 0, 24, 24, 24, 0, 24, 24]
+tempo = 0.12
+repete = true
+
+[fuligem]
+pedacos = [168, 0, 24, 24, 192, 0, 24, 24]
+tempo = 0.3
+repete = true
+
+[fuligem-avisa]
+pedacos = [216, 0, 24, 24, 168, 0, 24, 24]
+tempo = 0.09
+repete = true
+
+[pingo]
+pedacos = [48, 0, 24, 24, 72, 0, 24, 24]
+tempo = 0.1
+repete = true

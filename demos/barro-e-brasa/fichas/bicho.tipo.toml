@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: MIT
+[tipo]
+formato = 1
+nome = "Bichos"
+sobre = "Quanto cada bicho aguenta, anda e avisa. Distâncias em pontos: um azulejo tem 16."
+
+[campos.vida]
+nome = "Vida"
+sobre = "quantos golpes aguenta"
+tipo = "inteiro"
+de = 1
+ate = 99
+padrao = 2
+
+[campos.dano]
+nome = "Dano"
+sobre = "quantas brasas tira"
+tipo = "inteiro"
+de = 0
+ate = 9
+padrao = 1
+
+[campos.velocidade]
+nome = "Velocidade"
+sobre = "pontos por segundo"
+tipo = "numero"
+de = 0
+ate = 400
+padrao = 40
+
+[campos.alcance]
+nome = "Alcance"
+sobre = "de quão longe vê a Moringa"
+tipo = "numero"
+de = 0
+ate = 1000
+padrao = 0
+
+[campos.espera]
+nome = "Espera"
+sobre = "segundos entre um ataque e outro"
+tipo = "numero"
+de = 0
+ate = 60
+padrao = 1
+
+[campos.aviso]
+nome = "Aviso"
+sobre = "segundos em que avisa antes de atacar. Nenhum ataque vem sem aviso"
+tipo = "numero"
+de = 0.2
+ate = 10
+padrao = 0.5
+
+[campos.pulo]
+nome = "Pulo"
+sobre = "com que velocidade salta"
+tipo = "numero"
+de = 0
+ate = 600
+padrao = 0
+
+[campos.tiro]
+nome = "Tiro"
+sobre = "a velocidade do que ele cospe"
+tipo = "numero"
+de = 0
+ate = 600
+padrao = 0

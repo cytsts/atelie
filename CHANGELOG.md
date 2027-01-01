@@ -77,3 +77,5 @@ Regras da demo Pong: a bola que não atravessa a raquete, dedo e tecla dos dois 
 Eventos sem código: baú, porta trancada, missão com escolha e loja em comandos em português, sem script, com páginas, valores que cada peça dá ao seu, chaves, variáveis, grupo e bolsa guardados na partida, conversa com nome e rosto, teste em texto e conferência com arquivo e linha. `python3 exemplos/vila/criar.py PASTA` cria uma vila assim. Veja `docs/eventos.md`.
 Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a pasta `fichas/`, e diz a linha se há defeito nelas.
 Demo do RPG pequeno, só a batalha por turno: heróis, golpes, inimigos e chefe são fichas, e quem troca a ficha muda o jogo. Veja `demos/rpg-pequeno/README.md`.
+Barro e Brasa, o minimetroidvania das demos, do menu ao fim: quinze salas em três áreas, três habilidades, mapa, um chefe e pontos de salvar. Veja `demos/barro-e-brasa/README.md`.
+Um percurso gravado se repete em qualquer projeto sem placa de vídeo, com `atelie_walk_test`, e diz como acabou.
