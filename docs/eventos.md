@@ -182,7 +182,7 @@ Cada `[pagina.NOME]` é uma página. **Vale a última que serve**, na ordem do a
 | `"paralelo"` | logo, sem prender ninguém, e recomeça sem parar |
 
 Só um evento prende o jogo por vez. Enquanto ele corre, quem joga não anda, e o resto do mundo continua. O `"paralelo"` que muda de página no meio acaba o que
-fazia, e a página nova começa. Um `repetir` sem `vezes` dá então uma volta só: acaba a que estava no meio, ou faz a primeira, se ainda não tinha entrado. A peça que um script apaga leva o evento dela.
+fazia, e a página nova começa. Um `repetir` sem `vezes` dá então uma volta só: acaba a que estava no meio, ou faz a primeira, se ainda não tinha entrado. Vale também para o que viajou e corre fora da cena dele. A peça que um script apaga leva o evento dela.
 
 **Evento comum** é um arquivo que nenhuma peça usa: outro o chama com `chamar "nome"`. Ele também tem páginas, e vale a última que serve. Para um correr em
 toda cena, ponha o nome dele em `em_toda_cena`, [no estado](#o-estado-do-jogo); para correr numa cena só, ponha `evento.nome` em `[cena]`.
