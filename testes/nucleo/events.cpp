@@ -253,10 +253,14 @@ static void commands() {
     }
     s.run("guardar espaco=3\nligar \"depois\"\ncontinuar espaco=4\nligar \"vazio\"\ncontinuar espaco=3\nligar \"nunca\"");
     {                                                       // continuar volta à mesma sorte; com outra_sorte, não
-        const auto luck = [&](const char* more) { s.run(std::string("guardar\ncontinuar") + more); return s.match.dice("prova").between(1, 1'000'000'000); };
+        s.run("guardar espaco=5");
+        const auto luck = [&](const char* more) { s.run(std::string("continuar espaco=5") + more); return s.match.dice("prova").between(1, 1'000'000'000); };
+        s.match.sow(7);
         const auto first = luck("");
         check(first == Match{7}.dice("prova").between(1, 1'000'000'000), "continuar sozinho não mexe na sorte");
-        check(luck(" outra_sorte=true") != first && luck(" outra_sorte=true") != luck(" outra_sorte=true"), "outra_sorte muda os sorteios depois de continuar");
+        s.match.sow(7);
+        const auto other = luck(" outra_sorte=true"), third = luck(" outra_sorte=true");
+        check(other != first && third != other && third != first, "outra_sorte muda os sorteios, e cada vez para outros");
         s.world.parties.clear();
     }
     s.run("se partida=true\nligar \"havia\"\nfim\nse partida=false\nligar \"faltava\"\nfim\nguardar\nse partida=true\nligar \"ha\"\nfim\nse partida=false\nligar \"falta\"\nfim");
