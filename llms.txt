@@ -75,6 +75,8 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [demos/rpg-pequeno/README.md](demos/rpg-pequeno/README.md): a batalha por turno feita de fichas, com um inimigo e um golpe novos só em texto
 - [demos/damas/README.md](demos/damas/README.md): as damas brasileiras com a fonte de cada regra, a tomada passo a passo e o recado de por que um lance não vale; em COMO-FOI-FEITO.md, como refazer
 - [demos/xadrez/README.md](demos/xadrez/README.md): o xadrez completo, a máquina ao lado do jogo, FEN e PGN em fatias; em COMO-FOI-FEITO.md, como refazer
+- [demos/poquer/README.md](demos/poquer/README.md): o pôquer inteiro: apostas e potes divididos, a escolha do aumento por dedo e controle, e quem ganhou, em palavras
+- [demos/truco/README.md](demos/truco/README.md): o truco inteiro: as duas variantes em tabelas, a tela que só mostra o que se pode ver, e o baralho pintado por script
 - [docs/comparacao-rpg-maker.md](docs/comparacao-rpg-maker.md): o que ele oferece e onde o plano cobre
 - [docs/seriema.md](docs/seriema.md): o que a linguagem Seriema precisa ter para servir ao projeto; nada dela entra ainda
 - [docs/versao-final.md](docs/versao-final.md): assinatura e proteção do jogo pronto

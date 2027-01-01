@@ -1,0 +1,147 @@
+# Uma partida inteira a três, curta e no nível fácil, do menu ao fim, com dedo, mouse, teclado e controle, saindo no meio do aumento. As ordens estão em ferramentas/demo.py.
+espera 30
+foto menu
+aperta pular                 # Jogar
+espera 5
+aperta cima esquerda cima cima pular  # três à mesa
+aperta direita cima pular    # nível fácil
+aperta baixo baixo baixo cima pular  # partida curta
+espera 5
+foto nova
+aperta baixo baixo baixo pular
+espera 60
+foto dando
+espera 400
+foto comeco
+toca 462 686                 # Sair, com o dedo
+espera 900
+aperta pular                 # seguir 1
+espera 900
+aperta pular                 # passar preflop
+espera 900
+botao GPAD_A                 # Passar, com o controle
+espera 900
+aperta pular                 # passar turn
+espera 900
+foto mesa-aberta
+aperta pular                 # passar river
+espera 900
+foto fim-da-mao
+aperta pular                 # seguir 2
+espera 900
+clica 640 686                # Pagar, com o mouse
+espera 900
+aperta pular                 # passar flop
+espera 900
+aperta pular                 # passar turn
+espera 900
+aperta pular                 # passar river
+espera 900
+aperta pular                 # seguir 3
+espera 900
+aperta esquerda pular        # sair preflop
+espera 900
+aperta pular                 # seguir 4
+espera 900
+aperta pular                 # passar preflop
+espera 900
+aperta direita pular         # aumentar flop
+espera 20
+foto aumento
+aperta pausa                 # Esc pausa aqui também, e não aposta
+espera 10
+foto pausa
+reabrir                      # fecha ao escolher o aumento, e volta a ele
+espera 30
+aperta pular                 # Continuar
+espera 60
+foto continuou
+aperta direita pular         # tudo flop
+espera 900
+aperta baixo pular           # apostar flop
+espera 900
+foto apostou-17
+aperta pular                 # seguir 5
+espera 900
+aperta pular                 # pagar preflop
+espera 900
+aperta direita pular         # aumentar flop
+espera 900
+aperta direita pular         # tudo flop
+espera 900
+aperta baixo pular           # apostar flop
+espera 900
+foto apostou-22
+aperta pular                 # seguir 6
+espera 900
+aperta pular                 # passar preflop
+espera 900
+aperta direita pular         # aumentar flop
+espera 900
+aperta direita pular         # tudo flop
+espera 900
+aperta baixo pular           # apostar flop
+espera 900
+foto apostou-27
+foto fim
+# A tela do fim: de novo, com as mesmas escolhas. E a da pausa: voltar ao menu
+aperta pular                 # Jogar de novo
+espera 400
+foto de-novo
+aperta pausa
+espera 10
+aperta baixo baixo pular     # Ir para o menu
+espera 60
+foto menu-da-pausa           # com a partida guardada, Continuar está aceso
+reabrir                      # do menu, com uma partida no meio
+espera 30
+aperta baixo pular           # Jogar: dois à mesa, duas pessoas
+espera 5
+aperta cima esquerda cima cima pular
+aperta baixo baixo baixo baixo baixo baixo pular
+foto nova-a-dois
+aperta baixo baixo baixo baixo baixo pular
+espera 900
+foto passar
+aperta baixo pular           # Pausa, pelo botão desta tela
+espera 10
+foto passar-pausado
+aperta baixo pular           # Opções
+espera 10
+foto opcoes
+aperta pausa                 # e de volta à pausa
+espera 10
+foto opcoes-volta
+aperta cima pular            # Voltar ao jogo
+espera 10
+foto passar-de-novo          # o aparelho ainda está passando de mão, com as cartas viradas; o foco ficou em Pausa
+aperta cima pular            # Ver minhas cartas
+espera 60
+foto pronto
+aperta direita pular         # Aumentar
+espera 20
+foto aumento-aberto
+aperta voltar                # Backspace desiste do aumento
+espera 20
+foto aumento-desistiu
+aperta pular                 # Aumentar, com o foco ainda nele
+espera 20
+botao GPAD_B                 # e B também desiste
+espera 20
+foto aumento-desistiu-b
+aperta pular                 # Aumentar
+espera 20
+aperta direita pular         # Tudo
+espera 20
+aperta baixo pular           # Apostar tudo
+espera 900
+foto passar-com-aposta
+aperta pular                 # Ver minhas cartas
+espera 60
+foto aposta-da-outra
+aperta pular                 # Pagar tudo
+espera 1200
+foto fim-a-dois
+aperta baixo pular           # Ir para o menu
+espera 60
+foto menu-do-fim             # a partida acabou: Continuar está apagado

@@ -144,6 +144,8 @@ endif()
 # As demos. Cada uma que já tem percurso é jogada do menu ao fim, com salvar e voltar, em dois idiomas e exportada: é o mesmo comando que se usa à mão.
 file(GLOB_RECURSE demo_files CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/demos/*" "${CMAKE_SOURCE_DIR}/ferramentas/moldes/demo*")
 list(APPEND demo_files "${CMAKE_SOURCE_DIR}/ferramentas/demo.py" "${CMAKE_SOURCE_DIR}/ferramentas/novo.py" "${CMAKE_SOURCE_DIR}/ferramentas/exportar.py")
+add_test(NAME demos_cards COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/card_demos.py")  # o baralho e a mesa de cartas, iguais no truco e no pôquer
+set_tests_properties(demos_cards PROPERTIES REQUIRED_FILES "${demo_files}")
 file(GLOB demo_routes CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/demos/*/testes/percurso.txt")
 function(demo_tests suffix label environment)
   set(tests demos_mold${suffix})

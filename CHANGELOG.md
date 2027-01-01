@@ -91,6 +91,7 @@ Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a past
 Demo do RPG pequeno, só a batalha por turno: heróis, golpes, inimigos e chefe são fichas, e quem troca a ficha muda o jogo. Veja `demos/rpg-pequeno/README.md`.
 Barro e Brasa, o minimetroidvania das demos, do menu ao fim: quinze salas em três áreas, três habilidades, mapa, um chefe e pontos de salvar. Veja `demos/barro-e-brasa/README.md`.
 Um percurso gravado se repete em qualquer projeto sem placa de vídeo, com `atelie_walk_test`, e diz como acabou.
+Demo do truco, do menu ao fim: paulista e mineiro, em dupla, com balão de fala, mão de onze e uma tela para passar o aparelho. Baralho nosso, pintado por script. Veja `demos/truco/README.md`.
 Molde das demos: `python3 ferramentas/novo.py "Nome" --demo mesa` ou `--demo acao` cria um jogo inteiro, com menu, continuar, opções, pausa, fim, salvar, dois idiomas, testes e documentos, e `python3 ferramentas/conferir.py demo PASTA` o joga do menu ao fim e recusa o que falta, com o motivo. Veja `docs/demos.md`.
 Jogo da velha, a primeira demo que se joga inteira: três níveis, duas pessoas, placar e desfazer, por dedo, mouse, teclado e controle. Veja com `build/jogador/jogador demos/jogo-da-velha`.
 **Esc** e o **Start** do controle agora pausam, com `pausa()` no script, e só fecham o jogo que não a tem. Numa tela, **Start** também volta.
@@ -99,3 +100,4 @@ Demo 2048: desliza-se com o dedo, o mouse, as setas ou o controle, com recorde q
 Damas, do menu ao fim: três níveis ou duas pessoas, tocando ou arrastando a peça, a captura obrigatória e a lei da maioria explicadas quando se tenta outro lance, e a tomada em série passo a passo. Veja com `build/jogador/jogador demos/damas`.
 Xadrez, do menu ao fim: três níveis ou duas pessoas, lista dos lances, promoção com escolha, cada fim com o motivo, e a partida guardada e aberta em FEN e PGN. Veja com `build/jogador/jogador demos/xadrez`.
 O percurso de uma demo também arrasta o dedo, com `arrasta X Y X Y`.
+Demo do pôquer, do menu ao fim: Texas hold'em de dois a seis, com potes divididos, aumento fácil de escolher e a mão dita em palavras. As fichas não valem nada. Veja `demos/poquer/README.md`.
