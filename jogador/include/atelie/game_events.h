@@ -22,7 +22,7 @@ public:
 private:
     struct Actor { std::string piece; const EventPage* page = nullptr; Area box, picture; double reach = 1; bool touching = false; };
     struct Route { StoryRoute asked; size_t at = 0; bool begun = false; Vec2 from, to; double left = 0, stuck = 0; };
-    struct Arrival { std::optional<Value> place; std::string side; };
+    struct Arrival { std::optional<Value> place; std::string side, scene = {}; };
     void ask(const StoryAsk&) override;
     void walk(const StoryRoute&) override;
     bool walking(const std::string& piece) override { return routes.contains(piece); }
@@ -49,7 +49,7 @@ private:
     void move_routes(float seconds);
     void meet(bool start);                                  // quem encosta em quem; sem `start`, só anota
     void act();                                             // o botão de agir, e o toque numa peça
-    void settle_fight();
+    void settle_fight();                                    // se ela acabou, ou se não há mais quem a acabe
 
     GameScreens& screens;
     Game* game = nullptr;
@@ -64,7 +64,6 @@ private:
     Vec2 was;                                               // onde quem joga estava no passo anterior
     bool walks = false, wiped = false;                      // `wiped`: o dedo que fechou a conversa ainda pode valer como toque
     std::optional<Arrival> arrival, resume;
-    std::string resume_scene;
     int leaving = 0;
     std::string fighter, fought;                            // a peça da batalha, e como ela acabou
 };

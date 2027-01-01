@@ -240,7 +240,11 @@ void Story::place(const std::vector<Place>& all) {
         const auto old = std::find_if(seats.begin(), seats.end(), [&](const Seat& s) { return s.piece == p.piece && s.event == p.event; });
         now_all.push_back(old != seats.end() ? *old : Seat{p.piece, p.event, home(p.piece)});
     }
-    std::erase_if(side, [&](const auto& r) { return std::none_of(now_all.begin(), now_all.end(), [&](const Seat& s) { return s.piece + "|" + s.event == r.first; }); });
+    for (auto& [key, r] : side) if (std::none_of(now_all.begin(), now_all.end(), [&](const Seat& s) { return s.piece + "|" + s.event == key; })) {
+        r.dead = true;                                      // só sai da lista quando nenhum roda: quem chamou isto pode ser um comando dela
+        if (asking == r.number) asking.reset(), answered.reset();  // ninguém mais espera a resposta, e a caixa fica livre
+    }
+    if (!now) bury();
     seats = std::move(now_all), seen.reset(), look();
 }
 int Story::choose(const std::string& event, const std::string& where) const {
@@ -255,6 +259,7 @@ void Story::look() {
         const int page = choose(s.event, s.home), was = s.page;
         if (page == was) continue;
         s.page = page;
+        if (const auto r = side.find(s.piece + "|" + s.event); r != side.end()) r->second.old = true;
         const auto e = tales.events.find(s.event);
         if (turned && e != tales.events.end()) turned(s.piece, was < 0 ? nullptr : &e->second.pages[size_t(was)], page < 0 ? nullptr : &e->second.pages[size_t(page)]);
     }
@@ -301,7 +306,8 @@ void Story::step(double seconds) {
     if (!side.empty()) {                                    // cada passo começa por outro: se o teto de todos acaba, não é sempre o mesmo que fica sem vez
         std::vector<std::string> keys;
         for (const auto& [key, r] : side) keys.push_back(key);
-        for (size_t i = 0, first = turn++ % keys.size(); i < keys.size(); i++) if (const auto r = side.find(keys[(first + i) % keys.size()]); r != side.end()) { go(r->second, seconds, all); if (r->second.stack.empty() && r->second.on == Run::Free) side.erase(r); }
+        for (size_t i = 0, first = turn++ % keys.size(); i < keys.size(); i++) if (const auto r = side.find(keys[(first + i) % keys.size()]); r != side.end()) { go(r->second, seconds, all); if (r->second.stack.empty() && r->second.on == Run::Free) r->second.dead = true; }
+        bury();
     }
     look();
 }
@@ -315,7 +321,7 @@ void Story::hurt(const std::string& wrong) { world.trouble(at() + ": " + wrong);
 void Story::go(Run& r, double seconds, int& all) {
     now = &r;
     int steps = 0;
-    if (ready(r, seconds)) while (!r.stack.empty()) {
+    if (!r.dead && ready(r, seconds)) while (!r.dead && !r.stack.empty()) {
         Frame& f = r.stack.back();
         if (f.at >= f.code->lines->size()) { r.stack.pop_back(); continue; }
         if (steps >= MostInStep) { hurt("fez " + std::to_string(MostInStep) + " comandos num passo sem esperar nada, e continua no seguinte: ponha um esperar no laço"); break; }
@@ -397,6 +403,7 @@ bool Story::one(Run& r) {
     case Part: { size_t i = size_t(jump); while (f.code->orders[i] != Fim) i = size_t(f.code->jumps[i]); return f.at = i + 1, true; }  // acabou a parte de antes: vai ao fim do bloco
     case Se: return branch(serves(l.with, r.home));
     case Repetir: {
+        if (r.old && !find(l, "vezes")) return r.stack.clear(), true;  // a página dele já não vale: acaba o que começou, e não dá outra volta
         const auto [left, first] = f.left.try_emplace(f.at, -1);
         if (const Value* v = find(l, "vezes"); first && v) left->second = std::max(0LL, many(amount(v, 0)));
         if (left->second == 0) return f.left.erase(left), branch(false);
@@ -443,11 +450,15 @@ bool Story::one(Run& r) {
     case Cura: {
         const std::string who = only(l.with, "heroi");
         const Value *life = find(l, "vida"), *breath = find(l, "folego");
-        for (Data& h : state.heroes) {
-            if (const auto* card = words_of(field(h, "card")); !who.empty() && (!card || *card != who)) continue;
+        for (size_t i = 0; i < state.heroes.size(); i++) {
+            const auto* card = words_of(field(state.heroes[i], "card"));
+            if (!who.empty() && (!card || *card != who)) continue;
             std::string why;
-            const auto [hp, energy] = heroes.full(tales.cards, tales.hero_type(), h, why);
+            const Data was = state.heroes[i];               // as regras são um script, que pode trocar o grupo inteiro no meio da conta
+            const auto [hp, energy] = heroes.full(tales.cards, tales.hero_type(), was, why);
             if (!why.empty()) { hurt(why); continue; }
+            if (i >= state.heroes.size()) break;
+            Data& h = state.heroes[i];
             const auto now_has = [&](const char* name) { const auto* n = whole(field(h, name)); return n ? *n : 0; };
             const bool all = !life && !breath;
             if (all || life) put(h, "hp", all ? hp : std::clamp(now_has("hp") + many(amount(life, 0)), 0LL, std::max(hp, 0LL)));

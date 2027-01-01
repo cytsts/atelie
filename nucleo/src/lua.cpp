@@ -78,6 +78,7 @@ struct Machine final : Script {
     ~Machine() override;
     bool load(std::string_view text, const std::string& file) override;
     bool send(std::string_view event, const std::vector<Value>& with) override;
+    bool hears(std::string_view event) override;
     bool guarded(lua_CFunction work, void* job);
     bool receive();                                         // entrega ao script as contas ao lado que ficaram prontas
     void close();
@@ -537,6 +538,8 @@ int deliver(lua_State* L) {
     }
 }
 
+int seek(lua_State* L) { auto& [name, found] = *static_cast<std::pair<std::string_view, bool>*>(lua_touserdata(L, 1)); return found = find_function(L, name), 0; }
+
 ScriptError parse(std::string_view text) {                  // "porta.lua:12: o que houve", como o Lua escreve
     for (size_t at = text.find(':'); at != text.npos; at = text.find(':', at + 1)) {
         size_t end = at + 1;
@@ -578,6 +581,10 @@ bool Machine::send(std::string_view event, const std::vector<Value>& with) {
     Event job{event, with};
     if (busy || !state || stopped || (event == Step && !receive())) return false;  // `busy` antes: um resultado também é uma chamada
     return guarded(deliver, &job);
+}
+bool Machine::hears(std::string_view event) {
+    std::pair<std::string_view, bool> job{event, false};
+    return !busy && state && !stopped && guarded(seek, &job) && job.second;
 }
 bool Machine::receive() {
     const int last = asked;                                 // a que for pedida agora, por quem recebe um resultado, fica para o próximo passo

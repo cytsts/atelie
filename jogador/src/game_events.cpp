@@ -29,9 +29,10 @@ GameEvents::GameEvents(GameScreens& all, Match& match, SaveMore& more) : story(t
         if (game->scene().pieces.contains(hero)) p.fields.insert_or_assign("jogo.lugar", place_of(hero));
     };
     more.take = [this](const Piece& p) -> std::string {
-        if (!tales.any || !p.find(GameState::Field)) return "";
+        if (!tales.any) return "";
+        if (!p.find(GameState::Field)) return story.restart(), "";  // guardada antes de o jogo ter eventos: eles começam do começo, e não do meio do jogo que estava aberto
         if (std::string why = story.state.read(p.text(GameState::Field)); !why.empty()) return why;
-        resume_scene = p.text("jogo.cena"), resume = Arrival{p.find("jogo.lugar") ? std::optional(*p.find("jogo.lugar")) : std::nullopt, p.text("jogo.lado")};
+        resume = Arrival{p.find("jogo.lugar") ? std::optional(*p.find("jogo.lugar")) : std::nullopt, p.text("jogo.lado"), p.text("jogo.cena")};
         return "";
     };
 }
@@ -71,7 +72,7 @@ void GameEvents::open(Game& g) {
         if (!wrong.empty()) trouble(g.playing() + ": " + id + ", " + r.name + ": " + wrong);
     }
     story.arrive(g.playing(), seats()), look();
-    if (arrival) put_player(*std::exchange(arrival, {}));
+    if (const auto a = std::exchange(arrival, {}); a && a->scene == g.playing()) put_player(*a);  // se a que o evento pediu não abriu, ou se um script pediu outra, o lugar não é desta
     was = g.scene().pieces.contains(hero) ? place_of(hero) : Vec2{};
     meet(false);                                            // quem chega já em cima da porta não volta por ela
 }
@@ -312,9 +313,12 @@ void GameEvents::step(Game& g, float seconds) {
     settle_fight(), look();
     move_player(seconds), move_routes(seconds), look(), meet(true), act();
     story.step(double(seconds)), settle_fight(), look();
-    if (talk.idle() && talk.open() && !story.waits()) talk.close();
+    if (talk.open() && !story.waits()) talk.close();        // também a de quem perguntou e sumiu
 }
 void GameEvents::settle_fight() {
+    if (fighter.empty()) return;
+    if (!story.waits()) fought = "fuga";                    // quem a começou sumiu
+    if (fought.empty() && (!here(fighter) || game->fell(fighter))) trouble("o script da batalha parou no meio dela, e o evento segue como se o grupo fugisse"), fought = "fuga";
     if (fought.empty()) return;
     if (here(fighter)) game->editor().run("apagar", {{"peca", fighter}});
     fighter.clear(), story.answer(std::exchange(fought, {}));
@@ -329,12 +333,13 @@ void GameEvents::ask(const StoryAsk& a) {
     const Answer made = game->editor().run("criar", {{"nome", "Batalha"}});
     if (!made.ok) return trouble("batalha: " + made.said), story.answer("fuga");
     fighter = made.said, change(fighter, "script.arquivo", script);
-    if (!game->send(fighter, "batalha", {a.text, double(a.seed)})) fought = "fuga";
+    game->send(fighter, "batalha", {a.text, double(a.seed)});
+    if (!game->fell(fighter) && !game->hears(fighter, "batalha")) trouble(script + ": falta a função batalha(nome, semente), e o evento segue como se o grupo fugisse"), fought = "fuga";
 }
 void GameEvents::walk(const StoryRoute& r) { if (here(r.piece)) routes.insert_or_assign(r.piece, Route{r}), seen.reset(); else trouble(game->playing() + ": mover: não há a peça " + r.piece); }
 bool GameEvents::here(const std::string& piece) { return game->scene().pieces.contains(piece); }
 std::string GameEvents::go(const std::string& scene, const Value* place, const std::string& side) {
-    const Arrival a{place ? std::optional(*place) : std::nullopt, side};
+    const Arrival a{place ? std::optional(*place) : std::nullopt, side, scene};
     if (scene.empty()) return put_player(a), "";
     return arrival = a, leaving = 2, game->go(scene), "";
 }
@@ -354,10 +359,11 @@ std::string GameEvents::load(int slot, bool& found) {
     const auto f = known.find("recuperar");
     if (f == known.end()) return "este jogo não guarda partida";
     resume.reset();
+    GameState before = story.state;
     const ScriptReply r = f->second.run({{"espaco", slot}});
     if (!r.wrong.empty() || !r.gives) return r.wrong;
-    if (!resume || resume_scene.empty()) return "esta partida não diz em que cena estava: não foi guardada com os eventos";
-    return found = true, arrival = *std::exchange(resume, {}), leaving = 2, game->go(resume_scene), "";
+    if (!resume || resume->scene.empty()) return before.changes = story.state.changes + 1, story.state = std::move(before), "esta partida não diz em que cena estava: não foi guardada com os eventos";
+    return found = true, arrival = *std::exchange(resume, {}), leaving = 2, game->go(arrival->scene), "";
 }
 void GameEvents::trouble(const std::string& what) { game->trouble(what); }
 }  // namespace atelie

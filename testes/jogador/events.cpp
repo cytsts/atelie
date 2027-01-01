@@ -298,6 +298,46 @@ static void others() {                                      // chama os outros m
     q.keys = {K_RIGHTARROW}, q.frame(30), check(!q.events->tales.any && q.at().x == 0, "sem a pasta eventos/, o módulo não mexe em nada");
 }
 
+static void broken() {                                      // o que some, falha ou não abre no meio de um evento não prende o jogo
+    {
+        Person p(field({{"a.cena.toml", scene(piece("p", "pede", "[0, -25]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"s.lua", "local n = 0\nfunction passo() n = n + 1 if n == 40 and chave('a') then apagar('p') end end\n"},
+            {"eventos/pede.evento.toml", "[evento]\nformato = 1\n\n[pagina.a]\ngatilho = \"paralelo\"\nfaz = '''\nligar \"a\"\nfala \"oi\"\nligar \"b\"\n'''\n"}}));
+        p.frame(20), check(p.talks(), "o paralelo fala");
+        p.frame(40), check(!p.g->scene().pieces.contains("p") && !p.talks() && !p.state().on("b"), "a peça que falava foi apagada, e a caixa fecha");
+        check(p.g->troubles.empty(), all(p.g->troubles));
+    }
+    {
+        Person p(field({{"a.cena.toml", scene(piece("p", "vai", "[0, -60]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"s.lua", "function some() apagar('p') end\n"},
+            {"eventos/vai.evento.toml", event("script \"some\"\nir em=[40, 40]\nligar \"a\"\nligar \"b\"", "gatilho = \"paralelo\"\n")}}));
+        p.frame(10), check(!p.g->scene().pieces.contains("p") && p.at().x == 40 && !p.state().on("a"), "o paralelo que apaga a própria peça para no comando seguinte que volta ao jogo: " + std::to_string(p.at().x));
+        check(p.g->troubles.empty(), all(p.g->troubles));
+    }
+    const std::string fight = event("batalha \"ratos\"\nvitoria\nligar \"a\"\nderrota\nligar \"b\"\nfuga\nligar \"c\"\nfim\nvariavel \"n\" poe=1");
+    for (const auto& [script, said] : {std::pair{"function outra() end\n", "luta.lua: falta a função batalha(nome, semente)"}, std::pair{"function batalha() error('caiu') end\n", "o script da batalha parou"}, std::pair{"local n = 0\nfunction batalha() end\nfunction passo() n = n + 1 if n == 9 then error('caiu') end end\n", "o script da batalha parou"}, std::pair{"function batalha(\n", "o script da batalha parou"}}) {
+        Person p(field({{"a.cena.toml", scene(piece("p", "luta", "[0, -25]"))}, {"eventos/luta.evento.toml", fight}, {"luta.lua", script}}));
+        p.frame(3), p.tap(K_UPARROW), p.tap(K_E), p.frame(20);
+        check(!p.events->story.busy() && p.state().on("c") && p.state().number("n") == 1 && p.g->scene().pieces.size() == 3 && has(all(p.g->troubles), said), std::string("a batalha que não anda acaba em fuga, com o aviso \"") + said + "\": " + all(p.g->troubles));
+    }
+    {
+        Person p(field({{"a.cena.toml", scene(piece("p", "vai", "[0, -25]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"b.cena.toml", scene("")}, {"s.lua", "function outra() abrir('b.cena.toml') end\n"},
+            {"eventos/vai.evento.toml", event("ir \"nada.cena.toml\" em=[77, 77]\nligar \"a\"\nscript \"outra\"")}}));
+        p.frame(3), p.tap(K_UPARROW), p.tap(K_E), p.frame(10);
+        check(p.state().on("a") && p.g->playing() == "b.cena.toml" && p.at().x == 0, "a cena que não abre não deixa o lugar dela para a seguinte: " + std::to_string(p.at().x));
+    }
+    {                                                       // a partida de antes de o jogo ter eventos
+        const std::string lua = "function passo() if apertou('agir') then guardar({x = 1}) end if apertou('pular') then recuperar() end end\n";
+        const fs::path game = field({{"a.cena.toml", scene(piece("p", "liga", "[0, -25]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"s.lua", lua}, {"eventos/liga.evento.toml", event("ligar \"a\"\ncontinuar")}});
+        fs::rename(game / "eventos", root / "eventos-fora");
+        { Person old(game); old.frame(3), old.tap(K_E); check(old.g->troubles.empty(), all(old.g->troubles)); }
+        fs::rename(root / "eventos-fora", game / "eventos");
+        fs::remove(game / "s.lua"), write(game / "s.lua", "function passo() if apertou('pular') then recuperar() end end\n");
+        Person p(game);
+        p.frame(3), p.tap(K_UPARROW), p.tap(K_E), p.frame(3);
+        check(p.state().on("a") && has(all(p.g->troubles), "não foi guardada com os eventos"), "continuar uma partida sem os eventos avisa, e o jogo de agora fica como estava: " + all(p.g->troubles));
+        p.tap(K_SPACE), p.frame(3), check(!p.state().on("a"), "recuperar essa partida, pelo script, começa os eventos do começo");
+    }
+}
+
 static void hundred() {                                     // cem moradores que andam sem parar, cada um com o seu evento em paralelo: quanto um passo custa no jogo
     std::string pieces;
     for (int i = 0; i < 100; i++) pieces += piece(("p" + std::to_string(i)).c_str(), "vai", ("[" + std::to_string(i % 10 * 120 + 200) + ", " + std::to_string(i / 10 * 60 + 100) + "]").c_str());
@@ -318,7 +358,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[2]}), "a letra abre");
-    talks(), triggers(), routes(), fights(), others(), hundred(), village(argv[3], argv[4], argc > 5 && std::string(argv[5]) == "--gravar");
+    talks(), triggers(), routes(), fights(), others(), broken(), hundred(), village(argv[3], argv[4], argc > 5 && std::string(argv[5]) == "--gravar");
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

@@ -127,14 +127,15 @@ struct World : StoryWorld {
     std::set<std::string> moving;
     std::deque<Value> replies;
     bool leaving = false;
+    std::function<void()> gone;                             // o que acontece ao mudar de lugar
     std::map<int, std::string> kept;
     void ask(const StoryAsk& a) override { asked.push_back(a); if (!replies.empty()) { story->answer(replies.front()); replies.pop_front(); } }
     void walk(const StoryRoute& r) override { log.push_back("anda " + r.piece + " " + r.steps[0]), moving.insert(r.piece); }
     bool walking(const std::string& p) override { return moving.contains(p); }
-    std::string go(const std::string& s, const Value* p, const std::string& side) override { log.push_back("vai " + s + " " + (p ? p->write() : "") + " " + side); return ""; }
+    std::string go(const std::string& s, const Value* p, const std::string& side) override { log.push_back("vai " + s + " " + (p ? p->write() : "") + " " + side); if (gone) gone(); return ""; }
     bool going() override { return leaving; }
     std::string call(const std::string& f, const Arguments& with) override { std::string line = f; for (const auto& [k, v] : with) line += " " + k + "=" + v.write(); log.push_back(line); return f == "tremer" ? "não deu" : ""; }
-    void tell(const std::string& f, const std::vector<Value>& with) override { std::string line = "avisa " + f; for (const Value& v : with) line += " " + v.write(); log.push_back(line); }
+    void tell(const std::string& f, const std::vector<Value>& with) override { std::string line = "avisa " + f; for (const Value& v : with) line += " " + v.write(); log.push_back(line); if (gone) gone(); }
     std::string save(int slot) override { std::string why; kept[slot] = story->state.write(why); return why; }
     std::string load(int slot, bool& found) override { found = kept.contains(slot); return found ? story->state.read(kept[slot]) : ""; }
     void trouble(const std::string& t) override { log.push_back("! " + t); }
@@ -244,6 +245,33 @@ static void loops() {
     for (int i = 0; i < 40; i++) { const double n = t.story->state.number("n" + std::to_string(i)); total += n, least = std::min(least, n); }
     check(total < 40 * Story::MostInAll / 2.9 && least > 0, "quarenta laços sem espera respeitam o teto de todos, e cada um tem a sua vez: " + Value(total).write() + ", o menor " + Value(least).write());
 }
+static void ends() {                                         // a peça que some, ou que muda de página, no meio do evento dela
+    Stage s({{"pede", body("fala \"oi\"\nvariavel \"n\" poe=1", "gatilho = \"paralelo\"\n")}, {"vai", body("ir em=[1, 2]\nvariavel \"n\" poe=1\nvariavel \"n\" soma=1", "gatilho = \"paralelo\"\n")},
+             {"avisa", body("script \"x\"\nvariavel \"n\" poe=1", "gatilho = \"paralelo\"\n")}, {"gira", "[evento]\nformato = 1\n\n[pagina.a]\ngatilho = \"paralelo\"\nfaz = '''\nrepetir\nvariavel \"a\" soma=1\nligar \"k\"\nvariavel \"b\" soma=1\nesperar 0\nfim\n'''\n\n[pagina.b]\nchave = \"k\"\ngatilho = \"paralelo\"\nfaz = '''\nrepetir\nvariavel \"c\" soma=1\nesperar 0\nfim\n'''\n"}});
+    Story& story = *s.story;
+    story.arrive("x", {{"p", "pede"}}), story.step(.1);
+    check(story.waits() && s.world.asked.size() == 1, "o paralelo pergunta");
+    story.place({{"q", "pede"}}), check(!story.waits(), "a peça que perguntou sumiu: ninguém espera mais");
+    story.step(.1), check(story.waits() && s.world.asked.size() == 2, "e outra pode perguntar");
+    story.answer(true), story.step(.1), check(story.state.number("n") == 1, "com a resposta dela");
+
+    story.arrive("x", {{"p", "vai"}}), story.state.set("n", 0), s.world.gone = [&] { story.place({}); };
+    for (int i = 0; i < 3; i++) story.step(.1);
+    check(story.state.number("n") == 0, "a peça que some no meio do próprio comando para ali: " + Value(story.state.number("n")).write());
+
+    story.arrive("x", {{"p", "avisa"}});
+    for (int i = 0; i < 3; i++) story.step(.1);
+    check(story.state.number("n") == 0, "também quando o comando não espera: " + Value(story.state.number("n")).write());
+
+    s.world.gone = {}, story.arrive("x", {{"p", "gira"}});
+    for (int i = 0; i < 10; i++) story.step(.1);
+    check(story.state.number("a") == 1 && story.state.number("b") == 1 && story.state.number("c") >= 7, "o paralelo que trocou de página acaba o que fazia, não dá outra volta, e a página nova começa: " + Value(story.state.number("a")).write() + " " + Value(story.state.number("c")).write());
+
+    const ScriptFiles files = [](const std::string&, std::string&) -> std::optional<std::string> { return "return {novo = function(n, l) return {card = n, level = l, hp = 9, energy = 4} end, cheio = function(h) mudar_grupo({heroes = {}, bag = {}, money = 3}) return {hp = 9, energy = 4} end}"; };
+    std::string why;
+    story.heroes = HeroRules("r.lua", story_functions(story, s.tales, {}), files, why);
+    s.run("cura\nvariavel \"fim\" poe=1"), check(why.empty() && story.state.heroes.empty() && story.state.money == 3 && story.state.number("fim") == 1, "as regras que trocam o grupo no meio da cura não quebram nada: " + why);
+}
 static void keeps() {
     Stage s;
     GameState& st = s.story->state;
@@ -345,7 +373,7 @@ int main(int argc, char** argv) {
     const std::string what = argc > 1 ? argv[1] : "";
     if (what.empty()) return fprintf(stderr, "uso: atelie_events_test PASTA | --tempo\n"), 2;
     if (what == "--tempo") return times() ? 1 : 0;
-    writes(), edits(), commands(), pages(), loops(), keeps(), folder(what);
+    writes(), edits(), commands(), pages(), loops(), ends(), keeps(), folder(what);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

@@ -146,7 +146,7 @@ public:
     void step(double seconds);
     void answer(const Value& v);                            // a opção, o número, ou "vitoria", "derrota" e "fuga"
     bool waits() const { return asking.has_value(); }       // alguém espera resposta
-    void stop() { main.reset(), side.clear(), asking.reset(); }
+    void stop() { main.reset(), side.clear(), asking.reset(), answered.reset(); }
 
     // ---- contas, para a loja e para o script ----
     long long count(std::string_view item) const;
@@ -168,9 +168,11 @@ private:
         enum { Free, Time, Answer, Walk, Scene, Covered } on = Free;
         std::string what;                                   // a peça que anda, ou a tela
         size_t number = 0;
+        bool old = false, dead = false;                     // do paralelo: a página dele já não vale; a peça dele sumiu, ou ele acabou
     };
     struct Seat { std::string piece, event, home; int page = -2; };
     void go(Run&, double seconds, int& all);
+    void bury() { std::erase_if(side, [](const auto& r) { return r.second.dead; }); }
     bool one(Run&);                                         // um comando; falso se é hora de esperar
     bool ready(Run&, double seconds);
     bool ask(Run&, StoryAsk);
