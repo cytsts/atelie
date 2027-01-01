@@ -330,6 +330,7 @@ static void travels() {                                     // o evento que leva
     std::string why = q.events->resume_from(2, found);
     q.frame(5);
     check(found && why.empty() && q.g->playing() == "cenas/b.cena.toml" && q.maps->file() == "mapas/c.mapa.toml" && std::fabs(q.at().x - 130) < .1f && std::fabs(q.at().y - 55) < .1f && q.events->side() == "cima" && q.state().on("b") && !q.state().on("c"), "a partida volta ao mapa em que estava, e não ao da cena: " + why + " " + q.maps->file());
+    q.keys = {K_LEFTARROW}, q.frame(3), q.keys = {}, check(q.at().x < 130 && q.state().number("n") == 0, "e a porta em que ela o deixou só vale depois que se sai dela");
     fs::remove(game / "mapas/c.mapa.toml");
     Person r(game);
     r.frame(3), r.state().turn("c", true), why = r.events->resume_from(2, found = false), r.frame(5);
