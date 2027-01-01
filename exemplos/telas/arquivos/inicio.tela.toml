@@ -26,6 +26,11 @@ tipo = "botao"
 em = "menu"
 texto = "Jogar"
 
+[mesa]
+tipo = "botao"
+em = "menu"
+texto = "Tabuleiro e cartas"
+
 [opcoes]
 tipo = "botao"
 em = "menu"

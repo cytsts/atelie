@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// As telas de um jogo pequeno: começo, opções com abas, placar e pausa, descritas em texto e ligadas por um script. O jogo atrás é só colher limões.
+// As telas de um jogo pequeno: começo, opções com abas, placar, pausa e uma mesa com tabuleiro e cartas, descritas em texto e ligadas por um script. O jogo atrás é só colher limões.
 //   telas                                             abre a janela
-//   telas --sem-janela <foto.png> [tela] [aba]        guarda a imagem com a tela aberta: inicio, opcoes, placar ou pausa
+//   telas --sem-janela <foto.png> [tela] [aba]        guarda a imagem com a tela aberta: inicio, opcoes, placar, pausa ou mesa
 //   telas --sem-janela --provas <pasta>               a foto e o tempo de cada tela, para ferramentas/comparar.py
 //   telas --ensaio <foto.png> [tela] [aba]            abre a janela, guarda como ela aparece e fecha
 //   com --tela 450x900 e --recorte 0,60,0,30          vê-se como fica noutro tamanho, e com um recorte de câmera em cima
@@ -18,6 +18,23 @@
 using namespace atelie;
 
 namespace {
+// A arte da mesa, feita de contas: a casa, o xis, a bola e a carta, numa folha de 480 por 128. Num jogo, é um arquivo da pasta do projeto.
+std::vector<uint8_t> table_art() {
+    std::vector<uint8_t> o;
+    for (int y = 0; y < 128; y++) for (int x = 0; x < 480; x++) {
+        Color c = with(hex(0), 0);
+        const auto lay = [&](Color with_color, float outside) { const float a = std::clamp(.5f - outside, 0.f, 1.f), all = a + c.a * (1 - a); if (all > 0) c = with(mix(c, with_color, a / all), all); };  // `outside`: pontos até a beira da forma
+        const auto slab = [&](float w, float h, float round, float u, float v) { const float dx = std::fabs(u - w / 2) - w / 2 + round, dy = std::fabs(v - h / 2) - h / 2 + round; return std::hypot(std::max(dx, 0.f), std::max(dy, 0.f)) + std::min(std::max(dx, dy), 0.f) - round; };
+        const float u = float(x % 128) + .5f, v = float(y) + .5f, a = u - 64, b = v - 64;
+        if (x < 128) lay(hex(0x7A5632), -1), lay(hex(0xD8B483), slab(122, 122, 8, u - 3, v - 3));
+        else if (x < 256) lay(hex(0xB3362B), std::max(std::min(std::fabs(a - b), std::fabs(a + b)) * .7071f - 9, std::max(std::fabs(a), std::fabs(b)) - 40));
+        else if (x < 384) lay(hex(0x23608F), std::fabs(std::hypot(a, b) - 36) - 9);
+        else lay(hex(0x3A3F4C), slab(96, 128, 10, u, v)), lay(hex(0x5E7FA8), slab(91, 123, 8, u - 2.5f, v - 2.5f)), lay(hex(0x42618A), slab(76, 108, 4, u - 10, v - 10));
+        for (const float k : {c.r, c.g, c.b, c.a}) o.push_back(uint8_t(k * 255 + .5f));
+    }
+    return o;
+}
+
 class Lemons : public Program {
 public:
     std::string rehearsal, which, tab;
@@ -26,6 +43,8 @@ public:
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
         on_gpu.open(renderer, brush), clock.open(renderer, queue);
+        brush.set_picture(1, 480, 128, table_art());
+        screens.figure = [](const std::string& name) { return name == "arte/mesa.png" ? std::optional(Figure{1, {}}) : std::nullopt; };
         for (const std::string& wrong : screens.load("arquivos")) return fail(wrong);
         auto list = script_functions(editor);
         for (auto& f : screen_functions(screens)) list.push_back(std::move(f));
@@ -70,7 +89,7 @@ public:
     }
     int check(const std::vector<std::string>& requests) override {
         if (requests.empty()) return 1;
-        if (proofs) return prove(*this, clock, {{"telas-inicio", [this] { show("inicio"); }}, {"telas-opcoes", [this] { show("opcoes"); }}, {"telas-placar", [this] { show("placar"); }}}, requests[0]);
+        if (proofs) return prove(*this, clock, {{"telas-inicio", [this] { show("inicio"); }}, {"telas-opcoes", [this] { show("opcoes"); }}, {"telas-placar", [this] { show("placar"); }}, {"telas-mesa", [this] { show("mesa"); }}}, requests[0]);
         for (int i = 0; i < 3; i++) render();
         return save_photo(requests[0]) ? 0 : 1;
     }

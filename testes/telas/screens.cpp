@@ -443,6 +443,18 @@ static void example(const std::string& folder) {
     check(s.find("placar")->find("pontos")->text("texto") == "Limões: 2", "no exemplo, cada limão conta");
     use("pausa"), use("largar"), use("jogar");
     check(s.top() == "placar" && s.find("placar")->find("pontos")->text("texto") == "Limões: 0", "e a partida nova começa do zero: " + s.find("placar")->find("pontos")->text("texto"));
+    // A mesa: jogar nas casas, escolher, descartar, comprar e ordenar a mão.
+    use("pausa"), use("largar"), use("mesa");
+    GameScreen& m = *s.find("mesa");
+    use("casa5"), use("casa5"), use("casa1");
+    check(m.find("peca5") && m.find("peca1") && *m.read("peca5", "recorte") != *m.read("peca1", "recorte") && order(m, "mao") == "carta1carta2carta3carta4carta5", "na mesa do exemplo, cada toque põe uma peça, uma vez só por casa");
+    use("carta2"), use("carta4"), check(*m.read("carta2", "escolhido") == Value(true), "a carta tocada fica escolhida"), use("descartar");
+    check(order(m, "mao") == "carta1carta3carta5", "descartar tira as escolhidas"), use("comprar");
+    check(order(m, "mao") == "carta6carta1carta3carta5", "a comprada entra na frente"), use("ordenar");
+    std::string row;
+    for (const Control& c : m.controls()) if (c.parent == "mao") row += c.text("texto") + " ";
+    check(row == "2 4 7 J ", "ordenar muda as cartas de lugar: " + row);
+    use("levantar"), check(s.top() == "inicio" && !m.find("peca5") && m.find("casa5"), "levantar tira as peças, deixa as casas e volta ao começo");
     check(!script->error(), "sem erro: " + (script->error() ? script->error()->say() : ""));
 }
 
