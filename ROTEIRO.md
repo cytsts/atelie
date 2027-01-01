@@ -2,7 +2,7 @@
 
 <!-- Gerado por ferramentas/planejamento.py a partir de planejamento/marcos.toml. Não edite aqui. -->
 
-10 marcos e 129 tarefas. Cada marco é uma versão publicada, com teste de regressão.
+10 marcos e 132 tarefas. Cada marco é uma versão publicada, com teste de regressão.
 
 - **Quem:** "qualquer" é tarefa boa para quem chega, pessoa ou IA: um teste diz se está certa. "Manutenção" mexe em imagem, movimento ou na ligação entre as partes.
 - **Tamanho:** P, até meio dia; M, um ou dois dias; G, mais que isso; dividir se der.
@@ -143,6 +143,7 @@
 | 5.42 | Pacote .rpm do Ateliê | instalar com um clique no Fedora e nos da família Red Hat | o mesmo que o .deb, num Fedora limpo; os dois saem da mesma lista de arquivos | 5.41 | qualquer | P |
 | 5.43 | CI gera os pacotes | ter o pacote pronto em toda versão, sem depender da máquina de ninguém | a cada etiqueta de versão, e por um botão, o GitHub compila e deixa o .deb e o .rpm para baixar, com a soma de cada um; por enquanto ele só empacota, e quem testa é o validador; nenhuma senha no arquivo, e as ações presas pelo resumo | 5.41, 5.42 | manutenção | P |
 | 5.44 | Jogos em .deb e .rpm | quem recebe o jogo instala com um clique | o exportar, no comando e na janela, gera .tar.gz, .deb ou .rpm do mesmo projeto; o jogo instalado abre pelo menu, com nome e ícone, e guarda partida e opções na pasta da pessoa; as onze demos saem nos três, e uma abre num Ubuntu e num Fedora limpos; dois jogos instalados não se atropelam | 2.7, 5.40, 5.42 | manutenção | M |
+| 5.45 | Abrir e guardar pela janela do sistema | a pessoa escolhe a pasta como em qualquer programa | abrir projeto, guardar como e exportar usam a janela de arquivos do próprio sistema, com a nativefiledialog-extended (Zlib) inteira em editor/externos e o crédito dela; cancelar não muda nada; sem essa janela no sistema, digita-se o caminho; nos testes, nenhuma janela abre | 5.33 | qualquer | P |
 
 ## 0.6 — Ponte com o Blender
 
@@ -169,6 +170,8 @@
 | 6.15 | Receitas de modelagem | o agente modela por etapas, não de uma vez | três receitas, da medida à foto, feitas do começo ao fim por dois modelos diferentes | 4.8, 6.5 | qualquer | M |
 | 6.16 | Servidor certifica sozinho | certificar sem ocupar a máquina de ninguém | pedido novo é validado e certificado sem ninguém mandar; sem revisão de outro modelo não junta; a chave nunca entra na imagem | 1.9, 1.12 | manutenção | G |
 | 6.17 | Personagem 2D por partes | muitos personagens sem desenhar cada um | as camadas de um arquivo de pintura viram partes que se trocam e mudam de cor; sai a folha de quadros nas quatro direções, e as partes não se soltam em nenhum quadro | 3.7, 6.12 | qualquer | M |
+| 6.18 | Mapas do Tiled e do LDtk | quem já tem mapas traz todos, sem refazer | `.tmx`, `.tmj` e `.ldtk` viram o nosso mapa, com camadas, folhas, azulejo virado, colisão e objetos, e o nosso mapa sai em `.tmj`; ida e volta não perde o que os dois têm, e o que não couber é dito pelo nome; arquivo estragado não derruba nada; lê-se o formato publicado de cada um, com o crédito, sem trazer o código deles | 5.22 | qualquer | M |
+| 6.19 | Editor de código na janela | mexer no script sem sair do Ateliê | um script abre numa aba com cores de Lua e de C++, números de linha, procurar e trocar, desfazer e completar os nomes do Ateliê; erro e ponto de parada do depurador aparecem na linha; usa o ImGuiColorTextEdit (MIT), inteiro em editor/externos e com o crédito, sobre o Dear ImGui que já vem com o The Forge; dedo, teclado e letra do tema continuam valendo; mudança de fora não se perde | 5.33, 5.37 | qualquer | M |
 
 ## 0.7 — Mundo 3D
 

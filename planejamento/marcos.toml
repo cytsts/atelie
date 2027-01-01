@@ -822,6 +822,15 @@ depende = ["2.7", "5.40", "5.42"]
 quem = "manutenção"
 tamanho = "M"
 
+[[marco.tarefa]]
+id = "5.45"
+titulo = "Abrir e guardar pela janela do sistema"
+valor = "a pessoa escolhe a pasta como em qualquer programa"
+pronto = "abrir projeto, guardar como e exportar usam a janela de arquivos do próprio sistema, com a nativefiledialog-extended (Zlib) inteira em editor/externos e o crédito dela; cancelar não muda nada; sem essa janela no sistema, digita-se o caminho; nos testes, nenhuma janela abre"
+depende = ["5.33"]
+quem = "qualquer"
+tamanho = "P"
+
 [[marco]]
 numero = "6"
 versao = "0.6"
@@ -979,6 +988,24 @@ titulo = "Personagem 2D por partes"
 valor = "muitos personagens sem desenhar cada um"
 pronto = "as camadas de um arquivo de pintura viram partes que se trocam e mudam de cor; sai a folha de quadros nas quatro direções, e as partes não se soltam em nenhum quadro"
 depende = ["3.7", "6.12"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "6.18"
+titulo = "Mapas do Tiled e do LDtk"
+valor = "quem já tem mapas traz todos, sem refazer"
+pronto = "`.tmx`, `.tmj` e `.ldtk` viram o nosso mapa, com camadas, folhas, azulejo virado, colisão e objetos, e o nosso mapa sai em `.tmj`; ida e volta não perde o que os dois têm, e o que não couber é dito pelo nome; arquivo estragado não derruba nada; lê-se o formato publicado de cada um, com o crédito, sem trazer o código deles"
+depende = ["5.22"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "6.19"
+titulo = "Editor de código na janela"
+valor = "mexer no script sem sair do Ateliê"
+pronto = "um script abre numa aba com cores de Lua e de C++, números de linha, procurar e trocar, desfazer e completar os nomes do Ateliê; erro e ponto de parada do depurador aparecem na linha; usa o ImGuiColorTextEdit (MIT), inteiro em editor/externos e com o crédito, sobre o Dear ImGui que já vem com o The Forge; dedo, teclado e letra do tema continuam valendo; mudança de fora não se perde"
+depende = ["5.33", "5.37"]
 quem = "qualquer"
 tamanho = "M"
 
