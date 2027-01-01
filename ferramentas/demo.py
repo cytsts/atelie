@@ -7,6 +7,7 @@ O percurso está em testes/percurso.txt, uma ordem por linha; o que vem depois d
     segura direita          fica apertada até `solta direita`
     espera 40               passos de jogo; um segundo tem 60
     toca 640 360            com o dedo, em pontos de uma tela de 1280 por 720
+    arrasta 360 640 440 560   o dedo encosta no primeiro lugar, e solta no segundo
     clica 640 360           com o mouse
     botao GPAD_A            do controle; `botao K_ENTER` é uma tecla
     foto jogando            para olhar; sai na pasta de --fotos
@@ -35,6 +36,7 @@ PARTS = {"README.md": ("## As regras", "## Como jogar", "## Testar", "## O que a
 OPEN_ART = ("CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0")
 STEP = "0.016666668"
 SIZE, SEED = "1280x720", "7"
+DRAG = 10                                                    # passos que o dedo leva de um lugar ao outro
 TAP = 3                                                      # passos que uma batida fica apertada, e depois solta
 
 
@@ -130,6 +132,11 @@ def read_route(file, size=SIZE):
             elif order in ("toca", "clica") and len(rest) == 2:
                 x, y = (float(n) for n in rest)
                 tap(f" dedo 1 {x:g} {y:g}" if order == "toca" else f" cursor {x:g} {y:g} tecla MOUSE_1")
+            elif order == "arrasta" and len(rest) == 4:
+                x, y, to_x, to_y = (float(n) for n in rest)
+                for i in range(DRAG + 1):
+                    steps(1, f" dedo 1 {x + (to_x - x) * i / DRAG:g} {y + (to_y - y) * i / DRAG:g}")
+                steps(TAP)
             elif order == "botao" and rest:
                 for name in rest:
                     tap(f" tecla {name}")
