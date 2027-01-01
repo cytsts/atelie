@@ -1190,8 +1190,9 @@ static inline FORGE_CONSTEXPR InputEnum GetKey(KeySym key)
         return K_KP_PGDN;
     case XK_KP_Left:
         return K_KP_LEFTARROW;
+    // Ateliê: o 5 do teclado numérico; a tecla vem sem o NumLock, e ele se perdia
     case XK_KP_Begin:
-        return INPUT_NONE;
+        return K_KP_NUMPAD_5;
     case XK_KP_Right:
         return K_KP_RIGHTARROW;
     case XK_KP_Home:

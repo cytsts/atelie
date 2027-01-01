@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""A tela de provas na janela, pelo teclado: na pasta do projeto, F9 a abre, para o jogo e liga uma chave; no pacote exportado, F9 não faz nada.
+"""A tela de provas na janela, pelo teclado: na pasta do projeto, F9 a abre, para o jogo, liga uma chave e escreve um número com o teclado numérico; no pacote exportado, F9 não faz nada.
 E o percurso gravado na janela, com a tela aberta no meio, acaba igual quando se repete.
 Uso: trial.py <jogador>"""
 import contextlib
@@ -19,9 +19,10 @@ import exportar  # noqa: E402
 FILES = {
     "projeto.toml": '[projeto]\nformato = 1\nnome = "Provas"\ncena = "a.cena.toml"\npontos_por_metro = 20\n',
     "a.cena.toml": '[cena]\nformato = 1\ntipo = "2d"\nscript.arquivo = "a.lua"\n\n[camera]\ncamera.altura = 360\n',
-    "a.lua": "local n = 0\nfunction passo() n = n + 1 if n % 10 == 0 then dizer('passo ' .. n .. ' ' .. tostring(chave('ponte'))) end end\n",
-    "eventos/estado.toml": '[estado]\nformato = 1\n\n[chaves]\nponte = "A ponte caiu"\nporta = "A porta abriu"\n',
+    "a.lua": "local n = 0\nfunction passo() n = n + 1 if n % 10 == 0 then dizer('passo ' .. n .. ' ' .. variavel('conta') .. ' ' .. tostring(chave('ponte'))) end end\n",
+    "eventos/estado.toml": '[estado]\nformato = 1\n\n[chaves]\nponte = "A ponte caiu"\nporta = "A porta abriu"\n\n[variaveis]\nconta = "A conta"\n',
 }
+PAD = (("End Begin Down", 152), ("Subtract End Down Next Left Begin Right Home Up Prior Insert Delete Begin", -1234567890.5))  # o nome de cada tecla sem o NumLock: 1 5 2, e as onze com o menos
 
 
 def play(screen, program, *options, finds, changes=True):
@@ -47,6 +48,10 @@ def play(screen, program, *options, finds, changes=True):
         if changes:
             press("F9", "p", "o", "n", "Return", "Escape")
             p.expect(lambda: p.last("passo").endswith("true"), "a chave ligada vale ao voltar")
+            press("F9", "Tab", "Escape")                     # a tela volta na aba em que ficou: a das variáveis
+            for keys, number in PAD:
+                press("F9", "Return", *(f"KP_{k}" for k in keys.split()), "KP_Enter", "Escape")
+                p.expect(lambda: float(p.last("passo").split()[-2]) == number, f"as teclas {keys} do teclado numérico dão {number}")  # noqa: B023
     else:
         assert moves(20), "no pacote, F9 parou o jogo"
         press("p", "o", "n", "Return"), time.sleep(.5)
