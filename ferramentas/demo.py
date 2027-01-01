@@ -90,11 +90,14 @@ def check_screens(folder):
     """Esc não joga pela pessoa: numa tela que prende, ele pausa."""
     wrong = []
     for file in sorted((folder / "telas").glob("*.tela.toml")):
-        screen = tomllib.loads(file.read_text(encoding="utf-8")).get("tela", {})
+        parts = tomllib.loads(file.read_text(encoding="utf-8"))
+        screen = parts.get("tela", {})
         right = BACK.get(file.name.removesuffix(".tela.toml"), "pausar")
         if screen.get("prende", True) and screen.get("volta") != right:
             wrong.append(f"telas/{file.name}: prende, e Esc e Start " + (f'fazem outra coisa: ponha volta = "{right}"' if right else "não têm para onde voltar: tire a volta")
                          + (", e um botão `pausar` nela" if right == "pausar" else ""))
+        elif screen.get("volta") == "pausar" and parts.get("pausar", {}).get("tipo") != "botao":
+            wrong.append(f'telas/{file.name}: volta = "pausar", e não há nela o botão [pausar]: Esc e Start não fariam nada')
     return wrong
 
 

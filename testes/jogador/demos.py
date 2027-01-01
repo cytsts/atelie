@@ -69,6 +69,7 @@ WRONG = {
     "imagem que o pincel não pinta": (lambda d: spoil(d / "arte/palito.png"), "não é o que arte/pintar.py pinta"),
     "tela que prende sem volta": (lambda d: with_turn(d, None), 'telas/passa.tela.toml: prende, e Esc e Start fazem outra coisa: ponha volta = "pausar"'),
     "Esc que avança o jogo": (lambda d: with_turn(d, "pronto"), 'ponha volta = "pausar"'),
+    "Esc que aciona um botão que não há": (lambda d: [with_turn(d), change(d / "telas/passa.tela.toml", "[pausar]", "[parar]")], "não há nela o botão [pausar]"),
     "regra que não passa no teste": (lambda d: change(d / "testes/jogo.lua", "== 1 and jogo.vez", "== 2 and jogo.vez"), "os testes das regras"),
     "texto sem tradução": (lambda d: change(d / "idiomas/en.idioma.toml", 'jogo.desfazer = "Undo"\n', ""), "os dois idiomas"),
     "sem sair no meio": (lambda d: change(d / "testes/percurso.txt", "reabrir\n", ""), "falta `reabrir`"),
