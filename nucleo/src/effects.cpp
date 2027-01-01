@@ -85,8 +85,11 @@ bool Effects::claim(const Move& m, const std::string& what) {
     for (auto i = ids.end(); i != ids.begin();) if (!find(*--i)) { ids.erase(ids.begin(), i); break; }  // este já acabou, e não se cancela mais: os de antes dele não contam
     return *ids.rbegin() == m.id;
 }
+void Effects::settle(const Move& m) {
+    for (Move& o : moves) if (o.id < m.id && o.kind == Flip && o.begun && !o.done && !o.swapped && o.piece == m.piece) swap(o);
+}
 void Effects::swap(Move& m) {
-    m.swapped = true;
+    settle(m), m.swapped = true;
     if (!m.file.empty() && claim(m, "imagem.arquivo")) write(m, "imagem.arquivo", m.file);
     if (!m.cut.empty() && claim(m, "imagem.pedaco")) write(m, "imagem.pedaco", m.cut);
 }
@@ -102,8 +105,9 @@ void Effects::sync() {
 void Effects::begin(Move& m) {
     m.begun = true;
     if (m.kind != Flip && m.kind != Shake && m.kind != Strike && !claim(m, switches[m.kind].name)) { m.lost = true; return; }  // esperou, e um pedido depois já passou na frente
+    if (const auto c = cards.find(m.piece); m.kind == Flip && c != cards.end() && c->second.flip > m.id) { m.lost = true; return; }  // uma virada mais nova já anda: a face desta troca quando a carta ficar de lado
     if (m.kind != Strike) for (Move& o : moves) if (&o != &m && o.begun && !o.done && !o.lost && o.kind == m.kind && o.piece == m.piece) o.lost = true;
-    if (m.kind == Flip) for (Move& o : moves) if (o.id < m.id && o.kind == Flip && o.begun && !o.done && !o.swapped && o.piece == m.piece) swap(o);  // a virada de antes não troca mais depois desta
+    if (m.kind == Flip) settle(m);                          // a virada de antes não troca mais depois desta
     switch (m.kind) {
     case Slide: m.from = read(m.piece, "lugar.em", {0, 0}); break;
     case Turn: m.from = read(m.piece, "lugar.giro", {0}); break;
@@ -137,7 +141,7 @@ void Effects::show(Move& m, float part) {
         for (size_t i = 0; i < now.size(); i++) now[i] = part >= 1 ? m.to[i] : std::clamp(m.from[i] + (m.to[i] - m.from[i]) * k, least, most);
     };
     if (m.kind == Flip) {
-        if (k >= .5 && !m.swapped) swap(m);                 // de lado, troca a imagem
+        if ((m.lost ? part >= 1 : k >= .5) && !m.swapped) swap(m);  // de lado, troca a imagem
         if (m.lost) return;
         Card& c = cards[m.piece];
         c.wide = part >= 1 ? 1 : std::max(double(Thin), std::fabs(std::cos(k * 3.14159265358979)));

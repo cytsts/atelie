@@ -77,7 +77,7 @@ private:
     void write(const Move&, const char* field, Value);
     bool claim(const Move&, const std::string& what);      // ninguém pedido depois deste já mexeu nisto: o valor é dele
     void paint(const Move&, Card&), sync();                 // o tamanho vezes a largura; e o tamanho novo, se o script o mudou no meio da virada
-    void swap(Move&);                                       // a carta mostra o outro lado
+    void swap(Move&), settle(const Move&);                  // a carta mostra o outro lado; e as viradas de antes desta, que ainda não trocaram, trocam
     Numbers read(const std::string& piece, const char* field, Numbers otherwise) const;
     std::optional<Vec2> place(const std::string& piece) const;
     std::vector<Move*> chain(int id);                       // este e os que esperam por ele; zero: todos

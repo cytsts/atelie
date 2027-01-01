@@ -179,6 +179,17 @@ static void flips() {
         three.step(80);
         check(three.at("carta", "imagem.pedaco") == (last[0] == 'p' ? 32 : 16) && *three.field("carta", "imagem.arquivo") == Value(last.find("b.png") == last.npos ? "a.png" : "b.png") && three.at("carta", "lugar.escala") == 2, "virar, crescer e virar: fica a face da última, com " + last);
     }
+    const std::string newer = "virar{peca = 'carta', pedaco = {32, 0, 16, 24}, segundos = .6}";
+    World alone(newer), behind("x = rodar('heroi', 9, .1)\nvirar{peca = 'carta', pedaco = {16, 0, 16, 24}, arquivo = 'a.png', segundos = .8, depois = x}\n" + newer);
+    bool same = true;
+    double shown = 9;
+    for (int i = 0; i < 70; i++) {
+        alone.step(), behind.step();
+        same &= alone.at("carta", "lugar.escala") == behind.at("carta", "lugar.escala") && alone.at("carta", "imagem.pedaco") == behind.at("carta", "imagem.pedaco");
+        if (shown == 9 && behind.field("carta", "imagem.arquivo")) shown = behind.at("carta", "lugar.escala");
+    }
+    check(same, "a virada antiga que esperava não toma a largura da mais nova que já anda");
+    check(shown < .2, "e a face dela entra com a carta de lado: " + std::to_string(shown));
     World both("crescer('carta', 3, 1)");
     both.step(20), both.run("virar('carta', {16, 0, 16, 24}, .2)"), both.step(60);
     check(*both.field("carta", "lugar.escala") == Value(3) && both.at("carta", "imagem.pedaco") == 16, "virar enquanto cresce acaba no tamanho pedido");
