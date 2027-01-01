@@ -195,7 +195,12 @@ Em `[cena]`, vale só naquela cena. As duas são lidas quando a cena abre.
 ## O mapa
 
 Segura por todos os lados o que as [regras do mapa](mapa-para-o-jogo.md#no-jogador) fecham dos quatro: o terreno `solido` e o azulejo com `fecha` inteiro. O que só
-fecha em cima é plataforma, como a de `corpo.um_lado`; os outros lados soltos não seguram, e camada com `paralaxe` diferente de 1 também não. Mais três coisas se dizem na peça que tem o mapa, pelo nome do terreno:
+fecha em cima é plataforma, como a de `corpo.um_lado`; os outros lados soltos não seguram, e camada com `paralaxe` diferente de 1 também não.
+
+O mapa que dá a volta segura em todas as voltas: o chão, a parede, a plataforma e a rampa se repetem a até 4 metros de cada peça `solto` ou `personagem`, por mais
+longe que ela vá. `raio` e as outras perguntas só acham o chão repetido perto delas.
+
+Mais três coisas se dizem na peça que tem o mapa, pelo nome do terreno:
 
 | Campo | O que são os azulejos desse terreno |
 |---|---|

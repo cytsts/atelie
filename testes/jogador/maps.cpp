@@ -298,6 +298,45 @@ static void holds_up() {
     check(near(half.at().y, 48, .5), "os lados de duas camadas se somam, como nas perguntas: " + std::to_string(half.at().y));
 }
 
+// O mapa que dá a volta se repete também na física: quem passa da emenda segue no chão, e a parede, a plataforma e a rampa estão em todas as voltas.
+static void goes_round() {
+    const std::string Walks = "local eu\nfunction comeco(quem) eu = quem end\nfunction passo() andar(eu, acao(\"direita\") - acao(\"esquerda\")) end\n";
+    const auto round = [&](const char* loops, const std::string& rows, const std::string& more = "") {  // 10 por 10 lugares de 16: uma volta é 160
+        build(Walks);
+        std::string text = room("[azulejo.3]\nfecha = [\"cima\"]\n\n[terreno.ladeira]\nregra = \"um\"\nprimeiro = 5\n\n", rows);
+        text.insert(text.find("folha.arquivo"), std::string("area = [0, 0, 9, 9]\nvolta = ") + loops + "\n");
+        write("a.mapa.toml", text);
+        scene("a.cena.toml", "[mapa]\nmapa.arquivo = \"a.mapa.toml\"\ncorpo.rampa = [\"ladeira\"]\n\n" + Hero + more);
+    };
+    const auto put = [](Person& p, const char* id, double x, double y) { check(p.g->editor().run("mudar", {{"peca", id}, {"campo", "lugar.em"}, {"valor", Value::Numbers{x, y}}}).ok, "põe a peça"); };
+    const std::string Loose = "[caixa]\ncorpo.medida = [10, 10]\ncorpo.tipo = \"solto\"\nlugar.em = [-6330, 60]\n\n";
+    round("[\"x\"]", "", Loose);
+    {
+        Person p;
+        p.frames(60), p.keys = {K_D};
+        float low = 0, slow = 1e9f, x = p.at().x;
+        p.frames(10), x = p.at().x;
+        for (int i = 0; i < 360; i++) { p.frame(); const float now = p.at().x; low = std::max(low, p.at().y), slow = std::min(slow, now - x), x = now; }
+        check(x > 5 * 160 && near(low, 80, .5) && slow > 2, "cinco voltas para a direita, e ele segue no chão, sem tropeçar na emenda: " + std::to_string(x) + ", " + std::to_string(low) + ", o passo menor " + std::to_string(slow));
+        p.keys = {K_A}, p.frames(900);
+        check(p.at().x < -5 * 160 && near(p.at().y, 80, .5), "e para a esquerda também: " + std::to_string(p.at().x) + ", " + std::to_string(p.at().y));
+        check(near(p.at("caixa").y, 75, .5), "e a caixa, quarenta voltas longe, está no chão dela: " + std::to_string(p.at("caixa").y));
+        check(p.g->troubles.empty(), all(p.g->troubles));
+    }
+    round("[\"x\", \"y\"]", "y4.x0 = [-1, -1, -1, -1, -1, -1, -1, 0]\ny3.x0 = [-1, 5, -1, 3, 3, -1, -1, 0]\n");
+    {
+        Person p;
+        p.frames(30), put(p, "heroi", 3 * 160 + 90, 2 * 160 + 80), p.keys = {K_D}, p.frames(90);
+        check(near(p.at().x, 3 * 160 + 107, .6) && near(p.at().y, 2 * 160 + 80, .5), "a parede barra três voltas ao lado e duas abaixo: " + std::to_string(p.at().x) + ", " + std::to_string(p.at().y));
+        p.keys = {}, put(p, "heroi", -2 * 160 + 64, -160 + 20), p.frames(90);
+        check(near(p.at().y, -160 + 48, .5), "a plataforma segura uma volta acima: " + std::to_string(p.at().y));
+        put(p, "heroi", -2 * 160 + 24, -160 + 20), p.frames(40);
+        const float ramp = p.at().y;
+        check(ramp > -160 + 48 && ramp < -160 + 64, "e a rampa também: " + std::to_string(ramp));
+        check(p.g->troubles.empty(), all(p.g->troubles));
+    }
+}
+
 // ---- o jogo de exemplo ----
 constexpr const char* Cave = "mapas/gruta.mapa.toml";
 static const std::vector<std::string> Told{"chegou em mapas/campo.mapa.toml", "chegou em mapas/casa.mapa.toml", "ferreiro: o cristal está na gruta, depois do campo", "chegou em mapas/campo.mapa.toml", "chegou em mapas/gruta.mapa.toml", "achou o cristal", "chegou em mapas/campo.mapa.toml"};
@@ -363,7 +402,7 @@ int main(int argc, char** argv) {
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);  // as opções e as partidas de quem usa esta máquina não entram no teste
     if (how == "--percurso") route(fs::absolute(argv[2]), argv[3]);
     else if (how == "--refazer") { const std::string tape = story(fs::absolute(argv[2])); if (!errors) check(save_file(argv[3], tape.data(), tape.size()), "gravar o percurso"); }
-    else asks(), picks_the_map(), meets(), crosses_rooms(), crosses_scenes(), serves_others(), keeps_the_map(), yields(), remembers(), refuses(), holds_up();
+    else asks(), picks_the_map(), meets(), crosses_rooms(), crosses_scenes(), serves_others(), keeps_the_map(), yields(), remembers(), refuses(), holds_up(), goes_round();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }
