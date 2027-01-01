@@ -7,7 +7,7 @@ volta = "pausar"
 
 [quadro]
 tipo = "caixa"
-largura = 380
+largura = 325
 ancora = "baixo-direita"
 
 [motivo]

@@ -2,6 +2,7 @@
 [idioma]
 formato = 1
 nome = "Português do Brasil"
+menu.nome = "Dominó"
 menu.continuar = "Continuar"
 menu.jogar = "Jogar"
 menu.sair = "Sair"
@@ -36,7 +37,7 @@ rodada.sobrou = "Na mão: {1}"
 rodada.vale_um = "{1}: mais um ponto"
 rodada.vale = "{1}: mais {2} pontos"
 rodada.nada = "Ninguém faz ponto"
-rodada.placar = "Placar: {1}"
+rodada.placar = "Placar:"
 rodada.proxima = "Próxima rodada"
 pausa.titulo = "Pausa"
 pausa.seguir = "Voltar ao jogo"

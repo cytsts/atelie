@@ -113,15 +113,14 @@ depois segue igual até o fim, desde que se guarde a semente que `decide` devolv
 | [scripts/jogo.lua](scripts/jogo.lua) | a tela: mostra a mesa e a mão, escuta a pessoa, chama a máquina, conta a rodada e guarda |
 | [scripts/caminho.lua](scripts/caminho.lua) | onde fica cada pedra da mesa, para a fila fazer curva e caber |
 | [arte/pintar.py](arte/pintar.py) | as 28 pedras e o resto da arte, pintados por programa |
-| [scripts/titulo.lua](scripts/titulo.lua) | põe no menu o nome que está em `projeto.toml`, igual nos dois idiomas |
 | `telas/`, `idiomas/` | os botões e os textos |
-| `comum/` | o menu, a pausa, a mesa e o pincel, iguais nas demos de mesa |
+| `comum/` | o menu, a pausa, a partida nova, a mesa e o pincel, iguais nas demos de mesa |
 
 ### A mesa faz curva
 
 `caminho.lugares(mesa, esquerda)` recebe as pedras da mesa e quantas entraram pela esquerda, e devolve lugar e giro de cada uma. A primeira fica no meio; um braço sobe e o
-outro desce, e viram ao chegar na beira. Tudo cabe num espaço de 708 por 404 pontos, que aparece inteiro em pé e deitado. As pedras encolhem quando precisa: em mil rodadas, e com as 28
-na mesa, a menor teve 80 por 40.
+outro desce, e viram ao chegar na beira. Tudo cabe num espaço de 620 por 404 pontos, que aparece inteiro em pé e deitado. As pedras encolhem quando precisa: em mil rodadas, e com as 28
+na mesa, a menor teve 76 por 38.
 
 ### O que a tela não mostra nem conta
 
@@ -140,7 +139,10 @@ build/nucleo/testar demos/domino --longos         # mil partidas, e cada nível 
 Rodam [no mesmo script do jogo](../../docs/testar-o-jogo.md), com os tetos dele, sem placa de vídeo nem janela. O `ctest` roda os
 primeiros; os demorados são à mão, depois de mexer aqui.
 
-O percurso joga uma partida inteira em dupla, com dedo, mouse e teclas. No fim da primeira rodada e num passe ele pausa, segue, fecha o jogo e volta.
+O percurso joga uma partida inteira em dupla, com dedo, mouse e teclas. No fim da primeira rodada e num passe ele pausa, segue, sai e volta.
+
+`testes/tela.lua` joga com `scripts/jogo.lua`, num motor de mentira: doze partidas ao acaso, em que se pausa, sai e reabre em qualquer passo. A cada mexida confere que a
+cena não tem pedra dos outros e que a máquina não recebeu a mão de ninguém e, de tempos em tempos, que cada pedra está no lugar.
 
 ## Exportar
 

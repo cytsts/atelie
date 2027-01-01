@@ -2,6 +2,7 @@
 [idioma]
 formato = 1
 nome = "English"
+menu.nome = "Dominoes"
 menu.continuar = "Continue"
 menu.jogar = "Play"
 menu.sair = "Quit"
@@ -36,7 +37,7 @@ rodada.sobrou = "Left in hand: {1}"
 rodada.vale_um = "{1}: one more point"
 rodada.vale = "{1}: {2} more points"
 rodada.nada = "No one scores"
-rodada.placar = "Score: {1}"
+rodada.placar = "Score:"
 rodada.proxima = "Next round"
 pausa.titulo = "Paused"
 pausa.seguir = "Back to the game"

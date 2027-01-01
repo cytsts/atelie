@@ -10,11 +10,11 @@ local regras = incluir("regras/rules.lua")
 local maquina_das_regras = incluir("regras/machine.lua")(regras)
 
 local EU = 1
-local NOMES = {"", "Ana", "Beto", "Caio"}                -- nomes próprios, iguais em todo idioma
+local NOMES = {"", "Ana", "Beto", "Caio"}                    -- nomes próprios, iguais em todo idioma
 local LETRAS = {false, "a", "b", "c"}
 local CURTO, LONGO, BEIRA = 84, 168, 4                       -- a pedra da mão, em pontos, e a beira da imagem: como em arte/pintar.py
 local MAO_Y, MESA_Y = 262, -48
-local LUGARES = {false, {x = -230, y = -312}, {x = 8, y = -312}, {x = 246, y = -312}}  -- na ordem da vez, da esquerda para a direita
+local LUGARES = {false, {x = -188, y = -312}, {x = 22, y = -312}, {x = 232, y = -312}}  -- na ordem da vez, da esquerda para a direita
 
 local partida                                                -- {jogo, acabou, escolhas}: o que se guarda, como diz comum/menu.lua
 local jogo, esquerda                                         -- o estado das regras, e quantas pedras da mesa entraram pela esquerda
@@ -75,11 +75,7 @@ local function jogaveis()                                    -- as da sua mão q
 end
 
 local function da_rodada() return jogo.phase ~= "playing" end
--- Na vez de jogar, a mão fica no meio. No fim da rodada vai para a esquerda, e encolhe se for grande: a conta abre à direita, em pé por cima da faixa da mão.
-local function x_da_mao(i, quantas)
-  if da_rodada() then return -352 + (i - 0.5) * math.min(92, 280 / quantas) end
-  return (i - (quantas + 1) / 2) * 96
-end
+local function x_da_mao(i, quantas) return (i - (quantas + 1) / 2) * 90 end
 local function y_da_mao(serve) return MAO_Y - (serve and 12 or 0) end  -- a que serve fica um pouco mais alta
 
 -- Do estado, onde está cada pedra. Com `segundos`, anda até lá.
@@ -98,14 +94,14 @@ local function arruma(segundos)
   for i, pedra in ipairs(mao) do
     local x, y = x_da_mao(i, #mao), y_da_mao(serve[pedra]) - (pedra == escolhida and 14 or 0)
     local peca = pedra_em(pedra, x, y, 90)
-    veste(peca, pedra, da_rodada() and math.min(CURTO, 280 / #mao - 6) or CURTO, true)
+    veste(peca, pedra, CURTO, true)
     mudar(peca, "imagem.cor", minha_vez and not serve[pedra] and {0.5, 0.56, 0.54} or {1, 1, 1})
     vai(peca, x, y, 90, segundos)
   end
   for quem = 2, regras.PLAYERS do                            -- dos outros, só o verso, e quantas são; no fim da rodada, abertas
     local aqui, sobram = LUGARES[quem], #jogo.hands[quem]
     local aberta = da_rodada()
-    local salto = aberta and math.min(33, 160 / math.max(1, sobram - 1)) or 23
+    local salto = aberta and math.min(33, 110 / math.max(1, sobram - 1)) or 19
     for i = 1, regras.HAND do
       local peca = "verso-" .. quem .. "-" .. i
       mudar(peca, "imagem.visivel", i <= sobram)
@@ -156,7 +152,7 @@ end
 local function lugares()
   local lista, mao, serve = {}, jogo.hands[EU], jogaveis()
   for i, pedra in ipairs(mao) do
-    if next(serve) then lista[#lista + 1] = {nome = "mao-" .. pedra, x = x_da_mao(i, #mao), y = y_da_mao(serve[pedra]), largura = CURTO + 8, altura = LONGO + 8} end
+    if next(serve) then lista[#lista + 1] = {nome = "mao-" .. pedra, x = x_da_mao(i, #mao), y = y_da_mao(serve[pedra]), largura = CURTO + 6, altura = LONGO + 8} end
   end
   if escolhida then
     for _, lado in ipairs({"left", "right"}) do              -- onde a pedra ficaria, se entrasse por ali
@@ -197,7 +193,7 @@ local function conta_da_rodada(tela)
   end
   mudar_na_tela("sobrou", "texto", texto("rodada.sobrou", table.concat(soma, ", ")), tela)
   if tela == "rodada" then mudar_na_tela("vale", "texto", fim.side and texto(fim.points == 1 and "rodada.vale_um" or "rodada.vale", nome_do_lado(fim.side), fim.points) or texto("rodada.nada"), tela) end
-  mudar_na_tela("placar-da-rodada", "texto", texto("rodada.placar", (pontos():gsub("\n", ", "))), tela)
+  mudar_na_tela("placar-da-rodada", "texto", texto("rodada.placar") .. "\n" .. pontos(), tela)
 end
 
 local function motivo_do_passe() mudar_na_tela("motivo", "texto", texto("passe.motivo", numeros(pontas())), "passe") end

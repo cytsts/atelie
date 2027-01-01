@@ -5,42 +5,52 @@ fundo = 0
 comeca = "proxima"
 volta = "pausar"
 
-[quadro]
+[resumo]
 tipo = "caixa"
-largura = 400
-ancora = "baixo-direita"
+largura = 325
+ancora = "cima-esquerda"
 
 [rodada]
 tipo = "texto"
-em = "quadro"
+em = "resumo"
 texto = ""
 lado = "centro"
 
+[vale]
+tipo = "texto"
+em = "resumo"
+texto = ""
+lado = "centro"
+
+[conta]
+tipo = "caixa"
+largura = 325
+ancora = "cima-direita"
+
 [sobrou]
 tipo = "texto"
-em = "quadro"
+em = "conta"
 texto = ""
 lado = "centro"
 tamanho = "pequeno"
 
-[vale]
+[placar-da-rodada]
 tipo = "texto"
-em = "quadro"
+em = "conta"
 texto = ""
 lado = "centro"
 
-[placar-da-rodada]
-tipo = "texto"
-em = "quadro"
-texto = ""
-lado = "centro"
+[botoes]
+tipo = "caixa"
+largura = 325
+ancora = "baixo-direita"
 
 [proxima]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@rodada.proxima"
 
 [pausar]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@jogo.pausar"

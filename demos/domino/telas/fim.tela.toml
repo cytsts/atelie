@@ -5,43 +5,53 @@ fundo = 0
 comeca = "de-novo"
 volta = "menu"
 
-[quadro]
+[resumo]
 tipo = "caixa"
-largura = 400
-ancora = "baixo-direita"
+largura = 325
+ancora = "cima-esquerda"
 
 [resultado]
 tipo = "texto"
-em = "quadro"
+em = "resumo"
 texto = ""
-tamanho = "titulo"
 lado = "centro"
+tamanho = "titulo"
 
 [rodada]
 tipo = "texto"
-em = "quadro"
+em = "resumo"
 texto = ""
 lado = "centro"
 
+[conta]
+tipo = "caixa"
+largura = 325
+ancora = "cima-direita"
+
 [sobrou]
 tipo = "texto"
-em = "quadro"
+em = "conta"
 texto = ""
 lado = "centro"
 tamanho = "pequeno"
 
 [placar-da-rodada]
 tipo = "texto"
-em = "quadro"
+em = "conta"
 texto = ""
 lado = "centro"
 
+[botoes]
+tipo = "caixa"
+largura = 325
+ancora = "baixo-direita"
+
 [de-novo]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@fim.de_novo"
 
 [menu]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@pausa.menu"

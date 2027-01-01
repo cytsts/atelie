@@ -9,9 +9,9 @@ aperta pular
 espera 60
 foto comeco
 espera 120
-toca 352 610               # o dedo na pedra
+toca 460 610                # o dedo levanta uma pedra
 espera 330
-clica 784 610               # o mouse em outra
+clica 370 610               # e o mouse, outra
 espera 330
 aperta pular
 espera 330
@@ -56,7 +56,7 @@ espera 20
 aperta pular
 espera 20
 foto ponta
-toca 688 214                # o dedo na ponta de cima
+toca 688 166                # o dedo na ponta de cima
 espera 330
 foto passe
 botao GPAD_START            # Start também
@@ -65,6 +65,12 @@ foto passe-pausa
 aperta pular
 espera 10
 foto passe-seguiu
+aperta pausa
+espera 5
+aperta baixo baixo pular     # Ir para o menu
+espera 40
+aperta pular
+espera 60
 reabrir
 espera 40
 aperta pular                # Continuar

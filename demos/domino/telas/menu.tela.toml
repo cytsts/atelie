@@ -11,7 +11,7 @@ largura = 600
 [nome]
 tipo = "texto"
 em = "quadro"
-texto = ""
+texto = "@menu.nome"
 tamanho = "titulo"
 lado = "centro"
 
