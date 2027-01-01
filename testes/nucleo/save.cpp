@@ -208,6 +208,11 @@ static void torn(const fs::path& tmp) {
     fs::remove(part), fs::create_directory(part);
     check(!saves.save(1, a, why) && has(why, "não consegui gravar") && saves.load(1).state == Saved::Good && saves.load(1).game == c && slurp(before) == write_game(b), "sem conseguir abrir o arquivo ao lado, nada muda");
     fs::remove(part);
+    fs::remove(before), fs::create_directory(before);       // a partida boa não tem como virar cópia de segurança: há uma pasta no lugar
+    check(!saves.save(1, a, why) && has(why, "não consegui guardar a partida de antes") && !fs::exists(part), "sem conseguir guardar a partida de antes, a gravação é recusada com o motivo, sem sobra");
+    check(saves.load(1).state == Saved::Good && saves.load(1).game == c, "e a partida de antes continua no espaço, em vez de se perder sem aviso");
+    fs::remove(before);
+    check(saves.save(1, a, why) && saves.load(1).game == a && slurp(before) == write_game(c), "e o espaço volta a gravar");
 }
 
 static void automatic(const fs::path& tmp) {

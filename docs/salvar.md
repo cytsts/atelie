@@ -128,6 +128,9 @@ o do arquivo, e não sabe o que os campos querem dizer.
 Faltou luz ou encheu o disco no passo 1: o arquivo do espaço nem foi tocado. Entre o 2 e o 3: o espaço fica sem arquivo, e `load` devolve a cópia
 de segurança, com o estado `Restored`. A sobra `.parte` não atrapalha, e some na gravação seguinte.
 
+Se a troca do passo 2 falha, `save` recusa com o motivo e o arquivo do espaço fica como estava. Se a que falha é a do passo 3, `save` também recusa, e
+a partida de antes, que já virou `.antes`, volta como `Restored`.
+
 ## Limites
 
 - Um arquivo passa de 64 MiB? Não é gravado nem aberto.

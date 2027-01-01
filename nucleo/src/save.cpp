@@ -154,7 +154,8 @@ bool Saves::save(int slot, const Piece& game, std::string& why) {
     std::string old;
     fs::create_directories(root, none);
     if (!put(part, text)) { remove(part.c_str()); why = "não consegui gravar em " + file; return false; }  // o arquivo de antes fica como estava
-    if (fetch(file, old)) rename(file.c_str(), before.c_str());  // só a partida boa vira cópia de segurança: a estragada não apaga a boa de antes
+    // Só a partida boa vira cópia de segurança: a estragada não apaga a boa de antes. Se a boa não pôde ser guardada, a nova não passa por cima dela.
+    if (fetch(file, old) && rename(file.c_str(), before.c_str()) != 0) { remove(part.c_str()); why = "não consegui guardar a partida de antes em " + before; return false; }
     if (rename(part.c_str(), file.c_str()) != 0) { remove(part.c_str()); why = "não consegui trocar " + file; return false; }  // vale a cópia de segurança
     settle(root.empty() ? "." : root);
     if (slot == Auto) waited = 0;
