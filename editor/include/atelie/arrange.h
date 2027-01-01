@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Montar a cena com o ponteiro: escolher uma peça, movê-la e girá-la pelas alças ou por número, alinhada na grade e grudada nos pontos de encaixe.
+// Também criar uma peça onde o ponteiro aponta no chão, duplicar e apagar a escolhida, e dar a lista das peças em árvore.
 // Toda mudança passa pelos comandos do núcleo, e por isso se desfaz. Aqui não há janela nem placa de vídeo: entra onde o ponteiro está, sai a cena.
 // Guia em docs/montar.md.
 //     Arrange arrange(scene, "meu-jogo", "fases/rua.cena.toml", read);
 //     arrange.tap(x, y, view);                                // um clique escolhe
 //     if (arrange.drag(held, from, at, view)) unsaved = true;  // a cada quadro; verdadeiro quando a cena mudou
 //     arrange.set("giro", 2, "90"), arrange.undo();
+//     arrange.create(0, x, y, view), arrange.duplicate(), arrange.erase();  // cada um é um passo do mesmo desfazer
 #pragma once
 #include <array>
 #include <functional>
@@ -52,20 +54,41 @@ public:
     bool carrying() const { return mode == Mode::Carrying; }
     std::optional<Handles> handles(Rect view) const;        // as da peça escolhida
     const std::optional<Join>& joined() const { return stuck; }  // durante o arrasto: em que ponto de encaixe a peça está grudada
+    std::string refused;                                    // por que o último arrasto, ao ser solto, não entrou na cena; vazio se entrou
+
+    // ---- criar, duplicar e apagar: cada um é um passo do desfazer, e devolve por que não deu ----
+    // O que se pode criar: com `file`, uma peça pronta do projeto; com `size`, uma caixa dessa medida, em metros; sem nenhum dos dois, uma peça vazia.
+    struct Offer { std::string label, file; Vec3 size; bool ends = false; };  // `ends`: com um ponto de encaixe em cada ponta de x
+    const std::vector<Offer>& offers() const { return offered; }  // as formas simples e, depois, as cenas da pasta do projeto que podem entrar nesta
+    std::optional<Vec3> ground(float x, float y, Rect view) const;  // onde o ponteiro aponta no chão, já na grade; vazio se ali é céu, ou longe demais
+    std::string create(size_t offer, float x, float y, Rect view);  // põe ali uma peça nova, com um nome que nenhuma outra tem, e a escolhe
+    std::string duplicate();                                // outra igual à escolhida, com o que está nela, um passo da grade ao lado; a nova fica escolhida
+    std::string erase();                                    // tira a escolhida, com tudo o que está nela
+
+    // ---- a lista das peças ----
+    struct Row { std::string id; int depth = 0; };          // `depth`: quantos pais ela tem
+    std::vector<Row> rows() const;                          // as peças desta cena em árvore: cada uma seguida das que estão nela, por ordem de nome
+    std::string label(const std::string& id) const;         // como a peça aparece na lista: o nome, ou o número fixo se ela não tem nome
+    bool choose(const std::string& id);                     // pela lista; verdadeiro se a escolha mudou
 
     // ---- por número, e desfazer ----
     std::array<double, 3> numbers(std::string_view field) const;  // "em" ou "giro" da peça escolhida
-    std::string set(std::string_view field, int axis, std::string_view text);  // um número só, como se escreve: "2,5" ou "2.5". Devolve por que não deu
-    Answer run(const std::vector<std::string>& lines);      // qualquer comando do núcleo; a vista acompanha
-    bool undo(), redo();
+    // Um número só, como se escreve: "2,5" ou "2.5". Devolve por que não deu. Texto vazio mantém o valor que havia, e não vira passo.
+    std::string set(std::string_view field, int axis, std::string_view text);
+    Answer run(const std::vector<std::string>& lines);      // qualquer comando do núcleo; a vista acompanha, e o arrasto em curso é largado
+    bool undo(), redo();                                    // a escolha acompanha: se a peça escolhida deixa de existir, nada fica escolhido
+    size_t undoable() const { return editor.undoable(); }   // quantos passos há para desfazer; o teto é o do núcleo, `Editor::keep`
+    size_t redoable() const { return editor.redoable(); }
     bool save(const std::string& path, Flaws& why) const { return editor.scene().save(path, why); }
     int changes = 0;                                        // quantas vezes a cena mudou, contando desfazer e refazer: para saber se há o que gravar
 
 private:
     struct Shape { Mesh mesh; Vec3 low, high; bool ok = false; };
-    void refresh(), place_all();
+    void refresh(), place_all(), find_offers(const std::string& folder);
     const Shape* shape(const std::string& id, const std::string& file);
     std::array<double, 3> numbers(const Piece&, std::string_view field) const;
+    std::string fresh_name(std::string like) const;
+    Answer apply(const std::vector<std::string>& lines);
     bool drop();
 
     Library library;
@@ -73,6 +96,7 @@ private:
     std::string file;
     Read read;
     Scene whole;
+    std::vector<Offer> offered;
     std::vector<Target> seen;
     std::map<std::string, Shape> shapes;                    // por arquivo; cada um se lê uma vez
     enum class Mode { Idle, Looking, Carrying, Ignored } mode = Mode::Idle;

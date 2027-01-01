@@ -201,6 +201,17 @@ static void moving() {
     check(let_go(a) && near(float(loose[2]), -40, .2f) && loose[2] != -45 && loose[0] == 0 && loose[1] == 0, "solto da grade, o giro é o que o ponteiro deu");
     a.undo();
 
+    // Solta onde o comando não aceita, a peça volta, e o motivo não se perde.
+    Scene wound = start;
+    wound.pieces["a"].fields.insert_or_assign("lugar.giro", Vec3{0, 0, 36000});  // cem voltas: o limite do giro
+    Arrange c(wound);
+    c.chosen = "a";
+    carry(c, turned(0), turned(40));
+    check(c.refused.empty() && !let_go(c) && c.refused.find("girar: giro: 36045 passa do limite") != std::string::npos, "solta além do limite, o arrasto não entra, e diz por quê: " + c.refused);
+    check(c.scene() == wound && c.shown().pieces.at("a") == wound.pieces.at("a") && c.changes == 0 && !c.undo(), "e a peça volta para onde estava, sem virar passo");
+    carry(c, turned(0), turned(-40));
+    check(c.refused.empty() && let_go(c) && c.refused.empty() && field(c, "a", "lugar.giro") == Value(Vec3{0, 0, 35955}), "o arrasto seguinte começa sem o motivo do anterior");
+
     // O projeto diz o passo.
     Scene fine = start;
     fine.self.fields.insert_or_assign("grade.passo", .25), fine.self.fields.insert_or_assign("grade.giro", 90);
@@ -264,7 +275,10 @@ static void by_number() {
     check(a.set("em", 0, "2,5").empty() && a.set("em", 2, " -0.75 ").empty() && field(a, "b", "lugar.em") == Value(Vec3{2.5f, 0, -.75f}), "o lugar por número, com vírgula ou com ponto");
     check(a.set("giro", 2, "90").empty() && a.set("giro", 0, "+33.3").empty() && field(a, "b", "lugar.giro") == Value(Value::Numbers{33.3, 0, 90}) && a.numbers("giro")[2] == 90 && a.numbers("em")[0] == 2.5, "e o giro, fora dos passos de 15 graus se quiser");
     check(a.changes == 4 && a.undo() && a.undo() && a.undo() && a.undo() && a.scene() == start, "cada número é um comando, e se desfaz");
-    const std::pair<const char*, const char*> bad[] = {{"", "não é um número"}, {"dois", "não é um número"}, {"1.2.3", "não é um número"}, {"1e999", "não é um número"}, {"3 m", "não é um número"}, {"2000000", "passa do limite"}};
+    const int changes = a.changes;
+    check(a.set("em", 1, "").empty() && a.set("giro", 0, " \t").empty() && a.scene() == start && a.changes == changes && !a.undo(), "texto vazio mantém o valor, sem aviso e sem virar passo");
+    check(a.redo() && a.undo() && a.scene() == start, "e não apaga o que se podia refazer");
+    const std::pair<const char*, const char*> bad[] = {{"+", "não é um número"}, {"dois", "não é um número"}, {"1.2.3", "não é um número"}, {"1e999", "não é um número"}, {"3 m", "não é um número"}, {"2000000", "passa do limite"}};
     for (const auto& [text, said] : bad) check(a.set("em", 1, text).find(said) != std::string::npos && a.scene() == start, std::string("número que não serve é recusado com o motivo: ") + text);
     check(!a.set("escala", 0, "2").empty() && !a.set("em", 3, "2").empty() && a.scene() == start, "só há em e giro, em três eixos");
     check(a.run({"mover peca=\"a\" em=[0, 4, 1.5]"}).ok && same(a.targets()[0].place.at, {0, 4, 1.5f}) && !a.run({"voar"}).ok, "qualquer comando do núcleo passa, e a vista acompanha");

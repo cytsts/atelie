@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // O único caminho para mudar a cena: comandos com nome, limites e desfazer. Botão, script e agente usam os mesmos.
 #pragma once
+#include <deque>
 #include <functional>
 #include <map>
 #include <optional>
@@ -85,6 +86,9 @@ public:
 
     std::string undo();                                     // o que foi desfeito, ou nada se não havia o que desfazer
     std::string redo();
+    size_t undoable() const { return now; }                 // quantos passos há para desfazer
+    size_t redoable() const { return steps.size() - now; }  // e para refazer
+    size_t keep = 10000;                                    // o teto de passos guardados: além dele, o mais antigo sai, e não se desfaz mais
 
 private:
     struct Step { std::string what; std::map<std::string, std::pair<std::optional<Piece>, std::optional<Piece>>> pieces; };
@@ -99,7 +103,7 @@ private:
     std::string file;
     std::vector<Command> known;
     std::map<std::string, Rule, std::less<>> fields;
-    std::vector<Step> steps;
+    std::deque<Step> steps;
     size_t now = 0;                                         // quantos passos valem; os de depois são os desfeitos
 };
 

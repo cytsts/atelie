@@ -72,6 +72,7 @@ static std::string copy(Change& c, const Arguments& a) {
     }
     c.made = twin[from];
     if (const auto at = a.find("em"); at != a.end()) c.edit(c.made).fields.insert_or_assign("lugar.em", at->second);
+    if (a.contains("nome")) c.edit(c.made).name = text(a, "nome");
     return "";
 }
 static std::string use(Change& c, const Arguments& a) {
@@ -101,7 +102,7 @@ Editor::Editor(Scene scene, Library* l, std::string f) : live(std::move(scene)),
     nickname.needed = false;
     teach(Command{"criar", "Cria uma peça e diz o número dela.", {name, number, parent, at}, create_piece});
     teach(Command{"usar", "Põe uma cena dentro desta, como peça pronta, e diz o número dela.", {{"arquivo", "a cena, como \"pecas/porta.cena.toml\"", Rule::Text, 0, 1000}, nickname, number, parent, at}, use});
-    teach(Command{"copiar", "Faz outra igual, com tudo o que está nela, e diz o número da nova.", {own, at}, copy});
+    teach(Command{"copiar", "Faz outra igual, com tudo o que está nela, e diz o número da nova.", {own, at, nickname}, copy});
     teach(Command{"apagar", "Tira a peça e tudo o que está nela.", {own}, [](Change& c, const Arguments& a) { c.remove(text(a, "peca")); return std::string(); }});
     teach(placing("mover", "Põe a peça num lugar.", "em", "lugar.em"));
     teach(placing("girar", "Vira a peça para um lado.", "giro", "lugar.giro"));
@@ -220,6 +221,7 @@ Answer Editor::finish(Change& change, std::string wrong, std::string what) {
         if (after != p) step.pieces.emplace(id, std::pair{std::move(p), std::move(after)});
     }
     if (!step.pieces.empty()) steps.resize(now), steps.push_back(std::move(step)), now++;  // o que não mudou nada não vira passo
+    while (steps.size() > keep) steps.pop_front(), now--;   // além do teto, o passo mais antigo sai
     return {true, change.made};
 }
 Answer Editor::run(std::string_view name, const Arguments& with) { Change c(live, library); std::string wrong = apply(c, name, with); return finish(c, std::move(wrong), std::string(name)); }

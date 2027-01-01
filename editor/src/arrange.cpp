@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: MIT
 #include "atelie/arrange.h"
 
+#include <algorithm>
 #include <charconv>
+#include <filesystem>
 #include <set>
 
 namespace atelie {
 constexpr float Marker = .25f;                              // a meia medida da caixa de quem não tem forma nenhuma
+constexpr float FarGround = 1000;                           // metros: além disto, o chão sob o ponteiro já é quase o horizonte, e não se põe peça lá
+constexpr int DeepFolders = 3, MostLooked = 5000;           // até onde se procuram cenas na pasta do projeto: pastas dentro de pastas, e arquivos olhados
+constexpr size_t MostOffers = 32, MostLetters = 200;        // quantas peças prontas se oferecem, e o tamanho do nome que o comando aceita
 
-Arrange::Arrange(Scene scene, std::string folder, std::string f, Read r) : library(std::move(folder)), editor(std::move(scene), &library, f), file(std::move(f)), read(std::move(r)) { refresh(); }
+Arrange::Arrange(Scene scene, std::string folder, std::string f, Read r) : library(folder), editor(std::move(scene), &library, f), file(std::move(f)), read(std::move(r)) { refresh(), find_offers(folder); }
 
 static std::string field_of(std::string_view name) { return name == "giro" ? "lugar.giro" : "lugar.em"; }
 static std::string in_quotes(const std::string& id) { return "\"" + id + "\""; }
@@ -91,6 +96,7 @@ bool Arrange::drag(bool down, Vec2 from, Vec2 at, Rect view, bool pan, bool loos
     }
     if (mode == Mode::Ignored) return false;
     if (mode == Mode::Idle) {                               // o arrasto começou: numa alça, leva a peça; fora dela, mexe a câmera
+        refused.clear();
         if (!view.has(from.x, from.y) || whole.flat) { mode = Mode::Ignored; return false; }
         const auto h = handles(view);
         grip = h ? h->at(sight, view, from.x, from.y) : Grip::None;
@@ -136,7 +142,9 @@ bool Arrange::drop() {
         if (a && (!b || *a != *b)) lines.push_back(std::string(command) + " peca=" + in_quotes(chosen) + " " + parameter + "=" + a->write());
     }
     if (lines.empty()) return false;
-    return run(lines).ok;
+    const Answer a = apply(lines);                          // recusado, a peça volta para onde estava, e o motivo fica para quem mostra
+    if (!a.ok) refused = a.said;
+    return a.ok;
 }
 void Arrange::cancel() {
     if (mode == Mode::Looking) sight = sight_before;
@@ -145,13 +153,146 @@ void Arrange::cancel() {
     stuck.reset();
 }
 
+// ---- criar, duplicar e apagar ----
+void Arrange::find_offers(const std::string& folder) {
+    offered = {{"Caixa", "", {1, 1, 1}}, {"Parede", "", {4, .25f, 3}, true}, {"Vazia", "", {}}};
+    if (folder.empty()) return;
+    namespace fs = std::filesystem;
+    std::error_code wrong;
+    std::vector<std::string> found;
+    int looked = 0;
+    for (fs::recursive_directory_iterator i(folder, fs::directory_options::skip_permission_denied, wrong), end; !wrong && i != end && looked < MostLooked; i.increment(wrong), looked++) {
+        const std::string name = i->path().filename().string();
+        if (i->is_directory(wrong)) { if (name.starts_with('.') || i.depth() >= DeepFolders) i.disable_recursion_pending(); }
+        else if (name.ends_with(".cena.toml")) found.push_back(i->path().lexically_relative(folder).generic_string());
+    }
+    std::sort(found.begin(), found.end());                  // a ordem do disco muda de uma máquina para outra
+    for (const std::string& path : found) {
+        if (offered.size() >= MostOffers) break;
+        if (path == file || !library.refuses(editor.scene(), file, path).empty()) continue;  // a que não se lê, a de outro tipo e a que traria esta cena para dentro dela mesma
+        const std::string name = path.substr(path.rfind('/') + 1);
+        offered.push_back({name.substr(0, name.size() - std::string_view(".cena.toml").size()), path, {}});
+    }
+}
+std::optional<Vec3> Arrange::ground(float x, float y, Rect view) const {
+    if (whole.flat || !view.has(x, y)) return std::nullopt;
+    const Ray r = sight.ray(x, y, view);
+    if (std::fabs(r.way.z) < 1e-4f) return std::nullopt;
+    const float far = -r.from.z / r.way.z;                  // o chão é o plano de z = 0
+    if (!(far > 0 && far <= FarGround)) return std::nullopt;
+    const Vec3 p = r.at(far);
+    return Vec3{float(grid.place(double(p.x))), float(grid.place(double(p.y))), 0};
+}
+// "Caixa", e depois "Caixa 2", "Caixa 3": o primeiro que nenhuma peça desta cena tem. A cópia de "Caixa 2" é "Caixa 3", e não "Caixa 2 2".
+std::string Arrange::fresh_name(std::string like) const {
+    const std::string given = like;
+    size_t end = like.size();
+    while (end > 0 && like[end - 1] >= '0' && like[end - 1] <= '9') end--;
+    if (end < like.size() && end > 1 && like[end - 1] == ' ') like.resize(end - 1);
+    std::set<std::string_view> taken;
+    for (const auto& [id, p] : editor.scene().pieces) taken.insert(p.name);
+    std::string name = like;
+    for (int n = 2; taken.contains(name); n++) name = like + " " + std::to_string(n);
+    const auto letters = std::count_if(name.begin(), name.end(), [](char c) { return (uint8_t(c) & 0xC0) != 0x80; });
+    return size_t(letters) > MostLetters ? given : name;    // nome que o número deixaria comprido demais fica repetido: o comando aceita
+}
+std::string Arrange::create(size_t offer, float x, float y, Rect view) {
+    if (offer >= offered.size()) return "não há isso para criar";
+    if (whole.flat) return "a vista ainda não mostra cena 2D: não há chão em que pôr a peça";
+    const auto spot = ground(x, y, view);
+    if (!spot) return "aponte para o chão: ali é céu, ou longe demais";
+    const Offer& o = offered[offer];
+    const std::string name = fresh_name(o.label), id = editor.scene().new_id(name);
+    const std::string common = " nome=" + Value(name).write() + " numero=" + in_quotes(id) + " em=" + Value(Vec3{spot->x, spot->y, o.size.z / 2}).write();  // a caixa fica em pé no chão
+    std::vector<std::string> lines;
+    const auto give = [&](const char* field, const Value& v) { lines.push_back("mudar peca=" + in_quotes(id) + " campo=\"" + field + "\" valor=" + v.write()); };
+    if (!o.file.empty()) lines.push_back("usar arquivo=" + Value(o.file).write() + common);
+    else lines.push_back("criar" + common);
+    if (o.size.x > 0) give("colisao.medida", o.size);
+    if (o.ends) give("encaixe.leste", Value::Numbers{double(o.size.x) / 2, 0, 0, 1, 0, 0}), give("encaixe.oeste", Value::Numbers{-double(o.size.x) / 2, 0, 0, -1, 0, 0});
+    const Answer a = run(lines);                            // a peça, a forma e os pontos de encaixe entram juntos: um passo só
+    if (!a.ok) return a.said;
+    chosen = id;
+    return "";
+}
+std::string Arrange::duplicate() {
+    const auto me = editor.scene().pieces.find(chosen);
+    if (me == editor.scene().pieces.end()) return "escolha uma peça primeiro";
+    auto at = numbers(me->second, "em");
+    at[0] += grid.step > 0 ? grid.step : .5;                // ao lado, para a nova não ficar escondida dentro da outra
+    Value::Numbers place{at[0], at[1]};
+    if (!whole.flat) place.push_back(at[2]);
+    std::string line = "copiar peca=" + in_quotes(chosen) + " em=" + Value(place).write();
+    if (!me->second.name.empty()) line += " nome=" + Value(fresh_name(me->second.name)).write();
+    const Answer a = run({line});
+    if (!a.ok) return a.said;
+    chosen = a.said;
+    return "";
+}
+std::string Arrange::erase() {
+    if (chosen.empty()) return "escolha uma peça primeiro";
+    const Answer a = run({"apagar peca=" + in_quotes(chosen)});  // o comando leva o que está nela, e recusa a de dentro de uma peça pronta
+    return a.ok ? "" : a.said;
+}
+
+// ---- a lista das peças ----
+// A ordem de quem lê: "Caixa 2" antes de "Caixa 10".
+static bool reads_before(std::string_view a, std::string_view b) {
+    const auto digit = [](char c) { return c >= '0' && c <= '9'; };
+    size_t i = 0, j = 0;
+    while (i < a.size() && j < b.size()) {
+        if (!digit(a[i]) || !digit(b[j])) { if (a[i] != b[j]) return a[i] < b[j]; i++, j++; continue; }
+        size_t i_end = i, j_end = j;
+        while (i_end < a.size() && digit(a[i_end])) i_end++;
+        while (j_end < b.size() && digit(b[j_end])) j_end++;
+        const std::string_view x = a.substr(i, i_end - i), y = b.substr(j, j_end - j);
+        if (x.size() != y.size()) return x.size() < y.size();
+        if (x != y) return x < y;
+        i = i_end, j = j_end;
+    }
+    return a.size() - i < b.size() - j;
+}
+std::string Arrange::label(const std::string& id) const {
+    const auto p = whole.pieces.find(id);
+    return p == whole.pieces.end() || p->second.name.empty() ? id : p->second.name;
+}
+std::vector<Arrange::Row> Arrange::rows() const {
+    const auto& pieces = editor.scene().pieces;
+    std::map<std::string_view, std::vector<std::string_view>> inside;  // o que a peça pronta tem de diferente ("poste/lampada") não é peça desta cena
+    for (const auto& [id, p] : pieces) if (id.find('/') == id.npos) inside[p.parent].push_back(id);
+    const auto shown_as = [&](std::string_view id) -> std::string_view { const Piece& p = pieces.find(id)->second; return p.name.empty() ? id : std::string_view(p.name); };
+    for (auto& [parent, list] : inside) std::sort(list.begin(), list.end(), [&](std::string_view a, std::string_view b) {
+        const std::string_view x = shown_as(a), y = shown_as(b);
+        return x != y ? reads_before(x, y) : a < b;         // com o mesmo nome, decide o número fixo, que não muda
+    });
+    std::vector<Row> out, next;
+    const auto open = [&](std::string_view parent, int depth) { if (const auto in = inside.find(parent); in != inside.end()) for (auto i = in->second.rbegin(); i != in->second.rend(); ++i) next.push_back({std::string(*i), depth}); };
+    open("", 0);
+    while (!next.empty()) {
+        Row row = std::move(next.back());
+        next.pop_back();
+        open(row.id, row.depth + 1), out.push_back(std::move(row));
+    }
+    return out;
+}
+bool Arrange::choose(const std::string& id) {
+    if (id == chosen || (!id.empty() && !editor.scene().pieces.contains(id))) return false;
+    if (mode == Mode::Carrying) cancel();                   // a peça que estava sendo levada volta para o lugar
+    chosen = id;
+    return true;
+}
+
 // ---- por número, e desfazer ----
-Answer Arrange::run(const std::vector<std::string>& lines) {
+Answer Arrange::apply(const std::vector<std::string>& lines) {
     const Scene before = editor.scene();
     Answer a = editor.run(lines);
     if (a.ok && !(editor.scene() == before)) changes++;
     refresh();
     return a;
+}
+Answer Arrange::run(const std::vector<std::string>& lines) {
+    if (mode == Mode::Carrying) cancel();                   // o comando pode tirar a peça que está sendo levada: o arrasto não vale mais
+    return apply(lines);
 }
 std::string Arrange::set(std::string_view name, int axis, std::string_view text) {
     if (!editor.scene().pieces.contains(chosen)) return "escolha uma peça primeiro";
@@ -159,10 +300,11 @@ std::string Arrange::set(std::string_view name, int axis, std::string_view text)
     std::string plain(text);
     std::erase_if(plain, [](char c) { return c == ' ' || c == '\t'; });
     std::replace(plain.begin(), plain.end(), ',', '.');
+    if (plain.empty()) return "";                           // quem abriu o campo e não escreveu nada fica com o valor de antes
     const size_t sign = plain.starts_with('+') ? 1 : 0;
     double v = 0;
     const auto [end, problem] = std::from_chars(plain.data() + sign, plain.data() + plain.size(), v);
-    if (plain.empty() || problem != std::errc() || end != plain.data() + plain.size() || !std::isfinite(v)) return "não é um número: " + std::string(text);
+    if (problem != std::errc() || end != plain.data() + plain.size() || !std::isfinite(v)) return "não é um número: " + std::string(text);
     auto n = numbers(editor.scene().pieces.at(chosen), name);
     n[size_t(axis)] = v;
     const Answer a = run({std::string(name == "giro" ? "girar" : "mover") + " peca=" + in_quotes(chosen) + " " + std::string(name) + "=" + Value(Value::Numbers{n[0], n[1], n[2]}).write()});
