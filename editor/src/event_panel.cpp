@@ -495,13 +495,14 @@ bool EventPanel::commit() {                                 // recusado, o campo
     if (!there) return set_aside(), true;
     if (std::exchange(open->changed, false)) {
         refused = true, message = "Outro programa mudou este lugar enquanto você escrevia. Aqui está agora: " + (open->seen ? say_line(*open->seen, desk.tales()) : open->all.empty() ? "nada" : open->all) + ". Enter põe o que você escreveu, e Esc deixa como está";
+        open->why = message;
         return false;
     }
     const Open was = *open;
     open.reset(), refused = false;
     const std::string why = was.give(was.text);
     if (why.empty()) return true;
-    open = was, refused = true, message = why;
+    open = was, open->why = why, refused = true, message = why;
     return false;
 }
 // O lugar do campo aberto sumiu: o que se escrevia fica guardado no rodapé, até a pessoa o pôr noutro campo ou o esquecer.
@@ -546,17 +547,23 @@ void EventPanel::remember() {
     const auto lines = [&](const std::string& event, const std::string& page) { const EventPage* p = page_of(event, page); return p ? p->lines : EventLines{}; };
     last = {version, now, leaf, draft ? draft->event + "|" + draft->page : "", lines(now, leaf), draft ? lines(draft->event, draft->page) : EventLines{}};
 }
-std::string EventPanel::keep() {
-    if (!commit()) return message;
-    const Answer a = desk.save();
-    if (!a.ok) say(a);
-    return a.ok ? "" : a.said;
+std::string EventPanel::keep(bool closing) {
+    desk.closing = closing;
+    std::string left = commit() ? "" : message;             // recusado, o que já esperava vai do mesmo jeito
+    desk.closing = false;
+    if (const Answer a = desk.save(); !a.ok) left += (left.empty() ? "" : ". ") + a.said;
+    if (!left.empty()) refused = true, message = left;
+    return left;
 }
-std::string EventPanel::leftover() const {
+std::string EventPanel::leftover() {
     std::string o;
-    if (open && !open->live && open->text != open->all) o += "==== o campo aberto, " + open->id + "\n" + open->text + "\n";
+    if (open && !open->live && open->text != open->all) o += "==== o campo aberto, " + open->id + (open->all.empty() ? "" : ", que era " + open->all) + (open->why.empty() ? "" : ". " + open->why) + "\n" + open->text + "\n";
     if (!lost.empty()) o += "==== guardado\n" + lost + "\n";
     if (draft) o += "==== um comando pela metade em " + Tales::file_of(draft->event) + ", página " + draft->page + "\n" + written(draft->lines) + "\n";
+    if (const auto& late = desk.behind(); !late.empty()) {
+        o += "==== " + desk.scene + " não foi gravada depois de uma troca de nome, e aponta para o que não há mais\n";
+        for (const std::string& l : late) o += l + "\n";
+    }
     return o + desk.leftover();
 }
 void EventPanel::pick(const Choice& c) {
@@ -599,8 +606,9 @@ void EventPanel::paint(Brush& b, Rect body) {
         wanted.clear();
     }
     b.rect(mix(s.background, s.text, .05f), foot.x, foot.y, foot.w, foot.h);
-    const float aside = lost.empty() ? 0 : std::min(foot.w * .4f, 420.f);
-    label(message, refused ? Wrong : with(s.text, .8f), {foot.x, foot.y, foot.w - aside, foot.h});
+    const float aside = lost.empty() ? 0 : std::min(foot.w * .4f, 420.f), scene_part = desk.behind().empty() ? 0 : std::min(foot.w * .35f, 400.f);
+    label(message, refused ? Wrong : with(s.text, .8f), {foot.x, foot.y, foot.w - aside - scene_part, foot.h});
+    if (scene_part > 0) spot("grava-cena", {foot.x + foot.w - aside - scene_part, foot.y, scene_part - 4, foot.h}, "Falta gravar a cena: no disco, ela tem o nome velho", Look::Bad, false, [this] { if (save_scene) save_scene(); });
     if (aside > 0) {
         spot("guardado", {foot.x + foot.w - aside, foot.y, aside - 100, foot.h}, "Guardado: " + lost, Look::Button, false, [this] {
             if (!open) refused = false, message = "Abra um campo, e clique aqui de novo para pôr o texto nele";
@@ -828,8 +836,9 @@ void EventPanel::paint_event() {
     const bool untouched = text_of(f.fields, "nome") == "Evento novo" && now.starts_with("evento-novo");
     field("evento-titulo", "Nome, como aparece na lista", "", text_of(f.fields, "nome"), [this, give, untouched](const std::string& s) {
         const std::string why = give("nome")(s), to = slug(s);
-        if (why.empty() && untouched && !to.empty() && !desk.tales().events.contains(to)) { if (const Answer a = desk.rename("evento", now, to); a.ok) now = to; }  // recém-criado: o arquivo ganha o nome que se deu
-        return why;
+        if (!why.empty() || !untouched || to.empty() || desk.tales().events.contains(to)) return why;
+        const std::string bad = rename("evento", now, to);  // recém-criado: o arquivo ganha o nome que se deu
+        return desk.closing ? bad : "";                     // no uso, o título vale assim mesmo, e o rodapé diz por que o arquivo ficou com o nome que tinha
     });
     for (const F& h : event_head()) {
         if (h.name == "nome") continue;

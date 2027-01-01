@@ -34,6 +34,7 @@ public:
     std::string chosen;                                     // a peça escolhida na cena
     std::function<void(const std::string&)> choose_piece;   // a pessoa escolheu outra por aqui
     std::function<Answer(const std::vector<std::string>&)> run_scene;  // comandos da cena e das fichas; sem isto, o editor direto
+    std::function<void()> save_scene;                       // o botão de gravar a cena, que aparece quando uma troca de nome ainda não está nela; sem isto, só o aviso
     int card_changes = 0;                                   // sobe quando o painel cria uma ficha: é a hora de quem usa gravar
     float letter = 18, line = 30;                           // 18 são 12 pontos numa janela de 1280 × 720
 
@@ -55,8 +56,10 @@ public:
     void update(float seconds);                             // olha o disco uma vez por segundo, e confere tudo quando a pessoa para
     void look_outside();                                    // o disco, já: `update` o faz a cada segundo, e quem vai desfazer, antes
     void followed(const std::string& what, bool back);      // quem usa desfez, ou refez; sem nome, não havia o quê
-    std::string keep();                                     // ao gravar e ao fechar: o campo aberto vale, e o que não foi para o disco tenta de novo. Por que não deu, ou nada
-    std::string leftover() const;                           // tudo o que a pessoa escreveu e não está no disco nem na cena, para quem fecha mesmo assim
+    // Ao gravar e ao fechar: o campo aberto vale, e o que não foi para o disco tenta de novo. Por que não deu, ou nada. Com `closing`, a cena não se grava
+    // depois, e o nome que ela usa não troca: fica no campo, e `leftover` o conta.
+    std::string keep(bool closing = false);
+    std::string leftover();                                 // tudo o que a pessoa escreveu e não está no disco nem na cena, e a cena que ficou com nomes velhos, para quem fecha mesmo assim
     const std::string& aside() const { return lost; }       // o que se escrevia num lugar que sumiu
     bool typing() const { return open.has_value(); }
 
@@ -72,7 +75,7 @@ private:
     struct Choice { std::string value, title, about; std::function<std::string()> make = {}; };  // `make`: cria antes de escolher; por que não deu, ou nada
     using Give = std::function<std::string(const std::string& text)>;  // usa o que se escreveu; por que não serve, ou nada
     struct Place { Tab tab = Tab::Events; std::string of, in; int row = -1; bool draft = false; bool operator==(const Place&) const = default; };
-    struct Open { std::string id, text, all; size_t caret = 0; bool many = false, fresh = true, live = false, marked = false; Give give; std::vector<Choice> choices; std::function<Choice(const std::string&)> create; int pick = -1; Rect box; std::vector<std::pair<size_t, size_t>> lines; Place at; std::optional<EventLine> seen; bool changed = false; };  // `all`: o valor que há embaixo agora; `seen`: o comando dele; `changed`: outro programa mexeu ali
+    struct Open { std::string id, text, all; size_t caret = 0; bool many = false, fresh = true, live = false, marked = false; Give give; std::vector<Choice> choices; std::function<Choice(const std::string&)> create; int pick = -1; Rect box; std::vector<std::pair<size_t, size_t>> lines; Place at; std::optional<EventLine> seen; bool changed = false; std::string why = {}; };  // `all`: o valor que há embaixo agora; `seen`: o comando dele; `changed`: outro programa mexeu ali; `why`: por que foi recusado
     struct Draft { std::string event, page; int at = 0; bool fresh = true; EventLines lines; std::string why; };  // um comando que ainda não serve
     enum class Look { Plain, Row, Button, Quiet, Tab, Title, Bad };
     struct Wheel { std::string id; Rect box; };

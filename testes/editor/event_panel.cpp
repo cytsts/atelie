@@ -40,7 +40,7 @@ struct Hand {
     EventPanel panel;
     Brush brush;
     float width = 1210, height = 560;                       // o lugar que o painel tem numa janela de 1280 × 720, na unidade do pincel
-    Hand() : editor(*Scene::read(Scene1, flaws), &library, "cenas/a.cena.toml", fs::is_directory(root + "/fichas") ? Cards::load(root + "/fichas", flaws).value_or(Cards{}) : Cards{}), panel(editor, root, "cenas/a.cena.toml") {
+    Hand() : editor(*Scene::read(disk("cenas/a.cena.toml"), flaws), &library, "cenas/a.cena.toml", fs::is_directory(root + "/fichas") ? Cards::load(root + "/fichas", flaws).value_or(Cards{}) : Cards{}), panel(editor, root, "cenas/a.cena.toml") {
         check(brush.open({font}), "a letra abre"), look();
     }
     void look() { brush.begin(1280, 720), panel.paint(brush, {300, 60, width, height}), brush.begin(1280, 720), panel.paint(brush, {300, 60, width, height}); }  // duas vezes: o campo que abre sozinho abre no segundo
@@ -257,6 +257,40 @@ static void under_the_field() {
         h.tap("linha-1"), h.tap("por"), h.type("espera"), h.press(Key::Enter), check(h.spot("metade") || has(h.file("bau"), "esperar"), "+ Comando já abre a procura, e Enter põe o primeiro: " + h.file("bau"));
     }
 }
+// Ao fechar, a cena não se grava: o nome que ela usa não troca, e o que se escreveu fica para o arquivo de sobras. No uso, troca, e o rodapé diz que falta gravá-la.
+static void names_at_the_end() {
+    struct Case { std::vector<std::string> taps; std::string field, typed, name; };
+    const auto start = [] {
+        fresh(), write("cenas/a.cena.toml", std::string(Scene1) + "\n[placa]\nnome = \"Placa\"\nevento.nome = \"bau\"\nvalor.texto = \"Há {v.sorte}\"\n\n[nova]\nnome = \"Nova\"\nevento.nome = \"evento-novo\"\n");
+        write("eventos/bau.evento.toml", swap(Chest, "fala \"Um\"", "fala \"eu.texto\"")), write("eventos/evento-novo.evento.toml", "[evento]\nformato = 1\nnome = \"Evento novo\"\n\n[pagina.sempre]\n");
+    };
+    for (const Case& c : {Case{{"evento-bau", "do-evento"}, "evento-arquivo", "arca", "bau"}, {{"evento-evento-novo", "do-evento"}, "evento-titulo", "Arca", "evento-novo"}, {{"ir-nomes", "variavel-sorte"}, "nome-nome", "arca", "sorte"}}) for (const bool closing : {true, false}) {
+        start();
+        Hand h;
+        const std::string scene = h.editor.scene().write(), state = disk("eventos/estado.toml"), of = c.field + " de " + c.name + ": ";
+        for (const std::string& t : c.taps) h.tap(t);
+        h.tap(c.field), h.panel.mark_all(), h.type(c.typed);
+        const std::string why = h.panel.keep(closing), left = h.panel.leftover();
+        if (closing) {
+            check(has(why, "ao fechar") && has(left, "==== o campo aberto, " + c.field) && has(left, "\n" + c.typed + "\n") && has(left, "o nome continua " + c.name), of + "ao fechar não troca, e vai para as sobras: " + why + " | " + left);
+            check(h.editor.scene().write() == scene && disk("eventos/estado.toml") == state && h.file("arca") == "(não há)" && h.panel.desk.behind().empty(), of + "nada no disco mudou de nome");
+            if (c.field == "evento-titulo") check(has(h.file("evento-novo"), "nome = \"Arca\""), "o título, que a cena não usa, se grava: " + h.file("evento-novo"));
+            continue;
+        }
+        check(why.empty() && h.editor.scene().write() != scene && has(left, "cenas/a.cena.toml não foi gravada") && has(left, c.name), of + "gravar troca, e quem fechar sem gravar a cena fica sabendo: " + why + " | " + left);
+        int asked = 0;
+        h.look(), check(h.spot("grava-cena") && has(h.panel.message, "Grave a cena"), of + "e o rodapé diz que falta gravar: " + h.panel.message), h.tap("ir-testes");
+        h.panel.save_scene = [&] { asked++, write("cenas/a.cena.toml", h.editor.scene().write()); };
+        h.tap("grava-cena"), check(asked == 1 && !h.spot("grava-cena") && h.panel.leftover().empty(), of + "também nas outras abas; um toque a grava, e o aviso sai: " + h.panel.leftover());
+    }
+    fresh();                                                // um campo recusado não segura o que já esperava
+    Hand h;
+    const std::string part = root + "/eventos/bau.evento.toml.parte";
+    fs::create_directories(part + "/x"), h.tap("evento-bau"), h.tap("linha-1"), h.fill("campo-quem", "Novo"), check(!has(h.file("bau"), "Novo"), "a gravação falhou"), fs::remove_all(part);
+    h.tap("do-evento"), h.tap("evento-arquivo"), h.panel.mark_all(), h.type("!");
+    check(has(h.panel.keep(true), "precisa de um nome") && has(h.file("bau"), "quem=\"Novo\"") && has(h.panel.leftover(), "\n!\n"), "o campo recusado fica, e o que esperava se grava: " + h.panel.message);
+    fresh();
+}
 // Projetos ao acaso: escreve-se num campo qualquer, e vem um toque em qualquer coisa, outro programa, um desfazer, uma gravação que falha, ou o fim.
 // O que se escreveu está gravado, na cena, à espera aqui, ainda no campo ou guardado no rodapé.
 static void lottery(unsigned seed) {
@@ -351,7 +385,7 @@ int main(int argc, char** argv) {
     }
     from_nothing();
     using Part = void (*)();
-    for (const Part p : {parts, talk, names, defects, own_values_in_place, kept, fits, many, under_the_field, lotteries}) if (!errors) p();
+    for (const Part p : {parts, talk, names, defects, own_values_in_place, kept, fits, many, under_the_field, names_at_the_end, lotteries}) if (!errors) p();
     printf("%d conferências, %d erros\n", done, errors);
     return errors > 0;
 }
