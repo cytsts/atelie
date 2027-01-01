@@ -13,6 +13,7 @@ C++20 sobre a [nossa cópia do The Forge](forge/LEIA-ME.md). Hoje roda no Linux:
 | `proof.h` | provas: a foto e o tempo de lugares e horas fixos, para comparar |
 | `mesh.h`, `models.h` | [modelos](../docs/modelos.md): a malha, as versões de longe e o desenho de milhares de cópias |
 | `sprites.h`, `sprite_renderer.h` | [imagens 2D](../docs/imagens-2d.md): pedaços de uma folha, em camadas, vistos por uma câmera que não borra nem treme |
+| `frames.h` | [animação em quadros](../docs/animacao-em-quadros.md): a folha de quadros vira animações com nome, tempo e aviso, tocadas pelo tempo e não pelo número de quadros desenhados |
 | `base.h`, `image.h`, `compress.h` | matemática, tarefas em paralelo, PNG e JPEG, compressão de textura |
 
 As sombras ficam em `shaders/`, a letra em `fonts/` e a ferramenta que comprime imagens em `tools/`.
@@ -112,6 +113,7 @@ ferramentas/pesado.py ferramentas/ctest.py build
 | `photos` | as cenas de prova saem iguais em duas voltas e diferentes uma da outra, e a sala na janela é a mesma da foto | placa de vídeo e `Xvfb` |
 | `models` | duas mil cópias: a foto quase não muda com as versões de longe, e nenhuma cópia visível é pulada; modelo sem imagem, espelhado e cena de arquivo | placa de vídeo e `Xvfb` |
 | `sprites` | as contas das imagens 2D: pedaço da folha, câmera, encaixe em ponto inteiro, ordem das camadas, lotes e o canto que dois azulejos dividem | nada |
+| `frames` | a animação em quadros, só com números: dura o mesmo e avisa igual a 30, 60 e 144 quadros por segundo; e o arquivo em texto, que volta igual e recusa o estragado com a linha | nada |
 | `sprites_drawn` | as imagens 2D na foto, ponto por ponto: recorte, giro, cor, camadas, paralaxe; nada treme nem borra, e não há costura entre azulejos | placa de vídeo |
 | `sprites_photos` | o exemplo de imagens 2D sai igual em duas voltas e na janela, e dez mil imagens em camadas cabem no teto de tempo | placa de vídeo e `Xvfb` |
 | `input` | teclas, acento de tecla morta, mouse preso, a mesma ação por tecla e por mouse, e a gravação disso repetida sem tela | placa de vídeo, `Xvfb` e `setxkbmap` |
