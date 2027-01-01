@@ -86,13 +86,15 @@ struct World2D::Inner {
     uint64_t serial = 0;
     float tick = Tick;                                      // do passo em curso
     std::map<uint64_t, One> all;                            // pelo nosso número, que nunca se repete
-    std::unordered_map<uint64_t, uint64_t> names;           // da forma do Box2D para o nosso número
+    struct Name { uint64_t number; bool fixed; };
+    std::unordered_map<uint64_t, Name> names;               // da forma do Box2D para o nosso número, e se é de corpo parado
     std::vector<uint64_t> gone;                             // as formas de quem saiu: o aviso de que largou ainda vem
     std::map<uint64_t, Trip> trips;                         // os que estão sendo levados
     std::set<std::pair<uint64_t, uint64_t>> held;           // a plataforma de um lado só e quem ela já segura
     std::vector<Touch> touches;
 
-    uint64_t name(b2ShapeId s) const { const auto i = names.find(b2StoreShapeId(s)); return i == names.end() ? 0 : i->second; }
+    uint64_t name(b2ShapeId s) const { const auto i = names.find(b2StoreShapeId(s)); return i == names.end() ? 0 : i->second.number; }
+    bool fixed(b2ShapeId s) const { const auto i = names.find(b2StoreShapeId(s)); return i != names.end() && i->second.fixed; }
     b2Vec2 over(const One& platform) const { return b2RotateVector(b2Body_GetRotation(platform.body), {0, -1}); }
     bool holds(uint64_t platform, uint64_t other, b2Vec2 normal, const b2Manifold& m, b2Vec2 origin);
     void advance(float seconds);
@@ -175,7 +177,7 @@ Body World2D::add(const Shape2D& shape, const Put2D& put) {
     }
     const uint64_t number = ++inner->serial;
     inner->all[number] = {body, form, put.motion, put.one_way, put.sensor};
-    inner->names[b2StoreShapeId(form)] = number;
+    inner->names[b2StoreShapeId(form)] = {number, put.motion == Motion::Fixed};
     return {number};
 }
 void World2D::remove(Body b) {
@@ -220,10 +222,7 @@ void World2D::Inner::advance(float seconds) {
     const auto tell = [&](b2ShapeId a, b2ShapeId b, bool began, bool sensor) {
         const uint64_t first = name(a), second = name(b);
         if (!began) held.erase({first, second}), held.erase({second, first});
-        if (sensor) {                                       // o sensor parado não avisa do chão em que está encostado
-            const auto i = all.find(first), j = all.find(second);
-            if (i != all.end() && j != all.end() && i->second.motion == Motion::Fixed && j->second.motion == Motion::Fixed) return;
-        }
+        if (sensor && fixed(a) && fixed(b)) return;         // o sensor parado não avisa do chão em que está encostado, nem quando um dos dois já saiu
         touches.push_back({{first}, {second}, began, sensor});
     };
     const b2ContactEvents c = b2World_GetContactEvents(id);

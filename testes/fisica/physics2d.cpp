@@ -181,7 +181,18 @@ static void notices() {
 
     const Body lift = w.add(Crate, {.at = {{0, -5}}, .motion = Motion::Driven});
     w.step(), w.place(lift, {{0, -2}}), w.step(.1f);
-    check(told(w, door, lift, true, true), "o que foi posto lá de uma vez também é visto");}
+    check(told(w, door, lift, true, true), "o que foi posto lá de uma vez também é visto");
+    World2D map;                                             // a zona parada encosta no chão, e disso não se avisa: nem ao tirar um, nem ao tirar o outro
+    map.add(Shape2D::box({4, 4}), {.sensor = true});
+    std::vector<Body> ground = add_solids(map, level(), 16);
+    const auto quiet = [&](const std::string& when) { map.step(); check(map.touches().empty(), "ninguém larga quem nunca encostou: " + when); };
+    quiet("ao entrar");
+    for (const Body b : ground) map.remove(b);
+    ground = add_solids(map, level(), 16);
+    quiet("ao refazer o mapa"), quiet("depois dele");
+    const Body zone2 = map.add(Shape2D::box({4, 4}), {.at = {{5, 0}}, .sensor = true});
+    quiet("com mais um sensor"), map.remove(zone2), quiet("ao tirar o sensor");
+}
 
 static void asks() {
     World2D w;
