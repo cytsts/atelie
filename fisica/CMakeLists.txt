@@ -20,6 +20,13 @@ add_library(atelie_solids STATIC src/solids.cpp)
 add_library(atelie::solids ALIAS atelie_solids)
 atelie_defaults(atelie_solids)
 target_link_libraries(atelie_solids PUBLIC atelie_physics atelie_core)
+
+# atelie::paths   achar caminho pelo chão do mundo
+add_library(atelie_paths STATIC src/paths.cpp)
+add_library(atelie::paths ALIAS atelie_paths)
+atelie_defaults(atelie_paths)
+target_compile_options(atelie_paths PRIVATE -ffp-contract=off)  # a mesma conta, e o mesmo caminho, em toda máquina
+target_link_libraries(atelie_paths PUBLIC atelie_physics)
 if(NOT ANDROID)
   add_executable(colisao tools/collision.cpp)
   atelie_defaults(colisao)
