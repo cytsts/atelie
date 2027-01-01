@@ -33,3 +33,4 @@ Arquivo de pintura abre sem o programa que o gravou: `.kra`, `.ora`, `.psd` e `.
 Contrato de ferramenta: um arquivo diz o nome, o script e cada medida, com limite e padrão. `build/nucleo/ferramenta` confere, e recusa medida sem limite.
 Salvar a partida: vários espaços e um automático; a gravação anterior fica guardada, e arquivo estragado ou cortado é percebido sem derrubar o jogo.
 O que está tapado não é desenhado: a placa de vídeo escolhe as cópias a cada quadro, sem piscar. **T** em `build/modelos/modelos` compara.
+Modelo de fora e material: `trazer` põe um glTF conferido na pasta do projeto, e `revestir` dá a ele um material escrito em texto. Veja `docs/materiais.md`.
