@@ -252,7 +252,7 @@ static void all_stop() {
         check(a && b && sound.music(song, 0), "a cena nova tem todos os lugares, sem esperar");
         sound.stop_all();
     }
-    check(sound.size() == 3, "e as que já tinham calado não se juntam: " + std::to_string(sound.size()));
+    check(sound.size() == 6, "e as que já tinham calado não se juntam: " + std::to_string(sound.size()));
     check(peak(sound.mix(.2), .03, .2) == 0 && sound.size() == 0, "calar tudo cala também a música");
     check(sound.music(song, 0) && near_to(hear(sound.mix(.2), 300, .05, .2).loud, .25, .005), "e a mesma música pode recomeçar");
     sound.volume(Bus::All, 0), sound.volume(Bus::Music, 3), sound.volumes(game);
@@ -261,6 +261,16 @@ static void all_stop() {
     sound.stop_all(.4f);
     const auto fading = sound.mix(.5);
     check(near_to(hear(fading, 300, .19, .21).loud, .125, .02) && peak(fading, .41, .5) == 0, "ou some aos poucos");
+
+    // No alto da onda, onde um corte seco é o maior salto que há.
+    const Voice last = sound.play(file("salto.wav", tone(300, 1, 48000), 48000), {.repeat = true});
+    sound.mix(.2), sound.stop_all(.4f);
+    const auto a = sound.mix(.2 + 40. / Sound::Rate);
+    sound.stop_all();
+    const auto b = sound.mix(.1);
+    check(last && std::fabs(a[a.size() - 2]) > .2 && std::fabs(a[a.size() - 2] - b[0]) < .02 && peak(b, .03, .1) == 0, "calar de novo apressa quem ainda sumia, e não o corta seco");
+    sound.play(la, {.repeat = true}), sound.mix(.1), sound.stop_all(), sound.stop_all(3);
+    check(peak(sound.mix(.1), .03, .1) == 0, "nem o faz durar mais");
 }
 
 static void stop_twice() {

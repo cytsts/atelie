@@ -26,7 +26,7 @@ constexpr ma_uint32 Chunk = Sound::Rate / 100;              // de quanto em quan
 constexpr int Buses = int(std::tuple_size_v<Volumes>);
 enum class Seat { Common, Music, Leaving };                 // só os comuns contam no teto: a música tem lugar próprio, e o que stop_all() calou já não é de ninguém
 constexpr int Songs = 4;                                    // a da vez e as que ainda somem. Mais que isso, a mais antiga é cortada
-struct Playing { ma_sound sound; bool placed = false; Seat seat = Seat::Common; };  // o miniaudio guarda o endereço: não pode mudar de lugar
+struct Playing { ma_sound sound; bool placed = false; Seat seat = Seat::Common; ma_uint64 until = 0; };  // o miniaudio guarda o endereço: não pode mudar de lugar
 
 constexpr size_t Most = size_t(64) << 20;                   // bytes que a leitura reserva de uma vez só. Um arquivo pode mentir, e nenhum pedaço honesto de som chega a isso
 void* take(size_t size, void*) { return size <= Most ? std::malloc(size) : nullptr; }
@@ -186,6 +186,7 @@ struct Sound::Inner {
     static bool alive(const Playing& p) { return ma_sound_is_playing(&p.sound) && !ma_sound_at_end(&p.sound); }
     template <class F> void drop(F which) { std::erase_if(voices, [&](auto& v) { if (!which(*v.second)) return false; ma_sound_uninit(&v.second->sound); return true; }); }
     void sweep() { drop([](const Playing& p) { return !alive(p); }); }
+    void drop_first(Seat s) { bool first = true; drop([&](const Playing& p) { return p.seat == s && std::exchange(first, false); }); }  // a mais antiga
     auto seated(Seat s) const { return size_t(std::count_if(voices.begin(), voices.end(), [&](const auto& v) { return v.second->seat == s; })); }
     Voice play(const std::string& path, const Play& how, Seat seat);
 };
@@ -245,8 +246,10 @@ Voice Sound::Inner::play(const std::string& path, const Play& how, Seat seat) {
 
 void Sound::stop(Voice v, float seconds) { if (Playing* p = inner->find(v); p && Inner::alive(*p)) ma_sound_stop_with_fade_in_milliseconds(&p->sound, milliseconds(seconds)); }
 void Sound::stop_all(float seconds) {
-    inner->drop([](const Playing& p) { return !Inner::alive(p) || p.seat == Seat::Leaving; });  // quem já sumia da outra vez acaba agora: assim nunca se juntam
-    for (auto& [id, p] : inner->voices) stop({id}, seconds), p->seat = Seat::Leaving;
+    inner->sweep();
+    const ma_uint64 until = ma_engine_get_time_in_milliseconds(&inner->engine) + milliseconds(seconds);
+    for (auto& [id, p] : inner->voices) if (p->seat != Seat::Leaving || until < p->until) stop({id}, seconds), p->seat = Seat::Leaving, p->until = until;  // quem já sumia pode acabar antes, e não depois
+    for (size_t over = inner->seated(Seat::Leaving); over > inner->most + Songs; over--) inner->drop_first(Seat::Leaving);  // chamado sem parar, não junta
     inner->song = {}, inner->song_path.clear();
 }
 bool Sound::playing(Voice v) const { const Playing* p = inner->find(v); return p && Inner::alive(*p); }
@@ -261,10 +264,7 @@ bool Sound::music(const std::string& path, float seconds) {
     inner->sweep();
     Voice next;
     if (!path.empty() && !(next = inner->play(path, {.bus = Bus::Music, .repeat = true, .fade = seconds}, Seat::Music))) return false;  // a que tocava continua
-    if (inner->seated(Seat::Music) > Songs) {
-        bool first = true;
-        inner->drop([&](const Playing& p) { return p.seat == Seat::Music && std::exchange(first, false); });
-    }
+    if (inner->seated(Seat::Music) > Songs) inner->drop_first(Seat::Music);
     stop(inner->song, std::max(seconds, .02f));
     inner->song = next, inner->song_path = name;
     return true;
