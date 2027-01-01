@@ -41,10 +41,11 @@ A roda em cima da coluna da esquerda passa a lista que está sob o ponteiro. Em 
 - **O traço inteiro.** Enquanto o botão está apertado, o que se vê é uma prova: nada foi ao mapa. Solto, vira um lote de comandos e um passo. **Esc**,
   ou **Ctrl+Z** no meio, larga o traço, e o resto do arrasto não conta.
 - **O ponteiro rápido não deixa buraco:** entre dois quadros, o traço anda lugar por lugar, só pelos lados, e um caminho ou muro sai ligado.
-- **Trocar de camada e ligar a grade também são passos,** embora não vão para o arquivo: **Ctrl+Z** devolve a camada em que se pintava.
-  Ferramenta, tinta e vista não são.
+- **Trocar de camada e ligar a grade também são passos,** embora não vão para o arquivo: **Ctrl+Z** devolve a camada em que se pintava. Como todo
+  passo novo, eles apagam o que havia para refazer: depois de desfazer, refaça antes de trocar de camada. Ferramenta, tinta e vista não são passos.
 - **O que não mudou nada não é passo,** como pintar grama onde já há grama.
-- Desfeitos todos, o arquivo gravado volta igual ao do começo, byte a byte.
+- Desfeitos todos, o mapa é o do começo. O arquivo gravado volta igual, byte a byte, se já estava na forma em que o Ateliê o escreve, como os que a
+  ferramenta `mapa` grava. O escrito à mão de outro jeito, com outra ordem ou outros espaços, sai arrumado já no primeiro **Ctrl+S**.
 
 Em camada escondida não se pinta: o aviso diz. O balde não sai do retângulo do que já foi pintado, como no
 [comando](mapa-de-azulejos.md#comandos).
