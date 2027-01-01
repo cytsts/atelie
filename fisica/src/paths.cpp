@@ -10,6 +10,8 @@ namespace {
 constexpr uint8_t None = 255;                               // sem vizinho daquele lado
 constexpr uint32_t Nowhere = ~0u;
 constexpr size_t Most = 64;                                 // andares numa coluna
+constexpr double MostColumns = 4e6;                         // colunas numa grade: é o que segura a memória e o tempo de olhar tudo
+constexpr int MostTries = 4096;                             // superfícies que o raio de uma coluna atravessa antes de desistir
 constexpr size_t Kept = 64;                                 // mudanças lembradas; caminho mais velho que elas é dado como inválido
 constexpr float Gap = .01f, Slack = .01f;                   // quanto o raio desce depois de bater, e a folga das contas de altura
 constexpr int Dx[8]{1, 1, 0, -1, -1, -1, 0, 1}, Dy[8]{0, 1, 1, 1, 0, -1, -1, -1};  // o vizinho de cada lado; o de volta é `lado ^ 4`
@@ -27,18 +29,22 @@ bool finite(Vec3 v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::is
 // Feito com o dobro das casas e só depois encurtado: o último bit do cosseno muda de um sistema para outro, e assim não chega ao resultado.
 float cosine(float degrees) { return float(std::cos(double(degrees) * M_PI / 180)); }
 
+// Quantas colunas cabem de `from` a `to`: arredonda para cima, e nunca menos que uma. Em double, para o teto ser conferido antes de virar inteiro.
+double cells(float from, float to, float detail) { return std::max(1., std::ceil(double((to - from) / detail - 1e-4f))); }
+int count(float from, float to, float detail) { return int(cells(from, to, detail)); }
+
 // Quanto a cápsula sobe do chão: passa por cima do degrau, e não raspa na rampa mais inclinada.
 float raise(const Walker& w, Vec3 low, Vec3 high, float detail) {
     using Bad = std::invalid_argument;
     if (!finite(low) || !finite(high) || !(high.x > low.x) || !(high.y > low.y) || !(high.z > low.z)) throw Bad("caminhos: a caixa vai de `low` a `high`, com `high` maior nos três eixos");
     if (!std::isfinite(detail) || !(detail > 0)) throw Bad("caminhos: o detalhe é maior que zero");
-    if (!(double(high.x - low.x) / detail * (double(high.y - low.y) / detail) <= 4e6)) throw Bad("caminhos: área grande demais para esse detalhe; são no máximo quatro milhões de células");
+    // Com os lados já arredondados, como a grade os usa: a faixa comprida e mais estreita que o detalhe tem pouca área e muita coluna.
+    if (!(cells(low.x, high.x, detail) * cells(low.y, high.y, detail) <= MostColumns)) throw Bad("caminhos: área grande demais para esse detalhe; são no máximo quatro milhões de células");
     if (!std::isfinite(w.height) || !(w.radius > 0) || !(w.step >= 0) || !(w.slope > 0) || !(w.slope < 90)) throw Bad("caminhos: raio maior que zero, degrau de zero para cima e rampa entre 0 e 90 graus");
     const float lift = std::max(w.step, w.radius * (1 / cosine(w.slope) - 1)) + 2 * Slack;
     if (!(w.height - lift > w.radius * 2 + Slack)) throw Bad("caminhos: a altura de quem anda, menos o degrau, passa de dois raios");
     return lift;
 }
-int count(float from, float to, float detail) { return std::max(1, int(std::ceil((to - from) / detail - 1e-4f))); }
 
 // O segmento de `a` a `b` passa pela caixa?
 bool crosses(Vec3 a, Vec3 b, Vec3 low, Vec3 high) {
@@ -88,7 +94,7 @@ struct Paths::Inner {
         auto& all = floors[index(c, r)];
         all.clear();
         float z = high.z, roof = INFINITY;                  // `roof`: o último chão aceito, que é o teto de quem está embaixo
-        for (int tries = 0; z > low.z && tries < 4096; tries++) {
+        for (int tries = 0; z > low.z && tries < MostTries; tries++) {
             const auto hit = world.ray({x(c), y(r), z}, {0, 0, low.z - z}, groups);
             if (!hit) break;
             if (hit->far < 1e-4f) { z -= who.height / 2; continue; }  // começou dentro de um corpo maciço: desce até sair. Menos que a altura, para não pular um vão em que se cabe
@@ -197,7 +203,7 @@ Paths::~Paths() = default;
 
 void Paths::changed(Vec3 low, Vec3 high) {
     Inner& g = *inner;
-    if (!finite(low) || !finite(high)) return;
+    if (!finite(low) || !finite(high)) throw std::invalid_argument("caminhos: a caixa da mudança vai de `low` a `high`, e os dois são números");
     g.redo(low, high);
     if (g.changes.size() == Kept) g.forgotten = g.changes.front().stamp, g.changes.erase(g.changes.begin());
     // Guarda a caixa já crescida: quem passa a um raio dela, ou com a cabeça nela, também é atingido.

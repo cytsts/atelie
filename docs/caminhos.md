@@ -68,7 +68,9 @@ Sem o aviso, o caminho continua passando por dentro da parede nova.
   e desvie do resto na hora de andar.
 - **Dentro de um modelo fechado e oco**, maior que quem anda, a grade acha chão. É uma ilha sem ligação: gasta memória e não muda caminho nenhum.
 - **Pular, nadar, escada de mão e porta trancada** não existem: só andar.
-- **Área:** no máximo quatro milhões de colunas, o que dá 500 m de lado no detalhe de 25 cm. Mundo maior pede uma `Paths` por região.
+- **Área:** no máximo quatro milhões de colunas, o que dá 500 m de lado no detalhe de 25 cm. Cada lado conta arredondado para cima, e no mínimo
+  uma coluna: a faixa muito comprida também bate no teto, por mais estreita que seja. Mundo maior pede uma `Paths` por região.
+- **Andares:** uma coluna guarda no máximo 64, contando de cima. O que houver abaixo deles não entra na grade.
 
 ## O mesmo caminho sempre
 

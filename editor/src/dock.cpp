@@ -225,8 +225,9 @@ bool Dock::tap(float x, float y) {
 }
 void Dock::cancel() {
     if (mode == Mode::Sizing) sizing->share = share_before, place(area);
+    if (mode == Mode::Carrying) select(front_before);       // a aba veio para a frente só para ser levada: volta a que estava
     if (mode != Mode::Idle) mode = Mode::Ignored;           // o dedo ainda está na tela: até ele sair, não começa outro arrasto
-    sizing = nullptr, carrying.clear(), target = {};
+    sizing = nullptr, carrying.clear(), front_before.clear(), target = {};
 }
 bool Dock::drag(bool held, float from_x, float from_y, float x, float y) {
     if (held && mode == Mode::Idle) {                       // começou agora: o que há onde o dedo encostou?
@@ -238,6 +239,7 @@ bool Dock::drag(bool held, float from_x, float from_y, float x, float y) {
         for (const Pane& p : placed) if (mode == Mode::Ignored && !p.tabs.empty() && p.bar.has(from_x, from_y)) {
             const size_t i = size_t((from_x - p.bar.x) / p.tab_width);
             mode = Mode::Carrying, carrying = p.tabs[i < p.tabs.size() ? i : size_t(p.active)];  // no resto da faixa, leva o que está à frente
+            front_before = p.tabs[size_t(p.active)];
         }
         if (mode == Mode::Carrying) select(std::string(carrying));
     }
