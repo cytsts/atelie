@@ -19,6 +19,7 @@ public:
     // Começa na origem e cresce para x e y: heights[linha * columns + coluna], com um ponto a cada `step` metros. NAN é buraco. Só para corpo parado.
     // Cada quadrado são dois triângulos, partidos da quina (1, 0) à (0, 1): desenhe igual, ou o pé afunda.
     static Shape terrain(std::span<const float> heights, int columns, float step);
+    Shape scaled(Vec3 times) const;                         // a mesma, maior ou menor de cada lado, sem gastar memória outra vez; negativo espelha
 
 private:
     friend class World;
@@ -67,7 +68,7 @@ public:
 
     Rigid place(Body b) const;
     void place(Body b, const Rigid& at);                    // põe lá de uma vez, sem passar pelo caminho
-    void drive(Body b, const Rigid& at, float seconds = Tick);  // o levado chega lá em `seconds`, para, e empurra quem encontrar
+    void drive(Body b, const Rigid& at, float seconds = Tick);  // o levado chega lá em `seconds`, para, e empurra quem encontrar; tempo que não é maior que zero vale um passo. Só vale para o levado
     Vec3 speed(Body b) const;
     void push(Body b, Vec3 impulse);                        // em kg·m/s: uma pancada, e não uma força
     bool resting(Body b) const;                             // parou, e não gasta mais tempo até alguém mexer nele

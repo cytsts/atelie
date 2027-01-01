@@ -20,7 +20,9 @@ Com o quadro lento, nenhuma tecla se perde e o olhar com o mouse não para mais 
 Peça pronta: uma cena entra dentro de outra, mudar a original muda todas, e cada cópia guarda só o que tem de diferente.
 Modelos: o motor abre `.glb`, `.gltf` e cenas 3D, e desenha milhares de cópias com versões mais leves de longe. Veja com `build/modelos/modelos`.
 Resumo para IA: `build/nucleo/resumo .` escreve ao lado de cada modelo e cena quantos são, que tamanho têm e o que está perto de quê.
-Física em 3D, com o Jolt: caixas, terreno, malhas, raios e consultas, por uma interface nossa. Ainda não está ligada às cenas.
+Física em 3D, com o Jolt: caixas, terreno, malhas, raios e consultas, por uma interface nossa.
+A cena vira colisão sozinha: o que se vê é o que para quem anda. `build/fisica/colisao` mostra o que cada cena tem.
+Achar caminho em 3D: bichos e pessoas desviam de parede, sobem rampa e degrau, e o caminho se refaz quando uma parede entra ou sai.
 Imagens 2D: pedaços de uma folha, em camadas com paralaxe, vistos por uma câmera que não borra nem treme. Veja com `build/imagens/imagens`.
 Validar não trava mais a máquina: um quarto das threads, prioridade baixa, e uma prova por vez na placa de vídeo.
 Validar demora menos: só roda de novo o que mudou. `validar.py rodar --completa` faz tudo do zero.
