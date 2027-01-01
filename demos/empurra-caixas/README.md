@@ -35,8 +35,11 @@ local before, back = rules.undo(level, after)                -- sem passo, nil e
 rules.stuck(level, after)                                    -- o número de cada caixa presa num canto
 
 guardar({fase = 1, partida = after})
-local saved = recuperar()
-game = rules.restore(levels.open(saved.fase), saved.partida) -- estragada, ou a fase mudou: nil e o motivo
+local saved = recuperar()                                    -- nil se não há partida guardada
+local level, why = levels.open(saved and saved.fase)         -- fase que não existe: nil e o motivo
+local game
+if level then game, why = rules.restore(level, saved.partida) end  -- estragada, ou a fase mudou: nil e o motivo
+if not game then level = levels.open(1); game = rules.new_game(level) end  -- `why` diz por que recomeçou
 ```
 
 Para desenhar a fase, `level` tem `width`, `height` e listas de sim ou não, uma resposta por casa: `walls`, parede; `inside`, chão de dentro; `goals`,
@@ -51,7 +54,8 @@ Toda função devolve outra partida, e a que recebeu continua como era. A partid
 | `drawing` | o desenho da fase, para saber se ela mudou depois |
 
 `restore` refaz os passos todos e confere se levam àquelas casas. Para a tela animar, `motion` tem `from` e `to`, da pessoa; `box`, com `index`,
-`from`, `to` e `stuck`, se uma caixa andou; e `solved`, no passo que acaba a fase.
+`from`, `to` e `stuck`, se uma caixa andou; e `solved`, no passo que acaba a fase. O de `undo` não traz `box.stuck`: depois de desfazer,
+pergunte a `rules.stuck`.
 
 ## O formato da fase
 
@@ -96,8 +100,9 @@ resolvida, com caixa ou lugar aonde a pessoa não chega, com outro sinal, com li
    ```
 
 5. Jogue essa solução na cabeça. Curta demais, ou sem nenhuma escolha? Mude uma parede ou um lugar e volte ao passo 4.
-6. Ponha a solução em [testes/apoio/solutions.lua](testes/apoio/solutions.lua), com os passos em `floor` e os empurrões em `pushes`, e rode de novo. As fases
-   ficam em ordem de passos: se a sua pede menos que a 20, mude os números dos arquivos.
+6. Ponha a solução em [testes/apoio/solutions.lua](testes/apoio/solutions.lua), em três campos: `moves`, a solução; `floor`, quantos
+   passos ela tem; e `pushes`, quantos empurrões, que são as maiúsculas dela. Rode de novo. As fases ficam em ordem de
+   passos: se a sua pede menos que a 20, mude os números dos arquivos.
 
 Quem procura a solução, [testes/apoio/solver.lua](testes/apoio/solver.lua), olha todas as situações. Aguenta até 58 casas de chão, e com mais de cinco
 caixas num salão aberto pode passar da memória que o teste tem.

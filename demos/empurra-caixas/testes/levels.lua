@@ -34,6 +34,21 @@ teste("são vinte ou mais, com nome diferente, e o número de fora é recusado",
   end
 end)
 
+teste("o exemplo do README: sem partida guardada, com fase que não há e com a partida boa", function()
+  local function reopen(saved)
+    local level, why = levels.open(saved and saved.fase)
+    local game
+    if level then game, why = rules.restore(level, saved.partida) end
+    if not game then level = levels.open(1); game = rules.new_game(level) end
+    return level.name, game.moves, why
+  end
+  local first, second = levels.open(1).name, levels.open(2)
+  same({reopen(nil)}, {first, "", "não há essa fase"})
+  same({reopen({fase = 99})}, {first, "", "não há essa fase"})
+  same({reopen({fase = 2})}, {first, "", "não é uma partida"})
+  same({reopen({fase = 2, partida = help.play(second, rules.new_game(second), "rR")})}, {second.name, "rR"})
+end)
+
 teste("a fase errada diz o arquivo e a linha dele", function()
   local file = "-- licença\nreturn [[\nnome: Aberta\n#####\n#@$. \n#####\n]]\n"
   local env = {string = string, math = math, type = type}
