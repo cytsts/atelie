@@ -242,6 +242,27 @@ static void removes() {
     for (int i = 0; i < 3; i++) cue.step();
     check(cue.scene().pieces.empty() && cue.troubles.empty(), "apagada no aviso de outra, a peça não recebe o dela: " + all(cue.troubles));
 }
+// Nada do que o jogo abre sai da pasta do projeto, nem por um atalho, e nem quando é o script que pede.
+static void stays_inside() {
+    const std::string outside = "pequeno-fora/";
+    for (const char* name : {"folha.png", "chao.mapa.toml", "b.cena.toml"}) { std::filesystem::create_directories(root + "/" + outside); std::filesystem::copy_file(root + "/" + name, root + "/" + outside + name, std::filesystem::copy_options::overwrite_existing); }
+    write(outside + "fala.lua", "function comeco(quem) mudar(\"cena\", \"conta.fora\", 1) end\n");
+    write(outside + "q.quadros.toml", "[folha]\nformato = 1\nimagem = \"folha.png\"\ngrade.quadro = [16, 16]\ngrade.colunas = 2\n\n[anda]\nquadros = [0]\ntempo = 1\n");
+    write("pequeno/folha-fora.quadros.toml", "[folha]\nformato = 1\nimagem = \"../pequeno-fora/folha.png\"\ngrade.quadro = [16, 16]\ngrade.colunas = 2\n\n[anda]\nquadros = [0]\ntempo = 1\n");
+    write("pequeno/pede.lua", "function passo()\n  mudar(\"a\", \"imagem.arquivo\", \"./../pequeno-fora/folha.png\")\n  mudar(\"b\", \"script.arquivo\", \"../pequeno-fora/fala.lua\")\n  abrir(\"../pequeno-fora/b.cena.toml\")\nend\n");
+    std::error_code ignored;
+    std::filesystem::remove(root + "/pequeno/atalho", ignored), std::filesystem::create_directory_symlink(root + "/" + outside, root + "/pequeno/atalho");
+    std::filesystem::remove(root + "/pequeno/perto.png", ignored), std::filesystem::create_symlink("folha.png", root + "/pequeno/perto.png");
+    Game g;
+    const std::string far = root + "/" + outside;
+    if (!small(g, "\n[a]\nimagem.arquivo = \"perto.png\"\n\n[b]\nscript.arquivo = \"atalho/fala.lua\"\n\n[c]\nmapa.arquivo = \"atalho/chao.mapa.toml\"\n\n[d]\nquadros.arquivo = \"atalho/q.quadros.toml\"\n\n[e]\nquadros.arquivo = \"folha-fora.quadros.toml\"\n\n[f]\nimagem.arquivo = \"" + far + "folha.png\"\n\n[g]\nscript.arquivo = \"pede.lua\"\n")) return;
+    g.step(), g.show(400, 200), g.step(), g.show(400, 200);
+    const std::string said = all(g.troubles);
+    for (const std::string& name : {std::string("atalho/fala.lua"), std::string("atalho/chao.mapa.toml"), std::string("atalho/q.quadros.toml"), std::string("../pequeno-fora/folha.png"), far + "folha.png", std::string("./../pequeno-fora/folha.png"), std::string("../pequeno-fora/fala.lua"), std::string("../pequeno-fora/b.cena.toml")})
+        check(said.find(name + ": fica fora da pasta do projeto") != said.npos, name + " é recusado: " + said);
+    for (const Game::Picture& p : g.pictures) check((p.width > 0) == (p.file == "perto.png"), p.file + ": só a de dentro abre, também por um atalho");
+    check(g.grounds().empty() && !g.editor().piece("cena")->find("conta.fora") && g.editor().piece("g"), "nem mapa, nem script, nem cena de fora");
+}
 
 static void fresh_project() {
     Game g(modules());
@@ -267,7 +288,7 @@ int main(int argc, char** argv) {
     if (argc != 2 && how != "--novo") return 2;
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), complains();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), complains();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

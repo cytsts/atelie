@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <utility>
 
 #include "atelie/frames_file.h"
@@ -57,7 +58,16 @@ bool Game::open(const std::string& where, std::string& why) {
     for (const std::string& t : troubles) why += (why.empty() ? "" : "\n") + t;
     return false;
 }
+// O que conta é o lugar de verdade, e não o que está escrito: um atalho também não leva para fora.
+bool Game::inside(const std::string& name) {
+    std::error_code wrong;
+    const auto home = std::filesystem::canonical(folder, wrong), real = wrong ? home : std::filesystem::weakly_canonical(std::filesystem::path(folder) / name, wrong);
+    if (!wrong && name.find('\0') == name.npos && std::mismatch(home.begin(), home.end(), real.begin(), real.end()).first == home.end()) return true;
+    trouble(name + ": fica fora da pasta do projeto");
+    return false;
+}
 bool Game::enter(const std::string& scene) {
+    if (!inside(scene)) return false;
     Flaws flaws;
     auto read = Scene::load(path(scene), flaws);
     for (const Flaw& f : flaws) trouble(scene + ": " + f.say());
@@ -102,16 +112,17 @@ std::vector<double> Game::numbers(const std::string& id, const Piece& p, std::st
 }
 int Game::picture(const std::string& name, Filter filter) {
     for (size_t i = 0; i < pictures.size(); i++) if (pictures[i].file == name && pictures[i].filter == filter) return int(i);
-    const auto bytes = load_file(path(name));
+    const bool ours = inside(name);
+    const auto bytes = ours ? load_file(path(name)) : std::vector<uint8_t>{};
     const Pixels size = bytes.empty() ? Pixels{} : image_size(bytes.data(), bytes.size());
-    if (!size.width) trouble(name + ": não consegui abrir a imagem");
+    if (ours && !size.width) trouble(name + ": não consegui abrir a imagem");
     pictures.push_back({name, filter, size.width, size.height});
     return int(pictures.size()) - 1;
 }
 const FrameSheet* Game::sheet(const std::string& name) {
     if (const auto i = sheets.find(name); i != sheets.end()) return i->second.get();
     Flaws flaws;
-    auto read = load_frames(path(name), flaws);
+    auto read = inside(name) ? load_frames(path(name), flaws) : std::nullopt;
     for (const Flaw& f : flaws) trouble(name + ": " + f.say());
     if (read && read->clips.empty()) trouble(name + ": não há nenhuma animação"), read.reset();
     if (read) picture(read->image, Filter::Point);
@@ -120,7 +131,7 @@ const FrameSheet* Game::sheet(const std::string& name) {
 const TileMap* Game::map(const std::string& name) {
     if (const auto i = maps.find(name); i != maps.end()) return i->second.get();
     Flaws flaws;
-    auto read = TileMap::load(path(name), flaws);
+    auto read = inside(name) ? TileMap::load(path(name), flaws) : std::nullopt;
     for (const Flaw& f : flaws) trouble(name + ": " + f.say());
     if (read) picture(read->tiles.file, Filter::Point);
     return (maps[name] = read ? std::make_unique<TileMap>(std::move(*read)) : nullptr).get();
@@ -216,7 +227,7 @@ void Game::refresh() {
         if (!has_script(id, s)) continue;
         Brain& b = brains[id];
         b.file = s, b.script = lua_script(offered);
-        if (!b.script->open(path(s))) trouble(b.script->error()->say());
+        if (inside(s) && !b.script->open(path(s))) trouble(b.script->error()->say());
         send(id, Script::Start, {id});
     }
 }

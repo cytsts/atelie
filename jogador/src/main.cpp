@@ -64,7 +64,7 @@ public:
         for (size_t i = on_gpu.sheets.size(); i < game.pictures.size(); i++) {
             const Game::Picture& p = game.pictures[i];
             if (p.width && on_gpu.add_file(game.path(p.file), p.filter) >= 0) continue;
-            game.trouble(p.file + ": não consegui abrir a imagem");
+            if (p.width) game.trouble(p.file + ": não consegui abrir a imagem");
             on_gpu.add({1, 1, 4, {255, 0, 255, 255}}, Filter::Point);  // um quadrado rosa no lugar: o número de cada imagem é o lugar dela na lista
         }
         game.sprites.arrange(game.camera, on_gpu.sheets, width(), height());

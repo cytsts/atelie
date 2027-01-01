@@ -52,6 +52,7 @@ public:
     const std::vector<Ground>& grounds() const { return floors; }
     bool solid(Vec2 at) const;                              // há ali um azulejo de terreno sólido
     std::string path(const std::string& file) const { return folder + "/" + file; }
+    bool inside(const std::string& file);                   // ele fica mesmo na pasta do projeto; se não fica, avisa. Pergunte antes de abrir o que um script ou uma cena pediu
     void trouble(const std::string& what);                  // avisa um defeito, uma vez só cada um; o jogo segue
 
     Project project;
