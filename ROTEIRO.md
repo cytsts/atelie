@@ -2,7 +2,7 @@
 
 <!-- Gerado por ferramentas/planejamento.py a partir de planejamento/marcos.toml. Não edite aqui. -->
 
-10 marcos e 129 tarefas. Cada marco é uma versão publicada, com teste de regressão.
+10 marcos e 132 tarefas. Cada marco é uma versão publicada, com teste de regressão.
 
 - **Quem:** "qualquer" é tarefa boa para quem chega, pessoa ou IA: um teste diz se está certa. "Manutenção" mexe em imagem, movimento ou na ligação entre as partes.
 - **Tamanho:** P, até meio dia; M, um ou dois dias; G, mais que isso; dividir se der.
@@ -109,7 +109,7 @@
 | 5.8 | Salvar | não perder a partida | vários espaços e salvamento automático; versão, conversão do formato antigo, cópia de segurança e arquivo estragado | 3.1 | qualquer | M |
 | 5.9 | Movimentos e efeitos em 2D | a peça desliza, a carta vira, a tela treme | deslizar, virar, escurecer, tremer, mudar o tom, chuva, poeira e animação de golpe por cima da cena, chamados do script; cada um desliga nas opções; tempo medido | 2.6, 3.5, 3.7, 5.1, 5.7 | qualquer | M |
 | 5.10 | Arte e som de começo | começar um jogo sem parar para desenhar | pelo menos: azulejos com borda, personagem que anda nas quatro direções, peças de tabuleiro, baralho, pedras de dominó, letras com acento e vinte sons; cada arquivo com autor, origem e licença aberta, e arquivo sem isso é recusado | 1.6, 3.6, 3.7 | qualquer | G |
-| 5.11 | Molde das demos | toda demo nasce completa e documentada | um comando cria a pasta com menu, opções, salvar, testes e documentos em português, e ela roda sem edição; o molde traz a conferência que vale para todas: do menu ao fim, com salvar e voltar, e a mesma partida gravada terminando igual em toda rodada; demo que não passa nela, ou sem documento, é recusada; em cada demo, quem não a escreveu, pessoa ou agente, refaz o jogo só pelo passo a passo | 2.7, 3.8, 5.3, 5.7, 5.8 | qualquer | M |
+| 5.11 | Molde das demos | toda demo nasce completa e documentada | um comando cria a pasta com menu, opções, salvar, testes e README em português, e ela roda sem edição; o molde traz a conferência que vale para todas: do menu ao fim, com salvar e voltar, e a mesma partida gravada terminando igual em toda rodada; demo que não passa nela, ou sem README, é recusada | 2.7, 3.8, 5.3, 5.7, 5.8 | qualquer | M |
 | 5.12 | Demo: jogo da velha | provar o caminho inteiro com o jogo mais simples | contra a máquina ou outra pessoa, com placar; a máquina difícil não perde em nenhuma partida possível; joga-se por toque, mouse, teclado e controle; menu, opções, salvar e exportar funcionam | 5.11 | qualquer | P |
 | 5.13 | Demo: pong | provar o tempo real | dois no mesmo aparelho, com dois dedos ao mesmo tempo e cada um na sua raquete, ou contra a máquina; a mesma gravação dá o mesmo placar em toda rodada; atraso do som medido | 5.5, 5.12 | qualquer | P |
 | 5.14 | Demo: 2048 | provar gesto e peça que desliza | deslizar com o dedo e com as setas; o recorde sobrevive a fechar; em mil partidas sorteadas, a soma das peças na mesa é sempre a das que foram sorteadas; desfazer devolve mesa, pontos e sorteio de antes; a mesma semente dá a mesma partida nos dois | 5.9, 5.12 | qualquer | P |
@@ -143,6 +143,7 @@
 | 5.42 | Pacote .rpm do Ateliê | instalar com um clique no Fedora e nos da família Red Hat | o mesmo que o .deb, num Fedora limpo; os dois saem da mesma lista de arquivos | 5.41 | qualquer | P |
 | 5.43 | CI gera os pacotes | ter o pacote pronto em toda versão, sem depender da máquina de ninguém | a cada etiqueta de versão, e por um botão, o GitHub compila e deixa o .deb e o .rpm para baixar, com a soma de cada um; por enquanto ele só empacota, e quem testa é o validador; nenhuma senha no arquivo, e as ações presas pelo resumo | 5.41, 5.42 | manutenção | P |
 | 5.44 | Jogos em .deb e .rpm | quem recebe o jogo instala com um clique | o exportar, no comando e na janela, gera .tar.gz, .deb ou .rpm do mesmo projeto; o jogo instalado abre pelo menu, com nome e ícone, e guarda partida e opções na pasta da pessoa; as onze demos saem nos três, e uma abre num Ubuntu e num Fedora limpos; dois jogos instalados não se atropelam | 2.7, 5.40, 5.42 | manutenção | M |
+| 5.45 | Abrir e guardar pela janela do sistema | a pessoa escolhe a pasta como em qualquer programa | abrir projeto, guardar como e exportar usam a janela de arquivos do próprio sistema, com a nativefiledialog-extended (Zlib) inteira em editor/externos e o crédito dela; cancelar não muda nada; sem essa janela no sistema, digita-se o caminho; nos testes, nenhuma janela abre | 5.33 | qualquer | P |
 
 ## 0.6 — Ponte com o Blender
 
@@ -169,6 +170,8 @@
 | 6.15 | Receitas de modelagem | o agente modela por etapas, não de uma vez | três receitas, da medida à foto, feitas do começo ao fim por dois modelos diferentes | 4.8, 6.5 | qualquer | M |
 | 6.16 | Servidor certifica sozinho | certificar sem ocupar a máquina de ninguém | pedido novo é validado e certificado sem ninguém mandar; sem revisão de outro modelo não junta; a chave nunca entra na imagem | 1.9, 1.12 | manutenção | G |
 | 6.17 | Personagem 2D por partes | muitos personagens sem desenhar cada um | as camadas de um arquivo de pintura viram partes que se trocam e mudam de cor; sai a folha de quadros nas quatro direções, e as partes não se soltam em nenhum quadro | 3.7, 6.12 | qualquer | M |
+| 6.18 | Mapas do Tiled e do LDtk | quem já tem mapas traz todos, sem refazer | `.tmx`, `.tmj` e `.ldtk` viram o nosso mapa, com camadas, folhas, azulejo virado, colisão e objetos, e o nosso mapa sai em `.tmj`; ida e volta não perde o que os dois têm, e o que não couber é dito pelo nome; arquivo estragado não derruba nada; lê-se o formato publicado de cada um, com o crédito, sem trazer o código deles | 5.22 | qualquer | M |
+| 6.19 | Editor de código na janela | mexer no script sem sair do Ateliê | um script abre numa aba com cores de Lua e de C++, números de linha, procurar e trocar, desfazer e completar os nomes do Ateliê; erro e ponto de parada do depurador aparecem na linha; usa o ImGuiColorTextEdit (MIT), inteiro em editor/externos e com o crédito, sobre o Dear ImGui; a versão 1.90, que vem com o The Forge, é antiga para ele: primeiro se decide entre atualizá-la e usar uma versão anterior do editor; dedo, teclado e letra do tema continuam valendo; mudança de fora não se perde | 5.33, 5.37 | qualquer | G |
 
 ## 0.7 — Mundo 3D
 
