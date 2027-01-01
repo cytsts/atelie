@@ -360,6 +360,17 @@ static void dark() {                                       // na viagem de um sc
     q.touch(spot(q)), check(q.state().number("m") == 1, "e o de depois vale");
     check(p.g->troubles.empty() && q.g->troubles.empty(), all(p.g->troubles) + all(q.g->troubles));
 }
+static void beside() {                                     // o paralelo que pede a viagem segue do outro lado, como o que prende
+    const std::string Side = "gatilho = \"paralelo\"\n";
+    Person p(field({{"a.cena.toml", scene(piece("p", "leva", "[100, 0]"))}, {"b.cena.toml", scene("")}, {"eventos/leva.evento.toml", event("variavel \"n\" soma=1\nir \"b.cena.toml\" em=[10, 20]\nesperar 0.2\nvariavel \"m\" soma=1", Side)}}));
+    p.frame(60), check(p.g->playing() == "b.cena.toml" && p.at().y == 20 && p.state().number("n") == 1 && p.state().number("m") == 1, "o de uma peça acaba na outra cena, uma vez só: " + Value(p.state().number("n")).write() + ", " + Value(p.state().number("m")).write());
+    const std::string state = "[estado]\nformato = 1\nem_toda_cena = [\"leva\"]\n\n[chaves]\na = \"\"\n\n[variaveis]\nn = \"\"\nm = \"\"\n";
+    Person q(field({{"a.cena.toml", scene("")}, {"b.cena.toml", scene("")}, {"eventos/estado.toml", state}, {"eventos/leva.evento.toml", event("variavel \"n\" soma=1\nir \"b.cena.toml\"\nesperar 0.2\nvariavel \"m\" soma=1\nligar \"a\"", Side + "sem_chave = \"a\"\n")}}));
+    q.frame(90), check(q.g->playing() == "b.cena.toml" && q.state().number("n") == 1 && q.state().number("m") == 1 && q.state().on("a"), "o de toda cena também, e não viaja sem fim: " + Value(q.state().number("n")).write() + ", " + Value(q.state().number("m")).write());
+    Person r(field({{"a.cena.toml", scene(piece("p", "leva", "[100, 0]"))}, {"b.cena.toml", scene("")}, {"eventos/leva.evento.toml", event("variavel \"n\" soma=1\nrepetir\nir \"b.cena.toml\"\nesperar 0.1\nir \"a.cena.toml\"\nesperar 0.1\nvariavel \"m\" soma=1\nfim", Side)}}));
+    r.frame(120), check(r.state().number("m") >= 3 && r.state().number("n") == 1, "e o que volta à cena dele é o mesmo, e não mais um: " + Value(r.state().number("n")).write() + ", " + Value(r.state().number("m")).write());
+    check(p.g->troubles.empty() && q.g->troubles.empty() && r.g->troubles.empty(), all(p.g->troubles) + all(q.g->troubles) + all(r.g->troubles));
+}
 static void rules() {                                       // o que o mapa diz vale para quem anda por evento: lado fechado, balcão e região
     const std::string tiles = "[azulejo.3]\nfecha = [\"direita\"]\n\n[azulejo.4]\nbalcao = true\nfecha = [\"cima\", \"direita\", \"baixo\", \"esquerda\"]\n\n[azulejo.5]\nfecha = [\"baixo\"]\n\n";
     Person p(field({{"folha.png", sheet()}, {"a.cena.toml", scene(piece("p", "vai", "[70, 50]", "[16, 16]") + piece("loja", "vende", "[70, 110]", "[10, 10]") + holds("a.mapa.toml"))},
@@ -572,7 +583,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[2]}), "a letra abre");
-    talks(), nothing_lost(), triggers(), routes(), travels(), dark(), rules(), fights(), real_fight(argv[5]), others(), broken(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
+    talks(), nothing_lost(), triggers(), routes(), travels(), beside(), dark(), rules(), fights(), real_fight(argv[5]), others(), broken(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

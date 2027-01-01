@@ -197,7 +197,7 @@ ir mapa="mapas/vila.mapa.toml" lugar=[12, 7] olha="cima"
 ```
 
 Abre a cena dele, se ela existe, e quem joga fica com os pés nesse lugar da grade. O mapa que não tem cena entra na de agora, e as peças dela ficam: serve para
-salas iguais. O evento segue do outro lado, na linha de baixo. O escuro é do evento: `efeito "escurecer" quanto=1 espera=true` antes, e `quanto=0` depois. Duas
+salas iguais. O evento segue do outro lado, na linha de baixo, também o `"paralelo"`; os outros paralelos da cena de antes acabam. O escuro é do evento: `efeito "escurecer" quanto=1 espera=true` antes, e `quanto=0` depois. Duas
 cenas podem usar o mesmo mapa, como a vila de dia e a de noite: aí `ir` diz a `cena`.
 
 ### O que o mapa diz

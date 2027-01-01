@@ -289,6 +289,16 @@ static void loops() {
     for (int i = 0; i < 40; i++) { const double n = t.story->state.number("n" + std::to_string(i)); total += n, least = std::min(least, n); }
     check(total < 40 * Story::MostInAll / 2.9 && least > 0, "quarenta laços sem espera respeitam o teto de todos, e cada um tem a sua vez: " + Value(total).write() + ", o menor " + Value(least).write());
 }
+static void crosses() {                                      // o paralelo que pediu a viagem passa para a outra cena; os outros param
+    Stage s({{"vai", body("variavel \"n\" soma=1\nir \"b\"\nvariavel \"m\" soma=1\nesperar 100", "gatilho = \"paralelo\"\n")}, {"fica", body("esperar 1\nvariavel \"k\" soma=1\nesperar 100", "gatilho = \"paralelo\"\n")}});
+    Story& story = *s.story;
+    story.arrive("a", {{"p", "vai"}, {"q", "fica"}}), s.world.leaving = true, story.step(.1);
+    story.arrive("b", {{"p", "vai"}}), s.world.leaving = false;
+    for (int i = 0; i < 30; i++) story.step(.1);
+    check(story.state.number("n") == 2 && story.state.number("m") == 2, "o que viajou segue, e o da peça de mesmo nome da cena nova é outro: " + Value(story.state.number("n")).write() + ", " + Value(story.state.number("m")).write());
+    check(story.state.number("k") == 0, "e o que não pediu a viagem parou");
+    story.arrive("c", {}), story.step(200), check(story.state.number("m") == 2, "numa troca que ele não pediu, também para");
+}
 static void ends() {                                         // a peça que some, ou que muda de página, no meio do evento dela
     Stage s({{"pede", body("fala \"oi\"\nvariavel \"n\" poe=1", "gatilho = \"paralelo\"\n")}, {"vai", body("ir em=[1, 2]\nvariavel \"n\" poe=1\nvariavel \"n\" soma=1", "gatilho = \"paralelo\"\n")},
              {"avisa", body("script \"x\"\nvariavel \"n\" poe=1", "gatilho = \"paralelo\"\n")}, {"gira", "[evento]\nformato = 1\n\n[pagina.a]\ngatilho = \"paralelo\"\nfaz = '''\nrepetir\nvariavel \"a\" soma=1\nligar \"k\"\nvariavel \"b\" soma=1\nesperar 0\nfim\n'''\n\n[pagina.b]\nchave = \"k\"\ngatilho = \"paralelo\"\nfaz = '''\nrepetir\nvariavel \"c\" soma=1\nesperar 0\nfim\n'''\n"}});
@@ -586,7 +596,7 @@ int main(int argc, char** argv) {
     const std::string what = argc > 1 ? argv[1] : "";
     if (what.empty()) return fprintf(stderr, "uso: atelie_events_test PASTA | --tempo\n"), 2;
     if (what == "--tempo") return times() ? 1 : 0;
-    writes(), edits(), any_text(), commands(), pages(), loops(), ends(), keeps(), owns(), folder(what), own_folder(what + std::string("-valores")), everywhere(what + std::string("-campos"));
+    writes(), edits(), any_text(), commands(), pages(), loops(), crosses(), ends(), keeps(), owns(), folder(what), own_folder(what + std::string("-valores")), everywhere(what + std::string("-campos"));
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }
