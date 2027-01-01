@@ -278,6 +278,11 @@ end
 -- Abre a vez do próximo de pé.
 local function next_turn(all, fight, tell)
   repeat
+    if fight.at == #fight.order and fight.round == all.rules.rodadas_ate then  -- ninguém derruba ninguém: sem este limite, a luta não acabaria
+      fight.stage = "lost"
+      tell("exhausted")
+      return tell("lost")
+    end
     fight.at = fight.at + 1
     if fight.at > #fight.order then new_round(all, fight, tell) end
   until fighter(fight, rules.actor(fight)).hp > 0
@@ -454,7 +459,7 @@ function rules.flaw(all, fight)
   local card = all.grupo[fight.group or ""]
   if not card then return "group: não há este grupo de inimigos" end
   if not whole(fight.seed, 0, SEED_MASK) then return "seed: não é uma semente" end
-  if not whole(fight.round, 1, SEED_MASK) or not whole(fight.tries, 0, SEED_MASK) then return "round e tries: são contas de 1 e de 0 para cima" end
+  if not whole(fight.round, 1, all.rules.rodadas_ate) or not whole(fight.tries, 0, SEED_MASK) then return "round e tries: são contas de 1 e de 0 para cima, e round vai até " .. all.rules.rodadas_ate end
   if not has(STAGES, fight.stage) then return "stage: não há este momento" end
   if not is_list(fight.foes, #card.inimigos) then return "foes: o grupo tem " .. #card.inimigos end
   for i, foe in ipairs(fight.foes) do
@@ -487,6 +492,7 @@ function rules.flaw(all, fight)
   local heroes, foes, i = #rules.living(fight, "heroes"), #rules.living(fight, "foes"), rules.actor(fight)
   local stage = heroes == 0 and "lost" or foes == 0 and "won" or is_hero(fight, i) and not loses_turn(all, fight, i) and "choose" or "auto"
   if fight.stage == "fled" and card.foge and heroes > 0 and foes > 0 then return end
+  if fight.stage == "lost" and heroes > 0 and foes > 0 and fight.round == all.rules.rodadas_ate and fight.at == #fight.order then return end
   if fight.stage ~= stage then return "stage: é " .. fight.stage .. ", e por quem está de pé seria " .. stage end
   if (stage == "choose" or stage == "auto") and fighter(fight, i).hp == 0 then return "at: a vez é de quem caiu" end
 end

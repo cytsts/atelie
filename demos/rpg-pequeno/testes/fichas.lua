@@ -4,6 +4,7 @@ local common = incluir("testes/apoio/comum.lua")
 
 -- Cada troca, e o defeito que ela dá.
 local WRONG = {
+  {{["ajuste batalha rodadas_ate"] = 0}, "ajuste batalha, rodadas_ate: é de 1 para cima"},
   {{["golpe fagulha nome"] = ""}, "golpe fagulha, nome: não pode ficar vazio"},
   {{["inimigo rato-de-sal nome"] = ""}, "inimigo rato-de-sal, nome: não pode ficar vazio"},
   {{["estado veneno pega"] = ""}, "estado veneno, pega: não pode ficar vazio"},

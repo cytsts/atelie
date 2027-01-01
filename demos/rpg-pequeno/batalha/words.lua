@@ -24,7 +24,7 @@ local TEXTS = {
   miss = {"{target} escapa."}, hit = {"{target} perde {amount} de vida."}, hurt = {"{target} perde {amount} de vida: {name}.", "estado"},
   heal = {"{target} ganha {amount} de vida."}, energy = {"{target} ganha {amount} de fôlego."}, raised = {"{target} se levanta."},
   resist = {"{target} resiste: {name}.", "estado"}, state = {"{target} {name}.", "estado", "pega"}, over = {"{target}: passou, {name}.", "estado"},
-  lost_turn = {"{who} perde a vez."}, fallen = {"{target} cai."}, phase = {"{name}", "fase", "aviso"}, won = {"A luta acabou."}, lost = {"Ninguém ficou de pé."},
+  lost_turn = {"{who} perde a vez."}, fallen = {"{target} cai."}, phase = {"{name}", "fase", "aviso"}, won = {"A luta acabou."}, lost = {"A luta está perdida."}, exhausted = {"Ninguém aguenta mais lutar."},
   fled = {"O grupo foge."}, trapped = {"{who} tenta fugir, e não dá."}, xp = {"{who} ganha {amount} de experiência."},
   level = {"{who} chega ao nível {amount}."}, learned = {"{who} aprende: {name}.", "golpe"}, money = {"Dinheiro: {amount}."}, found = {"Ficou no chão: {name}.", "item"},
 }

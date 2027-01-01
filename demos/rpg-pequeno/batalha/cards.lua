@@ -10,7 +10,7 @@ cards.slots = {"arma", "roupa", "amuleto"}
 --   nada: número inteiro, de zero para cima     ~ número com casas, de zero para cima     - inteiro, que pode ser negativo
 --   = texto, escolha ou sim     > uma ficha do tipo dito     * uma lista delas     ! no fim: não pode ficar vazia
 local FIELDS = {
-  ajuste = "ataque>golpe! nivel_maximo herois_ate inimigos_ate item_ate defesa_metade dano_minimo variacao critico critico_forca~ forte~ fraco~ guarda~ "
+  ajuste = "ataque>golpe! nivel_maximo herois_ate inimigos_ate item_ate rodadas_ate defesa_metade dano_minimo variacao critico critico_forca~ forte~ fraco~ guarda~ "
     .. "guarda_folego acerto_agilidade~ acerto_minimo acerto_maximo fuga fuga_cresce",
   elemento = "nome=! forte*elemento fraco*elemento",
   estado = "nome=! pega=! turnos_de turnos_ate vida- perde_vez= acorda= ataque~ defesa~ espirito~ agilidade~ acerto-",
@@ -72,6 +72,7 @@ local CHECK = {
     local skill = all.golpe[card.ataque]
     if skill.tipo ~= "dano" or skill.alvo ~= "um inimigo" or skill.custo > 0 then flaw("ataque", card.ataque .. " precisa ser de dano, em um inimigo e sem custo") end
     if card.acerto_minimo > card.acerto_maximo then flaw("acerto_minimo", "passa de acerto_maximo") end
+    if card.rodadas_ate < 1 then flaw("rodadas_ate", "é de 1 para cima") end
     if card.defesa_metade == 0 then flaw("defesa_metade", "é de 1 para cima") end
   end,
   elemento = function(_, card, flaw)

@@ -38,6 +38,14 @@ de = 1
 ate = 999
 padrao = 99
 
+[campos.rodadas_ate]
+nome = "Rodadas, no máximo"
+sobre = "depois da última, o grupo perde: sem isto, uma luta em que ninguém cai não teria fim"
+tipo = "inteiro"
+de = 1
+ate = 999
+padrao = 100
+
 [campos.defesa_metade]
 nome = "Defesa que corta metade"
 sobre = "quanta defesa reduz o dano à metade; o dobro dela deixa um terço"

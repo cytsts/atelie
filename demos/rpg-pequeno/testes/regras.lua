@@ -360,6 +360,20 @@ teste("quem foge envenenado foge: o veneno não conta mais", function()
   equal(fight.party.heroes[TIAO].hp, 1, "vida")
 end)
 
+teste("luta em que ninguém cai acaba em derrota na última rodada, e assim se guarda", function()
+  local all = calm({["ajuste batalha rodadas_ate"] = 4, ["ajuste batalha dano_minimo"] = 0, ["golpe atacar forca"] = 0, ["golpe atacar soma"] = 1,
+    ["inimigo rato-de-sal decisoes"] = {"morde"}, ["golpe mordida forca"] = 0, ["golpe mordida soma"] = 1})
+  local fight, notices, rounds = start(all, "ratos"), nil, 1
+  while fight.stage == "choose" or fight.stage == "auto" do
+    equal(rules.flaw(all, fight), nil, "no meio")
+    notices = fight.stage == "auto" and assert(rules.advance(all, fight)) or assert(rules.act(all, fight, {kind = "defend"}))
+    if first(notices, "round") then rounds = rounds + 1 end
+  end
+  equal(rounds .. " " .. fight.round .. " " .. fight.stage, "4 4 lost", "rodadas e fim")
+  equal(said(notices):match("exhausted lost$"), "exhausted lost", "avisos")
+  equal(rules.flaw(all, fight), nil, "a que acabou")
+end)
+
 teste("o chefe muda de fase com a vida, e um golpe só pode passar por duas", function()
   local all = calm()
   local fight = turn(all, start(all, "farol-de-dentro", 6), TIAO)

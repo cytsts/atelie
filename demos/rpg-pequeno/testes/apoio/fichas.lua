@@ -3,7 +3,7 @@
 -- teste espera. Primeiro vem o padrão de cada tipo, e depois as fichas, com o que cada uma diz de diferente.
 local defaults = {
   ajuste = {
-    ataque = "", nivel_maximo = 20, herois_ate = 4, inimigos_ate = 5, item_ate = 99, defesa_metade = 30, dano_minimo = 1, variacao = 10, critico = 5,
+    ataque = "", nivel_maximo = 20, herois_ate = 4, inimigos_ate = 5, item_ate = 99, rodadas_ate = 100, defesa_metade = 30, dano_minimo = 1, variacao = 10, critico = 5,
     critico_forca = 1.5, forte = 1.5, fraco = 0.7, guarda = 0.5, guarda_folego = 2, acerto_agilidade = 1, acerto_minimo = 25, acerto_maximo = 100,
     fuga = 50, fuga_cresce = 20,
   },
