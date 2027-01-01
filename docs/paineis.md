@@ -1,8 +1,8 @@
 # Painéis da janela do editor
 
 A janela do editor é dividida em painéis. Cada um tem uma aba com o nome, e você os arruma como quiser: a arrumação é guardada e volta igual ao
-reabrir. A **Vista** mostra a cena em 3D, e as **Propriedades** os números da peça escolhida: veja [montar.md](montar.md). Os outros ainda estão
-vazios; cada tarefa do marco 0.4 enche o seu.
+reabrir. A **Vista** mostra a cena em 3D, as **Propriedades** os números da peça escolhida, e as **Peças** a lista da cena, com o que se pode criar:
+veja [montar.md](montar.md). Os outros ainda estão vazios; cada tarefa do marco 0.4 enche o seu.
 
 ```
 build/atelie/atelie                          # a arrumação fica em ~/.config/atelie
