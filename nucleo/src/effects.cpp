@@ -166,7 +166,7 @@ std::vector<Effects::Notice> Effects::before(float seconds) {
         const auto with = m.piece.empty() ? std::vector<Value>{} : std::vector<Value>{m.piece};
         if (m.kind == Strike) {
             m.player.advance(m.done ? 1e6f : float(left * m.speed));  // acabou: os quadros que faltam ainda avisam
-            for (const std::string& cue : m.player.cues) notices.push_back({cue, with});
+            for (const std::string& cue : m.player.cues) notices.push_back({"aviso", {cue}});
         }
         if (!m.done) continue;
         if (!m.event.empty()) notices.push_back({m.event, with});

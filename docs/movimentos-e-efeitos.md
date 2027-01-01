@@ -47,6 +47,8 @@ começo. O script é [efeitos.lua](../exemplos/efeitos/efeitos.lua). Toda a arte
 | `cancelar_movimento` | (`movimento`) | para onde está, sem aviso, e cancela os que esperavam por ele. Sem dizer qual, todos |
 | `apressar_movimento` | (`movimento`), (`vezes`) | acelera, e também os que esperam por ele. Sem `vezes`, acaba no próximo passo. Sem dizer qual, todos |
 
+O quadro marcado na folha do golpe avisa com o evento `aviso`, e o nome do quadro vem junto: `function aviso(nome)`. É como os quadros de uma peça avisam.
+
 Entre parênteses, o que pode faltar. `cor` é `{vermelho, verde, azul}`, de 0 a 1. `onde` é uma peça ou `{x, y}` na cena; o golpe acompanha a peça.
 
 De `deslizar` a `chuva`, depois desses vêm sempre os mesmos quatro, que podem faltar:

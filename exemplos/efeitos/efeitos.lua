@@ -44,8 +44,8 @@ function chegou()                                          -- o herói alcançou
   poeira({30, 54}, 24)
 end
 
-function acertou()                                         -- o quadro marcado da folha do golpe
-  tremer(5, 0.5)
+function aviso(nome)                                       -- o quadro marcado da folha do golpe
+  if nome == "acertou" then tremer(5, 0.5) end
 end
 
 function apressar_tudo()                                   -- a tecla P

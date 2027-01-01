@@ -23,7 +23,7 @@ public:
     static constexpr size_t MostMoves = 1000, MostDust = 512, MostDrops = 2000;
     static constexpr float Swing = 4;                       // a tela inteira vai de um extremo ao outro em 1/4 de segundo, no mínimo: nunca pisca mais de duas vezes por segundo
     struct Switch { std::string name, about; bool moves; bool on = true; };  // `moves`: também para no modo de movimento reduzido
-    struct Notice { std::string event; std::vector<Value> with; };  // para `Script::send`: o nome que o script pediu e, se há, a peça
+    struct Notice { std::string event; std::vector<Value> with; };  // para `Script::send`: o nome que o script pediu e, se há, a peça; ou `aviso`, com o nome que o quadro marcado do golpe dá
     struct Strip { const FrameSheet* sheet = nullptr; int image = -1; };  // a folha de um golpe, e o número da imagem dela em `Sprite::image`
 
     explicit Effects(uint64_t seed = 1);

@@ -132,11 +132,11 @@ static void stops() {
     check(fast.heard == Heard{"a", "b"} && fast.at("heroi", "lugar.em") == 0, "e quem esperava por ele também se apressa");
     World skip("a = deslizar{peca = 'heroi', em = {100, 0}, segundos = 9, aviso = 'a'}\ndeslizar{peca = 'heroi', em = {7, 0}, segundos = 9, depois = a, aviso = 'b'}\ngolpe{folha = 'arte/corte.quadros.toml', onde = 'inimigo', aviso = 'c'}\nfunction pula() apressar_movimento() end");
     skip.step(3), skip.script->send("pula"), skip.step();
-    check(skip.heard == Heard{"a", "b", "acertou", "c"} && skip.at("heroi", "lugar.em") == 7 && skip.effects.moving() == 0, "apressar sem dizer qual acaba tudo no próximo passo, com todos os avisos");
+    check(skip.heard == Heard{"a", "b", "aviso", "c"} && skip.at("heroi", "lugar.em") == 7 && skip.effects.moving() == 0, "apressar sem dizer qual acaba tudo no próximo passo, com todos os avisos");
 
     World gone("deslizar{peca = 'heroi', em = {100, 0}, segundos = .5, aviso = 'a'}\nvirar{peca = 'heroi', segundos = .5, aviso = 'b'}\ngolpe{folha = 'arte/corte.quadros.toml', onde = 'heroi', aviso = 'c'}\nfunction some() apagar('heroi') end");
     gone.step(5), gone.script->send("some"), gone.step(40), gone.draw();
-    check(!gone.script->error() && gone.heard == Heard{"acertou", "c", "a", "b"} && gone.editor.scene().pieces.size() == 2, "peça apagada no meio não derruba nada, e os avisos saem na hora de sempre");
+    check(!gone.script->error() && gone.heard == Heard{"aviso", "c", "a", "b"} && gone.editor.scene().pieces.size() == 2, "peça apagada no meio não derruba nada, e os avisos saem na hora de sempre");
 }
 
 static void flips() {
@@ -187,7 +187,7 @@ static void switches() {
         off.effects.turn(name, false), calm.effects.reduced = true;
         on.run(call), off.run(call), calm.run(call), half.run(call);
         off.step(1), calm.step(1), on.step(5), half.step(5);
-        const Heard whole = who == "poeira" ? Heard{} : who == "golpe" ? Heard{"acertou", "fim"} : Heard{"fim"};
+        const Heard whole = who == "poeira" ? Heard{} : who == "golpe" ? Heard{"aviso", "fim"} : Heard{"fim"};
         check(off.heard == whole && off.effects.moving() == 0, who + " desligado: o aviso sai no primeiro passo");
         check((calm.effects.moving() == 0) == fresh.switches[i].moves || who == "poeira", who + " no movimento reduzido: " + (fresh.switches[i].moves ? "chega logo" : "continua"));
         check(half.heard.empty(), who + " ligado leva tempo");
@@ -314,15 +314,15 @@ static void weather() {
 }
 
 static void strikes() {
-    World w("golpe{folha = 'arte/corte.quadros.toml', onde = 'inimigo', aviso = 'fim', escala = 2}\nfunction acertou(peca) dizer(peca) end");
+    World w("golpe{folha = 'arte/corte.quadros.toml', onde = 'inimigo', aviso = 'fim', escala = 2}\nfunction aviso(nome) dizer(nome) end");
     const auto shown = [&] { w.draw(); return w.sprites.list.back(); };
     w.step(3);
     check(shown().image == 1 && shown().region == cell(0, 4, 32, 32) && shown().at.x == 50 && shown().at.y == 10 && shown().size.x == 64, "o primeiro quadro, em cima da peça e no tamanho pedido");
     w.editor.run("mover peca=\"inimigo\" em=[80, 10]");
     w.step(12);
-    check(shown().region == cell(2, 4, 32, 32) && shown().at.x == 80 && w.said == Heard{"inimigo"} && w.heard == Heard{"acertou"}, "o quadro certo para o tempo, atrás da peça, com o aviso do quadro marcado");
+    check(shown().region == cell(2, 4, 32, 32) && shown().at.x == 80 && w.said == Heard{"acertou"} && w.heard == Heard{"aviso"}, "o quadro certo para o tempo, atrás da peça, com o aviso do quadro marcado");
     w.step(9);
-    check(w.heard == Heard{"acertou", "fim"} && shown().image == 2, "acabou: avisa e some");
+    check(w.heard == Heard{"aviso", "fim"} && shown().image == 2, "acabou: avisa e some");
     World inside("prender('heroi', 'inimigo')\nmover('heroi', {5, 5})\nmudar('inimigo', 'lugar.escala', 2)\ngolpe('arte/corte.quadros.toml', 'heroi')");
     inside.step(), inside.draw();
     check(inside.sprites.list.back().at.x == 60 && inside.sprites.list.back().at.y == 20, "numa peça dentro de outra, no lugar em que ela aparece");
