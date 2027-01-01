@@ -58,6 +58,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [docs/cenas.md](docs/cenas.md): cenas em 2D e 3D e os jeitos de criar
 - [docs/demos.md](docs/demos.md): os onze jogos do marco 0.5 e o que cada um prova
 - [demos/empurra-caixas/README.md](demos/empurra-caixas/README.md): fase em arquivo de texto: o formato, o que é recusado e como fazer uma nova
+- [demos/pong/README.md](demos/pong/README.md): as regras do Pong, a entrada de cada lado, os três níveis medidos e a gravação que se repete
 - [docs/comparacao-rpg-maker.md](docs/comparacao-rpg-maker.md): o que ele oferece e onde o plano cobre
 - [docs/seriema.md](docs/seriema.md): o que a linguagem Seriema precisa ter para servir ao projeto; nada dela entra ainda
 - [docs/versao-final.md](docs/versao-final.md): assinatura e proteção do jogo pronto
