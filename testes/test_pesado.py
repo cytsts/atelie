@@ -72,6 +72,14 @@ class Limits(unittest.TestCase):
             self.assertEqual(born[0].returncode, -signal.SIGKILL, f"{number.name}: o comando ficou aberto")
             self.assertIs(signal.getsignal(number), before, "quem atendia o pedido volta ao lugar")
 
+    def test_told_to_stop_is_heard_again_when_the_command_cannot_start(self):
+        """Qualquer erro ao criar o comando devolve quem atendia o pedido de parar: sem isso o programa ficaria surdo a ele."""
+        self.addCleanup(signal.signal, signal.SIGINT, signal.getsignal(signal.SIGINT))
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+        with self.assertRaises(ValueError):
+            self.run_here("sleep\0", "60")                 # byte nulo no nome: o `Popen` recusa antes de criar, e não com OSError
+        self.assertIs(signal.getsignal(signal.SIGINT), signal.default_int_handler, "quem atendia o pedido volta ao lugar")
+
     def test_missing_program(self):
         self.assertIn("nada-disso", self.run_here("nada-disso")[1])
 
