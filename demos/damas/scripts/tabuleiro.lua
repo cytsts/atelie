@@ -8,6 +8,7 @@
 --   tabuleiro.tira("d4", depois)                  a peça some aos poucos; `tabuleiro.desbota` só a apaga um pouco
 --   tabuleiro.marca({{"d4", "arte/destino.png", 50}})   o que está marcado agora, com a ordem; `tabuleiro.ultimo` marca o último lance
 --   tabuleiro.passo(segundos, arrasta)            o que a pessoa fez: "toca", "pega", "larga" ou "desiste", e a casa
+--   tabuleiro.solta()                             esquece o dedo que está na tela, até ele sair: use ao desfazer. A peça que ele levava, `confere` põe no lugar
 local tabuleiro = {}
 
 local CASA = 80                                              -- em pontos da cena: metade da que arte/tabuleiro.py pinta
@@ -16,7 +17,7 @@ local FOLGA = 12                                             -- quanto o dedo an
 local mesa, virado, fundo = nil, false, nil
 local nomes, pecas, saindo = {}, {}, {}                      -- as 64 casas; a peça e a imagem de cada uma; as que estão sumindo
 local marcas, lances = {}, {}
-local toque                                                  -- o dedo na tela: onde começou, e a peça que ele leva
+local toque                                                  -- o dedo na tela: onde começou, e a peça que ele leva; `nada`, se até sair ele não vale mais
 for linha = 1, 8 do for coluna = 1, 8 do nomes[#nomes + 1] = string.char(96 + coluna) .. linha end end
 
 function tabuleiro.lugar(casa)
@@ -41,9 +42,12 @@ local function imagem(em, arquivo, ordem)
   return peca
 end
 
+function tabuleiro.solta() if toque then toque = {nada = true} end end
+
 -- ---- o tabuleiro ----
 function tabuleiro.abre(a_mesa, do_outro_lado)
   mesa, virado = a_mesa, do_outro_lado
+  tabuleiro.solta()
   if not fundo then
     fundo = imagem({0, 0}, "arte/tabuleiro.png", 0)
     mudar(fundo, "imagem.tamanho", {688, 688})
@@ -81,7 +85,8 @@ end
 function tabuleiro.leva(de, para, segundos, depois)
   local uma = pecas[de]
   if not uma then return end
-  pecas[de], pecas[para] = nil, uma
+  pecas[de] = nil                                            -- em duas linhas: uma volta inteira acaba na casa de onde saiu
+  pecas[para] = uma
   mudar(uma.peca, "imagem.ordem", ANDANDO)
   return mesa.anda(deslizar, {peca = uma.peca, em = tabuleiro.lugar(para), segundos = segundos or 0.25, depois = depois})
 end
@@ -127,7 +132,7 @@ function tabuleiro.passo(segundos, arrasta)
   local fez, onde
   local ponto = dedo()
   if ponto and not toque then
-    toque = {comeco = ponto, de = not mesa.ocupada() and casa_em(ponto) or nil}
+    toque = mesa.ocupada() and {nada = true} or {comeco = ponto, de = casa_em(ponto)}  -- o toque que apressa não escolhe também
   elseif ponto and toque.de then
     if not toque.anda and math.max(math.abs(ponto[1] - toque.comeco[1]), math.abs(ponto[2] - toque.comeco[2])) > FOLGA then
       toque.anda, fez, onde = true, "pega", toque.de
@@ -139,6 +144,7 @@ function tabuleiro.passo(segundos, arrasta)
   if ponto then toque.fim = ponto end
   local tocada = mesa.passo(segundos)
   if not ponto and toque then
+    if toque.nada then tocada = nil end
     if toque.anda then
       tocada = nil                                           -- soltar na casa de onde saiu não é tocar nela
       if toque.peca then fez, onde = soltou() and "larga" or "desiste", casa_em(toque.fim) end

@@ -126,6 +126,7 @@ end
 local joga
 local function continua(calado)                                  -- depois que tudo parou: acabou, é a vez da máquina ou é a da pessoa
   escolha = nil
+  tabuleiro.solta()
   confere()
   ultimo()
   textos()
@@ -260,6 +261,8 @@ local function escuta(fez, casa)
     toca(casa)
   elseif fez == "pega" then                                  -- começou a arrastar
     if minha(casa) and escolha ~= casa and not pega(casa) then recusa("@jogo.presa") end
+  elseif not escolha then                                    -- a peça do dedo já não é a escolhida
+    confere()
   elseif fez == "larga" or fez == "desiste" then
     if fez == "larga" and casa and casa ~= escolha then
       if vai(casa) then return end
@@ -272,10 +275,15 @@ end
 local function arrasta(casa) return not vez_da_maquina() and minha(casa) and #Chess.moves(jogo, Chess.square(casa)) > 0 end
 
 local function desfaz()
-  if pensando then para() end                                -- a resposta que ela preparava não vale mais
-  if mesa.ocupada() then return end
-  if escolha then larga() avisa() return end                 -- primeiro, solta a peça escolhida
+  if mesa.ocupada() and not pensando then return end
+  if escolha then                                            -- primeiro, solta a peça escolhida, também a que está no dedo
+    tabuleiro.solta()
+    larga()
+    avisa(Chess.in_check(jogo) and "@jogo.xeque" or nil)
+    return
+  end
   if not posso_desfazer() then return end
+  para()                                                     -- a resposta que a máquina preparava não vale mais
   tabuleiro.marca()
   repeat                                                     -- contra a máquina, o lance dela e o seu
     local antes = table.move(jogo.board, 1, #jogo.board, 1, {})

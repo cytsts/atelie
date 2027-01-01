@@ -96,6 +96,10 @@ local function acaba(calado)                                -- calado: ao virar 
   mudar_na_tela("detalhe", "texto", pontos(), "fim")
 end
 
+local function convida()                                    -- a vez é da pessoa: se há o que tomar, diz
+  avisa(lances.most > 1 and "@jogo.tome_mais|" .. lances.most or lances.most == 1 and "@jogo.tome" or nil)
+end
+
 local joga
 local function para()                                       -- a máquina esquece o que pensava
   mesa.para()
@@ -104,6 +108,7 @@ end
 
 local function continua(calado)                                  -- depois que tudo parou: acabou, é a vez da máquina ou é a da pessoa
   escolha = nil
+  tabuleiro.solta()
   confere()
   ultimo()
   lances = partida.acabou and {} or draughts.moves(jogo)
@@ -119,10 +124,8 @@ local function continua(calado)                                  -- depois que t
       jogo.machine_seed = resposta.semente
       joga(resposta.lance)
     end)
-  elseif lances.most > 0 then
-    avisa(lances.most > 1 and "@jogo.tome_mais|" .. lances.most or "@jogo.tome")
   else
-    avisa()
+    convida()
   end
 end
 
@@ -207,17 +210,15 @@ end
 
 local function explica(de, para)                             -- o lance que a pessoa tentou e não vale
   tocar("som/erro.wav")
-  local board = table.move(jogo.board, 1, 32, 1, {})
-  if escolha and escolha.parada > 0 then                     -- no meio da tomada a peça já está noutra casa
-    board[ways.number(de)], board[ways.number(escolha.de)] = board[ways.number(escolha.de)], 0
-  end
+  if escolha and escolha.parada > 0 then avisa("@jogo.escolha") return end  -- no meio da tomada só falta dizer por onde
   local para_onde = para and ways.number(para)
   if para and not para_onde then avisa("@jogo.porque_far") return end  -- casa clara
-  local motivo, quantas = ways.why(board, jogo.turn, lances, ways.number(de), para_onde)
+  local motivo, quantas = ways.why(jogo.board, jogo.turn, lances, ways.number(de), para_onde)
   avisa("@jogo.porque_" .. motivo .. "|" .. quantas)
 end
 
--- A peça escolhida vai para esta casa, ou para a última de uma volta só dela. Enquanto só há um caminho, ela segue; havendo mais, a pessoa escolhe.
+-- A peça escolhida vai para esta casa, a próxima parada ou uma mais adiante. Enquanto só há um caminho, ela segue; havendo mais, a pessoa escolhe.
+-- Devolve se foi, e, se a casa serve mas há mais de um caminho até ela, "qual".
 local function vai(casa)
   local seguem, ate = {}, escolha.parada + 1
   for _, volta in ipairs(escolha.voltas) do
@@ -225,9 +226,16 @@ local function vai(casa)
   end
   if #seguem == 0 then
     for _, volta in ipairs(escolha.voltas) do
-      if volta.paradas[#volta.paradas] == casa then seguem[#seguem + 1] = volta end
+      local passa = false
+      for i = ate + 1, #volta.paradas do passa = passa or volta.paradas[i] == casa end
+      if passa then seguem[#seguem + 1] = volta end
     end
-    if #seguem ~= 1 then return false end
+    if #seguem == 0 then return false end
+    if #seguem > 1 then
+      tocar("som/erro.wav")
+      avisa("@jogo.escolha")
+      return "qual"
+    end
   end
   local passos = {}
   repeat                                                     -- até acabar, ou até os caminhos se separarem
@@ -272,10 +280,13 @@ local function escuta(fez, casa)
     toca(casa)
   elseif fez == "pega" then                                  -- começou a arrastar
     if minha(casa) and not (escolha and escolha.em == casa) and not pega(casa) then explica(casa) end
+  elseif not escolha then                                    -- a peça do dedo já não é a escolhida
+    confere()
   elseif fez == "larga" or fez == "desiste" then
     if fez == "larga" and casa and casa ~= escolha.em then
-      if vai(casa) then return end
-      explica(escolha.em, casa)
+      local foi = vai(casa)
+      if foi == true then return end
+      if not foi then explica(escolha.em, casa) end
     end
     tabuleiro.devolve(escolha.em)
   end
@@ -284,10 +295,15 @@ end
 local function arrasta(casa) return not vez_da_maquina() and (escolha and escolha.em == casa or minha(casa) and not (escolha and escolha.parada > 0) and #voltas_de(casa) > 0) end
 
 local function desfaz()
-  if pensando then para() end                                -- a resposta que ela preparava não vale mais
-  if mesa.ocupada() then return end
-  if escolha then larga() avisa() return end                 -- primeiro, solta a peça escolhida
+  if mesa.ocupada() and not pensando then return end
+  if escolha then                                            -- primeiro, solta a peça escolhida, também a que está no dedo
+    tabuleiro.solta()
+    larga()
+    convida()
+    return
+  end
   if not posso_desfazer() then return end
+  para()                                                     -- a resposta que a máquina preparava não vale mais
   tabuleiro.marca()
   repeat                                                     -- contra a máquina, o lance dela e o seu
     local feito = jogo.log[#jogo.log]
@@ -317,8 +333,8 @@ end
 local function abriu()                                       -- a partida está inteira na memória
   guarda()
   tabuleiro.abre(mesa, partida.jogo.virado)
-  mesa.foco(ways.name(draughts.moves(jogo)[1] and draughts.moves(jogo)[1].from or 1))
   continua()
+  mesa.foco(ways.name(lances[1] and lances[1].from or 1))
 end
 
 function comeco()
@@ -367,7 +383,7 @@ end
 function acionou(nome)
   if nome == "desfazer" and jogo then
     desfaz()
-  elseif nome == "virar" and jogo then
+  elseif nome == "virar" then
     tocar("som/clique.wav")
     fechar_tela("pausa")
     fechar_tela("fim")                                       -- se estava embaixo, volta com o tabuleiro virado
