@@ -63,6 +63,7 @@ public:
     const std::vector<Command>& commands() const { return known; }
     void teach(Command c);                                  // um comando do jogo; com o nome de outro, fica no lugar dele
     void teach(Rule field) { fields.insert_or_assign(field.name, std::move(field)); }  // um campo de peça do jogo, com limites
+    const Rule* field(std::string_view name) const { const auto i = fields.find(name); return i == fields.end() ? nullptr : &i->second; }  // nulo se o campo não tem regra
 
     // Se um comando não dá certo, ou deixaria a cena com defeito, nada muda.
     Answer run(std::string_view name, const Arguments& with);
