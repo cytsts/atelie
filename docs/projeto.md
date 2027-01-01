@@ -158,6 +158,10 @@ peça ainda está na cena: a que um script apagou já não aparece no `step` do 
 e se pode chamar de qualquer lugar. `game.over = true` fecha o jogo. `game.trouble` avisa um defeito. `game.project.fields` tem o que é do módulo no
 `projeto.toml`, `game.seed` é a semente da partida, e `game.inside(arquivo)` diz se um caminho fica na pasta do projeto: pergunte antes de abrir `game.path(arquivo)`.
 
+Uma função que o módulo dá aos scripts também pode usar `send` e `tell`. Como há um script rodando, o aviso espera ele voltar, e chega na ordem dos pedidos.
+Cabem dez mil desses num passo; os outros se perdem, com aviso: é o que acontece com dois scripts que se avisam sem parar. Já `open`, `close`, `update` e
+`step` são recusados ali, com aviso; para trocar de cena, use `go`.
+
 ## O que ainda não faz
 
 - **Mudar as teclas.** As sete ações e as origens delas são fixas.

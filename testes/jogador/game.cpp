@@ -476,6 +476,61 @@ static void talks() {
     g.editor().run("mudar", {{"peca", "virada"}, {"campo", "lugar.em"}, {"valor", Value(Value::Numbers{0, 0})}});
     check(tapped(205, 103) == "virada em 5 3; ", "uma por cima da outra, é a da frente: " + said);
 }
+// Scripts que se avisam: o aviso espera quem está rodando voltar, chega na ordem, e quem cai ou não para não derruba o resto.
+static void waits_turn() {
+    struct Post : Module {
+        int pings = 0;
+        void offer(Game& g, std::vector<ScriptFunction>& list) override {
+            list.push_back({"avisar", "Avisa uma peça.", {{"peca", "a peça", Rule::Text, 0, 100}, {"evento", "o evento", Rule::Text, 0, 100}}, "", [&g, this](const Arguments& a) { pings++, g.send(*a.at("peca").as<std::string>(), *a.at("evento").as<std::string>()); return ScriptReply{}; }});
+            list.push_back({"todos", "Avisa todas.", {{"evento", "o evento", Rule::Text, 0, 100}}, "", [&g](const Arguments& a) { g.tell(*a.at("evento").as<std::string>()); return ScriptReply{}; }});
+            list.push_back({"teimar", "Anda, abre e fecha o jogo de dentro de um script.", {}, "", [&g](const Arguments&) {
+                Actions none;
+                GameFrame f{none, {}, Game::Step};
+                std::string why;
+                g.step(), g.advance(1), g.update(f), g.show(400, 200), g.close();
+                return ScriptReply{Value(g.open(root, why)), ""};
+            }});
+        }
+    };
+    const auto world = [](Game& g, std::string& said, const std::string& scene) { g.says = [&said](const std::string& line) { said += line + "; "; }; return small(g, scene); };
+    const auto one = [](Post*& post) { auto made = std::make_unique<Post>(); post = made.get(); std::vector<std::unique_ptr<Module>> list; list.push_back(std::move(made)); return list; };
+    const auto piece = [](const std::string& id) { return "\n[" + id + "]\nscript.arquivo = \"" + id + ".lua\"\n"; };
+    Post* post = nullptr;
+    std::string said;
+
+    write("pequeno/a.lua", "todos(\"ouve\")\nfunction comeco() dizer(\"a começa\") end\nfunction passo() dizer(\"a1\"); todos(\"ouve\"); avisar(\"c\", \"fim\"); dizer(\"a2\") end\nfunction ouve() dizer(\"a ouve\") end\n");
+    write("pequeno/b.lua", "function passo() todos(\"nada\"); dizer(\"b\") end\nfunction ouve() error(\"b caiu\") end\n");
+    write("pequeno/c.lua", "function ouve() dizer(\"c ouve\"); avisar(\"a\", \"ouve\") end\nfunction fim() dizer(\"c fim\") end\n");
+    write("pequeno/d.lua", "function passo() todos(\"cai\"); dizer(\"d segue\") end\nfunction cai() error(\"d caiu\") end\n");
+    {
+        Game g(one(post));
+        if (!world(g, said, piece("a") + piece("b") + piece("c") + piece("d"))) return;
+        check(said == "a começa; a ouve; " && g.troubles.empty(), "o aviso pedido ao ler o script espera o começo dele: " + said + all(g.troubles));
+        said.clear(), g.step();
+        check(said == "a1; a2; a ouve; c ouve; c fim; a ouve; d segue; ", "o aviso chega depois que o script volta, na ordem dos pedidos: " + said);
+        check(g.troubles.size() == 2 && g.troubles[0].find("b caiu") != std::string::npos && g.troubles[1].find("d caiu") != std::string::npos, "quem erra ao ouvir para, e só ele, mesmo que seja quem avisou: " + all(g.troubles));
+        said.clear(), g.step();
+        check(said == "a1; a2; a ouve; c ouve; c fim; a ouve; " && g.troubles.size() == 2, "e o jogo segue: " + said + all(g.troubles));
+    }
+    write("pequeno/ida.lua", "function passo() avisar(\"volta\", \"vem\") end\nfunction vai() avisar(\"volta\", \"vem\") end\n");
+    write("pequeno/volta.lua", "local n = 0\nfunction vem() n = n + 1; avisar(\"ida\", \"vai\") end\nfunction passo() dizer(n > 0 and \"anda\" or \"nada\") end\n");
+    {
+        Game g(one(post));
+        if (!world(g, said, piece("ida") + piece("volta"))) return;
+        said.clear(), g.step();
+        check(said == "anda; " && post->pings == int(Game::MostNotices) + 1 && g.troubles.size() == 1 && g.troubles[0].find("avisos entre scripts num passo só") != std::string::npos, "duas que se avisam sem parar chegam ao teto, com aviso: " + std::to_string(post->pings) + " " + said + all(g.troubles));
+        post->pings = 0, g.step();
+        check(said == "anda; anda; " && post->pings == int(Game::MostNotices) + 1 && g.troubles.size() == 1, "o teto é de cada passo: " + std::to_string(post->pings) + " " + said);
+    }
+    write("pequeno/teima.lua", "function passo() dizer(teimar() and \"abriu\" or \"não abriu\") end\n");
+    {
+        Game g(one(post));
+        said.clear();
+        if (!world(g, said, piece("teima"))) return;
+        g.step(), g.step();
+        check(said == "não abriu; não abriu; " && g.troubles.size() == 4 && g.editor().piece("teima"), "de dentro de um script, o jogo não anda, não abre e não fecha: " + said + all(g.troubles));
+    }
+}
 static void closes_in_order() {
     struct Part : Module {
         std::vector<std::string>* log;
@@ -552,7 +607,7 @@ int main(int argc, char** argv) {
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), survives_big_numbers(), complains();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), survives_big_numbers(), complains();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

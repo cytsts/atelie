@@ -56,6 +56,7 @@ void Game::trouble(const std::string& what) { if (std::find(troubles.begin(), tr
 
 // ---- abrir ----
 bool Game::open(const std::string& where, std::string& why) {
+    if (busy("open")) { why = "há um script rodando: abra outro projeto depois que ele volta"; return false; }
     folder = where;
     Flaws flaws;
     auto read = Project::load(folder, flaws);
@@ -71,6 +72,7 @@ void Game::leave() {
     live.reset();
 }
 void Game::close() {
+    if (busy("close")) return;
     leave();
     while (!parts.empty()) parts.pop_back();
 }
@@ -81,6 +83,10 @@ bool Game::inside(const std::string& name) {
     if (!wrong && name.find('\0') == name.npos && std::mismatch(home.begin(), home.end(), real.begin(), real.end()).first == home.end()) return true;
     trouble(name + ": fica fora da pasta do projeto");
     return false;
+}
+bool Game::busy(const char* what) {
+    if (running) trouble(std::string(what) + ": um script está rodando, e isto só se faz depois que ele volta");
+    return running;
 }
 bool Game::enter(const std::string& scene) {
     if (!inside(scene)) return false;
@@ -247,6 +253,8 @@ void Game::feed(const GameFrame& f) {
     }
 }
 void Game::update(GameFrame& f) {
+    if (busy("update")) return;
+    asked = 0;
     for (auto part = parts.rbegin(); part != parts.rend(); ++part) (*part)->input(*this, f);
     feed(f);
     if (const auto at = f.actions.place(Tap); at && f.actions.pressed(Tap) && !f.taken && !f.held) touch(*at, f.view);
@@ -254,9 +262,21 @@ void Game::update(GameFrame& f) {
     if (!f.held) advance(f.seconds);
 }
 void Game::send(const std::string& piece, std::string_view event, const std::vector<Value>& with) {
-    const auto i = brains.find(piece);
-    if (i == brains.end() || i->second.script->error() || !has_script(piece, i->second.file)) return;
-    if (!i->second.script->send(event, with) && i->second.script->error()) trouble(i->second.script->error()->say());
+    if (running && ++asked > MostNotices) return trouble(file + ": passou de " + std::to_string(MostNotices) + " avisos entre scripts num passo só, e os outros se perderam: dois deles se avisam sem parar?");
+    notices.push_back({piece, std::string(event), with});
+    deliver();
+}
+void Game::deliver() {
+    while (!running && !notices.empty()) {
+        const Notice n = std::move(notices.front());
+        notices.pop_front();
+        const auto i = brains.find(n.piece);
+        if (i == brains.end() || i->second.script->error() || !has_script(n.piece, i->second.file)) continue;
+        running = true;
+        const bool fine = i->second.script->send(n.event, n.with);
+        running = false;
+        if (!fine && i->second.script->error()) trouble(i->second.script->error()->say());
+    }
 }
 void Game::tell(std::string_view event, const std::vector<Value>& with) {
     std::vector<std::string> ids;
@@ -295,8 +315,10 @@ void Game::refresh() {
         if (brains.size() >= MostScripts) { trouble(file + ": passou de " + std::to_string(MostScripts) + " peças com script, e as outras ficam sem"); break; }
         Brain& b = brains[id];
         b.file = s, b.script = lua_script(offered, limits);
+        running = true;                                     // ler já roda o que está fora das funções
         if (inside(s) && !b.script->open(path(s))) trouble(b.script->error()->say());
-        send(id, Script::Start, {id});
+        running = false;
+        notices.push_front({id, Script::Start, {id}}), deliver();  // antes de qualquer aviso que ele tenha pedido ao ser lido
     }
 }
 void Game::animate(float seconds) {
@@ -316,6 +338,8 @@ void Game::animate(float seconds) {
     for (const auto& [id, cue] : cues) send(id, "aviso", {cue});
 }
 void Game::step() {
+    if (busy("step")) return;
+    asked = 0;
     for (const auto& part : parts) part->before(*this, Step);
     refresh();
     tell(Script::Step, {Step});

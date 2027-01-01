@@ -2,6 +2,7 @@
 // Um jogo 2D rodando: abre a pasta de um projeto, carrega a cena, as imagens, os quadros, os azulejos e os scripts, e anda passo a passo. Aqui não há
 // placa de vídeo nem janela: quem mostra é o programa `jogador`. Guia em docs/projeto.md.
 #pragma once
+#include <deque>
 #include <functional>
 #include <iterator>
 #include <map>
@@ -51,6 +52,7 @@ public:
     static constexpr float Step = 1 / 60.f;                 // todo passo dura isto, em qualquer tela: o mesmo jogo anda igual em toda máquina
     static constexpr int MostSteps = 5;                     // de uma vez: se a máquina não dá conta, o jogo anda mais devagar, e não trava
     static constexpr size_t MostScripts = 1000;             // peças com script: a partir daí, as outras ficam sem, com aviso
+    static constexpr size_t MostNotices = 10000;            // num passo, dos que nascem de dentro de um script: uma porta que avisa a outra, que avisa a primeira, não prende o jogo
     static constexpr const char* Inputs[] = {"esquerda", "direita", "cima", "baixo", "pular", "agir", "voltar"};  // o que o script pergunta em `acao`
     struct Picture { std::string file; Filter filter; int width, height; };  // `width` zero: não abriu
     struct Ground { std::string piece; const TileMap* map; Vec2 at; Cells bounds; };  // um mapa de azulejos da cena, e onde fica o lugar 0 0 dele
@@ -69,7 +71,9 @@ public:
     void hold(std::string_view input, float value);         // quanto uma das `Inputs` está apertada, de 0 a 1; nome que não há é ignorado
     void advance(float seconds);                            // o tempo que passou de verdade: dá os passos inteiros que cabem nele, até `MostSteps`
     void step();                                            // um passo
-    void send(const std::string& piece, std::string_view event, const std::vector<Value>& with = {});  // ao script daquela peça, se ela tem um
+    // Ao script daquela peça, se ela tem um. Chamado por uma função que um script usou, o aviso espera: chega logo que esse script volta, na ordem
+    // dos pedidos. De lá também não se abre, não se fecha nem se anda o jogo, que avisa e não faz; para trocar de cena há o `go`.
+    void send(const std::string& piece, std::string_view event, const std::vector<Value>& with = {});
     void tell(std::string_view event, const std::vector<Value>& with = {});  // a todos os scripts, o da cena também
     void show(int width, int height);                       // enche `sprites` e põe a câmera no lugar, para uma tela deste tamanho
 
@@ -97,6 +101,7 @@ private:
     struct Input { float value = 0; bool pressed = false, stale = false; };  // `stale`: já estava apertada quando um módulo ficou com a entrada
     struct Brain { std::string file; std::unique_ptr<Script> script; };
     struct Body { std::string file; FramePlayer player; };
+    struct Notice { std::string piece, event; std::vector<Value> with; };
     struct Chart { TileMap map; Cells bounds; };             // a beira se mede uma vez: é preciso varrer o mapa
     const Scene& look();
     bool enter(const std::string& scene);                   // troca já, e joga fora os scripts: nunca de dentro de um
@@ -105,6 +110,8 @@ private:
     void touch(Vec2 pixel, const GameView&);                // avisa o script da imagem da frente, com o lugar na cena
     void arrive() { if (!next.empty()) enter(std::exchange(next, {})); }
     void check(const Scene&);
+    bool busy(const char* what);                            // um script está rodando, e isto acabaria com ele: avisa
+    void deliver();                                         // entrega os avisos da fila, se nenhum script está rodando
     void refresh();
     bool has_script(const std::string& piece, const std::string& script) const;
     void lay_floors(const Scene&);
@@ -131,6 +138,9 @@ private:
     std::map<std::string, Body, std::less<>> bodies;
     std::map<std::string, std::unique_ptr<FrameSheet>> sheets;  // nulo: não abriu
     std::map<std::string, std::unique_ptr<Chart>> maps;
+    std::deque<Notice> notices;                             // os que esperam o script que está rodando voltar
+    size_t asked = 0;                                       // quantos já esperaram neste passo
+    bool running = false;                                   // há um script rodando
     std::vector<Ground> floors;
     struct Drawn { std::string piece; size_t first, end; };
     std::vector<Drawn> touchable;                           // as imagens de `sprites.list` que são de peça com script
