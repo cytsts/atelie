@@ -2,8 +2,10 @@
 -- A mesa de Texas hold'em sem limite: cegas, as quatro rodadas de aposta, potes e quem leva. As fichas não valem nada.
 --
 -- A mesa é uma tabela só com números, textos, sim ou não e listas: grava-se e lê-se de volta sem perder nada. Quem a muda são só
--- `start` e `act`. O sorteio vem de fora: `random(n)` devolve um inteiro de 1 a n.
-local hands = ...
+-- `start` e `act`, menos `bot_seed`, que quem chama a máquina troca pela que ela devolve.
+--
+-- São dois sorteios, e o estado de cada um é um inteiro na mesa: `seed` embaralha as cartas, e `bot_seed` é o da máquina. Nenhum sai em `view`.
+local hands, draw = ...
 local game = {}
 
 local cards_of = {flop = 3, turn = 1, river = 1}
@@ -11,13 +13,16 @@ local after = {preflop = "flop", flop = "turn", turn = "river"}
 
 local function whole(n, least) return math.type(n) == "integer" and n >= least end
 
--- setup: players, de 2 a 10; chips, as fichas de cada um, ou uma lista; small e big, as cegas.
+-- setup: players, de 2 a 10; chips, as fichas de cada um, ou uma lista; small e big, as cegas; seed, a primeira semente, um inteiro.
 function game.new(setup)
   local players, small, big = setup.players, setup.small, setup.big
   assert(whole(players, 2) and players <= 10, "a mesa é de 2 a 10 jogadores")
   assert(whole(small, 1) and whole(big, small), "as cegas são inteiras, e a grande não é menor que a pequena")
+  assert(math.type(setup.seed) == "integer", "a semente é um número inteiro")
+  -- A máquina recebe só 16 bits do primeiro sorteio: a cada `bot_seed` cabem 2^48 sementes das cartas, e dela não se volta ao baralho.
+  local bot_seed, seed = draw(setup.seed, 1 << 16)
   local t = {small = small, big = big, button = players, big_seat = 0, hand = 0, street = "over", turn = 0, price = 0, step = big,
-    board = {}, deck = {}, seats = {}}
+    board = {}, deck = {}, seats = {}, seed = seed, bot_seed = bot_seed}
   for i = 1, players do
     local chips = type(setup.chips) == "table" and setup.chips[i] or setup.chips
     assert(whole(chips, 1), "cada um começa com fichas inteiras, de uma para cima")
@@ -172,7 +177,7 @@ local function advance(t, from)
 end
 
 -- Começa uma mão: anda o botão, embaralha, põe as cegas e dá duas cartas a cada um que tem fichas.
-function game.start(t, random)
+function game.start(t)
   assert(t.street == "over", "a mão de antes ainda não acabou")
   local players = amount_of(t.seats, has_chips)
   assert(players > 1, "a partida acabou")
@@ -188,7 +193,8 @@ function game.start(t, random)
   t.deck = {}
   for card = 0, 51 do t.deck[card + 1] = card end
   for i = 52, 2, -1 do
-    local j = random(i)
+    local j
+    j, t.seed = draw(t.seed, i)
     t.deck[i], t.deck[j] = t.deck[j], t.deck[i]
   end
   for _, seat in ipairs(t.seats) do

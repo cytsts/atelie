@@ -1,8 +1,9 @@
 -- SPDX-License-Identifier: MIT
 -- O adversário. Recebe só a visão de um jogador, sorteia as cartas que ele não vê e decide pela parte do pote que espera ganhar.
 --
--- Pensa por número de contas, não por tempo: a mesma visão, com o mesmo sorteio, dá a mesma jogada em qualquer aparelho.
-local hands = ...
+-- Pensa por número de contas, não por tempo: a mesma visão, com a mesma semente, dá a mesma jogada em qualquer aparelho. A semente é a da
+-- máquina, `bot_seed` da mesa, e volta no fim da resposta, já andada: quem chama a guarda.
+local hands, draw = ...
 local bot = {}
 
 -- work: quantas contas por decisão, quando quem chama não diz. Uma conta é a mão de um rival num sorteio: contra nove, são nove
@@ -29,7 +30,8 @@ local function suspicion(view, seat)
 end
 
 -- A parte do pote que este jogador espera ganhar, de 0 a 1, sorteando `work` mãos de rivais e a mesa que falta.
-function bot.chance(view, work, random, wary)
+-- Devolve também quantos são os rivais e a semente seguinte.
+function bot.chance(view, work, seed, wary)
   local mine, board, seen = view.seats[view.me].hole, view.board, {}
   for _, card in ipairs(mine) do seen[card] = true end
   for _, card in ipairs(board) do seen[card] = true end
@@ -38,22 +40,23 @@ function bot.chance(view, work, random, wary)
   for at, seat in ipairs(view.seats) do
     if at ~= view.me and not seat.folded then rivals[#rivals + 1] = wary and suspicion(view, seat) or 1 end
   end
-  if #rivals == 0 then return 1, 0 end                      -- sobrou só ele: o pote já é dele
+  if #rivals == 0 then return 1, 0, seed end                -- sobrou só ele: o pote já é dele
 
   local samples = math.max(1, work // #rivals)
   local seven, other, known, won = {mine[1], mine[2]}, {}, #board, 0
   for i, card in ipairs(board) do seven[i + 2], other[i + 2] = card, card end
   for _ = 1, samples do
     local left = #rest                                      -- rest[left + 1 ..] já saiu neste sorteio
-    local function draw()
-      local at = random(left)
+    local function take()
+      local at
+      at, seed = draw(seed, left)
       rest[at], rest[left] = rest[left], rest[at]
       left = left - 1
       return rest[left + 1]
     end
     local pairs_of = {}
     for i, tries in ipairs(rivals) do
-      local a, b = draw(), draw()
+      local a, b = take(), take()
       if tries > 1 then
         local function worth(x, y)
           if known == 0 then return promise(x, y) end
@@ -63,7 +66,7 @@ function bot.chance(view, work, random, wary)
         end
         local best = worth(a, b)
         for _ = 2, tries do
-          local c, d = draw(), draw()
+          local c, d = take(), take()
           local value = worth(c, d)
           if value > best then
             a, b, best = c, d, value
@@ -76,7 +79,7 @@ function bot.chance(view, work, random, wary)
       pairs_of[i] = {a, b}
     end
     for k = known + 3, 7 do
-      local card = draw()
+      local card = take()
       seven[k], other[k] = card, card
     end
     local me, share = hands.score(seven), 1
@@ -87,16 +90,14 @@ function bot.chance(view, work, random, wary)
     end
     if share > 0 then won = won + 1 / share end
   end
-  return won / samples, #rivals
+  return won / samples, #rivals, seed
 end
 
--- A jogada e, no aumento, a aposta total na rodada: é o que `act` da mesa recebe.
-function bot.decide(view, level, random, work)
-  local moves = assert(view.moves, "não é a vez deste jogador")
-  local chance, rivals = bot.chance(view, work or bot.levels[level].work, random, level == 3)
-  local seat, pot = view.seats[view.me], 0
+-- A jogada e, no aumento, a aposta total na rodada. `dice` é um número de 1 a 100.
+local function choose(view, level, chance, rivals, dice)
+  local moves, seat, pot = view.moves, view.seats[view.me], 0
   for _, one in ipairs(view.seats) do pot = pot + one.total end
-  local cost, fair, dice = moves.call or 0, 1 / (rivals + 1), random(100)
+  local cost, fair = moves.call or 0, 1 / (rivals + 1)
 
   local function raise(part)                                -- aumenta uma parte do pote; se já ia quase tudo, vai tudo
     local range = moves.raise
@@ -123,6 +124,16 @@ function bot.decide(view, level, random, work)
     if moves.check and view.street ~= "preflop" and dice <= 12 then return raise(0.6) end    -- blefe
   end
   return (moves.check or chance > price) and stay() or "fold"
+end
+
+-- O que `act` da mesa recebe, a jogada e a aposta (nil, se não é aumento), e a semente seguinte da máquina.
+function bot.decide(view, level, seed, work)
+  assert(view.moves, "não é a vez deste jogador")
+  local chance, rivals, dice
+  chance, rivals, seed = bot.chance(view, work or bot.levels[level].work, seed, level == 3)
+  dice, seed = draw(seed, 100)
+  local move, amount = choose(view, level, chance, rivals, dice)
+  return move, amount, seed
 end
 
 return bot

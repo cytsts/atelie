@@ -37,27 +37,38 @@ par e carta alta. Empate se decide pelas cartas mais altas; nenhum naipe vale ma
 
 ## As regras, para quem programa
 
-São três arquivos em [Lua](../../docs/scripts.md), em `regras/`. Não conhecem tela, som, toque, arquivo nem hora.
+São quatro arquivos em [Lua](../../docs/scripts.md), em `regras/`. Não conhecem tela, som, toque, arquivo nem hora.
 
 | Arquivo | O que oferece |
 |---|---|
 | `hands.lua` | `score(cartas)`, o valor de cinco a sete cartas, maior ganha; `best(cartas)`, as cinco escolhidas; `category(valor)`, de 1 a 10 |
 | `table.lua` | `new`, `start`, `moves`, `act`, `view`, `pots`, `sum` e `winner` |
-| `machine.lua` | `decide(visão, nível, sorteio, contas)`, a jogada; `chance(visão, contas, sorteio)`, a parte do pote que se espera ganhar |
+| `machine.lua` | `decide(visão, nível, semente, contas)`, a jogada; `chance(visão, contas, semente)`, a parte do pote que se espera ganhar. As duas devolvem, por último, a semente seguinte |
+| `draw.lua` | `draw(semente, n)`, um inteiro de 1 a `n` e a semente seguinte |
+
+`table.lua` recebe as mãos e o sorteio de quem o carrega, e `machine.lua` também.
 
 ```lua
-local t = game.new{players = 3, chips = 1000, small = 10, big = 20}
+local t = game.new{players = 3, chips = 1000, small = 10, big = 20, seed = seed}  -- a primeira semente vem de fora
 while not game.winner(t) do
-  game.start(t, random)                                     -- random(n) devolve um inteiro de 1 a n
+  game.start(t)
   while t.turn > 0 do
-    local move, amount = bot.decide(game.view(t, t.turn), 2, random)
+    local move, amount
+    move, amount, t.bot_seed = bot.decide(game.view(t, t.turn), 2, t.bot_seed)
     assert(game.act(t, move, amount))                       -- "fold", "check", "call", "raise" ou "all_in"
   end
 end
 ```
 
-- **A mesa é uma tabela só de dados.** Grava-se no meio da mão, e a partida lida de volta segue igual.
-- **O sorteio vem de fora.** Com a mesma semente e as mesmas jogadas, a partida é a mesma.
+- **A mesa é uma tabela só de dados, com os sorteios dentro.** Grava-se em qualquer ponto, fecha-se o jogo, e a partida aberta do zero segue
+  igual até o fim: as mesmas cartas e as mesmas jogadas da máquina.
+- **São dois sorteios, e cada um é um inteiro na mesa.** `seed` embaralha as cartas, e `bot_seed` é o da máquina. Por isso as cartas não mudam
+  com o nível nem com o que ela pensa.
+- **Nenhum dos dois sai em `view`.** A máquina recebe só o dela, que leva 16 bits da primeira semente: a cada um cabem 2^48 sementes das cartas,
+  e dele não se volta ao baralho.
+- **A primeira semente é de quem chama.** Com a mesma e as mesmas jogadas, a partida é a mesma. Use um número grande e difícil de adivinhar:
+  quem a conhece conhece o baralho.
+- **Grave as sementes como texto.** São inteiros de 64 bits, e o campo de número da [partida guardada](../../docs/salvar.md) só é exato até 2^53.
 - **Jogada que não vale é recusada**, com o motivo, e a mesa fica como estava.
 
 ## A máquina
@@ -98,11 +109,12 @@ Medido em 1/1/2027, num PC de 16 threads, usando uma:
 
 - Inteiro de 64 bits com operação de bits: a sequência se acha com cinco deslocamentos, e o valor da mão cabe num número só.
 - Tabela para tudo: a mesa inteira se copia, se grava e se compara sem declarar nada.
-- Função como valor: o sorteio entra como parâmetro, e o teste põe o dele.
-- Devolver dois valores: a jogada e a quantia, ou nada e o motivo.
+- Inteiro de 64 bits que dá a volta sem erro: o sorteio é igual em toda máquina, e o estado dele é um número só.
+- Devolver vários valores: a jogada, a quantia e a semente seguinte, ou nada e o motivo.
 
 **Faltou**
 
+- **Sorteio que se possa guardar.** O `math.random` esconde o estado, e a partida aberta de novo sairia outra. Aqui o sorteio é do jogo.
 - **Vários arquivos.** No motor não há `require`, e um script abre um arquivo só. Aqui cada arquivo devolve uma tabela e recebe as outras de que
   precisa por `...`; quem junta é quem carrega. É o requisito S4 da [Seriema](../../docs/seriema.md).
 - **Tipo conferido antes de rodar** (S9). Ficha quebrada, como 20,5, só é percebida na hora, por uma conferência escrita à mão.

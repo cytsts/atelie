@@ -2,17 +2,18 @@
 -- Os testes de toda hora: cada regra da mesa, a conta das mãos e a mão escondida.
 local help = dofile("demos/poquer/testes/apoio.lua")
 local hands = help.rules("hands")
-local game = help.rules("table", hands)
-local bot = help.rules("machine", hands)
+local draw = help.rules("draw")
+local game = help.rules("table", hands, draw)
+local bot = help.rules("machine", hands, draw)
 local same, tests = help.same, {}
 local function test(name, work) tests[#tests + 1] = {name, work} end
 
 -- Uma mão já começada, com as cartas que o teste quer: `holes`, uma por lugar, e `board`, na ordem em que as cinco se abrem.
 -- O botão fica em `button`. O baralho embaralhado é trocado por estas cartas, e as jogadas valem dali em diante.
 local function deal(chips, button, holes, board)
-  local t = game.new{players = #chips, chips = chips, small = 5, big = 10}
+  local t = game.new{players = #chips, chips = chips, small = 5, big = 10, seed = 1}
   t.button = (button - 2) % #chips + 1
-  game.start(t, help.dice(1))
+  game.start(t)
   same(t.button, button, "botão")
   for at, seat in ipairs(t.seats) do seat.hole = holes[at] and hands.read(holes[at]) or seat.hole end
   local five = hands.read(board)
@@ -99,9 +100,9 @@ test("as cegas e a vez, com três e com dois", function()
 end)
 
 test("o botão anda, pula quem saiu, e ninguém paga a cega grande duas vezes seguidas", function()
-  local t, random = game.new{players = 4, chips = 100, small = 5, big = 10}, help.dice(4)
+  local t = game.new{players = 4, chips = 100, small = 5, big = 10, seed = 4}
   local function hand()
-    game.start(t, random)
+    game.start(t)
     local big = t.big_seat
     while t.turn > 0 do go(t, game.moves(t).check and "check" or "fold") end
     return {t.button, big}
@@ -193,29 +194,96 @@ test("em 30 partidas, as fichas somam sempre o mesmo", function()
   local random = help.dice(30)
   for _ = 1, 30 do
     local players = 1 + random(9)
-    local t = game.new{players = players, chips = 200, small = 5, big = 10}
-    help.play(game, t, random, function() return help.any_move(game.moves(t), random) end, function()
+    local t = game.new{players = players, chips = 200, small = 5, big = 10, seed = random(1 << 40)}
+    help.play(game, t, function() return help.any_move(game.moves(t), random) end, function()
       same(game.sum(t), 200 * players, "soma")
     end)
   end
 end)
 
-test("a partida gravada no meio e lida de volta segue igual", function()
-  local function run(saving)
-    local random, t, story = help.dice(9), game.new{players = 4, chips = 300, small = 5, big = 10}, {}
-    for _ = 1, 20 do
-      if not game.winner(t) then
-        game.start(t, random)
-        while t.turn > 0 do
-          if saving then t = help.read(help.write(t)) end
-          game.act(t, help.any_move(game.moves(t), random))
-          story[#story + 1] = help.write(t)
-        end
+-- Os geradores não podem guardar nada fora da mesa. Por isso a partida parada joga fora as regras e o sorteio, e abre tudo de novo.
+test("gravada em qualquer ponto e aberta do zero, a partida segue igual até haver vencedor", function()
+  local function run(seed, stops)                           -- stops(n): grava e fecha antes da jogada n?
+    local hands, draw, game, bot, t, n
+    local function open(saved)
+      hands, draw = help.rules("hands"), help.rules("draw")
+      game, bot = help.rules("table", hands, draw), help.rules("machine", hands, draw)
+      t = saved and help.read(saved)
+    end
+    open()
+    t, n = game.new{players = 3, chips = 300, small = 10, big = 20, seed = seed}, 0
+    local story, used = {}, {}
+    while not game.winner(t) do
+      if stops(n) then open(help.write(t)) end              -- também entre uma mão e outra
+      game.start(t)
+      while t.turn > 0 do
+        n = n + 1
+        if stops(n) then open(help.write(t)) end
+        used[t.turn] = true
+        assert(game.act(t, help.bot_move(game, bot, t, t.turn)))  -- o lugar diz o nível: os três jogam
+        story[#story + 1] = help.write(t)
       end
     end
-    return table.concat(story, "\n")
+    same(used, {true, true, true}, "níveis que jogaram")
+    return story
   end
-  same(run(true), run(false), "história")
+  for seed = 1, 4 do
+    local whole = run(seed, function() return false end)
+    assert(#whole > 20, "partida curta demais: " .. #whole)
+    for name, stops in pairs{["uma vez"] = function(n) return n == 7 end, sempre = function() return true end} do
+      local stopped = run(seed, stops)
+      for i = 1, math.max(#whole, #stopped) do
+        if whole[i] ~= stopped[i] then error(("parada %s, com a semente %d, difere na jogada %d de %d"):format(name, seed, i, #whole)) end
+      end
+    end
+  end
+end)
+
+test("a mesma semente dá as mesmas cartas, faça a máquina o que fizer", function()
+  local function decks(change)
+    local t, list = game.new{players = 3, chips = 1000, small = 5, big = 10, seed = 12}, {}
+    if change then t.bot_seed = t.bot_seed + 1 end
+    for hand = 1, 10 do
+      game.start(t)
+      list[hand] = help.write{t.deck, t.seats[1].hole, t.seats[2].hole, t.seats[3].hole}
+      if change then help.bot_move(game, bot, t, 3) end     -- pensa, e a mesa não usa
+      while t.turn > 0 do go(t, "fold") end
+    end
+    return list
+  end
+  local list = decks(false)
+  same(decks(true), list, "cartas de dez mãos")
+  assert(list[1] ~= list[2], "duas mãos com as mesmas cartas")
+end)
+
+test("a semente da máquina não diz qual é o baralho", function()
+  local first, pairs_found = {}, 0
+  for seed = 1, 2000 do
+    local t = game.new{players = 2, chips = 100, small = 5, big = 10, seed = seed}
+    local bot_seed = t.bot_seed
+    assert(bot_seed >= 1 and bot_seed <= 1 << 16, "a semente da máquina leva bits demais: " .. bot_seed)
+    game.start(t)
+    local deck = help.write{t.deck, t.seats[1].hole, t.seats[2].hole}
+    if first[bot_seed] then
+      pairs_found = pairs_found + 1
+      assert(first[bot_seed] ~= deck, "a mesma semente da máquina, o mesmo baralho")
+    end
+    first[bot_seed] = deck
+  end
+  assert(pairs_found > 5, "poucas sementes da máquina repetidas: " .. pairs_found)
+end)
+
+test("o sorteio é o de sempre, e vai de 1 a n por igual", function()
+  local seed, got, count = 0, {}, {0, 0, 0, 0, 0, 0}
+  for i = 1, 3 do got[i], seed = draw(seed, math.maxinteger) end
+  -- As três primeiras respostas conhecidas do SplitMix64 com semente zero, sem o último bit.
+  same(got, {(0xE220A8397B1DCDAF >> 1) + 1, (0x6E789E6AA1B965F4 >> 1) + 1, (0x06C45D188009454F >> 1) + 1}, "respostas conhecidas")
+  for _ = 1, 60000 do
+    local side
+    side, seed = draw(seed, 6)
+    count[side] = count[side] + 1
+  end
+  for side = 1, 6 do assert(math.abs(count[side] - 10000) < 400, "o " .. side .. " saiu " .. count[side]) end
 end)
 
 test("a visão não traz carta escondida, e mexer nela não muda a mesa", function()
@@ -223,6 +291,7 @@ test("a visão não traz carta escondida, e mexer nela não muda a mesa", functi
   local view = game.view(t, 1)
   same(view.seats[1].hole, hands.read("Ae Ao"), "as dele")
   same({view.seats[2].hole, view.seats[3].hole, view.deck == nil}, {{}, {}, true}, "as dos outros e o baralho")
+  same({view.seed == nil, view.bot_seed == nil}, {true, true}, "os dois sorteios")
   same(game.view(t, 2).moves, nil, "só quem está na vez recebe as jogadas")
   local before = help.write(t)
   view.seats[1].chips, view.seats[1].hole[1], view.moves.raise.to = 9999, 0, 9999
@@ -239,10 +308,10 @@ end)
 test("trocar as cartas que a máquina não vê não muda a decisão dela", function()
   local random, looked, swapped = help.dice(11), 0, 0
   for match = 1, 12 do
-    local t = game.new{players = 2 + match % 3, chips = 400, small = 5, big = 10}
+    local t = game.new{players = 2 + match % 3, chips = 400, small = 5, big = 10, seed = match}
     for _ = 1, 4 do
       if game.winner(t) then break end
-      game.start(t, random)
+      game.start(t)
       while t.turn > 0 do
         local me, other, hidden = t.turn, help.read(help.write(t)), {}
         for at, seat in ipairs(other.seats) do
@@ -257,8 +326,9 @@ test("trocar as cartas que a máquina não vê não muda a decisão dela", funct
         if help.write(other) ~= help.write(t) then swapped = swapped + 1 end
         local seed = random(1 << 30)
         for level = 1, 3 do
-          local move, amount = bot.decide(game.view(t, me), level, help.dice(seed), 30)
-          same({bot.decide(game.view(other, me), level, help.dice(seed), 30)}, {move, amount}, "decisão do nível " .. level)
+          local move, amount, after = bot.decide(game.view(t, me), level, seed, 30)
+          local other_move, other_amount, other_after = bot.decide(game.view(other, me), level, seed, 30)
+          same({other_move, other_amount or 0, other_after}, {move, amount or 0, after}, "decisão do nível " .. level)
         end
         looked = looked + 1
         game.act(t, help.any_move(game.moves(t), random))
@@ -270,23 +340,23 @@ end)
 
 test("a chance estimada chega perto da conhecida", function()
   local t = deal({1000, 1000}, 1, {"Ae Ao", "2c 7p"}, "3e 4o 9c Jp 6e")
-  local chance = bot.chance(game.view(t, 1), 4000, help.dice(5))
+  local chance = bot.chance(game.view(t, 1), 4000, 5)
   assert(math.abs(chance - 0.852) < 0.02, "par de ases contra uma mão qualquer ganha 85,2%, e deu " .. chance)
   t = deal({1000, 1000}, 1, {"Ae Ke", "2c 7p"}, "Qe Je 10e 2o 3c")
   go(t, "call check")
-  same(bot.chance(game.view(t, 1), 50, help.dice(5)), 1.0, "sequência real na mesa não perde")
+  same(bot.chance(game.view(t, 1), 50, 5), 1.0, "sequência real na mesa não perde")
   go(t, "raise:50 fold")
-  same({bot.chance(game.view(t, 2), 50, help.dice(5))}, {1, 0}, "sem rival na mão, o pote já é dele")
+  same({bot.chance(game.view(t, 2), 50, 5)}, {1, 0, 5}, "sem rival na mão, o pote já é dele")
 end)
 
 test("a decisão mais cara cabe no teto de instruções de um script", function()
   local most = 0
   for players = 2, 10, 4 do
-    local t = game.new{players = players, chips = 4000, small = 5, big = 10}
-    game.start(t, help.dice(6))
+    local t = game.new{players = players, chips = 4000, small = 5, big = 10, seed = 6}
+    game.start(t)
     for turn = 1, 2 * players do                            -- todos na mão, e uma aposta alta em cada rodada
       local view = game.view(t, t.turn)
-      most = math.max(most, count(function() bot.decide(view, 3, help.dice(1)) end))
+      most = math.max(most, count(function() bot.decide(view, 3, 1) end))
       go(t, turn == 1 and "raise:60" or turn == players + 1 and "raise:600" or "call")
     end
     same(t.street, "turn", "até onde foi")

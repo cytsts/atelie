@@ -17,7 +17,7 @@ function help.rules(name, ...)
   return assert(load(read_file(path), "@" .. path, "t", sealed))(...)
 end
 
--- Um sorteio com semente: random(n) dá de 1 a n. É um xorshift de 64 bits.
+-- O sorteio dos testes, separado dos do jogo: random(n) dá de 1 a n. É um xorshift de 64 bits.
 function help.dice(seed)
   local x = seed * 0x9E3779B97F4A7C15 | 1
   return function(n)
@@ -67,11 +67,18 @@ function help.any_move(moves, random)
   return moves.check and "check" or "call"
 end
 
+-- A máquina joga a vez de quem está nela, e a semente dela anda na mesa.
+function help.bot_move(game, bot, t, level, work)
+  local move, amount
+  move, amount, t.bot_seed = bot.decide(game.view(t, t.turn), level, t.bot_seed, work)
+  return move, amount
+end
+
 -- Joga até sobrar um. `each`, se vier, é chamada depois de cada jogada.
-function help.play(game, t, random, choose, each)
+function help.play(game, t, choose, each)
   local hands = 0
   while not game.winner(t) do
-    game.start(t, random)
+    game.start(t)
     hands = hands + 1
     if each then each(t) end
     while t.turn > 0 do

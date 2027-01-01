@@ -2,8 +2,9 @@
 -- Os testes que demoram: todas as mãos de cinco cartas, mil partidas e os três níveis da máquina um contra o outro.
 local help = dofile("demos/poquer/testes/apoio.lua")
 local hands = help.rules("hands")
-local game = help.rules("table", hands)
-local bot = help.rules("machine", hands)
+local draw = help.rules("draw")
+local game = help.rules("table", hands, draw)
+local bot = help.rules("machine", hands, draw)
 local tests = {}
 local function test(name, work) tests[#tests + 1] = {name, work} end
 
@@ -41,8 +42,8 @@ test("em mil partidas até o fim, a soma das fichas nunca muda", function()
   for _ = 1, 1000 do
     local players, chips, sum = 1 + random(9), {}, 0
     for i = 1, players do chips[i] = random(400); sum = sum + chips[i] end
-    local t = game.new{players = players, chips = chips, small = 5, big = 10}
-    local winner, hands_played = help.play(game, t, random, function() return help.any_move(game.moves(t), random) end, function()
+    local t = game.new{players = players, chips = chips, small = 5, big = 10, seed = random(1 << 40)}
+    local winner, hands_played = help.play(game, t, function() return help.any_move(game.moves(t), random) end, function()
       help.same(game.sum(t), sum, "soma")
       local pots, inside = 0, 0
       for _, pot in ipairs(game.pots(t)) do pots = pots + pot.chips end
@@ -62,10 +63,10 @@ test("em cem partidas, cada nível faz pelo menos 60 pontos contra o de baixo", 
   for level = 2, 3 do
     local points = 0
     for match = 1, 100 do
-      local random, strong = help.dice(1000 * level + match), match % 2 + 1
-      local t = game.new{players = 2, chips = 1000, small = 10, big = 20}
-      local winner = help.play(game, t, random, function()
-        return bot.decide(game.view(t, t.turn), t.turn == strong and level or level - 1, random)
+      local strong = match % 2 + 1
+      local t = game.new{players = 2, chips = 1000, small = 10, big = 20, seed = 1000 * level + match}
+      local winner = help.play(game, t, function()
+        return help.bot_move(game, bot, t, t.turn == strong and level or level - 1)
       end)
       if winner == strong then points = points + 1 end
     end
