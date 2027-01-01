@@ -77,7 +77,7 @@ texto = "@opcoes.voltar"
 | `idioma.atual` | `idioma-atual` | `lista` | o código, como `en`; vazio, o do computador |
 
 E três que não são opção: `voltar` fecha, `teclas-padrao` desfaz as trocas de tecla, e `teclas-aviso`, um `texto`, diz qual se repete. O que tiver outro nome
-avisa o script, com `acionou`, como em qualquer tela.
+avisa o script, com `acionou`, como em qualquer tela. Vale também para o que o script puser na tela pronta, com `por_na_tela` e `tela = "opcoes"`.
 
 ## Os textos
 

@@ -494,6 +494,36 @@ static void translates_switches() {                         // o nome e a explic
     p.g->settings.set("idioma.atual", "en"), p.frame(), p.frame();
     check(p.written("opcoes", "efeitos-tremer") == "Shakes" && p.shown("sobre-efeitos-tremer") == "On hits", "e muda com ele, com a tela aberta: " + p.shown("sobre-efeitos-tremer"));
 }
+// O script põe um botão na tela pronta, ou faz outra no lugar dela: o que é dele chega em acionou.
+static void hears_added() {
+    const fs::path game = field("botao");
+    write(game / "heroi.lua", R"(
+function comeco() por_na_tela{tela = "opcoes", nome = "creditos", tipo = "botao", em = "quadro", texto = "Créditos"}; abrir_opcoes() end
+function passo() end
+function acionou(nome, valor, tela) dizer(tela .. "." .. nome) end
+)");
+    {
+        Person p(game);
+        p.frame(), p.tab("som"), p.press("creditos");
+        check(p.said == std::vector<std::string>{"opcoes.creditos"}, "na pronta, o botão do script chega a ele, e a troca de aba não: " + all(p.said));
+    }
+    write(game / "heroi.lua", R"(
+function comeco()
+  criar_tela("opcoes")
+  por_na_tela{tela = "opcoes", nome = "q", tipo = "caixa"}
+  por_na_tela{tela = "opcoes", nome = "partes", tipo = "abas", em = "q"}
+  por_na_tela{tela = "opcoes", nome = "um", tipo = "aba", em = "partes", texto = "Um"}
+  por_na_tela{tela = "opcoes", nome = "dois", tipo = "aba", em = "partes", texto = "Dois"}
+  por_na_tela{tela = "opcoes", nome = "creditos", tipo = "botao", em = "q", texto = "Créditos"}
+  abrir_opcoes()
+end
+function passo() end
+function acionou(nome, valor, tela) dizer(tela .. "." .. nome) end
+)");
+    Person p(game);
+    p.frame(), p.tab("dois"), p.press("creditos");
+    check(p.said == std::vector<std::string>{"opcoes.partes", "opcoes.creditos"}, "na que o script fez no lugar, tudo chega, também a aba: " + all(p.said) + all(p.g->troubles));
+}
 // ---- o guia ----
 static void guide(const std::string& path) {
     const std::string text = slurp(path);
@@ -535,7 +565,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1);
     check(brush.open({argv[2]}), "a letra abre");
-    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), tries_again(), spares_damaged(), refuses_names(), limits_files(), translates_switches(), guide(argv[3]), letters();
+    texts(), finds_missing(), chooses(), plays(), rebinds(), survives(), hosts(), scripted(), keeps_language(), tries_again(), spares_damaged(), refuses_names(), limits_files(), translates_switches(), hears_added(), guide(argv[3]), letters();
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }

@@ -39,7 +39,6 @@ private:
     size_t applied = 0, bound = 0, saved = 0;               // em que mudança das opções cada coisa ficou em dia
     Level level = Level::High;
     float quiet = 0;                                        // segundos sem mudar nada
-    bool ours = false;                                      // a tela aberta é a pronta, e não a do projeto
     bool fresh = false;                                     // há o que aplicar, mesmo sem mudança
 };
 }  // namespace atelie
