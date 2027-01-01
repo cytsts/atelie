@@ -189,6 +189,18 @@ with Screen() as screen, tempfile.TemporaryDirectory() as place:
     assert "não guardou: disco cheio" in said, f"Jogar de novo não disse que não guardou: {said}"
     shutil.rmtree(place / "primeira")
 
+    # No fim, B, Esc e Start vão ao menu, e Backspace não faz nada: com a tela ainda aberta, espaço é Jogar de novo, e a partida guardada já é outra.
+    for order, stays in (("aperta voltar", True), ("botao GPAD_B", False), ("botao K_ESCAPE", False), ("botao GPAD_START", False)):
+        route = place / "no-fim.txt"
+        route.write_text((made["mesa"] / "testes/percurso.txt").read_text(encoding="utf-8") + f"\n{order}\nespera 40\naperta pular\nespera 40\n", encoding="utf-8")
+        try:
+            demo.Runner(route, dict(screen.environment), place).play(f"no-fim {order}", [str(BUILD / "jogador/jogador"), str(made["mesa"])])
+            stayed = False
+        except Problem as problem:
+            assert "sem a partida acabar" in str(problem), problem
+            stayed = True
+        assert stayed == stays, f"no fim, `{order}` devia {'deixar a tela aberta' if stays else 'ir ao menu'}"
+
     # Duas pessoas, só com o dedo, até dar velha: desfazer volta um lance só.
     game, route = ROOT / "demos/jogo-da-velha", place / "percurso.txt"
     cell = {n: f"toca {446 + (n - 1) % 3 * 194} {166 + (n - 1) // 3 * 194}\nespera 40\n" for n in range(1, 10)}
