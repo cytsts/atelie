@@ -44,6 +44,9 @@ capa enorme explica, é recusado: tire a capa.
 
 `sound.volume(Bus::Music, 0.5f)` vale para o que já toca e para o que vier. Vai de 0 a 4, e 1 é como está no arquivo. Cada som tem ainda o seu.
 
+O que a pessoa escolheu nas [opções](opcoes-e-idiomas.md) entra por `sound.person(volumes)`, e multiplica o do jogo: o script que muda o volume da
+música não passa por cima da escolha dela.
+
 Ao trocar de cena ou parar, guarde e devolva os cinco de uma vez:
 
 ```cpp
