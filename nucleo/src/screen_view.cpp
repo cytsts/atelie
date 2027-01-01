@@ -59,7 +59,7 @@ struct Painter {
         }
         if (pressed) fill(with(t.pressed, .4f), s.all);
         if (c.yes("destaque")) fill(with(t.hint, .4f), s.all);
-        if (const std::string text = c.text("texto"); !text.empty()) {  // do tamanho da figura, e menor se não couber
+        if (const std::string text = all.say(c.text("texto")); !text.empty()) {  // do tamanho da figura, e menor se não couber
             const float room = s.all.w * .85f, letter = std::min(s.all.w, s.all.h) * .45f, wide = brush.measure(text, letter).x, fits = std::max(wide > room ? letter * room / wide : letter, t.small * u * .6f);
             const std::string shown = brush.shorten(text, fits, room);
             brush.text(shown, t.text, s.all.x + s.all.w / 2, s.all.y + (s.all.h - brush.measure(shown, fits).y) / 2, fits, Face::Body, Align::Center, true);
@@ -95,13 +95,13 @@ struct Painter {
                 fill(on ? pressed ? t.pressed : t.control : with(t.control, .5f), s.all);
                 Region r = within(s.all, 20);
                 if (const float side = s.all.h * .7f; picture(c, {r.x, r.y + (r.h - side) / 2, side, side}, on ? 1 : .4f)) r.x += side + 12 * u, r.w -= side + 12 * u;
-                line(c.text("texto"), ink, r, Align::Center);
+                line(all.say(c.text("texto")), ink, r, Align::Center);
                 break;
             }
             case Control::Switch: {
                 fill(pressed ? t.pressed : t.control, s.all);
                 const float h = 34 * u, w = 64 * u, x = s.all.x + s.all.w - w - 20 * u, y = s.all.y + (s.all.h - h) / 2, dot = h - 8 * u;
-                line(c.text("texto"), ink, {s.all.x + 20 * u, s.all.y, std::max(x - s.all.x - 32 * u, 1.f), s.all.h});
+                line(all.say(c.text("texto")), ink, {s.all.x + 20 * u, s.all.y, std::max(x - s.all.x - 32 * u, 1.f), s.all.h});
                 const bool lit = c.yes("ligado");
                 brush.box(lit ? with(t.accent, on ? 1 : .4f) : with(t.quiet, .35f), x, y, w, h, h / 2, true);
                 brush.symbol(Symbol::Disc, lit ? t.on_accent : t.text, lit ? x + w - dot - 4 * u : x + 4 * u, y + 4 * u, dot, dot);
@@ -112,7 +112,7 @@ struct Painter {
                 const Region k = all.track(s.all);
                 const double from = c.number("de", 0), to = c.number("ate", 100), at = c.number("valor", from);
                 const float part = float((at - from) / (to - from)), dot = 30 * u;
-                line(c.text("texto"), ink, {s.all.x + 20 * u, s.all.y, std::max(k.x - s.all.x - 40 * u, 1.f), s.all.h});
+                line(all.say(c.text("texto")), ink, {s.all.x + 20 * u, s.all.y, std::max(k.x - s.all.x - 40 * u, 1.f), s.all.h});
                 brush.box(with(t.quiet, .35f), k.x, k.y, k.w, k.h, k.h / 2, true), brush.box(with(t.accent, on ? 1 : .4f), k.x, k.y, std::max(k.w * part, k.h), k.h, k.h / 2, true);
                 brush.symbol(Symbol::Disc, on ? t.text : t.quiet, k.x + k.w * part - dot / 2, k.y + k.h / 2 - dot / 2, dot, dot);
                 std::string number = Value(at).write();
@@ -125,7 +125,7 @@ struct Painter {
                     const auto& [id, r] = s.tabs[i];
                     const bool front = id == s.front;
                     if (front) fill(t.control, r);
-                    line(screen.find(id)->text("texto"), front ? ink : t.quiet, within(r, 12), Align::Center);
+                    line(all.say(screen.find(id)->text("texto")), front ? ink : t.quiet, within(r, 12), Align::Center);
                     if (front) brush.rect(t.accent, r.x + 16 * u, r.y + r.h - 5 * u, r.w - 32 * u, 5 * u);
                 }
                 break;
@@ -140,7 +140,7 @@ struct Painter {
                     const Region r{s.view.x, s.view.y + float(i) * s.row - rolled, s.view.w, s.row};
                     if (i == at && (focus || pressed)) fill(t.pressed, r);
                     if (i == chosen) brush.rect(t.accent, r.x + 6 * u, r.y + r.h * .2f, 5 * u, r.h * .6f);
-                    line(items[size_t(i)], i == chosen ? t.accent : ink, within(r, 24));
+                    line(all.say(items[size_t(i)]), i == chosen ? t.accent : ink, within(r, 24));
                 }
                 brush.cut(from, s.view.x, s.view.y, s.view.w, s.view.h), thumb(s);
                 break;

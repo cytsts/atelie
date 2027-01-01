@@ -55,11 +55,16 @@ public:
     // desenho, para cada figura: guarde o que já abriu.
     std::function<std::optional<Figure>(const std::string& name)> figure;
 
+    // Do texto escrito numa tela para o que aparece: é por aqui que "@menu.jogar" vira a frase no idioma de agora. Sem ela, aparece o que está escrito.
+    std::function<std::string(const std::string&)> words;
+    std::string say(const std::string& written) const { return words && written.starts_with('@') ? words(written) : written; }
+
     void put(const std::string& name, GameScreen);          // guarda, sem abrir; a de mesmo nome é trocada
     std::vector<std::string> load(const std::string& folder);  // guarda todo NOME.tela.toml da pasta; devolve os defeitos, com o arquivo e a linha
     GameScreen* find(std::string_view name);
     std::string open(const std::string& name);              // por cima das outras; a que já está aberta vem para cima. Devolve por que não deu, ou nada
     bool close(std::string_view name = {});                 // sem nome, a de cima
+    void clear() { known.clear(), opened.clear(), release_all(); }  // esquece todas, abertas e guardadas
     std::string top() const { return opened.empty() ? "" : opened.back().name; }
     bool is_open(std::string_view name) const;
     bool grabs() const { return keys() >= 0; }              // há uma tela que fica com a entrada: o jogo espera

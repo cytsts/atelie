@@ -122,7 +122,7 @@ float Screens::tall(const GameScreen& s, const Control& c, float width) {
     const float u = unit(), row = theme.row * u, gap = theme.gap * u;
     const auto stacked = [&](const std::vector<const Control*>& list, float w) { float h = 0; for (const Control* k : list) h += tall(s, *k, w) + gap; return list.empty() ? 0 : h - gap; };
     switch (c.kind) {
-        case Control::Text: { const float letter = letter_of(c, theme, u); return float(wrap(c.text("texto"), letter, width).size()) * (space.measure ? space.measure("A", letter).y : letter * 1.4f); }
+        case Control::Text: { const float letter = letter_of(c, theme, u); return float(wrap(say(c.text("texto")), letter, width).size()) * (space.measure ? space.measure("A", letter).y : letter * 1.4f); }
         case Control::Button: case Control::Slider: case Control::Switch: return row;
         case Control::List: return row * float(std::min(std::max(c.items().size(), size_t(1)), size_t(c.number("linhas", 6))));
         case Control::Picture: case Control::Figure: return float(c.number("altura", 240)) * u * std::min(1.f, width / (float(c.number("largura", 240)) * u));
@@ -190,7 +190,7 @@ void Screens::place(const GameScreen& s, Shown& o, const Control& c, Region all,
     };
     Spot& me = o.spots[self];
     switch (c.kind) {
-        case Control::Text: me.letter = letter_of(c, theme, u), me.lines = wrap(c.text("texto"), me.letter, all.w); break;
+        case Control::Text: me.letter = letter_of(c, theme, u), me.lines = wrap(say(c.text("texto")), me.letter, all.w); break;
         case Control::Picture: case Control::Figure: {                          // no meio do espaço, sem mudar de proporção
             const float w = std::min(float(c.number("largura", 240)) * u, all.w);
             me.all = {all.x + (all.w - w) / 2, all.y, w, all.h}, me.seen = common(me.all, clip);

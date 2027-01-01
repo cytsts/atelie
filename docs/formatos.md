@@ -17,6 +17,8 @@ número inteiro, que só sobe quando uma mudança quebra o que já existe. Este 
 | tipo | `.tipo.toml`: [tipo de ficha do jogo](fichas.md) | `formato`, em `[tipo]` | `Cards::Format`, em `atelie/cards.h` | 1 |
 | fichas | `.fichas.toml`: [fichas do jogo](fichas.md) | `formato`, em `[fichas]` | `Cards::Format`: os dois arquivos sobem juntos | 1 |
 | tela | `.tela.toml`: [telas do jogo](telas.md#o-arquivo) | `formato`, em `[tela]` | `GameScreen::Format`, em `atelie/screen.h` | 1 |
+| idioma | `.idioma.toml`: [os textos do jogo num idioma](opcoes-e-idiomas.md#os-textos) | `formato`, em `[idioma]` | `Language::Format`, em `atelie/language.h` | 1 |
+| opcoes | `opcoes.toml`: [o que a pessoa escolheu](opcoes-e-idiomas.md#onde-fica) | `formato`, em `[opcoes]` | `Settings::Format`, em `atelie/settings.h` | 1 |
 | mcp | as ferramentas do [servidor MCP](mcp.md) | `_meta`, na resposta do `initialize` | `Mcp::Tools`, em `atelie/mcp.h` | 1 |
 
 O Ateliê grava sempre na versão de hoje e lê dela para trás. Arquivo de uma versão **mais nova** é recusado por isso, com um motivo só, que diz até
@@ -84,7 +86,7 @@ testes/formatos/
   cena/1/patio.cena.toml               um arquivo da versão 1, com tudo o que ela aceita e os limites na beira
   cena/1/patio.cena.toml.esperado      o que o leitor de hoje entende dele, em texto
   contrato/1/…   partida/1/…   partida/2/…   material/1/…   mapa/1/…   quadros/1/…   personagem/1/…   tipo/1/…   fichas/1/…
-  tela/1/…
+  tela/1/…   idioma/1/…   opcoes/1/…
   mcp/1/conversa.txt                   uma chamada de cada ferramenta da primeira foto, com todos os parâmetros
   mcp/1/conversa.txt.esperado          a cena em que o servidor acaba
   mcp/ferramentas.txt                  a foto: cada ferramenta e cada parâmetro, com o que exige, o tipo e o limite
