@@ -21,7 +21,7 @@ deixa = "sal-grosso"
 chance = 100
 desenho = "inteiro"
 folha = "arte/apaga-luz.quadros.toml"
-tamanho = 300
+tamanho = 264
 
 [aranha-de-fuligem]
 nome = "@inimigo.aranha_de_fuligem"

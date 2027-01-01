@@ -7,7 +7,7 @@ local cards, rules, words = incluir("batalha/cards.lua"), incluir("batalha/rules
 local FAR, VIEW = {-30000, -30000}, 92                      -- onde fica o palco, e quanto a câmera olha abaixo do meio dele
 local TALL = 105                                            -- o mesmo, numa janela em pé
 local HEROES = {{-95, 62}, {-180, 94}, {-262, 122}}         -- os pés de cada herói, e de cada inimigo conforme quantos são
-local FOES = {{{150, 96}}, {{110, 70}, {225, 112}}, {{85, 62}, {175, 92}, {262, 122}}, {{75, 58}, {145, 80}, {215, 102}, {275, 126}}}
+local FOES = {{{150, 120}}, {{110, 70}, {225, 112}}, {{85, 62}, {175, 92}, {262, 122}}, {{75, 58}, {145, 80}, {215, 102}, {275, 126}}}
 local TALL_HEROES = {{-40, 200}, {-115, 236}, {-185, 268}}  -- em pé, o grupo fica embaixo, perto da lista, e os inimigos em cima: assim cada um é maior
 local TALL_FOES = {{{120, 70}}, {{75, 32}, {180, 84}}, {{30, 26}, {115, 52}, {195, 96}}, {{10, 24}, {75, 44}, {140, 68}, {205, 100}}}
 local STRIKE = {luz = "luz", brasa = "fogo", raiz = "raiz", agua = "agua", breu = "breu"}
@@ -36,10 +36,12 @@ local function picture(title, x, y, fields)
   fields["imagem.lisa"] = true
   return set(piece, fields)
 end
+-- A barra se lê em qualquer chão: contorno claro, fundo escuro e, dentro, a vida.
 local function bar(x, y, wide)
-  local back = picture("Vida, o fundo", x - wide / 2 - 2, y - 2, {["imagem.arquivo"] = "arte/branco.png", ["imagem.tamanho"] = {wide + 4, 11}, ["imagem.apoio"] = {0, 0}, ["imagem.cor"] = {0.16, 0.14, 0.24}, ["imagem.ordem"] = 400})
-  local front = picture("Vida", x - wide / 2, y, {["imagem.arquivo"] = "arte/branco.png", ["imagem.tamanho"] = {wide, 7}, ["imagem.apoio"] = {0, 0}, ["imagem.cor"] = {0.45, 0.85, 0.4}, ["imagem.ordem"] = 401})
-  return {back = back, front = front, wide = wide}
+  local function strip(what, out, color, order)
+    return picture(what, x - wide / 2 - out, y - out, {["imagem.arquivo"] = "arte/branco.png", ["imagem.tamanho"] = {wide + 2 * out, 8 + 2 * out}, ["imagem.apoio"] = {0, 0}, ["imagem.cor"] = color, ["imagem.ordem"] = order})
+  end
+  return {edge = strip("Vida, o contorno", 4.5, {0.96, 0.95, 0.9}, 399), back = strip("Vida, o fundo", 3, {0.13, 0.1, 0.2}, 400), front = strip("Vida", 0, {1, 1, 1}, 401), wide = wide}
 end
 -- Onde ficam os pés de cada um, pela forma da janela.
 local function spot(i)
@@ -68,7 +70,7 @@ local function rearrange()
   for i, body in ipairs(bodies) do
     local x, y = spot(i)
     local function go(piece, dx, dy) if piece then mudar(piece, "lugar.em", {x + dx, y + dy}) end end
-    go(body.piece, 0, 0); go(body.bar.back, -body.bar.wide / 2 - 2, 8); go(body.bar.front, -body.bar.wide / 2, 10); go(body.letter, -58, 13)
+    go(body.piece, 0, 0); go(body.bar.edge, -body.bar.wide / 2 - 4.5, 5.5); go(body.bar.back, -body.bar.wide / 2 - 3, 7); go(body.bar.front, -body.bar.wide / 2, 10); go(body.letter, -body.bar.wide // 2 - 16, 13)
     mudar(body.piece, "imagem.ordem", 100 + y)
     body.x, body.y = x, y
   end
@@ -83,10 +85,9 @@ end
 local function show_life(i)
   local body = bodies[i]
   local share = body.hp / body.most
-  mudar(body.bar.front, "imagem.visivel", body.hp > 0)
-  mudar(body.bar.back, "imagem.visivel", body.hp > 0)
-  mudar(body.bar.front, "imagem.tamanho", {math.max(1, body.bar.wide * share), 7})
-  mudar(body.bar.front, "imagem.cor", share > 0.5 and {0.45, 0.85, 0.4} or share > 0.25 and {0.97, 0.76, 0.3} or {0.93, 0.35, 0.35})
+  for _, strip in ipairs{"edge", "back", "front"} do mudar(body.bar[strip], "imagem.visivel", body.hp > 0) end
+  mudar(body.bar.front, "imagem.tamanho", {math.max(1, body.bar.wide * share), 8})
+  mudar(body.bar.front, "imagem.cor", share > 0.5 and {0.86, 1, 0.45} or share > 0.25 and {1, 0.62, 0.15} or {1, 0.3, 0.3})
 end
 local function build(group)
   tall = is_tall()

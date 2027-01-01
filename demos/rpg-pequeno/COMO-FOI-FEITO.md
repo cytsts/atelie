@@ -247,7 +247,7 @@ para devolver. O `limite` se tira: com ele a câmera não sai do mapa.
 | `camera.altura`, `camera.largura` | 580, 620 | 620, 500 |
 | `camera.desvio`, para baixo | 92 | 105 |
 | pés dos heróis | -95,62; -180,94; -262,122 | -40,200; -115,236; -185,268 |
-| um inimigo | 150,96 | 120,70 |
+| um inimigo | 150,120 | 120,70 |
 | dois | 110,70; 225,112 | 75,32; 180,84 |
 | três | 85,62; 175,92; 262,122 | 30,26; 115,52; 195,96 |
 | quatro | 75,58; 145,80; 215,102; 275,126 | 10,24; 75,44; 140,68; 205,100 |
@@ -259,12 +259,12 @@ Os pés se contam do meio do palco, com o y para baixo. Quem diz a forma é `jan
 |---|---|
 | -1 e 0 | o chão e o alto sem fim; o fundo de 640 por 480, e dois espelhados ao lado |
 | 100 + y | quem luta: quem está mais embaixo fica na frente |
-| 400, 401, 402 | o fundo da barra, a vida, a letra do inimigo |
+| 399 a 402 | o contorno claro da barra, o fundo escuro, a vida, a letra do inimigo |
 | 500 | os números |
 
 O desenho: `arte/lutam.png` tem uma fileira por herói (Dalva, Tião, Nara) e seis poses de 176 por 192: parado, respira, ataca, chama, apanha, caído. O inimigo tem dois
-quadros de 192. O nome, a folha e o tamanho na tela estão na ficha dele, em `desenho`, `folha` e `tamanho`: 140 pontos, o toco 168, o mineiro 176 e o chefe 300. Sem desenho, aparece uma
-sombra, e a luta segue. De cinco em diante, encolhem: vezes `1,27 - 0,084 × quantos`. A fase muda o desenho, se a ficha dela diz outro. A barra do herói tem 74 pontos, a do inimigo, até 84, e a de
+quadros de 192. O nome, a folha e o tamanho na tela estão na ficha dele, em `desenho`, `folha` e `tamanho`: 140 pontos, o toco 168, o mineiro 176 e o chefe 264. Sem desenho, aparece uma
+sombra, e a luta segue. De cinco em diante, encolhem: vezes `1,27 - 0,084 × quantos`. A fase muda o desenho, se a ficha dela diz outro. A vida é verde-clara, laranja até a metade e vermelha até um quarto: o contorno e o fundo a separam da grama. A barra do herói tem 74 pontos, a do inimigo, até 84, e a de
 quem passa de 250, 200.
 Ela é verde até metade da vida, amarela até um quarto, e depois vermelha. O golpe se toca com `golpe{}`, de `arte/golpes.quadros.toml`: cinco quadros de 0,07 s, um efeito por elemento.
 
