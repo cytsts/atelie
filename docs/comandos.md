@@ -28,6 +28,10 @@ Entre parênteses, o que pode faltar.
 | `prender` | `peca` (`pai`) | põe dentro de outra; sem `pai`, fica solta na cena |
 | `mudar` | `peca`, `campo`, `valor` | dá um valor a um campo, como `campo="vida.maxima"` |
 | `tirar` | `peca`, `campo` | tira um campo |
+| `trazer` | `arquivo` (`nome`, `numero`, `pai`, `em`, `para`) | traz um `.glb` ou `.gltf` de fora para a pasta do projeto e cria a peça que o mostra: [materiais.md](materiais.md) |
+| `revestir` | `peca` (`material`, `parte`) | dá um material do projeto à peça, ou a uma parte do modelo dela |
+
+`trazer` e `revestir` mexem com arquivos, e por isso não nascem com o editor: quem os quer os ensina, com `teach_models`. A ferramenta `cena` já ensina.
 
 Em `nomear`, `anotar`, `mudar` e `tirar`, `peca="cena"` é a cena inteira. Nesses e em `mover`, `girar` e `escalar`, `peca="porta/trinco"` é o trinco de dentro
 da porta, quando a porta é uma peça pronta.

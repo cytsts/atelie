@@ -35,3 +35,8 @@ target_link_libraries(atelie_script_test PRIVATE atelie::script)
 # Além dos dados, o teste olha quem inclui o Lua no núcleo e que nomes a biblioteca deixa para fora.
 add_test(NAME script COMMAND atelie_script_test "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/nucleo" $<TARGET_FILE:atelie_script>)
 set_tests_properties(script PROPERTIES REQUIRED_FILES "${CMAKE_SOURCE_DIR}/docs/scripts.md")
+add_executable(atelie_import_test import.cpp)
+atelie_defaults(atelie_import_test)
+target_link_libraries(atelie_import_test PRIVATE atelie::summary)
+add_test(NAME import COMMAND atelie_import_test ${CMAKE_CURRENT_BINARY_DIR} "${CMAKE_SOURCE_DIR}/docs" $<TARGET_FILE:cena>)
+set_tests_properties(import PROPERTIES REQUIRED_FILES "${CMAKE_SOURCE_DIR}/docs/comandos.md;${CMAKE_SOURCE_DIR}/docs/materiais.md")

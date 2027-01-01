@@ -3,12 +3,13 @@
 #include <cstdio>
 #include <filesystem>
 
-#include "atelie/commands.h"
+#include "atelie/import.h"
 
 using namespace atelie;
 
 static int list() {
-    const Editor editor;
+    Editor editor;
+    teach_models(editor, ".");
     for (const Command& c : editor.commands()) {
         std::string line = c.name;
         for (const Rule& r : c.rules) line += r.needed ? " " + r.name + "=" : " [" + r.name + "=]";
@@ -30,6 +31,7 @@ int main(int argc, char** argv) {
         auto scene = Scene::load(argv[i], flaws);
         if (scene && make) {
             Editor editor(std::move(*scene), &library, file);
+            teach_models(editor, ".");                      // a ferramenta roda na pasta do projeto
             const Answer a = editor.run(std::vector<std::string>(argv + 3, argv + argc));
             if (!a.ok) return printf("%s: nada mudou: %s\n", argv[i], a.said.c_str()), 1;
             if (!a.said.empty()) printf("%s\n", a.said.c_str());
