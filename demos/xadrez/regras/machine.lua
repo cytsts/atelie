@@ -159,6 +159,8 @@ end
 function Machine.start(game, budget)
   local t = {game = Chess.copy(game), budget = budget, nodes = 0, pause = math.huge, depth = 0, lists = {}, marks = {}, killers = {}, history = {}, best = {}}
   t.work = coroutine.create(function()
+    t.done = Chess.status(t.game) ~= "playing"
+    if t.done then return end                               -- acabou, em mate ou em qualquer empate: fica sem lance
     local moves = Chess.moves(t.game)
     t.move, t.done = moves[1], #moves < 2                   -- sem escolha, não há o que pensar
     for depth = 1, t.done and 0 or Deepest do
@@ -172,7 +174,8 @@ function Machine.start(game, budget)
   return t
 end
 
--- Pensa mais um pouco, até `slice` contas. Devolve o lance quando acabar, e nil enquanto pensa. Partida acabada não tem lance: aí vem false.
+-- Pensa mais um pouco, até `slice` contas. Devolve o lance quando acabar, e nil enquanto pensa. Partida acabada, pelo mate ou por empate, não tem
+-- lance: aí vem false.
 function Machine.continue(t, slice)
   if coroutine.status(t.work) == "suspended" then
     t.pause = t.nodes + slice
