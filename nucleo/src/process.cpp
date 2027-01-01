@@ -8,17 +8,26 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <cerrno>
 #include <cstring>
+#include <string_view>
 #include <utility>
 
 namespace atelie {
 constexpr size_t Most = size_t(1) << 20, Longest = size_t(1) << 16;  // de cada saída por vez, e de uma linha
 
-std::unique_ptr<Process> Process::start(const std::vector<std::string>& command, std::string& why) {
+std::unique_ptr<Process> Process::start(const std::vector<std::string>& command, std::string& why, const std::vector<std::string>& more) {
     std::vector<char*> words;
     for (const std::string& word : command) words.push_back(const_cast<char*>(word.c_str()));
     words.push_back(nullptr);
+    std::vector<char*> around;
+    for (const std::string& one : more) around.push_back(const_cast<char*>(one.c_str()));
+    for (char** one = environ; one && *one; one++) {
+        const std::string_view name = std::string_view(*one).substr(0, std::string_view(*one).find('='));
+        if (std::none_of(more.begin(), more.end(), [&](const std::string& m) { return std::string_view(m).substr(0, m.find('=')) == name; })) around.push_back(*one);
+    }
+    around.push_back(nullptr);
     int ends[3][2] = {{-1, -1}, {-1, -1}, {-1, -1}};        // a saída, a de erro, e por onde se sabe que o programa não abriu
     const auto shut = [&] { for (auto& pair : ends) for (int& one : pair) if (one >= 0) ::close(std::exchange(one, -1)); };
     bool good = !command.empty();
@@ -32,7 +41,7 @@ std::unique_ptr<Process> Process::start(const std::vector<std::string>& command,
         sigemptyset(&none), sigprocmask(SIG_SETMASK, &none, nullptr), ::signal(SIGPIPE, SIG_DFL);
         if (dup2(nothing, 0) >= 0 && dup2(ends[0][1], 1) >= 0 && dup2(ends[1][1], 2) >= 0) {
             for (int other = 3; other < 1024; other++) if (other != ends[2][1]) ::close(other);  // o que o motor abriu sem fechar para os filhos
-            execv(words[0], words.data());
+            execve(words[0], words.data(), around.data());
         }
         const int wrong = errno;
         _exit(write(ends[2][1], &wrong, sizeof wrong) == sizeof wrong ? 127 : 126);
