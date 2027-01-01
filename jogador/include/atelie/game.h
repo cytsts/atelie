@@ -110,6 +110,7 @@ private:
     void touch(Vec2 pixel, const GameView&);                // avisa o script da imagem da frente, com o lugar na cena
     void arrive() { if (!next.empty()) enter(std::exchange(next, {})); }
     void check(const Scene&);
+    bool within(const std::string& file) const;             // como `inside`, sem avisar
     bool busy(const char* what);                            // um script está rodando, e isto acabaria com ele: avisa
     void deliver();                                         // entrega os avisos da fila, se nenhum script está rodando
     void refresh();

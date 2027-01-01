@@ -91,7 +91,7 @@ A peça criada no meio do jogo, com `criar` ou `usar`, ganha o script dela no pa
 `bala-00001`, e o mesmo jogo dá sempre os mesmos. A peça apagada no meio do passo não recebe mais nada. Jogando, nada se guarda para desfazer.
 
 **Os limites.** Cabem mil peças com script: as outras ficam sem, com aviso. E tudo o que o jogo abre fica na pasta do projeto: caminho com `..`, ou por
-um atalho que leva para fora, é recusado.
+um atalho que leva para fora, é recusado. Vale também para a peça pronta, de `cena.arquivo` ou de `usar`.
 
 **O tempo.** Todo passo dura 1/60 de segundo, em qualquer tela: o mesmo jogo anda igual em toda máquina, e um teste repete a partida. Quem muda é quantos
 passos cabem em cada quadro desenhado. Cabem até cinco: se a máquina não dá conta, o jogo anda mais devagar, e não trava.

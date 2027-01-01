@@ -531,6 +531,30 @@ static void waits_turn() {
         check(said == "não abriu; não abriu; " && g.troubles.size() == 4 && g.editor().piece("teima"), "de dentro de um script, o jogo não anda, não abre e não fecha: " + said + all(g.troubles));
     }
 }
+// A peça pronta também é um arquivo que o jogo abre: por um atalho, de arquivo ou de pasta, a cena e o script não a tiram de fora.
+static void nests_inside() {
+    const std::string part = "[cena]\nformato = 1\ntipo = \"2d\"\n\n[dentro]\nimagem.arquivo = \"folha.png\"\n";
+    write("pequeno-fora/fora.cena.toml", part), write("pequeno/partes/boa.cena.toml", part);
+    write("pequeno/partes/leva.cena.toml", "[cena]\nformato = 1\ntipo = \"2d\"\n\n[funda]\ncena.arquivo = \"atalho/fora.cena.toml\"\n");
+    std::error_code ignored;
+    const std::string here = root + "/pequeno/";
+    for (const char* name : {"atalho", "solta.cena.toml", "certa.cena.toml"}) std::filesystem::remove(here + name, ignored);
+    std::filesystem::create_directory_symlink(root + "/pequeno-fora", here + "atalho");
+    std::filesystem::create_symlink(root + "/pequeno-fora/fora.cena.toml", here + "solta.cena.toml"), std::filesystem::create_symlink("partes/boa.cena.toml", here + "certa.cena.toml");
+    write("pequeno/usa.lua", "local eu\nfunction comeco(quem) eu = quem; usar{arquivo = ler(eu, \"pede.este\"), numero = eu .. \"-nova\"} end\n");
+    const auto asks = [](const std::string& id, const std::string& file) { return "\n[" + id + "]\nscript.arquivo = \"usa.lua\"\npede.este = \"" + file + "\"\n"; };
+    Game g;
+    if (!small(g, "\n[a]\ncena.arquivo = \"atalho/fora.cena.toml\"\n\n[b]\ncena.arquivo = \"solta.cena.toml\"\n\n[c]\ncena.arquivo = \"certa.cena.toml\"\n\n[d]\ncena.arquivo = \"partes/leva.cena.toml\"\n" + asks("e", "atalho/fora.cena.toml") + asks("f", "solta.cena.toml") + asks("g", "certa.cena.toml"))) return;
+    const auto& pieces = g.scene().pieces;
+    for (const char* id : {"a/dentro", "b/dentro", "d/funda/dentro", "e-nova", "f-nova"}) check(!pieces.contains(id), std::string(id) + " não entra");
+    for (const char* id : {"c/dentro", "g-nova/dentro"}) check(pieces.contains(id), std::string(id) + ", de um atalho para dentro, entra");
+    const std::string said = all(g.troubles);
+    for (const char* name : {"atalho/fora.cena.toml", "solta.cena.toml"}) for (const char* who : {"a.cena.toml: ", "usa.lua, linha 2: "}) {
+        bool told = false;
+        for (const std::string& t : g.troubles) told |= t.starts_with(who) && t.find(std::string(name) + ": fica fora da pasta do projeto") != t.npos;
+        check(told, std::string(who) + name + " é dito: " + said);
+    }
+}
 static void closes_in_order() {
     struct Part : Module {
         std::vector<std::string>* log;
@@ -607,7 +631,7 @@ int main(int argc, char** argv) {
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), survives_big_numbers(), complains();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), survives_big_numbers(), complains();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

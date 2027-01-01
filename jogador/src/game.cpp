@@ -77,12 +77,15 @@ void Game::close() {
     while (!parts.empty()) parts.pop_back();
 }
 // O que conta é o lugar de verdade, e não o que está escrito: um atalho também não leva para fora.
-bool Game::inside(const std::string& name) {
+bool Game::within(const std::string& name) const {
     std::error_code wrong;
     const auto home = std::filesystem::canonical(folder, wrong), real = wrong ? home : std::filesystem::weakly_canonical(std::filesystem::path(folder) / name, wrong);
-    if (!wrong && name.find('\0') == name.npos && std::mismatch(home.begin(), home.end(), real.begin(), real.end()).first == home.end()) return true;
-    trouble(name + ": fica fora da pasta do projeto");
-    return false;
+    return !wrong && name.find('\0') == name.npos && std::mismatch(home.begin(), home.end(), real.begin(), real.end()).first == home.end();
+}
+bool Game::inside(const std::string& name) {
+    const bool yes = within(name);
+    if (!yes) trouble(name + ": fica fora da pasta do projeto");
+    return yes;
 }
 bool Game::busy(const char* what) {
     if (running) trouble(std::string(what) + ": um script está rodando, e isto só se faz depois que ele volta");
@@ -96,7 +99,8 @@ bool Game::enter(const std::string& scene) {
     if (read && !read->flat) trouble(scene + ": esta cena é 3D, e o jogador só roda as 2D"), read.reset();
     if (!read) return false;
     leave();
-    file = scene, library = std::make_unique<Library>(folder), live = std::make_unique<Editor>(std::move(*read), library.get(), file), live->counted = 0;
+    file = scene, library = std::make_unique<Library>(folder), library->allows = [this](const std::string& f) { return within(f); };
+    live = std::make_unique<Editor>(std::move(*read), library.get(), file), live->counted = 0;
     for (const Field& f : fields()) live->teach(f.rule);
     seen.reset(), settled.reset(), sprites = Sprites(), offered = functions();
     check(look());
