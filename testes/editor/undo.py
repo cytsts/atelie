@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: MIT
-"""Cem passos na janela do editor, como quem usa, numa tela virtual: clica para criar, arrasta as alças, escreve números, duplica com Ctrl+D e pelo
-botão, apaga com Delete e pelo botão. Depois aperta Ctrl+Z cem vezes, grava e compara o arquivo com o do começo, byte a byte; refaz os cem, grava e
+"""Muitos passos na janela do editor, como quem usa, numa tela virtual: clica para criar, arrasta as alças, escreve números, duplica com Ctrl+D e pelo
+botão, apaga com Delete e pelo botão. Depois aperta Ctrl+Z uma vez por passo, grava e compara o arquivo com o do começo, byte a byte; refaz todos, grava e
 compara com o do fim. No caminho, a escolha nunca fica numa peça que sumiu, nem com um arrasto no meio. Por fim, a gravação dos gestos é repetida
-sem janela, e a foto tem de ser a mesma. Uso: undo.py <atelie_editor_window> <atelie_compare> <pasta>"""
+sem janela, e a foto tem de ser a mesma. São onze passos por volta, e um antes delas:
+nove voltas dão cem. Uso: undo.py <atelie_editor_window> <atelie_compare> <pasta> <voltas, de 1 a 9>"""
 import json, math, re, shutil, subprocess, sys, tomllib
 from pathlib import Path
 
@@ -15,7 +16,11 @@ folder = Path(sys.argv[3]).resolve() / "editor-desfazer"
 shutil.rmtree(folder, ignore_errors=True)
 (folder / "projeto" / "pecas").mkdir(parents=True)
 kept, size, scene, recorded = folder / "arrumacao", ("--tela", "960x540"), folder / "projeto" / "rua.cena.toml", folder / "gravado.txt"
-ROUNDS = 9                                                 # um arrasto que gruda e vira, e nove voltas de onze passos: cem
+ROUNDS = int(sys.argv[4])
+assert 1 <= ROUNDS <= 9, "as voltas vão de 1 a 9: mais do que isso não cabe no chão da vista"
+STEPS, KEPT = 1 + 11 * ROUNDS, 2 + 2 * ROUNDS              # um arrasto que gruda e vira, e onze passos por volta; no fim ficam as duas paredes e, de cada volta, uma cópia e um poste
+MIDDLE = ROUNDS // 2                                       # a volta em que se para no meio do desfazer
+GONE = 1 + 11 * MIDDLE + 8                                 # quantos passos há quando a caixa dela acaba de ser apagada: é o oitavo da volta. A cópia nasceu no quinto
 START = ["grupo", ">vaso", "a", "b", "de", "4"]            # a lista do começo, em árvore e por ordem de nome
 
 # O projeto: uma rua com duas paredes, a segunda virada, um grupo com um vaso dentro, e um poste que serve de peça pronta.
@@ -190,12 +195,12 @@ with Screen() as t:
             choose("grupo"), t.tap("Delete")
             step("Delete apaga o grupo, com o vaso que estava nele")
             assert "grupo" not in listed() and ">vaso" not in listed() and chosen() == "-", f"o grupo apagado, ou o que estava nele, continua na lista: {listed()}"
-    assert steps == 100 and len(listed()) == 2 + 2 * ROUNDS + 2, f"eram cem passos, e a cena acabava com vinte peças: {steps}, {listed()}"
+    assert steps == STEPS and len(listed()) == KEPT + 2, f"eram {STEPS} passos, e a cena acabava com {KEPT} peças: {steps}, {listed()}"
     end = save()
     names = sorted(piece["nome"] for number, piece in tomllib.loads(end.decode()).items() if number != "cena")
-    assert len(names) == len(set(names)) == 20 and "Caixa 10" in names and "poste 9" in names, f"cada peça criada devia ter um nome só dela: {names}"
+    assert len(names) == len(set(names)) == KEPT and f"Caixa {ROUNDS + 1}" in names and ("poste" if ROUNDS == 1 else f"poste {ROUNDS}") in names, f"cada peça criada devia ter um nome só dela: {names}"
 
-    # A volta: cem vezes Ctrl+Z. No meio, escolhe-se uma caixa que o desfazer ainda vai tirar.
+    # A volta: um Ctrl+Z por passo. No meio, escolhe-se uma caixa que o desfazer ainda vai tirar.
     def back(times, key="Control_L"):
         global steps
         for held in key.split("+"):
@@ -203,33 +208,33 @@ with Screen() as t:
         for _ in range(times):
             t.tap("z")
             steps += -1 if key == "Control_L" else 1
-            assert p.wait(lambda: p.last("passos ") == f"passos {steps} {100 - steps}", 10), f"cada {key}+Z anda um passo: {p.last('passos ')}, e eram {steps}"
+            assert p.wait(lambda: p.last("passos ") == f"passos {steps} {STEPS - steps}", 10), f"cada {key}+Z anda um passo: {p.last('passos ')}, e eram {steps}"
             assert sound(), f"com {steps} passos, a escolha ficou em {chosen()}, que não está na lista: {listed()}"
         for held in reversed(key.split("+")):
             t.key(held, False)
 
-    back(47)
-    assert copies[4] in listed() and boxes[4] not in listed(), f"com 53 passos, a cópia da quinta volta estava na cena, e a caixa tinha acabado de sair: {listed()}"
-    choose(copies[4])
+    back(STEPS - GONE)
+    assert copies[MIDDLE] in listed() and boxes[MIDDLE] not in listed(), f"com {GONE} passos, a cópia da volta do meio estava na cena, e a caixa tinha acabado de sair: {listed()}"
+    choose(copies[MIDDLE])
     back(3)
-    assert chosen() == copies[4] and boxes[4] in listed(), "desfazer o que mexeu numa peça não larga a escolha dela, e a caixa apagada volta com o mesmo número"
+    assert chosen() == copies[MIDDLE] and boxes[MIDDLE] in listed(), "desfazer o que mexeu numa peça não larga a escolha dela, e a caixa apagada volta com o mesmo número"
     back(1)
-    assert chosen() == "-" and copies[4] not in listed(), "desfeito o Ctrl+D, a cópia escolhida saiu, e a escolha saiu junto"
-    back(49)
-    assert p.last("passos ") == "passos 0 100" and listed() == START, f"desfeitos os cem, a lista devia ser a do começo: {listed()}"
+    assert chosen() == "-" and copies[MIDDLE] not in listed(), "desfeito o Ctrl+D, a cópia escolhida saiu, e a escolha saiu junto"
+    back(GONE - 4)
+    assert p.last("passos ") == f"passos 0 {STEPS}" and listed() == START, f"desfeitos todos, a lista devia ser a do começo: {listed()}"
     chord("Control_L", "z")
-    p.expect(lambda: p.last("aviso ") == "aviso Não há o que desfazer." and p.last("passos ") == "passos 0 100", "depois dos cem, não há mais o que desfazer")
+    p.expect(lambda: p.last("aviso ") == "aviso Não há o que desfazer." and p.last("passos ") == f"passos 0 {STEPS}", "depois do último, não há mais o que desfazer")
     undone = save()
-    assert undone == begin, "depois de desfazer os cem passos, o arquivo gravado não é igual ao do começo, byte a byte"
-    print("certo: desfeitos os cem, o arquivo gravado é igual ao do começo, byte a byte")
+    assert undone == begin, "depois de desfazer todos os passos, o arquivo gravado não é igual ao do começo, byte a byte"
+    print(f"certo: desfeitos os {STEPS} passos, o arquivo gravado é igual ao do começo, byte a byte")
 
-    # E a ida de novo: cem vezes Ctrl+Shift+Z.
-    back(100, "Control_L+Shift_L")
+    # E a ida de novo: um Ctrl+Shift+Z por passo.
+    back(STEPS, "Control_L+Shift_L")
     chord("Control_L", "Shift_L", "z")
-    p.expect(lambda: p.last("aviso ") == "aviso Não há o que refazer." and p.last("passos ") == "passos 100 0", "depois dos cem, não há mais o que refazer")
+    p.expect(lambda: p.last("aviso ") == "aviso Não há o que refazer." and p.last("passos ") == f"passos {STEPS} 0", "depois do último, não há mais o que refazer")
     redone = save()
-    assert redone == end, "depois de refazer os cem passos, o arquivo gravado não é igual ao do fim, byte a byte"
-    print("certo: refeitos os cem, o arquivo gravado é igual ao do fim, byte a byte")
+    assert redone == end, "depois de refazer todos os passos, o arquivo gravado não é igual ao do fim, byte a byte"
+    print(f"certo: refeitos os {STEPS} passos, o arquivo gravado é igual ao do fim, byte a byte")
     assert chosen() == "-"
 
     t.tap("F10")
@@ -241,7 +246,7 @@ scene.write_bytes(begin)
 done = subprocess.run([program, "--sem-janela", *size, scene, folder / "repetida.png", recorded], capture_output=True, text=True, timeout=180)
 assert done.returncode == 0 and (folder / "repetida.png").is_file(), f"a repetição não chegou ao fim: {done.stdout[-600:]}{done.stderr[-600:]}"
 told = done.stdout.splitlines()
-assert next(line for line in reversed(told) if line.startswith("passos ")) == "passos 100 0", "a repetição sem janela não chegou aos mesmos cem passos"
+assert next(line for line in reversed(told) if line.startswith("passos ")) == f"passos {STEPS} 0", f"a repetição sem janela não chegou aos mesmos {STEPS} passos"
 assert shape(scene.read_text()) == shape(end.decode()), "a repetição sem janela não chegou à mesma cena"
 assert changed("janela", "repetida") == 0, "a janela não mostra o mesmo que a repetição sem ela"
 print("as fotos conferem: a janela mostra o mesmo que a repetição sem ela")

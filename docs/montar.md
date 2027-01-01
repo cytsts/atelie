@@ -164,7 +164,8 @@ acompanham o giro que a peça já tem.
 | `editor-assemble` | o mesmo por roteiro escrito, sem janela, e depois com o mouse e o teclado: clica, arrasta a seta, solta perto do ponto, confere a cena gravada e a foto | placa de vídeo e `Xvfb` |
 | `editor-undo` | cem passos com o mouse e o teclado, cem vezes Ctrl+Z e o arquivo gravado igual ao do começo; refeitos, igual ao do fim; e a foto igual à de quem repete a gravação sem janela | placa de vídeo e `Xvfb` |
 
-Os dois de janela usam uma tela virtual: nada aparece nem mexe na sua. Sem placa, rodam como `editor-assemble-no-card` e `editor-undo-no-card`.
+Os dois de janela usam uma tela virtual: nada aparece nem mexe na sua. Sem placa, rodam como `editor-assemble-no-card` e `editor-undo-no-card`;
+este, com 34 passos em vez de cem, porque ali cada quadro demora muito mais.
 
 ## Falta
 
