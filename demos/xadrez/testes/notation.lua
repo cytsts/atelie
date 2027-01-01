@@ -39,6 +39,26 @@ test("o lance como se escreve", function()
   equal(Chess.read_move(s, "Kg1"), nil, "roque não se escreve como lance de rei")
 end)
 
+test("lance escrito errado não é lido como outro", function()
+  local function refused(moves, text)
+    local s = play(Chess.read_position(), moves)
+    local move, why = Chess.read_move(s, text)
+    equal(move, nil, text .. " depois de " .. moves)
+    equal(why, "lance que não é possível: " .. text, "o motivo")
+  end
+  refused("e4 d5", "d5")                                    -- só exd5 chega lá
+  refused("e4 d5", "xd5")
+  refused("e4 d5", "4xd5")
+  refused("e4 a6 e5 d5", "d6")                              -- de passagem também diz a coluna
+  refused("e4 d5", "exe5")                                  -- andar não é tomar
+  refused("e4 d5", "Nxf3")
+  local game, why = from_pgn("1. e4 d5 2. d5 *")
+  equal(game, false, "no PGN")
+  equal(why, "PGN: lance 2: lance que não é possível: d5", "o motivo no PGN")
+  local s = play(Chess.read_position(), "e2-e4 d7-d5 e4xd5 Ng8-f6 Ng1-f3 Nf6xd5 h4 a6 h5 g7g5 hxg6")
+  equal(Chess.write_position(s), "rnbqkb1r/1pp1pp1p/p5P1/3n4/8/5N2/PPPP1PP1/RNBQKB1R b KQkq - 0 6", "com a casa de saída continua valendo")
+end)
+
 local Short = [=[
 [Event "Casual \"de \\ domingo\""]
 [Site "?"]

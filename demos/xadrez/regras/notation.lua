@@ -125,13 +125,15 @@ function Chess.write_move(s, move)
   return text .. (check and (n == 0 and "#" or "+") or "")
 end
 
--- O lance que esse texto diz, nesta posição. Aceita também 0-0, e2-e4 e os sinais do fim, como + e !?.
+-- O lance que esse texto diz, nesta posição. Aceita também 0-0, e2-e4 e os sinais do fim, como + e !?. Peão que toma diz de que coluna sai, e x
+-- só onde há o que tomar: "d5" não é exd5, nem "exe5" é e5.
 function Chess.read_move(s, text)
   local bare = text:gsub("[+#!?]+$", ""):gsub("0", "O")
   local castle = bare == "O-O" and 2 or bare == "O-O-O" and -2
-  local letter, file, rank, target, becomes = bare:match("^([NBRQK]?)([a-h]?)([1-8]?)[x-]?([a-h][1-8])=?([NBRQ]?)$")
+  local letter, file, rank, mark, target, becomes = bare:match("^([NBRQK]?)([a-h]?)([1-8]?)([x-]?)([a-h][1-8])=?([NBRQ]?)$")
   if not castle and not target then return nil, "não é um lance: " .. text end
   local piece = castle and 6 or letter == "" and 1 or Letters:find(letter, 1, true)
+  if piece == 1 and file == "" then file = target:sub(1, 1) end
   local promotion = not castle and becomes ~= "" and Letters:find(becomes, 1, true) or 0
   local found
   for _, one in ipairs(Chess.moves(s)) do
@@ -143,6 +145,7 @@ function Chess.read_move(s, text)
     else
       same = same and Chess.name(to) == target and (file == "" or name:sub(1, 1) == file) and (rank == "" or name:sub(2, 2) == rank)
         and not (piece == 6 and math.abs(to - from) == 2)
+        and (mark ~= "x" or s.board[to] ~= 0 or piece == 1 and (to - from) % 10 ~= 0)
     end
     if same then
       if found then return nil, "mais de uma peça pode fazer " .. text end
