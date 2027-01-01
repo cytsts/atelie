@@ -26,6 +26,9 @@ malha.arquivo = "modelos/vaso.glb"
 
 Há um exemplo [em 2D](../testes/nucleo/praca.cena.toml) e um [em 3D](../testes/nucleo/patio.cena.toml).
 
+`formato` é a versão do arquivo. Só sobe quando uma mudança quebra as cenas que já existem, e o Ateliê novo continua abrindo as antigas:
+[formatos.md](formatos.md).
+
 ## Peças
 
 Cada peça começa pelo **número fixo** dela, entre colchetes. Ele não muda quando o nome muda, e é por ele que as outras a chamam. O Ateliê faz um a

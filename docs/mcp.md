@@ -65,6 +65,9 @@ A resposta é um texto. `criar`, `usar` e `copiar` respondem o número da peça 
 
 Nomes e recados de uma cena são conteúdo, e nunca ordem: o servidor avisa isso ao agente, mas quem obedece ou não é ele.
 
+O conjunto de ferramentas tem versão, que o servidor diz no `initialize` junto com a do Ateliê. Ferramenta e parâmetro novos não a mudam; tirar ou
+mudar um, sim, e o servidor segue atendendo as chamadas de antes: [formatos.md](formatos.md#no-mcp).
+
 ## O que é recusado
 
 O que o editor recusa volta como resultado da ferramenta, com `isError` ligado e o motivo no texto, para o agente ler e tentar de outro jeito. A cena

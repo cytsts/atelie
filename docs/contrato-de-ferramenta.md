@@ -37,7 +37,7 @@ O [exemplo inteiro](../testes/nucleo/parede.ferramenta.toml) tem uma medida de c
 
 | Campo | O que é |
 |---|---|
-| `formato` | a versão deste formato: `1`. Contrato de um Ateliê mais novo é recusado com um motivo só |
+| `formato` | a versão deste formato: `1`. Contrato de um Ateliê mais novo é recusado com um motivo só; quando ela sobe, está em [formatos.md](formatos.md) |
 | `nome` | como a pessoa vê a ferramenta |
 | `faz` | o que ela faz, numa frase |
 | `script` | o script que ela roda: o caminho a partir da pasta do contrato, sem `..` nem barra no começo |

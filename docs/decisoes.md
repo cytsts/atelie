@@ -2,6 +2,12 @@
 
 Uma por parágrafo, com o motivo. A mais nova em cima.
 
+**01/01/2027 — Formato só muda de versão quando quebra, e quem quebra deixa um conversor com teste.** Campo novo com padrão não pede versão: senão
+ela sobe a cada tarefa e deixa de dizer alguma coisa. Quem cobra é um teste, e não a memória de quem revisa: os arquivos de exemplo de cada versão
+ficam guardados, com o que o leitor entende deles ao lado, e as ferramentas do MCP, numa foto. No MCP a versão das ferramentas vai em `_meta`, porque
+`serverInfo` só tem nome e versão, e o conversor é o servidor seguir atendendo as chamadas de antes. A foto reprova também a ferramenta nova, até ela
+entrar: o que fica de fora dela pode mudar sem ninguém ver. [Formatos](formatos.md).
+
 **31/12/2026 — A partida guardada é texto com soma, e a de antes fica ao lado.** Texto, com os valores escritos como na cena, porque o leitor já
 existia e um defeito se lê a olho. A soma vai na primeira linha porque texto cortado no fim de uma linha parece inteiro. Uma cópia de segurança só,
 a gravação anterior: cobre a queda de luz e o disco cheio sem encher o celular. [Salvar](salvar.md).
