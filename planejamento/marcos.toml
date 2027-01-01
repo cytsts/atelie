@@ -1029,9 +1029,9 @@ tamanho = "G"
 
 [[marco.tarefa]]
 id = "6.22"
-titulo = "SVG e animação Lottie"
+titulo = "SVG nas telas"
 valor = "ícone e enfeite nítidos em qualquer tamanho"
-pronto = "o ThorVG (MIT), inteiro em motor/externos e com o crédito, lê SVG e Lottie e só os transforma em imagem; texto, caixas e botões continuam nas nossas telas, desenhados pelo The Forge; a imagem é refeita quando o tamanho muda, e guardada; arquivo estragado ou que aponte para fora do projeto é recusado"
+pronto = "o ThorVG (MIT), da 1.2.0 em diante e com o crédito, transforma o SVG do projeto em imagem quando o jogo é montado, num programa à parte, com teto de tempo e de memória; o jogo pronto leva só as imagens, nos tamanhos pedidos, e nunca abre SVG; texto, caixas e botões continuam nas nossas telas; arquivo estragado, ou que aponte para fora do projeto, é recusado com o motivo; Lottie fica para depois, pelas falhas de segurança que teve em 2026"
 depende = ["5.6"]
 quem = "qualquer"
 tamanho = "M"
