@@ -20,22 +20,48 @@ void finish(Mesh& m) {
         part.material = int(m.materials.size());
         m.materials.emplace_back();
     }
+    if (m.pulls.size() != m.points.size()) m.pulls.clear();
+    const bool boned = !m.pulls.empty();                    // os ossos de cada ponto vão junto com ele: iguais só os que também são puxados igual
     std::vector<unsigned> where(m.points.size());
-    const size_t left = meshopt_generateVertexRemap(where.data(), m.indices.data(), m.indices.size(), m.points.data(), m.points.size(), sizeof(Point));
+    const meshopt_Stream both[2] = {{m.points.data(), sizeof(Point), sizeof(Point)}, {m.pulls.data(), sizeof(Pull), sizeof(Pull)}};
+    const size_t left = meshopt_generateVertexRemapMulti(where.data(), m.indices.data(), m.indices.size(), m.points.size(), both, boned ? 2 : 1);
     std::vector<Point> points(left);
+    std::vector<Pull> pulls(boned ? left : 0);
     meshopt_remapVertexBuffer(points.data(), m.points.data(), m.points.size(), sizeof(Point), where.data());
+    if (boned) meshopt_remapVertexBuffer(pulls.data(), m.pulls.data(), m.pulls.size(), sizeof(Pull), where.data());
     meshopt_remapIndexBuffer(m.indices.data(), m.indices.data(), m.indices.size(), where.data());
     for (const auto& level : m.levels) for (const auto& part : level.parts) {
         uint32_t* const at = m.indices.data() + part.first;
         meshopt_optimizeVertexCache(at, at, part.count, left);
         meshopt_optimizeOverdraw(at, at, part.count, &points[0].p.x, left, sizeof(Point), 1.05f);
     }
-    m.points.resize(left);
-    m.points.resize(meshopt_optimizeVertexFetch(m.points.data(), m.indices.data(), m.indices.size(), points.data(), left, sizeof(Point)));
+    where.resize(left);
+    const size_t used = meshopt_optimizeVertexFetchRemap(where.data(), m.indices.data(), m.indices.size(), left);
+    m.points.resize(used), m.pulls.resize(boned ? used : 0);
+    meshopt_remapVertexBuffer(m.points.data(), points.data(), left, sizeof(Point), where.data());
+    if (boned) meshopt_remapVertexBuffer(m.pulls.data(), pulls.data(), left, sizeof(Pull), where.data());
+    meshopt_remapIndexBuffer(m.indices.data(), m.indices.data(), m.indices.size(), where.data());
     Vec3 low{INFINITY, INFINITY, INFINITY}, high = -low;
     for (const Point& q : m.points) for (int i = 0; i < 3; i++) low[i] = std::min(low[i], q.p[i]), high[i] = std::max(high[i], q.p[i]);
     m.middle = (low + high) * .5f, m.radius = 0;
     for (const Point& q : m.points) m.radius = std::max(m.radius, length(q.p - m.middle));
+}
+
+Pull pull(const uint16_t* joints, const float* weights, size_t count) {
+    Pull out;
+    float most[4] = {};
+    for (size_t i = 0; i < count; i++) {                    // os quatro maiores, do maior para o menor
+        float w = weights[i];
+        uint16_t j = joints[i];
+        for (int k = 0; k < 4 && w > 0; k++) if (w > most[k]) std::swap(w, most[k]), std::swap(j, out.joint[k]);
+    }
+    const float total = most[0] + most[1] + most[2] + most[3];
+    if (!(total > 0) || !std::isfinite(total)) return Pull{{count ? joints[0] : uint16_t(0)}};  // ninguém puxa: fica com o primeiro
+    int sum = 0;
+    for (int k = 0; k < 4; k++) out.share[k] = uint8_t(std::lround(most[k] / total * 255)), sum += out.share[k];
+    out.share[0] = uint8_t(out.share[0] + 255 - sum);       // o arredondamento sobra ou falta no maior, que é onde menos se nota
+    for (int k = 0; k < 4; k++) if (!out.share[k]) out.joint[k] = 0;
+    return out;
 }
 
 void add_levels(Mesh& m) {

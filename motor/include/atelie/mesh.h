@@ -17,6 +17,12 @@ struct Point {                                              // 28 bytes, como a 
 };
 static_assert(sizeof(Point) == 28);
 
+struct Pull {                                               // os ossos que puxam um ponto, e quanto cada um: de 0 a 255, e somam 255
+    uint16_t joint[4] = {};
+    uint8_t share[4] = {255, 0, 0, 0};
+};
+static_assert(sizeof(Pull) == 12);
+
 struct Material {                                           // o do glTF: cor, quanto é áspero e quanto é metal
     std::string name;
     Vec4 color{1, 1, 1, 1};
@@ -37,10 +43,12 @@ struct Mesh {
     std::vector<Pixels> images;                             // RGBA; vazia se não deu para ler
     Vec3 middle;
     float radius = 0;                                       // a bola que guarda tudo
+    std::vector<Pull> pulls;                                // na malha com ossos, um por ponto; nas outras, vazia. Os ossos estão em `animation.h`
 };
 
 // Quem lê de um arquivo é `load_mesh`, em `model.h`. Quem faz por código enche `points`, `indices`, `materials` e a primeira de `levels`, e chama estas duas.
 void finish(Mesh&);                                         // junta os pontos iguais, põe as faces em boa ordem para a placa e mede
+Pull pull(const uint16_t* joints, const float* weights, size_t count);  // os quatro ossos que mais puxam, com os pesos acertados para somarem 255
 void add_levels(Mesh&);                                     // faz as versões de longe, cada uma com perto da metade da anterior
 
 // Abre uma lista comprimida como a EXT_meshopt_compression do glTF pede. Falso se o que veio está estragado.
