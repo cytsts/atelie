@@ -177,9 +177,9 @@ sprites.arrange(camera, on_gpu.sheets, width(), height());
 on_gpu.draw(cmd, frame, sprites, width(), height());
 ```
 
-`show` põe na lista das [imagens 2D](imagens-2d.md) os azulejos que estão na tela, e só eles: o custo é o da tela, e não o do mapa. Vale com zoom,
-giro e paralaxe. Cada camada do mapa vai para a camada de `Sprites` que tem o mesmo número fixo no nome; se não há, é criada com a mesma ordem. Quem
-quer paralaxe numa camada do mapa cria antes a camada de `Sprites` com esse nome.
+`show` põe na lista das [imagens 2D](imagens-2d.md) os azulejos que estão na tela, e só eles: o custo é o da tela, e não o do mapa. Vale com zoom, giro e
+paralaxe. Cada camada do mapa vai para a camada de `Sprites` que tem o mesmo número fixo no nome; se não há, é criada, e segue a ordem e a paralaxe do
+mapa. Quem quer outras cria antes a camada de `Sprites` com esse nome.
 
 Não há costura: cada azulejo fica em lugar inteiro, apoiado no canto, e dois vizinhos dividem o mesmo canto. O último argumento de `show` é onde
 fica o canto do lugar `[0, 0]`, em pontos da cena, para quem precisa do mapa em outro ponto.

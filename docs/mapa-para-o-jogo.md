@@ -63,8 +63,8 @@ if mapa then viajar(mapa, passagem_em(eu, "chega"), passagem_em(eu, "olha")) end
 ## O fundo
 
 Uma camada com `paralaxe` diferente de 1 anda em outra velocidade: 0.5 é a metade da câmera, 0 fica parada na tela, e mais de 1 passa na frente, mais
-depressa. Várias camadas com números diferentes dão a profundidade. `show` cria a camada de desenho já assim; a que o jogo criou antes, com o mesmo nome,
-fica como ele quis.
+depressa. Várias camadas com números diferentes dão a profundidade. `show` cria a camada de desenho já assim, e ela segue o mapa, também quando se troca de
+mapa; a que o jogo criou antes, com o mesmo nome, fica como ele quis.
 
 ## O mapa que dá a volta
 

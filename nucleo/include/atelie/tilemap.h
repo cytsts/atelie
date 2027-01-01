@@ -179,7 +179,8 @@ private:
 };
 
 // O desenho: põe em `sprites.list` os azulejos que a câmera vê, e só eles. O custo é o da tela, e não o do mapa. Cada camada do mapa vai para
-// a camada de `sprites` que tem o mesmo número fixo no nome; se não há, ela é criada, com a mesma ordem. `image` é a folha, pelo número que
+// a camada de `sprites` que tem o mesmo número fixo no nome; se não há, ela é criada, e segue a ordem e a
+// paralaxe do mapa, também quando se troca de mapa; a que o jogo criou fica como ele quis. `image` é a folha, pelo número que
 // `SpriteRenderer::add` devolveu, e `origin` é onde fica o canto do lugar 0 0, em pontos da cena: inteiro, para não abrir fresta.
 // O mapa que dá a volta se repete até encher a tela, e a câmera pode seguir andando sem voltar. `around` falso mostra uma vez só.
 // Devolve quantos pôs.

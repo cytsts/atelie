@@ -42,6 +42,7 @@ struct Layer {
     Vec2 offset;                                            // deslocamento próprio, em pontos da cena
     float opacity = 1;
     bool visible = true;
+    bool from_map = false;                                  // criada por `show`, do mapa de azulejos, que acerta a ordem e a paralaxe dela a cada quadro
 };
 
 struct Camera2D {

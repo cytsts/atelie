@@ -178,6 +178,16 @@ static void depth() {
     const Camera2D a{.at = {0, 0}}, b{.at = {100, 40}};
     const auto moved = [&](const Layer& l) { const Vec2 p = a.to_screen({50, 50}, l, 320, 200), q = b.to_screen({50, 50}, l, 320, 200); return std::array{p.x - q.x, p.y - q.y}; };
     check(moved(back) == std::array{50.f, 10.f} && moved(s.layers[size_t(s.find_layer("chao"))]) == std::array{100.f, 40.f}, "a câmera anda 100, e ele anda 50: cada camada na velocidade dela");
+
+    // Outro mapa, com uma camada de mesmo nome e outra profundidade, nos mesmos `Sprites`.
+    MapEditor other;
+    check(other.run({"camada numero=\"serra\" ordem=3", "pintar camada=\"serra\" em=[0, 0] azulejo=1", "camada numero=\"chao\" ordem=8 paralaxe=[0, 0]", "pintar camada=\"chao\" em=[0, 0] azulejo=1"}).ok, "o outro mapa");
+    Sprites own;
+    own.add_layer({.name = "chao", .order = -7, .parallax = {.5f, 1}});
+    show(e.map(), own, {}, 320, 200, 0), show(other.map(), own, {}, 320, 200, 0);
+    const Layer &now = own.layers[size_t(own.find_layer("serra"))], &mine = own.layers[size_t(own.find_layer("chao"))];
+    check(now.order == 3 && now.parallax.x == 1 && now.parallax.y == 1, "trocado o mapa, a camada que `show` criou segue o mapa novo");
+    check(mine.order == -7 && mine.parallax.x == .5f && mine.parallax.y == 1, "e a que o jogo criou fica como ele quis");
 }
 
 // Três mapas que se ligam, no disco, e a árvore deles.

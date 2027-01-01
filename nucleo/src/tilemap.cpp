@@ -580,7 +580,8 @@ size_t show(const TileMap& map, Sprites& sprites, const Camera2D& camera, int wi
         const auto& chunks = layer.chunks();
         if (!layer.visible || chunks.empty()) continue;
         int to = sprites.find_layer(id);
-        if (to < 0) to = sprites.add_layer({.name = id, .order = layer.order, .parallax = {float(layer.parallax[0]), float(layer.parallax[1])}});
+        if (to < 0) to = sprites.add_layer({.name = id, .from_map = true});
+        if (Layer& l = sprites.layers[size_t(to)]; l.from_map) l.order = layer.order, l.parallax = {float(layer.parallax[0]), float(layer.parallax[1])};  // o jogo pode ter trocado de mapa
         // O que a câmera vê desta camada: os quatro cantos da tela levados para a cena, com o giro, o zoom e a paralaxe dela.
         float left = 1e30f, top = 1e30f, right = -1e30f, bottom = -1e30f;
         for (const Vec2 corner : {Vec2{0, 0}, Vec2{float(width), 0}, Vec2{0, float(height)}, Vec2{float(width), float(height)}}) {
