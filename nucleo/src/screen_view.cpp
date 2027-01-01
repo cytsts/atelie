@@ -95,7 +95,9 @@ struct Painter {
                 fill(on ? pressed ? t.pressed : t.control : with(t.control, .5f), s.all);
                 Region r = within(s.all, 20);
                 if (const float side = s.all.h * .7f; picture(c, {r.x, r.y + (r.h - side) / 2, side, side}, on ? 1 : .4f)) r.x += side + 12 * u, r.w -= side + 12 * u;
-                line(all.say(c.text("texto")), ink, r, Align::Center);
+                const std::string words = all.say(c.text("texto"));
+                const float letter = t.body * u, wide = brush.measure(words, letter).x;
+                line(words, ink, r, Align::Center, wide > r.w ? std::max(letter * r.w / wide * .98f, t.small * u) : letter);  // a letra encolhe um pouco antes de o texto ser cortado
                 break;
             }
             case Control::Switch: {

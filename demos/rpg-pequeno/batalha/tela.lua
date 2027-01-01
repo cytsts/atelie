@@ -129,6 +129,7 @@ local function build(group)
     local sheet, figure, color = drawn(card)
     local size = math.floor(card.tamanho * (many > 4 and math.max(0.5, 1.27 - 0.084 * many) or 1))
     local wide = size >= 250 and 200 or math.min(84, size * 0.6)
+    if many > 4 then wide = math.min(wide, 460 / (many - 1) - 34) end  -- com a janela em pé, entre a barra e a do vizinho de fileira cabe a letra dele
     local body = {moves = {}, side = -1, hp = foe.hp, most = all.inimigo[foe.card].vida, high = size * 0.5, color = color}
     body.piece = picture(name(i), 0, 0, {["quadros.arquivo"] = sheet, ["quadros.toca"] = figure, ["imagem.cor"] = color,
       ["imagem.tamanho"] = {size, size}, ["imagem.apoio"] = {0.5, 0.93}})
