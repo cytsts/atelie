@@ -55,7 +55,7 @@ public:
             if (waited > 1.5f) quit();
             return prepare();
         }
-        if (game.over) return prepare();                    // o percurso pode ter mais quadros
+        if (game.over) return prepare(), quit();            // o script fechou o jogo já no começo da primeira cena; e, sem janela, o percurso pode ter mais quadros
         if (actions.pressed(Fullscreen)) game.settings.set("video.cheia", !fullscreen());
         GameFrame now{actions, view(), dt, actions.cursor};
         game.update(now), obey(), prepare();
