@@ -29,8 +29,8 @@ da [comparação com o RPG Maker](comparacao-rpg-maker.md).
 
 ```
 python3 ferramentas/novo.py "Damas" --demo mesa --em demos     # cartas, tabuleiro, o que se joga por vez
-python3 ferramentas/novo.py "Pong" --demo acao --em demos      # o que não para
-build/jogador/jogador demos/pong                               # numa pasta nova, já se joga
+python3 ferramentas/novo.py "Corrida" --demo acao --em demos   # o que não para
+build/jogador/jogador demos/corrida                            # numa pasta nova, já se joga
 python3 ferramentas/conferir.py demo demos/damas               # tudo o que se cobra dela, com o motivo se recusa
 ```
 
@@ -97,6 +97,10 @@ A partida guardada é sempre `{jogo, acabou, escolhas, placar, sempre}`. O menu 
 `nova` com as `escolhas` da última vez; `sempre` é o que passa de uma partida para outra até pelo menu, como um recorde. O que a mesa oferece está no alto de `comum/mesa.lua`. No jogo de ação não há mesa: cada peça tem o seu script, e `jogo.lua` conta e guarda.
 
 Se não dá para gravar, com o disco cheio, a partida nova não abre, e uma tela diz por quê, em português ou inglês. É de `comum/partida.lua`, e não pede nada da demo.
+
+No meio da partida, guarde com `salvar.guarda(partida)`, de `comum/partida.lua`, e não com `guardar`. Se não deu, o jogo segue, e o texto `sem-guardar` aparece nas telas `placar` e `fim` até
+uma gravação dar certo; cada vez que se guarda é outra tentativa. Ele já vem nas duas telas do molde: numa caixa dos lados, para não cobrir o que se joga, e com o texto `@guardar.sem`, que é do Ateliê.
+Se no jogo fica à vista outra tela no lugar do `placar`, ponha o texto nela também, e diga quais são: `salvar.guarda(partida, {"fases", "placar", "fim"})`.
 
 No molde de mesa, a tela do fim tem duas caixas, o resultado em cima e os botões embaixo: numa janela em pé, o meio da mesa continua à vista. No de ação é uma caixa só, no meio.
 

@@ -1,6 +1,7 @@
 -- SPDX-License-Identifier: MIT
 -- A tela do jogo da velha: põe o estado na mesa, escuta a pessoa, chama a máquina e diz como acabou. As regras estão em regras/, e a mesa, em comum/mesa.lua.
 -- O xis é sempre a primeira pessoa; a bola, a segunda, ou a máquina.
+local salvar = incluir("comum/partida.lua")
 local mesa = incluir("comum/mesa.lua")
 local rules, machine = incluir("regras/rules.lua"), incluir("regras/machine.lua")
 
@@ -54,8 +55,8 @@ end
 -- ---- jogar ----
 local function guarda()
   partida.jogo = jogo
-  local motivo = guardar(partida)
-  if motivo then dizer("não guardou: " .. motivo) end
+  local motivo = salvar.guarda(partida)
+  mudar_na_tela("velhas", "visivel", not motivo, "fim")      -- ali o aviso de que não guardou fica no lugar delas, para a caixa não chegar às casas
 end
 
 local function mostra_fim(fim)

@@ -30,6 +30,13 @@ texto = ""
 lado = "centro"
 tamanho = "pequeno"
 
+[sem-guardar]
+tipo = "texto"
+em = "resumo"
+texto = "@guardar.sem"
+lado = "centro"
+visivel = false
+
 [conta]
 tipo = "caixa"
 largura = 325

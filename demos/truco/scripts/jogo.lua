@@ -4,6 +4,7 @@
 --
 -- Tudo o que aparece sai de rules.view, do lugar de quem está olhando: `olho`. A máquina recebe a mesma coisa, do lugar dela. Com mais de uma pessoa, `coberta`
 -- esconde a mão até quem recebeu o aparelho dizer que está pronto.
+local salvar = incluir("comum/partida.lua")
 local mesa, cartas = incluir("comum/mesa.lua"), incluir("scripts/cartas.lua")
 local rules = incluir("regras/rules.lua")
 local machine = incluir("regras/machine.lua")(rules)
@@ -156,8 +157,7 @@ end
 -- ---- jogar ----
 local function guarda()
   partida.jogo = jogo
-  local motivo = guardar(partida)
-  if motivo then dizer("não guardou: " .. motivo) end
+  salvar.guarda(partida)
 end
 
 local function leva(pecas, onde, escala)                     -- vão para um lugar, somem, e a peça é apagada

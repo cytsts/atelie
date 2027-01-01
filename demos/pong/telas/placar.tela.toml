@@ -25,6 +25,14 @@ texto = ""
 tamanho = "pequeno"
 lado = "centro"
 
+[sem-guardar]
+tipo = "texto"
+em = "faixa"
+texto = "@guardar.sem"
+tamanho = "pequeno"
+lado = "centro"
+visivel = false
+
 [direita]
 tipo = "texto"
 em = "faixa"

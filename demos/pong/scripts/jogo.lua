@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: MIT
 -- A tela do jogo: ouve os dois lados, chama as regras a cada passo, grava as ordens, mostra, toca e guarda. As regras estão em regras/.
+local salvar = incluir("comum/partida.lua")
 local regras = incluir("regras/rules.lua")
 local maquina = incluir("regras/machine.lua")
 local gravacao = incluir("regras/recording.lua")
@@ -200,8 +201,8 @@ function acontece.over() ate_o_fim = 50 end                  -- deixa ver o pont
 -- ---- guardar e acabar ----
 local function guarda()
   partida.jogo = {partida = jogo, maquina = memoria, fita = gravacao.save(fita), maior = maior}
-  local motivo = guardar(partida)
-  if motivo then dizer("não guardou: " .. motivo) end
+  local motivo = salvar.guarda(partida)
+  mudar_na_tela("meio", "visivel", not motivo, "placar")     -- o aviso de que não guardou fica no lugar dele
 end
 
 local function acaba()

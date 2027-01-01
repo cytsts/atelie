@@ -53,7 +53,7 @@ São vinte fases, de `fases/01.txt` a `fases/20.txt`. Para este mesmo jogo, copi
 
 1. Desenhe a sala fechada, com os lugares, e ponha as caixas **nos lugares**, como no fim.
 2. Ande de trás para a frente: a pessoa, encostada numa caixa, dá um passo para longe dela e a puxa junto. A casa para onde ela recua tem de estar livre. Entre um puxão
-   e outro, ela anda até a outra caixa, sem atravessar parede nem caixa. Trocar de caixa e de lado deixa a
+   e outro, ela anda até onde vai puxar de novo, sem atravessar parede nem caixa. Trocar de caixa e de lado deixa a
    fase mais difícil.
 3. Onde parar é o começo. Passe o buscador: a solução mais curta pode ser menor que o caminho que você fez.
 4. Curta demais? Puxe mais, ou mude uma parede. O alvo são os passos da [tabela do README](README.md#as-vinte-fases), de 3 na primeira a 173 na última, sem diminuir de uma para a outra.
@@ -124,6 +124,7 @@ acima e abaixo do meio, que aparecem em pé.
   O aviso diz os passos; e, se a fase já tinha sido feita, também o melhor: o de antes, se você o bateu.
   Na última fase não há seguinte: o script esconde o botão, e põe o foco em **Escolher a fase**, pelo `comeca` da tela.
   `volta = "menu"`, como no molde: **Esc**, **Start** e **B** vão para o menu, e nunca passam de fase.
+- Em `fases`, `placar` e `fim` fica, na caixa de cima, o texto `sem-guardar` do molde. `salvar.guarda` recebe o nome das três.
 - `telas/pausa.tela.toml`: a do molde, com **Recomeçar** e **Escolher a fase** a mais, que o script esconde quando não há fase aberta.
 
 Em `idiomas/`, o nome de cada fase é `fases.nome_1` a `fases.nome_20`, em português igual ao do arquivo dela. Os textos do molde que sobram se apagam dos dois: todos os de `nova.`, os de
@@ -172,7 +173,7 @@ o cartão escolhido.
 | 4 | a pessoa |
 | 1000 | o foco, de `comum/mesa.lua` |
 
-O que se guarda, a cada passo, é `{jogo = {fase, partida}, acabou, sempre = {melhores}}`: o número da fase e a partida das regras; se ela acabou, e então o menu não oferece **Continuar**; e,
+O que se guarda, a cada passo, com `salvar.guarda`, de `comum/partida.lua`, é `{jogo = {fase, partida}, acabou, sempre = {melhores}}`: o número da fase e a partida das regras; se ela acabou, e então o menu não oferece **Continuar**; e,
 de cada fase, o menor número de passos, com 0 na que ainda não se fez. `comum/menu.lua` mantém `sempre` quando se começa outra partida.
 
 ## 8. O som

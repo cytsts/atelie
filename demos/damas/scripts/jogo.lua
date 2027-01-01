@@ -2,6 +2,7 @@
 -- A tela das damas: põe o estado no tabuleiro, escuta a pessoa, chama a máquina e diz como acabou. As regras estão em regras/, a mesa, em comum/mesa.lua, e o
 -- tabuleiro, em scripts/tabuleiro.lua.
 -- O lado é 1 para as brancas e -1 para as pretas, como nas regras. A pessoa 1 é você; a 2, a máquina ou quem joga no mesmo aparelho.
+local salvar = incluir("comum/partida.lua")
 local mesa = incluir("comum/mesa.lua")
 local tabuleiro = incluir("scripts/tabuleiro.lua")
 local draughts, ways = incluir("regras/rules.lua"), incluir("regras/caminhos.lua")
@@ -81,8 +82,9 @@ end
 -- ---- jogar ----
 local function guarda()
   partida.jogo.lances = draughts.record(jogo)
-  local motivo = guardar(partida)
-  if motivo then dizer("não guardou: " .. motivo) end
+  local motivo = salvar.guarda(partida)                      -- o aviso de que não guardou fica no lugar das vitórias: a caixa não cresce para cima do tabuleiro
+  mudar_na_tela("pontos", "visivel", not motivo, "placar")
+  mudar_na_tela("detalhe", "visivel", not motivo, "fim")
 end
 
 local function acaba(calado)                                -- calado: ao virar o tabuleiro no fim, o som não toca de novo

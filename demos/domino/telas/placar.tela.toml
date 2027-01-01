@@ -21,6 +21,12 @@ texto = ""
 visivel = false
 tamanho = "pequeno"
 
+[sem-guardar]
+tipo = "texto"
+em = "placar"
+texto = "@guardar.sem"
+visivel = false
+
 [partida]
 tipo = "caixa"
 largura = 325

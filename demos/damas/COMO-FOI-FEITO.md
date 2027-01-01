@@ -147,7 +147,7 @@ enquanto refaz a partida guardada.
    - senão, as que passam por ali mais adiante: uma só, segue por ela; mais de uma, não anda, e pede a próxima.
 
    Nos dois casos, a peça anda enquanto as voltas que sobraram têm a mesma parada; quando se separam, para, marca as casas e espera. A casa de onde a peça saiu também pode ser
-   parada, numa tomada em roda. Tocar na escolhida a solta, mas só antes de ela andar. No meio de uma tomada não se troca de peça.
+   parada, numa tomada em roda. Tocar na escolhida a solta, mas só antes de ela andar. No meio de uma tomada, tocar noutra peça não troca; arrastar outra que possa tomar desfaz o meio caminho e escolhe essa.
 3. `explica` chama `ways.why` e põe o recado na tela. No meio de uma tomada, o recado é só que falta escolher a próxima parada.
 4. `conclui` aplica a regra, soma no placar se acabou, **guarda** e, quando a peça chega, tira as tomadas e mostra a coroação.
 5. `continua`, com tudo parado, confere as peças, marca o último lance e as que podem jogar e, se é a vez da máquina, chama `maquina` ao lado. A semente dela volta com o lance, e
@@ -175,7 +175,7 @@ enquanto refaz a partida guardada.
 
 ### O que se guarda
 
-`guardar(partida)` a cada lance, antes da tela do fim, e ao desfazer e virar. `escolhas` e `placar` seguem o molde:
+`salvar.guarda(partida)` a cada lance, antes da tela do fim, e ao desfazer e virar. `escolhas` e `placar` seguem o molde:
 
 | Campo | O que é |
 |---|---|

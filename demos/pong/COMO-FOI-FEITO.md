@@ -123,7 +123,7 @@ Em `scripts/jogo.lua`, com uma função para cada coisa:
 5. `acontece.paddle` toca o som, empurra **a imagem** da raquete de 6 a 14 pontos em 0,03 segundo, que volta em 0,16, abre um anel por 0,34 e levanta poeira. A imagem é filha da peça que as regras movem.
    `acontece.point` acende o número, treme a tela e guarda.
 6. O rastro são nove bolas mais claras, nos nove lugares de antes. Ele e o anel somem com a opção da poeira ou com o movimento reduzido.
-7. `pausa()` guarda também e, com a bola no ar, pede sessenta passos parados para a volta, com a seta acesa. O mesmo ao reabrir. Com a partida ganha, não faz nada. **Esc** e **Start** chamam essa função; o botão não, e por isso
+7. `guarda` chama `salvar.guarda`, de `comum/partida.lua`, a cada ponto e na pausa. `pausa()` guarda também e, com a bola no ar, pede sessenta passos parados para a volta, com a seta acesa. O mesmo ao reabrir. Com a partida ganha, não faz nada. **Esc** e **Start** chamam essa função; o botão não, e por isso
    `acionou("pausar")` a chama. Abrir a tela é com `comum/pausa.lua`, que também atende os outros botões: [docs/demos.md](../../docs/demos.md), em "Nomes de botão que o molde atende".
 8. Cinquenta passos depois do último ponto, `acaba` abre a tela `fim`.
 
@@ -132,7 +132,7 @@ Em `scripts/jogo.lua`, com uma função para cada coisa:
 | Tela | O que tem |
 |---|---|
 | `nova` | três listas: `adversario`, `nivel`, que começa no fácil, e `pontos`, com 3, 7 e 11, que começa no 7. O nome delas vai também em `menu.escolhas`, na cena do menu |
-| `placar`, que não prende | uma caixa em linha, em cima, de 1660 e sem moldura: o nome de um lado, até quantos pontos, o do outro, em letra menor, e a pausa. Os números do placar são arte, na quadra |
+| `placar`, que não prende | uma caixa em linha, em cima, de 1660 e sem moldura: o nome de um lado, até quantos pontos, o do outro, em letra menor, e a pausa. Se a partida não pôde ser guardada, o texto `sem-guardar` toma o lugar do do meio. Os números do placar são arte, na quadra |
 | `fim` | em cima, numa caixa de 600, quem ganhou, no tamanho de título, o placar e a troca mais longa. Embaixo, numa de 400, `de-novo` e `menu`. Assim a quadra fica à vista em pé |
 
 Contra a máquina o fim diz "Você ganhou!" ou "A máquina ganhou"; em dois, que lado ganhou. O nome de cada lado, em dois, são as teclas dele. Os textos estão em `idiomas/`, em português e em inglês. Nos dois, `efeitos.poeira` e `efeitos.crescer` trocam o nome dessas

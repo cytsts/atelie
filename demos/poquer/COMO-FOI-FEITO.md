@@ -174,7 +174,7 @@ um lugar de `mesa.lugares`, e não um botão de tela: os dois não se misturam. 
 - Quem perdeu tudo continua no lugar, apagado e sem cartas. Se foi uma pessoa, e ainda há outra com fichas, a partida segue.
 - Aumentar sem fichas para o mínimo: `raise.from` e `raise.to` são iguais, e qualquer atalho dá o mesmo valor.
 - Jogada que a regra recusa toca `erro` e não muda nada. Pelos botões não se chega a ela.
-- O disco encheu: `guardar` devolve o motivo, `dizer` o escreve no registro, e a partida segue sem guardar.
+- O disco encheu: a partida segue, e o texto `sem-guardar` aparece no `placar` e no `fim` até uma gravação dar certo. É de `salvar.guarda`, de `comum/partida.lua`.
 
 ## 6. As telas e os textos
 

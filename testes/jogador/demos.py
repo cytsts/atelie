@@ -53,6 +53,26 @@ texto = "@jogo.pausar"
 """
 
 
+NOTICE = """local fora, visto, tentativas, motivo = setmetatable({}, {__index = _G}), {}, 0, nil
+function fora.guardar() tentativas = tentativas + 1 return motivo end
+function fora.mudar_na_tela(nome, campo, valor, tela) visto[#visto + 1] = tela .. "." .. nome .. "." .. campo .. "=" .. tostring(valor) end
+teste("sem-guardar aparece, some e volta", function()
+  local salvar = incluir("comum/partida.lua", fora)
+  local function vez(qual, telas, espera)
+    motivo, visto = qual, {}
+    assert(salvar.guarda({}, telas) == qual, "não devolveu o motivo")
+    assert(table.concat(visto, " ") == espera, table.concat(visto, " "))
+  end
+  vez(nil, nil, "placar.sem-guardar.visivel=false fim.sem-guardar.visivel=false")
+  vez("cheio", nil, "placar.sem-guardar.visivel=true fim.sem-guardar.visivel=true")
+  vez("cheio", nil, "")
+  vez(nil, {"fases"}, "fases.sem-guardar.visivel=false")
+  vez("cheio", {"fases"}, "fases.sem-guardar.visivel=true")
+  assert(tentativas == 5)
+end)
+"""
+
+
 def with_turn(folder, back="pausar"):
     """Uma tela que prende antes de cada partida, como a de passar o aparelho."""
     (folder / "telas/passa.tela.toml").write_text(TURN.replace('volta = "pausar"\n', f'volta = "{back}"\n' if back else ""), encoding="utf-8")
@@ -80,7 +100,7 @@ WRONG = {
     "texto sem tradução": (lambda d: change(d / "idiomas/en.idioma.toml", 'jogo.desfazer = "Undo"\n', ""), "os dois idiomas"),
     "sem sair no meio": (lambda d: change(d / "testes/percurso.txt", "reabrir\n", ""), "falta `reabrir`"),
     "que não chega ao fim": (lambda d: change(d / "testes/percurso.txt", "aperta esquerda pular\n", "espera 1\n"), "sem a partida acabar"),
-    "que não guarda": (lambda d: change(d / "scripts/jogo.lua", "  local motivo = guardar(partida)\n", "  local motivo = guardar({})\n"), "não há partida guardada no meio"),
+    "que não guarda": (lambda d: change(d / "scripts/jogo.lua", "  salvar.guarda(partida)\n", "  salvar.guarda({})\n"), "não há partida guardada no meio"),
     "ordem que não existe": (lambda d: add(d / "testes/percurso.txt", "pula\n"), "não entendi `pula`"),
     "que termina de dois jeitos": (lambda d: change(d / "scripts/jogo.lua", "  partida.jogo = jogo\n", "  partida.jogo = jogo\n  partida.sempre = tostring({})\n"), "terminou de dois jeitos"),
     "fim com o texto no script": (lambda d: [change(d / "scripts/jogo.lua", '"@fim.ganhou_" ..', '"Fim" ..'), change(d / "scripts/jogo.lua", '(quem == 1 and "@fim.ganhou" or "@fim.perdeu")', '"Fim"'),
@@ -178,6 +198,43 @@ with Screen() as screen, tempfile.TemporaryDirectory() as place:
         line = [BUILD / "jogador/jogador", made["mesa"], *runner.arguments(0, out, None, photos if language == "pt_BR" else None)]
         done = subprocess.run(line, env=runner.environment | {"XDG_DATA_HOME": str(full), "LC_ALL": f"{language}.UTF-8", "LANGUAGE": language}, capture_output=True, text=True, timeout=300)
         assert done.returncode == 0 and "não guardou: " in done.stdout + done.stderr, f"sem gravar, em {language}: {done.returncode} {done.stdout} {done.stderr}"
+
+    # No meio da partida, sem poder guardar, o jogo segue até o fim e avisa na tela; quando volta a dar, o aviso some. Nos dois moldes e nos dois idiomas, no disco de verdade.
+    for kind, folder in made.items():
+        shots = photos / f"no-meio-{kind}"
+        shots.mkdir(exist_ok=True)
+        for language in ("pt_BR", "en_US"):
+            out = place / f"no-meio-{kind}-{language}"
+            out.mkdir()
+            person = out / "pessoa"
+            environment = runner.environment | {"XDG_DATA_HOME": str(person), "LC_ALL": f"{language}.UTF-8", "LANGUAGE": language}
+            played = demo.Runner(folder / "testes/percurso.txt", dict(screen.environment), place)
+
+            def life(number, shots=None):
+                line = [BUILD / "jogador/jogador", folder, *played.arguments(number, out, None, shots)]
+                done = subprocess.run(line, env=environment, capture_output=True, text=True, timeout=300)
+                assert done.returncode == 0, f"{kind}, em {language}: {done.stdout} {done.stderr}"
+                return done.stdout + done.stderr
+            assert "não guardou" not in life(0), f"{kind}: disse que não guardou, com o disco bom"
+            before, saves = demo.match_of(person), next(person.rglob("*.partida.toml")).parent
+            saves.chmod(0o555)
+            try:
+                said = life(len(played.lives) - 1, shots if language == "pt_BR" else None)
+            finally:
+                saves.chmod(0o755)
+            assert said.count("não guardou: ") == 1, f"{kind}, sem permissão no meio: devia dizer uma vez, e disse {said}"
+            assert demo.match_of(person) == before, f"{kind}: sem permissão, a partida guardada mudou"
+            last = (out / "fim.png").read_bytes()
+            life(len(played.lives) - 1)
+            assert demo.match_of(person).get("acabou") is True and (out / "fim.png").read_bytes() != last, f"{kind}: o fim é igual com o aviso e sem ele"
+            (shots / f"fim-{language}.png").write_bytes(last)
+
+    # O aviso aparece ao falhar, some quando volta a dar e aparece de novo se falhar outra vez; e cada vez é uma tentativa.
+    folder = place / "aviso" / "palitos"
+    shutil.copytree(made["mesa"], folder)
+    (folder / "testes/aviso.lua").write_text(NOTICE, encoding="utf-8")
+    done = subprocess.run([BUILD / "nucleo/testar", folder, "--so", "sem-guardar"], capture_output=True, text=True, timeout=300)
+    assert done.returncode == 0 and "1 teste" in done.stdout, done.stdout + done.stderr
 
     # O mesmo no Jogar de novo do fim: não reabre a partida que acabou.
     folder = place / "disco-cheio" / "palitos"

@@ -98,7 +98,8 @@ end
 -- ---- os idiomas ----
 -- Um idioma da demo: `diz` recebe a chave e os valores dela, como numa tela, e devolve o texto como aparece. `ditas` guarda cada chave usada, para o teste cobrar que nenhuma ficou de fora.
 function letra.idioma(codigo)
-  local chaves, ditas = {["opcoes.titulo"] = codigo == "en" and "Options" or "Opções", ["opcoes.voltar"] = codigo == "en" and "Back" or "Voltar"}, {}
+  local chaves, ditas = {["opcoes.titulo"] = codigo == "en" and "Options" or "Opções", ["opcoes.voltar"] = codigo == "en" and "Back" or "Voltar",
+                         ["guardar.sem"] = codigo == "en" and "Not saving: check the disk." or "Sem guardar: veja o disco."}, {}  -- as três são do Ateliê
   for linha in ler_texto("idiomas/" .. codigo .. ".idioma.toml"):gmatch("[^\n]+") do
     local chave, valor = linha:match('^([%w_]+%.[%w_]+) = "(.*)"$')
     if chave then chaves[chave] = valor end

@@ -5,7 +5,7 @@
     novo.py "Meu jogo" --2d                  em meu-jogo, na pasta em que se está
     novo.py "Meu jogo" --2d --em JOGOS       em JOGOS/meu-jogo
     novo.py "Damas" --demo mesa --em demos   uma demo inteira: menu, continuar, opções, pausa, fim, salvar, dois idiomas, testes e documentos. Veja docs/demos.md
-    novo.py "Pong" --demo acao --em demos    o mesmo, para jogo que não para. Se a pasta já existe, com as regras, só entra o que falta
+    novo.py "Corrida" --demo acao --em demos o mesmo, para jogo que não para. Se a pasta já existe, com as regras, só entra o que falta
     novo.py --comum demos/damas              põe de novo na demo os arquivos de comum/, que são iguais em todas. Diz cada um que trocou, e guarda o anterior ao lado
 """
 import argparse
@@ -193,7 +193,7 @@ def main(args):
     asked.add_argument("nome", nargs="?")
     kind = asked.add_mutually_exclusive_group(required=True)
     kind.add_argument("--2d", dest="flat", action="store_true", help="um jogo 2D vazio, com um personagem que anda; o 3D ainda não existe")
-    kind.add_argument("--demo", choices=sorted(KINDS), help="uma demo inteira: de mesa, como damas e truco, ou de ação, como pong")
+    kind.add_argument("--demo", choices=sorted(KINDS), help="uma demo inteira: de mesa, como damas e truco, ou de ação, como o das raquetes")
     kind.add_argument("--comum", metavar="PASTA", type=Path, nargs="+", help="põe de novo em cada demo os arquivos de comum/")
     asked.add_argument("--em", default=".", help="onde a pasta nasce")
     chosen = asked.parse_args(args)

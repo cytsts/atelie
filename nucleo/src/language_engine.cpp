@@ -23,7 +23,7 @@ opcoes.aperte = "Aperte a nova"
 opcoes.padrao = "Voltar ao padrão"
 opcoes.repetida = "{1} está em duas ações: {2} e {3}."
 efeitos.reduzido = "Menos movimento"
-efeitos.reduzido_sobre = "O que anda, gira ou treme chega logo. Para quem passa mal com a tela que se mexe."
+efeitos.reduzido_sobre = "O que anda, gira ou treme chega logo. Para quem enjoa com isso."
 efeitos.deslizar = "Peças que deslizam"
 efeitos.rodar = "Peças que giram"
 efeitos.crescer = "Peças que mudam de tamanho"
@@ -101,6 +101,7 @@ loja.cheio = "Não cabe mais um."
 loja.nada = "Não há nada para vender."
 guardar.titulo = "A partida não foi guardada"
 guardar.porque = "O disco está cheio, ou a pasta das partidas não deixa gravar. Resolva isso e tente de novo."
+guardar.sem = "Sem guardar: veja o disco."
 )";
 static constexpr const char* English = R"([idioma]
 formato = 1
@@ -122,7 +123,7 @@ opcoes.aperte = "Press the new one"
 opcoes.padrao = "Restore defaults"
 opcoes.repetida = "{1} is on two actions: {2} and {3}."
 efeitos.reduzido = "Less motion"
-efeitos.reduzido_sobre = "Things that move, spin or shake arrive at once. For people who feel sick when the screen moves."
+efeitos.reduzido_sobre = "Things that move, spin or shake arrive at once. For people who get motion sick."
 efeitos.deslizar = "Sliding pieces"
 efeitos.rodar = "Spinning pieces"
 efeitos.crescer = "Pieces that change size"
@@ -200,6 +201,7 @@ loja.cheio = "No room for one more."
 loja.nada = "Nothing to sell."
 guardar.titulo = "The game was not saved"
 guardar.porque = "The disk is full, or the save folder cannot be written to. Fix that and try again."
+guardar.sem = "Not saving: check the disk."
 )";
 
 const std::vector<Language>& engine_languages() {

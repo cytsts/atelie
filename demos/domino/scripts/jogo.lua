@@ -4,6 +4,7 @@
 --
 -- Este arquivo conhece a partida inteira, e por isso cuida de duas coisas: a pedra dos outros só ganha número quando vai à mesa ou quando a rodada
 -- acaba, e a máquina recebe rules.view, e nunca o estado.
+local salvar = incluir("comum/partida.lua")
 local mesa = incluir("comum/mesa.lua")
 local caminho = incluir("scripts/caminho.lua")
 local regras = incluir("regras/rules.lua")
@@ -177,8 +178,7 @@ end
 -- ---- jogar ----
 local function guarda()
   partida.jogo = {estado = jogo, esquerda = esquerda, passes = passes}
-  local motivo = guardar(partida)
-  if motivo then dizer("não guardou: " .. motivo) end
+  salvar.guarda(partida)
 end
 
 -- A rodada em palavras: que batida foi, de quem, e o que sobrou em cada mão.

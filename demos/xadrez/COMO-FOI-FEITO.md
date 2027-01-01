@@ -145,7 +145,7 @@ escolhida se solta ao virar, e a máquina recomeça a conta.
 
 ### O que se guarda
 
-`guardar(partida)` a cada lance, antes de animar, e ao desfazer e virar. `escolhas` e `placar` seguem o molde:
+`salvar.guarda(partida)` a cada lance, antes de animar, e ao desfazer e virar. `escolhas` e `placar` seguem o molde:
 
 | Campo | O que é |
 |---|---|
