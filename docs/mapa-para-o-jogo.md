@@ -36,8 +36,11 @@ for (auto& question : map_questions(map)) list.push_back(question);  // o mapa v
 if posso_ir(eu, la) then eu = la end
 vida = vida - no_lugar(eu, "dano")
 local mapa = passagem_em(eu, "para")
-if mapa then viajar(mapa, passagem_em(eu, "chega"), passagem_em(eu, "olha")) end
+if mapa == "" then eu = passagem_em(eu, "chega")
+elseif mapa then viajar(mapa, passagem_em(eu, "chega"), passagem_em(eu, "olha")) end
 ```
+
+Em Lua, `""` é verdadeiro: ele quer dizer que a passagem leva a outro lugar deste mapa, e `nil`, que ali não há passagem.
 
 | Função | Argumentos | O que devolve |
 |---|---|---|
