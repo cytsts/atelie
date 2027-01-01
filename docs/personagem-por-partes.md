@@ -177,8 +177,11 @@ três para cada lado; além disso, a mensagem diz só que a parte não aparece c
 a mensagem é outra: `a âncora @corpo ficou para trás: as duas partes estão 1 ponto para baixo em relação a ela; mova a âncora junto`.
 
 `personagem RECEITA` confere as opções da receita. `personagem --conferir ARQUIVO.ora` confere todas as opções de cada parte com todas as de quem a
-segura: se passa, qualquer receita do arquivo passa. Também são recusados, com o nome da camada ou da parte: a direção que falta, a opção com
-quadros a menos, a âncora vazia, fora do quadro ou que muda de tamanho, e a parte presa a outra que não existe.
+segura: se passa, qualquer receita do arquivo passa. A parte sem âncora não é conferida contra nenhuma outra, e o `--conferir` a lista em
+`sem âncora, não conferidas`. A que segura as outras, como o corpo, está sempre ali; se aparecer mais alguma, veja se não faltou a âncora dela.
+
+Também são recusados, com o nome da camada ou da parte: a direção que falta, a opção com quadros a menos, a âncora vazia, fora do quadro ou que muda
+de tamanho, e a parte presa a outra que não existe.
 
 O que a conferência **não** vê: o desenho feio. A cabeça encostada no ombro, em vez do pescoço, passa se a âncora foi pintada ali.
 

@@ -29,9 +29,13 @@ static int inspect(const char* file) {
         for (const PartOption& o : p.options) line += " " + o.name + (o.mirrored ? " (direita espelhada)" : "");
         printf("%s\n", line.c_str());
     }
+    std::string unheld;
+    for (const CharacterPart& p : parts->parts) if (p.holder.empty()) unheld += (unheld.empty() ? "" : ", ") + p.name;
+    printf("sem âncora, não conferidas: %s\n", unheld.c_str());  // há sempre uma, que segura as outras; se aparece mais alguma, pode ser esquecimento
     flaws = loose_parts(*parts);
     if (!flaws.empty()) return refuse(file, flaws);
-    printf("%s: certo, nenhuma parte se solta em %zu pares de opções\n", file, pairs);
+    if (pairs) printf("%s: certo, nenhuma parte se solta em %zu pares de opções\n", file, pairs);
+    else printf("%s: nenhuma parte sai do quadro, e nenhuma tem âncora: não se sabe se alguma se solta\n", file);
     return 0;
 }
 

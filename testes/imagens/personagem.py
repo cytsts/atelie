@@ -67,7 +67,10 @@ assert (memory / "guarda.png").read_bytes() == (one / "saida" / "soldado.png").r
 # Conferir o arquivo inteiro: todas as opções de cada parte com todas as de quem a segura.
 said = run(tool, "--conferir", one / "boneco.ora")
 assert "quadro de 32 x 32, 4 por direção, 4 partes, 9 opções, 144 camadas" in said and "cabelo, presa a cabeca: curto (direita espelhada) longo (direita espelhada) moicano (direita espelhada)" in said, said
-assert "certo, nenhuma parte se solta em 14 pares de opções" in said, said
+assert "certo, nenhuma parte se solta em 14 pares de opções" in said and "\nsem âncora, não conferidas: corpo\n" in said, said
+(one / "sem-ancora.ora").write_bytes(ora([f"{part}/lisa/{facing}/1" for part in ("corpo", "cabeca") for facing in ("baixo", "esquerda", "cima")]))
+said = run(tool, "--conferir", one / "sem-ancora.ora")
+assert "\nsem âncora, não conferidas: cabeca, corpo\n" in said and "certo" not in said and "não se sabe se alguma se solta" in said, said
 
 # O que é recusado, com o motivo; e nada é gravado.
 recipe = (one / "ruiva.personagem.toml").read_text()
