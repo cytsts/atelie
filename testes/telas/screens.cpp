@@ -164,6 +164,7 @@ static void places(const std::string& folder) {
         for (size_t i = 0; i < reached.size(); i++) for (const auto& [x, y] : {std::pair{0, 1}, std::pair{0, -1}, std::pair{1, 0}, std::pair{-1, 0}}) {
             if (reached[i].empty()) continue;
             s.find(name)->change("tela", "comeca", reached[i]), s.open(name), s.update({});
+            if (const auto* f = s.shown()[0].find(reached[i])) shown = shown && f->seen.h >= std::min(f->all.h, s.theme.row * s.unit()) * .5f;
             for (int k = 0; k < 14; k++) {
                 const std::string was = s.shown()[0].focus;
                 s.update({.x = x, .y = y}), s.update({}), s.arrange();
@@ -296,6 +297,25 @@ static void used() {
     }
 }
 
+// Quem tem o foco está à vista antes de o Enter o acionar: ao abrir, quando o de antes some, quando a janela encolhe e depois da roda.
+static void in_sight() {
+    GameScreen many;
+    many.add("c", "caixa", "");
+    for (int i = 1; i <= 30; i++) many.add("b" + std::to_string(i), "botao", "c");
+    many.change("tela", "comeca", "b25");
+    Person p;
+    p.s.put("muitos", many), p.s.open("muitos"), p.frame(), p.frame();
+    const auto whole = [&] { const auto* f = p.s.shown().back().find(p.focus()); return f && f->seen.h > f->all.h - 1; };
+    check(p.focus() == "b25" && whole(), "quem começa com o foco já aparece, mesmo abaixo da dobra");
+    p.s.find("muitos")->change("b25", "ativo", false), p.frame(), check((p.focus() == "b24" || p.focus() == "b26") && whole(), "o foco de quem foi desligado passa ao vizinho, à vista: " + p.focus());
+    const std::string now = p.focus();
+    fit(p.s, {1280, 400, 3.78f, {}}), p.now.width = 1280, p.now.height = 400, p.frame(), check(p.focus() == now && whole(), "na janela que encolheu, continua à vista");
+    for (int i = 0; i < 40; i++) p.tap(MOUSE_WHEEL_UP);
+    check(p.focus() == now && !whole(), "a roda o leva embora");
+    p.tap(K_ENTER), check(p.said().empty() && whole(), "e o Enter primeiro o traz de volta, sem acionar");
+    p.tap(K_ENTER), check(p.said() == now + "=true ", "o seguinte aciona");
+}
+
 // Abrir, fechar e o placar por cima do jogo.
 static void stack() {
     Person p;
@@ -391,7 +411,7 @@ static void cost(const std::string& folder) {
 
 int main(int, char** argv) {
     if (!brush.open({argv[1]})) return 1;
-    file(), places(argv[2]), used(), stack(), scripted(slurp(argv[3])), cut(), cost(argv[2]);
+    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), cut(), cost(argv[2]);
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;
 }

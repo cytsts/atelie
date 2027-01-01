@@ -220,8 +220,22 @@ void Screens::lay(Shown& o) {
     const Control* now = s->find(o.focus);
     if (!now || !now->on() || !o.find(o.focus)) {           // quem tinha o foco sumiu, ou não pode mais ser usado
         o.focus.clear();
-        for (const Spot& p : o.spots) if (const Control* c = s->find(p.id); c && c->on()) { o.focus = p.id; break; }
+        float least = 1e30f;
+        bool beside = false;                                // o mais perto na mesma caixa; sem nenhum ali, o primeiro da tela
+        for (const Spot& p : o.spots) if (const Control* c = s->find(p.id); c && c->on()) {
+            const bool same = !o.focus_in.empty() && c->parent == o.focus_in;
+            const float far = std::hypot(p.all.x + p.all.w / 2 - o.focus_at.x - o.focus_at.w / 2, p.all.y + p.all.h / 2 - o.focus_at.y - o.focus_at.h / 2);
+            if (same ? far < least : !beside && o.focus.empty()) o.focus = p.id, beside = same, least = same ? far : 1e30f;
+        }
     }
+    const Spot* p = o.find(o.focus);
+    if (!p) return;
+    o.focus_in = s->find(o.focus)->parent, o.focus_at = p->all;
+    if (!show_focus || press.on || (o.revealed == o.focus && o.window == space.safe)) return;  // com o dedo, nada rola sozinho
+    o.revealed = o.focus, o.window = space.safe;
+    const auto was = o.rolled;
+    reveal(o, o.focus);
+    if (o.rolled != was) lay(o);
 }
 void Screens::arrange() { for (Shown& o : opened) lay(o); }
 
@@ -245,6 +259,15 @@ void Screens::reveal(Shown& o, const std::string& id) {
         if (s->box >= 0 && s->all.h > o.spots[size_t(s->box)].view.h) from = s->view.y + at - o.rolled[id], to = from + s->row;  // a lista maior que a caixa: basta a linha
     }
     if (s->box >= 0 && o.spots[size_t(s->box)].rolls()) into(o.spots[size_t(s->box)], from, to);
+}
+
+bool Screens::in_sight(const Shown& o) const {
+    const Spot* s = o.find(o.focus);
+    if (!s) return false;
+    Region r = s->all;
+    if (s->kind == Control::List) r.y += s->row * float(o.rows.find(s->id)->second) - o.rolled.find(s->id)->second, r.h = s->row;
+    const float room = s->box >= 0 ? o.spots[size_t(s->box)].view.h : r.h;
+    return common(r, s->seen).h >= std::min({r.h, theme.row * unit(), room}) / 2;
 }
 
 // ---- acionar ----
@@ -380,7 +403,7 @@ std::vector<ScreenEvent> Screens::update(const ScreenInput& in) {
     Shown& o = opened[size_t(k)];
     const GameScreen& s = *find(o.name);
     if (in.mouse && mouse_was && (in.mouse->x != mouse_was->x || in.mouse->y != mouse_was->y)) for (const Spot& p : o.spots) if (has(p.seen, *in.mouse) && s.find(p.id)->on()) {
-        o.focus = p.id, show_focus = true;
+        o.focus = o.revealed = p.id, show_focus = true;     // já está debaixo do cursor: não rola
         if (p.kind == Control::List && p.row > 0) o.rows[p.id] = std::clamp(int((in.mouse->y - p.view.y + o.rolled[p.id]) / p.row), 0, std::max(0, int(s.find(p.id)->items().size()) - 1));
     }
     mouse_was = in.mouse;
@@ -396,7 +419,12 @@ std::vector<ScreenEvent> Screens::update(const ScreenInput& in) {
     if (go) repeat = FirstRepeat;
     else if ((in.x != 0 || in.y != 0) && !stale && (repeat -= in.seconds) <= 0) go = true, repeat = NextRepeat;
     if (go) show_focus = true, step(o, in.y ? 0 : in.x, in.y, out);
-    if (now(&ScreenInput::confirm)) show_focus = true, act(o, o.focus, std::nullopt, out);
+    if (now(&ScreenInput::confirm)) {                       // o que não se vê não se aciona: a primeira batida só o traz à vista
+        const auto was = o.rolled;
+        show_focus = true;
+        if (!in_sight(o)) reveal(o, o.focus);
+        if (o.rolled == was) act(o, o.focus, std::nullopt, out);
+    }
     for (const auto& [key, by] : {std::pair{&ScreenInput::previous, -1}, std::pair{&ScreenInput::next, 1}}) if (now(key)) for (const Spot& p : o.spots) if (p.kind == Control::Tabs && s.find(p.id)->on()) { const std::string id = p.id; turn_tab(o, id, by, out); break; }
     const bool leave = now(&ScreenInput::back);
     const bool still = stale && (in.x != 0 || in.y != 0);

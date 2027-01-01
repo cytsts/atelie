@@ -81,6 +81,8 @@ public:
         std::string focus;
         std::map<std::string, float, std::less<>> rolled;   // quanto cada caixa e cada lista andou
         std::map<std::string, int, std::less<>> rows;       // em que linha o foco está, em cada lista
+        std::string revealed, focus_in;                     // quem já foi trazido à vista, e a caixa de quem tem o foco
+        Region focus_at, window;                            // onde ele estava, e em que janela: se ele some, o foco passa ao vizinho
         const Spot* find(std::string_view id) const { for (const Spot& s : spots) if (s.id == id) return &s; return nullptr; }
     };
     void arrange();                                         // refaz as contas; `update` e o desenho já chamam
@@ -99,6 +101,7 @@ private:
     const std::vector<std::string>& wrap(const std::string&, float letter, float width);
     void roll(Shown&, const Spot&, float by);
     void reveal(Shown&, const std::string& id);
+    bool in_sight(const Shown&) const;                      // aparece ao menos metade de quem tem o foco; na lista, metade da linha
     void step(Shown&, int x, int y, std::vector<ScreenEvent>&);
     void act(Shown&, const std::string& id, std::optional<Vec2> at, std::vector<ScreenEvent>&);
     void slide(Shown&, const Spot&, double value, std::vector<ScreenEvent>&);
