@@ -46,6 +46,7 @@ public:
     virtual void close(Game&) {}                            // a cena vai sair, ou o jogo vai fechar: os scripts já saíram, e a cena ainda está lá. O último a abrir fecha primeiro
 };
 std::vector<std::unique_ptr<Module>> modules();             // os que o jogador usa
+std::unique_ptr<Module> physics();                          // a física 2D, que `modules` já traz: docs/fisica-na-cena.md
 
 class Game {
 public:
@@ -56,6 +57,8 @@ public:
     static constexpr const char* Inputs[] = {"esquerda", "direita", "cima", "baixo", "pular", "agir", "voltar"};  // o que o script pergunta em `acao`
     struct Picture { std::string file; Filter filter; int width, height; };  // `width` zero: não abriu
     struct Ground { std::string piece; const TileMap* map; Vec2 at; Cells bounds; };  // um mapa de azulejos da cena, e onde fica o lugar 0 0 dele
+
+    struct Figure { Vec2 size, anchor{.5f, .5f}; };         // a imagem de uma peça, em pontos e sem a escala: o tamanho, e o ponto dela que fica no lugar da peça
 
     static constexpr int Tap = int(std::size(Inputs));      // a ação do toque que vai para as peças
     static constexpr int FirstFree = 100;                   // as ações antes desta são do jogador
@@ -82,6 +85,8 @@ public:
     Editor& editor() { return *live; }                      // por onde tudo muda a cena
     const Scene& scene() { return look(); }                 // com as peças prontas abertas. Vale até a próxima mudança: peça de novo, que só se refaz se ela mudou
     const std::vector<Ground>& grounds() const { return floors; }
+    const std::string& playing() const { return file; }     // o arquivo da cena de agora, a partir da pasta do projeto
+    Figure figure(const std::string& id, const Piece&);     // tamanho zero: ela não tem imagem. Numa folha de quadros, a do primeiro
     bool solid(Vec2 at) const;                              // há ali um azulejo de terreno sólido
     std::string path(const std::string& file) const { return folder + "/" + file; }
     bool inside(const std::string& file);                   // ele fica mesmo na pasta do projeto; se não fica, avisa. Pergunte antes de abrir o que um script ou uma cena pediu
