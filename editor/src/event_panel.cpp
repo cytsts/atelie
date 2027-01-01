@@ -747,9 +747,10 @@ void EventPanel::paint_menu() {
         if (c.test || is_open_part(c) || c.order == EventCommand::Fim) continue;
         if (found(event_title(c) + " " + c.name + " " + event_group(c.group), what)) fits.push_back(&c);
     }
-    std::stable_partition(fits.begin(), fits.end(), [&](const EventCommand* c) {  // primeiro o que começa pelo que se escreveu
-        return !what.empty() && (plain(event_title(*c)).starts_with(what) || c->name.starts_with(what));
-    });
+    const auto rank = [&](const EventCommand* c) {          // primeiro o que tem este nome; depois, o que começa pelo que se escreveu
+        return what.empty() || c->name == what ? 0 : plain(event_title(*c)).starts_with(what) || c->name.starts_with(what) ? 1 : 2;
+    };
+    std::stable_sort(fits.begin(), fits.end(), [&](const EventCommand* a, const EventCommand* b) { return rank(a) < rank(b); });
     for (const EventCommand* one : fits) {
         const EventCommand& c = *one;
         if (!first_found) first_found = one;

@@ -345,10 +345,25 @@ static void after_the_reading() {
     }
     fresh();                                                // a procura: primeiro o que começa pelo que se escreveu
     Hand h;
-    h.tap("evento-bau"), h.tap("linha-1"), h.tap("por"), h.type("fal"), check(!h.panel.spots().empty(), "há o que procurar");
-    std::string first;
-    for (const auto& s : h.panel.spots()) if (s.id.starts_with("por-")) { first = s.id; break; }
-    check(first == "por-fala", "de quem serve, o primeiro é a fala: " + first), h.press(Key::Escape);
+    h.tap("evento-bau"), h.tap("linha-1"), h.tap("por");
+    const auto first = [&](const std::string& typed) {
+        h.panel.mark_all(), h.type(typed);
+        for (const auto& s : h.panel.spots()) if (s.id.starts_with("por-")) return s.id;
+        return std::string();
+    };
+    check(first("dar") == "por-dar", "dar acha o comando dar, e não o título Dar uma escolha: " + first("dar"));
+    int looked = 0;
+    for (const EventCommand& c : event_commands()) {
+        if (c.test || first(std::string(c.name)).empty() || !h.spot("por-" + std::string(c.name))) continue;  // não se oferece: é parte de outro
+        for (size_t n = 2; n <= c.name.size(); n++, looked++) {
+            const std::string typed(c.name.substr(0, n)), id = first(typed);
+            std::string title = h.text(id);
+            for (char& letter : title) letter = char(tolower(static_cast<unsigned char>(letter)));
+            check(id.substr(4).starts_with(typed) || title.starts_with(typed), "quem escreve " + typed + " vê primeiro um que começa assim: " + id + ", " + title);
+        }
+        check(first(std::string(c.name)) == "por-" + std::string(c.name), "o nome inteiro acha o comando: " + std::string(c.name) + ", e não " + first(std::string(c.name)));
+    }
+    check(looked > 50, "procurou de verdade"), h.press(Key::Escape);
 }
 // A prévia e o jogo: o jogo de verdade roda o evento, e a cada parada a prévia do mesmo comando mostra a mesma caixa.
 struct World : StoryWorld {
@@ -404,6 +419,7 @@ static void same_as_the_game() {
                 const auto seen_there = [&](const char* id) { const auto v = box ? box->read(id, "visivel") : std::nullopt; const bool* b = v ? v->as<bool>() : nullptr; return b && *b; };
                 const auto items = box ? box->read("opcoes", "itens") : std::nullopt;
                 const auto* shown = items ? items->as<Value::Texts>() : nullptr;
+                if (head.find("eu.dono") != head.npos && a.kind == StoryAsk::Say && !all[size_t(row)].with.contains("quem")) check(who == "Zeca" && face == "arte/z.png", "no jogo, quem e rosto de [evento] têm o valor da peça: " + who + " " + face);
                 const std::string what = head + lines + all[size_t(row)].write() + ": ";
                 check(seen_there("quem") == !who.empty() && (who.empty() || is("quem", "texto") == who), what + "quem fala é \"" + who + "\", e a prévia diz \"" + (seen_there("quem") ? is("quem", "texto") : "") + "\"");
                 check(seen_there("rosto") == !face.empty() && (face.empty() || is("rosto", "figura") == face), what + "o rosto é \"" + face + "\", e a prévia diz \"" + is("rosto", "figura") + "\"");
