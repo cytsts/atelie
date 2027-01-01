@@ -40,3 +40,4 @@ Dois módulos grudados não deixam fresta: giro de 90 em 90 graus sai exato, e a
 Animação em quadros: a folha de quadros vira animações com nome, tempo por quadro e aviso no quadro marcado, e dura o mesmo com qualquer número de quadros por segundo.
 Mapa de azulejos: pintar, preencher e apagar por comandos, com a borda que se acerta sozinha, num arquivo em que mudar um azulejo muda uma linha. Veja com `build/azulejos/azulejos`.
 Projeto novo em 2D: `python3 ferramentas/novo.py "Meu jogo" --2d` cria um jogo que já roda, e `build/jogador/jogador PASTA` o abre, com cena, mapa, quadros e scripts. Veja `docs/projeto.md`.
+A mesma partida se repete com a mesma semente, e a máquina que joga pensa ao lado, por número de contas, sem segurar a tela: `sortear`, `relogio` e `pensar` nos scripts. Veja `docs/sorteio-e-conta-longa.md`.

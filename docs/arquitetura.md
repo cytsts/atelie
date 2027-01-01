@@ -77,7 +77,7 @@ traz a dele no fim. Quem lê os três, e o `.png`, é o motor: [como usar](../mo
 | `motor/` | desenho, janela, som e arquivos | MIT |
 | `jogador/` | o programa que abre a pasta de um projeto 2D e roda o jogo, com a lista dos módulos que se ligam a ele: [projeto.md](projeto.md) | MIT |
 | `editor/` | a janela e os painéis que se encaixam: [paineis.md](paineis.md); a vista 3D em que se escolhe, move e alinha: [montar.md](montar.md) | MIT |
-| `nucleo/` | cena, peça pronta, [mapa de azulejos](mapa-de-azulejos.md), comandos, desfazer, resumos para IA, [partida guardada](salvar.md), [scripts](scripts.md), com o Lua escondido num arquivo só, e o [programa ao lado](programa-ao-lado.md); roda sem placa de vídeo | MIT |
+| `nucleo/` | cena, peça pronta, [mapa de azulejos](mapa-de-azulejos.md), comandos, desfazer, resumos para IA, [partida guardada](salvar.md), [scripts](scripts.md), com [sorteio, relógio e conta longa](sorteio-e-conta-longa.md) e o Lua escondido num arquivo só, e o [programa ao lado](programa-ao-lado.md); roda sem placa de vídeo | MIT |
 | `fisica/` | colisão, raios e consultas, com o Jolt escondido dentro: [fisica.md](fisica.md); e achar caminho: [caminhos.md](caminhos.md) | MIT |
 | `animacao/` | ossos, movimentos, mistura e pé no chão; só conta, sem placa de vídeo: [animacao.md](animacao.md) | MIT |
 | `mcp/` | servidor para agentes | MIT |
