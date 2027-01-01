@@ -17,6 +17,7 @@ número inteiro, que só sobe quando uma mudança quebra o que já existe. Este 
 | tipo | `.tipo.toml`: [tipo de ficha do jogo](fichas.md) | `formato`, em `[tipo]` | `Cards::Format`, em `atelie/cards.h` | 1 |
 | fichas | `.fichas.toml`: [fichas do jogo](fichas.md) | `formato`, em `[fichas]` | `Cards::Format`: os dois arquivos sobem juntos | 1 |
 | projeto | `projeto.toml`: [projeto 2D](projeto.md#a-pasta) | `formato`, em `[projeto]` | `Project::Format`, em `atelie/project.h` | 1 |
+| extensao | `extensao.toml`: [extensão de um jogo](projeto.md#extensões) | `formato`, em `[extensao]` | `Extension::Format`, em `atelie/extension.h` | 1 |
 | tela | `.tela.toml`: [telas do jogo](telas.md#o-arquivo) | `formato`, em `[tela]` | `GameScreen::Format`, em `atelie/screen.h` | 1 |
 | idioma | `.idioma.toml`: [os textos do jogo num idioma](opcoes-e-idiomas.md#os-textos) | `formato`, em `[idioma]` | `Language::Format`, em `atelie/language.h` | 1 |
 | evento | `.evento.toml`: [evento sem código](eventos.md#o-arquivo) | `formato`, em `[evento]` | `EventFile::Format`, em `atelie/event.h` | 1 |

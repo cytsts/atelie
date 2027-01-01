@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+[extensao]
+formato = 1
+nome = "nome_da_extensao"
+versao = "0.1.0"
+sobre = "conta quantas vezes cada coisa aconteceu"
+arquivo = "nome_da_extensao.lua"
+pede = []
+oferece = ["somar", "total"]

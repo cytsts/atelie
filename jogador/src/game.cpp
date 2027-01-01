@@ -112,7 +112,7 @@ void Game::read_own() {
 void Game::leave() {
     brains.clear(), bodies.clear(), offered.clear();        // os scripts usam o editor e os módulos: saem antes
     if (live) for (auto part = parts.rbegin(); part != parts.rend(); ++part) (*part)->close(*this);
-    live.reset();
+    live.reset(), notices.clear();                          // o que um módulo avisou ao fechar não é da cena seguinte
 }
 void Game::close() {
     if (busy("close")) return;
@@ -251,7 +251,14 @@ std::vector<ScriptFunction> Game::functions() {
         };
         all.push_back(std::move(f));
     }
+    std::vector<std::string> taken;                         // a tabela de uma extensão não pode ter o nome de uma função: todo script pararia ao carregar
+    for (const ScriptFunction& f : all) if (const size_t dot = f.name.find('.'); dot != f.name.npos && std::any_of(all.begin(), all.end(), [&](const ScriptFunction& o) { return f.name.compare(0, dot, o.name) == 0; })) taken.push_back(f.name.substr(0, dot));
+    for (const std::string& name : taken) trouble("extensão " + name + ": o jogo já tem uma função com este nome: dê outro a ela"), std::erase_if(all, [&](const ScriptFunction& f) { return f.name.starts_with(name + "."); });
     return all;
+}
+void Game::as_script(const std::function<void()>& work) {
+    struct Turn { bool& on; bool was; ~Turn() { on = was; } } turn{running, std::exchange(running, true)};
+    work();
 }
 bool Game::solid(Vec2 at) const {
     const auto cell = [](float from, float to, int size) { return int(std::clamp(std::floor((to - from) / float(size)), -1e9f, 1e9f)); };
@@ -458,6 +465,7 @@ void Game::step() {
     refresh();
     tell(Script::Step, {Step});
     for (const auto& part : parts) part->step(*this, Step);
+    deliver();                                              // o que uma extensão avisou
     animate(Step);
     for (auto& [name, i] : inputs) i.pressed = false;
     for (size_t i = 0; i < points.size(); i++) {

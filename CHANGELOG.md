@@ -97,3 +97,4 @@ O percurso de uma demo também arrasta o dedo, com `arrasta X Y X Y`.
 Demo do pôquer, do menu ao fim: Texas hold'em de dois a seis, com potes divididos, aumento fácil de escolher e a mão dita em palavras. As fichas não valem nada. Veja `demos/poquer/README.md`.
 Num projeto 2D, o jogo cria ações com as teclas dele, no `projeto.toml`: `acoes.sobe_esquerda = ["K_W"]`. Assim duas pessoas dividem o teclado.
 O Pong se joga: contra a máquina, com dedo, mouse, teclado ou controle, ou dois no mesmo teclado, até 3, 7 ou 11 pontos. Abra com `build/jogador/jogador demos/pong`.
+O jogo se estende sem mudar o motor: pastas em `extensoes/`, em Lua ou em C++, que dão funções aos scripts. `ferramentas/extensao.py` cria, compila e aceita uma.

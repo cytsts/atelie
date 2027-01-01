@@ -12,14 +12,16 @@ namespace atelie {
 struct ScriptReply {
     std::optional<Value> gives;                             // o que a função devolve, se devolve
     std::string wrong;                                      // por que não deu, ou nada
+    long spent = 0;                                         // instruções que outro script gastou para responder: saem do teto de quem chamou
 };
 struct ScriptFunction {
-    std::string name, about;
+    std::string name, about;                                // o nome pode ter um ponto: em `placar.somar`, o script recebe a tabela `placar`
     std::vector<Rule> rules;                                // os argumentos, na ordem em que o script os dá
     std::string gives;                                      // o que ela devolve, em palavras; vazio se não devolve nada
     std::function<ScriptReply(const Arguments&)> run;
     std::string table;                                      // o argumento que é uma tabela de dados, com listas e tabelas dentro: chega como texto, feito por `write_data`
     bool gives_table = false;                               // devolve uma tabela de dados, também como esse texto
+    bool loose = false;                                     // recebe e devolve quantos valores quiser, como as de uma extensão: `run` os recebe em `valores`, e dá a resposta, como em `Script::call`
 };
 
 // A lista: cada comando do editor, com o mesmo nome e os mesmos limites, e as perguntas. O editor vive mais que ela.
@@ -66,6 +68,9 @@ public:
     // aviso e mande quando o `send` de fora voltar, como faz o jogador.
     virtual bool send(std::string_view event, const std::vector<Value>& with = {}) = 0;
     virtual bool hears(std::string_view event) = 0;         // tem uma função com este nome; falso também se parou, ou no meio de uma chamada dele
+    // Chama uma função do script e espera a resposta. `with` e `gives` são o texto de uma tabela de dados com os valores em "1", "2" e assim por diante; o que falta é nada.
+    // O erro comum é de quem chamou, e o script segue; passar de um teto o para, como em `send`. No meio de uma chamada dele, é recusada.
+    virtual ScriptReply call(std::string_view function, const std::string& with) = 0;
     const std::optional<ScriptError>& error() const { return stopped; }  // por que parou; vazio enquanto está rodando
     bool open(const std::string& path, const std::string& name = {});  // load() com o que está no arquivo. Sem `name`, o erro diz só o nome dele, sem a pasta
 

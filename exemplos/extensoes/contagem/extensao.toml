@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+[extensao]
+formato = 1
+nome = "contagem"
+versao = "1.0.0"
+sobre = "contagens regressivas com nome, que continuam na cena seguinte"
+arquivo = "contagem.lua"
+oferece = ["comecar", "parar", "resta", "acabou"]

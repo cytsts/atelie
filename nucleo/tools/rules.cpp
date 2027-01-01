@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Testa as regras de um jogo sem tela: roda os testes em Lua e os dos eventos da pasta testes/ de um projeto e repete as partidas gravadas, no script de verdade e com os tetos dele.
+// Testa as regras de um jogo sem tela: roda os testes em Lua e os dos eventos da pasta testes/ de um projeto, ou de uma extensão dele, e repete as partidas gravadas, no script de verdade e com os tetos dele.
 //   testar PASTA                roda tudo; sai com 1 se algo caiu
 //   testar PASTA --so TEXTO     só os que têm isto no nome
 //   testar PASTA --longos      os de testes/longos/, que demoram, e só eles
@@ -13,6 +13,7 @@
 
 #include "atelie/cards.h"
 #include "atelie/data.h"
+#include "atelie/extension.h"
 #include "atelie/image.h"
 #include "atelie/match.h"
 #include "atelie/story.h"
@@ -184,8 +185,26 @@ struct Runner {
         if (read) cards = std::move(*read);
         return read.has_value();
     }
+    // A pasta é a de uma extensão: a ficha dela é lida, e o que ela oferece tem de existir. A de C++ se prova no jogador.
+    void promises() {
+        std::error_code none;
+        if (!fs::exists(folder + "/" + Extension::File, none)) return;
+        printf("%s\n", Extension::File);
+        std::string why;
+        Flaws flaws;
+        const auto text = project_files(folder)(Extension::File, why);
+        const auto card = text ? Extension::read(*text, flaws) : std::nullopt;
+        if (!text) printf("  CAIU  %s\n", why.c_str()), fell++;
+        for (const Flaw& f : flaws) printf("  CAIU  %s\n", f.say().c_str()), fell++;
+        if (!card || card->native()) return;
+        std::string test = "teste(\"oferece o que promete\", function() incluir(\"" + card->file + "\") assert(type(" + card->name + ") == \"table\", \"falta " + card->name + " = {}\") ";
+        for (const std::string& f : card->offers) test += "assert(type(" + card->name + "." + f + ") == \"function\", \"falta function " + card->name + "." + f + "\") ";
+        bool loaded = true;
+        one(Extension::File, test + "end)", 1, loaded);
+    }
     int all() {
         if (!deal()) return 1;
+        promises();
         std::vector<std::string> files;
         std::error_code none;
         for (const auto& entry : fs::directory_iterator(folder + "/" + where, none)) if (entry.path().extension() == ".lua") files.push_back(where + "/" + entry.path().filename().string());

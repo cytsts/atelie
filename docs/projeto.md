@@ -253,6 +253,33 @@ Uma função que o módulo dá aos scripts também pode usar `send` e `tell`. Co
 Cabem dez mil desses num passo; os outros se perdem, com aviso: é o que acontece com dois scripts que se avisam sem parar. Já `open`, `close`, `update` e
 `step` são recusados ali, com aviso; para trocar de cena, use `go`.
 
+## Extensões
+
+Funções prontas que se levam de um jogo a outro, sem mudar o Ateliê. Cada uma é uma pasta em `extensoes/`, e o `projeto.toml` diz quais o jogo usa, com a versão, se importa:
+`extensoes.usa = ["contagem", "caminho 1.0"]`. Serve a mesma primeira parte da versão, ou uma mais nova dentro dela.
+
+```
+python3 ferramentas/extensao.py nova lua ~/jogos/meu-jogo placar      # cria extensoes/placar, com um teste
+python3 ferramentas/extensao.py nova cpp ~/jogos/meu-jogo vento       # em C++; compile com o comando abaixo
+python3 ferramentas/extensao.py compilar ~/jogos/meu-jogo/extensoes/vento --aceitar
+build/nucleo/testar ~/jogos/meu-jogo/extensoes/placar                 # a de Lua, sozinha
+```
+
+O `extensao.toml` diz `nome`, `versao`, `arquivo` e, se for o caso, `oferece`, as funções que os scripts ganham sob o nome dela, `pede`, as outras extensões, e `atelie`, a versão mais
+velha que serve. Dois exemplos para copiar: [contagem](../exemplos/extensoes/contagem/contagem.lua), em Lua, e [caminho](../exemplos/extensoes/caminho/caminho.cpp), em C++.
+
+**Em Lua**, `function placar.somar(n)` é o que o script do jogo chama como `placar.somar(1)`. Ela usa tudo o que um script usa, e atende a `placar.abrir(antes)`, `placar.passo(segundos)` e
+`placar.fechar()`. Nasce de novo a cada cena: o que `fechar` devolve chega em `abrir`. Entre ela e o jogo só passam números, textos, sim ou não, e tabelas deles. `incluir` e `ler_texto` contam da
+pasta dela. Os tetos são os de um script, e o que ela gasta conta também para quem a chamou. `error` nela para quem chamou; passar de um teto para a extensão.
+
+**Em C++**, ela é um ou mais [módulos](#ligar-um-módulo), como os do jogador, numa biblioteca que termina com `ATELIE_EXTENSION`. Só serve para o jogador com que foi compilada: a de outra versão, ou de
+outro compilador, é recusada com o motivo, antes de rodar qualquer coisa dela.
+
+**O sim.** Código nativo pode tudo o que você pode na máquina. Por isso a de um projeto que veio de fora só carrega depois de `extensao.py aceitar JOGO NOME`, que pergunta no terminal, e o
+sim vale só para aquele arquivo: mudou um byte, pergunta de novo. `--aceitar`, ao compilar, é para a que é sua. No jogo exportado ela vai junto, e não pergunta nada.
+
+A que falta, erra ou não serve fica de fora com um aviso, com o arquivo e a linha, e o jogo segue.
+
 ## O que ainda não faz
 
 - **Trocar a tecla de uma ação do projeto.** Na tela de Opções só estão as sete.

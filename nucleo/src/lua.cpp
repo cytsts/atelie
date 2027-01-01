@@ -79,7 +79,9 @@ struct Machine final : Script {
     bool load(std::string_view text, const std::string& file) override;
     bool send(std::string_view event, const std::vector<Value>& with) override;
     bool hears(std::string_view event) override;
+    ScriptReply call(std::string_view function, const std::string& with) override;
     bool guarded(lua_CFunction work, void* job);
+    ScriptError blame();                                    // o erro que está no alto da pilha, com o lugar
     bool receive();                                         // entrega ao script as contas ao lado que ficaram prontas
     void close();
 
@@ -240,6 +242,18 @@ void push(lua_State* L, const Data& d) {
     else lua_pushnil(L);
 }
 
+// Os valores de `Script::call`, na ordem, com nada no lugar dos que faltam. Diz quantos pôs.
+int push_all(lua_State* L, const Data& d) {
+    int most = 0;
+    const auto place = [](const Data& key) { const auto* t = std::get_if<std::string>(&key.one); return t ? std::atoi(t->c_str()) : 0; };
+    for (size_t i = 0; i < d.pairs.size(); i += 2) most = std::max(most, place(d.pairs[i]));
+    luaL_checkstack(L, most + 4, "valores demais numa chamada só");
+    const int base = lua_gettop(L);
+    for (int i = 0; i < most; i++) lua_pushnil(L);
+    for (size_t i = 0; i < d.pairs.size(); i += 2) if (const int at = place(d.pairs[i]); at > 0) push(L, d.pairs[i + 1]), lua_replace(L, base + at);
+    return most;
+}
+
 // Copiar é feito fora das instruções: desconta aqui, mesmo que a cópia seja recusada no meio.
 struct Charge {
     Machine& self;
@@ -273,11 +287,16 @@ int call(lua_State* L) {
     const int given = lua_gettop(L);
     Arguments with;
     bool named = false;
-    if (given == 1 && lua_istable(L, 1) && f.table.empty()) {
+    if (f.loose) {                                          // tudo o que veio, numa tabela: o lugar de cada um é a chave, e o que é nada falta
+        lua_createtable(L, 0, given);
+        for (int i = 1; i <= given; i++) lua_pushvalue(L, i), lua_setfield(L, -2, std::to_string(i).c_str());
+        with.insert_or_assign("valores", Value(table_text(L, -1, f.name)));
+    } else if (given == 1 && lua_istable(L, 1) && f.table.empty()) {
         lua_pushnil(L);
         if (lua_next(L, 1)) named = lua_type(L, -2) == LUA_TSTRING, lua_pop(L, 2);
     }
-    if (named) {
+    if (f.loose) {                                          // já estão todos juntos
+    } else if (named) {
         for (lua_pushnil(L); lua_next(L, 1); lua_pop(L, 1)) {
             if (lua_type(L, -2) != LUA_TSTRING) return refuse(f.name + ": com nome, todos os argumentos levam nome");
             const std::string name = lua_tostring(L, -2);
@@ -289,7 +308,14 @@ int call(lua_State* L) {
     }
     ScriptReply reply;
     try { reply = f.run(with); } catch (const std::exception& e) { reply.wrong = f.name + ": " + e.what(); }
+    if (reply.spent && (machine(L).left = std::max(machine(L).left - reply.spent, 0L)) == 0) lua_sethook(L, count, LUA_MASKCOUNT, 1);  // o teto acabou: para na próxima instrução
     if (!reply.wrong.empty()) return refuse(reply.wrong);
+    if (reply.gives && f.loose) {
+        std::string why;
+        const auto d = read_data(*reply.gives->as<std::string>(), why);
+        if (!d) return refuse(f.name + ": a resposta está estragada: " + why);
+        return push_all(L, *d);
+    }
     if (reply.gives && f.gives_table) {
         std::string why;
         const auto d = read_data(*reply.gives->as<std::string>(), why);
@@ -360,8 +386,14 @@ Machine::Machine(std::vector<ScriptFunction> f, ScriptLimits l, ScriptFiles from
 Machine::~Machine() { close(); }
 void Machine::close() { aside.reset(); if (state) lua_close(state); state = nullptr; }
 
-// Põe na pilha a função do script com este nome. As do motor e as do Lua não contam.
+// Põe na pilha a função do script com este nome. As do motor e as do Lua não contam. Em `placar.somar`, a que está na tabela `placar`.
 bool find_function(lua_State* L, std::string_view name) {
+    if (const size_t dot = name.find('.'); dot != name.npos) {
+        lua_pushglobaltable(L), lua_pushlstring(L, name.data(), dot);
+        if (lua_rawget(L, -2) != LUA_TTABLE) return false;
+        lua_pushlstring(L, name.data() + dot + 1, name.size() - dot - 1);
+        return lua_rawget(L, -2) == LUA_TFUNCTION && !lua_iscfunction(L, -1);
+    }
     lua_pushglobaltable(L), lua_pushlstring(L, name.data(), name.size());
     return lua_rawget(L, -2) == LUA_TFUNCTION && !lua_iscfunction(L, -1);
 }
@@ -490,6 +522,13 @@ int begin(lua_State* L) {
     lua_register(L, "pensar", ask_aside), lua_register(L, "cancelar", cancel_aside), lua_register(L, "restam", remaining), lua_register(L, "incluir", include), lua_register(L, "ler_texto", read_text);
     for (size_t i = 0; i < self.functions.size(); i++) {
         const char* name = self.functions[i].name.c_str();
+        if (const std::string& whole = self.functions[i].name; whole.find('.') != whole.npos) {
+            const std::string table = whole.substr(0, whole.find('.')), field = whole.substr(table.size() + 1);
+            if (lua_getglobal(L, table.c_str()) == LUA_TNIL) lua_pop(L, 1), lua_newtable(L), lua_pushvalue(L, -1), lua_setglobal(L, table.c_str());
+            if (!lua_istable(L, -1) || lua_getfield(L, -1, field.c_str()) != LUA_TNIL) return luaL_error(L, "o motor oferece duas coisas com o nome %s: uma tomaria o lugar da outra", name);
+            lua_pop(L, 1), lua_pushinteger(L, lua_Integer(i)), lua_pushcclosure(L, call, 1), lua_setfield(L, -2, field.c_str()), lua_pop(L, 1);
+            continue;
+        }
         if (lua_getglobal(L, name) != LUA_TNIL) return luaL_error(L, "o motor oferece duas funções com o nome %s: uma tomaria o lugar da outra", name);
         lua_pop(L, 1), lua_pushinteger(L, lua_Integer(i)), lua_pushcclosure(L, call, 1), lua_setglobal(L, name);
     }
@@ -540,6 +579,34 @@ int deliver(lua_State* L) {
 
 int seek(lua_State* L) { auto& [name, found] = *static_cast<std::pair<std::string_view, bool>*>(lua_touserdata(L, 1)); return found = find_function(L, name), 0; }
 
+// Uma chamada de fora, e a resposta. A de dentro é a que pode errar: a de fora segura o erro comum, e deixa passar o de um teto.
+struct Call { std::string_view name; const Data& with; Data gives = {}; std::string wrong = {}; };
+int answer_within(lua_State* L) {
+    Call& c = *static_cast<Call*>(lua_touserdata(L, 1));
+    if (!find_function(L, c.name)) return luaL_error(L, "não há a função %s", std::string(c.name).c_str());
+    const int before = lua_gettop(L) - 1;
+    lua_call(L, push_all(L, c.with), LUA_MULTRET);
+    c.gives.table = true;
+    for (int i = before + 1, last = lua_gettop(L); i <= last; i++) {
+        if (lua_isnil(L, i)) continue;
+        Data one;
+        Charge charge{machine(L)};
+        gather(L, i, one, charge.room, (std::string(c.name) + ": resultado").c_str());
+        c.gives.put(std::to_string(i - before), std::move(one));
+    }
+    return 0;
+}
+int answer(lua_State* L) {
+    Call& c = *static_cast<Call*>(lua_touserdata(L, 1));
+    Machine& self = machine(L);
+    lua_pushcfunction(L, where), lua_pushcfunction(L, answer_within), lua_pushlightuserdata(L, &c);
+    const int status = lua_pcall(L, 1, 0, 2);
+    if (status == LUA_OK) return 0;
+    if (status == LUA_ERRMEM || self.left <= 0) { self.full = status == LUA_ERRMEM; return lua_error(L); }
+    c.wrong = self.blame().say(), self.file.clear(), self.line = 0;
+    return 0;
+}
+
 ScriptError parse(std::string_view text) {                  // "porta.lua:12: o que houve", como o Lua escreve
     for (size_t at = text.find(':'); at != text.npos; at = text.find(':', at + 1)) {
         size_t end = at + 1;
@@ -558,15 +625,20 @@ bool Machine::guarded(lua_CFunction work, void* job) {
     lua_pushcfunction(state, where), lua_pushcfunction(state, work), lua_pushlightuserdata(state, job);
     const int status = lua_pcall(state, 1, 0, 1);
     if (status == LUA_OK) { lua_settop(state, 0); return true; }
+    full |= status == LUA_ERRMEM;
+    ScriptError e = blame();
+    close();
+    stopped = std::move(e);
+    return false;
+}
+ScriptError Machine::blame() {
     ScriptError e;
-    if (status == LUA_ERRMEM || full) e.what = "passou do teto de memória, de " + std::to_string(limits.memory >> 20) + " MB";
+    if (full) e.what = "passou do teto de memória, de " + std::to_string(limits.memory >> 20) + " MB";
     else if (lua_type(state, -1) == LUA_TSTRING) e = parse(lua_tostring(state, -1));
     else e.what = "o script parou com error() e um valor que não é texto";
     if (!e.line) e.file = file, e.line = line;
     if (e.file.empty()) e.file = loaded;
-    close();
-    stopped = std::move(e);
-    return false;
+    return e;
 }
 bool Machine::load(std::string_view text, const std::string& name) {
     if (busy) return false;                                 // fecharia o Lua com a chamada de fora ainda na pilha
@@ -579,12 +651,27 @@ bool Machine::load(std::string_view text, const std::string& name) {
 }
 bool Machine::send(std::string_view event, const std::vector<Value>& with) {
     Event job{event, with};
-    if (busy || !state || stopped || (event == Step && !receive())) return false;  // `busy` antes: um resultado também é uma chamada
+    if (busy || !state || stopped || ((event == Step || event.ends_with(".passo")) && !receive())) return false;  // `busy` antes: um resultado também é uma chamada
     return guarded(deliver, &job);
 }
 bool Machine::hears(std::string_view event) {
     std::pair<std::string_view, bool> job{event, false};
     return !busy && state && !stopped && guarded(seek, &job) && job.second;
+}
+ScriptReply Machine::call(std::string_view function, const std::string& with) {
+    if (busy) return {std::nullopt, loaded + ": está no meio de outra chamada, e ela não entra por cima"};
+    if (!state || stopped) return {std::nullopt, stopped ? "parou antes: " + stopped->say() : loaded + ": não foi carregado"};
+    ScriptReply reply;
+    const auto given = read_data(with, reply.wrong);
+    if (!given) return reply;
+    Call job{function, *given};
+    const bool fine = guarded(answer, &job);
+    reply.spent = limits.steps - left;
+    reply.wrong = fine ? job.wrong : stopped->say();
+    if (!reply.wrong.empty()) return reply;
+    std::string text = write_data(job.gives, std::string(function) + ": resultado", reply.wrong);
+    if (reply.wrong.empty()) reply.gives = Value(std::move(text));
+    return reply;
 }
 bool Machine::receive() {
     const int last = asked;                                 // a que for pedida agora, por quem recebe um resultado, fica para o próximo passo
