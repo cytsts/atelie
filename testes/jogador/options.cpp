@@ -435,8 +435,10 @@ static void keeps_language() {
     { Person p(game); check(p.g->languages.text("a.b") == "um", "sem o arquivo do idioma escolhido, vale o padrão"); }
     check(has(slurp(file), "idioma.atual = \"en\"") && !has(slurp(file), "K_NADA"), "e a escolha não se apaga, mesmo quando o arquivo é regravado: " + slurp(file));
     write(game / "idiomas/en.idioma.toml", english);
-    Person p(game);
-    check(p.g->languages.text("a.b") == "one", "consertado, ela volta a valer");
+    { Person p(game); check(p.g->languages.text("a.b") == "one", "consertado, ela volta a valer"); }
+    write(game / "idiomas/en.idioma.toml", english + "torto\n"), write(game / "heroi.lua", "function comeco() mudar_opcao(\"idioma.atual\", \"\") end\n");
+    { Person p(game); p.frame(); }
+    check(!has(slurp(file), "\"en\""), "mas quem pede o do computador, com ele indisponível, larga a escolha: " + slurp(file));
 }
 static void tries_again() {                                 // o disco encheu, e depois abriu espaço
     const fs::path game = field("disco"), file = persons("disco");
