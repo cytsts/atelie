@@ -550,6 +550,9 @@ static void swaps_forever() {
     if (!small(g, "\n[a]\nscript.arquivo = \"um.lua\"\n\n[b]\nscript.arquivo = \"fica.lua\"\n")) return;
     said.clear(), g.editor().run("mudar peca=\"b\" campo=\"script.arquivo\" valor=\"vai.lua\""), g.step();
     check(said == "vai; fica; ouviu; ", "a que se acerta numa troca ouve, e cada começo vem uma vez: " + said);
+    write("pequeno/le.lua", "dizer(\"le\")\nmudar(\"b\", \"script.arquivo\", \"fica.lua\")\n");
+    said.clear(), g.editor().run("mudar peca=\"b\" campo=\"script.arquivo\" valor=\"le.lua\""), g.step();
+    check(said == "le; fica; ouviu; ", "trocado já ao ser lido, também: " + said);
     g.step(), g.step();
     check(g.troubles.size() == 1 && g.troubles[0].find("a: trocou de script mais de") != std::string::npos, "a que não se acerta avisa, e o jogo segue: " + all(g.troubles));
 }
