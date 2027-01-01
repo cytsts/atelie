@@ -113,7 +113,8 @@ private:
     bool within(const std::string& file) const;             // como `inside`, sem avisar
     bool busy(const char* what);                            // um script está rodando, e isto acabaria com ele: avisa
     void deliver();                                         // entrega os avisos da fila, se nenhum script está rodando
-    void refresh();
+    void settle();                                          // põe em dia com a cena o que é dela: o chão, os scripts que sumiram e a animação que toca
+    void refresh();                                         // isso, e começa os scripts que nasceram
     bool has_script(const std::string& piece, const std::string& script) const;
     void lay_floors(const Scene&);
     void animate(float seconds);
@@ -132,7 +133,7 @@ private:
     std::unique_ptr<Editor> live;
     Scene whole;                                            // a cena com as peças prontas abertas; só é usada se há alguma
     bool nested = false;                                    // há
-    std::optional<size_t> seen, settled;                    // em que mudança da cena `whole` foi montada, e em qual o chão e os scripts ficaram em dia
+    std::optional<size_t> seen, settled, started;           // em que mudança da cena `whole` foi montada, em qual o resto ficou em dia, e até qual os scripts começaram
     std::vector<ScriptFunction> offered;
     std::map<std::string, Input, std::less<>> inputs;
     std::map<std::string, Brain, std::less<>> brains;

@@ -11,6 +11,7 @@ static bool has_part(const Piece& p, std::string_view part) { const auto i = p.f
 static Vec2 flat(Vec3 v) { return {v.x, v.y}; }
 
 void Game::show(int width, int height) {
+    if (!running) settle();                                 // um aviso, ou o próprio passo, pode ter mudado a cena depois do último acerto
     const Scene& view = look();
     sprites.list.clear(), touchable.clear();
     arrange_layers(view), aim(view, width, height);

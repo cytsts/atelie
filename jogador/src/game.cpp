@@ -102,10 +102,10 @@ bool Game::enter(const std::string& scene) {
     file = scene, library = std::make_unique<Library>(folder), library->allows = [this](const std::string& f) { return within(f); };
     live = std::make_unique<Editor>(std::move(*read), library.get(), file), live->counted = 0;
     for (const Field& f : fields()) live->teach(f.rule);
-    seen.reset(), settled.reset(), sprites = Sprites(), touchable.clear(), offered = functions();
+    seen.reset(), settled.reset(), started.reset(), sprites = Sprites(), touchable.clear(), offered = functions();
     for (auto& [name, i] : inputs) i.pressed = false;       // a batida foi da cena que saiu
     check(look());
-    lay_floors(look());
+    settle();
     for (const auto& part : parts) part->open(*this);
     refresh(), animate(0), live->forget();
     return true;
@@ -298,8 +298,8 @@ void Game::lay_floors(const Scene& view) {
         floors.push_back({id, &t->map, {std::round(at.x), std::round(at.y)}, t->bounds});  // em ponto inteiro, para não abrir fresta entre azulejos
     }
 }
-// Põe em dia o que nasceu, sumiu ou mudou de arquivo: os mapas do chão e os scripts das peças.
-void Game::refresh() {
+// O que sumiu ou mudou de arquivo. Nada roda aqui, e por isso vale também com o jogo à espera, antes de mostrar.
+void Game::settle() {
     if (settled == live->changes()) return;
     settled = live->changes();
     const Scene& view = look();
@@ -310,6 +310,21 @@ void Game::refresh() {
     };
     std::erase_if(brains, [&](const auto& b) { const std::string* s = script(b.first); return !s || *s != b.second.file; });
     std::erase_if(bodies, [&](const auto& b) { return !view.pieces.contains(b.first); });
+    for (const auto& [id, p] : view.pieces) {
+        const std::string* f = words(p, "quadros.arquivo");
+        const FrameSheet* s = f ? sheet(*f) : nullptr;
+        if (!s) { bodies.erase(id); continue; }
+        Body& b = bodies[id];
+        if (b.file != *f) b.file = *f, b.player.sheet = s;
+        const std::string clip = p.text("quadros.toca", s->clips[0].name);
+        if (!b.player.play(clip)) trouble(*f + ": não há a animação " + clip + ", que " + id + " pediu");
+    }
+}
+void Game::refresh() {
+    settle();
+    if (started == live->changes()) return;
+    started = live->changes();
+    const Scene& view = look();
     std::vector<std::pair<std::string, std::string>> born;  // primeiro se junta, depois se roda: o script pode mexer na cena
     const auto look_at = [&](const std::string& id, const Piece& p) { if (const std::string* s = words(p, "script.arquivo"); s && !brains.contains(id)) born.emplace_back(id, *s); };
     look_at("cena", view.self);
@@ -328,15 +343,8 @@ void Game::refresh() {
 }
 void Game::animate(float seconds) {
     std::vector<std::pair<std::string, std::string>> cues;
-    for (const auto& [id, p] : look().pieces) {
-        const std::string* given = words(p, "quadros.arquivo");
-        const FrameSheet* s = given ? sheet(*given) : nullptr;
-        if (!s) { bodies.erase(id); continue; }
-        const std::string& f = *given;
-        Body& b = bodies[id];
-        if (b.file != f) b.file = f, b.player.sheet = s;
-        const std::string clip = p.text("quadros.toca", s->clips[0].name);
-        if (!b.player.play(clip)) trouble(f + ": não há a animação " + clip + ", que " + id + " pediu");
+    settle();
+    for (auto& [id, b] : bodies) {
         b.player.advance(seconds);
         for (const std::string& cue : b.player.cues) cues.emplace_back(id, cue);
     }

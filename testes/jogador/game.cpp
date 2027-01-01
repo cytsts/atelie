@@ -359,7 +359,7 @@ static void serves_match() {
             list.push_back({"jogar", "Não deixa.", {}, "", [](const Arguments&) { return ScriptReply{std::nullopt, "acabou"}; }});
         }
         void open(Game& g) override { seed = g.seed; }
-        void input(Game&, GameFrame& f) override { f.held = f.mouse.has_value(); }
+        void input(Game&, GameFrame& f) override { f.held |= f.mouse.has_value(); }
         void before(Game&, float) override { ticks++; }
     };
     write("heroi.lua", "function passo() dizer(relogio()); if relogio() == 2 then sortear() end end\n");
@@ -406,6 +406,10 @@ static void shares_input() {
         explicit Button(int* h) : hits(h) {}
         void input(Game&, GameFrame& f) override { f.actions.bind(Game::FirstFree, {Source::touch({0, 0, 100, 50})}), *hits += f.actions.pressed(Game::FirstFree); }
     };
+    struct Above : Module {                                 // uma tela por cima da pausa
+        bool on = false;
+        void input(Game&, GameFrame& f) override { f.taken |= on, f.held |= on; }
+    };
     struct Pause : Module {                                 // uma tela que prende: Esc abre, espaço fecha
         std::vector<std::string>* log;
         bool on = false;
@@ -415,7 +419,7 @@ static void shares_input() {
             const bool was = on;
             if (f.actions.pressed(Game::FirstFree + 1)) on = true;
             else if (on && f.actions.pressed(Game::FirstFree + 2)) on = false;
-            f.taken = was || on, f.held = on;
+            f.taken |= was || on, f.held |= on;  // `|=`: uma tela acima pode já ter ficado com ela
             log->push_back(on ? "espera" : "anda");
         }
         void step(Game&, float) override { log->push_back("passo"); }
@@ -424,7 +428,9 @@ static void shares_input() {
     int hits = 0;
     std::vector<std::string> log;
     std::vector<std::unique_ptr<Module>> list;
-    list.push_back(std::make_unique<Fake>(&seen)), list.push_back(std::make_unique<Pause>(&log)), list.push_back(std::make_unique<Button>(&hits));
+    auto made = std::make_unique<Above>();
+    Above& above = *made;
+    list.push_back(std::make_unique<Fake>(&seen)), list.push_back(std::make_unique<Pause>(&log)), list.push_back(std::make_unique<Button>(&hits)), list.push_back(std::move(made));
     Game g(std::move(list));
     if (!start(g)) return;
     Hands h(g);
@@ -446,6 +452,9 @@ static void shares_input() {
     h.keys = {}, h.frame(), h.keys = {K_SPACE};
     const GameFrame after = h.frame();
     check(!after.taken && jumps() == 2, "solto e apertado de novo, pula");
+    above.on = true, h.keys = {}, h.frame(), log.clear(), h.keys = {K_SPACE};
+    const GameFrame covered = h.frame();
+    check(covered.taken && covered.held && jumps() == 2 && log == std::vector<std::string>{"anda"}, "a pausa fechada não solta o que a tela de cima prendeu: " + all(log));
     check(g.troubles.empty(), all(g.troubles));
 }
 // Um módulo que avisa um script ou todos, e percebe a peça que sumiu; e o toque numa imagem, que chega à peça da frente.
@@ -575,6 +584,38 @@ static void starts_clean() {
     said.clear(), g.show(400, 200), h.tap(200, 100);
     check(said == "tocou; pulou; ", "mostrada, o toque chega: " + said);
 }
+// Com o jogo à espera, uma tela ainda avisa os scripts, e o que eles mudam aparece sem passo nenhum.
+static void shows_while_held() {
+    struct Menu : Module {
+        bool on = false;
+        std::string say;
+        void input(Game& g, GameFrame& f) override { f.held |= on; if (!say.empty()) g.tell(std::exchange(say, {})); }
+    };
+    write("pequeno/q.quadros.toml", "[folha]\nformato = 1\nimagem = \"folha.png\"\ngrade.quadro = [16, 16]\ngrade.colunas = 2\n\n[anda]\nquadros = [0]\ntempo = 1\n\n[para]\nquadros = [1]\ntempo = 1\naviso.chegou = [0]\n");
+    write("pequeno/pronta.mapa.toml", "[mapa]\nformato = 1\nfolha.arquivo = \"folha.png\"\nfolha.azulejo = [16, 16]\nfolha.colunas = 2\nfolha.beira = 0\nfolha.espaco = 0\n\n[camada.chao]\nordem = -1\ny0.x0 = [0]\n");
+    write("pequeno/muda.lua", "function some() apagar(\"mapa\"); apagar(\"peca\"); mudar(\"bicho\", \"quadros.toca\", \"para\"); mudar(\"vira\", \"quadros.arquivo\", \"q.quadros.toml\"); criar{nome = \"Nova\", numero = \"nova\"}; mudar(\"nova\", \"script.arquivo\", \"nasce.lua\") end\nfunction volta() mudar(\"vira\", \"mapa.arquivo\", \"pronta.mapa.toml\"); mover(\"vira\", {32, 0}) end\n");
+    write("pequeno/nasce.lua", "function comeco(quem) dizer(quem .. \" começa\") end\nfunction aviso(nome) dizer(nome) end\n");
+    auto made = std::make_unique<Menu>();
+    Menu& menu = *made;
+    std::vector<std::unique_ptr<Module>> list;
+    list.push_back(std::move(made));
+    Game g(std::move(list));
+    std::string said;
+    g.says = [&](const std::string& line) { said += line + "; "; };
+    if (!small(g, "script.arquivo = \"muda.lua\"\n\n[bicho]\nquadros.arquivo = \"q.quadros.toml\"\nscript.arquivo = \"nasce.lua\"\n\n[mapa]\nmapa.arquivo = \"pronta.mapa.toml\"\n\n[peca]\nimagem.arquivo = \"folha.png\"\n\n[vira]\nlugar.em = [64, 0]\n")) return;
+    Hands h(g);
+    const auto frame = [&](const char* say) { menu.say = say, h.frame(), g.show(400, 200); return shown(g, "folha.png"); };
+    check(frame("").size() == 3 && g.grounds().size() == 1 && said == "bicho começa; ", "no começo há o mapa, a peça e o bicho");
+    said.clear(), menu.on = true;
+    const auto after = frame("some");
+    check(after.size() == 2 && g.grounds().empty() && g.troubles.empty(), "à espera, o mapa e a peça apagados somem, e a que ganhou quadros aparece: " + std::to_string(after.size()) + all(g.troubles));
+    check(after.size() == 2 && after[0].region.x != after[1].region.x, "e o bicho mostra a outra animação");
+    frame("volta");
+    check(g.grounds().size() == 1 && g.grounds()[0].at.x == 32, "o mapa posto e movido está no lugar");
+    check(said.empty(), "à espera, nada começa e nenhuma animação avisa: " + said);
+    menu.on = false, frame("");
+    check(said == "nova começa; chegou; ", "na volta, sim: " + said);
+}
 static void closes_in_order() {
     struct Part : Module {
         std::vector<std::string>* log;
@@ -651,7 +692,7 @@ int main(int argc, char** argv) {
     root = std::filesystem::absolute(argv[argc - 1]).string();
     if (how == "--novo") fresh_project();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), starts_clean(), survives_big_numbers(), complains();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

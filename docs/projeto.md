@@ -124,7 +124,7 @@ struct Pause : Module {
         const bool was = on;
         if (frame.actions.pressed(Open)) on = true;
         else if (frame.actions.pressed(Shut)) on = false;
-        frame.taken = was || on, frame.held = on;  // a tecla é da pausa, e o jogo espera
+        frame.taken |= was || on, frame.held |= on;  // a tecla é da pausa, e o jogo espera. Com `|=`, fica o que uma tela acima já prendeu
     }
     void paint(Game&, Brush& brush, const GameView&) override { if (on) brush.text("Pausa", hex(0xFFFFFF), 960, 500, 60, Face::Body, Align::Center); }
 };
@@ -149,7 +149,10 @@ destrutor.
 **A entrada.** `input` recebe as [ações](../motor/LEIA-ME.md) já lidas, o tamanho da tela, o cursor e os segundos, e devolve duas respostas:
 
 - `taken`: a entrada deste quadro é do módulo. O jogo não a vê, e Esc não fecha. A tecla que ficou apertada só vale para o jogo depois de solta.
-- `held`: o jogo espera. Não há entrada nem passo, e o resto continua: `input`, `paint` e o som.
+- `held`: o jogo espera. Não há entrada nem passo, e o resto continua: `input`, `paint` e o som. O que um aviso mudar na cena aparece logo, mas a
+  peça nova só começa o script no próximo passo, e é nele que a animação avisa.
+
+Use `|=` nas duas: uma tela acima já pode ter respondido.
 
 Um botão só numa parte da tela não precisa de `taken`: a ação ligada a `Source::touch(area)` fica com o dedo que encostar ali, e os outros dedos são do jogo.
 
