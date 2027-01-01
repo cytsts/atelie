@@ -93,6 +93,7 @@ local function trouble(saved)
 end
 
 -- Abre uma gravação guardada no meio da partida, para continuar a anotar nela. Estragada, devolve nil e o motivo.
+-- Passos depois do fim da partida ela não vê, porque não joga: só são recusados ao repetir.
 function recording.open(saved)
   local why = trouble(saved)
   if why then return nil, why end
