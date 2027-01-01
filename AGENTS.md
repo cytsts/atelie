@@ -5,7 +5,7 @@ Leia isto inteiro. É curto de propósito. Mapa dos documentos em [llms.txt](llm
 ## Comandos
 
 ```
-ferramentas/gate                                      # confere a pasta como está; rode antes de todo commit
+ferramentas/gate                                      # confere a pasta como está; rode antes de todo commit na pré-release
 python3 ferramentas/copia.py criar <tarefa> <agente>  # cópia própria, em outra pasta ou disco
 python3 ferramentas/validar.py rodar                  # valida o commit e grava o recibo com hash; só refaz o que mudou
 ferramentas/pesado.py COMANDO                         # o que você compilar ou testar à mão: não trava a máquina e espera a vez
@@ -46,8 +46,9 @@ python3 ferramentas/conferir.py creditos              # depois de mudar licencas
 ## Revisar
 
 1. Leia a tarefa e o "pronto quando" antes da mudança.
-2. Rode `ferramentas/validar.py rodar --completa` na sua cópia: do zero. O hash tem de ser igual ao do pedido.
+2. Tarefa sozinha: só leia, sem compilar nem testar. Pré-release: rode `ferramentas/validar.py rodar --completa` na sua cópia, do zero. O
+   hash tem de ser igual ao do pedido.
 3. Escreva o que conferiu, o que não conferiu e cada problema com arquivo e linha.
-4. Dê o parecer, favorável ou contrário, com o hash que você obteve. Ele vale só para esse hash.
+4. Dê o parecer, favorável ou contrário, com o commit que você leu e, na pré-release, o hash que você obteve. Ele vale só para eles.
 5. Não conserte: quem escreveu conserta. **Todo ajuste volta para revisão**, sempre, mesmo o que você mesmo pediu.
 6. A terceira revisão é a última. Se for contrária, pare: o pedido espera uma pessoa.

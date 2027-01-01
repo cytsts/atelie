@@ -17,11 +17,11 @@ O projeto segue o gitflow. Detalhes em [docs/fluxo.md](docs/fluxo.md).
 1. Crie o ramo `feature/<tarefa>-assunto` a partir de `develop`.
 2. Faça commits atômicos: um assunto por commit, e o projeto funciona em todos eles.
 3. Escreva o teste junto. Conserto de defeito leva um teste que falhava antes.
-4. Rode `ferramentas/gate`. Não peça revisão com ele vermelho.
-5. Traga a `develop` mais nova para o seu ramo e rode `python3 ferramentas/validar.py rodar`. O hash vai no pedido. O
-   [certificado](docs/certificado.md) está pausado: ninguém precisa assinar.
-6. Abra o pedido de mudança para `develop` e preencha o modelo.
-7. Outra pessoa, ou outro agente **com outro modelo**, revisa. Quem escreveu nunca aprova o próprio trabalho.
+4. Compile o módulo em que mexeu e rode o teste dele.
+5. Outra pessoa, ou outro agente **com outro modelo**, lê o código, sem compilar. Quem escreveu nunca aprova o próprio trabalho.
+6. Aprovada, a tarefa entra no ramo `pre-release/N`, com pelo menos dez. Ali se compila, se testa e se conserta tudo junto, com
+   `python3 ferramentas/validar.py rodar`. O [certificado](docs/certificado.md) está pausado: ninguém precisa assinar.
+7. A pré-release inteira é revisada por quem não escreveu nada dela, com o validador do zero, e vira um pedido só para `develop`.
 8. Ajustou? Valide de novo e volte para revisão, sempre, por menor que seja o ajuste. Só entra o que foi aprovado do jeito que está.
 9. São até três revisões. Se a terceira for contrária, o pedido espera a decisão de uma pessoa da manutenção.
 
