@@ -300,6 +300,58 @@ teste("derrota: cai o último herói, e não se ganha nada", function()
   equal(#rules.options(all, fight), 0, "opções depois do fim")
 end)
 
+-- Ninguém faz mais nada depois do fim: o que se fez decide, e o veneno de quem fez já não conta.
+teste("envenenado que derruba o último inimigo vence, aprende e fica de pé, sozinho ou com outros", function()
+  local all = calm()
+  for _, alone in ipairs({true, false}) do
+    for _, action in ipairs({{kind = "attack", target = RAT}, {kind = "skill", skill = "machadada", target = RAT}, {kind = "item", item = "lampiao"}}) do
+      local fight = start(all, "ratos")
+      fight.foes[1].hp, fight.foes[2].hp, fight.party.bag.lampiao = 1, 0, 1
+      fight.party.heroes[TIAO].hp, fight.status[TIAO].states.veneno = 1, 3
+      if alone then fight.party.heroes[DALVA].hp, fight.party.heroes[NARA].hp = 0, 0 end
+      local notices = assert(rules.act(all, turn(all, fight, TIAO), action))
+      equal(fight.stage, "won", "fim")
+      equal(fight.party.heroes[TIAO].hp, 1, "vida")
+      equal(fight.party.heroes[TIAO].xp, 14, "experiência")
+      equal(first(notices, "hurt"), nil, "veneno depois do fim")
+      equal(rules.flaw(all, fight), nil, "a luta que acabou")
+    end
+  end
+end)
+
+teste("inimigo envenenado que derruba o último herói vence, e nada vem depois da derrota", function()
+  local all = calm()
+  local fight = start(all, "ratos")
+  for _, hero in ipairs(fight.party.heroes) do hero.hp = 0 end
+  fight.party.heroes[TIAO].hp, fight.foes[1].hp, fight.foes[2].hp, fight.status[RAT].states.veneno = 1, 1, 0, 3
+  local notices = assert(rules.advance(all, turn(all, fight, RAT)))
+  equal(fight.stage, "lost", "fim")
+  equal(fight.foes[1].hp, 1, "a vida do inimigo")
+  equal(notices[#notices].what, "lost", "o último aviso")
+end)
+
+teste("o veneno também acaba a luta: o último inimigo que cai por ele dá a vitória, e o último herói, a derrota", function()
+  local all = calm()
+  local fight = start(all, "ratos")
+  fight.foes[1].hp, fight.foes[2].hp, fight.status[RAT].states.veneno = 1, 0, 3
+  assert(rules.advance(all, turn(all, fight, RAT)))
+  equal(fight.stage, "won", "o inimigo")
+  fight = start(all, "ratos")
+  for _, hero in ipairs(fight.party.heroes) do hero.hp = 0 end
+  fight.party.heroes[TIAO].hp, fight.status[TIAO].states.veneno = 1, 3
+  assert(rules.act(all, turn(all, fight, TIAO), {kind = "defend"}))
+  equal(fight.stage, "lost", "o herói")
+end)
+
+teste("quem foge envenenado foge: o veneno não conta mais", function()
+  local all = calm({["ajuste batalha fuga"] = 100})
+  local fight = start(all, "ratos")
+  fight.party.heroes[TIAO].hp, fight.status[TIAO].states.veneno = 1, 3
+  local notices = assert(rules.act(all, turn(all, fight, TIAO), {kind = "flee"}))
+  equal(said(notices), "fled", "avisos")
+  equal(fight.party.heroes[TIAO].hp, 1, "vida")
+end)
+
 teste("o chefe muda de fase com a vida, e um golpe só pode passar por duas", function()
   local all = calm()
   local fight = turn(all, start(all, "farol-de-dentro", 6), TIAO)

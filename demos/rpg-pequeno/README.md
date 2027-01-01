@@ -25,6 +25,7 @@ escora as galerias, e Nara, que conhece as raízes. No fundo, alguma coisa está
   a defesa; alento devolve vida.
 - **Cair.** Com vida zero, perde os estados e não age. O sal grosso levanta.
 - **Fugir** dá certo metade das vezes, e a chance sobe 20 a cada tentativa. Do chefe não se foge.
+- **Acabou, acabou.** A luta termina no golpe que derruba o último: o veneno de quem o deu já não conta.
 - **Vencer** dá a experiência dos inimigos inteira a cada herói de pé, dinheiro, e às vezes um item. Herói caído não aprende.
 - **Perder** é ficar sem ninguém de pé. O que acontece então é com o resto do jogo.
 
@@ -193,7 +194,7 @@ melhor roupa que o nível deixa, três caldos, um café, duas folhas amargas e u
 | Ratos na entrada | 1 | 100% | 2,0 | 83% | 0 | 3,6 |
 | Ratos e um morcego | 1 | 100% | 2,9 | 78% | 0 | 2,3 |
 | O poço | 2 | 100% | 2,5 | 84% | 0 | 4,5 |
-| A chaminé | 3 | 100% | 2,5 | 78% | 0 | 4,7 |
+| A chaminé | 3 | 100% | 2,5 | 79% | 0 | 4,7 |
 | As escoras | 4 | 99,6% | 4,4 | 76% | 0,04 | 3,1 |
 | O fogão velho | 4 | 100% | 2,5 | 68% | 0 | 4,2 |
 | O turno da noite | 5 | 100% | 3,0 | 78% | 0,01 | 3,7 |
@@ -202,7 +203,7 @@ melhor roupa que o nível deixa, três caldos, um café, duas folhas amargas e u
 A vida que sobra e os caídos são os das lutas vencidas.
 
 - **O nível pesa.** Contra o chefe, a mesma equipe no nível 5 vence 29,4% das vezes, e no nível 7, 95,1%.
-- **Sem descansar.** No nível 5, com a mesma bolsa, ela aguenta duas lutas seguidas em 100% das vezes, três em 85,1% e quatro em 13,2%. A masmorra vai precisar
+- **Sem descansar.** No nível 5, com a mesma bolsa, ela aguenta duas lutas seguidas em 100% das vezes, três em 85,0% e quatro em 13,2%. A masmorra vai precisar
   de um lugar de descanso a cada duas ou três.
 - Uma pessoa que pensa joga melhor do que ele, e a que não cura, pior. Isto ainda não foi jogado por ninguém.
 

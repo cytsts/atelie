@@ -287,8 +287,9 @@ local function next_turn(all, fight, tell)
   tell("turn", {who = i})
 end
 
--- Fecha a vez: o veneno e parecidos contam, os estados gastam um turno, e passa adiante.
+-- Fecha a vez. Se o que se fez já acabou a luta, nada mais acontece. Se não, o veneno e parecidos contam, os estados gastam um turno, e passa adiante.
 local function end_turn(all, fight, tell)
+  if ended(all, fight, tell) then return end
   local i = rules.actor(fight)
   for _, name in ipairs(all.names.estado) do
     local one, state, states = fighter(fight, i), all.estado[name], fight.status[i].states
