@@ -19,7 +19,7 @@ from pathlib import Path
 import pesado
 from comum import ROOT, Problem, git, tip
 
-PROGRAMS = ("ola", "cenas", "modelos")                        # os que entendem --provas
+PROGRAMS = ("ola", "cenas", "modelos", "imagens")           # os que entendem --provas
 WORK, OUT = ROOT / "build-comparar", ROOT / "out" / "comparacao"
 FEW_MS, FEW = 0.05, 0.05                                    # menos que isto, em ms ou em parte do tempo, não é diferença que se note
 

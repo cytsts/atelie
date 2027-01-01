@@ -46,3 +46,16 @@
 #define CUT
 #include "@HERE@/Models.frag.fsl"
 #end
+
+#vert atelie-sprites.vert
+#include "@HERE@/Sprites.vert.fsl"
+#end
+
+#frag atelie-sprites.frag
+#include "@HERE@/Sprites.frag.fsl"
+#end
+
+#frag atelie-sprites-point.frag
+#define POINT
+#include "@HERE@/Sprites.frag.fsl"
+#end
