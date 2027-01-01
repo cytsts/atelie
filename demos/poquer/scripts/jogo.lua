@@ -21,6 +21,7 @@ local LUGARES = {
   [2] = {EU, CIMA}, [3] = {EU, CANTO_ESQUERDO, CANTO_DIREITO}, [4] = {EU, CANTO_ESQUERDO, CIMA, CANTO_DIREITO},
   [5] = {EU, ESQUERDA, CANTO_ESQUERDO, CANTO_DIREITO, DIREITA}, [6] = {EU, ESQUERDA, CANTO_ESQUERDO, CIMA, CANTO_DIREITO, DIREITA},
 }
+local GUARDADA = 0.3                                         -- o tamanho da carta que espera a vez atrás da placa de quem dá: maior, passaria da beira dela
 local LINHA, LINHA_DE_CIMA = 326, 262                        -- as duas linhas de botões
 local COLUNAS = {-267, -89, 89, 267}
 
@@ -216,7 +217,7 @@ local function monta()                                       -- as peças, do es
   for lugar, um in ipairs(t.seats) do
     maos[lugar] = {}
     if not um.folded then
-      for i = 1, #um.hole do maos[lugar][i] = cartas.nova{x = de[1], y = de[2], escala = 0.42, ordem = 10 + i} end
+      for i = 1, #um.hole do maos[lugar][i] = cartas.nova{x = de[1], y = de[2], escala = GUARDADA, ordem = 10 + i} end
     end
   end
   abertas = {}
@@ -225,7 +226,7 @@ end
 local function abre_a_mesa(rapido)                           -- as cartas da mesa que ainda não apareceram, uma por vez
   local de, espera = onde(t.button).placa, 0
   for i = #abertas + 1, #t.board do
-    local carta, destino = cartas.nova{x = de[1], y = de[2], escala = 0.42, ordem = 10 + i}, lugar_aberta(i)
+    local carta, destino = cartas.nova{x = de[1], y = de[2], escala = GUARDADA, ordem = 10 + i}, lugar_aberta(i)
     abertas[i] = carta
     cartas.poe(carta, destino, rapido and 0 or 0.35, not rapido and espera or nil)
     espera = espera + (i >= 3 and 0.8 or 0.15)               -- a virada e o rio se fazem esperar
@@ -412,7 +413,7 @@ function joga(jogada, quanto)                                -- a da pessoa e a 
   mesa.depois(segue)
 end
 
-local function da_as_cartas(antes)                           -- `antes`: as fichas de cada um antes das cegas
+local function da_as_cartas(antes)                           -- `antes`: as fichas de cada um antes das cegas; nada na primeira mão, que as cegas não fecham
   cartas.tira("dono")
   monta()
   for linha = 1, 5 do cartas.apaga("fim-" .. linha) end
