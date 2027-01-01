@@ -26,8 +26,12 @@ mapa.arquivo = "mapas/inicio.mapa.toml"
 
 [heroi]
 nome = "Personagem"
+corpo.medida = [10, 28]
+corpo.tipo = "personagem"
 imagem.apoio = [0.5, 1]
 lugar.em = [120, 208]
+personagem.pulo = 36
+personagem.velocidade = 64
 quadros.arquivo = "arte/heroi.quadros.toml"
 quadros.toca = "para"
 script.arquivo = "scripts/heroi.lua"

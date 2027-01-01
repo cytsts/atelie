@@ -2,7 +2,9 @@
 // O pedaço do TOML que os arquivos do Ateliê usam: uma [tabela] por coisa, um campo por linha. Quem lê TOML lê os nossos; o contrário nem sempre.
 // Só para o núcleo: a cena e o contrato de ferramenta leem com ele, cada um com as suas regras; o mapa de azulejos usa as contas de letra, de número fixo e de caminho.
 #pragma once
+#include <algorithm>
 #include <charconv>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -125,4 +127,41 @@ struct Reader {
         return texts.empty() ? Value(std::move(numbers)) : Value(std::move(texts));
     }
 };
+
+// O arquivo de uma tabela só: a linha [tabela], `formato`, e um campo por linha. Quem chama confere o que há em cada campo. Nada se há defeito.
+struct Written { Value value; int line; };
+inline std::optional<std::map<std::string, Written, std::less<>>> read_table(std::string_view text, const std::string& table, int format, Flaws& out) {
+    std::map<std::string, Written, std::less<>> fields;
+    bool open = false;
+    out.clear();
+    Reader r{text};
+    const auto wrong = [&](std::string field, std::string what, int line) { out.push_back({table, std::move(field), std::move(what), line}); };
+    while (r.next()) {
+        const int n = r.line;
+        r.why.clear();
+        if (!utf8(r.s)) { wrong("", "a linha não é UTF-8", n); continue; }
+        r.space();
+        if (r.s.empty() || r.s[0] == '#') continue;
+        if (r.s[0] == '[') { if (open || !r.s.starts_with("[" + table + "]")) wrong("", "aqui só há uma tabela, [" + table + "]", n); open = true; continue; }
+        const size_t stop = std::min(r.s.find_first_of(" \t="), r.s.size());
+        const std::string field(r.s.substr(0, stop));
+        r.s.remove_prefix(stop), r.space();
+        if (!open || !r.take('=')) { wrong(field, open ? "não entendi a linha: ela é campo = valor" : "antes dos campos vem a linha [" + table + "]", n); continue; }
+        r.space();
+        const auto value = r.value();
+        r.space();
+        if (!value) wrong(field, r.why, n);
+        else if (!r.s.empty() && r.s[0] != '#') wrong(field, "sobrou algo depois do valor", n);
+        else if (!fields.try_emplace(field, Written{*value, n}).second) wrong(field, "o campo veio duas vezes", n);
+    }
+    const auto said = fields.find("formato");
+    const double* version = said == fields.end() ? nullptr : said->second.value.as<double>();
+    if (version && *version > format) {                     // o resto pode ser novidade, e não defeito
+        const int line = said->second.line;
+        out.clear(), wrong("formato", "foi gravado por um Ateliê mais novo do que este, que lê até o formato " + std::to_string(format), line);
+    } else if (!open) { if (out.empty()) wrong("", "falta a linha [" + table + "]", 0); }
+    else if (!version || *version != format) wrong("formato", "falta formato = " + std::to_string(format), 0);
+    fields.erase("formato");
+    return out.empty() ? std::optional(std::move(fields)) : std::nullopt;
+}
 }  // namespace atelie::toml

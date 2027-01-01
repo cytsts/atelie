@@ -15,7 +15,7 @@ Compilado junto. Só licença permissiva.
 | [Dear ImGui](https://github.com/ocornut/imgui) | painéis do editor | MIT | em uso |
 | [ImGuizmo](https://github.com/CedricGuillemet/ImGuizmo) | setas de mover e girar | MIT | planejado |
 | [Jolt Physics](https://github.com/jrouwe/JoltPhysics) | colisão, pano e corpo mole | MIT | em uso |
-| [Box2D](https://github.com/erincatto/box2d) | colisão em 2D | MIT | planejado |
+| [Box2D](https://github.com/erincatto/box2d) | colisão em 2D | MIT | em uso |
 | [Recast Navigation](https://github.com/recastnavigation/recastnavigation) | achar caminho | Zlib | planejado |
 | [miniaudio](https://github.com/mackron/miniaudio) | som | MIT-0 | em uso |
 | [stb_vorbis](https://github.com/nothings/stb) | ler som em Ogg Vorbis | MIT | em uso |

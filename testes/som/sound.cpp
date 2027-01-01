@@ -152,6 +152,11 @@ static void volumes() {
         check(are(want) && sound.volume(each[i].first) == .25f, "o volume de um grupo só mexe nele: " + std::to_string(i));
         sound.volume(each[i].first, 1);
     }
+    sound.volume(Bus::Music, .5f), sound.person({1, .5f, 1, 1, 1});
+    check(are({.25, 1, 1, 1}) && sound.volume(Bus::Music) == .5f, "o que a pessoa escolheu multiplica o do jogo, que não muda");
+    sound.volume(Bus::Music, 1);
+    check(are({.5, 1, 1, 1}), "e o jogo que muda o dele não passa por cima do dela");
+    sound.person({1, 1, 1, 1, 1});
     sound.volume(Bus::Ambience, 0), sound.volume(Bus::All, .5f);
     check(are({.5, 0, .5, .5}) && sound.volume(Bus::Music) == 1, "o de tudo vale por cima dos outros");
     sound.volume(Bus::All, NAN);

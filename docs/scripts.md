@@ -74,6 +74,9 @@ ensina ao editor também vira função, se for ensinado antes de `script_functio
 
 Num jogo de azulejos, o script também pergunta ao mapa se dá para passar, o que há num lugar e aonde a porta leva:
 [mapa-para-o-jogo.md](mapa-para-o-jogo.md#perguntar).
+Para abrir e mudar menu, opções e placar há outra lista, em [telas.md](telas.md#no-script).
+
+Num jogo 2D há ainda os [movimentos e efeitos](movimentos-e-efeitos.md), como `deslizar`, `virar`, `tremer` e `chuva`: o programa os põe na lista.
 
 Os argumentos vão na ordem da tabela, ou pelo nome, entre chaves:
 

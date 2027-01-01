@@ -160,7 +160,10 @@ sobra de briga do git e formato mais novo do que o programa conhece. `mapa --arr
 ## Sólido
 
 `TileMap::solid(x, y)` diz se o lugar está fechado dos quatro lados, como o de um azulejo de terreno com `solido = true`, em alguma camada. Para andar
-de um lugar a outro, pergunte `can_go`: veja [as regras](mapa-para-o-jogo.md#as-regras). Ainda não está ligado à [física](fisica.md). Azulejo solto que barra a passagem entra num terreno de regra `"um"`.
+de um lugar a outro, pergunte `can_go`: veja [as regras](mapa-para-o-jogo.md#as-regras). Azulejo solto que barra a passagem entra num terreno de regra `"um"`.
+`TileMap::solid_blocks()` devolve todos eles juntados em retângulos, e `add_solids` os
+põe na [física em 2D](fisica-2d.md#o-mapa-vira-chão): poucas caixas grandes em vez de uma por azulejo, com o chão e o teto sem emenda. Num projeto isso é
+sozinho, e a peça do mapa ainda diz que terrenos são [rampa ou plataforma de um lado só](fisica-na-cena.md#o-mapa).
 
 ## Desenhar
 
@@ -211,7 +214,7 @@ Se passaria disso, todas as camadas mostram só o mesmo meio da tela, `Sprites::
 ## Para as próximas tarefas
 
 - **No jogo:** a cena aponta para o mapa com `mapa.arquivo`, e o [jogador](projeto.md) o desenha e responde `solido(x, y)` ao script.
-- **Colisão por azulejo:** `solid` responde por lugar. Ligar à física e ao achar caminho fica para quem fizer o jogo andar no mapa.
+- **Colisão por azulejo:** já existe, na [física em 2D](fisica-2d.md). Ligar o mapa ao achar caminho fica para quem fizer o jogo andar nele.
 
 ## O que ainda não faz
 

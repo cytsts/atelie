@@ -1,0 +1,109 @@
+# Uma coisa de cada tipo, com os campos todos, e os limites na beira.
+[tela]
+formato = 1
+fundo = 0.25
+prende = false
+comeca = "jogar"
+volta = "sair"
+
+[quadro]
+tipo = "caixa"
+largura = 1180
+ancora = "cima-esquerda"
+moldura = true
+
+[titulo]
+tipo = "texto"
+em = "quadro"
+texto = "Ilha dos Limões\nA mesa"
+tamanho = "titulo"
+lado = "centro"
+
+[linha]
+tipo = "caixa"
+em = "quadro"
+linha = true
+moldura = false
+
+[jogar]
+tipo = "botao"
+em = "linha"
+texto = "@menu.jogar"
+figura = "arte/pecas.png"
+recorte = [0, 0, 64, 64]
+
+[sair]
+tipo = "botao"
+em = "linha"
+texto = "Sair"
+ativo = true
+visivel = true
+
+[partes]
+tipo = "abas"
+em = "quadro"
+escolhida = "som"
+
+[fases]
+tipo = "aba"
+em = "partes"
+texto = "Fases"
+
+[fase]
+tipo = "lista"
+em = "fases"
+itens = ["Praia", "Gruta", "Mata"]
+escolhido = 2
+linhas = 3
+
+[som]
+tipo = "aba"
+em = "partes"
+texto = "Som"
+
+[volume]
+tipo = "deslizante"
+em = "som"
+texto = "Volume"
+de = -10
+ate = 10
+passo = 0.5
+valor = 2.5
+
+[mudo]
+tipo = "ligar"
+em = "som"
+texto = "Sem som"
+ligado = true
+
+[foto]
+tipo = "imagem"
+em = "quadro"
+figura = 3
+largura = 300
+altura = 200
+destaque = true
+
+[tabuleiro]
+tipo = "grade"
+em = "quadro"
+linhas = 50
+colunas = 2
+proporcao = 0.75
+vao = 4
+largura = 400
+
+[casa]
+tipo = "botao-figura"
+em = "tabuleiro"
+casa = 100
+escolhido = true
+texto = "A1"
+
+[mao]
+tipo = "fileira"
+em = "quadro"
+
+[carta]
+tipo = "botao-figura"
+em = "mao"

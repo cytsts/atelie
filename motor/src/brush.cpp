@@ -263,6 +263,25 @@ void Brush::bar(Color c, float x, float y, float w, float h, float part, float c
     if (ceiling > 1) vline(style.accent, x + w, y - 4, h + 8);
 }
 
+void Brush::cut(size_t from, float x, float y, float w, float h) {
+    const float lo[2] = {snap_x(x), snap_y(y)}, hi[2] = {snap_x(x + w), snap_y(y + h)};
+    size_t kept = std::min(from, quads.size());
+    for (size_t i = kept; i < quads.size(); i++) {
+        Quad q = quads[i];
+        bool in = true;
+        for (int k = 0; k < 2 && in; k++) {
+            const float a = q.center[k] - q.size[k] / 2, b = a + q.size[k], a2 = std::max(a, lo[k]), b2 = std::min(b, hi[k]);
+            if (q.turn != 0) { in = q.center[k] >= lo[k] && q.center[k] < hi[k]; continue; }
+            if (!(in = b2 > a2)) break;
+            const float part = q.on_sheet[2 + k] / q.size[k];  // pontos da folha por ponto da tela
+            q.on_sheet[k] += ((k ? q.flip_y : q.flip_x) < 0 ? b - b2 : a2 - a) * part;
+            q.center[k] = (a2 + b2) / 2, q.size[k] = b2 - a2, q.on_sheet[2 + k] = (b2 - a2) * part;
+        }
+        if (in) quads[kept++] = q;
+    }
+    quads.resize(kept);
+}
+
 const Brush::Picture* Brush::open_picture(int item) {
     auto [i, fresh] = pictures.try_emplace(item);
     if (fresh) {
@@ -271,24 +290,34 @@ const Brush::Picture* Brush::open_picture(int item) {
     }
     return i->second.w ? &i->second : nullptr;
 }
+void Brush::set_picture(int item, int width, int height, std::vector<uint8_t> rgba) {
+    const bool whole = width > 0 && height > 0 && rgba.size() == size_t(width) * size_t(height) * 4;
+    pictures.insert_or_assign(item, whole ? Picture{width, height, std::move(rgba)} : Picture{});
+    std::erase_if(sized, [&](const auto& s) { return std::get<0>(s.first) == item; });
+}
+Brush::Extent Brush::picture_size(int item) { const Picture* f = open_picture(item); return f ? Extent{float(f->w), float(f->h)} : Extent{}; }
 bool Brush::has_picture(int item) { return open_picture(item); }
-Brush::Place Brush::find_picture(int item, int w, int h, bool turned) {
-    auto [i, fresh] = sized.try_emplace({item, w, h, turned});
+Brush::Place Brush::find_picture(int item, int w, int h, bool turned, Cut cut) {
     const Picture* f = open_picture(item);
+    if (f) {                                                // o pedaço que passa da beira para nela
+        cut.x = std::clamp(cut.x, 0, f->w - 1), cut.y = std::clamp(cut.y, 0, f->h - 1);
+        cut.w = cut.w > 0 ? std::min(cut.w, f->w - cut.x) : f->w - cut.x, cut.h = cut.h > 0 ? std::min(cut.h, f->h - cut.y) : f->h - cut.y;
+    }
+    auto [i, fresh] = sized.try_emplace({item, w, h, turned, cut.x, cut.y, cut.w, cut.h});
     if (!fresh || !f || !fit(w, h, i->second)) return i->second;
     const Place o = i->second;
     // a média, pesada pela cobertura, do que cai em cada ponto; girada, a figura dá um quarto de volta no sentido do relógio
     const int sw = turned ? h : w, sh = turned ? w : h;
-    const float px_ = float(f->w) / float(sw), py_ = float(f->h) / float(sh);
+    const float px_ = float(cut.w) / float(sw), py_ = float(cut.h) / float(sh);
     for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
         const float u = turned ? float(y) : float(x), v = turned ? float(w - 1 - x) : float(y);
         const float u0 = u * px_, u1 = std::max((u + 1) * px_, u0 + 1), v0 = v * py_, v1 = std::max((v + 1) * py_, v0 + 1);
         float s[4] = {}, weight_sum = 0;
-        for (int fy = int(v0); fy < std::min(int(std::ceil(v1)), f->h); fy++) for (int fx = int(u0); fx < std::min(int(std::ceil(u1)), f->w); fx++) {
+        for (int fy = int(v0); fy < std::min(int(std::ceil(v1)), cut.h); fy++) for (int fx = int(u0); fx < std::min(int(std::ceil(u1)), cut.w); fx++) {
             const float weight = (std::min(float(fx + 1), u1) - std::max(float(fx), u0)) * (std::min(float(fy + 1), v1) - std::max(float(fy), v0));
-            const uint8_t* q = &f->p[(size_t(fy) * size_t(f->w) + size_t(fx)) * 4];
+            const uint8_t* q = &f->p[(size_t(cut.y + fy) * size_t(f->w) + size_t(cut.x + fx)) * 4];
             for (int k = 0; k < 3; k++) s[k] += float(q[k]) * float(q[3]) * weight;
-            s[3] += float(q[3]) * w, weight_sum += weight;
+            s[3] += float(q[3]) * weight, weight_sum += weight;
         }
         uint32_t c = uint32_t(rounded(s[3] / std::max(weight_sum, 1e-6f))) << 24;
         for (int k = 0; k < 3; k++) c |= uint32_t(std::clamp(rounded(s[k] / std::max(s[3], 1e-3f)), 0, 255)) << (8 * k);
@@ -296,8 +325,8 @@ Brush::Place Brush::find_picture(int item, int w, int h, bool turned) {
     }
     return o;
 }
-void Brush::picture(int item, float x, float y, float w, float h, bool turned, float alpha) {
-    const Place q = find_picture(item, std::max(rounded(w * scale), 1), std::max(rounded(h * scale), 1), turned);
+void Brush::picture(int item, float x, float y, float w, float h, bool turned, float alpha, Cut cut) {
+    const Place q = find_picture(item, std::max(rounded(w * scale), 1), std::max(rounded(h * scale), 1), turned, cut);
     put({1, 1, 1, alpha}, snap_x(x), snap_y(y), float(q.w), float(q.h), &q);
 }
 void Brush::picture_in_frame(int item, float x, float y, float side, float alpha) {
@@ -307,7 +336,7 @@ void Brush::picture_in_frame(int item, float x, float y, float side, float alpha
     const bool diagonal = thin < .6f;                       // o que é comprido vai atravessado, para aparecer
     const float long_side = diagonal ? side * 1.41421356f / (1 + thin) : side;
     const int w = std::max(rounded(wide * long_side * scale / longest), 1), h = std::max(rounded(size * long_side * scale / longest), 1);
-    const Place q = find_picture(item, w, h, false);
+    const Place q = find_picture(item, w, h, false, {});
     const float mx = (x + side / 2) * scale, my = (y + offset_y + side / 2) * scale, cx = mx - float(w) / 2, cy = my - float(h) / 2;
     put({1, 1, 1, alpha}, diagonal ? cx : std::floor(cx + .5f), diagonal ? cy : std::floor(cy + .5f), float(w), float(h), &q, diagonal ? (size > wide ? .78539816f : -.78539816f) : 0);
 }

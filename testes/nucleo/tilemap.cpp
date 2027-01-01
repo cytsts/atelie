@@ -282,6 +282,37 @@ static void solid() {
     check(m.solid(2, 2) && m.solid(3, 2) && !m.solid(1, 2) && !m.solid(4, 2) && !m.solid(5, 5) && !m.solid(40, 40), "o lugar é sólido quando alguma camada tem ali um terreno sólido");
     m.terrains.at("muro").solid = false;
     check(!m.solid(2, 2), "e quem diz é o tipo de terreno");
+    check(m.solid_blocks().empty(), "sem nada sólido, não há retângulo");
+
+    // Juntar: um poço, que é duas paredes sobre um chão largo, passando de um pedaço para outro e por lugares negativos.
+    TileMap well = fresh();
+    well.paint_terrain("chao", {-20, 5, 20, 6}, "muro"), well.paint_terrain("cima", {-20, 0, -20, 5}, "muro"), well.paint_terrain("chao", {20, 0, 20, 4}, "muro");
+    well.paint_terrain("chao", {0, 0, 3, 0}, "grama");
+    check(well.solid_blocks() == std::vector<Cells>{{-20, 0, -20, 4}, {20, 0, 20, 4}, {-20, 5, 20, 6}}, "duas paredes e um chão são três retângulos, e a grama não entra");
+
+    // Ao acaso, contra a conta lugar por lugar: cada sólido num retângulo só, nada a mais, e o vizinho do lado sempre no mesmo.
+    std::mt19937 dice(7);
+    bool whole = true, seamless = true, same = true;
+    for (int round = 0; round < 40; round++) {
+        TileMap r = fresh();
+        for (int i = 0; i < 60; i++) {
+            const int x = int(dice() % 40) - 20, y = int(dice() % 40) - 20;
+            r.paint_terrain(i % 2 ? "chao" : "cima", {x, y, x + int(dice() % 8), y + int(dice() % 4)}, i % 5 ? "muro" : "grama");
+        }
+        const auto blocks = r.solid_blocks();
+        std::map<std::pair<int, int>, size_t> in;
+        for (size_t b = 0; b < blocks.size(); b++) for (int y = blocks[b].y0; y <= blocks[b].y1; y++) for (int x = blocks[b].x0; x <= blocks[b].x1; x++) whole = in.try_emplace({x, y}, b).second && whole;
+        for (int y = -25; y < 35; y++) for (int x = -25; x < 35; x++) {
+            whole = whole && r.solid(x, y) == in.contains({x, y});
+            if (r.solid(x, y) && r.solid(x + 1, y)) seamless = seamless && in[{x, y}] == in[{x + 1, y}];
+        }
+        Flaws f;
+        const auto back = TileMap::read(r.write(), f);
+        same = same && back && back->solid_blocks() == blocks;
+    }
+    check(whole, "os retângulos cobrem os lugares sólidos, só eles e uma vez cada");
+    check(seamless, "dois sólidos lado a lado ficam no mesmo retângulo: o chão não tem emenda");
+    check(same, "o mapa lido do arquivo dá os mesmos retângulos, na mesma ordem");
 }
 
 static void file(const std::string& folder) {

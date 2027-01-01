@@ -55,7 +55,7 @@ struct Terrain {
     std::string name;
     Rule rule = Sides;
     int first = 0;                                          // o primeiro azulejo do grupo; a ordem dos outros está em `sides_index` e `around_index`
-    bool solid = false;                                     // fecha os quatro lados. Ainda não está ligado à física
+    bool solid = false;                                     // fecha os quatro lados: para quem anda, `TileMap::solid`; na física em 2D, `add_solids`
     TileRules rules{};                                      // de todos os azulejos do grupo; o que um deles diz por si se soma
     int tiles() const { return rule == One ? 1 : rule == Sides ? 16 : 47; }
     bool has(int tile) const { return tile >= first && tile < first + tiles(); }
@@ -154,6 +154,9 @@ public:
     TileMap outline() const;                                // o mapa sem os azulejos nem as regiões pintadas: é pequeno, e diz tudo o mais
     void set_outline(const TileMap&);                       // o contrário: fica com os azulejos que tem, e com o resto de lá
 
+    // Os lugares sólidos juntados em retângulos, sem sobra nem repetição e sempre na mesma ordem: é o que a física recebe. Vizinhos da mesma
+    // fileira ficam sempre no mesmo retângulo: no chão e no teto não há emenda em que um corpo enganche. Na parede pode haver.
+    std::vector<Cells> solid_blocks() const;
     Cells bounds() const;                                   // o menor retângulo que guarda todos os azulejos, de todas as camadas
 
     // As operações. Cada uma devolve quantos lugares mudaram e, se `log` vier, junta nele o que mudou, para desfazer com `replay`.

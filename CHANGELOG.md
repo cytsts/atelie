@@ -63,6 +63,15 @@ Projeto novo em 2D: `python3 ferramentas/novo.py "Meu jogo" --2d` cria um jogo q
 Script em vários arquivos: `incluir("regras/mesa.lua")` roda outro arquivo do projeto, e o erro diz o arquivo e a linha certos. `ler_texto("fases/1.txt")` dá o texto de um arquivo.
 A partida inteira se guarda com uma chamada do script: `guardar(jogo)` e `recuperar()`, com listas dentro de listas e a mesma cópia de segurança.
 Testar o jogo sem tela: `build/nucleo/testar PASTA` roda os testes das regras e repete as partidas gravadas; com `--longos`, só os demorados. As demos se testam assim. O projeto novo já traz um. Veja `docs/testar-o-jogo.md`.
+Física em 2D, com o Box2D: caixas, rampas, plataformas de um lado só, sensores e raios; o mapa de azulejos vira chão, e há um personagem que anda, pula e empurra. Veja `docs/fisica-2d.md`.
+Física na cena: com `corpo.tipo`, a peça de um projeto 2D cai, bate, é levada ou vira um personagem que anda e pula, sem C++; o script manda nela, sabe quem encostou e lê cada dedo e o mouse em pontos da cena. O projeto novo já usa. Veja `docs/fisica-na-cena.md`.
+Telas do jogo: menu, opções e placar em texto ou pelo script, para dedo, mouse, teclado e controle, sem nada sob o recorte da câmera. Veja com `build/telas/telas`.
+Tabuleiro e cartas nas telas do jogo: grade de casas iguais, figura que se aciona, mão de cartas, e peça que muda de casa pelo script. Veja `docs/telas.md`.
+No jogador, as telas do projeto abrem pelo script, atendem antes do jogo e ficam nítidas em qualquer nível.
+Opções prontas em todo jogo: imagem, som, teclas e idioma, aplicados na hora e guardados, com `abrir_opcoes()`. Os textos ficam num arquivo por idioma, e `build/nucleo/idiomas` diz o que falta traduzir. Veja `docs/opcoes-e-idiomas.md`.
+Movimentos e efeitos em 2D: a peça desliza, a carta vira, a tela escurece, treme e muda de tom, chove, sobe poeira e o golpe passa por cima, tudo numa linha do script; cada um se desliga sem mudar o jogo. Veja com `build/efeitos/efeitos`. Todo projeto 2D já os tem, e `python3 exemplos/efeitos/criar.py PASTA` cria um jogo pequeno com eles. Cada um tem uma chave na tela de Opções, com **Menos movimento**.
+Um jogo inteiro para copiar, só com arquivos de texto: menu, pausa, opções, física, som, guardar e continuar, em dois idiomas. Veja `exemplos/moedas/LEIA-ME.md`.
+O jogador repete uma partida gravada, com `--repetir`, e o script fecha o jogo com `fechar_jogo()`.
 Empurra-caixas, ainda sem tela: as regras e vinte fases nossas em texto, cada uma com a solução mais curta provada, e o passo a passo para fazer mais. Veja `demos/empurra-caixas/README.md`.
 Regras da demo Pong: a bola que não atravessa a raquete, dedo e tecla dos dois lados, máquina em três níveis e a gravação que dá o mesmo jogo. Ainda sem tela. Veja `demos/pong/README.md`.
 Pintar o mapa na janela: `build/atelie/atelie fase.mapa.toml` abre o painel Mapa, com pincel, borracha, balde, camadas e grade, e cada traço é um passo do desfazer. Veja `docs/montar-2d.md`.

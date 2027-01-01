@@ -15,6 +15,7 @@ from virtual_screen import Program, Screen  # noqa: E402
 player, compare = sys.argv[1], sys.argv[2]
 with Screen() as screen, tempfile.TemporaryDirectory() as folder:
     folder = Path(folder)
+    screen.environment |= {"XDG_DATA_HOME": str(folder / "pessoa"), "LC_ALL": "pt_BR.UTF-8"}  # as opções de quem usa esta máquina não entram no teste
     subprocess.run([sys.executable, "-B", HERE.parents[1] / "ferramentas" / "novo.py", "Jogo de prova", "--2d", "--em", folder], check=True, timeout=60)
     game = folder / "jogo-de-prova"
 
@@ -74,7 +75,7 @@ function passo() passos = passos + 1 end
 
     # O teclado de verdade, na janela: o script conta quando o personagem sai do lugar.
     hero = game / "scripts" / "heroi.lua"
-    hero.write_text(hero.read_text().replace('    mover(eu, {x, em[2]})\n', '    mover(eu, {x, em[2]})\n    dizer(lado > 0 and "para a direita" or "para a esquerda")\n'))
+    hero.write_text(hero.read_text() + '\nlocal antes = passo\nlocal x\nfunction passo()\n  antes()\n  local agora = ler(eu, "lugar.em")[1]\n  if x and agora ~= x then dizer(agora > x and "para a direita" or "para a esquerda") end\n  x = agora\nend\n')
     open_game = Program(player, screen, game)
     screen.program = None                                  # o jogador não responde a quem bate: espera-se o que o script diz
     screen.connect()

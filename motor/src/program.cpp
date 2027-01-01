@@ -119,6 +119,9 @@ public:
         for (int i = 1; i < Keyboard::Count; i++) if (p.keyboard.down(InputEnum(i))) m.held.push_back(InputEnum(i));
         for (const InputEnum a : {GPAD_LX, GPAD_LY, GPAD_RX, GPAD_RY}) if (const float v = Keyboard::axis(a); v != 0) m.sticks.push_back({a, v});
         if (p.keyboard.down(MOUSE_1) && !p.mouse.captured) m.fingers.push_back({-1, Mouse::x(), Mouse::y()});
+#ifndef __ANDROID__                                        // lá o motor diz o lugar do último dedo, mesmo depois que ele solta
+        if (!p.mouse.captured && p.keyboard.focused && (Mouse::x() > 0 || Mouse::y() > 0)) m.cursor = Vec2{Mouse::x(), Mouse::y()};  // antes do primeiro movimento o motor diz 0, 0
+#endif
         return m;
     }
     void Draw() override {
@@ -188,6 +191,14 @@ public:
         d.mType = RELOAD_TYPE_RENDERTARGET;
         if (p.window) requestReload(&d);
         else Unload(&d), Load(&d);
+    }
+
+    void sync(bool on) {
+        if (on == mSettings.mVSyncEnabled) return;
+        mSettings.mVSyncEnabled = on;
+        if (!loaded || !p.window) return;
+        ReloadDesc d = {};
+        d.mType = RELOAD_TYPE_RENDERTARGET, requestReload(&d);  // a cadeia de imagens da janela se refaz com as telas
     }
 
     bool save(RenderTarget* t, const std::string& file) const {
@@ -278,6 +289,7 @@ bool Program::replay(const std::string& file) {
 }
 void Program::quit() { if (window) requestShutdown(); }
 void Program::toggle_fullscreen() { if (window) toggleFullscreen(window); }
+bool Program::fullscreen() const { return window && window->fullScreen; }
 void Program::capture_mouse(bool on) { if (window) mouse.capture(window, on); else mouse.captured = on; }
 std::vector<unsigned char> Program::photo() const { return shell->finished ? read_target(renderer, queue, shell->finished) : std::vector<unsigned char>{}; }
 bool Program::save_photo(const std::string& png) const { return shell->save(shell->finished, png); }
@@ -288,6 +300,13 @@ int Program::height() const { return shell->mSettings.mHeight; }
 int Program::scene_width() const { return std::max(1, int(std::lround(float(width()) * quality.pick(quality.limits).scene))); }
 int Program::scene_height() const { return std::max(1, int(std::lround(float(height()) * quality.pick(quality.limits).scene))); }
 void Program::set_level(Level l) { shell->change(l); }
+void Program::set_vsync(bool on) { shell->sync(on); }
+Area Program::safe_area() const {
+    const Options& o = shell->o;
+    const float w = float(width()), h = float(height()), x = std::min(float(o.cut_left), w / 2 - 1), y = std::min(float(o.cut_top), h / 2 - 1);
+    return {x, y, std::max(w / 2, w - float(o.cut_right)) - x, std::max(h / 2, h - float(o.cut_bottom)) - y};  // nunca some: janela pequena com recorte grande ainda tem meio
+}
+
 std::filesystem::path program_folder() { return std::filesystem::canonical("/proc/self/exe").parent_path(); }
 std::vector<std::string> read_options(int argc, char** argv, Options& o) {
     std::vector<std::string> rest;
@@ -297,6 +316,7 @@ std::vector<std::string> read_options(int argc, char** argv, Options& o) {
         if (a == "--sem-janela") o.headless = true;
         else if (a == "--tela" && i + 1 < argc) { if (sscanf(argv[++i], "%dx%d", &w, &h) == 2 && w > 0 && h > 0 && w <= 16384 && h <= 16384) o.width = w, o.height = h; else fprintf(stderr, "--tela pede LARGURAxALTURA, como 1280x720, até 16384\n"); }
         else if (a == "--nivel" && i + 1 < argc) { Level l; if (read_level(argv[++i], l)) o.level = l; else fprintf(stderr, "--nivel pede celular, medio ou alto\n"); }
+        else if (a == "--recorte" && i + 1 < argc) { int l = 0, t = 0, r = 0, b = 0; if (sscanf(argv[++i], "%d,%d,%d,%d", &l, &t, &r, &b) == 4 && std::min({l, t, r, b}) >= 0 && std::max({l, t, r, b}) <= 16384) o.cut_left = l, o.cut_top = t, o.cut_right = r, o.cut_bottom = b; else fprintf(stderr, "--recorte pede ESQUERDA,CIMA,DIREITA,BAIXO, em pontos, como 90,0,0,40\n"); }
         else if (a == "--gravar" && i + 1 < argc) o.record = std::filesystem::absolute(argv[++i]).string();
         else rest.push_back(a);
     }

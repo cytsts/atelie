@@ -129,6 +129,14 @@ static bool put(const std::string& path, std::string_view text) {  // só volta 
 static void settle(const std::string& folder) {             // a troca de nome também vai para o disco; se não der, a partida de antes continua lá
     if (const int f = open(folder.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC); f >= 0) fsync(f), close(f);
 }
+bool write_safely(const std::string& path, std::string_view text) {
+    const std::string part = path + std::string(Part), folder = fs::path(path).parent_path().string();
+    std::error_code none;
+    if (!folder.empty()) fs::create_directories(folder, none);
+    if (!put(part, text) || rename(part.c_str(), path.c_str()) != 0) { remove(part.c_str()); return false; }
+    settle(folder.empty() ? "." : folder);
+    return true;
+}
 // Um arquivo do disco, se servir. Que não abre, vazio ou grande demais é defeito como outro qualquer, e não queda.
 static std::optional<Piece> fetch(const std::string& file, std::string& why, int* format = nullptr) {
     std::error_code none;

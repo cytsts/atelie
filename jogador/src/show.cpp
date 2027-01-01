@@ -16,12 +16,14 @@ void Game::show(int width, int height) {
     const Scene& view = look();
     sprites.list.clear(), touchable.clear();
     arrange_layers(view), aim(view, width, height);
+    for (const auto& part : parts) part->aim(*this);        // antes dos mapas, que só põem na lista o que a câmera vê
     for (const Ground& g : floors) atelie::show(*g.map, sprites, camera, width, height, picture(g.map->tiles.file, Filter::Point), g.at, true, g.piece);
     for (const auto& [id, p] : view.pieces) {
         const size_t first = sprites.list.size();
         put(view, id, p, width);
         if (sprites.list.size() > first && brains.contains(id)) touchable.push_back({id, first, sprites.list.size()});
     }
+    for (const auto& part : parts) part->draw(*this, width, height);
 }
 // O que se toca é o retângulo da imagem, girado e no lugar em que o último quadro a mostrou.
 void Game::touch(Vec2 pixel, const GameView& screen) {
@@ -86,6 +88,18 @@ void Game::aim(const Scene& view, int width, int height) {
     if (!g->map->loops_x) camera.at.x = hold(camera.at.x, g->at.x + float(edge.x0) * w, g->at.x + float(edge.x1 + 1) * w, float(width) / camera.zoom / 2);
     if (!g->map->loops_y) camera.at.y = hold(camera.at.y, g->at.y + float(edge.y0) * h, g->at.y + float(edge.y1 + 1) * h, float(height) / camera.zoom / 2);
 }
+Game::Figure Game::figure(const std::string& id, const Piece& p) {
+    Region r;
+    const std::string frames = p.text("quadros.arquivo"), file = p.text("imagem.arquivo");
+    if (const FrameSheet* s = frames.empty() ? nullptr : sheet(frames); s && !s->clips[0].frames.empty()) r = s->region(s->clips[0].frames[0]);
+    else if (!file.empty()) {
+        const auto cut = numbers(id, p, "imagem.pedaco", {0, 0, 0, 0});
+        const Picture& whole = pictures[size_t(picture(file, p.yes("imagem.lisa") ? Filter::Linear : Filter::Point))];
+        r = cut[2] > 0 ? Region{0, 0, float(cut[2]), float(cut[3])} : Region{0, 0, float(whole.width), float(whole.height)};
+    }
+    const auto size = numbers(id, p, "imagem.tamanho", {double(r.w), double(r.h)}), rest = numbers(id, p, "imagem.apoio", {.5, .5});
+    return {{float(size[0]), float(size[1])}, {float(rest[0]), float(rest[1])}};
+}
 void Game::put(const Scene& view, const std::string& id, const Piece& p, int width) {
     const auto body = bodies.find(id);
     const bool moves = body != bodies.end();
@@ -110,6 +124,8 @@ void Game::put(const Scene& view, const std::string& id, const Piece& p, int wid
     if (side.y != 0 || side.x < 0) s.turn = std::atan2(side.y, side.x) * 180 / 3.14159265f;
     s.flip_x = mirrored != p.yes("imagem.espelhada");
     if (mirrored) s.anchor.x = 1 - s.anchor.x;
+    const auto tint = numbers(id, p, "imagem.cor", {1, 1, 1});
+    s.color.r = float(tint[0]), s.color.g = float(tint[1]), s.color.b = float(tint[2]);
     s.color.a = float(p.number("imagem.opacidade", 1)), s.order = float(p.number("imagem.ordem"));
     if (!p.yes("imagem.repete") || s.size.x < 1) return sprites.list.push_back(s);
     const Layer& l = sprites.layers[size_t(s.layer)];

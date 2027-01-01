@@ -39,7 +39,7 @@ end
         assert done.returncode == 0, f"{command[-9:]}: saiu com {done.returncode}: {done.stdout[-1500:]}{done.stderr[-1500:]}"
         return done.stdout
 
-    here = run([player, game, "--sem-janela", "--semente", "7", *WALK, "--foto", place / "aqui.png"], env={**screen.environment, "XDG_DATA_HOME": str(place / "dados")})
+    here = run([player, game, "--sem-janela", "--semente", "7", *WALK, "--foto", place / "aqui.png"], env={**screen.environment, "XDG_DATA_HOME": str(place / "dados"), "LC_ALL": "C.UTF-8"})
     assert "vez 1, " in here and "vez 1, 0 heróis" not in here and "fase #@.#\n" in here, here
 
     said = io.StringIO()
@@ -60,6 +60,8 @@ end
     there = run(line, env=env, cwd="/")
     assert there == here, f"o jogo do pacote disse outra coisa: {there}\nE aqui: {here}"
     line, env = boxed(folder, ["PACOTE/jogar", "--ensaio", "PACOTE/fotos/janela.png", "--semente", "7", *WALK], DISPLAY=screen.name)
+    if line[0] != "bwrap":
+        env["XDG_DATA_HOME"] = str(place / "janela")
     run(line, env=env, cwd="/")
     for photo in ("longe", "janela"):
         done = subprocess.run([compare, place / "aqui.png", folder / "fotos" / f"{photo}.png"], capture_output=True, text=True)

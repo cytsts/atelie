@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+fundo = 0
+prende = false
+
+[canto]
+tipo = "caixa"
+ancora = "cima-esquerda"
+largura = 400
+
+[moedas]
+tipo = "texto"
+em = "canto"
+
+[pausar]
+tipo = "botao"
+em = "canto"
+texto = "@jogo.pausar"

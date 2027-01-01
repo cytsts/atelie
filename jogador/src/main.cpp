@@ -4,10 +4,12 @@
 //   jogador PASTA --nivel celular|medio|alto                  a qualidade; sem isto, a que a placa pede
 //   jogador PASTA --semente NÚMERO                            a mesma partida toda vez, para teste; sem isto, outra a cada vez
 //   jogador PASTA --sem-janela [O QUE FAZER...]               na ordem: --segura AÇÃO, --solta AÇÃO, --passos QUANTOS e --foto ARQUIVO.png
+//                                                             --repetir PERCURSO joga o que --gravar PERCURSO guardou, na janela ou aqui
 //   jogador PASTA --ensaio ARQUIVO.png [O QUE FAZER...]       faz o mesmo na janela, guarda como ela aparece e fecha
 #include <algorithm>
 #include <charconv>
 #include <cstdio>
+#include <fstream>
 #include <set>
 #include <string>
 #include <utility>
@@ -29,7 +31,8 @@ public:
     Sound sound;                                            // antes do jogo, e acaba depois dele
     Game game{modules(sound)};
     std::vector<Order> orders;
-    std::string rehearsal;
+    std::string rehearsal, level;                           // `level`: o último nível das opções que se seguiu
+    std::string record;                                     // sem janela, onde gravar o que `--passos` joga; com ela, quem grava é o programa
 
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
@@ -52,9 +55,10 @@ public:
             if (waited > 1.5f) quit();
             return prepare();
         }
-        if (actions.pressed(Fullscreen)) toggle_fullscreen();
-        GameFrame now{actions, view(), dt, Vec2{Mouse::x(), Mouse::y()}};
-        game.update(now), prepare();
+        if (game.over) return prepare();                    // o percurso pode ter mais quadros
+        if (actions.pressed(Fullscreen)) game.settings.set("video.cheia", !fullscreen());
+        GameFrame now{actions, view(), dt, actions.cursor};
+        game.update(now), obey(), prepare();
         if (game.over || (actions.pressed(Quit) && !now.taken)) quit();
     }
     // Monta o quadro e sobe as imagens que ele pede. Fora do desenho: é onde a placa aceita imagem nova.
@@ -62,7 +66,8 @@ public:
         game.show(scene_width(), scene_height());           // do tamanho da tela em todo nível: o jogo 2D não pede a cena menor, e a pixel art não se amplia
         for (size_t i = on_gpu.sheets.size(); i < game.pictures.size(); i++) {
             const Game::Picture& p = game.pictures[i];
-            if (p.width && on_gpu.add_file(game.path(p.file), p.filter) >= 0) continue;
+            if (!p.made.data.empty() && on_gpu.add(p.made, p.filter) >= 0) continue;
+            if (p.width && p.made.data.empty() && on_gpu.add_file(game.path(p.file), p.filter) >= 0) continue;
             if (p.width) game.trouble(p.file + ": não consegui abrir a imagem");
             on_gpu.add({1, 1, 4, {255, 0, 255, 255}}, Filter::Point);  // um quadrado rosa no lugar: o número de cada imagem é o lugar dela na lista
         }
@@ -83,8 +88,9 @@ public:
     }
     int check(const std::vector<std::string>&) override {
         int errors = 0;
+        if (!record.empty()) { tape.open(record), tape << MomentsHeader; if (!tape) fprintf(stderr, "Não consegui gravar em %s\n", record.c_str()), errors++; }
         for (const Order& o : orders) {
-            follow(o);
+            if (o.what == "--repetir") errors += !replay(o.with); else follow(o);
             if (o.what != "--foto") continue;
             prepare(), render();
             if (!save_photo(o.with)) fprintf(stderr, "A foto não saiu: %s\n", o.with.c_str()), errors++;
@@ -95,19 +101,27 @@ public:
 
 private:
     enum { Fullscreen = Game::Tap + 1, Quit };
-    GameView view() const { return {width(), height(), {0, 0, float(width()), float(height())}}; }
+    GameView view() { return {width(), height(), safe_area(), rehearsal.empty() ? actions.mm : Moment{}.mm, &brush, quality.level}; }  // o ensaio tem a medida de quando não há janela, para a foto sair igual em qualquer monitor
+    void obey() {                                           // a imagem que a pessoa escolheu nas opções, sem reabrir
+        if (game.settings.yes("video.cheia") != fullscreen()) toggle_fullscreen();
+        set_vsync(game.settings.yes("video.sincronia"));
+        if (const std::string now = game.settings.text("video.nivel"); now != std::exchange(level, now)) if (Level l; read_level(now, l)) set_level(l);
+    }
     void follow(const Order& o) {
         if (o.what == "--segura") down.insert(o.with), game.hold(o.with, 1);
         else if (o.what == "--solta") down.erase(o.with), game.hold(o.with, 0);
         else if (o.what == "--passos") for (int i = std::stoi(o.with); i > 0 && !game.over; i--) {  // pelo mesmo caminho da janela, como se a tecla estivesse apertada: os módulos também veem
             Moment m;
             m.seconds = Game::Step, m.width = width(), m.height = height();
-            for (size_t k = 0; k < std::size(Game::Inputs); k++) if (down.contains(Game::Inputs[k])) m.held.push_back(Game::sources(k)[0].input);
+            for (size_t k = 0; k < std::size(Game::Inputs); k++) if (down.contains(Game::Inputs[k])) m.held.push_back(game.origins[k][0].input);
+            if (tape.is_open()) tape << write_moment(m, last), last = m;
             actions.read(m);
             GameFrame now{actions, view(), Game::Step};
             game.update(now);
         }
     }
+    std::ofstream tape;
+    Moment last;                                            // o último que foi para ela
     std::set<std::string> down;                             // as ações que O QUE FAZER segura
     SpriteRenderer on_gpu;
     Brush brush;
@@ -118,7 +132,7 @@ private:
     bool asked = false, followed = false;
 };
 int usage(const std::string& why) {
-    fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA] [--nivel celular|medio|alto] [--semente NÚMERO]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] ...\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());
+    fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA] [--nivel celular|medio|alto] [--recorte ESQUERDA,CIMA,DIREITA,BAIXO] [--semente NÚMERO]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] [--repetir PERCURSO] ... [--gravar PERCURSO]\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());
     for (const char* name : Game::Inputs) fprintf(stderr, " %s", name);
     return fprintf(stderr, "\n"), 2;
 }
@@ -133,7 +147,7 @@ int main(int argc, char** argv) {
     for (size_t i = 0; i < rest.size(); i++) {
         const std::string& a = rest[i];
         if (!a.starts_with("--")) { if (!folder.empty()) return usage("só cabe uma pasta: " + folder + " ou " + a); folder = a; continue; }
-        if (a != "--segura" && a != "--solta" && a != "--passos" && a != "--foto" && a != "--ensaio" && a != "--semente") return usage("não conheço " + a);
+        if (a != "--segura" && a != "--solta" && a != "--passos" && a != "--foto" && a != "--repetir" && a != "--ensaio" && a != "--semente") return usage("não conheço " + a);
         if (i + 1 == rest.size()) return usage("falta o que vem depois de " + a);
         std::string with = rest[++i];
         if ((a == "--segura" || a == "--solta") && !input(with)) return usage("não há a ação " + with);
@@ -143,15 +157,19 @@ int main(int argc, char** argv) {
             if (wrong != std::errc() || end != with.data() + with.size()) return usage("--semente pede um número inteiro, de 0 a 18446744073709551615");
             continue;
         }
-        if (a == "--foto" || a == "--ensaio") with = std::filesystem::absolute(with).string();
+        if (a == "--foto" || a == "--ensaio" || a == "--repetir") with = std::filesystem::absolute(with).string();
         if (a == "--ensaio") player.rehearsal = with; else player.orders.push_back({a, with});
     }
     if (folder.empty()) return usage("falta a pasta do projeto");
     if (!first.headless && player.rehearsal.empty() && !player.orders.empty()) return usage(player.orders[0].what + " só vale com --sem-janela ou --ensaio");
+    if (!first.headless) for (const Order& o : player.orders) if (o.what == "--repetir") return usage("--repetir só vale com --sem-janela");
+    if (first.headless) player.record = first.record;
     player.game.limits.wait = quiet;                 // a conta ao lado chega sempre no passo seguinte
     std::string why;
     if (!player.game.open(std::filesystem::absolute(folder).string(), why)) return fprintf(stderr, "%s\n", why.c_str()), 1;
-    options = first, options.name = player.game.project.name, options.width = player.game.project.width, options.height = player.game.project.height;
+    player.level = player.game.settings.text("video.nivel");  // --nivel vale mais que o guardado, só desta vez
+    if (Level l; !first.level && read_level(player.level, l)) options.level = l;
+    options.vsync = player.game.settings.yes("video.sincronia"), options.name = player.game.project.name, options.width = player.game.project.width, options.height = player.game.project.height;
     read_options(argc, argv, options);                      // --tela vale mais que o projeto
     return run(argc, argv, player, options);
 }
