@@ -42,8 +42,8 @@ mesmo com qualquer número de quadros por segundo.
 `build/azulejos/azulejos` é um mapa de azulejos: pinta-se a grama, o caminho e o muro, e a borda se acerta sozinha. O mapa é um arquivo de texto em que
 mudar um azulejo muda uma linha. [Como funciona](docs/mapa-de-azulejos.md).
 
-`build/telas/telas` mostra as telas de um jogo: menu, opções com abas, placar e pausa, escritas em texto e ligadas por um script em Lua. Atendem igual a
-dedo, mouse, teclado e controle, e se ajeitam em janela de qualquer tamanho. [Como funciona](docs/telas.md).
+`build/telas/telas` mostra as telas de um jogo: menu, opções com abas, placar, pausa, tabuleiro e cartas, escritas em texto e ligadas por um script em
+Lua. Atendem igual a dedo, mouse, teclado e controle, e se ajeitam em janela de qualquer tamanho. [Como funciona](docs/telas.md).
 
 ## A ideia
 

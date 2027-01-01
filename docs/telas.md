@@ -1,10 +1,10 @@
 # Telas do jogo
 
-Menu, opções, placar e pausa. A tela é um arquivo de texto, ou é montada pelo script, e atende igual ao dedo, ao mouse, ao teclado e ao controle.
+Menu, opções, placar, pausa, tabuleiro e mão de cartas. A tela é um arquivo de texto, ou é montada pelo script, e atende igual ao dedo, ao mouse, ao teclado e ao controle.
 Ela se ajeita em janela de qualquer tamanho, e nada fica sob o recorte da câmera nem nas bordas de gesto.
 
 ```
-build/telas/telas                                              # o exemplo: começo, opções, placar e pausa
+build/telas/telas                                              # o exemplo: começo, opções, placar, pausa e uma mesa de jogo
 build/telas/telas --tela 450x900 --recorte 0,60,0,30           # em pé, com um recorte de 60 pontos em cima e 30 embaixo
 ```
 
@@ -51,7 +51,7 @@ O trecho `[tela]` é obrigatório, e diz como ela se porta:
 | `comeca` | quem começa com o foco | o primeiro |
 | `volta` | quem o **Esc** e o **B** acionam | fecham a tela, se houver outra por baixo |
 
-Os outros trechos têm um `tipo` e, em `em`, a caixa em que ficam:
+Os outros trechos têm um `tipo` e, em `em`, a caixa em que ficam. Uma coisa fica dentro de até oito outras:
 
 | Tipo | O que é |
 |---|---|
@@ -162,15 +162,74 @@ end
 
 Sem `tela`, vale a de cima. Isto não passa pelos comandos da cena: não há desfazer, e não vai para o arquivo.
 
+## Tabuleiro e cartas
+
+A `grade` faz o tabuleiro, e a `fileira`, a mão. Cada casa é um `botao-figura`, e a peça, uma `imagem` na mesma casa: fica por cima dela, e o toque
+continua sendo da casa. Mudar a peça de lugar é mudar `casa`; trocar a figura é mudar `figura` ou `recorte`. A tela não se refaz.
+
+```lua
+-- Um jogo da velha, com três cartas embaixo. A folha tem a casa, o xis, a bola e a carta, lado a lado.
+local folha, xis, bola = "arte/mesa.png", {128, 0, 128, 128}, {256, 0, 128, 128}
+local vez = xis
+
+function comeco()
+  criar_tela("velha")
+  abrir_tela("velha")
+  por_na_tela{nome = "quadro", tipo = "caixa", largura = 900}
+  por_na_tela{nome = "tabuleiro", tipo = "grade", em = "quadro", linhas = 3, colunas = 3, largura = 700}
+  for casa = 1, 9 do
+    por_na_tela{nome = "casa" .. casa, tipo = "botao-figura", em = "tabuleiro", figura = folha, recorte = {0, 0, 128, 128}}
+  end
+  por_na_tela{nome = "mao", tipo = "fileira", em = "quadro"}
+  for i, valor in ipairs{"7", "A", "4"} do
+    por_na_tela{nome = "carta" .. i, tipo = "botao-figura", em = "mao", figura = folha, recorte = {384, 0, 96, 128}, largura = 135, altura = 180, texto = valor}
+  end
+end
+
+function acionou(nome)
+  local casa = nome:match("^casa(%d)$")
+  if not casa then                                           -- uma carta: vai para a frente, com a marca
+    mover_na_tela(nome, 1)
+    mudar_na_tela(nome, "escolhido", true)
+  elseif not ler_da_tela("peca" .. casa, "casa") then        -- uma casa vazia: a peça fica por cima
+    por_na_tela{nome = "peca" .. casa, tipo = "imagem", em = "tabuleiro", casa = tonumber(casa), figura = folha, recorte = vez}
+    vez = vez == xis and bola or xis
+  end
+end
+```
+
+Quem hospeda as telas diz, uma vez, como achar uma figura pelo nome. A função é chamada a cada desenho: guarde o que já abriu.
+
+```cpp
+std::map<std::string, int> numbers;
+screens.figure = [&](const std::string& name) -> std::optional<Figure> {
+    const auto [i, fresh] = numbers.try_emplace(name, 1000 + int(numbers.size()));  // longe dos números da pasta do pincel
+    if (fresh) {
+        const auto file = load_file(project + "/" + name);
+        Pixels p = decode_image(file.data(), file.size(), 4);
+        brush.set_picture(i->second, p.width, p.height, std::move(p.data));
+    }
+    return brush.has_picture(i->second) ? std::optional(Figure{i->second}) : std::nullopt;
+};
+```
+
+- **Encolhe, e não rola.** Se falta altura, a grade e a fileira encolhem até um quarto do pedido, para tudo aparecer. Se nem assim couber, ficam pela
+  metade, e a caixa rola. Por isso a casa e a carta podem ter menos de 9 mm na janela pequena.
+- **Setas.** Andam casa a casa, pulam as que não atendem e saem pela beira. Um `botao-figura` posto por cima de outro, na mesma casa, recebe o foco e o
+  toque no lugar dele. Peça que não deve atender é `imagem`.
+- **Quem some passa o foco ao vizinho.** Carta jogada, à do lado; peça tirada, à casa dela.
+- **A figura que não há** aparece como um quadro com o nome dela.
+- Uma tela tem até 500 coisas. Um tabuleiro de xadrez com as peças tem 96.
+
 ## Como se usa
 
 | Para | Teclado | Controle | Mouse e dedo |
 |---|---|---|---|
 | andar entre as coisas | setas ou **W** **A** **S** **D** | direcional ou alavanca | passar por cima, com o mouse |
-| acionar | **Enter** ou **Espaço** | **A** | tocar e soltar em cima |
+| acionar | **Enter** ou **Espaço**; se quem tem o foco não está à vista, a primeira batida só o traz | **A** | tocar e soltar em cima |
 | voltar | **Esc** | **B** | |
 | trocar de aba | **Q**, **E** ou **Tab**; com o foco nelas, as setas | **L1** e **R1** | tocar na aba |
-| mudar o número | setas para os lados | o mesmo | arrastar, ou tocar no lugar |
+| mudar o número | setas para os lados | o mesmo | arrastar, ou tocar no trilho |
 | rolar | o foco leva junto; sem foco para onde ir, as setas rolam | o mesmo | arrastar, ou a roda |
 
 Direção segurada se repete depois de 0,4 segundo. Sair de cima antes de soltar desiste. Tecla e dedo que já estavam apertados quando a tela abriu não a
@@ -180,22 +239,23 @@ acionam.
 
 - **Área segura.** `Program::safe_area()` diz a parte sem recorte nem borda de gesto, e as caixas ficam dentro dela. No Linux é a janela inteira;
   `--recorte ESQUERDA,CIMA,DIREITA,BAIXO` tira pontos de cada lado, para ver como fica. Só o escuro do fundo vai até a borda.
-- **Dedo.** O que se toca nunca tem menos de 9 mm de altura, pela medida que a tela informa. Na janela pequena tudo cresce junto, também a letra.
+- **Dedo.** O que se toca nunca tem menos de 9 mm de altura, pela medida que a tela informa; a casa e a carta são a exceção. Na janela pequena tudo cresce junto, também a letra.
 - **Não coube.** A caixa estreita, o que está lado a lado passa a ficar um embaixo do outro, e o que ainda sobra rola. As caixas de cima e de baixo
   nunca passam por cima das do meio.
 
 ## Quanto custa
 
 Um quadro da tela de opções, com abas, lista e botões, leva 28 µs de processador, da leitura da entrada à lista do que desenhar, num computador de mesa.
-Na placa de vídeo, as três telas do exemplo levam de 0,05 a 0,07 ms em 1920 por 1080. `atelie_screens_test` mostra o primeiro número ao rodar, e
+Um tabuleiro de xadrez, com 64 casas e 32 peças, leva 72 µs.
+Na placa de vídeo, as três primeiras telas do exemplo levam de 0,05 a 0,07 ms em 1920 por 1080. `atelie_screens_test` mostra o primeiro número ao rodar, e
 `build/telas/telas --sem-janela --provas PASTA` grava o segundo em `tempos.txt`.
 
 ## Testes
 
 | Teste | O que confere | Precisa de |
 |---|---|---|
-| `screens` | o arquivo e os defeitos com a linha; cinco telas em onze janelas: nada fora da área segura, nada por cima de nada, alvo de 9 mm e tudo ao alcance das setas; a mesma volta por dedo, teclado, controle e alavanca aciona o mesmo; rolar, desistir, placar por cima do jogo; o script | nada |
-| `screens_drawn` | as fotos em três tamanhos: o recorte fica limpo, cada coisa é desenhada onde a conta diz, e o que rola não vaza da caixa | placa de vídeo |
+| `screens` | o arquivo e os defeitos com a linha; cinco telas em onze janelas: nada fora da área segura, nada por cima de nada, alvo de 9 mm e tudo ao alcance das setas; a mesma volta por dedo, teclado, controle e alavanca aciona o mesmo; rolar, desistir, placar por cima do jogo; tabuleiro de 3 e de 8 casas de lado e mão de 20 cartas nas mesmas onze janelas; o script, e os exemplos deste guia | nada |
+| `screens_drawn` | as fotos em três tamanhos: o recorte fica limpo, cada coisa é desenhada onde a conta diz, o que rola não vaza da caixa, e no tabuleiro não há risco entre as casas | placa de vídeo |
 | `screens_window` | na janela: o mouse e o teclado acionam, e a foto é a mesma de sem janela | placa de vídeo e `Xvfb` |
 
 `screens_drawn` e `screens_window` rodam também com `-no-card`, na placa imitada pelo processador.
@@ -205,5 +265,7 @@ Na placa de vídeo, as três telas do exemplo levam de 0,05 a 0,07 ms em 1920 po
 - Escrever com o teclado: não há campo de texto, nem teclado na tela.
 - O Android ainda não diz a área segura dele. Quando a janela do celular entrar, é só devolvê-la em `Program::safe_area()`.
 - Lista que continua andando depois de o dedo soltar.
+- Arrastar uma peça ou uma carta até outro lugar: hoje se toca nela e depois no destino.
+- Dois toques no mesmo quadro contam como um.
 - Um dedo por vez em cada tela. Direcional desenhado na tela se faz com `Source::touch`, das [ações](../motor/LEIA-ME.md).
 - O controle foi testado com batidas simuladas, e não com um aparelho.

@@ -40,3 +40,4 @@ Dois módulos grudados não deixam fresta: giro de 90 em 90 graus sai exato, e a
 Animação em quadros: a folha de quadros vira animações com nome, tempo por quadro e aviso no quadro marcado, e dura o mesmo com qualquer número de quadros por segundo.
 Mapa de azulejos: pintar, preencher e apagar por comandos, com a borda que se acerta sozinha, num arquivo em que mudar um azulejo muda uma linha. Veja com `build/azulejos/azulejos`.
 Telas do jogo: menu, opções e placar em texto ou pelo script, para dedo, mouse, teclado e controle, sem nada sob o recorte da câmera. Veja com `build/telas/telas`.
+Tabuleiro e cartas nas telas do jogo: grade de casas iguais, figura que se aciona, mão de cartas, e peça que muda de casa pelo script. Veja `docs/telas.md`.

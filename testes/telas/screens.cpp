@@ -415,6 +415,14 @@ end
     const size_t from = guide.find("```toml\n"), to = guide.find("```", from + 8);
     Flaws flaws;
     check(from != guide.npos && GameScreen::read_file(guide.substr(from + 8, to - from - 8), flaws) && flaws.empty(), "o exemplo de docs/telas.md é uma tela que serve" + (flaws.empty() ? "" : ": " + flaws[0].say()));
+    // O jogo da velha do guia: o script do texto, jogado com o dedo.
+    const size_t part = guide.find("## Tabuleiro e cartas"), lua = guide.find("```lua\n", part), end = guide.find("```", lua + 7);
+    check(part != guide.npos && lua != guide.npos && script->load(guide.substr(lua + 7, end - lua - 7), "telas.md") && script->send(Script::Start), "o script do tabuleiro de docs/telas.md roda: " + (script->error() ? script->error()->say() : ""));
+    const auto touch = [&](const char* id) { p.frame(), p.frame(), p.got.clear(), p.touch(id), check(send(*script, p.got), std::string(id) + " atende"), p.frame(); };
+    touch("casa5"), touch("casa1"), touch("casa5");
+    const GameScreen& velha = *p.s.find("velha");
+    check(velha.find("peca5") && velha.find("peca1") && *velha.read("peca1", "recorte") == Value(Value::Numbers{256, 0, 128, 128}), "no exemplo do guia, o toque na casa põe o xis e depois a bola");
+    touch("carta2"), check(*velha.read("carta2", "escolhido") == Value(true) && order(velha, "mao") == "carta2carta1carta3", "e a carta tocada vai para a frente, com a marca: " + order(velha, "mao"));
 }
 
 // A aba que o arquivo escolhe pode estar escondida, ou não existir mais: a marcada é a que aparece.
