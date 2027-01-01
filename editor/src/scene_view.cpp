@@ -63,7 +63,7 @@ void SceneView::open(Renderer* r, Queue* q) {
     for (auto*& n : numbers) n = make_buffer(DESCRIPTOR_TYPE_UNIFORM_BUFFER, sizeof(SightNumbers), nullptr, true, "vista do editor");
     box = models.add(unit_box({.62f, .56f, .47f, 1}, .85f)), mark = models.add(unit_box({.85f, .55f, .2f, 1}, .6f));
 }
-void SceneView::close() { models.close(); for (auto*& n : numbers) release(n); known.clear(), grounds.clear(), synced = nullptr; }
+void SceneView::close() { live.stop(), models.close(); for (auto*& n : numbers) release(n); known.clear(), grounds.clear(), synced = nullptr; }
 void SceneView::add_shaders() {
     models.add_shaders();
     for (int k = 0; k < 2; k++) { ShaderLoadDesc s = {}; s.mVert.pFileName = "editor-sight.vert", s.mFrag.pFileName = k ? "editor-sight-final.frag" : "editor-sight-back.frag", addShader(renderer, &s, &shaders[k]); }
@@ -107,6 +107,7 @@ void SceneView::sync(const Arrange& a) {
     const auto [at, fresh] = grounds.try_emplace(step, -1);
     if (fresh) at->second = models.add(floor(float(step)));
     ground = at->second;
+    live.update(models);
 }
 void SceneView::draw(Cmd* cmd, int f, const Arrange& a, Rect px) {
     copies.clear();

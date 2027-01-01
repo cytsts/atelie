@@ -41,6 +41,7 @@ struct Mesh {
     std::vector<Level> levels;                              // da inteira para a mais leve; ao menos uma
     std::vector<Material> materials;
     std::vector<Pixels> images;                             // RGBA; vazia se não deu para ler
+    std::vector<std::string> image_files;                   // de que arquivo veio cada uma, para quem relê a que muda; vazio, ou faltando no fim: de nenhum
     Vec3 middle;
     float radius = 0;                                       // a bola que guarda tudo
     std::vector<Pull> pulls;                                // na malha com ossos, um por ponto; nas outras, vazia. Os ossos estão em `animation.h`

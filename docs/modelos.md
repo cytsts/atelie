@@ -22,7 +22,7 @@ de uma cor, **L** desliga as versões de longe e **T** desenha também as cópia
 `.glb` e `.gltf`, com materiais, imagens PNG e JPEG, folha recortada, peça espelhada e a pose em que os ossos foram salvos. Os ossos e os movimentos
 se leem com `load_figure`: veja [animacao.md](animacao.md). Malha comprimida com meshopt
 também abre. Draco, imagem KTX2 e WebP, não: o programa diz qual falta, e basta exportar sem ela. Imagem de fora da pasta do modelo não é lida.
-Para pôr no projeto um modelo de fora, conferido, e trocar o material dele por um do projeto, veja [materiais.md](materiais.md).
+Para pôr no projeto um modelo de fora, conferido, e trocar o material dele por um do projeto, veja [materiais.md](materiais.md). A imagem que fica ao lado do modelo atualiza ao ser salva: [textura-viva.md](textura-viva.md).
 
 As imagens de um material assentam todas do mesmo jeito: se cada uma tiver escala ou giro próprio (`KHR_texture_transform`), vale o da cor.
 

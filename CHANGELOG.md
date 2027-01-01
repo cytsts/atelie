@@ -50,3 +50,4 @@ Pelo MCP o agente também vê o que fez: `resumo`, `medidas` e `foto` da cena ab
 Fichas do jogo: heróis, itens, habilidades e inimigos em tabela, editados na janela, em texto ou por MCP; campo errado é recusado com o motivo. Veja `docs/fichas.md`.
 Arte e som de começo, em `arte/`: azulejos com borda, personagens, peças, baralho, dominó, ícones, 28 sons e duas músicas, livres para qualquer jogo. Arte sem autor, origem e licença é recusada.
 A mesma partida se repete com a mesma semente, e a máquina que joga pensa ao lado, por número de contas, sem segurar a tela: `sortear`, `relogio` e `pensar` nos scripts. Veja `docs/sorteio-e-conta-longa.md`.
+Textura viva: salvar a imagem no Krita, no GIMP ou no PhotoCraft atualiza a cena em até um segundo, sem piscar. O material aceita `.kra`, `.ora` e `.psd`. Veja `docs/textura-viva.md`.

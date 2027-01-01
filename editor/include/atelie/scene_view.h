@@ -5,6 +5,7 @@
 #include <map>
 
 #include "atelie/arrange.h"
+#include "atelie/live_images.h"
 #include "atelie/models.h"
 
 namespace atelie {
@@ -15,10 +16,11 @@ public:
     void add_targets(int width, int height), remove_targets();  // do tamanho da janela: a vista é um pedaço dela
     void add_pipelines(), remove_pipelines();
 
-    void sync(const Arrange&);                              // fora do quadro: leva para a placa as malhas que ainda não estão lá, e o chão no passo da cena
+    void sync(const Arrange&);                              // fora do quadro: leva para a placa as malhas que ainda não estão lá, e o chão no passo da cena; e as imagens salvas desde o último quadro
     void draw(Cmd*, int frame, const Arrange&, Rect pixels);  // a cena, nas telas de luz; antes de prender a imagem pronta
     void show(Cmd*, int frame, Rect pixels);                // com a imagem pronta presa: põe a cena nesse pedaço dela
     Models models;
+    LiveImages live;                                        // o que não deu para reler está em `live.broken`
 
 private:
     const Arrange* synced = nullptr;

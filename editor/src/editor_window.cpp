@@ -308,7 +308,12 @@ void EditorWindow::paint_sight(Rect body) {
     }
     constexpr float Letter = 15;
     float y = body.y + 12;
-    for (size_t i = 0; i < a.flaws.size() && i < 3 && body.h > 120; i++, y += Letter + 6) brush.text(brush.shorten(a.flaws[i].say(), Letter, body.w - 28), hex(0xF0B060), body.x + 14, y, Letter, Face::Body, Align::Left, true);
+    const auto warn = [&](const std::string& text) { brush.text(brush.shorten(text, Letter, body.w - 28), hex(0xF0B060), body.x + 14, y, Letter, Face::Body, Align::Left, true), y += Letter + 6; };
+    for (size_t i = 0; i < a.flaws.size() && i < 3 && body.h > 120; i++) warn(a.flaws[i].say());
+    if (!view.live.broken.empty() && body.h > 120) {        // a imagem salva pela metade: a cena fica com a antiga, e aqui se diz por quê
+        const auto& [file, why] = *view.live.broken.begin();
+        warn(std::filesystem::path(file).filename().string() + ": " + why);
+    }
     const char* const hint = placing >= 0 ? "[Clique] no chão põe a peça  [Esc] desistir"
                              : a.chosen.empty() ? "[Clique] escolher  [Arrastar] girar a câmera  [Shift] andar com ela  [Roda] aproximar"
                              : "[Seta] mover  [Arco] girar  [Ctrl] soltar da grade  [Del] apagar  [Ctrl] [D] duplicar  [Ctrl] [Z] desfazer";

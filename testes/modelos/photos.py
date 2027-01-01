@@ -3,7 +3,7 @@
 Um modelo e uma cena de arquivo aparecem com a cor e no lugar que dizem. E o boneco: a pele que a placa dobra sai igual à dobrada na conta,
 os movimentos se misturam e os pés assentam na rampa. Um modelo de fora entra no projeto por comando, aparece, e trocar o material dele muda a foto.
 Uso: photos.py <modelos> <atelie_compare> <pasta> <cena> [--soltos]"""
-import base64, json, re, shutil, struct, subprocess, sys, zlib
+import base64, json, re, shutil, struct, subprocess, sys, zipfile, zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "motor"))
@@ -175,6 +175,12 @@ assert changed("revestido", "verde") == 0, "o material do projeto não dá a mes
 does('revestir peca="quadro" material="materiais/pintado.material.toml" parte=1')
 shoot("pintado", stage)
 assert changed("pintado", "revestido") > 8 and changed("pintado", "trazido") > 8, "a parte não passa na frente do modelo inteiro"
+with zipfile.ZipFile(project / "materiais/azul.ora", "w") as painting:
+    painting.writestr("mimetype", "image/openraster"), painting.writestr("mergedimage.png", png(2, 2, (0, 0, 255)))
+(project / "materiais/pintura.material.toml").write_text((project / "materiais/pintado.material.toml").read_text().replace("azul.png", "azul.ora"))
+does('revestir peca="quadro" material="materiais/pintura.material.toml" parte=1')
+shoot("pintura", stage)
+assert changed("pintura", "pintado") == 0, "o arquivo de pintura não dá a mesma foto do PNG com a mesma imagem"
 does('revestir peca="quadro" material="materiais/branco.material.toml" parte=1')
 shoot("branco", stage)
 assert changed("pintado", "branco") > 8, "a imagem do material não aparece: com ela e sem ela, a foto é a mesma"

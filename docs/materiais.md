@@ -84,15 +84,16 @@ relevo = 1.5
 | `brilho` | três números de 0 a 1000 | a luz que ele mesmo dá; sem isto, nenhuma |
 | `recorte` | 0 a 1 | some onde a imagem da cor é mais transparente que isto, como folha e grade; sem isto, não recorta |
 | `dois_lados` | `true` ou `false` | aparece também de costas; sem isto, não |
-| `imagem.cor` | PNG ou JPEG | multiplica a `cor` |
-| `imagem.superficie` | PNG ou JPEG | o verde multiplica a `aspereza`, e o azul, o `metal`, como no glTF |
-| `imagem.relevo` | PNG ou JPEG | o mapa de normais |
-| `imagem.brilho` | PNG ou JPEG | multiplica o `brilho` |
+| `imagem.cor` | uma imagem | multiplica a `cor` |
+| `imagem.superficie` | uma imagem | o verde multiplica a `aspereza`, e o azul, o `metal`, como no glTF |
+| `imagem.relevo` | uma imagem | o mapa de normais |
+| `imagem.brilho` | uma imagem | multiplica o `brilho` |
 
 `formato`, `cor`, `aspereza` e `metal` são obrigatórios. Os números da cor e do brilho são os da luz, como no glTF, e não os da tela: metade da luz é
 `0.5`, que na tela aparece mais claro que o cinza do meio.
 
-Cada imagem é o caminho a partir da pasta do projeto, sem `..` nem barra no começo, com até 8192 pontos de lado e 64 MB. Ela assenta na peça pelo mapa
+Cada imagem é o caminho a partir da pasta do projeto, sem `..` nem barra no começo, com até 8192 pontos de lado. Serve PNG e
+JPEG, de até 64 MB, e também o arquivo de pintura, `.kra`, `.ora` ou `.psd`: salvou no programa, [a cena mostra](textura-viva.md). Ela assenta na peça pelo mapa
 que veio no modelo (o UV); num modelo sem mapa, a peça inteira fica com a cor do primeiro ponto da imagem.
 
 Material estragado é recusado com a linha, o campo e o que fazer, e campo que o Ateliê não conhece também:

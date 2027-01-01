@@ -17,5 +17,8 @@ constexpr size_t painting_file = size_t(1) << 30;           // o maior arquivo q
 // O .kra e o .ora são zip: daqui nada é gravado em disco, e só o `mergedimage.png` da raiz é aberto. O .psd é o de RGB com 8 bits por canal.
 Pixels decode_painting(const uint8_t* file, size_t size, std::string& why);
 Pixels load_painting(const std::string& path, std::string& why);
+// O mesmo, e também o JPEG: toda imagem que um material pode usar. O JPEG cortado é recusado, em vez de vir com a parte de baixo cinza.
+Pixels decode_picture(const uint8_t* file, size_t size, std::string& why);
+Pixels load_picture(const std::string& path, std::string& why);
 
 }  // namespace atelie

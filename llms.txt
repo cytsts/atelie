@@ -22,6 +22,7 @@ Agente: leia AGENTS.md primeiro. Ele basta para a maioria das tarefas.
 - [exemplos/cenas/LEIA-ME.md](exemplos/cenas/LEIA-ME.md): as duas cenas de prova em 3D, com as teclas e onde está cada coisa
 - [docs/modelos.md](docs/modelos.md): ler um modelo, fazer as versões de longe e desenhar milhares de cópias, com os tempos medidos
 - [docs/materiais.md](docs/materiais.md): trazer um glTF de fora para o projeto por comando, o arquivo de material com os limites, dar material a uma peça ou a uma parte, e o que é recusado
+- [docs/textura-viva.md](docs/textura-viva.md): salvar no Krita, GIMP ou PhotoCraft e ver na cena: o que atualiza, o que não, o arquivo pela metade e como usar num programa
 - [docs/imagens-2d.md](docs/imagens-2d.md): imagens recortadas de uma folha, camadas com paralaxe e câmera 2D que não borra nem treme, com o teto de tempo
 - [docs/tapado.md](docs/tapado.md): a placa de vídeo deixa de fora as cópias tapadas por outras, sem piscar; como usar, desligar e quanto custa
 - [docs/animacao-em-quadros.md](docs/animacao-em-quadros.md): personagem 2D de folha de quadros: animações com nome, tempo por quadro e aviso no quadro marcado, e o arquivo em texto
