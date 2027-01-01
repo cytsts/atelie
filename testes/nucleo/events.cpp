@@ -443,6 +443,24 @@ static void everywhere(const fs::path& root) {
     check(spots.size() > 100 && taken.size() > 60 && refused > 200, "foram muitos: " + std::to_string(spots.size()) + " campos, " + std::to_string(taken.size()) + " aceitos, " + std::to_string(refused) + " recusados");
 }
 
+static void speaks_of_piece(const fs::path& root) {         // quem começa um evento sem peça e quem confere a pasta fazem a mesma conta
+    const std::pair<const char*, bool> lines[] = {{"ligar \"eu.a\"", true}, {"se chave=\"eu.a\"\nfim", true}, {"ligar [\"a\", \"eu.a\"]", true}, {"fala \"oi, {eu.nome}\"", true}, {"fala \"@a.eu\"", true}, {"fala \"@a.item\"", true}, {"fala \"@a.so_em_ingles\"", true},
+        {"escolha\nopcao \"@a.eu\"\nfim", true}, {"dar \"eu.item\"", true}, {"mover \"eu\" [\"cima 1\"]", true}, {"chamar \"eu.qual\"", true}, {"chamar \"meio\"", true}, {"chamar \"roda\"", false},
+        {"fala \"eu\"", false}, {"fala \"eu... não sei\"", false}, {"fala \"@a.ola\"", false}, {"fala \"@@a.eu\"", false}, {"ligar \"a\"", false}, {"mover \"quem_joga\" [\"cima 1\"]", false}};
+    for (const auto& [line, own] : lines) for (const bool there : {false, true}) {
+        fs::remove_all(root);
+        write(root / "eventos/estado.toml", "[estado]\nformato = 1\n\n[chaves]\na = \"\"\n"), write(root / "eventos/e.evento.toml", body(line));
+        write(root / "eventos/meio.evento.toml", body("chamar \"fundo\"")), write(root / "eventos/fundo.evento.toml", body("desligar \"eu.a\"")), write(root / "eventos/roda.evento.toml", body("chamar \"e\""));
+        write(root / "idiomas/pt-BR.idioma.toml", "[idioma]\nformato = 1\nnome = \"P\"\na.ola = \"oi, eu\"\na.eu = \"oi, {eu.nome}\"\na.item = \"um {nome.eu.item}\"\na.so_em_ingles = \"oi\"\n"), write(root / "idiomas/en.idioma.toml", "[idioma]\nformato = 1\nnome = \"E\"\na.so_em_ingles = \"hi, {eu.nome}\"\n");
+        write(root / "a.lua", "function comeco() comecar_evento('e') end\n"), write(root / "cenas/a.cena.toml", std::string("[cena]\nformato = 1\ntipo = \"2d\"\n") + (there ? "\n[p]\nevento.nome = \"e\"\n" : ""));
+        Flaws flaws;
+        const Tales t = Tales::load(root.string(), flaws);
+        check(flaws.empty() && t.needs_piece("e") == own, std::string(line) + (own ? ": fala da peça" : ": não fala da peça") + all(flaws));
+        const Flaws found = t.check();
+        check(std::any_of(found.begin(), found.end(), [](const Flaw& f) { return f.file == "a.lua" && f.line == 1 && has(f.what, "o evento e usa eu") && has(f.what, "aqui não há uma"); }) == (own && !there), std::string(line) + ": a conferência da pasta diz o mesmo do script" + (there ? ", e aceita quando uma peça o tem:" : ":") + all(found));
+    }
+}
+
 // ---- a pasta ----
 static void own_folder(const fs::path& root) {
     fs::remove_all(root);
@@ -556,7 +574,7 @@ int main(int argc, char** argv) {
     const std::string what = argc > 1 ? argv[1] : "";
     if (what.empty()) return fprintf(stderr, "uso: atelie_events_test PASTA | --tempo\n"), 2;
     if (what == "--tempo") return times() ? 1 : 0;
-    writes(), edits(), any_text(), commands(), pages(), loops(), ends(), keeps(), owns(), folder(what), own_folder(what + std::string("-valores")), everywhere(what + std::string("-campos"));
+    writes(), edits(), any_text(), commands(), pages(), loops(), ends(), keeps(), owns(), folder(what), own_folder(what + std::string("-valores")), everywhere(what + std::string("-campos")), speaks_of_piece(what + std::string("-peca"));
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

@@ -137,34 +137,48 @@ static std::map<std::string, Scene> whole_scenes(const std::string& folder, Flaw
 std::vector<EventUse> Tales::uses() const { Flaws none; return uses(whole_scenes(folder, none), none); }
 // Um valor de peça que um evento pede: o nome, o campo em que entra, e onde. `named`: dele se mostra o nome da ficha.
 // `through`: os valores em que ele estava escrito; se ele mesmo está ali, os textos dão a volta.
-namespace { struct Need { std::string name; F field; std::string scene, from; bool named = false; std::set<std::string> through = {}; }; }
-std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Flaws& wrong) const {
-    std::map<std::string, std::vector<Need>> needs;         // de cada evento, sem os que ele chama
-    std::map<std::string, std::set<std::string>> calls;
-    std::set<std::string> through;
+namespace {
+struct Need { std::string name; F field; std::string scene, from; bool named = false; std::set<std::string> through = {}; };
+struct Reading {                                            // o que os eventos usam. A conferência lê todos; quem vai começar um, só ele e os que ele chama
+    const Tales& tales;
+    std::vector<EventUse> out = {};
+    std::map<std::string, std::vector<Need>> needs = {};    // de cada evento, sem os que ele chama
+    std::map<std::string, std::set<std::string>> calls = {};
+    std::map<std::string, std::pair<std::string, std::string>> own = {};  // de cada um, a primeira vez que fala da peça dele: como, e onde
+    std::set<std::string> through = {};
     std::vector<Need>* into = nullptr;                      // de quem são os que aparecem agora; nos testes e no estado, de ninguém
-    const auto reach = [&](auto& self, const std::string& event, std::vector<Need>& all, std::set<std::string>& seen) -> void {  // com os que ele chama
+    const std::string* reading = nullptr;                   // o evento que se lê agora
+
+    void reach(const std::string& event, std::vector<Need>& all, std::set<std::string>& seen) const {  // com os que ele chama
         if (!seen.insert(event).second) return;
         if (const auto n = needs.find(event); n != needs.end()) all.insert(all.end(), n->second.begin(), n->second.end());
-        if (const auto c = calls.find(event); c != calls.end()) for (const std::string& other : c->second) self(self, other, all, seen);
-    };
-    std::vector<EventUse> out;
-    const auto add = [&](const EventUse& at, const char* kind, const std::string& name) { EventUse u = at; u.kind = kind, u.name = name; out.push_back(std::move(u)); };
+        if (const auto c = calls.find(event); c != calls.end()) for (const std::string& other : c->second) reach(other, all, seen);
+    }
+    const std::pair<std::string, std::string>* speaks(const std::string& event, std::set<std::string>& seen) {  // onde ele, ou um que ele chama, fala da peça dele; nulo se não fala
+        const auto e = tales.events.find(event);
+        if (e == tales.events.end() || !seen.insert(event).second) return nullptr;
+        read(event, e->second);
+        if (const auto o = own.find(event); o != own.end()) return &o->second;
+        for (const std::string& other : calls[event]) if (const auto* o = speaks(other, seen)) return o;
+        return nullptr;
+    }
+    void mine(const EventUse& at, const std::string& how) { if (reading) own.try_emplace(*reading, how, at.where()); }
+    void add(const EventUse& at, const char* kind, const std::string& name) { EventUse u = at; u.kind = kind, u.name = name; out.push_back(std::move(u)); }
     // Os lugares de um texto, como {v.limoes}. Os de número, como {1}, são do idioma.
-    const auto inside = [&](const EventUse& at, const std::string& text) {
+    void inside(const EventUse& at, const std::string& text) {
         for (const std::string& p : places(text)) {
             const std::string name = p.substr(p.find('.') + 1);
             if (const bool whole = p.starts_with("eu."), item = p.starts_with("item.eu."), named = p.starts_with("nome.eu."); whole || item || named) {
                 F f;
                 f.kind = item || named ? Rule::Text : Rule::Any, f.least = item || named ? 1 : -1e300, f.most = item || named ? 200 : 1e300, f.points = item ? F::Item : named ? F::Nothing : F::Words;
                 const std::string own = whole ? name : name.substr(3);
-                add(at, "valor", own);
+                add(at, "valor", own), mine(at, "eu." + own);
                 if (into) into->push_back({own, f, "", at.where(), named, through});
             } else if (p.starts_with("v.")) add(at, "variavel", name); else if (p.starts_with("item.")) add(at, "item", name); else if (p.starts_with("nome.")) add(at, "nome", name);
             else if (p != "dinheiro" && !p.starts_with("heroi.") && p.find_first_not_of("0123456789") != p.npos) add(at, "lugar", p);
         }
-    };
-    const auto point = [&](const EventUse& at, const F& f, const Value& v, const std::string& scene) {
+    }
+    void point(const EventUse& at, const F& f, const Value& v, const std::string& scene) {
         static const std::map<F::Points, const char*> Kinds{{F::Switch, "chave"}, {F::Variable, "variavel"}, {F::Item, "item"}, {F::Hero, "heroi"}, {F::Battle, "batalha"}, {F::Event, "evento"}, {F::SceneFile, "cena"}, {F::OfPiece, "peca"}, {F::Spot, "peca"}, {F::ScreenName, "tela"}, {F::Sound, "som"}, {F::Picture, "imagem"}};
         if (f.points == F::Amount) { if (const auto* t = v.as<std::string>()) add(at, "variavel", *t); return; }
         if (f.points == F::Words) {
@@ -174,38 +188,36 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
             if (!t->starts_with('@') || t->starts_with("@@")) return;
             const std::string key = t->substr(1, t->find('|') - 1);
             add(at, "texto", key);
-            for (const Language& l : languages.all) if (const auto text = l.texts.find(key); text != l.texts.end()) {
+            for (const Language& l : tales.languages.all) if (const auto text = l.texts.find(key); text != l.texts.end()) {
                 EventUse u = at;
                 u.file = "idiomas/" + l.code + std::string(Language::Ending), u.page = key, u.line = 0, u.what = text->second;
                 inside(u, text->second);
             }
             return;
         }
-        if (const auto kind = Kinds.find(f.points); kind != Kinds.end()) for (const std::string& n : names(v)) if (!n.empty() && n != Story::Me && n != Story::Player) { add(at, kind->second, n); out.back().scene = f.points == F::Spot ? scene : ""; }
-    };
-    const auto field = [&](const EventUse& at, const F& f, const Value& v, const std::string& scene, bool test) {  // um valor escrito: o da peça, ou o que ele aponta
+        if (const auto kind = Kinds.find(f.points); kind != Kinds.end()) for (const std::string& n : names(v)) {
+            if (n == Story::Me ? f.points == F::OfPiece || f.points == F::Spot : f.points == F::Switch && n.starts_with("eu.")) mine(at, n);
+            if (!n.empty() && n != Story::Me && n != Story::Player) { add(at, kind->second, n); out.back().scene = f.points == F::Spot ? scene : ""; }
+        }
+    }
+    void field(const EventUse& at, const F& f, const Value& v, const std::string& scene, bool test) {  // um valor escrito: o da peça, ou o que ele aponta
         const std::string own = test ? "" : own_value(f, v);
         if (own.empty()) return point(at, f, v, scene);
-        add(at, "valor", own);
+        add(at, "valor", own), mine(at, "eu." + own);
         if (into) into->push_back({own, f, scene, at.where()});
-    };
-    const auto lines = [&](const EventLines& all, EventUse at) {
+    }
+    void lines(const EventLines& all, EventUse at) {
         for (const EventLine& l : all) {
             const EventCommand* c = event_command(l.name);
             if (!c) continue;
             at.line = l.line, at.command = l.name, at.what = l.write();
             for (const auto* rules : {&c->rules, c->conditions ? &event_conditions() : nullptr}) if (rules) for (const F& f : *rules) if (const auto v = l.with.find(f.name); v != l.with.end()) field(at, f, v->second, only(l.with, "cena"), c->test);
         }
-    };
-    const auto at_state = [&](const std::string& key) { const auto i = state.places.find(key); return i == state.places.end() ? 0 : i->second; };
-    const std::string home = std::string("eventos/") + StateFile::Name;
-    for (const F& f : StateFile::rules()) if (const auto v = state.fields.find(f.name); v != state.fields.end()) {
-        const EventUse at{"", "", home, "", f.name + " = " + v->second.write(), at_state(f.name), f.name};
-        if (f.name == "regras" || f.name == "batalha") add(at, "script", state.text(f.name)); else point(at, f, v->second, "");
     }
-    for (const auto& [name, e] : events) {
-        EventUse at{"", "", file_of(name), "", "", 0, ""};
-        into = &needs[name];
+    void read(const std::string& name, const EventFile& e) {  // uma vez só
+        if (!needs.try_emplace(name).second) return;
+        EventUse at{"", "", Tales::file_of(name), "", "", 0, ""};
+        into = &needs[name], reading = &name;
         for (const F& f : event_head()) if (const auto v = e.fields.find(f.name); v != e.fields.end()) {
             const auto place = e.places.find(f.name);
             at.line = place == e.places.end() ? 0 : place->second, at.what = f.name + " = " + v->second.write(), at.command = f.name;
@@ -222,8 +234,25 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
             lines(p.lines, at);
             for (const EventLine& l : p.lines) if (l.name == "chamar") calls[name].insert(only(l.with, "evento"));
         }
+        into = nullptr, reading = nullptr;
     }
-    into = nullptr;
+};
+}  // namespace
+bool Tales::needs_piece(const std::string& event) const {
+    Reading r{*this};
+    std::set<std::string> seen;
+    return r.speaks(event, seen) != nullptr;
+}
+std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Flaws& wrong) const {
+    Reading r{*this};
+    std::vector<EventUse>& out = r.out;
+    const auto at_state = [&](const std::string& key) { const auto i = state.places.find(key); return i == state.places.end() ? 0 : i->second; };
+    const std::string home = std::string("eventos/") + StateFile::Name;
+    for (const F& f : StateFile::rules()) if (const auto v = state.fields.find(f.name); v != state.fields.end()) {
+        const EventUse at{"", "", home, "", f.name + " = " + v->second.write(), at_state(f.name), f.name};
+        if (f.name == "regras" || f.name == "batalha") r.add(at, "script", state.text(f.name)); else r.point(at, f, v->second, "");
+    }
+    for (const auto& [name, e] : events) r.read(name, e);
     for (const std::string& file : files(folder, "cenas", ".cena.toml")) {
         const auto s = scenes.find(file);
         if (s == scenes.end()) continue;                    // a que não abre, `check` diz
@@ -241,23 +270,23 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
             out.push_back({"evento", name, file, id, what, line_of_it, "evento.nome", file});
             std::vector<Need> all;
             std::set<std::string> seen, lacks;
-            reach(reach, name, all, seen), into = &all;     // um valor que é um texto, ou um evento, pode pedir outros
+            r.reach(name, all, seen), r.into = &all;        // um valor que é um texto, ou um evento, pode pedir outros
             for (size_t i = 0; i < all.size(); i++) {
                 const Need need = all[i];
                 const std::string field = std::string(OwnPart) + need.name;
                 if (need.through.contains(need.name)) { wrong.push_back({id, field, "o texto dela dá a volta: " + need.from + " usa {eu." + need.name + "} de novo", at[id + "|" + field].first, file}); continue; }
-                through = need.through, through.insert(need.name);
+                r.through = need.through, r.through.insert(need.name);
                 const Value* v = p.find(field);
                 if (!v) { if (lacks.insert(need.name).second) wrong.push_back({id, field, "falta, e quem o usa é " + need.from, line_of_it, file}); continue; }
                 const auto& [n, written] = at[id + "|" + field];
                 if (const std::string bad = event_misfit(need.field, *v); !bad.empty()) { wrong.push_back({id, field, bad + " (em " + need.from + ")", n, file}); continue; }
                 const EventUse place{"", "", file, id, written, n, field, ""};
                 const std::string there = need.scene.starts_with("eu.") ? p.text(std::string(OwnPart) + need.scene.substr(3)) : need.scene;
-                point(place, need.field, *v, there.empty() ? file : there);
-                if (need.named) add(place, "nome", *v->as<std::string>());
-                if (need.field.points == F::Event) reach(reach, *v->as<std::string>(), all, seen);
+                r.point(place, need.field, *v, there.empty() ? file : there);
+                if (need.named) r.add(place, "nome", *v->as<std::string>());
+                if (need.field.points == F::Event) r.reach(*v->as<std::string>(), all, seen);
             }
-            into = nullptr, through.clear();
+            r.into = nullptr, r.through.clear();
         };
         one("cena", s->second.self);
         for (const auto& [id, p] : s->second.pieces) one(id, p);
@@ -280,15 +309,15 @@ std::vector<EventUse> Tales::uses(const std::map<std::string, Scene>& scenes, Fl
     for (const std::string& file : files(folder, "testes", EventTests::Ending)) {
         Flaws none;
         const auto tests = EventTests::read(slurp(fs::path(folder) / file), none);
-        if (tests) for (const auto& c : tests->cases) lines(c.lines, {"", "", file, c.name, "", 0, ""});
+        if (tests) for (const auto& c : tests->cases) r.lines(c.lines, {"", "", file, c.name, "", 0, ""});
     }
-    for (const EventUse& u : out) if (u.kind == "evento" && (u.file == home || u.file.ends_with(".lua"))) {  // estes o começam sem peça
-        std::vector<Need> all;
+    std::set<std::string> owned;                            // os que uma peça tem: o script começa por ela
+    for (const EventUse& u : out) if (u.command == "evento.nome") owned.insert(u.name);
+    for (const EventUse& u : out) if (u.kind == "evento" && (u.file == home || (u.file.ends_with(".lua") && !owned.contains(u.name)))) {  // estes o começam sem peça
         std::set<std::string> seen;
-        reach(reach, u.name, all, seen);
-        if (!all.empty()) wrong.push_back({u.page, u.command, "o evento " + u.name + " usa eu." + all[0].name + ", que é de uma peça, e aqui não há uma: " + all[0].from, u.line, u.file});
+        if (const auto* own = r.speaks(u.name, seen)) wrong.push_back({u.page, u.command, "o evento " + u.name + " usa " + own->first + ", que é de uma peça, e aqui não há uma: " + own->second, u.line, u.file});
     }
-    return out;
+    return std::move(out);
 }
 
 // ---- a conferência ----

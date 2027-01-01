@@ -80,6 +80,7 @@ public:
     std::vector<std::string> item_types() const { auto t = state.texts("itens"); return t.empty() ? std::vector<std::string>{"item"} : t; }
     long long price(std::string_view item) const;           // o da ficha; −1 se ela não diz
     std::string card_name(std::string_view id) const;       // o campo nome do item, ou do herói; sem ele, o próprio
+    bool needs_piece(const std::string& event) const;       // ele, ou um que ele chama, fala da peça dele: chave própria, valor ou `mover "eu"`
     void compile();                                         // depois de mudar `events`
 
     std::vector<EventUse> uses(const std::map<std::string, Scene>& scenes, Flaws& wrong) const;  // o mesmo, com as cenas já lidas. `wrong`: o valor que falta numa peça, ou que não serve
@@ -138,6 +139,8 @@ public:
     void arrive(const std::string& scene, const std::vector<Place>&);  // as peças com evento. Para os paralelos da cena de antes; o que prende o jogo continua
     void place(const std::vector<Place>&);                  // mudaram, na mesma cena
     std::function<void(const std::string& piece, const EventPage* before, const EventPage* now)> turned;  // a página de uma peça mudou
+    std::string piece_of(std::string_view event) const;     // a primeira da cena que tem este evento, ou nada: por ela começa o que um script ou a tela de provas pede
+    bool lacks_piece(const std::string& event) const { return piece_of(event).empty() && tales.needs_piece(event); }  // ele fala da peça dele, e ela não está na cena: não comece
     const EventPage* page(std::string_view piece) const;    // a que vale agora; nula se nenhuma serve
     void look();                                            // vê de novo que página vale, se o estado mudou. `step` já chama
 

@@ -264,6 +264,10 @@ void Story::look() {
         if (turned && e != tales.events.end()) turned(s.piece, was < 0 ? nullptr : &e->second.pages[size_t(was)], page < 0 ? nullptr : &e->second.pages[size_t(page)]);
     }
 }
+std::string Story::piece_of(std::string_view event) const {
+    const auto s = std::find_if(seats.begin(), seats.end(), [&](const Seat& one) { return one.event == event && !one.piece.empty(); });
+    return s == seats.end() ? "" : s->piece;
+}
 const EventPage* Story::page(std::string_view piece) const {
     for (const Seat& s : seats) if (s.piece == piece) { const auto e = tales.events.find(s.event); return e == tales.events.end() || s.page < 0 ? nullptr : &e->second.pages[size_t(s.page)]; }
     return nullptr;
@@ -575,7 +579,12 @@ std::vector<StoryFunction> story_functions(Story& story, const Tales& tales, std
                         const std::string n = only(w, "item");
                         return tales.item_type(n).empty() ? no("não há o item " + n) : ScriptReply{Value(double(story.give(n, w.contains("quantos") ? static_cast<long long>(number(w, "quantos")) : 1))), ""};
                     }}, "item"});
-    list.push_back({{"comecar_evento", "Começa um evento comum, que prende o jogo até acabar.", {{"nome", "o do arquivo, sem o fim", Rule::Text, 1, 200}}, "se começou", [=, &story, &tales](const Arguments& w) { const std::string n = only(w, "nome"); return tales.events.contains(n) ? ScriptReply{Value(story.call(n)), ""} : no("não há o evento " + n); }}, "evento"});
+    list.push_back({{"comecar_evento", "Começa um evento comum, que prende o jogo até acabar.", {{"nome", "o do arquivo, sem o fim", Rule::Text, 1, 200}}, "se começou", [=, &story, &tales](const Arguments& w) {
+                        const std::string n = only(w, "nome");
+                        if (!tales.events.contains(n)) return no("não há o evento " + n);
+                        if (story.lacks_piece(n)) return no("o evento " + n + " fala da peça dele, com eu, e nenhuma desta cena o tem: ponha evento.nome = \"" + n + "\" numa peça, ou comece um evento que não use eu");  // sem ela, a chave própria ficaria na partida sem dono
+                        return ScriptReply{Value(story.call(n, story.piece_of(n))), ""};
+                    }}, "evento"});
     list.push_back({{"em_evento", "Diz se há um evento prendendo o jogo.", {}, "sim ou não", [&story](const Arguments&) { return ScriptReply{Value(story.busy()), ""}; }}});
     Rule given = table;
     given.needed = false, given.about = "como ele ficou; sem isto, não muda";

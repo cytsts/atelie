@@ -384,7 +384,7 @@ sem mudar. Na `bag` não há zero: o item que acaba sai dela. O que não é do p
 | `variavel(nome)`, `mudar_variavel(nome, valor)` | lê e muda uma variável |
 | `grupo()`, `mudar_grupo(grupo)` | a tabela de cima, inteira. Uma que não serve é recusada, com o motivo |
 | `quantos(item)`, `dar_item(item, quantos)` | quantos o grupo tem, de qualquer tipo; dá ou, com número negativo, tira |
-| `comecar_evento(nome)` | começa um evento comum, que prende o jogo; devolve `false` se outro já prende |
+| `comecar_evento(nome)` | começa um evento comum, que prende o jogo; devolve `false` se outro já prende. Começa pela primeira peça da cena que o tem. Se nenhuma o tem, e ele, ou um que ele chama, fala da peça dele com `eu`, o comando é recusado, com o motivo |
 | `em_evento()` | diz se há um evento prendendo o jogo |
 | `fim_da_batalha(como, grupo)` | acaba a batalha: `"vitoria"`, `"derrota"` ou `"fuga"`. Com `grupo`, guarda como ele ficou |
 

@@ -409,6 +409,21 @@ static void others() {                                      // chama os outros m
     q.keys = {K_RIGHTARROW}, q.frame(30), check(!q.events->tales.any && q.at().x == 0, "sem a pasta eventos/, o módulo não mexe em nada");
 }
 
+static void by_script() {                                   // o que fala da peça começa pela que está na cena, e sem ela não começa: a chave própria iria para a partida sem dono
+    for (const char* when : {"comeco", "passo"}) for (const bool there : {true, false}) for (const char* name : {"bau", "chama", "fala", "comum"}) {
+        const bool own = name != std::string("comum"), key = own && name != std::string("fala");
+        Person p(field({{"a.cena.toml", scene((there ? piece("p", name, "[90, 90]") + "valor.nome = \"Bia\"\n" : "") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"eventos/bau.evento.toml", event("ligar \"eu.aberto\"\nligar \"b\"\nguardar")},
+            {"eventos/chama.evento.toml", event("chamar \"bau\"")}, {"eventos/comum.evento.toml", event("ligar \"b\"\nguardar")},
+            {"eventos/fala.evento.toml", event("ligar \"b\"\nguardar\nfala \"@a.ola\"")}, {"idiomas/pt-BR.idioma.toml", "[idioma]\nformato = 1\nnome = \"P\"\na.ola = \"oi, {eu.nome}\"\n"}, {"s.lua", "local foi = false\nfunction " + std::string(when) + "() if not foi then foi = true dizer(tostring(comecar_evento('" + name + "'))) end end\n"}}));
+        p.frame(5);
+        const std::string what = std::string(name) + " em " + when + (there ? ", com a peça" : ", sem a peça");
+        std::string kept;
+        if (fs::exists(root / "pessoa")) for (const auto& f : fs::recursive_directory_iterator(root / "pessoa")) if (f.is_regular_file()) kept += slurp(f.path());
+        const bool starts = there || !own;
+        check(p.state().on("b") == starts && p.state().on("a.cena.toml#p.aberto") == (there && key) && p.state().switches.size() == size_t(starts) + size_t(there && key) && !has(kept, "#."), what + ": " + all({p.state().switches.begin(), p.state().switches.end()}) + all(p.said) + all(p.g->troubles));
+        check(starts ? p.g->troubles.empty() && p.said == std::vector<std::string>{"true"} : p.g->troubles.size() == 1 && has(p.g->troubles[0], "s.lua, linha 2") && has(p.g->troubles[0], "o evento " + std::string(name) + " fala da peça dele"), what + ", o que se diz: " + all(p.said) + all(p.g->troubles));
+    }
+}
 static void broken() {                                      // o que some, falha ou não abre no meio de um evento não prende o jogo
     {
         Person p(field({{"a.cena.toml", scene(piece("p", "pede", "[0, -25]") + "\n[s]\nscript.arquivo = \"s.lua\"\n")}, {"s.lua", "local n = 0\nfunction passo() n = n + 1 if n == 40 and chave('a') then apagar('p') end end\n"},
@@ -655,7 +670,7 @@ int main(int argc, char** argv) {
     fs::remove_all(root), fs::create_directories(root);
     setenv("XDG_DATA_HOME", (root / "pessoa").c_str(), 1), setenv("LC_ALL", "pt_BR.UTF-8", 1);
     check(brush.open({argv[2]}), "a letra abre");
-    talks(), nothing_lost(), triggers(), routes(), fights(), real_fight(argv[5]), others(), broken(), trials(), trials_by_pad(), trials_in_between(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
+    talks(), nothing_lost(), triggers(), routes(), fights(), real_fight(argv[5]), others(), by_script(), broken(), trials(), trials_by_pad(), trials_in_between(), hundred(), village(argv[3], argv[4], argc > 6 && std::string(argv[6]) == "--gravar");
     printf("%d conferências, %d erros\n", done, errors);
     return errors != 0;
 }
