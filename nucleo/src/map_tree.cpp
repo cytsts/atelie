@@ -13,10 +13,16 @@ std::string scene_of_map(const std::string& map) {
     return "cenas/" + map.substr(From.size(), map.size() - From.size() - End.size()) + ".cena.toml";
 }
 namespace fs = std::filesystem;
+static fs::path links, original;                            // a pasta de atalhos que se joga, e a do projeto dela
+void plays_copy_of(const fs::path& folder, const fs::path& project) {
+    std::error_code none;
+    links = fs::canonical(folder, none), original = fs::canonical(project, none);
+}
 bool stays_in(const fs::path& file, const fs::path& folder) {
     std::error_code bad, worse;
     const auto real = fs::weakly_canonical(file, bad), top = fs::weakly_canonical(folder, worse);
-    return !bad && !worse && std::mismatch(top.begin(), top.end(), real.begin(), real.end()).first == top.end();
+    const auto under = [&](const fs::path& home) { return std::mismatch(home.begin(), home.end(), real.begin(), real.end()).first == home.end(); };
+    return !bad && !worse && (under(top) || (!original.empty() && top == links && under(original)));
 }
 MapTree MapTree::load(const std::string& root) {
     MapTree tree;

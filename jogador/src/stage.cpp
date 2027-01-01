@@ -10,6 +10,7 @@
 
 #include "atelie/frames_file.h"
 #include "atelie/sprite_renderer.h"
+#include "atelie/map_tree.h"
 
 namespace atelie {
 // Os campos que o jogo entende, com os limites. `list`: quantos números tem a lista, se for uma. Campo destas partes que não está aqui é engano.
@@ -52,9 +53,8 @@ void Stage::trouble(const std::string& what) { if (std::find(troubles.begin(), t
 
 // O que conta é o lugar de verdade, e não o que está escrito: um atalho também não leva para fora.
 bool Stage::within(const std::string& name) const {
-    std::error_code wrong;
-    const auto home = std::filesystem::canonical(folder, wrong), real = wrong ? home : std::filesystem::weakly_canonical(std::filesystem::path(folder) / name, wrong);
-    return !wrong && name.find('\0') == name.npos && std::mismatch(home.begin(), home.end(), real.begin(), real.end()).first == home.end();
+    std::error_code none;
+    return name.find('\0') == name.npos && std::filesystem::exists(folder, none) && stays_in(std::filesystem::path(folder) / name, folder);
 }
 bool Stage::inside(const std::string& name) {
     const bool yes = within(name);
