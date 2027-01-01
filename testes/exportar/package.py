@@ -107,6 +107,17 @@ with tempfile.TemporaryDirectory() as place:
         refuses(f"ao lado do programa falta: {what}", alone / probe.name, game, out=place)
         (alone / part).write_text("x")
 
+    # Sem --nome, vale o nome do projeto.toml.
+    for wrong, why in (("[projeto\n", "projeto.toml: não se lê"), ("formato = 1\n", "projeto.toml: falta o nome"), ("projeto = 3\n", "projeto.toml: falta o nome"), ("[projeto]\nnome = 3\n", "projeto.toml: falta o nome"),
+                       ("[projeto]\nnome = ' '\n", "projeto.toml: falta o nome"), ('[projeto]\nnome = "Vila\\nExec=outro"\n', "o nome do jogo precisa")):
+        (game / "projeto.toml").write_text(wrong)
+        refuses(why, probe, game, out=place)
+    (game / "projeto.toml").write_text('[projeto]\nformato = 1\nnome = "Ilha do Sul"\ncena = "cenas/inicio.cena.toml"\n')
+    assert quietly(probe, game, out=place)[0].name == "ilha-do-sul-linux-x86_64.tar.gz" and quietly(probe, game, name="Outro", out=place)[0].name == "outro-linux-x86_64.tar.gz"
+    (game / "projeto.toml").unlink()
+    assert quietly(probe, game, out=place)[0].name == "atelie-probe-linux-x86_64.tar.gz"
+    print("certo: o nome vem de --nome, do projeto.toml ou do programa, nesta ordem")
+
     # Um licencas.toml mal escrito dá uma frase, e não uma pilha de erros do Python.
     for wrong, why in (("[[peca]\n", "licencas.toml: não se lê"), ("nome = 'sem aspas\n", "licencas.toml: não se lê"), ("", "licencas.toml: falta [[peca]]"), ("peca = 3\n", "licencas.toml: falta [[peca]]"), ("peca = [3]\n", "licencas.toml: falta [[peca]]"),
                        (DRAWING.replace('"arte"', '["arte"]'), "'entra' é um texto"), (DRAWING + "texto = 3\n", "'texto' é um arquivo"), (DRAWING + "texto = [3]\n", "'texto' é um arquivo"), (DRAWING + "simbolo = '('\n", "'simbolo' não se lê")):

@@ -165,12 +165,28 @@ def own(folder, name, says):
     return path
 
 
-def listed(folder, name, key):
-    """As tabelas [[key]] de um .toml da pasta. O arquivo pode ter sido escrito por qualquer um: o que vier errado vira frase."""
+def read(folder, name):
+    """Um .toml da pasta. Ele pode ter sido escrito por qualquer um: o que vier errado vira frase."""
     try:
-        found = read_toml(own(folder, name, name)).get(key)
+        return read_toml(own(folder, name, name))
     except (ValueError, RecursionError) as problem:
         raise Problem(f"{name}: não se lê: {problem}") from None
+
+
+def project_name(game):
+    """O nome que o jogo tem no projeto.toml dele (docs/projeto.md), ou vazio se não há esse arquivo."""
+    if not (game / "projeto.toml").exists():
+        return ""
+    project = read(game, "projeto.toml").get("projeto")
+    name = project.get("nome") if isinstance(project, dict) else None
+    if not isinstance(name, str) or not name.strip():
+        raise Problem("projeto.toml: falta o nome do jogo, em [projeto]. Escreva-o lá, ou diga com --nome")
+    return name
+
+
+def listed(folder, name, key):
+    """As tabelas [[key]] de um .toml da pasta."""
+    found = read(folder, name).get(key)
     if not found or not isinstance(found, list) or not all(isinstance(entry, dict) for entry in found):
         raise Problem(f"{name}: falta [[{key}]], um para cada um")
     return found
@@ -276,14 +292,14 @@ def export(program, game=None, name="", icon=None, out=ROOT / "out/pacotes"):
     """Faz o pacote e devolve onde ele ficou."""
     program, game = Path(program).resolve(), Path(game).resolve() if game else None
     icon = Path(os.path.abspath(icon)) if icon else ROOT / "ferramentas/icone-do-jogo.svg"
-    name = name or program.name
-    short = slug(name)
     if not program.is_file():
         raise Problem(f"não achei o programa {program.name}: compile antes")
     if game and not game.is_dir():
         raise Problem(f"não achei a pasta do jogo: {game.name}")
     if game and Path(out).resolve().is_relative_to(game):
         raise Problem("o pacote ficaria dentro da pasta do jogo, e iria junto no próximo: escolha outro lugar com --para")
+    name = name or game and project_name(game) or program.name
+    short = slug(name)
     if not short or re.search(r"[\n\r\\]", name):
         raise Problem("o nome do jogo precisa de ao menos uma letra ou número, numa linha só e sem barra invertida")
     if icon.suffix not in (".svg", ".png"):
@@ -345,7 +361,7 @@ def main(args):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("programa")
     parser.add_argument("pasta", nargs="?")
-    parser.add_argument("--nome", default="", help="o nome do jogo, como aparece no menu; sem ele, é o do programa")
+    parser.add_argument("--nome", default="", help="o nome do jogo, como aparece no menu; sem ele, é o do projeto.toml da PASTA ou, sem esse arquivo, o do programa")
     parser.add_argument("--icone", help=".png ou .svg; sem ele, vai o do Ateliê")
     parser.add_argument("--para", default=ROOT / "out/pacotes", help="onde pôr o pacote; sem ele, out/pacotes")
     asked = parser.parse_args(args)

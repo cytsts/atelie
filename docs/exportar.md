@@ -9,7 +9,7 @@ python3 ferramentas/exportar.py PROGRAMA PASTA --nome "Meu jogo" --icone icone.p
 
 O programa já tem de estar compilado, na pasta em que foi: copiado sem as sombras compiladas ou as letras, ele é recusado. Com `PASTA`, ela vai inteira no pacote, menos o que começa com ponto, e o programa a recebe como primeiro
 parâmetro. O pacote sai em `out/pacotes/`, ou onde `--para` disser, menos dentro
-da própria `PASTA`.
+da própria `PASTA`. Sem `--nome`, o jogo se chama como diz o `projeto.toml` da pasta; sem esse arquivo, como o programa.
 
 ## O que vai dentro
 
