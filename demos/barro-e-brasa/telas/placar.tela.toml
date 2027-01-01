@@ -7,7 +7,7 @@ prende = false
 [canto]
 tipo = "caixa"
 ancora = "cima-esquerda"
-largura = 420
+largura = 440
 linha = true
 moldura = false
 

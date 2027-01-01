@@ -59,6 +59,9 @@ teste("os cântaros das salas são os da conta, e o placar tem uma brasa para ca
   for _, id in ipairs(world.order) do
     for _, t in ipairs(rooms.things(world.rooms[id])) do if t.kind == "jug" then jugs = jugs + 1 end end
   end
-  for _ in ler_texto("telas/placar.tela.toml"):gmatch("%[brasa%d+%]") do lights = lights + 1 end
+  local screen, used = ler_texto("telas/placar.tela.toml"), -14   -- 14 é o vão do motor entre um e outro
+  for wide in screen:gmatch("%[brasa%d+%].-\nlargura = (%d+)") do lights, used = lights + 1, used + wide + 14 end
   assert(jugs == state.most_jugs and lights == state.start_life + jugs, jugs .. " cântaros, e " .. lights .. " brasas")
+  local box = tonumber(screen:match("%[canto%].-\nlargura = (%d+)"))
+  assert(used <= box, lights .. " brasas em linha pedem " .. used .. ", e a caixa tem " .. box .. ": elas cairiam uma embaixo da outra")
 end)

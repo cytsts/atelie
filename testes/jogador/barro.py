@@ -206,7 +206,7 @@ def quiet(walk):
     saved = walk.saved("comum")
     assert saved == walk.saved("quieta"), f"sem efeitos e sem som, a partida acabou de outro jeito: {walk.saved('quieta')}, e não {saved}"
     game = saved["jogo"]
-    assert game["boss"] and set(game["skills"]) == {"duplo", "garra", "peso"} and set(game["doors"]) == {"a", "b", "c"} and len(game["seen"]) == 15 and game["jugs"], f"o percurso não passa por tudo: {game}"
+    assert game["boss"] and set(game["skills"]) == {"duplo", "garra", "peso"} and set(game["doors"]) == {"a", "b", "c"} and len(game["seen"]) == 15 and len(game["jugs"]) == 2, f"o percurso não passa por tudo: {game}"
 
 
 def one_hand(walk):
