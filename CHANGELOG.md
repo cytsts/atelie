@@ -26,7 +26,7 @@ Achar caminho em 3D: bichos e pessoas desviam de parede, sobem rampa e degrau, e
 Imagens 2D: pedaços de uma folha, em camadas com paralaxe, vistos por uma câmera que não borra nem treme. Veja com `build/imagens/imagens`.
 Validar não trava mais a máquina: um quarto das threads, prioridade baixa, e uma prova por vez na placa de vídeo.
 Validar demora menos: só roda de novo o que mudou. `validar.py rodar --completa` faz tudo do zero.
-Janela do editor, em `build/atelie/atelie`: painéis que se arrastam, se encaixam e viram abas, e voltam para o lugar ao reabrir. Ainda vazios.
+Janela do editor, em `build/atelie/atelie`: painéis que se arrastam, se encaixam e viram abas, e voltam para o lugar ao reabrir. Vista, Peças, Propriedades, Mapa e Fichas já funcionam; Arquivos e Conversa ainda estão vazios.
 Animação: o personagem com ossos toca e mistura os movimentos do modelo, e assenta os pés no chão inclinado. Veja com `build/modelos/modelos --boneco`.
 Script em Lua: cria e muda peças pelos mesmos comandos, atende eventos, e o erro dele diz a linha sem derrubar a cena. Veja `docs/scripts.md`.
 Arquivo de pintura abre sem o programa que o gravou: `.kra`, `.ora`, `.psd` e `.png`. `build/motor/atelie_painting` diz o tamanho ou grava o PNG.
@@ -77,3 +77,13 @@ Regras da demo Pong: a bola que não atravessa a raquete, dedo e tecla dos dois 
 Eventos sem código: baú, porta trancada, missão com escolha e loja em comandos em português, sem script, com páginas, valores que cada peça dá ao seu, chaves, variáveis, grupo e bolsa guardados na partida, conversa com nome e rosto, teste em texto e conferência com arquivo e linha. `python3 exemplos/vila/criar.py PASTA` cria uma vila assim. Veja `docs/eventos.md`.
 Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a pasta `fichas/`, e diz a linha se há defeito nelas.
 Demo do RPG pequeno, só a batalha por turno: heróis, golpes, inimigos e chefe são fichas, e quem troca a ficha muda o jogo. Veja `demos/rpg-pequeno/README.md`.
+Pintar o mapa na janela: `build/atelie/atelie fase.mapa.toml` abre o painel Mapa, com pincel, borracha, balde, camadas e grade, e cada traço é um passo do desfazer. Veja `docs/montar-2d.md`.
+As regras de sete das onze demos, em Lua, com testes. Ainda sem tela, menu nem som: não dá para jogar com a mão. Cada uma diz como rodar, em `demos/`.
+Jogo da velha: as regras, o placar e a máquina que joga.
+2048: as regras, com o sorteio que se repete pela semente.
+Damas: a regra brasileira inteira e a máquina em três níveis.
+Xadrez: a regra completa, a máquina em três níveis, e a partida lida e gravada em texto.
+Dominó: quatro jogadores, em dupla ou cada um por si, com a máquina que não vê a mão de ninguém.
+Truco: paulista e mineiro no mesmo código, com pedido, aumento, mão de onze e a máquina que blefa.
+Pôquer: Texas hold'em sem limite, de dois a dez lugares, com fichas que não valem nada, e o adversário.
+Mapa que o jogo entende: lado fechado, dano, balcão, escada, regiões com encontros, fundo, mapa que dá a volta, passagens e árvore de mapas, pintados na janela e perguntados por quem faz o jogo em C++. Os scripts do jogador ainda não perguntam. Na árvore, `*` é mapa por gravar. Veja `docs/mapa-para-o-jogo.md`.

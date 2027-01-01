@@ -1,0 +1,57 @@
+# Exemplo do formato 1 do mapa de azulejos, com o que o jogo entende dele, e os limites na beira. Não mude.
+
+[mapa]
+formato = 1
+nome = "Masmorra"
+pai = "fases/vila.mapa.toml"
+area = [-2, 0, 17, 9]
+volta = ["x", "y"]
+
+[terreno.lava]
+regra = "um"
+primeiro = 4
+dano = 999999
+marca = "quente"
+
+[terreno.muro]
+regra = "um"
+primeiro = 5
+solido = true
+
+[azulejo.0]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+balcao = true
+
+[azulejo.7]
+fecha = ["cima", "esquerda"]
+escada = true
+
+[regiao.1]
+
+[regiao.999]
+nome = "Poço"
+encontros = ["morcego", "morcego", "lodo"]
+
+[passagem.fundo]
+em = [0, 9]
+chega = [-1000000, 999999]
+
+[passagem.saida]
+em = [3, 0]
+ate = [5, 1]
+para = "fases/vila.mapa.toml"
+chega = [12, 7]
+olha = "baixo"
+
+[camada.chao]
+ordem = 0
+y0.x0 = [4, 5, 7, 0]
+
+[camada.serra]
+ordem = -3
+paralaxe = [0.25, 10]
+y0.x0 = [9]
+
+[regioes]
+y0.x-16 = [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, 1]
+y2.x0 = [-1, 999]

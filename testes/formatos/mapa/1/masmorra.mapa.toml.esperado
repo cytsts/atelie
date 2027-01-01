@@ -1,0 +1,54 @@
+mapa "Masmorra"
+  nota: ""
+  topo: "# Exemplo do formato 1 do mapa de azulejos, com o que o jogo entende dele, e os limites na beira. Não mude.\n\n"
+  folha: "", azulejo de 16 x 16, 1 por fileira, beira 0, espaço 0
+terreno lava
+  nome: ""
+  regra: um
+  primeiro: 4
+  sólido: não
+  dano: 999999
+  marca: "quente"
+terreno muro
+  nome: ""
+  regra: um
+  primeiro: 5
+  sólido: sim
+camada chao
+  nome: ""
+  ordem: 0
+  aparece: sim
+  em [0, 0]: 4
+  em [1, 0]: 5
+  em [2, 0]: 7
+  em [3, 0]: 0
+camada serra
+  nome: ""
+  ordem: -3
+  aparece: sim
+  paralaxe: [0.25, 10]
+  em [0, 0]: 9
+regiões
+  em [-2, 0]: 1
+  em [-1, 0]: 1
+  em [1, 2]: 999
+região 1
+  nome: ""
+  encontros: []
+região 999
+  nome: "Poço"
+  encontros: ["morcego", "morcego", "lodo"]
+azulejo 0
+  fecha: cima direita baixo esquerda
+  balcão: sim
+azulejo 7
+  fecha: cima esquerda
+  escada: sim
+passagem fundo
+  de: [0, 9] a [0, 9]
+  para: "", em [-1000000, 999999], olhando como estava
+passagem saida
+  de: [3, 0] a [5, 1]
+  para: "fases/vila.mapa.toml", em [12, 7], olhando baixo
+pai "fases/vila.mapa.toml"
+tamanho de [-2, 0] a [17, 9], volta x y

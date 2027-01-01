@@ -216,7 +216,7 @@ A peça com `corpo.tipo` tem dois donos: o movimento escreve o lugar dela antes 
 | `"solto"` | vai pelo caminho, também através de parede, mas o peso continua a contar: no fim, ele cai já com velocidade | a cada passo volta ao ângulo do movimento, e as quinas o levantam do chão: ele ouve `largou` e depois `encostou` |
 | `"personagem"` | vai, também através de parede, e perde a velocidade a cada passo | o corpo dele não gira; só a imagem |
 
-- **`crescer` muda o corpo junto**, e `virar` também, até um piso: nenhum lado do corpo fica com menos de 10 cm, ou com menos do que já tinha. Assim quem vira
+- **`crescer` muda o corpo junto**, e `virar` também, até um piso: o lado que estreita não passa de 10 cm, ou do que já tinha, se for menos. Assim quem vira
   andando não perde velocidade nem solta o chão; mas de lado a carta é estreita, e quem estava em cima dela cai.
 - **Com o efeito desligado**, `deslizar` chega de um passo para o outro e não encosta em quem está no caminho. Se encostar importa, não dependa dele. Veja
   [a física na cena](fisica-na-cena.md).

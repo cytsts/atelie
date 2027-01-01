@@ -64,10 +64,10 @@ São campos como os outros do [arquivo de cena](formato-da-cena.md), e o script 
 | `mapa.arquivo` | o [mapa de azulejos](mapa-de-azulejos.md). O lugar da peça é o canto do azulejo `[0, 0]` |
 | `corpo.tipo`, e os outros de `corpo` e `personagem` | a peça cai, bate, para ou anda: [fisica-na-cena.md](fisica-na-cena.md) |
 | `script.arquivo` | o [script](scripts.md) da peça. Em `[cena]`, o da cena inteira |
-| `camada.ordem`, `camada.paralaxe`, `camada.opacidade`, `camada.visivel` | fazem da peça uma camada, e o número dela é o nome que vai em `imagem.camada`. As do mapa também são camadas |
+| `camada.ordem`, `camada.paralaxe`, `camada.opacidade`, `camada.visivel` | fazem da peça uma camada, e o número dela é o nome que vai em `imagem.camada`. As do mapa também são camadas, com a ordem e a paralaxe dele. Se dois mapas têm uma de mesmo nome e números diferentes, cada um fica com a sua, e o nome vale para a do primeiro |
 | `camera.segue`, `camera.desvio` | o número da peça que a câmera segue, e quantos pontos a mais, `[x, y]` |
 | `camera.altura` | quantos pontos da cena cabem na altura da tela; sem ela, 180. O zoom é sempre inteiro, para nada borrar |
-| `camera.limite` | o número da peça com o mapa de que a câmera não sai. Num mapa menor que a tela, ela fica no meio |
+| `camera.limite` | o número da peça com o mapa de que a câmera não sai: o tamanho dito no mapa ou, sem ele, o que foi pintado. Num mapa menor que a tela, ela fica no meio; no sentido em que ele [dá a volta](mapa-para-o-jogo.md#o-mapa-que-dá-a-volta), não há limite |
 
 Campo escrito errado nestas partes, arquivo que falta e valor fora do limite aparecem na tela e no terminal, e o jogo segue: uma imagem que falta vira um
 quadrado rosa. Parte que o jogador não conhece, como `vida.maxima`, é do jogo, e fica quieta.
