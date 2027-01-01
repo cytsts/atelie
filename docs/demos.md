@@ -104,7 +104,8 @@ No molde de mesa, a tela do fim tem duas caixas, o resultado em cima e os botõe
 
 ### Nomes de botão que o molde atende
 
-Cada botão vai a todos os scripts da cena. Estes `comum/` já atende, com o som de clique: não os trate outra vez em `acionou`, e não dê o nome a um botão que faz outra coisa.
+Cada botão vai a todos os scripts da cena. Estes `comum/` já atende, com o som de clique: não os trate outra vez em `acionou`, e não dê o nome a um botão da mesma cena que faz outra coisa.
+Noutra cena, pode: o 2048 tem um `continuar` na do jogo, onde `comum/menu.lua` não está.
 
 | Onde | Nome | O que faz |
 |---|---|---|
@@ -113,6 +114,7 @@ Cada botão vai a todos os scripts da cena. Estes `comum/` já atende, com o som
 | | `opcoes` | abre as opções |
 | | `de-novo` | começa outra partida, com as mesmas `escolhas`, `placar` e `sempre`: abre a cena de novo, com `jogo` vazio |
 | | `menu` | vai para o menu |
+| `nao-guardou`, o aviso de que não deu para gravar, nas duas cenas | `entendi` | fecha o aviso |
 | `menu` e `nova` | `continuar`, `jogar`, `comecar`, `voltar`, `opcoes`, `sair` | os botões do menu |
 
 Destes, o seu script só precisa ouvir `pausar`, e só se tem pedidos na fila para esquecer. **Esc** e **Start** não passam por `acionou`: chamam a função `pausa()`, também em todos os scripts.
@@ -194,8 +196,9 @@ end)
   chegou. Sem isso, `mesa.depois` nunca chama ninguém.
 - **O que ele recusa:** passo com uma tela que prende aberta, como no jogo de verdade, em que tudo para; e mexer em peça que não está na cena, ou apagá-la duas vezes.
 - **O que falta dar:** o que mais o seu script chamar. Se falta uma, o teste cai, com a linha; em geral, também com o nome dela. `crescer` e os outros movimentos são como `deslizar`; `dedo` devolve `{x, y}` ou `nil`, e `soltou`,
-  `true` no passo em que o dedo sai. Para os botões da pausa e do fim, inclua também `comum/pausa.lua`, noutra tabela, e mande cada `acionou` aos dois.
-- **Para achar mais defeitos**, faça o que anda demorar alguns passos, e sorteie teclas, toques e botões em qualquer passo: cada um tem de fazer só o que pede, e o que se vê tem de ser o que se
+  `true` no passo em que o dedo sai. Para os botões da pausa e do fim, inclua também `comum/pausa.lua`, noutra tabela, que enxerga o ambiente por `__index`, e
+  mande cada `acionou` e cada `pausa()` às duas.
+- **Para achar mais defeitos**, faça o que anda demorar alguns passos, e troque o `apressar_movimento` vazio do exemplo por um que faz tudo chegar no passo seguinte. Depois, sorteie teclas, toques e botões em qualquer passo: cada um tem de fazer só o que pede, e o que se vê tem de ser o que se
   guardou. O [Empurra-caixas](../demos/empurra-caixas/testes/screen.lua) e o [2048](../demos/2048/testes/tela.lua) fazem assim.
 
 ### O percurso noutro tamanho de tela

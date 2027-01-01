@@ -1,6 +1,6 @@
 # Como foi feito o 2048
 
-Passo a passo para refazer do zero, com o Ateliê compilado. Leia antes o [README](README.md), que diz o que o jogo é e como se joga. As regras vieram antes da tela, e foram provadas
+Passo a passo para refazer do zero, com o Ateliê compilado. Leia antes o [README](README.md), que diz o que o jogo é, como se joga, em **Como jogar**, e como se confere, em **Testar**. As regras vieram antes da tela, e foram provadas
 sem ela: escreva `regras/` e os testes delas primeiro, e só depois chame o `novo.py`.
 
 ## 1. As regras
@@ -72,7 +72,7 @@ meio, que aparecem com a janela deitada, e três em cima e três embaixo, a uns 
   a mesa, ou use as setas.**, fica debaixo dos pontos, na mesma caixa. Ela começa escondida; o script a mostra ao abrir uma partida sem lance, e a esconde no primeiro.
 - `telas/fim.tela.toml`: a do molde, com **Desfazer** a mais, e em duas caixas: o aviso em cima, à esquerda, e os botões embaixo, à direita,
   para a mesa aparecer inteira em pé. Mostra **Acabou**, **A mesa encheu**, os pontos e o recorde. O script fecha o placar antes de abri-la.
-- `telas/venceu.tela.toml`: nova, embaixo, à direita, com **Ganhou!**, **Seguir jogando** e **Pausa**. O placar continua aberto atrás dela.
+- `telas/venceu.tela.toml`: nova, embaixo, à direita, com **Ganhou!**, **Seguir jogando**, que é o botão `continuar`, e **Pausa**. O placar continua aberto atrás dela.
 
 Em `venceu`, `volta = "pausar"`: **Esc** e **Start** pausam ali também, e nunca decidem nada. Em `fim`, como no molde, eles e o **B** vão para o menu.
 
@@ -98,7 +98,8 @@ Em `scripts/jogo.lua`. De `comum/mesa.lua` só se usa o que anda (`mesa.anda`) e
    primeira, que cresce um instante, e faz nascer a peça sorteada.
 6. Com tudo parado e a fila vazia, e só então, `passo` abre a tela `venceu` ou a `fim`: tela que prende para o jogo, e uma peça ficaria no meio do caminho.
    Quem ganhou e fechou o jogo ali, sem seguir, encontra a mesma tela ao voltar: é o campo `venceu` da partida guardada.
-   O mesmo lance pode ganhar e encher a mesa. Vem primeiro `venceu`, e, depois de **Seguir jogando**, `fim`. Entre o lance que ganha e a tela, outro lance não vale, e desfazer vale.
+   O mesmo lance pode ganhar e encher a mesa. Vem primeiro `venceu`, e, depois de **Seguir jogando**, `fim`. Quem sai antes disso não acha **Continuar** no menu: a partida já
+   está guardada como acabada. Entre o lance que ganha e a tela, outro lance não vale, e desfazer vale.
 7. `desfaz` volta a partida e refaz a mesa do estado. Vale também na tela do fim, no botão dela, que antes fecha a tela: com ela aberta não há passo.
 
 | O que anda | Segundos | Escala, de onde até 1 |
@@ -123,7 +124,7 @@ Os do molde, menos `escolher.wav`, que se apaga com a ficha dele, e mais `acerto
 | `acerto` | elas chegaram, e alguma se juntou: um só, por mais pares que haja | 0,5 |
 | `voltar` | desfez | 1 |
 | `vitoria`, `derrota` | abre a tela `venceu`, ou a `fim` | 1 |
-| `clique` | **Seguir jogando**; nos outros botões, quem toca é `comum/` | 1 |
+| `clique` | **Seguir jogando**; nos outros botões, quem toca é `comum/`. **Desfazer** não clica: só toca `voltar` | 1 |
 
 Lance recusado não faz som. Em `fichas.toml` há uma ficha por imagem e por som.
 
@@ -138,8 +139,9 @@ avisa como `deslizar`, e de `comum/pausa.lua`, para os botões da pausa e do fim
 `testes/percurso.txt` joga uma partida curta até a mesa encher: com o dedo, o mouse, o teclado e o controle, desfazendo, pausando, **saindo** e voltando. As ordens estão no começo de
 `ferramentas/demo.py`. A conferência abre o jogo com `--semente 7`, e por isso o `sortear` de `comeco`, e com ele a partida inteira, sai sempre igual.
 
-Os últimos lances foram achados por programa, e dependem do seu sorteio. Jogue o começo do percurso com `--semente 7` e leia, no `automatico.partida.toml` da pasta das partidas, a mesa e a
-semente em que ele parou. Dali, um teste em Lua joga com as regras umas centenas de partidas, preferindo o lance que junta menos peças, e mostra a que encheu a mesa mais cedo. Mudou a ordem
+Os últimos lances foram achados por programa, e dependem do seu sorteio. Escreva só o começo do percurso, já com o `reabrir`, e rode
+`python3 ferramentas/conferir.py demo demos/2048 --tela 1280x720`: ele recusa, porque a partida não acabou, e mostra a mesa, em `cells`, e a semente, em `seed`; os de
+dentro de `past` são dos lances de antes. Dali, um teste em Lua joga com as regras umas centenas de partidas, preferindo o lance que junta menos peças, e mostra a que encheu a mesa mais cedo. Mudou a ordem
 dos sorteios ou o começo do percurso? Procure outros.
 
 Rode `python3 ferramentas/conferir.py demo demos/2048 --fotos FOTOS`, olhe as fotos, e de novo com `--tela 480x800` e
