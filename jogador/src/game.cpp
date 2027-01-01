@@ -7,44 +7,9 @@
 #include <filesystem>
 #include <utility>
 
-#include "atelie/frames_file.h"
-#include "atelie/image.h"
 #include "atelie/keyboard.h"
 
 namespace atelie {
-// Os campos que o jogo entende, com os limites. `list`: quantos números tem a lista, se for uma. Campo destas partes que não está aqui é engano.
-namespace { struct Field { Rule rule; size_t list = 0; }; }
-static const std::vector<Field>& fields() {
-    static const std::vector<Field> all = {
-        {{"imagem.arquivo", "a imagem, a partir da pasta do projeto", Rule::Text, 0, 1000}},
-        {{"imagem.pedaco", "o pedaço da folha: [x, y, largura, altura]", Rule::Any, 0, 65536}, 4},
-        {{"imagem.tamanho", "[largura, altura] na cena; sem ele, o do pedaço", Rule::Any, 0, 1e6}, 2},
-        {{"imagem.apoio", "o ponto da imagem que fica no lugar da peça: [0, 0] é o canto de cima à esquerda, [0.5, 1] o meio do pé", Rule::Any, -100, 100}, 2},
-        {{"imagem.camada", "o número da peça que é a camada", Rule::Text, 0, 80}},
-        {{"imagem.ordem", "dentro da camada, a maior fica na frente", Rule::Number}},
-        {{"imagem.cor", "[vermelho, verde, azul], de 0 a 1: multiplica a cor da imagem", Rule::Any, 0, 1}, 3},
-        {{"imagem.opacidade", "de 0 a 1", Rule::Number, 0, 1}},
-        {{"imagem.espelhada", "vira para o outro lado", Rule::Yes}},
-        {{"imagem.visivel", "aparece", Rule::Yes}},
-        {{"imagem.lisa", "alisada ao crescer; sem isto, é pixel art", Rule::Yes}},
-        {{"imagem.repete", "repete-se para os lados, na tela inteira", Rule::Yes}},
-        {{"quadros.arquivo", "a folha de quadros, a partir da pasta do projeto", Rule::Text, 0, 1000}},
-        {{"quadros.toca", "o nome da animação", Rule::Text, 0, 80}},
-        {{"mapa.arquivo", "o mapa de azulejos, a partir da pasta do projeto", Rule::Text, 0, 1000}},
-        {{"script.arquivo", "o script da peça, a partir da pasta do projeto", Rule::Text, 0, 1000}},
-        {{"camera.segue", "o número da peça que ela segue", Rule::Text, 0, 200}},
-        {{"camera.desvio", "[x, y] a mais, a partir de quem ela segue", Rule::Any}, 2},
-        {{"camera.altura", "quantos pontos da cena cabem na altura da tela", Rule::Number, 1, 1e6}},
-        {{"camera.largura", "quantos pontos da cena têm de caber na largura da tela", Rule::Number, 1, 1e6}},
-        {{"camera.livre", "o zoom não precisa ser inteiro: para arte alisada", Rule::Yes}},
-        {{"camera.limite", "o número da peça com o mapa de que ela não sai", Rule::Text, 0, 200}},
-        {{"camada.ordem", "a maior fica na frente; a da cena é 0", Rule::Whole, -1e6, 1e6}},
-        {{"camada.paralaxe", "quanto da câmera ela acompanha, em [x, y]: 1 é o mundo, 0 fica presa na tela", Rule::Any, -100, 100}, 2},
-        {{"camada.opacidade", "de 0 a 1", Rule::Number, 0, 1}},
-        {{"camada.visivel", "aparece", Rule::Yes}},
-    };
-    return all;
-}
 // O texto de um campo, sem copiar: nulo se não há, ou se está vazio.
 static const std::string* words(const Piece& p, std::string_view field) { const Value* v = p.find(field); const auto* t = v ? v->as<std::string>() : nullptr; return t && !t->empty() ? t : nullptr; }
 
@@ -52,8 +17,6 @@ Game::Game(std::vector<std::unique_ptr<Module>> m) : parts(std::move(m)) {
     for (size_t i = 0; i < std::size(Inputs); i++) inputs[Inputs[i]], origins[i] = sources(i);
 }
 Game::~Game() { close(); }
-
-void Game::trouble(const std::string& what) { if (std::find(troubles.begin(), troubles.end(), what) == troubles.end()) troubles.push_back(what); }
 
 // ---- abrir ----
 bool Game::open(const std::string& where, std::string& why) {
@@ -72,7 +35,7 @@ bool Game::open(const std::string& where, std::string& why) {
     leave();
     if (projects++ && seed == sown) seed = fresh_seed();    // ninguém pôs outra: a do jogo anterior não serve a este
     sown = seed, project = std::move(*read), dealt = std::move(cards);
-    sheets.clear(), maps.clear(), older = pictures.size(), still = false, troubles.clear(), notices.clear(), next.clear(), over = false, left = 0;
+    forget(), still = false, troubles.clear(), notices.clear(), next.clear(), over = false, left = 0;
     read_own();
     if (enter(project.scene)) return true;
     for (const std::string& t : troubles) why += (why.empty() ? "" : "\n") + t;
@@ -119,17 +82,6 @@ void Game::close() {
     leave();
     while (!parts.empty()) parts.pop_back();
 }
-// O que conta é o lugar de verdade, e não o que está escrito: um atalho também não leva para fora.
-bool Game::within(const std::string& name) const {
-    std::error_code wrong;
-    const auto home = std::filesystem::canonical(folder, wrong), real = wrong ? home : std::filesystem::weakly_canonical(std::filesystem::path(folder) / name, wrong);
-    return !wrong && name.find('\0') == name.npos && std::mismatch(home.begin(), home.end(), real.begin(), real.end()).first == home.end();
-}
-bool Game::inside(const std::string& name) {
-    const bool yes = within(name);
-    if (!yes) trouble(name + ": fica fora da pasta do projeto");
-    return yes;
-}
 bool Game::busy(const char* what) {
     if (running) trouble(std::string(what) + ": um script está rodando, e isto só se faz depois que ele volta");
     return running;
@@ -145,8 +97,8 @@ bool Game::enter(const std::string& scene) {
     leave();
     file = scene, library = std::make_unique<Library>(folder), library->allows = [this](const std::string& f) { return within(f); };
     live = std::make_unique<Editor>(std::move(*read), library.get(), file, std::move(cards)), live->counted = 0, live->keep = 0;  // jogando, nada se guarda para desfazer
-    for (const Field& f : fields()) live->teach(f.rule);
-    seen.reset(), settled.reset(), started.reset(), sprites = Sprites(), touchable.clear(), offered = functions(), asked = 0;
+    for (const SceneField& f : scene_fields()) live->teach(f.rule);
+    seen.reset(), settled.reset(), started.reset(), sprites = Sprites(), drawn.clear(), offered = functions(), asked = 0;
     for (auto& [name, i] : inputs) i.pressed = false;       // a batida foi da cena que saiu
     check(look());
     settle();
@@ -154,65 +106,6 @@ bool Game::enter(const std::string& scene) {
     refresh(), animate(0);
     return true;
 }
-// Os enganos que dá para ver sem rodar: campo que não existe, valor fora do limite e arquivo que falta.
-void Game::check(const Scene& s) {
-    const auto one = [&](const std::string& id, const Piece& p) {
-        for (const auto& [name, value] : p.fields) {
-            const auto known = std::find_if(fields().begin(), fields().end(), [&](const Field& f) { return f.rule.name == name; });
-            const std::string part = name.substr(0, name.find('.') + 1), at = file + ": " + id + ", " + name + ": ";
-            if (known == fields().end()) {
-                if (std::any_of(fields().begin(), fields().end(), [&](const Field& f) { return f.rule.name.starts_with(part); })) trouble(at + "o jogo não conhece este campo");
-                continue;
-            }
-            if (const std::string wrong = fits(known->rule, value); !wrong.empty()) trouble(at + wrong);
-            else if (known->list) numbers(id, p, name, {});
-        }
-        if (const std::string f = p.text("imagem.arquivo"); !f.empty()) picture(f, p.yes("imagem.lisa") ? Filter::Linear : Filter::Point);
-        if (const std::string f = p.text("quadros.arquivo"); !f.empty()) sheet(f);
-    };
-    one("cena", s.self);
-    for (const auto& [id, p] : s.pieces) one(id, p);
-}
-std::vector<double> Game::numbers(const std::string& id, const Piece& p, std::string_view field, std::vector<double> otherwise) {
-    const Value* v = p.find(field);
-    if (!v) return otherwise;
-    const auto known = std::find_if(fields().begin(), fields().end(), [&](const Field& f) { return f.rule.name == field; });
-    if (const auto* list = v->as<Value::Numbers>(); list && list->size() == known->list) return *list;
-    trouble(file + ": " + id + ", " + std::string(field) + ": é uma lista de " + std::to_string(known->list) + " números");
-    return otherwise;
-}
-int Game::picture(const std::string& name, Filter filter) {
-    for (size_t i = older; i < pictures.size(); i++) if (pictures[i].file == name && pictures[i].filter == filter && pictures[i].made.data.empty()) return int(i);
-    const bool ours = inside(name);
-    const auto bytes = ours ? load_file(path(name)) : std::vector<uint8_t>{};
-    const Pixels size = bytes.empty() ? Pixels{} : image_size(bytes.data(), bytes.size());
-    if (ours && !size.width) trouble(name + ": não consegui abrir a imagem");
-    pictures.push_back({name, filter, size.width, size.height});
-    return int(pictures.size()) - 1;
-}
-int Game::picture(const std::string& name, Pixels made, Filter filter) {
-    pictures.push_back({name, filter, made.width, made.height, std::move(made)});
-    return int(pictures.size()) - 1;
-}
-const FrameSheet* Game::sheet(const std::string& name) {
-    if (const auto i = sheets.find(name); i != sheets.end()) return i->second.get();
-    Flaws flaws;
-    auto read = inside(name) ? load_frames(path(name), flaws) : std::nullopt;
-    for (const Flaw& f : flaws) trouble(name + ": " + f.say());
-    if (read && read->clips.empty()) trouble(name + ": não há nenhuma animação"), read.reset();
-    if (read) picture(read->image, Filter::Point);
-    return (sheets[name] = read ? std::make_unique<FrameSheet>(std::move(*read)) : nullptr).get();
-}
-const Game::Chart* Game::map(const std::string& name) {
-    if (const auto i = maps.find(name); i != maps.end()) return i->second.get();
-    Flaws flaws;
-    auto read = inside(name) ? TileMap::load(path(name), flaws) : std::nullopt;
-    for (const Flaw& f : flaws) trouble(name + ": " + f.say());
-    if (read) picture(read->tiles.file, Filter::Point);
-    const Cells box = read ? read->bounds() : Cells{};
-    return (maps[name] = read ? std::make_unique<Chart>(Chart{std::move(*read), box}) : nullptr).get();
-}
-
 // ---- o que os scripts ganham ----
 std::vector<ScriptFunction> Game::functions() {
     std::vector<ScriptFunction> ours;
@@ -255,7 +148,7 @@ std::vector<ScriptFunction> Game::functions() {
 }
 bool Game::solid(Vec2 at) const {
     const auto cell = [](float from, float to, int size) { return int(std::clamp(std::floor((to - from) / float(size)), -1e9f, 1e9f)); };
-    for (const Ground& g : floors) if (g.map->solid(cell(g.at.x, at.x, g.map->tiles.width), cell(g.at.y, at.y, g.map->tiles.height))) return true;
+    for (const Ground& g : grounds()) if (g.map->solid(cell(g.at.x, at.x, g.map->tiles.width), cell(g.at.y, at.y, g.map->tiles.height))) return true;
     return false;
 }
 
@@ -383,37 +276,17 @@ void Game::tell(std::string_view event, const std::vector<Value>& with) {
     for (const std::string& id : ids) send(id, event, with);
 }
 bool Game::answers(std::string_view event) { return std::any_of(brains.begin(), brains.end(), [&](const auto& b) { return b.second.script->hears(event); }); }
-void Game::lay_floors(const Scene& view) {
-    floors.clear();
-    for (const auto& [id, p] : view.pieces) {
-        const std::string* m = words(p, "mapa.arquivo");
-        const Chart* t = m ? map(*m) : nullptr;
-        if (!t) continue;
-        const Vec3 at = view.place(id).at;
-        floors.push_back({id, &t->map, {std::round(at.x), std::round(at.y)}, t->bounds});  // em ponto inteiro, para não abrir fresta entre azulejos
-    }
-}
 // O que sumiu ou mudou de arquivo. Nada roda aqui, e por isso vale também com o jogo à espera, antes de mostrar.
 void Game::settle() {
     if (settled == live->changes()) return;
     settled = live->changes();
     const Scene& view = look();
-    lay_floors(view);
+    dress(view);
     const auto script = [&](const std::string& id) {
         const auto p = view.pieces.find(id);
         return id == "cena" ? words(view.self, "script.arquivo") : p == view.pieces.end() ? nullptr : words(p->second, "script.arquivo");
     };
     std::erase_if(brains, [&](const auto& b) { const std::string* s = script(b.first); return !s || *s != b.second.file; });
-    std::erase_if(bodies, [&](const auto& b) { return !view.pieces.contains(b.first); });
-    for (const auto& [id, p] : view.pieces) {
-        const std::string* f = words(p, "quadros.arquivo");
-        const FrameSheet* s = f ? sheet(*f) : nullptr;
-        if (!s) { bodies.erase(id); continue; }
-        Body& b = bodies[id];
-        if (b.file != *f) b.file = *f, b.player.sheet = s;
-        const std::string clip = p.text("quadros.toca", s->clips[0].name);
-        if (!b.player.play(clip)) trouble(*f + ": não há a animação " + clip + ", que " + id + " pediu");
-    }
 }
 void Game::refresh() {
     settle();
@@ -473,5 +346,20 @@ void Game::advance(float seconds) {
     const auto waits = [this] { return over || std::any_of(parts.begin(), parts.end(), [](const auto& part) { return part->holds(); }); };
     for (int i = 0; i < MostSteps && left >= Step && !waits(); i++) left -= Step, step();
     if (left >= Step) left = 0;                             // o que não coube não fica devendo
+}
+
+// ---- mostrar ----
+void Game::show(int width, int height) {
+    if (!running) settle();                                 // um aviso, ou o próprio passo, pode ter mudado a cena depois do último acerto
+    const Scene& view = look();
+    sprites.list.clear(), arrange_layers(view), aim(view, width, height);
+    for (const auto& part : parts) part->aim(*this);        // antes de pôr as imagens: dos mapas, só vai para a lista o que a câmera vê
+    put(view, width, height);
+    for (const auto& part : parts) part->draw(*this, width, height);
+}
+void Game::touch(Vec2 pixel, const GameView& screen) {
+    Vec2 where;
+    const Drawn* d = front(pixel, screen.width, screen.height, [&](const Drawn& one, const Sprite&, float, float) { return !one.tiles && brains.contains(one.piece); }, &where);
+    if (d) send(std::string(d->piece), "toque", {double(where.x), double(where.y)});
 }
 }  // namespace atelie

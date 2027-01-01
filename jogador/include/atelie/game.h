@@ -13,16 +13,12 @@
 #include <vector>
 
 #include "atelie/actions.h"
-#include "atelie/frames.h"
-#include "atelie/image.h"
 #include "atelie/language.h"
 #include "atelie/match.h"
-#include "atelie/project.h"
 #include "atelie/quality.h"
 #include "atelie/script.h"
 #include "atelie/settings.h"
-#include "atelie/sprites.h"
-#include "atelie/tilemap.h"
+#include "atelie/stage.h"
 
 namespace atelie {
 class Game;
@@ -64,7 +60,7 @@ public:
 std::vector<std::unique_ptr<Module>> modules(Sound&);       // os que o jogador usa. O som vive mais que eles; com Output::Memory, não se ouve nada e tudo segue igual
 std::unique_ptr<Module> physics();                          // a física 2D, que `modules` já traz: docs/fisica-na-cena.md
 
-class Game {
+class Game : public Stage {
 public:
     static constexpr float Step = 1 / 60.f;                 // todo passo dura isto, em qualquer tela: o mesmo jogo anda igual em toda máquina
     static constexpr int MostSteps = 5;                     // de uma vez: se a máquina não dá conta, o jogo anda mais devagar, e não trava
@@ -72,10 +68,6 @@ public:
     static constexpr size_t MostNotices = 10000;            // num passo, dos que nascem de dentro de um script: uma porta que avisa a outra, que avisa a primeira, não prende o jogo
     static constexpr int MostSwaps = 10;                    // de script, para a mesma peça entre dois passos: dois que se trocam um pelo outro não prendem o jogo
     static constexpr const char* Inputs[] = {"esquerda", "direita", "cima", "baixo", "pular", "agir", "voltar"};  // o que o script pergunta em `acao`
-    struct Picture { std::string file; Filter filter; int width, height; Pixels made = {}; };  // `width` zero: não abriu. `made`: a que um módulo fez, sem arquivo
-    struct Ground { std::string piece; const TileMap* map; Vec2 at; Cells bounds; };  // um mapa de azulejos da cena, e onde fica o lugar 0 0 dele
-
-    struct Figure { Vec2 size, anchor{.5f, .5f}; };         // a imagem de uma peça, em pontos e sem a escala: o tamanho, e o ponto dela que fica no lugar da peça
 
     static constexpr size_t MostFingers = 10;               // os que o script lê em `dedo`
     static constexpr int Tap = int(std::size(Inputs));      // a ação do toque que vai para as peças
@@ -114,27 +106,13 @@ public:
 
     Editor& editor() { return *live; }                      // por onde tudo muda a cena
     const Scene& scene() { return look(); }                 // com as peças prontas abertas. Vale até a próxima mudança: peça de novo, que só se refaz se ela mudou
-    const std::vector<Ground>& grounds() const { return floors; }
     const std::string& playing() const { return file; }     // o arquivo da cena de agora, a partir da pasta do projeto
-    Figure figure(const std::string& id, const Piece&);     // tamanho zero: ela não tem imagem. Numa folha de quadros, a do primeiro
     bool solid(Vec2 at) const;                              // há ali um lugar do mapa fechado dos quatro lados
-    const TileMap* tilemap(const std::string& file) { const Chart* c = map(file); return c ? &c->map : nullptr; }  // um mapa do projeto, que vale até o jogo acabar; nulo, com aviso, se não abre
-    void lay_floors() { lay_floors(look()); }               // põe `grounds` em dia já, e não só no fim do passo: para quem acabou de trocar um mapa
-    std::string path(const std::string& file) const { return folder + "/" + file; }
-    bool inside(const std::string& file);                   // ele fica mesmo na pasta do projeto; se não fica, avisa. Pergunte antes de abrir o que um script ou uma cena pediu
-    int picture(const std::string& file, Filter);           // o lugar dela em `pictures`; abre se ainda não está lá
-    int picture(const std::string& name, Pixels made, Filter);  // uma feita em memória, de 4 canais: outra a cada chamada, e por isso só uma vez por jogo
-    const FrameSheet* sheet(const std::string& file);       // a folha de quadros, que vale até o jogo acabar; nulo, com aviso, se não abre
-    void trouble(const std::string& what);                  // avisa um defeito, uma vez só cada um; o jogo segue
+    void lay_floors() { Stage::lay_floors(look()); }               // põe `grounds` em dia já, e não só no fim do passo: para quem acabou de trocar um mapa
 
-    Project project;
     Settings settings;                                      // o que a pessoa escolheu nas opções. O módulo oferece as dele em `offer` e as lê a cada quadro: docs/opcoes-e-idiomas.md
     Languages languages;                                    // os textos do jogo no idioma de agora
     std::vector<Source> origins[std::size(Inputs)];         // as teclas e os botões de cada ação, depois das trocas da pessoa. A primeira é uma tecla
-    Sprites sprites;                                        // `Sprite::image` é o lugar em `pictures`
-    Camera2D camera;
-    std::vector<Picture> pictures;                          // só cresce
-    std::vector<std::string> troubles;
     uint64_t seed = fresh_seed();                           // a da partida, para quem sorteia: outra a cada jogo que abre. Para repetir uma partida, ponha a dela antes do primeiro `open`
     ScriptLimits limits;                                    // os de cada script; valem para os que ainda vão abrir
     bool still = false;                                     // quem joga está a caminho de outro mapa: `acao`, `apertou` e `dedo` dizem ao script que nada está apertado. O que segue apertado volta a valer na chegada
@@ -145,9 +123,7 @@ private:
     struct Input { float value = 0; bool pressed = false, stale = false; };  // `stale`: já estava apertada quando um módulo ficou com a entrada
     struct Point { int id; Vec2 at; bool here = true, seen = false, stale = false; };  // um dedo, em pontos da tela. `here`: ainda encosta; `seen`: um passo já o viu; `stale`: um módulo ficou com ele, até soltar
     struct Brain { std::string file; std::unique_ptr<Script> script; size_t number = 0; };
-    struct Body { std::string file; FramePlayer player; };
     struct Notice { std::string piece, event; std::vector<Value> with; size_t* heard = nullptr; };  // `heard`: onde dizer quem ouviu
-    struct Chart { TileMap map; Cells bounds; };             // a beira se mede uma vez: é preciso varrer o mapa
     const Scene& look();
     bool enter(const std::string& scene);                   // troca já, e joga fora os scripts: nunca de dentro de um
     void leave();                                           // os scripts e os módulos largam a cena
@@ -158,26 +134,18 @@ private:
     Vec2 in_scene(Vec2 pixel) const { return camera.to_scene(pixel, {}, screen.width, screen.height); }
     void touch(Vec2 pixel, const GameView&);                // avisa o script da imagem da frente, com o lugar na cena
     void arrive() { if (!next.empty()) enter(std::exchange(next, {})); }
-    void check(const Scene&);
-    bool within(const std::string& file) const;             // como `inside`, sem avisar
     bool busy(const char* what);                            // um script está rodando, e isto acabaria com ele: avisa
     void deliver();                                         // entrega os avisos da fila, se nenhum script está rodando
     void settle();                                          // põe em dia com a cena o que é dela: o chão, os scripts que sumiram e a animação que toca
     void refresh();                                         // isso, e começa os scripts que nasceram
     std::string script_of(const std::string& piece) const;  // o arquivo que ela pede agora; vazio se não há
     bool begin(const std::string& piece, const std::string& script);  // lê o script dela, e deixa o começo na frente da fila; falso se não cabe mais um
-    void lay_floors(const Scene&);
     void animate(float seconds);
-    void aim(const Scene&, int width, int height);
-    void arrange_layers(const Scene&);
-    void put(const Scene&, const std::string& id, const Piece&, int width);
-    const Chart* map(const std::string& file);
-    std::vector<double> numbers(const std::string& id, const Piece&, std::string_view field, std::vector<double> otherwise);
     std::vector<ScriptFunction> functions();
 
-    size_t projects = 0, older = 0;                         // `older`: quantas de `pictures` são dos projetos de antes
+    size_t projects = 0;
     uint64_t sown = 0;                                      // a semente do projeto anterior
-    std::string folder, file, next;                         // `file`: a cena de agora; `next`: a que alguém pediu
+    std::string next;                                       // a cena que alguém pediu
     std::vector<std::unique_ptr<Module>> parts;
     std::optional<Cards> dealt;                             // as fichas da pasta do projeto, até a primeira cena as receber. Daí em diante são as do editor, e passam de uma cena para a outra
     std::unique_ptr<Library> library;
@@ -193,17 +161,11 @@ private:
     std::optional<Vec2> mouse;
     GameView screen;                                        // a do último quadro que chegou
     std::map<std::string, Brain, std::less<>> brains;
-    std::map<std::string, Body, std::less<>> bodies;
-    std::map<std::string, std::unique_ptr<FrameSheet>> sheets;  // nulo: não abriu
-    std::map<std::string, std::unique_ptr<Chart>> maps;
     std::deque<Notice> notices;                             // os que esperam o script que está rodando voltar
     std::map<std::string, int, std::less<>> swaps;          // quantas vezes um aviso fez começar o script de cada peça neste passo
     size_t births = 0;
     size_t asked = 0;                                       // quantos já esperaram neste passo
     bool running = false;                                   // há um script rodando
-    std::vector<Ground> floors;
-    struct Drawn { std::string piece; size_t first, end; };
-    std::vector<Drawn> touchable;                           // as imagens de `sprites.list` que são de peça com script
     float left = 0;
 };
 }  // namespace atelie
