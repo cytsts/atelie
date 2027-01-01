@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// A conferência de uma peça: a malha que uma ferramenta entregou tem furo, face virada, UV ou normal ruim, ou foge da grade? E duas rodadas deram a mesma?
+// A conferência de uma peça: a malha que uma ferramenta entregou tem furo, face virada, UV ou normal ruim, ou foge da grade? E duas rodadas deram a mesma? O guia é docs/conferencia-de-peca.md.
 #pragma once
 #include "atelie/tool.h"
 

@@ -33,4 +33,7 @@ if(NOT ANDROID)                                             # ferramenta de quem
   add_executable(resumo tools/summary.cpp)
   atelie_defaults(resumo)
   target_link_libraries(resumo PRIVATE atelie_summary)
+  add_executable(peca tools/piece.cpp)
+  atelie_defaults(peca)
+  target_link_libraries(peca PRIVATE atelie_summary)
 endif()

@@ -50,3 +50,5 @@ add_test(NAME workpiece COMMAND atelie_workpiece_test)
 # A mesma semente no Blender de verdade, sempre sem janela: pulado onde ele não existe, e um por vez na máquina.
 add_test(NAME workpiece_blender COMMAND atelie_workpiece_test --blender "${CMAKE_SOURCE_DIR}/pontes/blender")
 set_tests_properties(workpiece_blender PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 RESOURCE_LOCK blender)
+add_test(NAME workpiece_glb COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/peca.py" $<TARGET_FILE:peca>)
+set_tests_properties(workpiece_glb PROPERTIES REQUIRED_FILES "${CMAKE_SOURCE_DIR}/docs/conferencia-de-peca.md")

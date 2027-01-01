@@ -35,3 +35,4 @@ Salvar a partida: vários espaços e um automático; a gravação anterior fica 
 O que está tapado não é desenhado: a placa de vídeo escolhe as cópias a cada quadro, sem piscar. **T** em `build/modelos/modelos` compara.
 Um agente de IA usa os comandos do editor por MCP: `build/mcp/mcp` abre uma cena e entrega criar, mover, desfazer e os outros. Veja `docs/mcp.md`.
 Blender ao lado, sem janela: roda o script de uma ferramenta, devolve o que ele imprimiu ou o erro com a linha, volta se cair e fecha junto. Veja `docs/programa-ao-lado.md`.
+Conferência de peça: furo, face virada, UV, normal, grade e mesma seed, com o índice e o lugar de cada defeito. `build/nucleo/peca` confere um `.glb`. Veja `docs/conferencia-de-peca.md`.

@@ -73,7 +73,7 @@ Nenhum limite passa de um milhão, para cima ou para baixo: é o mesmo teto dos 
 
 ## A peça
 
-A tabela `[peca]` diz o que a peça pronta promete. Quem cobra é a conferência de peça, depois que o script roda. A tabela
+A tabela `[peca]` diz o que a peça pronta promete. Quem cobra é a [conferência de peça](conferencia-de-peca.md), depois que o script roda. A tabela
 pode faltar, e cada campo dela também: vale o padrão, que é o que menos promete.
 
 ```toml
@@ -153,6 +153,6 @@ const atelie::Promise& promise = tool->promise;                          // o qu
 
 - Não roda o script nem confere se ele existe: quem roda é o [programa ao lado](programa-ao-lado.md), com as medidas que `fill` devolve. Os
   controles são da tarefa 6.4.
-- Não confere a peça: quem cobra o que `[peca]` promete é a conferência de peça, da tarefa 6.5.
+- Não confere a peça: quem cobra o que `[peca]` promete é a [conferência](conferencia-de-peca.md).
 - `passo` é só para o controle: um valor fora do passo, mas dentro do limite, é aceito.
 - Não grava contrato: quem cria ferramentas é a tarefa 6.7.
