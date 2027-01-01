@@ -2,6 +2,9 @@
 // As opções, os idiomas e as telas dentro do jogador, sem placa nem janela: o jogo do exemplo é usado pelo dedo e pelas teclas, e cada troca vale na hora, volta ao
 // reabrir e sobrevive a arquivo estragado.
 //   atelie_options_test PASTA LETRA.ttf docs/opcoes-e-idiomas.md exemplos/idiomas
+#include <sys/stat.h>
+#include <unistd.h>
+
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -491,10 +494,13 @@ static void limits_files() {
     const std::string good = "[idioma]\nformato = 1\nnome = \"E\"\n";
     write(game / "idiomas/en.idioma.toml", good + "#" + std::string(Language::Most - good.size() - 1, 'x')), write(game / "idiomas/fr.idioma.toml", good + "#" + std::string(Language::Most - good.size(), 'x'));
     fs::create_directories(game / "idiomas/de.idioma.toml");
+    check(mkfifo((game / "idiomas/es.idioma.toml").c_str(), 0600) == 0, "faz um cano");
+    alarm(10);                                              // quem o abre para ler não volta: o teste acaba aqui, e não prende a bateria
     Languages l;
     const auto said = l.load(game.string());
+    alarm(0);
     check(l.all.size() == 1 && l.all[0].code == "en", "no teto, abre; um byte a mais, não");
-    check(said.size() == 2 && has(said[0], "de.idioma.toml: não é um arquivo comum") && has(said[1], "fr.idioma.toml: o arquivo é grande demais: cabem 4 MB"), "e cada um diz por quê: " + all(said));
+    check(said.size() == 3 && has(said[0], "de.idioma.toml: não é um arquivo comum") && has(said[1], "es.idioma.toml: não é um arquivo comum") && has(said[2], "fr.idioma.toml: o arquivo é grande demais: cabem 4 MB"), "e cada um diz por quê: " + all(said));
 }
 static void translates_switches() {                         // o nome e a explicação da chave de um módulo, pela chave do texto
     struct Keyed : Module { void offer(Game& g, std::vector<ScriptFunction>&) override { g.settings.offer({"efeitos.tremer", "@efeitos.tremer", "@efeitos.sobre_tremer", true}); } };
