@@ -30,6 +30,8 @@
 #include <lua.h>
 #include <lualib.h>
 
+static int luaB_setmetatable(lua_State* L);                 // o setmetatable do Lua, que está lá no fim do arquivo
+
 namespace atelie {
 namespace {
 constexpr int Every = 1000;                                 // de quantas em quantas instruções o teto é conferido
@@ -170,6 +172,17 @@ int load_text(lua_State* L) {
     return 2;
 }
 
+// setmetatable sem finalizador. O Lua roda o `__gc` com a contagem de instruções desligada, na coleta e ao fechar, já depois do erro: um laço
+// sem fim ali travaria o programa, e uma função do motor seria chamada com o script parado. Só quem passa por aqui com `__gc` ganha finalizador.
+int set_metatable(lua_State* L) {
+    if (lua_istable(L, 2)) {
+        lua_pushliteral(L, "__gc");
+        if (lua_rawget(L, 2) != LUA_TNIL) return luaL_error(L, "setmetatable: finalizador (__gc) não é aceito: ele rodaria fora do teto de instruções");
+        lua_pop(L, 1);
+    }
+    return luaB_setmetatable(L);
+}
+
 // Um Lua novo: só o que não sai do jogo. Não há io, os, package nem debug: eles nem são compilados.
 int begin(lua_State* L) {
     const Machine& self = machine(L);
@@ -178,6 +191,7 @@ int begin(lua_State* L) {
     for (const luaL_Reg& part : parts) luaL_requiref(L, part.name, part.func, 1), lua_pop(L, 1);
     for (const char* gone : {"dofile", "loadfile", "collectgarbage", "print"}) lua_pushnil(L), lua_setglobal(L, gone);  // abrem arquivo, mexem na memória ou escrevem na saída
     lua_pushcfunction(L, load_text), lua_setglobal(L, "load");
+    lua_pushcfunction(L, set_metatable), lua_setglobal(L, "setmetatable");
     lua_getglobal(L, LUA_STRLIBNAME), lua_pushnil(L), lua_setfield(L, -2, "dump"), lua_pop(L, 1);  // faria código compilado
     lua_getglobal(L, LUA_MATHLIBNAME), lua_getfield(L, -1, "randomseed"), lua_pushinteger(L, 1), lua_call(L, 1, 0), lua_pop(L, 1);  // o mesmo sorteio toda vez
     for (size_t i = 0; i < self.functions.size(); i++) lua_pushinteger(L, lua_Integer(i)), lua_pushcclosure(L, call, 1), lua_setglobal(L, self.functions[i].name.c_str());

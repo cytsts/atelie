@@ -159,6 +159,32 @@ static void closed() {
     check(script->load(dice, "dado.lua") && lua_script(list)->load(dice, "dado.lua") && said.size() == 4 && said[0] == said[2] && said[1] == said[3] && said[0] != "[]", "o mesmo script sorteia e percorre igual toda vez");
 }
 
+// O finalizador roda com a contagem de instruções desligada, e de novo ao fechar, depois do erro: por isso não entra.
+static void finalizers() {
+    Editor e;
+    const auto script = lua_script(script_functions(e), {20'000, size_t(4) << 20});
+    const auto refused = [&](const char* text, int line) {
+        const bool loaded = script->load(text, "fim.lua");
+        const auto& w = script->error();
+        return !loaded && w && w->file == "fim.lua" && w->line == line && has(w->what, "setmetatable: finalizador (__gc) não é aceito");
+    };
+    check(refused("local t = {}\nsetmetatable(t, {__gc = function() criar{nome = 'Fantasma'} end})\nerror('parou')\n", 2), "tabela com finalizador é recusada, com a linha" + (script->error() ? ": " + script->error()->say() : ""));
+    check(e.scene().pieces.empty(), "e nada do script roda depois do erro, ao fechar");
+    const char* usual = R"(local t = setmetatable({}, {__index = function(_, k) return k .. "!" end})
+assert(t.oi == "oi!" and getmetatable(t).__index and setmetatable(t, nil) == t and getmetatable(t) == nil)
+local ok, why = pcall(setmetatable, {}, {__gc = true})
+assert(not ok and why:find("__gc", 1, true), why)
+ok, why = pcall(setmetatable, 1, {})
+assert(not ok and why:find("bad argument #1 to 'setmetatable'", 1, true), why)
+assert(not pcall(setmetatable, {}) and not pcall(setmetatable, setmetatable({}, {__metatable = 1}), {}))
+)";
+    check(script->load(usual, "meta.lua"), "o resto do setmetatable continua igual, e pcall segura a recusa" + (script->error() ? ": " + script->error()->say() : ""));
+    const auto before = std::chrono::steady_clock::now();
+    check(refused("function comeco() end\nsetmetatable({}, {__gc = function() while true do end end})\n", 2) && !script->send(Script::Start), "finalizador com laço sem fim também");
+    check(script->load("function comeco()\n  local x <close> = setmetatable({}, {__close = function() while true do end end})\nend\n", "fecha.lua") && !script->send(Script::Start) && has(script->error()->what, "instruções"), "o __close roda dentro da chamada, e o teto de instruções vale nele");
+    check(script->load("x = 1", "leve.lua") && std::chrono::steady_clock::now() - before < std::chrono::seconds(10), "e nada trava: nem na coleta, nem ao fechar");
+}
+
 // A lista é uma só: o Lua nasce dela, e outra linguagem a usa sem passar pelo Lua.
 static void one_list(const std::string& folder) {
     Editor e;
@@ -238,7 +264,7 @@ static void unseen(const std::string& library) {
 int main(int argc, char** argv) {
     if (argc != 4) return 2;
     const std::string folder = argv[1];
-    behaves(folder), talks(), inside(folder), fails(folder), limits(), closed(), one_list(folder), hidden(argv[2]), unseen(argv[3]);
+    behaves(folder), talks(), inside(folder), fails(folder), limits(), finalizers(), closed(), one_list(folder), hidden(argv[2]), unseen(argv[3]);
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }
