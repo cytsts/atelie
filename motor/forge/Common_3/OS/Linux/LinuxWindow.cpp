@@ -526,12 +526,14 @@ void toggleFullscreen(WindowDesc* winDesc)
     x_event.xclient.window = winDesc->handle.window;
     x_event.xclient.message_type = stateAtom;
     x_event.xclient.format = 32;
-    x_event.xclient.data.l[0] = _NET_WM_STATE_TOGGLE;
+    x_event.xclient.data.l[0] = winDesc->fullScreen ? _NET_WM_STATE_ADD : _NET_WM_STATE_REMOVE;
     x_event.xclient.data.l[1] = fullScreenAtom;
     x_event.xclient.data.l[2] = 0; // no second property to toggle
     x_event.xclient.data.l[3] = 1; // source indication: application
     x_event.xclient.data.l[4] = 0; // unused
-    XSendEvent(winDesc->handle.display, winDesc->handle.window, False, ClientMessage, &x_event);
+    // The window manager listens on the root window, not on ours.
+    XSendEvent(winDesc->handle.display, DefaultRootWindow(winDesc->handle.display), False, SubstructureRedirectMask | SubstructureNotifyMask,
+               &x_event);
 
     // Going fullscreen.
     if (winDesc->fullScreen)
