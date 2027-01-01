@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 // A animação em quadros, só com números: a mesma animação a 30, 60 e 144 quadros por segundo e com passos irregulares dura o mesmo e dá os mesmos
-// avisos na mesma ordem; e quem toca, com velocidade, pausa e troca.
+// avisos na mesma ordem; quem toca, com velocidade, pausa e troca; e o arquivo em texto, que volta igual byte a byte e recusa o estragado com a linha.
+// Uso: frames <pasta deste teste> <pasta onde gravar>
 #include <cmath>
 #include <cstdio>
 #include <functional>
 
-#include "atelie/frames.h"
+#include "atelie/frames_file.h"
+#include "atelie/image.h"
 
 using namespace atelie;
 using Cues = std::vector<std::string>;
@@ -19,7 +21,7 @@ static constexpr double Lap = .42, Jump = .55;
 static constexpr double Ends[4] = {.11, .18, .29, .42};     // quando acaba cada quadro de "anda"
 static FrameSheet hero() {
     FrameSheet s;
-    s.image = "heroi.png", s.grid = {.columns = 8, .w = 16, .h = 16};
+    s.heading = "# SPDX-License-Identifier: MIT\n", s.image = "heroi.png", s.grid = {.columns = 8, .w = 16, .h = 16};
     FrameClip& walk = s.add("anda", {9, 8, 10, 8}, .11f);
     walk.frames[1].seconds = .07f, walk.frames[3].seconds = .13f, walk.frames[0].cue = "passo", walk.frames[2].cue = "outro-passo";
     FrameClip& jump = s.add("pula", {16, 17, 18}, .1f, false);
@@ -155,8 +157,192 @@ static void player() {
     check(!p.clip() && p.frame() == 0 && p.region() == Region{}, "se a folha muda por baixo, quem toca não se perde");
 }
 
-int main() {
-    time_rules(), cues(), player();
+// ---- o arquivo ----
+static const char* const Text = "# SPDX-License-Identifier: MIT\n[folha]\nformato = 1\nimagem = \"heroi.png\"\ngrade.quadro = [16, 16]\ngrade.colunas = 8\n\n"
+                                "[anda]\nquadros = [9, 8, 10, 8]\ntempo = [0.11, 0.07, 0.11, 0.13]\nrepete = true\naviso.outro-passo = [2]\naviso.passo = [0]\n\n"
+                                "[pula]\nquadros = [16, 17, 18]\ntempo = [0.1, 0.35, 0.1]\nrepete = false\naviso.chao = [2]\naviso.salto = [1]\n\n"
+                                "[para]\nquadros = [8]\ntempo = 1\nrepete = true\n";
+static std::string said(const Flaws& f) { std::string s; for (const Flaw& one : f) s += "\n   " + one.say(); return s.empty() ? "\n   nada" : s; }
+
+static void file(const std::string& here, const std::string& folder) {
+    const FrameSheet s = hero();
+    Flaws f;
+    check(frame_flaws(s).empty() && write_frames(s) == Text, "a folha sai num texto só, sempre igual:\n" + write_frames(s));
+    const auto back = read_frames(Text, f);
+    check(back && *back == s, "o texto volta a ser a mesma folha" + said(f));
+    check(back && write_frames(*back) == Text, "gravar, ler e gravar de novo dá o mesmo texto, byte a byte");
+
+    const std::vector<uint8_t> bytes = load_file(here + "/heroi.quadros.toml");
+    const std::string example(bytes.begin(), bytes.end());
+    const auto shown = load_frames(here + "/heroi.quadros.toml", f);
+    check(shown && !example.empty() && write_frames(*shown) == example, "o exemplo do guia volta igual byte a byte" + said(f));
+    check(shown && shown->clips.size() == 3 && shown->clips[2].frames[1].region == Region{16, 32, 16, 24} && shown->clips[2].frames[1].cue == "salto" && !shown->clips[2].loop && shown->clips[1].frames[1].seconds == .15f,
+          "e traz os pedaços soltos, os tempos, os avisos e o que não repete");
+    if (shown) {
+        FramePlayer p;
+        p.sheet = &*shown, p.play("anda"), p.advance(.3f);
+        check(p.cues == Cues{"passo", "passo"} && p.region() == Region{32, 16, 16, 16}, "e toca como a folha feita por código");
+    }
+
+    // Escrito à mão: os campos em outra ordem, um tempo por quadro mesmo sendo iguais, linhas em branco, fim de linha do Windows e sem `repete`.
+    const auto hand = read_frames("\n# à mão\r\n\r\n[corre]\r\naviso.pe = [ 1 ]\r\ntempo = [0.050, 5e-2]\r\n\r\n\r\nquadros = [ 1,2 ]\r\n[folha]\r\ngrade.colunas = 4\r\ngrade.espaco = 1\r\ngrade.quadro = [8, 8]\r\nformato = 1\r\n", f);
+    const char* tidy = "# à mão\n\n[folha]\nformato = 1\ngrade.quadro = [8, 8]\ngrade.colunas = 4\ngrade.espaco = 1\n\n[corre]\nquadros = [1, 2]\ntempo = 0.05\nrepete = true\naviso.pe = [1]\n";
+    check(hand && write_frames(*hand) == tidy, "o escrito à mão é lido, e sai arrumado" + said(f) + (hand ? "\n" + write_frames(*hand) : ""));
+    const auto again = read_frames(tidy, f);
+    check(hand && again && *again == *hand && write_frames(*again) == tidy, "e o arrumado não muda mais");
+    check(hand && hand->clips[0].loop && hand->grid == FrameGrid{.columns = 4, .w = 8, .h = 8, .gap = 1}, "sem dizer, a animação repete");
+
+    FrameSheet mixed = s;
+    mixed.clips[2].frames.push_back({.region = {1.5f, 2, 3, 4}, .seconds = .25f});
+    const auto loose = read_frames(write_frames(mixed), f);
+    check(write_frames(mixed).ends_with("[para]\npedacos = [0, 16, 16, 16, 1.5, 2, 3, 4]\ntempo = [1, 0.25]\nrepete = true\n") && loose && write_frames(*loose) == write_frames(mixed),
+          "com um pedaço solto, a animação inteira vai em pedaços, e volta igual");
+
+    const std::string path = folder + "/frames-teste.quadros.toml";
+    check(save_frames(s, path, f) && f.empty(), "a folha se grava no disco" + said(f));
+    const auto loaded = load_frames(path, f);
+    check(loaded && *loaded == s, "e volta dele igual");
+    FrameSheet broken = s;
+    broken.clips[0].frames[0].seconds = 0;
+    check(!save_frames(broken, path, f) && f.size() == 1 && f[0].piece == "anda" && f[0].field == "tempo", "folha com defeito não se grava");
+    const auto kept = load_frames(path, f);
+    check(kept && *kept == s, "e a que estava no disco fica");
+    check(!load_frames(folder + "/nao-ha.quadros.toml", f) && f.size() == 1 && f[0].say().find("não consegui ler") != std::string::npos, "arquivo que não há é recusado com o motivo");
+    remove(path.c_str());
+}
+
+// O que não pode ser gravado, numa folha feita por código: cada um dá um defeito só, que diz onde.
+static void flaws() {
+    const auto one = [](const char* what, const char* clip, const char* field, const std::function<void(FrameSheet&)>& spoil) {
+        FrameSheet s = hero();
+        spoil(s);
+        const Flaws f = frame_flaws(s);
+        check(f.size() == 1 && f[0].piece == clip && f[0].field == field, std::string("não se grava ") + what + said(f));
+    };
+    one("tempo zero", "anda", "tempo", [](FrameSheet& s) { s.clips[0].frames[2].seconds = 0; });
+    one("tempo negativo", "anda", "tempo", [](FrameSheet& s) { s.clips[0].frames[2].seconds = -1; });
+    one("tempo que não é número", "pula", "tempo", [](FrameSheet& s) { s.clips[1].frames[0].seconds = NAN, s.clips[1].frames[1].seconds = INFINITY; });
+    one("animação sem quadro", "para", "quadros", [](FrameSheet& s) { s.clips[2].frames.clear(); });
+    one("quadro da grade sem grade", "anda", "quadros", [](FrameSheet& s) { s.grid = {}, s.clips.resize(1); });
+    one("grade sem tamanho", "folha", "grade.quadro", [](FrameSheet& s) { s.grid.w = 0; });
+    one("grade sem coluna", "folha", "grade.colunas", [](FrameSheet& s) { s.grid.columns = 0; });
+    one("beira negativa", "folha", "grade.beira", [](FrameSheet& s) { s.grid.margin = -1; });
+    one("espaço negativo", "folha", "grade.espaco", [](FrameSheet& s) { s.grid.gap = -1; });
+    one("pedaço sem largura", "para", "pedacos", [](FrameSheet& s) { s.clips[2].frames[0] = {.region = {0, 0, 0, 16}}; });
+    one("pedaço fora da folha", "para", "pedacos", [](FrameSheet& s) { s.clips[2].frames[0] = {.region = {-1, 0, 16, 16}}; });
+    one("nome com maiúscula", "Anda", "", [](FrameSheet& s) { s.clips[0].name = "Anda"; });
+    one("nome vazio", "", "", [](FrameSheet& s) { s.clips[0].name = ""; });
+    one("o nome da folha", "folha", "", [](FrameSheet& s) { s.clips[0].name = "folha"; });
+    one("nome repetido", "anda", "", [](FrameSheet& s) { s.clips[1].name = "anda"; });
+    one("aviso com espaço", "anda", "aviso.o passo", [](FrameSheet& s) { s.clips[0].frames[0].cue = "o passo"; });
+    one("imagem com letra de controle", "folha", "imagem", [](FrameSheet& s) { s.image = "a\nb.png"; });
+    one("imagem fora do UTF-8", "folha", "imagem", [](FrameSheet& s) { s.image = "\xE3.png"; });
+    one("topo que não é comentário", "", "", [](FrameSheet& s) { s.heading = "oi\n"; });
+    one("topo sem fim de linha", "", "", [](FrameSheet& s) { s.heading = "# oi"; });
+}
+
+// Cada arquivo estragado é recusado, na linha certa, com o que fazer.
+static void refusals() {
+    const std::string top = "[folha]\nformato = 1\ngrade.quadro = [16, 16]\ngrade.colunas = 8\n\n[anda]\n";  // o que vem depois está na linha 7
+    const std::string walk = top + "quadros = [0, 1, 2]\n";                                                  // e depois deste, na 8
+    const auto refused = [](const std::string& text, int line, const char* says, size_t many = 1) {
+        Flaws f;
+        const auto s = read_frames(text, f);
+        const bool ok = !s && f.size() == many && f[0].line == line && f[0].say().find(says) != std::string::npos;
+        check(ok, "recusa na linha " + std::to_string(line) + ", com \"" + says + "\": " + text.substr(0, 120) + "\n   disse:" + said(f));
+    };
+    refused("", 0, "falta a linha [folha]");
+    refused("[anda]\nquadros = [0]\ntempo = 1\n", 0, "falta a linha [folha]");
+    refused("tempo = 1\n" + walk, 1, "antes dos campos vem a linha [folha]");
+    refused("\xEF\xBB\xBF" + walk, 1, "marca invisível");
+    refused("[folha]\nimagem = \"a.png\"\n", 1, "falta formato = 1");
+    refused("[folha]\nformato = \"1\"\n", 2, "falta formato = 1");
+    refused("[folha]\nformato = 1.5\n", 2, "falta formato = 1");
+    refused("[folha]\nformato = 2\nnovidade = {}\n[anda]\n", 2, "mais novo");
+    refused(top + "quadros = [0]\ntempo = 1\n[anda]\n", 9, "já é da animação da linha 6");
+    refused(top + "quadros = [0]\ntempo = 1\n[folha]\n", 9, "já é da animação da linha 1");
+    refused(top + "quadros = [0]\ntempo = 1\ntempo = 2\n", 9, "já está na linha 8");
+    refused("[folha]\nformato = 1\n[Anda]\nquadros = [0]\n", 3, "minúsculas sem acento");
+    refused("[folha]\nformato = 1\n[anda\n", 3, "minúsculas sem acento");
+    refused("[folha]\nformato = 1\n[anda] x\n", 3, "uma linha só com [nome-dela]");
+    refused("[folha]\nformato = 1\n[]\n", 3, "minúsculas sem acento");
+    refused("[folha]\nformato = 1\n[\"anda\"]\n", 3, "minúsculas sem acento");
+    refused(walk + "tempo\n", 8, "não entendi a linha");
+    refused(walk + "tempo 1\n", 8, "não entendi a linha");
+    refused(walk + "tempo = \n", 8, "não entendi o valor");
+    refused(walk + "tempo = 0,1\n", 8, "se escreve com ponto");
+    refused(walk + "tempo = 1 2\n", 8, "sobrou algo");
+    refused(walk + "tempo = 1 # um segundo\n", 8, "só no topo");
+    refused(walk + "# um segundo\ntempo = 1\n", 8, "só no topo");
+    refused(walk + "tempo = [0.1,\n0.2, 0.3]\n", 8, "numa linha só", 2);
+    refused(walk + "tempo = [0.1 0.2 0.3]\n", 8, "vírgula");
+    refused(walk + "tempo = \"r\xE3pido\"\n", 8, "não é UTF-8");
+    refused("# \x01\n" + walk + "tempo = 1\n", 1, "letra de controle");
+    refused(walk + "<<<<<<< HEAD\ntempo = 1\n", 8, "não entendi a linha");
+
+    refused(top + "tempo = 1\n", 6, "de um jeito só");
+    refused(walk + "pedacos = [0, 0, 16, 16]\ntempo = 1\n", 6, "de um jeito só");
+    refused(top + "quadros = 3\ntempo = 1\n", 7, "lista dos números dos quadros");
+    refused(top + "quadros = [0, 1.5]\ntempo = 1\n", 7, "lista dos números dos quadros");
+    refused(top + "quadros = [0, -1]\ntempo = 1\n", 7, "lista dos números dos quadros");
+    refused(top + "quadros = [\"um\"]\ntempo = 1\n", 7, "lista dos números dos quadros");
+    refused(top + "quadros = [1e9]\ntempo = 1\n", 7, "lista dos números dos quadros");
+    refused(top + "quadros = []\ntempo = 1\n", 7, "ao menos um quadro");
+    refused(top + "pedacos = []\ntempo = 1\n", 6, "ao menos um quadro");
+    refused(top + "pedacos = [0, 0, 16]\ntempo = 1\n", 7, "quatro números por quadro");
+    refused(top + "pedacos = [0, 0, 16, 0]\ntempo = 1\n", 7, "largura e altura maiores que zero");
+    refused(top + "pedacos = [0, -2, 16, 16]\ntempo = 1\n", 7, "nenhum negativo");
+    refused(top + "pedacos = [0, 0, 1e300, 16]\ntempo = 1\n", 7, "pontos da folha");
+    refused(walk, 6, "falta tempo");
+    refused(walk + "tempo = \"rápido\"\n", 8, "é em segundos");
+    refused(walk + "tempo = true\n", 8, "é em segundos");
+    refused(walk + "tempo = 0\n", 8, "maior que zero");
+    refused(walk + "tempo = -0.1\n", 8, "maior que zero");
+    refused(walk + "tempo = 1e300\n", 8, "maior que zero");
+    refused(walk + "tempo = [0.1, 0, 0.1]\n", 8, "maior que zero");
+    refused(walk + "tempo = [0.1, 0.2]\n", 8, "tem 2 tempos para 3 quadros");
+    refused(walk + "tempo = []\n", 8, "tem 0 tempos para 3 quadros");
+    refused(walk + "tempo = 1\nrepete = \"sim\"\n", 9, "é true ou false");
+    refused(walk + "tempo = 1\nrepete = 1\n", 9, "é true ou false");
+    refused(walk + "tempo = 1\nvelocidade = 2\n", 9, "a animação tem quadros ou pedacos, tempo, repete e aviso.nome");
+    refused(walk + "tempo = 1\naviso = [0]\n", 9, "a animação tem quadros ou pedacos, tempo, repete e aviso.nome");
+    refused(walk + "tempo = 1\naviso.Passo = [0]\n", 9, "o nome do aviso");
+    refused(walk + "tempo = 1\naviso. = [0]\n", 9, "o nome do aviso");
+    refused(walk + "tempo = 1\naviso.passo = 0\n", 9, "lista dos quadros que avisam");
+    refused(walk + "tempo = 1\naviso.passo = []\n", 9, "tire a linha");
+    refused(walk + "tempo = 1\naviso.passo = [0.5]\n", 9, "lista dos quadros que avisam");
+    refused(walk + "tempo = 1\naviso.passo = [3]\n", 9, "tem 3 quadros, contados do zero: não há o 3");
+    refused(walk + "tempo = 1\naviso.passo = [1]\naviso.salto = [0, 1]\n", 10, "o quadro 1 já avisa passo");
+    refused(walk + "tempo = 1\naviso.passo = [1, 1]\n", 9, "o quadro 1 já avisa passo");
+
+    refused("[folha]\nformato = 1\n\n[anda]\nquadros = [0]\ntempo = 1\n", 5, "a folha não diz a grade");
+    refused("[folha]\nformato = 1\ngrade.quadro = [16, 16]\n", 1, "falta grade.colunas");
+    refused("[folha]\nformato = 1\ngrade.colunas = 8\n", 1, "falta grade.quadro");
+    refused("[folha]\nformato = 1\ngrade.beira = 1\n", 1, "falta grade.quadro");
+    refused("[folha]\nformato = 1\ngrade.quadro = [16]\ngrade.colunas = 8\n", 3, "a largura e a altura de um quadro");
+    refused("[folha]\nformato = 1\ngrade.quadro = [16, 0]\ngrade.colunas = 8\n", 3, "a largura e a altura de um quadro");
+    refused("[folha]\nformato = 1\ngrade.quadro = 16\ngrade.colunas = 8\n", 3, "a largura e a altura de um quadro");
+    refused("[folha]\nformato = 1\ngrade.quadro = [16, 16]\ngrade.colunas = 0\n", 4, "quantos quadros a folha tem por linha");
+    refused("[folha]\nformato = 1\ngrade.quadro = [16, 16]\ngrade.colunas = 2.5\n", 4, "quantos quadros a folha tem por linha");
+    refused(top.substr(0, top.find("\n[anda]")) + "grade.beira = -1\n", 5, "a beira da folha");
+    refused(top.substr(0, top.find("\n[anda]")) + "grade.espaco = \"2\"\n", 5, "o espaço entre dois quadros");
+    refused("[folha]\nformato = 1\nimagem = 3\n", 3, "é o arquivo da folha");
+    refused("[folha]\nformato = 1\nimagem = \"\"\n", 3, "tire a linha");
+    refused("[folha]\nformato = 1\nimagem = \"a\\u0001.png\"\n", 3, "sem letra de controle");
+    refused("[folha]\nformato = 1\ntipo = \"2d\"\n", 3, "a folha tem formato, imagem");
+
+    Flaws f;
+    std::string many = "[folha]\nformato = 1\n";
+    for (int i = 0; i < 30; i++) many += "?\n";
+    check(!read_frames(many, f) && f.size() == 21 && f[20].say() == "e mais 10" && f[0].line == 3 && f[19].line == 22, "muitos defeitos vêm em ordem de linha, e só os vinte primeiros");
+    check(!read_frames(walk + "tempo = 1 2\naviso.passo = [9]\nrepete = \"sim\"\n", f) && f.size() == 1 && f[0].line == 8, "primeiro vêm os defeitos de escrita; os de conteúdo ficam para depois");
+    check(!read_frames(walk + "tempo = 1\naviso.passo = [9]\nrepete = \"sim\"\n[pula]\nquadros = [0]\n", f) && f.size() == 3 && f[0].line == 9 && f[1].line == 10 && f[2].line == 11 && f[2].piece == "pula" && f[0].say() == "linha 9, anda, aviso.passo: a animação tem 3 quadros, contados do zero: não há o 9",
+          "os de conteúdo vêm todos juntos, cada um com a linha, a animação e o campo" + said(f));
+}
+
+int main(int argc, char** argv) {
+    if (argc < 3) return printf("uso: %s <pasta deste teste> <pasta onde gravar>\n", argv[0]), 2;
+    time_rules(), cues(), player(), file(argv[1], argv[2]), flaws(), refusals();
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;
 }
