@@ -52,6 +52,7 @@ public:
     bool carrying() const { return mode == Mode::Carrying; }
     std::optional<Handles> handles(Rect view) const;        // as da peça escolhida
     const std::optional<Join>& joined() const { return stuck; }  // durante o arrasto: em que ponto de encaixe a peça está grudada
+    std::string refused;                                    // por que o último arrasto, ao ser solto, não entrou na cena; vazio se entrou
 
     // ---- por número, e desfazer ----
     std::array<double, 3> numbers(std::string_view field) const;  // "em" ou "giro" da peça escolhida

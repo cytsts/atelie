@@ -201,6 +201,17 @@ static void moving() {
     check(let_go(a) && near(float(loose[2]), -40, .2f) && loose[2] != -45 && loose[0] == 0 && loose[1] == 0, "solto da grade, o giro é o que o ponteiro deu");
     a.undo();
 
+    // Solta onde o comando não aceita, a peça volta, e o motivo não se perde.
+    Scene wound = start;
+    wound.pieces["a"].fields.insert_or_assign("lugar.giro", Vec3{0, 0, 36000});  // cem voltas: o limite do giro
+    Arrange c(wound);
+    c.chosen = "a";
+    carry(c, turned(0), turned(40));
+    check(c.refused.empty() && !let_go(c) && c.refused.find("girar: giro: 36045 passa do limite") != std::string::npos, "solta além do limite, o arrasto não entra, e diz por quê: " + c.refused);
+    check(c.scene() == wound && c.shown().pieces.at("a") == wound.pieces.at("a") && c.changes == 0 && !c.undo(), "e a peça volta para onde estava, sem virar passo");
+    carry(c, turned(0), turned(-40));
+    check(c.refused.empty() && let_go(c) && c.refused.empty() && field(c, "a", "lugar.giro") == Value(Vec3{0, 0, 35955}), "o arrasto seguinte começa sem o motivo do anterior");
+
     // O projeto diz o passo.
     Scene fine = start;
     fine.self.fields.insert_or_assign("grade.passo", .25), fine.self.fields.insert_or_assign("grade.giro", 90);

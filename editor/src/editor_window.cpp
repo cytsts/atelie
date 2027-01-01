@@ -3,6 +3,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <utility>
 
 #include "atelie/dock_view.h"
 #include "atelie/gpu.h"
@@ -122,6 +123,7 @@ void EditorWindow::update(float seconds) {
     dragging = d.fingers > 0;
     const bool ctrl = keyboard.down(K_LCTRL) || keyboard.down(K_RCTRL), shift = keyboard.down(K_LSHIFT) || keyboard.down(K_RSHIFT);
     if (arrange->drag(dragging && drag_in_sight, from, at, body, shift, ctrl)) notice.clear();
+    else if (!arrange->refused.empty()) notice = std::exchange(arrange->refused, {});  // o lugar em que a peça foi solta não serve: diz por quê
     if (const auto where = actions.place(Choose); where && actions.pressed(Choose)) {
         const float x = where->x / s, y = where->y / s;
         changed |= dock.tap(x, y);

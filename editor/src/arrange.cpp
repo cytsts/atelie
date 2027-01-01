@@ -91,6 +91,7 @@ bool Arrange::drag(bool down, Vec2 from, Vec2 at, Rect view, bool pan, bool loos
     }
     if (mode == Mode::Ignored) return false;
     if (mode == Mode::Idle) {                               // o arrasto começou: numa alça, leva a peça; fora dela, mexe a câmera
+        refused.clear();
         if (!view.has(from.x, from.y) || whole.flat) { mode = Mode::Ignored; return false; }
         const auto h = handles(view);
         grip = h ? h->at(sight, view, from.x, from.y) : Grip::None;
@@ -136,7 +137,9 @@ bool Arrange::drop() {
         if (a && (!b || *a != *b)) lines.push_back(std::string(command) + " peca=" + in_quotes(chosen) + " " + parameter + "=" + a->write());
     }
     if (lines.empty()) return false;
-    return run(lines).ok;
+    const Answer a = run(lines);                            // recusado, a peça volta para onde estava, e o motivo fica para quem mostra
+    if (!a.ok) refused = a.said;
+    return a.ok;
 }
 void Arrange::cancel() {
     if (mode == Mode::Looking) sight = sight_before;
