@@ -75,7 +75,7 @@ traz a dele no fim. Quem lê os três, e o `.png`, é o motor: [como usar](../mo
 |---|---|---|
 | `motor/` | desenho, janela, som e arquivos | MIT |
 | `editor/` | a janela e os painéis que se encaixam: [paineis.md](paineis.md) | MIT |
-| `nucleo/` | cena, peça pronta, comandos, desfazer, resumos para IA e [scripts](scripts.md), com o Lua escondido num arquivo só; roda sem placa de vídeo | MIT |
+| `nucleo/` | cena, peça pronta, comandos, desfazer, resumos para IA, [partida guardada](salvar.md) e [scripts](scripts.md), com o Lua escondido num arquivo só; roda sem placa de vídeo | MIT |
 | `fisica/` | colisão, raios e consultas, com o Jolt escondido dentro: [fisica.md](fisica.md); e achar caminho: [caminhos.md](caminhos.md) | MIT |
 | `animacao/` | ossos, movimentos, mistura e pé no chão; só conta, sem placa de vídeo: [animacao.md](animacao.md) | MIT |
 | `mcp/` | servidor para agentes | MIT |
