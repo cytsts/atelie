@@ -172,6 +172,12 @@ int main(int, char** argv) {
     play = open("[cena]\nformato = 1\ntipo = \"3d\"\nscript.arquivo = \"scripts/cedo.lua\"\n" + actor("tocha", "conta"));
     check(play && play->update(.1f) && play->shown().pieces.empty(), "apagar no comeco uma peça que ainda ia começar também não para: " + (play ? play->error() : why));
 
+    write(root / "scripts/troca.lua", "local n = 0\nfunction passo()\n  n = n + 1\n  if n == 2 then mudar('ator', 'script.arquivo', 'scripts/outro.lua') end\n  if n == 4 then tirar('ator', 'script.arquivo') end\nend\n");
+    write(root / "scripts/outro.lua", "local eu\nfunction comeco(peca) eu = peca end\nfunction passo() mudar(eu, 'outro.vezes', (ler(eu, 'outro.vezes') or 0) + 1) end\n");
+    play = open("[cena]\nformato = 1\ntipo = \"3d\"\nscript.arquivo = \"scripts/troca.lua\"\n" + actor("ator", "conta"));
+    if (play) run(*play, .1);
+    check(play && play->shown().pieces.at("ator").number("conta.vezes") == 2 && play->shown().pieces.at("ator").number("outro.vezes") == 2, "trocar ou tirar script.arquivo no jogo vale a partir do passo seguinte: " + (play ? play->scene().write() + play->error() : why));
+
     // Seis por volta: a vela, o pavio, as cópias dos dois, a casa, e o que a porta de dentro dela mudou.
     write(root / "scripts/cria.lua", "local n = 0\nfunction passo()\n  n = n + 1\n  if n > 4 then return end\n  local nova = criar{nome = 'Vela', em = {n, 0, 0}}\n  mudar(nova, 'script.arquivo', 'scripts/fila.lua')\n"
                                      "  criar{nome = 'Pavio', pai = nova}\n  copiar(nova)\n  usar('casa.cena.toml')\nend\n");

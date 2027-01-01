@@ -64,6 +64,7 @@ end
 ```
 
 A peça que um script cria, se tiver `script.arquivo`, também começa; a que ele apaga leva o script junto, e já não recebe nem o passo que está correndo.
+Trocar `script.arquivo` no meio do jogo começa o script novo, do zero, antes do passo seguinte; tirar o campo para o que havia.
 
 Os recados de `dizer` aparecem embaixo, na vista: os cinco últimos. O que para alguém é o que a [cena vira em colisão](fisica.md#a-cena-vira-colisão),
 e acompanha a peça que o script leva.

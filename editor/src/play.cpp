@@ -62,7 +62,8 @@ struct Play::Inner {
     Scene whole;
     Read read;
     std::vector<ScriptFunction> offered;
-    std::map<std::string, std::unique_ptr<Script>> scripts;  // pela peça que o traz; "cena" é o da cena inteira
+    struct Running { std::string path; std::unique_ptr<Script> script; };
+    std::map<std::string, Running> scripts;                 // pela peça que o traz; "cena" é o da cena inteira
     std::deque<std::string> said;
     std::string newest;                                     // o último script que começou, para dizer qual não para de começar
     bool dirty = true;                                      // um script mudou a cena desde a última conferência
@@ -137,7 +138,10 @@ struct Play::Inner {
         return id.find('/') == id.npos ? !editor->scene().pieces.contains(id) : !library.original(editor->scene(), id);
     }
     bool enlist() {
-        std::erase_if(scripts, [&](const auto& s) { return s.first != "cena" && !whole.pieces.contains(s.first); });
+        std::erase_if(scripts, [&](const auto& s) {         // a peça saiu, ou o script dela agora é outro
+            const auto p = whole.pieces.find(s.first);
+            return s.first == "cena" ? whole.self.text("script.arquivo") != s.second.path : p == whole.pieces.end() || p->second.text("script.arquivo") != s.second.path;
+        });
         std::vector<std::pair<std::string, std::string>> fresh;
         const auto look = [&](const std::string& id, const Piece& p) { if (std::string path = p.text("script.arquivo"); !path.empty() && !scripts.contains(id)) fresh.emplace_back(id, std::move(path)); };
         look("cena", whole.self);
@@ -145,18 +149,18 @@ struct Play::Inner {
         if (scripts.size() + fresh.size() > MostScripts) return stop("passou de " + std::to_string(MostScripts) + " peças com script");
         for (const auto& [id, path] : fresh) {
             if (path.starts_with('/') || path.find("..") != path.npos) return stop(id + ", script.arquivo: é o caminho a partir da pasta do projeto, sem .. nem barra no começo");
-            auto& s = scripts[id] = lua_script(offered);
+            auto& s = (scripts[id] = {path, lua_script(offered)}).script;
             newest = path;
             if (!s->open(library.path(path))) return stop(s->error()->say());
         }
         for (const auto& [id, path] : fresh) {
             if (gone(id)) { scripts.erase(id); continue; }
-            if (auto& s = scripts.at(id); !s->send(Script::Start, {Value(id)})) return stop(s->error()->say());
+            if (auto& s = scripts.at(id).script; !s->send(Script::Start, {Value(id)})) return stop(s->error()->say());
         }
         return true;
     }
     bool tell(const std::string& event, const std::vector<Value>& with) {
-        for (auto& [id, s] : scripts) if (!gone(id) && !s->send(event, with)) return stop(s->error()->say());
+        for (auto& [id, s] : scripts) if (!gone(id) && !s.script->send(event, with)) return stop(s.script->error()->say());
         return settle();
     }
 
