@@ -92,7 +92,7 @@ E o que vem dos módulos e da pasta do projeto, sem configurar nada:
 
 | Funções | De onde vêm | O que o jogador faz |
 |---|---|---|
-| [`incluir`](scripts.md#vários-arquivos) | da pasta do projeto | roda outro arquivo dela |
+| [`incluir`, `ler_texto`](scripts.md#vários-arquivos) | da pasta do projeto | roda outro arquivo dela, ou dá o texto de um, como uma fase em `.txt` |
 | [`sortear`, `embaralhar`, `semear`, `relogio`](sorteio-e-conta-longa.md) | a partida | outra semente a cada jogo que abre; a cena seguinte continua os sorteios e o relógio. Com o jogo à espera, o relógio para |
 | [`guardar`, `recuperar`, `espacos`](salvar.md#do-script) | a partida | grava em `~/.local/share/atelie/NOME-DO-JOGO` |
 | [`tocar`, `parar`, `tocando`, `musica`, `volume`](som.md#no-script) | o som | na troca de cena a música continua, e o resto se cala. `em` é em pontos da cena, como `lugar.em`, e quem ouve é a câmera |
