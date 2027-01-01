@@ -9,6 +9,23 @@ Os textos e as fichas são muitos para caber aqui: copie-os da pasta. O que este
 Em `fichas/`, cada tipo tem um `.tipo.toml`, que diz os campos, e um `.fichas.toml`. Em `batalha/`, `cards.lua` as lê, `rules.lua` faz a conta da luta, `foes.lua` escolhe pelo
 inimigo e `party.lua` cuida do grupo. Nenhum deles sabe que existe uma tela.
 
+O que cada ficha tem, com os limites e o que vale quando falta:
+
+| Ficha | Campos |
+|---|---|
+| `ajuste` | `ataque` (ficha), `nivel_maximo` (1 a 99; sem dizer, 20), `herois_ate` (1 a 8; sem dizer, 4), `inimigos_ate` (1 a 8; sem dizer, 5), `item_ate` (1 a 999; sem dizer, 99), `rodadas_ate` (1 a 999; sem dizer, 100), `defesa_metade` (1 a 999; sem dizer, 30), `dano_minimo` (0 a 99; sem dizer, 1), `variacao` (0 a 90; sem dizer, 10), `critico` (0 a 100; sem dizer, 5), `critico_forca` (1 a 5; sem dizer, 1,5), `forte` (1 a 5; sem dizer, 1,5), `fraco` (0 a 1; sem dizer, 0,7), `guarda` (0 a 1; sem dizer, 0,5), `guarda_folego` (0 a 99; sem dizer, 2), `acerto_agilidade` (0 a 10; sem dizer, 1), `acerto_minimo` (0 a 100; sem dizer, 25), `acerto_maximo` (1 a 100; sem dizer, 100), `fuga` (0 a 100; sem dizer, 50), `fuga_cresce` (0 a 100; sem dizer, 20) |
+| `elemento` | `nome`, `forte` (fichas), `fraco` (fichas) |
+| `estado` | `nome`, `pega`, `turnos_de` (1 a 20; sem dizer, 3), `turnos_ate` (1 a 20; sem dizer, 3), `vida` (-100 a 100), `perde_vez` (sim ou não), `acorda` (sim ou não), `ataque` (0 a 5; sem dizer, 1), `defesa` (0 a 5; sem dizer, 1), `espirito` (0 a 5; sem dizer, 1), `agilidade` (0 a 5; sem dizer, 1), `acerto` (-100 a 100), `passa` |
+| `golpe` | `nome`, `sobre`, `tipo` (dano, cura, efeito; sem dizer, dano), `alvo` (um inimigo, todos os inimigos, um aliado, todos os aliados, quem usa; sem dizer, um inimigo), `custo` (0 a 999), `nivel` (1 a 99; sem dizer, 1), `usa` (ataque, espirito; sem dizer, ataque), `forca` (0 a 10; sem dizer, 1), `soma` (0 a 9999), `acerto` (1 a 100; sem dizer, 95), `elemento` (ficha), `estado` (ficha), `chance` (0 a 100; sem dizer, 100), `tira` (fichas), `folego` (0 a 999), `levanta` (sim ou não) |
+| `item` | `nome`, `sobre`, `preco` (0 a 99999; sem dizer, 10), `golpe` (ficha) |
+| `equipamento` | `nome`, `sobre`, `preco` (0 a 99999; sem dizer, 50), `lugar` (arma, roupa, amuleto; sem dizer, arma), `nivel` (1 a 99; sem dizer, 1), `classes` (fichas), `vida` (0 a 999), `folego` (0 a 999), `ataque` (0 a 999), `defesa` (0 a 999), `espirito` (0 a 999), `agilidade` (0 a 999), `elemento` (ficha), `protege` (fichas), `resiste` (fichas) |
+| `classe` | `nome`, `vida` (1 a 9999; sem dizer, 30), `vida_cresce` (0 a 999; sem dizer, 6), `folego` (0 a 9999; sem dizer, 8), `folego_cresce` (0 a 999; sem dizer, 2), `ataque` (1 a 9999; sem dizer, 8), `ataque_cresce` (0 a 999; sem dizer, 2), `defesa` (1 a 9999; sem dizer, 6), `defesa_cresce` (0 a 999; sem dizer, 1,5), `espirito` (1 a 9999; sem dizer, 6), `espirito_cresce` (0 a 999; sem dizer, 1,5), `agilidade` (1 a 9999; sem dizer, 8), `agilidade_cresce` (0 a 999; sem dizer, 1), `xp` (1 a 99999; sem dizer, 50), `xp_cresce` (0 a 99999; sem dizer, 50), `golpes` (fichas) |
+| `heroi` | `nome`, `sobre`, `classe` (ficha), `arma` (ficha), `roupa` (ficha), `amuleto` (ficha) |
+| `decisao` | `golpe` (ficha), `quando` (sempre, vida ate, aliado ferido, alvo sem estado, de tantas em tantas rodadas, sozinho; sem dizer, sempre), `valor` (0 a 100), `mira` (qualquer, menos vida, mais vida; sem dizer, qualquer), `peso` (1 a 100; sem dizer, 10) |
+| `fase` | `nome`, `aviso`, `vida_ate` (1 a 99; sem dizer, 50), `decisoes` (fichas), `ataque` (0 a 5; sem dizer, 1), `defesa` (0 a 5; sem dizer, 1), `espirito` (0 a 5; sem dizer, 1), `agilidade` (0 a 5; sem dizer, 1), `elemento` (ficha), `depois` (ficha), `desenho` |
+| `inimigo` | `nome`, `sobre`, `vida` (1 a 99999; sem dizer, 30), `folego` (0 a 9999), `ataque` (0 a 999; sem dizer, 8), `defesa` (0 a 999; sem dizer, 6), `espirito` (0 a 999; sem dizer, 6), `agilidade` (0 a 999; sem dizer, 8), `elemento` (ficha), `resiste` (fichas), `decisoes` (fichas), `fase` (ficha), `xp` (0 a 99999; sem dizer, 5), `dinheiro` (0 a 99999; sem dizer, 3), `deixa` (ficha), `chance` (0 a 100; sem dizer, 20), `desenho`, `folha` (sem dizer, arte/inimigos.quadros.toml), `tamanho` (40 a 400; sem dizer, 140) |
+| `grupo` | `nome`, `inimigos` (fichas), `nivel` (1 a 99; sem dizer, 1), `foge` (sim ou não; sem dizer, sim), `fundo` |
+
 ```
 build/nucleo/testar demos/rpg-pequeno              # as contas e as lutas inteiras
 build/nucleo/testar demos/rpg-pequeno --longos     # quem vence, e com que folga
@@ -18,6 +35,8 @@ build/nucleo/testar demos/rpg-pequeno --longos     # quem vence, e com que folga
 
 Em `eventos/estado.toml`: as chaves que a história liga, com o que cada uma quer dizer, o dinheiro do começo, quem começa no grupo e os três scripts que o motor chama:
 `regras` cria um herói, `batalha` mostra a luta, e as fichas de `item` e `equipamento` viram a bolsa.
+
+As chaves: `acabou`, a história acabou; `acordou`, Dalva acordou, e o jogo começou; `amalia-benzeu`, Amália deu o sal e o café; `amalia-pediu`, Amália pediu que se suba ao farol; `chama-guardada`, a chama da lanterna ficou guardada para a Celeste; `chama-na-janela`, a chama do Anselmo está na janela do pouso; `chave-da-grade`, o grupo tem a chave da grade; `farol-aceso`, o Apaga-luz foi vencido, e o farol acendeu; `grade-aberta`, a grade das escoras está aberta; `grupo-completo`, os três estão juntos, e o portão da serra abre; `lanterna-achada`, a lanterna do Anselmo foi achada; `lanterna-entregue`, Celeste recebeu a lanterna; `lanterna-pedida`, Celeste pediu a lanterna do pai; `nara-veio`, Nara entrou no grupo; `oleo-usado`, o óleo da lanterna foi derramado no farol; `tiao-veio`, Tião entrou no grupo; `viu-a-manha`, o grupo voltou à vila; `viu-a-mina`, o grupo entrou na mina; `viu-a-vila`, Dalva viu o farol piscar; `viu-o-apaga-luz`, o grupo já viu o Apaga-luz; `zeca-contou`, Zeca já explicou o que faz na serra; `zeca-subiu`, Zeca foi atrás deles, pela serra. Cada peça também tem as suas, que começam com `eu.`: `eu.vencido`, `eu.aberto`, `eu.aceso`.
 
 Escreva as chaves antes dos eventos. Chave que nenhum evento usa, e evento que pede uma que não existe, a conferência acusa.
 
@@ -59,15 +78,60 @@ Todos os baús usam o mesmo `eventos/bau.evento.toml`, e todos os inimigos à vi
 
 ## 6. Os eventos
 
-Nesta ordem, jogando a cada um:
+Escreva nesta ordem, jogando a cada um: as passagens, e já se anda por tudo; o começo, até a serra; a luta e a derrota; os descansos; baús, grade e lojas; a missão, a escolha e o chefe;
+por último, o que mudou e o fim.
 
-1. `passagem`: as portas, de um mapa a outro. Com isso já se anda por tudo.
-2. `acorda`, `amalia`, `tiao`, `nara`, `portao`: o começo, até a serra.
-3. `inimigo` e `derrota`: a luta, e a volta ao último lugar guardado.
-4. `fogueira`, `lampiao`, `cama`, `pouso`: descansar e guardar.
-5. `bau`, `bau-da-chave`, `grade`, `zeca`, `bento`: achar, abrir e comprar.
-6. `celeste`, `lanterna`, `farol`, `apaga-luz`: a missão, a escolha e o chefe.
-7. `manha`, `fim`: o que mudou, e o fim.
+Os quatro gatilhos: **agir**, que é o padrão e vale também para o toque; **encostar**; **sozinho**, uma vez ao chegar; e **paralelo**, sempre. Das páginas vale a última que serve. Os que se
+chamam não têm peça: outro evento os chama.
+
+| Evento | Gatilho | Páginas, e o que fazem |
+|---|---|---|
+| `inicio` | sozinho | o menu. Com `se partida=true`, oferece continuar, e o jogo novo pergunta antes |
+| `comecar` | chamado | `recomecar`, as três falas da história, e a casa da Dalva em `[3, 4]` |
+| `acorda` | sozinho | sem `acordou`: duas falas, a ajuda de andar, e guarda |
+| `cama` | agir | uma fala, e `descansar` |
+| `chegada` | sozinho | sem `viu-a-vila`: a luz pisca, com `tom` azul por um segundo |
+| `amalia` | agir | pede que se suba ao farol, e dá 2 caldos e 30 moedas; diz quem falta; com os três, dá sal grosso e café; deseja sorte; com `farol-aceso`, conta o que mudou, liga `acabou`, guarda e leva ao fim |
+| `tiao` | agir | só vem com `amalia-pediu`. A escolha muda a resposta, e não a história |
+| `nara` | agir | como ele. O segundo que entra liga `grupo-completo` |
+| `zeca` | agir | na vila: conta do portão; some quando sobe a serra; volta no fim |
+| `portao` | encostar | sem `grupo-completo`, barra; depois, `passa = true` |
+| `placa` | agir | diz `valor.texto`. O poço também é uma |
+| `passagem` | encostar | vai a `valor.mapa`, em `valor.lugar` |
+| `parede` | | só barra |
+| `musica` | paralelo | toca `valor.musica`. A mesma música segue de uma cena a outra |
+| `chegada-na-serra` | sozinho | sem `zeca-subiu`: duas falas, a ajuda do menu, e guarda |
+| `chegada-na-mina` | sozinho | sem `viu-a-mina`: duas falas |
+| `zeca-na-serra` | agir | conta o que faz ali; depois, só vende |
+| `zeca-no-farol` | agir | a última loja, na sala do chefe; some depois dele |
+| `zeca-vende` | chamado | a loja do Zeca |
+| `bento` | agir | a loja da vila |
+| `inimigo` | encostar | luta com `valor.grupo`. Vencido, liga `eu.vencido` e some |
+| `encontro` | chamado pelo motor | luta com o grupo sorteado na região. Com `farol-aceso`, não há mais |
+| `derrota` | chamado | uma fala, e `continuar outra_sorte=true`: volta ao que se guardou, e a luta não se repete igual |
+| `fogueira` | agir | uma fala, e `descansar` |
+| `lampiao` | agir | o mesmo. A primeira vez o acende, com `eu.aceso` |
+| `pouso` | chamado | cobra 10 moedas; com `lanterna-entregue`, é de graça |
+| `descansar` | chamado | todo descanso: escurece, `cura`, clareia, guarda, e só então diz que guardou |
+| `bau` | agir | dá `valor.item`, tantos quantos em `valor.quantos`, e mostra o baú aberto |
+| `bau-de-moedas`, `bau-da-chave` | agir | dá `valor.moedas`; liga `chave-da-grade` |
+| `grade` | agir | com a chave, abre: liga `grade-aberta`, some e deixa passar |
+| `celeste` | agir | pede a lanterna do pai; quem diz não também pode achá-la. Trazida, dá a figa, e diz outra coisa se o óleo foi gasto |
+| `lanterna` | agir | no chão das escoras; liga `lanterna-achada` |
+| `apaga-luz` | encostar | com a lanterna e sem a ter entregue, a escolha: derramar o óleo cura e dá 3 lampiões; guardar a chama muda a vila. Depois, o chefe. Vencido, liga `farol-aceso`, cura e guarda |
+| `farol-acende` | sozinho | com `farol-aceso` e sem `viu-a-manha`: a cena da luz, e a vila em `[16, 10]` |
+| `farol` | | só o desenho: apagado, ou aceso |
+| `lanterna-na-janela` | agir | no pouso, só com `chama-na-janela` |
+| `manha` | sozinho | a vila depois: duas falas, e guarda |
+| `fim` | sozinho | as últimas falas, e o menu |
+
+O que não se adivinha:
+
+- **Uma decisão só muda o jogo:** a do óleo. Ela fica em `oleo-usado` ou `chama-guardada`, e Celeste, Amália, a janela e o fim a leem.
+- **`encontro_a_cada = 50`** passos, em `estado.toml`, com três regiões na serra. Com 70, o grupo chegava no nível 3 às escoras, que pedem 4. Na mina só se luta com quem se vê.
+- **Descanso** fica a uma ou duas lutas do seguinte: quatro fogueiras na serra, e um lampião em cada sala.
+- **O escuro é do evento.** A cena nova abre clara: quem troca de cena cobre de novo logo depois do `ir`, com `segundos=0`, e então clareia. Sem isso há um clarão.
+- **Guardar** vem por último, porque ao abrir o evento não continua.
 
 ```
 build/nucleo/eventos demos/rpg-pequeno              # nome errado, chave sem uso, peça que não existe
@@ -75,6 +139,21 @@ build/nucleo/idiomas demos/rpg-pequeno              # texto que falta num idioma
 ```
 
 A história também se testa sem janela, em `testes/historia.eventos.toml`: fale com quem for, e confira as chaves, a bolsa e as falas.
+
+### Onde fica cada coisa
+
+O mapa de cada cena tem azulejos de 64. Os lugares são `[coluna, linha]`, contados do zero, e vão em pontos na cena: o meio do azulejo e o pé da peça.
+
+| Cena | O que há, além das portas |
+|---|---|
+| `vila`, 34 por 26 | Amália `[17, 13]`, Nara `[25, 19]`, Zeca `[14, 4]`, portão `[16, 2]`, poço `[15, 13]`, baú `[29, 5]`; portas da Dalva `[5, 6]`, do Tião `[25, 6]`, do pouso `[5, 19]`, da venda `[22, 21]` |
+| `serra`, 256 por 256 | entra-se em `[20, 251]`, e a mina é em `[226, 33]`; fogueiras `[97, 193]`, `[112, 138]`, `[192, 134]`, `[228, 43]`; Zeca `[222, 40]`; inimigos `[22, 229]`, `[74, 166]`, `[170, 150]`, `[206, 76]`; cinco baús, no fim das trilhas |
+| `mina-galeria` | três chaminés, lampião `[18, 17]`, a chave em `[4, 14]` |
+| `mina-escoras` | duas escoras, um fogão, a lanterna em `[28, 11]`, a grade em `[17, 2]`, lampião `[12, 18]` |
+| `mina-fogao` | dois fogões, dois turnos da noite, a foice em `[28, 14]`, lampião `[11, 19]` |
+| `mina-farol` | lampião `[10, 16]`, Zeca `[17, 15]`, o chefe em `[14, 8]`, o farol atrás dele |
+
+O inimigo à vista tem `evento.tamanho` da largura do corredor: não se passa por ele sem lutar.
 
 ## 7. A luta na tela
 
@@ -107,6 +186,17 @@ Por causa do `passo` que não vem, o que um botão pede se faz ali mesmo, em `ac
 | `rules.advance(all, fight)` | os avisos da vez de quem não escolhe |
 | `rules.actor(fight)`, `rules.fighter(fight, i)`, `rules.is_hero(fight, i)` | o número de quem age; o herói ou o inimigo `i`; de que lado ele é |
 | `rules.stats(all, fight, i)` | as forças de agora: `hp`, `energy`, `attack`, `defense`, `spirit`, `agility` |
+| `rules.affinity(all, fight, elemento, i)` | `"strong"`, `"weak"` ou nada |
+| `rules.targets(fight, i, golpe)` | em quem pode ser, e se pega todos sem escolher |
+| `rules.living(fight, "heroes")`, ou `"foes"` | os que estão de pé |
+| `rules.decisions(all, fight, i)` | as decisões que valem agora: as da fase, ou as da ficha |
+| `rules.draw(semente, n)` | de 1 a `n`, e a semente seguinte |
+| `rules.flaw(all, fight)`, `party.flaw(all, grupo)` | o defeito do que veio do disco, ou nada |
+| `party.new(all, nomes, nível)` | um grupo novo: `{heroes, bag}` |
+| `party.rest(all, grupo)` | nada: todos inteiros |
+| `party.gain(all, herói, xp, conta)` | nada: `conta("level")` e `conta("learned", golpe)` dizem o que houve |
+| `rules.useful(all, item)`, `rules.whole(all, item)` | se o item serve fora da luta; se pega o grupo todo |
+| `rules.use(all, grupo, item, i)` | fora da luta: outro grupo, com um item a menos, e os avisos; ou `nil` e o motivo |
 | `words.say(all, fight, aviso, texto)`, `words.name(all, fight, i, texto)` | o aviso em palavras, ou `nil`; o nome, com letra se há dois iguais |
 | `words.letter(fight, i)`, `words.of(nome, texto)` | que letra leva, 1 é A; o texto de um nome de ficha, no idioma de agora |
 
@@ -121,7 +211,7 @@ Os campos da luta que a tela lê, e nunca escreve:
 | `fight.foes[i]` | `card`, `hp` |
 | `fight.order`, `fight.at` | os números de quem age na rodada, e em que lugar dela se está |
 | `fight.status[i].states` | os estados de `i`: o nome é a chave |
-| `fight.group` | o grupo de inimigos: o do chefe tem outro fundo |
+| `fight.group` | o grupo de inimigos. `fundo`, na ficha dele, diz o cenário; vazio, é o da mina ou o do campo |
 
 O inimigo escolhe em `foes.lua`, sem a tela saber: junta as regras da ficha que servem agora, sorteia uma pelo peso e, dela, em quem. Ele só olha o que está à vista.
 
@@ -153,13 +243,14 @@ para devolver. O `limite` se tira: com ele a câmera não sai do mapa.
 
 | | Janela deitada | Em pé |
 |---|---|---|
-| `camera.altura`, `camera.largura` | 580, 620 | 620, 440 |
+| `camera.altura`, `camera.largura` | 580, 620 | 620, 500 |
 | `camera.desvio`, para baixo | 92 | 105 |
-| pés dos heróis | -95,62; -180,94; -262,122 | 5,186; -75,224; -155,260 |
-| um inimigo | 150,96 | 80,84 |
-| dois | 110,70; 225,112 | 10,50; 140,96 |
-| três | 85,62; 175,92; 262,122 | -25,36; 65,66; 150,104 |
-| quatro | 75,58; 145,80; 215,102; 275,126 | -45,30; 25,54; 95,80; 160,108 |
+| pés dos heróis | -95,62; -180,94; -262,122 | -40,200; -115,236; -185,268 |
+| um inimigo | 150,96 | 120,70 |
+| dois | 110,70; 225,112 | 75,32; 180,84 |
+| três | 85,62; 175,92; 262,122 | 30,26; 115,52; 195,96 |
+| quatro | 75,58; 145,80; 215,102; 275,126 | 10,24; 75,44; 140,68; 205,100 |
+| cinco a oito, em fila | de 55,50 a 288,132 | de -20,22 a 205,108 |
 
 Os pés se contam do meio do palco, com o y para baixo. Quem diz a forma é `janela()`, olhada a cada passo: virar o telefone no meio da luta muda todos de lugar.
 
@@ -171,7 +262,9 @@ Os pés se contam do meio do palco, com o y para baixo. Quem diz a forma é `jan
 | 500 | os números |
 
 O desenho: `arte/lutam.png` tem uma fileira por herói (Dalva, Tião, Nara) e seis poses de 176 por 192: parado, respira, ataca, chama, apanha, caído. O inimigo tem dois
-quadros de 192, e aparece com 140 pontos; o toco, com 168; o mineiro, com 176; e o chefe, com 300. A barra do herói tem 74 pontos, a do inimigo, 84, e a do chefe, 200.
+quadros de 192. O nome, a folha e o tamanho na tela estão na ficha dele, em `desenho`, `folha` e `tamanho`: 140 pontos, o toco 168, o mineiro 176 e o chefe 300. Sem desenho, aparece uma
+sombra, e a luta segue. De cinco em diante, encolhem: vezes `1,27 - 0,084 × quantos`. A fase muda o desenho, se a ficha dela diz outro. A barra do herói tem 74 pontos, a do inimigo, até 84, e a de
+quem passa de 250, 200.
 Ela é verde até metade da vida, amarela até um quarto, e depois vermelha. O golpe se toca com `golpe{}`, de `arte/golpes.quadros.toml`: cinco quadros de 0,07 s, um efeito por elemento.
 
 ### As telas da luta
@@ -203,7 +296,7 @@ A luta não se guarda no meio: quem sai volta ao último lugar em que guardou, e
 
 O grupo: `heroes[i] = {card, level, xp, hp, energy, gear = {arma, roupa, amuleto}}`, `bag = {caldo = 3}` e `money`.
 
-A bolsa só usa o que cura um tanto certo, dá fôlego ou levanta; o resto diz que é da luta. Cada linha da lista guarda a função que ela faz, e `voltar` refaz a lista de
+A conta do item é a da luta, em `rules.use`: a bolsa usa o que cura, levanta ou dá fôlego, e o resto diz que é da luta. O que pega todos não pergunta em quem. O que não mudaria nada não se gasta. Cada linha da lista guarda a função que ela faz, e `voltar` refaz a lista de
 antes. Abrir as opções fecha este menu: na volta, ele se abre já no idioma novo.
 
 ## 9. Guardar na hora

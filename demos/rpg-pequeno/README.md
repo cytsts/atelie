@@ -73,7 +73,7 @@ O primeiro número é o do nível 1, e o outro, quanto cresce por nível. Do ní
 | Morcego cego | 24 | 11 | 3 | 5 | 15 | breu | pia, e faz dormir |
 | Limo de poço | 66 | 22 | 9 | 9 | 4 | água | a baba cega |
 | Aranha de fuligem | 56 | 24 | 7 | 7 | 13 | breu | envenena, e procura o mais fraco |
-| Toco andante | 120 | 33 | 14 | 10 | 5 | raiz | cura os seus |
+| Toco andante | 100 | 28 | 14 | 10 | 5 | raiz | cura os seus |
 | Brasa solta | 72 | 10 | 8 | 21 | 14 | brasa | queima um, ou todos |
 | Mineiro oco | 135 | 42 | 16 | 12 | 10 | breu | vai em quem tem mais vida, e com pouca vida se desespera |
 | O Apaga-luz, o chefe | 640 | 26 | 18 | 48 | 14 | breu | três fases: com 65% da vida fica mais rápido e faz dormir; com 30%, bate mais e se defende menos |
@@ -92,20 +92,63 @@ fichas. `build/atelie/atelie --fichas demos/rpg-pequeno/fichas` as abre numa tab
 | `classe`, `heroi` | as forças, como crescem e os golpes; quem é, e o que veste no começo |
 | `decisao`, `fase`, `inimigo`, `grupo` | uma regra do inimigo; o que muda com a vida baixa; quem é; e quem vem junto |
 
+Estas receitas são lidas daqui por um teste, que as põe numa cópia do jogo e luta com o que elas criam: [testes/jogador/rpg.cpp](../../testes/jogador/rpg.cpp).
+
+O nome pode ser o texto mesmo, como `"Cabeçada"`. Com `"@golpe.cabecada"`, ele vem de `idiomas/` e muda com o idioma: ponha a linha nos dois arquivos.
+
 ### Um golpe novo
 
-Em `golpe.fichas.toml`, uma ficha. O que ela não diz vale o padrão do tipo:
+O que a ficha não diz vale o padrão do tipo:
 
 ```toml
+# fichas/golpe.fichas.toml
 [cabecada]
-nome = "Cabeçada"
+nome = "@golpe.cabecada"
 forca = 2
 acerto = 70
 estado = "sono"
 chance = 20
+
+# idiomas/pt-BR.idioma.toml
+golpe.cabecada = "Cabeçada"
+
+# idiomas/en.idioma.toml
+golpe.cabecada = "Headbutt"
 ```
 
 Para um herói, ponha `"cabecada"` em `golpes` da classe dele, com `nivel` e `custo` no golpe. Para um inimigo, falta uma decisão.
+
+### Um item novo
+
+O item não diz o que faz: aponta um golpe, que diz. Golpe de item não tem custo.
+
+```toml
+# fichas/golpe.fichas.toml
+[tomar-canja]
+nome = "@item.canja"
+tipo = "cura"
+alvo = "todos os aliados"
+forca = 0
+soma = 30
+
+# fichas/item.fichas.toml
+[canja]
+nome = "@item.canja"
+sobre = "@item.canja_sobre"
+preco = 40
+golpe = "tomar-canja"
+
+# idiomas/pt-BR.idioma.toml
+item.canja = "Canja"
+item.canja_sobre = "Cura 30 de vida de todos."
+
+# idiomas/en.idioma.toml
+item.canja = "Chicken soup"
+item.canja_sobre = "Heals 30 life for everyone."
+```
+
+Ele já vale na luta e no menu do grupo. Para vendê-lo, ponha `"canja"` na lista de `loja`, em `eventos/bento.evento.toml`, que é a venda da vila, ou em `eventos/zeca-vende.evento.toml`, que é a
+banca do Zeca. Para pô-lo num baú, `valor.item = "canja"` na peça. Roupa e arma são iguais, em `equipamento.fichas.toml`, com `lugar` e `nivel`, e não precisam de golpe.
 
 ### Um inimigo novo
 
@@ -113,7 +156,7 @@ Uma decisão diz **quando**, **que golpe**, **em quem** e com que **peso**. Na v
 dobro das vezes da de peso 10.
 
 ```toml
-# decisao.fichas.toml
+# fichas/decisao.fichas.toml
 [cabeceia]
 golpe = "cabecada"
 quando = "vida ate"
@@ -121,20 +164,32 @@ valor = 50
 mira = "menos vida"
 peso = 30
 
-# inimigo.fichas.toml
+# fichas/inimigo.fichas.toml
 [bode-da-mina]
-nome = "Bode da mina"
+nome = "@inimigo.bode_da_mina"
 vida = 45
 ataque = 14
 decisoes = ["morde", "cabeceia"]
 xp = 12
 
-# grupo.fichas.toml
+# fichas/grupo.fichas.toml
 [bodes]
-nome = "Dois bodes"
+nome = "@grupo.bodes"
 inimigos = ["bode-da-mina", "bode-da-mina"]
 nivel = 2
+
+# idiomas/pt-BR.idioma.toml
+inimigo.bode_da_mina = "Bode da mina"
+grupo.bodes = "Dois bodes"
+
+# idiomas/en.idioma.toml
+inimigo.bode_da_mina = "Mine goat"
+grupo.bodes = "Two goats"
 ```
+
+Sem `desenho`, ele aparece como uma sombra. Com `desenho = "rato-de-sal"`, usa o do rato; para um novo, ponha o nome de um trecho de `arte/inimigos.quadros.toml`, ou da folha que `folha`
+disser, e o `tamanho` na tela. Para encontrá-lo, ponha `"bodes"` em `encontros` de uma região do mapa, ou `valor.grupo = "bodes"` na peça de um inimigo à vista. O ajuste `inimigos_ate`
+deixa até cinco por luta, e vai até oito: de cinco em diante, eles aparecem menores.
 
 | `quando` | Serve se |
 |---|---|
@@ -221,7 +276,7 @@ melhor roupa que o nível deixa, três caldos, um café, duas folhas amargas e u
 | Ratos e um morcego | 1 | 100% | 2,9 | 78% | 0 | 2,3 |
 | O poço | 2 | 100% | 2,5 | 84% | 0 | 4,5 |
 | A chaminé | 3 | 100% | 2,5 | 79% | 0 | 4,7 |
-| As escoras | 4 | 99,6% | 4,4 | 76% | 0,04 | 3,1 |
+| As escoras | 4 | 99,9% | 3,7 | 81% | 0 | 3,1 |
 | O fogão velho | 4 | 100% | 2,5 | 68% | 0 | 4,2 |
 | O turno da noite | 5 | 100% | 3,0 | 78% | 0,01 | 3,7 |
 | O farol de dentro, o chefe | 6 | 64,2% | 14,2 | 32% | 0,86 | |
@@ -230,9 +285,10 @@ A vida que sobra e os caídos são os das lutas vencidas.
 
 - **O nível pesa.** Contra o chefe, a mesma equipe no nível 5 vence 29,4% das vezes, e no nível 7, 95,1%.
 - **Sem descansar.** No nível 5, com a mesma bolsa, a chaminé, as escoras, o fogão velho e o turno da noite, um atrás do outro: ela passa da segunda luta
-  em 99,7% das vezes, da terceira em 99,4% e da quarta em 32,7%. Por isso há onde descansar a cada duas ou três lutas.
-- **O caminho inteiro.** Com as lutas que estão nas cenas e os baús do caminho, ele chega ao chefe no nível 6 em 93% das vezes, com 24 lutas e uma derrota a cada
-  cinco jogos, e vence o chefe da primeira vez em 74%.
+  em todas as vezes, da terceira em 99,9% e da quarta em 41,3%. Por isso há onde descansar a cada duas ou três lutas.
+- **O caminho inteiro.** Com as lutas que estão nas cenas e os baús do caminho, ele chega ao chefe no nível 6 em 96% das vezes, com 24 lutas e uma derrota a cada
+  onze jogos, e vence o chefe da primeira vez em 76%.
+- **A loja pesa.** Sem comprar arma nem roupa, no nível 4, ele vence as escoras em 98% das vezes; sem isso e sem nada na bolsa, em 82%. Antes do chefe há uma última loja.
 - Uma pessoa que pensa joga melhor do que ele, e a que não cura, pior. Isto ainda não foi jogado por ninguém.
 
 ```

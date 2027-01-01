@@ -14,8 +14,14 @@ repetir
       continuar
       fala "@menu.nada"
     opcao "@menu.novo"
-      chamar "comecar"
-      parar
+      fala "@menu.apaga"
+      escolha
+      opcao "@menu.apaga_nao"
+        esperar 0
+      opcao "@menu.apaga_sim"
+        chamar "comecar"
+        parar
+      fim
     opcao "@menu.opcoes"
       tela "opcoes"
     opcao "@menu.sair"

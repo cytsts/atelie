@@ -6,7 +6,5 @@ formato = 1
 faz = '''
 som "som/salvar.wav"
 fala "@fogueira.descansa"
-chamar "dormir"
-fala "@luz.guardou"
-guardar
+chamar "descansar"
 '''

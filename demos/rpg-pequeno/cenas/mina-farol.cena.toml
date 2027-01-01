@@ -73,3 +73,13 @@ mapa.arquivo = "mapas/mina-farol.mapa.toml"
 nome = "A música daqui"
 evento.nome = "musica"
 valor.musica = "som/aventura.wav"
+
+[zeca]
+nome = "Zeca"
+evento.nome = "zeca-no-farol"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 10
+lugar.em = [1120, 1018]
+quadros.arquivo = "arte/zeca.quadros.toml"
+quadros.toca = "para-baixo"

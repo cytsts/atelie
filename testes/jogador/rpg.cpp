@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
-// Joga o RPG pequeno do menu ao fim, só com as teclas, sem placa nem janela: conversa, entra nas casas, compra, atravessa a serra, abre os baús, luta e vence o chefe.
+// Joga o RPG pequeno do menu ao fim, por teclado, controle, dedo ou mouse, sem placa nem janela: conversa, entra nas casas, compra, atravessa a serra, abre os baús, luta e vence o chefe.
 // Quem joga é simples: anda pelo caminho mais curto, cura quem está mal e usa o golpe mais forte que dá. Ele acha o que impede a história de chegar ao fim, e grava o percurso da demo.
 //   atelie_rpg_test DEMO LETRA.ttf CAMINHO.txt [--semente N] [--gravar PERCURSO.txt] [--conta]
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -10,6 +11,7 @@
 #include <deque>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <sstream>
 
 #include "atelie/game_events.h"
@@ -43,8 +45,9 @@ struct Player {
     uint64_t seed = 7;
     int waited = 0, frames = 0, fights = 0, lost = 0;
     bool counts = false;
+    std::vector<float> spent;                               // com --conta: quanto levou cada quadro na serra, que tem 256 por 256, sem contar a placa
     std::map<std::string, int> answers;                     // que opção se escolhe quando a pergunta é esta; sem isto, a primeira
-    std::string fighting;
+    std::string fighting, heard;
 
     explicit Player(const std::string& where, const char* letters, uint64_t with) : folder(where) {
         if (!brush.open({letters})) stop("não li a letra");
@@ -54,6 +57,7 @@ struct Player {
     //   vai X Y             age X Y LADO         sai X Y LADO (até trocar de mapa)      descanso X Y LADO (volta aqui quando alguém está mal)
     //   descansa            compra N COISA       fecha (a loja)      veste QUEM|LUGAR|COISA      responde N PARTE DA PERGUNTA
     //   com teclado, controle, dedo ou mouse (daqui em diante)      pausa-na-luta, sai-da-luta (na próxima)      fecha-na-vitoria (do chefe, na primeira fala)
+    //   quase-recomeca (no próximo menu: pede o jogo novo, e desiste)      depois-do-fim (abre de novo, e continua)
     //   nota TEXTO          foto NOME            fotos-da-luta NOME (da próxima)            reabrir             ate CHAVE X Y (vai de novo até a chave ligar)     fim X Y LADO
     void follow(const std::string& file) {
         std::ifstream in(file);
@@ -85,6 +89,11 @@ struct Player {
             else if (order == "foto") photo(text());
             else if (order == "fotos-da-luta") wanted = text();
             else if (order == "com") { text(); with = rest == "controle" ? Gamepad : rest == "dedo" ? Touch : rest == "mouse" ? Pointer : Keyboard; note("com " + rest); }
+            else if (order == "quase-recomeca") doubts = true;
+            else if (order == "depois-do-fim") {            // continuar volta à vila, e não ao fim outra vez
+                reopen(seed), wait(40);
+                if (!settle() || where() != "cenas/vila.cena.toml mapas/vila.mapa.toml" || !state().on("acabou")) stop("continuar depois do fim não volta à vila: " + where());
+            }
             else if (order == "pausa-na-luta") pauses = true;
             else if (order == "sai-da-luta") leaves = !quits;
             else if (order == "fecha-na-vitoria") closes = true;
@@ -121,8 +130,11 @@ struct Player {
             m.seconds = .016666668f, m.width = width, m.height = height, m.held = keys, m.fingers = fingers, m.cursor = pointer, m.mm = 3.7795277f;
             actions.read(m), frames++;
             GameFrame f{actions, {m.width, m.height, {}, m.mm, &brush}, m.seconds, actions.cursor};
+            const auto before = std::chrono::steady_clock::now();
             g->update(f);
+            if (counts && open("luta") && text("luta", "aviso") != heard && fighting == "farol-de-dentro") heard = text("luta", "aviso"), printf("    %s\n", heard.c_str());
             g->show(width, height);                         // a câmera anda ao mostrar, e é por ela que o toque acha a peça
+            if (counts && where().ends_with("serra.mapa.toml") && !open("luta") && !open("escolha")) spent.push_back(std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - before).count());
             if (frames > Most) stop(where() + ": já são três horas de jogo; estou em " + std::to_string(at().x / 64) + ", " + std::to_string(at().y / 64) + ", " + group());
             if (!g->troubles.empty()) stop(where() + ": " + g->troubles.front());
         }
@@ -249,13 +261,14 @@ struct Player {
             const std::string said = text("conversa", "texto");
             int row = 1;
             for (const auto& [part, answer] : answers) if (said.find(part) != said.npos) row = answer;
+            if (doubts && said.find("Cinzal dorme") != said.npos) doubts = false, row = 2;
             wait(20), pick(row), wait(4);
         } else if (g->playing() == "cenas/fim.cena.toml") wait(50), photo("fim"), tap("pular"), wait(2);  // fica a da última fala
         else if (pointing()) press({float(width) / 2, float(height) * .4f}), wait(2);
         else tap("pular"), wait(2);
     }
     // Na luta, pausa e volta: nada do jogo pode ter andado. Com `leaves`, sai dela pelo menu e continua de onde guardou.
-    bool pauses = false, leaves = false, closes = false;
+    bool doubts = false, pauses = false, leaves = false, closes = false;
     int quits = 0;                                          // quem sai no meio da luta também volta ao que guardou, mas não perdeu
     void pause(const char* screen) {
         wait(2);                                            // tecla apertada no quadro em que a tela abre não conta: ela precisa soltar antes
@@ -291,7 +304,9 @@ struct Player {
     }
     bool struck = false, seen = false;
     std::string wanted;                                     // a foto pedida da próxima luta: a escolha, um golpe e o resultado
+    std::function<void()> peek;                             // quem quer olhar o palco na vez de escolher
     void choose() {
+        if (peek) peek();
         if (pauses || leaves) { const bool left = leaves; pause("escolha"); if (left) return; }
         if (!wanted.empty() && !struck) photo(wanted), struck = true;
         const std::string asks = text("escolha", "pergunta"), who = asks.substr(0, asks.find(','));
@@ -306,6 +321,9 @@ struct Player {
         const bool boss = fighting == "farol-de-dentro" && rows("escolha", "lista").size() == 5;
         for (const Hero& h : all) if (h.name == who && h.energy < 5 && boss && use(3, "Café", who)) return;
         if (boss && who != "Nara" && use(3, "Lampião", "")) return;
+        bool roots = false;                                 // o que é de raiz teme a brasa
+        for (const auto& [id, p] : g->scene().pieces) roots |= p.text("nome").starts_with("Toco andante");
+        if (who == "Dalva" && roots && use(2, "Labareda", "")) return;
         for (const char* skill : who == "Dalva" ? (boss ? std::initializer_list<const char*>{"Sol de bolso", "Clarão", "Fagulha"} : std::initializer_list<const char*>{"Clarão", "Labareda", "Fagulha"})
                                  : who == "Tião" ? std::initializer_list<const char*>{"Derrubada", "Machadada"} : std::initializer_list<const char*>{"Jato da mina", "Espinho"}) if (use(2, skill, "")) return;
         pick(1);
@@ -434,6 +452,62 @@ struct Player {
         return s + std::to_string(state().money) + " moedas, " + std::to_string(fights) + " lutas, " + std::to_string(lost - quits) + " derrotas";
     }
 };
+// As receitas do README, como alguém as seguiria: cada trecho vai para o fim do arquivo que o comentário de cima diz. Depois, luta-se com o que elas criam.
+void follow_recipes(const fs::path& demo, const char* letters, const fs::path& place) {
+    const auto read = [](const fs::path& f) { std::ifstream in(f); return std::string(std::istreambuf_iterator<char>(in), {}); };
+    const auto add = [](const fs::path& f, const std::string& s) { std::ofstream(f, std::ios::app) << s; };
+    fs::copy(demo, place, fs::copy_options::recursive);
+    std::istringstream readme(read(demo / "README.md"));
+    std::string target;
+    int parts = 0;
+    bool inside = false;
+    for (std::string line; std::getline(readme, line);) {
+        if (line.starts_with("```")) { inside = line == "```toml", target.clear(); continue; }
+        if (!inside) continue;
+        if (line.starts_with("# ") && line.ends_with(".toml")) {
+            target = line.substr(2), parts++, line.clear();
+            if (!fs::exists(place / target)) stop("o README manda mexer em " + target + ", que não há");
+        }
+        if (!target.empty()) add(place / target, line + "\n");
+    }
+    if (parts < 12) stop("só achei " + std::to_string(parts) + " trechos de receita no README");
+    const std::string five = R"("bode-da-mina", "bode-da-mina", "bode-da-mina", "rato-de-sal", "bode-da-mina")";
+    add(place / "fichas/ajuste.fichas.toml", "\ninimigos_ate = 8\n");
+    add(place / "fichas/grupo.fichas.toml", "\n[muitos]\nnome = \"Muitos\"\ninimigos = [" + five + "]\nnivel = 2\n\n[oito]\nnome = \"Oito\"\ninimigos = [" + five + R"(, "rato-de-sal", "rato-de-sal", "rato-de-sal"])" + "\nnivel = 2\n");
+    std::ofstream(place / "eventos/acorda.evento.toml") << R"([evento]
+formato = 1
+
+[pagina.luta]
+gatilho = "sozinho"
+sem_chave = "acordou"
+faz = '''
+entra "tiao"
+entra "nara"
+dar "canja"
+batalha "bodes"
+cura
+batalha "muitos"
+cura
+batalha "oito"
+cura
+ligar "acordou"
+'''
+)";
+    Player p(place.string(), letters, 7);
+    std::string drawn;
+    p.peek = [&] {                                          // o que há no palco quando se vai escolher
+        int goats = 0, rats = 0;
+        for (const auto& [id, piece] : p.g->scene().pieces) {
+            const std::string name = piece.text("nome"), shape = piece.text("quadros.toca");
+            goats += name.starts_with("Bode da mina ") && shape == "limo-de-poco", rats += name.starts_with("Rato de sal") && shape == "rato-de-sal";
+        }
+        drawn += std::to_string(goats) + "+" + std::to_string(rats) + " ";
+    };
+    p.wait(40);
+    if (!p.settle() || p.fights != 3) stop("as receitas não deram três lutas inteiras: " + std::to_string(p.fights));
+    for (const char* right : {"2+0 ", "4+1 ", "4+4 "}) if (drawn.find(right) == drawn.npos) stop("faltou no palco " + std::string(right) + "(bodes e ratos); apareceu " + drawn);
+    printf("as receitas do README: %d trechos, e três lutas\n", parts);
+}
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -450,7 +524,9 @@ int main(int argc, char** argv) {
     p.counts = counts, so_far = &p.route;
     p.follow(argv[3]);
     printf("%s\n", p.group().c_str());
+    if (auto& s = p.spent; !s.empty()) std::sort(s.begin(), s.end()), printf("na serra, %zu quadros: %.2f ms no meio, %.2f ms em 99 de 100, %.1f ms o pior; cabem 16,7\n", s.size(), double(s[s.size() / 2]), double(s[s.size() * 99 / 100]), double(s.back()));
     if (record) { p.flush(); if (!save_file(record, p.route.data(), p.route.size())) stop("não gravei o percurso"); }
+    if (!record && !counts) setenv("XDG_DATA_HOME", (fs::path(home) / "outra").c_str(), 1), follow_recipes(fs::absolute(argv[1]), argv[2], fs::path(home) / "jogo");
     fs::remove_all(home);
     printf("certo\n");
     return 0;

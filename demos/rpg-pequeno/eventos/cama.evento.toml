@@ -5,6 +5,5 @@ formato = 1
 [pagina.sempre]
 faz = '''
 fala "@cama.deita"
-chamar "dormir"
-guardar
+chamar "descansar"
 '''

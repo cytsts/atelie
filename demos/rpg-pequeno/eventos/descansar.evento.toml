@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Comum: a cama, o pouso e as fogueiras o chamam. Quem chama guarda depois.
+# Comum: todo descanso passa por aqui. A cama, o pouso, as fogueiras e os lampiões o chamam. Cura, guarda, e só depois diz que guardou.
 [evento]
 formato = 1
 
@@ -10,4 +10,6 @@ cura
 som "som/poder.wav"
 esperar 0.5
 efeito "escurecer" quanto=0 segundos=0.5 espera=true
+guardar
+fala "@luz.guardou" quem="" rosto=""
 '''

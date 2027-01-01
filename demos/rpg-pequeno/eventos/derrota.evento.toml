@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
-# Comum: volta ao último lugar em que se guardou.
+# Comum: volta ao último lugar em que se guardou. A sorte muda, para a mesma luta não se repetir igual.
 [evento]
 formato = 1
 
 [pagina.sempre]
 faz = '''
 fala "@derrota.volta"
-continuar
+continuar outra_sorte=true
 ir cena="cenas/inicio.cena.toml"
 '''

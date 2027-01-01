@@ -12,9 +12,8 @@ escolha
 opcao "@pouso.sim"
   se dinheiro=10
     dinheiro -10
-    chamar "dormir"
+    chamar "descansar"
     fala "@pouso.bom_dia"
-    guardar
   senao
     fala "@pouso.falta"
   fim
@@ -29,9 +28,8 @@ faz = '''
 fala "@pouso.de_graca"
 escolha
 opcao "@pouso.sim"
-  chamar "dormir"
+  chamar "descansar"
   fala "@pouso.bom_dia"
-  guardar
 opcao "@pouso.nao"
   fala "@pouso.tchau"
 fim

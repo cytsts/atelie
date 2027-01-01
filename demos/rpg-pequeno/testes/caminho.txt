@@ -78,6 +78,7 @@ age 24 18 cima
 veste Tião|arma|Machado de rachar
 descansa
 reabrir
+quase-recomeca
 continua
 nota saiu, voltou e continuou
 com dedo
@@ -106,6 +107,11 @@ nota diante do farol
 fecha-na-vitoria
 sai 16 1 cima
 descanso 11 15 esquerda
+age 17 16 cima
+compra 4 Caldo
+compra 3 Café
+compra 3 Sal grosso
+fecha
 descansa
 foto farol
 fotos-da-luta chefe
@@ -118,3 +124,4 @@ age 10 5 cima
 sai 6 7 baixo
 fim 17 14 cima
 nota o fim
+depois-do-fim

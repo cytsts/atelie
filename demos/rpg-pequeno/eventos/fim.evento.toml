@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: MIT
+# A partida já ficou guardada na vila, com a Amália: continuar depois do fim volta para lá, e não para cá.
 [evento]
 formato = 1
 
@@ -11,7 +12,8 @@ se chave="chama-na-janela"
   fala "@fim.chama"
 fim
 fala "@fim.obrigado"
-ligar "acabou"
-guardar
+efeito "escurecer" quanto=1 segundos=1 espera=true
 ir cena="cenas/inicio.cena.toml"
+efeito "escurecer" quanto=1 segundos=0
+efeito "escurecer" quanto=0 segundos=1
 '''

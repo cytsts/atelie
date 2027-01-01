@@ -9,5 +9,8 @@ recomecar
 fala "@historia.sal"
 fala "@historia.farol"
 fala "@historia.outono"
+efeito "escurecer" quanto=1 segundos=0.5 espera=true
 ir mapa="mapas/casa-dalva.mapa.toml" lugar=[3, 4] olha="baixo"
+efeito "escurecer" quanto=1 segundos=0
+efeito "escurecer" quanto=0 segundos=0.5
 '''
