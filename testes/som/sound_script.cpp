@@ -2,6 +2,8 @@
 // O som pelo script: o exemplo do guia roda, o que se pede errado vira erro com a linha, e o script não sai da pasta do jogo.
 #include "atelie/sound_script.h"
 
+#include <sys/stat.h>
+
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -36,6 +38,8 @@ int main(int argc, char** argv) {
     fs::create_directories(game / "sons");
     fs::create_symlink(game.parent_path() / "fora.wav", game / "fuga.wav"), fs::create_directory_symlink(game.parent_path(), game / "saida"), fs::create_symlink("../porta.wav", game / "sons/atalho.wav");
 
+    mkfifo((game / "cano.wav").c_str(), 0600);
+
     Editor editor;
     Sound sound(Output::Memory);
     auto list = script_functions(editor);
@@ -61,6 +65,10 @@ recusa("tocar: arquivo: /etc/hostname não serve", tocar, "/etc/hostname")
 recusa("tocar: arquivo: fuga.wav não serve", tocar, "fuga.wav")
 recusa("tocar: arquivo: saida/fora.wav não serve", tocar, "saida/fora.wav")
 recusa("musica: arquivo: fuga.wav não serve", musica, "fuga.wav")
+recusa("tocar: arquivo: cano.wav não é um arquivo comum", tocar, "cano.wav")
+recusa("tocar: arquivo: cano.wav não é um arquivo comum", tocar, "cano.wav", "ambiente")
+recusa("musica: arquivo: cano.wav não é um arquivo comum", musica, "cano.wav")
+recusa("tocar: arquivo: sons não é um arquivo comum", tocar, "sons")
 recusa("tocar: arquivo: porta.wav não serve", tocar, "porta.wav\0.txt")
 assert(tocar("sons/atalho.wav"))
 recusa("musica: arquivo: a/../../fora.wav não serve", musica, "a/../../fora.wav")

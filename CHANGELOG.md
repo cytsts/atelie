@@ -64,5 +64,6 @@ Script em vários arquivos: `incluir("regras/mesa.lua")` roda outro arquivo do p
 A partida inteira se guarda com uma chamada do script: `guardar(jogo)` e `recuperar()`, com listas dentro de listas e a mesma cópia de segurança.
 Testar o jogo sem tela: `build/nucleo/testar PASTA` roda os testes das regras e repete as partidas gravadas; com `--longos`, só os demorados. As demos se testam assim. O projeto novo já traz um. Veja `docs/testar-o-jogo.md`.
 Empurra-caixas, ainda sem tela: as regras e vinte fases nossas em texto, cada uma com a solução mais curta provada, e o passo a passo para fazer mais. Veja `demos/empurra-caixas/README.md`.
+Regras da demo Pong: a bola que não atravessa a raquete, dedo e tecla dos dois lados, máquina em três níveis e a gravação que dá o mesmo jogo. Ainda sem tela. Veja `demos/pong/README.md`.
 Os testes das regras veem as fichas do projeto: `build/nucleo/testar` lê a pasta `fichas/`, e diz a linha se há defeito nelas.
 Demo do RPG pequeno, só a batalha por turno: heróis, golpes, inimigos e chefe são fichas, e quem troca a ficha muda o jogo. Veja `demos/rpg-pequeno/README.md`.

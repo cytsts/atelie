@@ -24,6 +24,11 @@ bool inside(const std::filesystem::path& folder, const std::string& file) {  // 
     const auto real = std::filesystem::weakly_canonical(home / p, bad);
     return !bad && std::mismatch(home.begin(), home.end(), real.begin(), real.end()).first == home.end();
 }
+bool strange(const std::filesystem::path& path) {           // há algo ali, e não é arquivo comum: abrir um cano pararia o jogo, à espera de quem escreva
+    std::error_code bad;
+    const auto what = std::filesystem::status(path, bad);
+    return std::filesystem::exists(what) && !std::filesystem::is_regular_file(what);
+}
 }  // namespace
 
 std::vector<ScriptFunction> sound_functions(const Editor& editor, Sound& sound, std::string folder) {
@@ -49,6 +54,7 @@ std::vector<ScriptFunction> sound_functions(const Editor& editor, Sound& sound, 
         "o número do som, ou nada se já há sons demais tocando", [&sound, folder, no, outside](const Arguments& with) {
             const std::string path = value<std::string>(with, "arquivo", ""), name = value<std::string>(with, "grupo", "efeito");
             if (!inside(folder, path)) return no(outside(path));
+            if (strange(folder + "/" + path)) return no("arquivo: " + path + " não é um arquivo comum");
             const auto b = bus(name);
             if (!b || *b == Bus::All) return no("grupo: não há " + name + "; é musica, ambiente, vinheta ou efeito");
             Play how{.bus = *b, .repeat = value(with, "repetir", false), .volume = float(value(with, "volume", 1.))};
@@ -70,6 +76,7 @@ std::vector<ScriptFunction> sound_functions(const Editor& editor, Sound& sound, 
     add("musica", "Troca a música: a de antes some enquanto esta chega. Ela se repete.", {song, seconds}, "", [&sound, folder, no, outside](const Arguments& with) {
         const std::string path = value<std::string>(with, "arquivo", "");
         if (!path.empty() && !inside(folder, path)) return no(outside(path));
+        if (!path.empty() && strange(folder + "/" + path)) return no("arquivo: " + path + " não é um arquivo comum");
         return sound.music(path.empty() ? path : folder + "/" + path, float(value(with, "segundos", 2.))) ? Reply{} : no(sound.error());
     });
     add("volume", "Muda o volume de um grupo de sons.", {group, {"quanto", "de 0, que é mudo, a 4; 1 é o de sempre. Sem isto, só diz", Rule::Number, 0, 4, false}}, "o volume do grupo", [&sound, no](const Arguments& with) {

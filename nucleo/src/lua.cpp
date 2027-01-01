@@ -56,12 +56,13 @@ struct Aside;
 // Os textos do projeto que o script incluiu ou leu. Cada arquivo é lido uma vez: a conta ao lado usa as mesmas regras que o jogo, mesmo que o arquivo mude no disco.
 struct Shelf {
     Shelf(const ScriptFiles& f, size_t r) : from(f), room(r) {}
-    const std::string* take(const std::string& file, std::string& why) {  // o texto fica no lugar enquanto a estante existir
+    const std::string* take(const std::string& file, std::string& why, size_t most = SIZE_MAX) {  // o texto fica no lugar enquanto a estante existir
         const std::lock_guard lock(door);
-        if (const auto i = texts.find(file); i != texts.end()) return &i->second;
+        const auto fits = [&](const std::string& s) { if (s.size() > most) why = "passa de " + std::to_string(most >> 20) + " MB"; return s.size() <= most; };
+        if (const auto i = texts.find(file); i != texts.end()) return fits(i->second) ? &i->second : nullptr;
         std::optional<std::string> text;
         try { if (from) text = from(file, why); else why = "aqui não há pasta de projeto de onde ler"; } catch (const std::exception& e) { why = e.what(); }
-        if (!text) return nullptr;
+        if (!text || !fits(*text)) return nullptr;              // o recusado não gasta o teto de memória
         if (text->size() > room) { why = "os arquivos do projeto que ele usa passam do teto de memória do script"; return nullptr; }
         room -= text->size();
         return &texts.emplace(file, std::move(*text)).first->second;
@@ -436,9 +437,8 @@ int read_text(lua_State* L) {
     if (!lua_isnoneornil(L, 2)) return refuse("recebe só o caminho");
     if (size > LongestPath || !toml::inside(file)) return refuse("é o caminho de um arquivo a partir da pasta do projeto, e sem sair dela, como fases/1.txt");
     std::string why;
-    const std::string* found = machine(L).shelf->take(file, why);
+    const std::string* found = machine(L).shelf->take(file, why, MostText);
     if (!found) return refuse(why);
-    if (found->size() > MostText) return refuse("passa de 1 MB");
     if (!toml::utf8(*found)) return refuse("não é um texto em UTF-8");
     lua_pushlstring(L, found->data(), found->size());
     return 1;
