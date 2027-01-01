@@ -108,20 +108,22 @@ apagar: apaga 11 peças num pedido, e sem o sim são até 10, e isso pede o sim 
 ```
 
 - **Apagar em massa** conta as peças que já havia e que o pedido tira, com tudo o que está nelas, mais as [fichas](fichas.md) que `apagar_ficha` tira.
-  Em `fazer`, soma todos os comandos da lista. Uma [peça pronta](pecas-prontas.md) conta como uma, e `nomear_ficha` não conta. O comando do jogo que apaga entra na mesma conta. Desfazer e refazer não contam. Vários pedidos
-  pequenos, um depois do outro, não se somam: cada um é um passo que `desfazer` devolve, até o servidor fechar.
+  Em `fazer`, soma todos os comandos da lista. Uma [peça pronta](pecas-prontas.md) conta como uma, e `nomear_ficha` não conta. O comando do jogo que
+  apaga entra na mesma conta. Desfazer e refazer não contam. Vários pedidos pequenos, um depois do outro, não se somam: cada um é um passo que
+  `desfazer` devolve, até o servidor fechar.
 - **Sair da pasta** se confere pelo caminho de verdade, com `..` e atalhos simbólicos seguidos, a cada leitura e a cada gravação. A cena de fora é
-  recusada em `usar` e ao abrir o servidor; o modelo e o material de fora, na `foto`, com o que eles puxam: o `.bin` e as imagens. No `resumo` e nas `medidas` ele não é lido, aparece em `faltam` com o
-  motivo, e o resto é medido. Das fichas se confere a pasta, cada arquivo ao abrir e, em `gravar_fichas`, o que é gravado e o `.parte` de ao lado. Mesmo com o sim, o caminho escrito dentro de uma cena conta da pasta do projeto, sem `..` nem barra no começo: o sim
-  vale para o atalho e para a cena dada na linha de comando.
+  recusada em `usar` e ao abrir o servidor; o modelo e o material de fora, na `foto`, com o que eles puxam: o `.bin` e as imagens. No `resumo` e nas
+  `medidas` o modelo não é lido, aparece em `faltam` com o motivo, e o resto é medido. Das fichas se confere a pasta, cada arquivo ao abrir e, em
+  `gravar_fichas`, o arquivo gravado e o `.parte` ao lado dele. Mesmo com o sim, o caminho escrito dentro de uma cena conta da pasta do projeto, sem
+  `..` nem barra no começo: o sim vale para o atalho e para a cena dada na linha de comando.
 - **Código livre** ainda não tem ferramenta. A trava já existe e está provada com uma de mentira: o comando do jogo que roda código se declara com
   `code = true` em `atelie::Command`, e passa a pedir o sim, sozinho ou dentro de `fazer`.
 
 O jogo que ensina [`trazer` e `revestir`](materiais.md) ao editor do servidor tem a mesma conferência: a origem, o destino e o que vai ao lado, antes
 de cada leitura e de cada cópia. Se o pedido é recusado, mesmo por outro comando do `fazer`, os arquivos já copiados saem da pasta.
 
-O que isto não cobre: o servidor só cuida do que passa por ele: o agente que também escreve arquivos ou roda programas por outro caminho pode mudar o `.mcp.json` e se
-liberar. Confira esse arquivo, ou não deixe o agente escrever nele.
+O que isto não cobre: o servidor só cuida do que passa por ele. O agente que também escreve arquivos ou roda programas por outro caminho pode mudar o
+`.mcp.json` e se liberar. Confira esse arquivo, ou não deixe o agente escrever nele.
 
 ## Ver e medir
 
