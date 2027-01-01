@@ -104,12 +104,16 @@ def check_art(folder):
 def read_route(file, size=SIZE):
     """As vezes que o programa abre; cada uma, uma lista de (momentos, foto depois deles ou None)."""
     wide, high = (int(n) for n in size.split("x"))
+    small = min(wide, high) / 720                            # noutra tela, o lugar se conta do meio, que é onde a mesa fica
     first = f" tela {wide} {high} 3.7795277"
     lives, moments, held = [[]], [], []
 
     def steps(count, more=""):
         for _ in range(count):
             moments.append(STEP + (first if not moments else "") + "".join(f" tecla {key}" for key in held) + more)
+
+    def spot(x, y):
+        return wide / 2 + (float(x) - 640) * small, high / 2 + (float(y) - 360) * small
 
     def tap(more):
         steps(TAP, more), steps(TAP)
@@ -131,10 +135,14 @@ def read_route(file, size=SIZE):
             elif order == "espera" and len(rest) == 1:
                 steps(int(rest[0]))
             elif order in ("toca", "clica") and len(rest) == 2:
-                x, y = (float(n) for n in rest)
-                tap(f" dedo 1 {x:g} {y:g}" if order == "toca" else f" cursor {x:g} {y:g} tecla MOUSE_1")
+                x, y = spot(*rest)
+                if order == "toca":
+                    tap(f" dedo 1 {x:g} {y:g}")
+                else:                                        # o mouse chega, aperta e fica; apertado, ele vale como o dedo -1
+                    here = f" cursor {x:g} {y:g}"
+                    steps(1, here), steps(TAP, f" dedo -1 {x:g} {y:g}{here}"), steps(TAP, here)
             elif order in ("arrasta", "puxa") and len(rest) == 4:
-                x0, y0, x1, y1 = (float(n) for n in rest)
+                (x0, y0), (x1, y1) = spot(*rest[:2]), spot(*rest[2:])
                 places = [f"{x0 + (x1 - x0) * i / DRAG:g} {y0 + (y1 - y0) * i / DRAG:g}" for i in range(DRAG + 1)]
                 for here in places:
                     steps(1, f" dedo 1 {here}" if order == "arrasta" else f" dedo -1 {here} cursor {here}")
@@ -165,7 +173,7 @@ def saved(person):
 def match_of(person):
     """A tabela que o jogo guardou, como em comum/menu.lua: jogo, acabou, escolhas, placar."""
     for path in person.rglob("automatico.partida.toml"):
-        return json.loads(tomllib.loads(path.read_text(encoding="utf-8"))["dados"]["jogo"]["tabela"])
+        return json.loads(tomllib.loads(path.read_text(encoding="utf-8"))["dados"]["jogo"]["tabela"]) or {}  # a tabela vazia vem como lista
     return {}
 
 
@@ -211,8 +219,8 @@ class Runner:
         return said, saved(person), last
 
 
-def check_demo(folder, build, photos=None, size=SIZE):
-    """Os defeitos da demo, em português. Vazio: ela serve."""
+def check_demo(folder, build, photos=None, size=None):
+    """Os defeitos da demo, em português. Vazio: ela serve. Com `size`, só joga o percurso numa tela desse tamanho, para se olharem as fotos."""
     folder = Path(folder).resolve()
     if not folder.is_dir():
         raise Problem(f"não há a pasta {folder}")
@@ -220,10 +228,10 @@ def check_demo(folder, build, photos=None, size=SIZE):
     for path in programs.values():
         if not path.exists():
             raise Problem(f"falta compilar {path}")
-    wrong = check_papers(folder)
+    wrong = [] if size else check_papers(folder)
     if wrong:
         return wrong
-    for name, what in (("testar", "os testes das regras"), ("idiomas", "os dois idiomas")):
+    for name, what in () if size else (("testar", "os testes das regras"), ("idiomas", "os dois idiomas")):
         done = subprocess.run([programs[name], folder], capture_output=True, text=True, timeout=600)
         if done.returncode:
             wrong.append(f"{what}: {(done.stdout + done.stderr)[-900:].strip()}")
@@ -245,11 +253,11 @@ def check_demo(folder, build, photos=None, size=SIZE):
 
     with Screen() as screen, tempfile.TemporaryDirectory() as place:
         place = Path(place)
-        runner = Runner(route, dict(screen.environment), place, photos, size)
+        runner = Runner(route, dict(screen.environment), place, photos, size or SIZE)
         command = [str(programs["jogador"]), str(folder)]
         first = runner.play("primeira", command)
-        if size != SIZE:
-            return []                                        # é só para olhar as fotos noutra janela
+        if size:
+            return []
         second = runner.play("segunda", command)
         if first[:2] != second[:2] or not same(first[2], second[2]):
             wrong.append("o mesmo percurso terminou de dois jeitos: " + different(first, second))
