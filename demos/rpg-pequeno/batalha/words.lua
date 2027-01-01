@@ -30,7 +30,7 @@ end
 local TEXTS = {
   attack = {"who"}, skill = {"who", "golpe"}, item = {"who", "item"}, defend = {"who"}, miss = {"target"}, hit = {"target", "amount"},
   hurt = {"target", "amount", "estado"}, heal = {"target", "amount"}, energy = {"target", "amount"}, raised = {"target"}, resist = {"target", "estado"},
-  state = {"target", "estado pega"}, over = {"target", "estado"}, lost_turn = {"who"}, fallen = {"target"}, won = {}, lost = {}, exhausted = {}, fled = {},
+  state = {"target", "estado pega"}, over = {"target", "estado passa"}, lost_turn = {"who"}, fallen = {"target"}, won = {}, lost = {}, exhausted = {}, fled = {},
   trapped = {"who"}, xp = {"who", "amount"}, level = {"who", "amount"}, learned = {"who", "golpe"}, money = {"amount"}, found = {"item"},
 }
 

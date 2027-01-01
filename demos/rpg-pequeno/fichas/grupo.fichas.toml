@@ -18,6 +18,7 @@ nome = "@grupo.farol_de_dentro"
 inimigos = ["apaga-luz"]
 nivel = 6
 foge = false
+fundo = "farol"
 
 [fogao-velho]
 nome = "@grupo.fogao_velho"

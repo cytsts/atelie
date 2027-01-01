@@ -30,29 +30,23 @@ end
 
 -- ---- a bolsa ----
 local show_bag
--- O que um item faz fora da luta: devolve o herói mudado, ou nada se não adianta. Só cura certa, fôlego e quem se levanta; o resto é da luta.
-local function useful(skill) return skill.soma > 0 and skill.tipo == "cura" or skill.folego > 0 end
-local function drink(hero, skill)
-  local stats, hp, energy = party.stats(all, hero), hero.hp, hero.energy
-  if hp == 0 and not skill.levanta then return false end
-  if skill.levanta and hp > 0 then return false end
-  if skill.tipo == "cura" then hero.hp = math.min(stats.hp, hp + skill.soma) end
-  hero.energy = math.min(stats.energy, energy + skill.folego)
-  return hero.hp ~= hp or hero.energy ~= energy
+local function first_standing() for i, hero in ipairs(group.heroes) do if hero.hp > 0 then return i end end return 1 end
+-- Quem faz a conta são as regras da luta. `i` é o herói que o recebe.
+local function use(item, i, who)
+  local after = rules.use(all, group, item, i)
+  if not after then play("erro") return put("sobre_item", "texto", who and texto("grupo.nao_precisa", who) or texto("grupo.ninguem_precisa")) end
+  group = after
+  mudar_grupo(group)
+  play("poder")
+  show_party()
+  show_bag(who and texto("grupo.usou", who, called("item", item)) or texto("grupo.usaram", called("item", item)))
 end
 local function ask_hero(item)
   chosen, lines = item, {}
   local card = all.item[item]
   for i, hero in ipairs(group.heroes) do
     local stats, who = party.stats(all, hero), called("heroi", hero.card)
-    lines[i] = {said = texto("luta.forca", who, hero.hp, stats.hp, hero.energy), run = function()
-      if not drink(hero, all.golpe[card.golpe]) then play("erro") return put("sobre_item", "texto", texto("grupo.nao_precisa", who)) end
-      group.bag[item] = group.bag[item] > 1 and group.bag[item] - 1 or nil
-      mudar_grupo(group)
-      play("poder")
-      show_party()
-      show_bag(texto("grupo.usou", who, called("item", item)))
-    end}
+    lines[i] = {said = texto("luta.forca", who, hero.hp, stats.hp, hero.energy), run = function() use(item, i, who) end}
   end
   put("voltar", "visivel", true)
   list("itens", "sobre_item", texto("grupo.em_quem", words.of(card.sobre, texto)))
@@ -63,7 +57,7 @@ function show_bag(said)
     if group.bag[item] then
       local card = all.item[item]
       lines[#lines + 1] = {said = texto("luta.tem", called("item", item), group.bag[item]), run = function()
-        if useful(all.golpe[card.golpe]) then ask_hero(item) else play("erro") put("sobre_item", "texto", texto("grupo.so_na_luta", words.of(card.sobre, texto))) end
+        if rules.useful(all, item) then if rules.whole(all, item) then use(item, first_standing()) else ask_hero(item) end else play("erro") put("sobre_item", "texto", texto("grupo.so_na_luta", words.of(card.sobre, texto))) end
       end}
     end
   end

@@ -19,6 +19,9 @@ xp = 300
 dinheiro = 200
 deixa = "sal-grosso"
 chance = 100
+desenho = "inteiro"
+folha = "arte/apaga-luz.quadros.toml"
+tamanho = 300
 
 [aranha-de-fuligem]
 nome = "@inimigo.aranha_de_fuligem"
@@ -35,6 +38,7 @@ xp = 16
 dinheiro = 7
 deixa = "folha-amarga"
 chance = 30
+desenho = "aranha-de-fuligem"
 
 [brasa-solta]
 nome = "@inimigo.brasa_solta"
@@ -52,6 +56,7 @@ xp = 24
 dinheiro = 12
 deixa = "lampiao"
 chance = 15
+desenho = "brasa-solta"
 
 [limo-de-poco]
 nome = "@inimigo.limo_de_poco"
@@ -68,6 +73,7 @@ xp = 14
 dinheiro = 6
 deixa = "cafe"
 chance = 15
+desenho = "limo-de-poco"
 
 [mineiro-oco]
 nome = "@inimigo.mineiro_oco"
@@ -84,6 +90,8 @@ xp = 36
 dinheiro = 18
 deixa = "sal-grosso"
 chance = 25
+desenho = "mineiro-oco"
+tamanho = 176
 
 [morcego-cego]
 nome = "@inimigo.morcego_cego"
@@ -100,6 +108,7 @@ xp = 8
 dinheiro = 3
 deixa = "folha-amarga"
 chance = 20
+desenho = "morcego-cego"
 
 [rato-de-sal]
 nome = "@inimigo.rato_de_sal"
@@ -114,13 +123,14 @@ xp = 7
 dinheiro = 3
 deixa = "caldo"
 chance = 20
+desenho = "rato-de-sal"
 
 [toco-andante]
 nome = "@inimigo.toco_andante"
 sobre = "@inimigo.toco_andante_sobre"
-vida = 120
+vida = 100
 folego = 15
-ataque = 33
+ataque = 28
 defesa = 14
 espirito = 10
 agilidade = 5
@@ -130,3 +140,5 @@ xp = 24
 dinheiro = 10
 deixa = "caldo"
 chance = 40
+desenho = "toco-andante"
+tamanho = 168

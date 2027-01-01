@@ -8,8 +8,8 @@ local FAR, VIEW = {-30000, -30000}, 92                      -- onde fica o palco
 local TALL = 105                                            -- o mesmo, numa janela em pé
 local HEROES = {{-95, 62}, {-180, 94}, {-262, 122}}         -- os pés de cada herói, e de cada inimigo conforme quantos são
 local FOES = {{{150, 96}}, {{110, 70}, {225, 112}}, {{85, 62}, {175, 92}, {262, 122}}, {{75, 58}, {145, 80}, {215, 102}, {275, 126}}}
-local TALL_HEROES = {{5, 186}, {-75, 224}, {-155, 260}}     -- em pé, o grupo fica embaixo, perto da lista, e os inimigos em cima: assim cada um é maior
-local TALL_FOES = {{{80, 84}}, {{10, 50}, {140, 96}}, {{-25, 36}, {65, 66}, {150, 104}}, {{-45, 30}, {25, 54}, {95, 80}, {160, 108}}}
+local TALL_HEROES = {{-40, 200}, {-115, 236}, {-185, 268}}  -- em pé, o grupo fica embaixo, perto da lista, e os inimigos em cima: assim cada um é maior
+local TALL_FOES = {{{120, 70}}, {{75, 32}, {180, 84}}, {{30, 26}, {115, 52}, {195, 96}}, {{10, 24}, {75, 44}, {140, 68}, {205, 100}}}
 local STRIKE = {luz = "luz", brasa = "fogo", raiz = "raiz", agua = "agua", breu = "breu"}
 local POSE = {stand = 0, breathe = 1, attack = 2, call = 3, hurt = 4, down = 5}
 local ROW = {dalva = 0, tiao = 1, nara = 2}
@@ -43,13 +43,23 @@ local function bar(x, y, wide)
 end
 -- Onde ficam os pés de cada um, pela forma da janela.
 local function spot(i)
-  local heroes = #fight.party.heroes
+  local heroes, many = #fight.party.heroes, #fight.foes
   if i <= heroes then return table.unpack((tall and TALL_HEROES or HEROES)[i]) end
-  return table.unpack((tall and TALL_FOES or FOES)[#fight.foes][i - heroes])
+  local places = (tall and TALL_FOES or FOES)[many]
+  if places then return table.unpack(places[i - heroes]) end
+  local step, from, to = (i - heroes - 1) / (many - 1), tall and {-20, 22} or {55, 50}, tall and {205, 108} or {288, 132}
+  return from[1] + (to[1] - from[1]) * step, from[2] + (to[2] - from[2]) * step  -- de cinco em diante, em fila, e menores
+end
+-- O desenho do inimigo é o que a ficha diz. Sem ele, ou com nome que a folha não tem, ele luta do mesmo jeito: aparece como uma sombra.
+local SHADE, SHADE_COLOR = "limo-de-poco", {0.3, 0.27, 0.42}
+local function drawn(card)
+  local there, sheet = pcall(ler_texto, card.folha)
+  if card.desenho ~= "" and there and sheet and ("\n" .. sheet):find("\n[" .. card.desenho .. "]", 1, true) then return card.folha, card.desenho, {1, 1, 1} end
+  return "arte/inimigos.quadros.toml", SHADE, SHADE_COLOR
 end
 local function is_tall() local window = janela() return window[1] < window[2] end
 local function aim()
-  set("camera", {["camera.segue"] = stage_piece, ["camera.altura"] = tall and 620 or 580, ["camera.largura"] = tall and 440 or 620, ["camera.desvio"] = {0, tall and TALL or VIEW}})
+  set("camera", {["camera.segue"] = stage_piece, ["camera.altura"] = tall and 620 or 580, ["camera.largura"] = tall and 500 or 620, ["camera.desvio"] = {0, tall and TALL or VIEW}})
 end
 -- A janela virou: cada um vai para o lugar dele na outra forma, com a barra e a letra.
 local function rearrange()
@@ -81,7 +91,7 @@ end
 local function build(group)
   tall = is_tall()
   stage_piece = criar{nome = "O palco da luta", em = FAR}
-  local scene = ({["farol-de-dentro"] = "farol"})[group] or (ler("mapa", "mapa.arquivo") or ""):find("mina") and "mina" or "campo"
+  local scene = all.grupo[group].fundo ~= "" and all.grupo[group].fundo or (ler("mapa", "mapa.arquivo") or ""):find("mina") and "mina" or "campo"
   local file = "arte/luta-" .. scene .. ".png"
   for side = -1, 1 do picture("Fundo", side * 640, 0, {["imagem.arquivo"] = file, ["imagem.espelhada"] = side ~= 0, ["imagem.ordem"] = 0}) end
   picture("O alto, sem fim", 0, -238, {["imagem.arquivo"] = file, ["imagem.pedaco"] = {300, 1, 2, 2}, ["imagem.tamanho"] = {2400, 900}, ["imagem.apoio"] = {0.5, 1}, ["imagem.ordem"] = -1})
@@ -95,13 +105,15 @@ local function build(group)
     pose(body, hero.hp > 0 and "stand" or "down")
   end
   for place, foe in ipairs(fight.foes) do
-    local i, boss = #fight.party.heroes + place, foe.card == "apaga-luz"
+    local i, card, many = #fight.party.heroes + place, all.inimigo[foe.card], #fight.foes
+    local sheet, figure, color = drawn(card)
     local x, y = spot(i)
-    local size = boss and 300 or foe.card == "mineiro-oco" and 176 or foe.card == "toco-andante" and 168 or 140
-    local body = {x = x, y = y, side = -1, hp = foe.hp, most = all.inimigo[foe.card].vida, high = size * 0.5, boss = boss}
-    body.piece = picture(name(i), x, y, {["quadros.arquivo"] = boss and "arte/apaga-luz.quadros.toml" or "arte/inimigos.quadros.toml", ["quadros.toca"] = boss and "inteiro" or foe.card,
+    local size = math.floor(card.tamanho * (many > 4 and math.max(0.5, 1.27 - 0.084 * many) or 1))
+    local wide = size >= 250 and 200 or math.min(84, size * 0.6)
+    local body = {x = x, y = y, side = -1, hp = foe.hp, most = all.inimigo[foe.card].vida, high = size * 0.5, color = color}
+    body.piece = picture(name(i), x, y, {["quadros.arquivo"] = sheet, ["quadros.toca"] = figure, ["imagem.cor"] = color,
       ["imagem.tamanho"] = {size, size}, ["imagem.apoio"] = {0.5, 0.93}, ["imagem.ordem"] = 100 + y})
-    body.bar = bar(x, y + 10, boss and 200 or 84)
+    body.bar = bar(x, y + 10, wide)
     local letter = words.letter(fight, i)
     if letter then body.letter = picture("Letra", x - 58, y + 13, {["imagem.arquivo"] = "arte/letras.png", ["imagem.pedaco"] = {(letter - 1) * 36, 0, 36, 48}, ["imagem.tamanho"] = {18, 24}, ["imagem.ordem"] = 402}) end
     bodies[i] = body
@@ -274,7 +286,7 @@ local function lose(n, color)
   body.hp = math.max(0, body.hp - n.amount)
   number(n.target, n.amount, color, "")
   mudar(body.piece, "imagem.cor", {1, 0.45, 0.45})
-  colorir(body.piece, {1, 1, 1}, 0.35)
+  colorir(body.piece, body.color or {1, 1, 1}, 0.35)
   pose(body, "hurt")
   show_life(n.target)
 end
@@ -304,9 +316,10 @@ function SHOW.fallen(n)
   play("derrota", 0.25)
 end
 function SHOW.phase(n)
-  for _, body in ipairs(bodies) do if body.boss and n.name == "so-o-oco" then mudar(body.piece, "quadros.toca", "rachado") end end
+  local figure = all.fase[n.name].desenho
+  if figure ~= "" and bodies[n.who].color[1] == 1 then mudar(bodies[n.who].piece, "quadros.toca", figure) end
   tremer(10)
-  tom(n.name == "so-o-oco" and {0.72, 0.6, 0.9} or {0.72, 0.74, 0.95}, 0.6)
+  tom(all.fase[n.name].depois == "" and {0.72, 0.6, 0.9} or {0.72, 0.74, 0.95}, 0.6)
   play("explosao")
 end
 function SHOW.fled() play("passo-1") end
