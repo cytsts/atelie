@@ -66,6 +66,8 @@ licenca = "MIT"
 entra = "dentro"
 origem = "https://github.com/erincatto/box2d"
 para = "colisão em 2D"
+situacao = "em uso"
+pasta = "fisica/externos/box2d"
 
 [[peca]]
 nome = "Recast Navigation"

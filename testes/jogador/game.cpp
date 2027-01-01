@@ -496,6 +496,90 @@ static void talks() {
     g.editor().run("mudar", {{"peca", "virada"}, {"campo", "lugar.em"}, {"valor", Value(Value::Numbers{0, 0})}});
     check(tapped(205, 103) == "virada em 5 3; ", "uma por cima da outra, é a da frente: " + said);
 }
+// O dedo e o mouse em qualquer lugar da cena, por número.
+static void points() {
+    struct Corner : Module {                                // um botão na tela, e uma tela por cima
+        bool on = false;
+        void input(Game&, GameFrame& f) override { f.actions.bind(Game::FirstFree, {Source::touch({0, 0, 50, 50})}), f.taken |= on; }
+    };
+    write("pequeno/dedos.lua", "local function diz(v) return v and math.floor(v[1] + .5) .. \",\" .. math.floor(v[2] + .5) or \"-\" end\nfunction passo() dizer(diz(dedo()) .. \" \" .. diz(dedo(2)) .. \" \" .. diz(dedo(3)) .. \" \" .. diz(cursor())); for n = 1, 10 do if soltou(n) then dizer(\"solta \" .. n) end end end\n");
+    auto made = std::make_unique<Corner>();
+    Corner& corner = *made;
+    std::vector<std::unique_ptr<Module>> list;
+    list.push_back(std::move(made));
+    Game g(std::move(list));
+    std::string said;
+    g.says = [&](const std::string& line) { said += line + "; "; };
+    if (!small(g, "script.arquivo = \"dedos.lua\"\n\n[camera]\ncamera.altura = 100\nlugar.em = [1000, 500]\n")) return;
+    g.show(400, 200);                                       // dois pontos da tela valem um da cena, e o meio é 1000 500
+    Actions actions;
+    g.bind(actions);
+    std::optional<Vec2> mouse;
+    bool lost = false;
+    const auto frame = [&](std::vector<Finger> fingers, float seconds = Game::Step) {
+        Moment m;
+        m.seconds = seconds, m.width = 400, m.height = 200, m.fingers = std::move(fingers), m.cursor = mouse, m.lost = lost;
+        std::vector<Moment> again;                          // pelo texto da gravação, como quem a repete
+        std::string why;
+        check(read_moments(MomentsHeader + write_moment(m, {}), again, why) && again.size() == 1, "a gravação volta: " + why), actions.read(again[0]);
+        GameFrame f{actions, {400, 200, {}}, seconds, actions.cursor};
+        said.clear(), g.update(f);
+        return said;
+    };
+    const auto is = [&](const std::string& got, const std::string& right, const char* what) { check(got == right, std::string(what) + ": " + got); };
+    is(frame({}), "- - - -; ", "sem dedo nem mouse, nada");
+    is(frame({{7, 200, 100}}), "1000,500 - - 1000,500; ", "um dedo, no meio");
+    is(frame({{7, 220, 100}, {9, 300, 160}}), "1010,500 1050,530 - 1010,500; ", "dois, cada um no número dele");
+    is(frame({{9, 300, 120}}), "- 1050,510 - -; solta 1; ", "o primeiro solta, e o segundo continua o segundo");
+    is(frame({{9, 300, 120}, {4, 100, 100}}), "950,500 1050,510 - 950,500; ", "quem encosta depois fica com o número livre");
+    g.editor().run("mover peca=\"camera\" em=[1100, 500]"), g.show(400, 200);
+    is(frame({{9, 300, 120}, {4, 100, 100}}), "1050,500 1150,510 - 1050,500; ", "a câmera anda, e o dedo parado está em outro lugar da cena");
+    frame({});
+    is(frame({{1, 20, 20}, {2, 200, 100}}), "1100,500 - - 1100,500; ", "o dedo num botão da tela não é do jogo");
+    frame({});
+    std::string brief = frame({{3, 200, 100}}, .001f);
+    brief += frame({}, .001f), brief += frame({});
+    is(brief, "1100,500 - - 1100,500; ", "o toque mais curto que um passo vale um passo");
+    is(frame({}), "- - - -; solta 1; ", "e solta no outro");
+    is(frame({}), "- - - -; ", "uma vez só");
+    mouse = Vec2{240, 100};
+    is(frame({}), "- - - 1120,500; ", "o mouse solto tem lugar, e não é dedo");
+    frame({{-1, 260, 100}}), mouse = Vec2{280, 100};
+    is(frame({}), "- - - 1140,500; solta 1; ", "solto o botão, o cursor é o de agora, e não o de onde soltou");
+    frame({{-1, 260, 100}}), lost = true;
+    is(frame({{-1, 260, 100}}), "- - - -; ", "com outra janela na frente, não há mouse, e o dedo some sem soltar");
+    lost = false, mouse = Vec2{240, 100};
+    corner.on = true;
+    corner.on = false, frame({}), frame({{-1, 240, 100}}), corner.on = true;
+    is(frame({{-1, 240, 100}}), "- - - -; ", "a tela por cima fica com o dedo e com o mouse");
+    is(frame({}), "- - - -; ", "e soltar com ela aberta não é com o jogo");
+    frame({{-1, 240, 100}});
+    corner.on = false;
+    is(frame({{-1, 240, 100}}), "- - - 1120,500; ", "fechada, o dedo que a fechou não vale até soltar");
+    frame({});
+    is(frame({{-1, 240, 100}}), "1120,500 - - 1120,500; ", "e apertado de novo, vale");
+    check(g.troubles.empty(), all(g.troubles));
+}
+// Dois scripts que se trocam um pelo outro no começo, com um aviso à espera: o passo termina, com aviso, e o que se acerta em poucas trocas ouve.
+static void swaps_forever() {
+    struct Bell : Module { void step(Game& g, float) override { g.send("a", "sino"), g.send("b", "sino"); } };
+    std::vector<std::unique_ptr<Module>> list;
+    list.push_back(std::make_unique<Bell>());
+    const auto swap = [](const char* to) { return "mudar(\"a\", \"script.arquivo\", \"" + std::string(to) + "\")\n"; };
+    write("pequeno/um.lua", "function comeco() " + swap("dois.lua") + " end\nfunction sino() dizer(\"um\") end\n"), write("pequeno/dois.lua", swap("um.lua") + "function sino() dizer(\"dois\") end\n");  // o segundo, já ao ser lido
+    write("pequeno/vai.lua", "function comeco() dizer(\"vai\"); mudar(\"b\", \"script.arquivo\", \"fica.lua\") end\n"), write("pequeno/fica.lua", "function comeco() dizer(\"fica\") end\nfunction sino() dizer(\"ouviu\") end\n");
+    Game g(std::move(list));
+    std::string said;
+    g.says = [&](const std::string& line) { said += line + "; "; };
+    if (!small(g, "\n[a]\nscript.arquivo = \"um.lua\"\n\n[b]\nscript.arquivo = \"fica.lua\"\n")) return;
+    said.clear(), g.editor().run("mudar peca=\"b\" campo=\"script.arquivo\" valor=\"vai.lua\""), g.step();
+    check(said == "vai; fica; ouviu; ", "a que se acerta numa troca ouve, e cada começo vem uma vez: " + said);
+    write("pequeno/le.lua", "dizer(\"le\")\nmudar(\"b\", \"script.arquivo\", \"fica.lua\")\n");
+    said.clear(), g.editor().run("mudar peca=\"b\" campo=\"script.arquivo\" valor=\"le.lua\""), g.step();
+    check(said == "le; fica; ouviu; ", "trocado já ao ser lido, também: " + said);
+    g.step(), g.step();
+    check(g.troubles.size() == 1 && g.troubles[0].find("a: trocou de script mais de") != std::string::npos, "a que não se acerta avisa, e o jogo segue: " + all(g.troubles));
+}
 // Scripts que se avisam: o aviso espera quem está rodando voltar, chega na ordem, e quem cai ou não para não derruba o resto.
 static void waits_turn() {
     struct Post : Module {
@@ -805,7 +889,7 @@ static void fresh_project() {
     const auto run = [&](const char* way, int steps) { g.hold("direita", 0), g.hold("esquerda", 0), g.hold(way, 1); for (int i = 0; i < steps; i++) g.step(); g.show(1280, 720); };
     run("direita", 180);
     const double middle = x_of(g);
-    check(near(middle, 120 + 4 * 3 * 16, .1) && g.camera.at.x == float(middle), "três segundos a quatro metros por segundo, com a câmera atrás: " + std::to_string(middle));
+    check(near(middle, 120 + 4 * 3 * 16, 3) && g.camera.at.x == float(middle), "três segundos a quatro metros por segundo, menos o arranque, com a câmera atrás: " + std::to_string(middle));
     check(shown(g, "arte/heroi.png").size() == 1 && shown(g, "arte/ceu.png").size() > 1 && shown(g, "arte/serras.png").size() > 1 && shown(g, "arte/azulejos.png").size() > 60, "aparecem o personagem, o fundo e o chão");
     check(!shown(g, "arte/heroi.png")[0].flip_x && g.solid({float(middle), 209}) && !g.solid({float(middle), 207}), "ele anda virado para a frente, com os pés no chão");
     run("direita", 1200);
@@ -813,6 +897,12 @@ static void fresh_project() {
     check(end < 58 * 16 && end > 57 * 16 && near(g.camera.at.x, 60 * 16 - 160) && g.editor().piece("heroi")->text("quadros.toca") == "para", "na parede ele para, e a câmera não passa da beira do mapa: " + std::to_string(end));
     run("esquerda", 30);
     check(x_of(g) < end - 20 && shown(g, "arte/heroi.png")[0].flip_x, "volta virado para trás");
+    const auto y = [&] { return double(g.scene().place("heroi").at.y); };
+    const double floor = y();
+    double top = floor;
+    g.hold("pular", 1), g.hold("pular", 0);
+    for (int i = 0; i < 90; i++) g.step(), top = std::min(top, y());
+    check(near(floor - top, 36, 1.5) && near(y(), floor, .1), "pula a altura que a cena diz, e volta ao chão: " + std::to_string(floor - top));
     check(g.troubles.empty(), all(g.troubles));
 }
 
@@ -842,7 +932,7 @@ int main(int argc, char** argv) {
     if (how == "--novo") fresh_project();
     else if (how == "--guia") guide();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds(), deals_cards();
+    else projects(), build(), plays(), keeps_time(), shows(), removes(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), closes_in_order(), serves_match(), talks(), points(), swaps_forever(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds(), deals_cards();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

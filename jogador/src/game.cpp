@@ -181,6 +181,12 @@ std::vector<ScriptFunction> Game::functions() {
     };
     ours.push_back({"acao", "Diz quanto uma ação do jogador está apertada.", {input}, "de 0 a 1", ask([](const Input& i) { return Value(i.value); })});
     ours.push_back({"apertou", "Diz se a ação começou neste passo.", {input}, "sim ou não", ask([](const Input& i) { return Value(i.pressed); })});
+    ours.push_back({"dedo", "Diz onde um dedo, ou o mouse apertado, está na cena. O número dele não muda até ele soltar.", {{"numero", "1 é o primeiro que encostou; 2, o segundo", Rule::Whole, 1, double(MostFingers), false}}, "{x, y}, ou nada se ele não encosta",
+                    [this, number](const Arguments& with) { const auto at = finger(with.contains("numero") ? size_t(number(with, "numero")) - 1 : 0); return at ? ScriptReply{Value(Value::Numbers{double(at->x), double(at->y)}), ""} : ScriptReply{}; }});
+    ours.push_back({"soltou", "Diz se o dedo, ou o botão do mouse, soltou neste passo. O que sumiu porque a janela perdeu a vez, ou porque uma tela ficou com ele, não soltou.", {{"numero", "o mesmo de dedo", Rule::Whole, 1, double(MostFingers), false}}, "sim ou não",
+                    [this, number](const Arguments& with) { return ScriptReply{Value(bool(lifted[with.contains("numero") ? size_t(number(with, "numero")) - 1 : 0])), ""}; }});
+    ours.push_back({"cursor", "Diz onde o mouse está na cena, também sem apertar; num jogo de dedo, onde está o primeiro dedo.", {}, "{x, y}, ou nada",
+                    [this](const Arguments&) { const auto at = mouse ? std::optional(in_scene(*mouse)) : finger(0); return at ? ScriptReply{Value(Value::Numbers{double(at->x), double(at->y)}), ""} : ScriptReply{}; }});
     ours.push_back({"pontos", "Converte metros em pontos da cena, pela medida do projeto.", {{"metros", "quantos metros", Rule::Number}}, "os pontos",
                     [this, number](const Arguments& with) { return ScriptReply{Value(number(with, "metros") * double(project.points_per_metre)), ""}; }});
     ours.push_back({"solido", "Diz se há um azulejo sólido num ponto da cena.", {{"x", "em pontos", Rule::Number}, {"y", "em pontos", Rule::Number}}, "sim ou não",
@@ -224,11 +230,11 @@ void Game::hold(std::string_view input, float value) {
     i->second.value = value;
 }
 // No meio do passo, um script pode ter apagado a peça de outro, ou trocado o script dela: a lista de quem roda só se acerta no passo seguinte.
-bool Game::has_script(const std::string& piece, const std::string& script) const {
-    if (piece == "cena") return true;
-    if (piece.find('/') == piece.npos) { const auto p = live->scene().pieces.find(piece); return p != live->scene().pieces.end() && p->second.text("script.arquivo") == script; }
+std::string Game::script_of(const std::string& piece) const {
+    if (piece == "cena") return live->scene().self.text("script.arquivo");
+    if (piece.find('/') == piece.npos) { const auto p = live->scene().pieces.find(piece); return p == live->scene().pieces.end() ? "" : p->second.text("script.arquivo"); }
     const auto p = live->piece(piece);
-    return p && p->text("script.arquivo") == script;
+    return p ? p->text("script.arquivo") : "";
 }
 const std::vector<Source>& Game::sources(size_t input) {
     static const std::vector<Source> all[] = {
@@ -247,7 +253,22 @@ void Game::bind(Actions& actions) const {
     for (size_t i = 0; i < std::size(Inputs); i++) actions.bind(int(i), sources(i));
     actions.bind(Tap, {Source::tap()});
 }
+std::optional<Vec2> Game::finger(size_t number) const { const auto& p = points[number]; return p && !p->stale ? std::optional(in_scene(p->at)) : std::nullopt; }
 void Game::feed(const GameFrame& f) {
+    const bool kept = f.taken || f.held || f.actions.lost;  // um módulo ficou com a entrada, ou outra janela
+    if (kept) lifted = {};
+    screen = f.view, mouse = kept ? std::nullopt : f.mouse;
+    auto fingers = f.actions.fingers();
+    for (size_t i = 0; i < points.size(); i++) {
+        auto& p = points[i];
+        if (!p) continue;
+        const auto now = std::find_if(fingers.begin(), fingers.end(), [&](const Finger& one) { return one.id == p->id; });
+        p->here = now != fingers.end();
+        if (p->here) p->at = {now->x, now->y}, fingers.erase(now);
+        else if (p->seen || p->stale || kept) lifted[i] = !p->stale && !kept, p.reset();    // o que nenhum passo viu ainda espera um: toque mais curto que ele também vale
+    }
+    for (const Finger& one : fingers) if (const auto free = std::find(points.begin(), points.end(), std::nullopt); free != points.end()) *free = Point{.id = one.id, .at = {one.x, one.y}};
+    if (kept) for (auto& p : points) if (p) p->stale = true;
     for (size_t i = 0; i < std::size(Inputs); i++) {
         Input& in = inputs.find(Inputs[i])->second;
         const float value = f.actions.value(int(i));
@@ -261,24 +282,42 @@ void Game::feed(const GameFrame& f) {
 }
 void Game::update(GameFrame& f) {
     if (busy("update")) return;
-    asked = 0;
+    asked = 0, swaps.clear();
     for (auto part = parts.rbegin(); part != parts.rend(); ++part) (*part)->input(*this, f);
     feed(f);
     if (const auto at = f.actions.place(Tap); at && f.actions.pressed(Tap) && !f.taken && !f.held) touch(*at, f.view);
     arrive();
     if (!f.held) advance(f.seconds);
 }
-void Game::send(const std::string& piece, std::string_view event, const std::vector<Value>& with) {
-    if (running && ++asked > MostNotices) return trouble(file + ": passou de " + std::to_string(MostNotices) + " avisos entre scripts num passo só, e os outros se perderam: dois deles se avisam sem parar?");
-    notices.push_back({piece, std::string(event), with});
+size_t Game::hearer(const std::string& piece) {
+    const auto i = brains.find(piece);
+    if (i == brains.end()) return 0;
+    if (i->second.file == script_of(piece)) return i->second.number;
+    if (!running) brains.erase(i);
+    return 0;
+}
+size_t Game::send(const std::string& piece, std::string_view event, const std::vector<Value>& with) {
+    if (running && ++asked > MostNotices) return trouble(file + ": passou de " + std::to_string(MostNotices) + " avisos entre scripts num passo só, e os outros se perderam: dois deles se avisam sem parar?"), 0;
+    size_t heard = 0;
+    notices.push_back({piece, std::string(event), with, running ? nullptr : &heard});  // sem script rodando, a fila acaba antes de voltar daqui
     deliver();
+    return heard;
 }
 void Game::deliver() {
     while (!running && !notices.empty()) {
         const Notice n = std::move(notices.front());
         notices.pop_front();
-        const auto i = brains.find(n.piece);
-        if (i == brains.end() || i->second.script->error() || !has_script(n.piece, i->second.file)) continue;
+        const std::string script = script_of(n.piece);
+        auto i = brains.find(n.piece);
+        if (i == brains.end() || i->second.file != script) {  // nasceu, ou trocou de script, neste passo: começa agora, para não perder o aviso. O passo dele é o próximo
+            if (script.empty() || n.event == Script::Step || n.event == Script::Start) continue;  // o começo é de quem o pediu: o novo tem o dele
+            if (++swaps[n.piece] > MostSwaps) { trouble(file + ": " + n.piece + ": trocou de script mais de " + std::to_string(MostSwaps) + " vezes num passo só, e perdeu avisos: dois deles se trocam um pelo outro?"); continue; }
+            notices.push_front(n);
+            if (!begin(n.piece, script)) notices.pop_front();
+            continue;
+        }
+        if (i->second.script->error()) continue;
+        if (n.heard) *n.heard = i->second.number;
         running = true;
         const bool fine = i->second.script->send(n.event, n.with);
         running = false;
@@ -334,15 +373,21 @@ void Game::refresh() {
     for (const auto& [id, p] : view.pieces) look_at(id, p);
     std::sort(born.begin(), born.end());                    // a mesma ordem dos passos
     for (const auto& [id, s] : born) {
-        if (!has_script(id, s)) continue;
-        if (brains.size() >= MostScripts) { trouble(file + ": passou de " + std::to_string(MostScripts) + " peças com script, e as outras ficam sem"); break; }
-        Brain& b = brains[id];
-        b.file = s, b.script = lua_script(offered, limits, project_files(folder));
-        running = true;                                     // ler já roda o que está fora das funções
-        if (inside(s) && !b.script->open(path(s), s)) trouble(b.script->error()->say());
-        running = false;
-        notices.push_front({id, Script::Start, {id}}), deliver();  // antes de qualquer aviso que ele tenha pedido ao ser lido
+        if (script_of(id) != s || brains.contains(id)) continue;  // um aviso pode tê-lo começado antes da vez dele
+        if (!begin(id, s)) break;
+        deliver();
     }
+}
+bool Game::begin(const std::string& id, const std::string& s) {
+    brains.erase(id);                                       // o que ela tinha antes
+    if (brains.size() >= MostScripts) return trouble(file + ": passou de " + std::to_string(MostScripts) + " peças com script, e as outras ficam sem"), false;
+    Brain& b = brains[id];
+    b.file = s, b.script = lua_script(offered, limits, project_files(folder)), b.number = ++births;
+    running = true;                                         // ler já roda o que está fora das funções
+    if (inside(s) && !b.script->open(path(s), s)) trouble(b.script->error()->say());
+    running = false;
+    notices.push_front({id, Script::Start, {id}});          // antes de qualquer aviso que ele tenha pedido ao ser lido
+    return true;
 }
 void Game::animate(float seconds) {
     std::vector<std::pair<std::string, std::string>> cues;
@@ -355,13 +400,18 @@ void Game::animate(float seconds) {
 }
 void Game::step() {
     if (busy("step")) return;
-    asked = 0;
+    asked = 0, swaps.clear();
     for (const auto& part : parts) part->before(*this, Step);
     refresh();
     tell(Script::Step, {Step});
     for (const auto& part : parts) part->step(*this, Step);
     animate(Step);
     for (auto& [name, i] : inputs) i.pressed = false;
+    for (size_t i = 0; i < points.size(); i++) {
+        auto& p = points[i];
+        lifted[i] = p && !p->here;                          // o toque mais curto que um passo encosta neste, e solta no outro
+        if (p) { if (p->here) p->seen = true; else p.reset(); }
+    }
     arrive();
 }
 void Game::advance(float seconds) {

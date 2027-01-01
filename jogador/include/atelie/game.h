@@ -2,6 +2,7 @@
 // Um jogo 2D rodando: abre a pasta de um projeto, carrega a cena, as imagens, os quadros, os azulejos e os scripts, e anda passo a passo. Aqui não há
 // placa de vídeo nem janela: quem mostra é o programa `jogador`. Guia em docs/projeto.md.
 #pragma once
+#include <array>
 #include <deque>
 #include <functional>
 #include <iterator>
@@ -48,6 +49,7 @@ public:
     virtual void close(Game&) {}                            // a cena vai sair, ou o jogo vai fechar: os scripts já saíram, e a cena ainda está lá. O último a abrir fecha primeiro
 };
 std::vector<std::unique_ptr<Module>> modules(Sound&);       // os que o jogador usa. O som vive mais que eles; com Output::Memory, não se ouve nada e tudo segue igual
+std::unique_ptr<Module> physics();                          // a física 2D, que `modules` já traz: docs/fisica-na-cena.md
 
 class Game {
 public:
@@ -55,10 +57,14 @@ public:
     static constexpr int MostSteps = 5;                     // de uma vez: se a máquina não dá conta, o jogo anda mais devagar, e não trava
     static constexpr size_t MostScripts = 1000;             // peças com script: a partir daí, as outras ficam sem, com aviso
     static constexpr size_t MostNotices = 10000;            // num passo, dos que nascem de dentro de um script: uma porta que avisa a outra, que avisa a primeira, não prende o jogo
+    static constexpr int MostSwaps = 10;                    // de script, para a mesma peça entre dois passos: dois que se trocam um pelo outro não prendem o jogo
     static constexpr const char* Inputs[] = {"esquerda", "direita", "cima", "baixo", "pular", "agir", "voltar"};  // o que o script pergunta em `acao`
     struct Picture { std::string file; Filter filter; int width, height; };  // `width` zero: não abriu
     struct Ground { std::string piece; const TileMap* map; Vec2 at; Cells bounds; };  // um mapa de azulejos da cena, e onde fica o lugar 0 0 dele
 
+    struct Figure { Vec2 size, anchor{.5f, .5f}; };         // a imagem de uma peça, em pontos e sem a escala: o tamanho, e o ponto dela que fica no lugar da peça
+
+    static constexpr size_t MostFingers = 10;               // os que o script lê em `dedo`
     static constexpr int Tap = int(std::size(Inputs));      // a ação do toque que vai para as peças
     static constexpr int FirstFree = 100;                   // as ações antes desta são do jogador
     static const std::vector<Source>& sources(size_t input);  // de onde vem cada uma das `Inputs`, na ordem. A primeira é uma tecla
@@ -73,9 +79,12 @@ public:
     void hold(std::string_view input, float value);         // quanto uma das `Inputs` está apertada, de 0 a 1; nome que não há é ignorado
     void advance(float seconds);                            // o tempo que passou de verdade: dá os passos inteiros que cabem nele, até `MostSteps`
     void step();                                            // um passo
-    // Ao script daquela peça, se ela tem um. Chamado por uma função que um script usou, o aviso espera: chega logo que esse script volta, na ordem
+    // Ao script daquela peça, se ela tem um; o que ainda não começou começa antes de ouvir. Chamado por uma função que um script usou, o aviso espera: chega logo que esse script volta, na ordem
     // dos pedidos. De lá também não se abre, não se fecha nem se anda o jogo, que avisa e não faz; para trocar de cena há o `go`.
-    void send(const std::string& piece, std::string_view event, const std::vector<Value>& with = {});
+    // Devolve quem ouviu: cada script que começa tem um número só dele. Zero: ninguém, ou o aviso ainda espera.
+    size_t send(const std::string& piece, std::string_view event, const std::vector<Value>& with = {});
+    size_t hearer(const std::string& piece);                // o número do script que ouve agora por ela; zero se não há, se trocou ou se ainda não começou. O trocado acaba aqui: pôr o arquivo de volta começa outro
+    size_t begun() const { return births; }                 // o do último que começou
     void tell(std::string_view event, const std::vector<Value>& with = {});  // a todos os scripts, o da cena também
     void show(int width, int height);                       // enche `sprites` e põe a câmera no lugar, para uma tela deste tamanho
 
@@ -84,6 +93,8 @@ public:
     Editor& editor() { return *live; }                      // por onde tudo muda a cena
     const Scene& scene() { return look(); }                 // com as peças prontas abertas. Vale até a próxima mudança: peça de novo, que só se refaz se ela mudou
     const std::vector<Ground>& grounds() const { return floors; }
+    const std::string& playing() const { return file; }     // o arquivo da cena de agora, a partir da pasta do projeto
+    Figure figure(const std::string& id, const Piece&);     // tamanho zero: ela não tem imagem. Numa folha de quadros, a do primeiro
     bool solid(Vec2 at) const;                              // há ali um azulejo de terreno sólido
     std::string path(const std::string& file) const { return folder + "/" + file; }
     bool inside(const std::string& file);                   // ele fica mesmo na pasta do projeto; se não fica, avisa. Pergunte antes de abrir o que um script ou uma cena pediu
@@ -101,14 +112,17 @@ public:
 
 private:
     struct Input { float value = 0; bool pressed = false, stale = false; };  // `stale`: já estava apertada quando um módulo ficou com a entrada
-    struct Brain { std::string file; std::unique_ptr<Script> script; };
+    struct Point { int id; Vec2 at; bool here = true, seen = false, stale = false; };  // um dedo, em pontos da tela. `here`: ainda encosta; `seen`: um passo já o viu; `stale`: um módulo ficou com ele, até soltar
+    struct Brain { std::string file; std::unique_ptr<Script> script; size_t number = 0; };
     struct Body { std::string file; FramePlayer player; };
-    struct Notice { std::string piece, event; std::vector<Value> with; };
+    struct Notice { std::string piece, event; std::vector<Value> with; size_t* heard = nullptr; };  // `heard`: onde dizer quem ouviu
     struct Chart { TileMap map; Cells bounds; };             // a beira se mede uma vez: é preciso varrer o mapa
     const Scene& look();
     bool enter(const std::string& scene);                   // troca já, e joga fora os scripts: nunca de dentro de um
     void leave();                                           // os scripts e os módulos largam a cena
     void feed(const GameFrame&);
+    std::optional<Vec2> finger(size_t number) const;        // onde o dedo está na cena, na camada do mundo; o primeiro é o zero
+    Vec2 in_scene(Vec2 pixel) const { return camera.to_scene(pixel, {}, screen.width, screen.height); }
     void touch(Vec2 pixel, const GameView&);                // avisa o script da imagem da frente, com o lugar na cena
     void arrive() { if (!next.empty()) enter(std::exchange(next, {})); }
     void check(const Scene&);
@@ -117,7 +131,8 @@ private:
     void deliver();                                         // entrega os avisos da fila, se nenhum script está rodando
     void settle();                                          // põe em dia com a cena o que é dela: o chão, os scripts que sumiram e a animação que toca
     void refresh();                                         // isso, e começa os scripts que nasceram
-    bool has_script(const std::string& piece, const std::string& script) const;
+    std::string script_of(const std::string& piece) const;  // o arquivo que ela pede agora; vazio se não há
+    bool begin(const std::string& piece, const std::string& script);  // lê o script dela, e deixa o começo na frente da fila; falso se não cabe mais um
     void lay_floors(const Scene&);
     void animate(float seconds);
     void aim(const Scene&, int width, int height);
@@ -139,11 +154,17 @@ private:
     std::optional<size_t> seen, settled, started;           // em que mudança da cena `whole` foi montada, em qual o resto ficou em dia, e até qual os scripts começaram
     std::vector<ScriptFunction> offered;
     std::map<std::string, Input, std::less<>> inputs;
+    std::array<std::optional<Point>, MostFingers> points;   // o lugar na lista é o número do dedo, e não muda enquanto ele encosta
+    std::array<bool, MostFingers> lifted{};                 // os que soltaram, até um passo ver
+    std::optional<Vec2> mouse;
+    GameView screen;                                        // a do último quadro que chegou
     std::map<std::string, Brain, std::less<>> brains;
     std::map<std::string, Body, std::less<>> bodies;
     std::map<std::string, std::unique_ptr<FrameSheet>> sheets;  // nulo: não abriu
     std::map<std::string, std::unique_ptr<Chart>> maps;
     std::deque<Notice> notices;                             // os que esperam o script que está rodando voltar
+    std::map<std::string, int, std::less<>> swaps;          // quantas vezes um aviso fez começar o script de cada peça neste passo
+    size_t births = 0;
     size_t asked = 0;                                       // quantos já esperaram neste passo
     bool running = false;                                   // há um script rodando
     std::vector<Ground> floors;

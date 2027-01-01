@@ -119,6 +119,9 @@ public:
         for (int i = 1; i < Keyboard::Count; i++) if (p.keyboard.down(InputEnum(i))) m.held.push_back(InputEnum(i));
         for (const InputEnum a : {GPAD_LX, GPAD_LY, GPAD_RX, GPAD_RY}) if (const float v = Keyboard::axis(a); v != 0) m.sticks.push_back({a, v});
         if (p.keyboard.down(MOUSE_1) && !p.mouse.captured) m.fingers.push_back({-1, Mouse::x(), Mouse::y()});
+#ifndef __ANDROID__                                        // lá o motor diz o lugar do último dedo, mesmo depois que ele solta
+        if (!p.mouse.captured && p.keyboard.focused && (Mouse::x() > 0 || Mouse::y() > 0)) m.cursor = Vec2{Mouse::x(), Mouse::y()};  // antes do primeiro movimento o motor diz 0, 0
+#endif
         return m;
     }
     void Draw() override {

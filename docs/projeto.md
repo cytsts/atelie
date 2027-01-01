@@ -9,8 +9,8 @@ python3 ferramentas/novo.py "Meu jogo" --2d --em ~/jogos     # cria ~/jogos/meu-
 build/jogador/jogador ~/jogos/meu-jogo                       # e joga
 ```
 
-**A** e **D**, ou as setas, andam, **F11** enche a tela e **Esc** sai. Mude a velocidade em `scripts/heroi.lua`, rode de novo e veja. Toda a arte do molde
-é feita por código, e o projeto criado é seu, sem precisar dar crédito.
+**A** e **D**, ou as setas, andam, **espaço** pula, **F11** enche a tela e **Esc** sai. Mude `personagem.velocidade` em `cenas/inicio.cena.toml`, rode de novo
+e veja. Toda a arte do molde é feita por código, e o projeto criado é seu, sem precisar dar crédito.
 
 ## A pasta
 
@@ -18,9 +18,9 @@ build/jogador/jogador ~/jogos/meu-jogo                       # e joga
 projeto.toml                 o nome, a primeira cena, a janela e quantos pontos valem um metro
 cenas/inicio.cena.toml       as peças
 mapas/inicio.mapa.toml       o chão de azulejos
-scripts/heroi.lua            como o personagem anda
-regras/andar.lua             a conta de andar, sem tela: o script a inclui
-testes/andar.lua             os testes dela
+scripts/heroi.lua            o que o personagem faz com cada tecla
+regras/animacao.lua          que animação ele toca, sem tela: o script a inclui
+testes/animacao.lua          os testes dela
 arte/                        as imagens, e heroi.quadros.toml, com as animações
 fichas/                      as fichas do jogo, se ele tem: o molde não traz
 ```
@@ -58,6 +58,7 @@ São campos como os outros do [arquivo de cena](formato-da-cena.md), e o script 
 | `imagem.repete` | `true` repete a imagem para os lados, na tela inteira: é como se faz um fundo |
 | `quadros.arquivo`, `quadros.toca` | a [folha de quadros](animacao-em-quadros.md) e a animação que toca; sem `toca`, a primeira do arquivo. Vale no lugar de `imagem.arquivo` |
 | `mapa.arquivo` | o [mapa de azulejos](mapa-de-azulejos.md). O lugar da peça é o canto do azulejo `[0, 0]` |
+| `corpo.tipo`, e os outros de `corpo` e `personagem` | a peça cai, bate, para ou anda: [fisica-na-cena.md](fisica-na-cena.md) |
 | `script.arquivo` | o [script](scripts.md) da peça. Em `[cena]`, o da cena inteira |
 | `camada.ordem`, `camada.paralaxe`, `camada.opacidade`, `camada.visivel` | fazem da peça uma camada, e o número dela é o nome que vai em `imagem.camada`. As do mapa também são camadas |
 | `camera.segue`, `camera.desvio` | o número da peça que a câmera segue, e quantos pontos a mais, `[x, y]` |
@@ -84,6 +85,9 @@ Além dos [comandos e perguntas](scripts.md#o-que-o-script-chama) de sempre:
 |---|---|
 | `acao(nome)` | quanto a ação está apertada, de 0 a 1 |
 | `apertou(nome)` | se ela começou neste passo |
+| `dedo(numero)` | onde um dedo, ou o mouse apertado, está na cena, `{x, y}`, ou `nil` se ele não encosta. Sem número, o primeiro; com 2, o segundo |
+| `soltou(numero)` | se esse dedo, ou o botão do mouse, soltou neste passo |
+| `cursor()` | onde o mouse está na cena, também sem apertar; numa tela de dedo, o mesmo que `dedo()` |
 | `pontos(metros)` | os pontos da cena que valem esses metros |
 | `solido(x, y)` | se há ali um azulejo de terreno `solido` |
 | `abrir(cena)` | nada; troca de cena no fim do passo |
@@ -96,6 +100,7 @@ E o que vem dos módulos e da pasta do projeto, sem configurar nada:
 | [`sortear`, `embaralhar`, `semear`, `relogio`](sorteio-e-conta-longa.md) | a partida | outra semente a cada jogo que abre; a cena seguinte continua os sorteios e o relógio. Com o jogo à espera, o relógio para |
 | [`guardar`, `recuperar`, `espacos`](salvar.md#do-script) | a partida | grava em `~/.local/share/atelie/NOME-DO-JOGO` |
 | [`tocar`, `parar`, `tocando`, `musica`, `volume`](som.md#no-script) | o som | na troca de cena a música continua, e o resto se cala. `em` é em pontos da cena, como `lugar.em`, e quem ouve é a câmera |
+| [`andar`, `pular`, `raio` e as outras](fisica-na-cena.md#o-que-o-script-ganha) | a física | anda depois dos scripts, e avisa com `encostou`, `largou`, `entrou` e `saiu` |
 | [`ficha`, `fichas`](fichas.md) | a pasta `fichas`, se há uma | lê ao abrir. O que um script muda vale até o jogo fechar, também nas outras cenas, e não vai para o disco. Com defeito, o jogo não abre, e diz a linha |
 
 Um exemplo com tudo isso, o script da cena. Falta só dizer qual é, em `[cena]`, com `script.arquivo = "scripts/cena.lua"`, e pôr os sons e as fichas na pasta:
@@ -124,8 +129,14 @@ O teste [new.py](../testes/jogador/new.py) tira este script daqui e o roda num p
 As ações são `esquerda`, `direita`, `cima`, `baixo`, `pular` (espaço), `agir` (E ou Enter) e `voltar` (Backspace), e respondem também ao controle. Com o
 dedo ou o mouse, arrastar e segurar anda para aquele lado, e um toque pula, e também chega à peça tocada. `agir` e `voltar` não têm gesto: num jogo de dedo, são botões na tela.
 
-A peça criada no meio do jogo, com `criar` ou `usar`, ganha o script dela no passo seguinte. Se não se escolhe o número, ele vem em sequência, como
-`bala-00001`, e o mesmo jogo dá sempre os mesmos. A peça apagada no meio do passo não recebe mais nada. Jogando, nada se guarda para desfazer.
+`dedo` lê cada um pelo número, que não muda até ele soltar: o dedo parado num botão da tela não conta. O `nil` nem sempre é soltar: o dedo também some
+quando a janela perde a vez ou uma tela por cima fica com ele. Quem age ao soltar pergunta `soltou`. Puxar e soltar, com `dedo`, está no
+[minigolfe](../exemplos/fisica/minigolfe/scripts/bola.lua). Arrastar também vale como `esquerda` e `direita`, e um toque como `pular`: quem usa `dedo`
+deixa essas ações de lado enquanto ele encosta.
+
+A peça criada no meio do jogo, com `criar` ou `usar`, começa o script dela antes do primeiro aviso que receber, e anda a partir do passo seguinte. Se
+não se escolhe o número, ele vem em sequência, como `bala-00001`, e o mesmo jogo dá sempre os mesmos. A peça apagada no meio do passo não recebe mais
+nada. Jogando, nada se guarda para desfazer.
 
 **Os limites.** Cabem mil peças com script: as outras ficam sem, com aviso. E tudo o que o jogo abre fica na pasta do projeto: caminho com `..`, ou por
 um atalho que leva para fora, é recusado. Vale também para a peça pronta, de `cena.arquivo` ou de `usar`.
@@ -154,7 +165,7 @@ Para entregar o jogo a outra pessoa: `python3 ferramentas/exportar.py build/joga
 
 ## Ligar um módulo
 
-O som e a partida já são módulos; telas e física 2D entram do mesmo jeito, sem mudar o jogador. Cada um é uma classe com as funções de que precisa, e uma linha em
+O som, a partida e a [física 2D](../jogador/src/physics.cpp) já são módulos; as telas entram do mesmo jeito, sem mudar o jogador. Cada um é uma classe com as funções de que precisa, e uma linha em
 [modules.cpp](../jogador/src/modules.cpp):
 
 ```cpp

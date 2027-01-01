@@ -17,5 +17,6 @@ nucleo/externos/cgltf/** linguist-vendored -text
 fisica/externos/jolt/** linguist-vendored -text
 som/externos/miniaudio/** linguist-vendored -text
 som/externos/stb_vorbis/** linguist-vendored -text
+fisica/externos/box2d/** linguist-vendored -text
 # Gerado: ferramentas/mapa.py escrever
 mapa.json linguist-generated

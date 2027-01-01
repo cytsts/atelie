@@ -63,3 +63,5 @@ Projeto novo em 2D: `python3 ferramentas/novo.py "Meu jogo" --2d` cria um jogo q
 Script em vários arquivos: `incluir("regras/mesa.lua")` roda outro arquivo do projeto, e o erro diz o arquivo e a linha certos. `ler_texto("fases/1.txt")` dá o texto de um arquivo.
 A partida inteira se guarda com uma chamada do script: `guardar(jogo)` e `recuperar()`, com listas dentro de listas e a mesma cópia de segurança.
 Testar o jogo sem tela: `build/nucleo/testar PASTA` roda os testes das regras e repete as partidas gravadas; com `--longos`, só os demorados. As sete demos se testam assim. O projeto novo já traz um. Veja `docs/testar-o-jogo.md`.
+Física em 2D, com o Box2D: caixas, rampas, plataformas de um lado só, sensores e raios; o mapa de azulejos vira chão, e há um personagem que anda, pula e empurra. Veja `docs/fisica-2d.md`.
+Física na cena: com `corpo.tipo`, a peça de um projeto 2D cai, bate, é levada ou vira um personagem que anda e pula, sem C++; o script manda nela, sabe quem encostou e lê cada dedo e o mouse em pontos da cena. O projeto novo já usa. Veja `docs/fisica-na-cena.md`.

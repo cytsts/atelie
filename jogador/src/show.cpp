@@ -72,6 +72,18 @@ void Game::aim(const Scene& view, int width, int height) {
     camera.at.x = hold(camera.at.x, g->at.x + float(g->bounds.x0) * w, g->at.x + float(g->bounds.x1 + 1) * w, float(width) / camera.zoom / 2);
     camera.at.y = hold(camera.at.y, g->at.y + float(g->bounds.y0) * h, g->at.y + float(g->bounds.y1 + 1) * h, float(height) / camera.zoom / 2);
 }
+Game::Figure Game::figure(const std::string& id, const Piece& p) {
+    Region r;
+    const std::string frames = p.text("quadros.arquivo"), file = p.text("imagem.arquivo");
+    if (const FrameSheet* s = frames.empty() ? nullptr : sheet(frames); s && !s->clips[0].frames.empty()) r = s->region(s->clips[0].frames[0]);
+    else if (!file.empty()) {
+        const auto cut = numbers(id, p, "imagem.pedaco", {0, 0, 0, 0});
+        const Picture& whole = pictures[size_t(picture(file, p.yes("imagem.lisa") ? Filter::Linear : Filter::Point))];
+        r = cut[2] > 0 ? Region{0, 0, float(cut[2]), float(cut[3])} : Region{0, 0, float(whole.width), float(whole.height)};
+    }
+    const auto size = numbers(id, p, "imagem.tamanho", {double(r.w), double(r.h)}), rest = numbers(id, p, "imagem.apoio", {.5, .5});
+    return {{float(size[0]), float(size[1])}, {float(rest[0]), float(rest[1])}};
+}
 void Game::put(const Scene& view, const std::string& id, const Piece& p, int width) {
     const auto body = bodies.find(id);
     const bool moves = body != bodies.end();

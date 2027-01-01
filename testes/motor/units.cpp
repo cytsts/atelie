@@ -147,16 +147,16 @@ static void actions() {
 static void recordings() {
     Moment a, b;
     a.seconds = 1 / 60.f, a.width = 1080, a.height = 2400, a.mm = 16.1f, a.held = {K_W, GPAD_A}, a.sticks = {{GPAD_LX, -.337f}}, a.fingers = {{0, 512.25f, 900}, {2000000007, 1, 2}};
-    b = a, b.seconds = .1f, b.held.clear(), b.sticks.clear(), b.fingers.clear(), b.look = {-3.5f, 2}, b.lost = true;
+    b = a, b.seconds = .1f, b.held.clear(), b.sticks.clear(), b.fingers.clear(), b.look = {-3.5f, 2}, b.lost = true, a.cursor = Vec2{700.5f, 31};
     const std::string text = MomentsHeader + write_moment(a, {}) + write_moment(b, a);
     std::vector<Moment> list;
     std::string why;
     const bool ok = read_moments(text, list, why) && list.size() == 2;
-    check(ok && list[0].seconds == a.seconds && list[0].held == a.held && list[0].sticks[0].value == a.sticks[0].value && list[0].fingers[0].x == 512.25f && list[0].fingers[1].id == 2000000007 && list[0].mm == a.mm, "o momento gravado volta igual, até a última casa");
+    check(ok && list[0].seconds == a.seconds && list[0].held == a.held && list[0].sticks[0].value == a.sticks[0].value && list[0].fingers[0].x == 512.25f && list[0].fingers[1].id == 2000000007 && list[0].mm == a.mm && list[0].cursor && list[0].cursor->x == 700.5f && list[0].cursor->y == 31 && !list[1].cursor, "o momento gravado volta igual, até a última casa");
     check(ok && list[1].width == 1080 && list[1].look.x == -3.5f && list[1].lost && list[1].held.empty() && MomentsHeader + write_moment(list[0], {}) + write_moment(list[1], list[0]) == text, "a tela só se repete quando muda");
     const std::string head = std::string(MomentsHeader) + "0.1 tela 800 600 4";
     check(read_moments(head + "\n", list, why), "uma linha curta serve");
-    for (const char* bad : {" tecla K_NADA", " dedo 1 2", " dedo 1 2 nan", " dedo 1 2 3 dedo 1 4 5", " pulo", " eixo GPAD_LX", " eixo K_A 1", " eixo GPAD_LX 7", " dedo 9999999999 2 3", " tela 0 0 4", " dedo 1 2 3x"}) check(!read_moments(head + bad + "\n", list, why) && why.find("linha 2") != std::string::npos && list.empty(), bad);
+    for (const char* bad : {" tecla K_NADA", " dedo 1 2", " dedo 1 2 nan", " dedo 1 2 3 dedo 1 4 5", " pulo", " eixo GPAD_LX", " eixo K_A 1", " eixo GPAD_LX 7", " dedo 9999999999 2 3", " tela 0 0 4", " dedo 1 2 3x", " cursor 1", " cursor 1 nan"}) check(!read_moments(head + bad + "\n", list, why) && why.find("linha 2") != std::string::npos && list.empty(), bad);
     check(!read_moments("0.1 tela 800 600 4\n", list, why) && !read_moments(std::string(MomentsHeader) + "0.1\n", list, why) && !read_moments(std::string(MomentsHeader) + "-1 tela 800 600 4\n", list, why), "sem cabeçalho, sem tela ou com tempo negativo, recusa");
 }
 static void brushes(const std::string& font) {
