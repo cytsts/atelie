@@ -34,6 +34,7 @@ private:
     std::string save(int slot) override;
     std::string load(int slot, bool& found) override;
     void trouble(const std::string&) override;
+    Arguments own(const std::string& piece) override;
 
     std::vector<Story::Place> seats();                      // as peças com evento, a cena, e os que correm em toda parte
     void look();                                            // vê de novo que peças há

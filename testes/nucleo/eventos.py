@@ -38,30 +38,30 @@ with tempfile.TemporaryDirectory() as folder:
     assert run(events, game, "--onde", asked[1], asked[2]) == asked[3], run(events, game, "--onde", asked[1], asked[2])
     run(events, game, "--onde", "chave", "nenhuma", code=1)
 
-    # Os três enganos do guia, um de cada tipo.
+    # Os quatro enganos do guia, um de cada tipo.
 
     def swap(name, old, new):
         path = game / name
         text = path.read_text(encoding="utf-8")
         assert old in text, f"{name} não tem mais {old}"
         path.write_text(text.replace(old, new, 1), encoding="utf-8")
-    swap("eventos/bau.evento.toml", 'dar "caldo"', 'dar "cado"')
+    swap("cenas/vila.cena.toml", 'valor.item = "caldo"\nvalor.quantos = 2\n', 'valor.item = "cado"\n')
     swap("eventos/rosa.evento.toml", 'ligar "limoes-entregues"', 'ligar "limoes-entrege"')
-    swap("cenas/vila.cena.toml", 'evento.nome = "bau"', 'evento.nome = "bao"')
+    swap("cenas/vila.cena.toml", 'evento.nome = "bau"\nimagem.arquivo = "arte/bau.png"\nimagem.pedaco = [0, 0, 48, 48]\nlugar.em = [1056', 'evento.nome = "bao"\nimagem.arquivo = "arte/bau.png"\nimagem.pedaco = [0, 0, 48, 48]\nlugar.em = [1056')
     wanted = re.search(r"\$ build/nucleo/eventos meu-jogo\n(.*?)```", guide, re.S)[1]
     said = run(events, game, code=1)
     for line in wanted.splitlines():
         assert line in said, f"o guia diz {line}\ne o programa:\n{said}"
     said = run(rules, game, code=1)
-    assert "  CAIU  a-missao-inteira" in said and "não há o item cado" in said, said
+    assert "  CAIU  a-missao-inteira" in said and "valor.quantos" in said, said
 
     # Mudar pelo terminal, como no guia, e arrumar.
-    swap("eventos/bau.evento.toml", 'dar "cado"', 'dar   "caldo"')
+    swap("eventos/bau.evento.toml", 'dar "eu.item"', 'dar   "eu.item"')
     chest = game / "eventos/bau.evento.toml"
     orders = re.search(r"build/nucleo/eventos --fazer eventos/bau.evento.toml '(.*?)' '(.*?)'\n", guide)
     run(events, "--fazer", chest, orders[1], orders[2])
     text = chest.read_text(encoding="utf-8")
-    assert 'som "sons/bau.wav"\n' in text and "dinheiro 5\n" in text and 'gatilho = "encostar"\n' in text and 'dar "caldo"' in text, text
+    assert 'som "sons/bau.wav"\n' in text and "dinheiro 5\n" in text and 'gatilho = "encostar"\n' in text and 'dar "eu.item"' in text, text
     run(events, "--fazer", chest, 'por pagina="fechado" texto="voar"', code=1)
     assert chest.read_text(encoding="utf-8") == text, "o pedido recusado mudou o arquivo"
     run(events, "--arrumar", chest)

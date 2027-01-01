@@ -18,6 +18,7 @@ static int errors = 0, done = 0;
 static void check(bool right, const std::string& what) { done++; if (!right) errors++, printf("ERRO: %s\n", what.c_str()); }
 static bool has(const std::string& text, std::string_view part) { return text.find(part) != text.npos; }
 static std::string all(const Flaws& list) { std::string s; for (const Flaw& f : list) s += "\n      " + f.say(); return s; }
+static std::string told(const std::vector<std::string>& list) { std::string s; for (const std::string& l : list) s += "\n      " + l; return s; }
 static void write(const fs::path& p, const std::string& text) { fs::create_directories(p.parent_path()); check(save_file(p.string(), text.data(), text.size()), "gravar " + p.string()); }
 
 // ---- o arquivo ----
@@ -83,7 +84,7 @@ static void writes() {
     no(body("agir \"a\""), "só serve nos casos de teste");
     no(body("fala \"a\"", "gatilho = \"pular\"\n"), "linha 5, uma, gatilho: é um destes: agir");
     no(body("fala \"a\"", "cor = 3\n"), "linha 5, uma, cor: não há este campo");
-    no(body("fala \"a\"", "evento.nome = \"x\"\n"), "a página não muda o evento da peça");
+    no(body("fala \"a\"", "evento.nome = \"x\"\n"), "a página não muda o evento da peça"), no(body("fala \"a\"", "valor.item = \"x\"\n"), "nem os valores");
     no("[evento]\nformato = 1\n", "falta uma página");
     no("[evento]\nformato = 2\nnovidade = {a = 1}\n", "foi gravado por um Ateliê mais novo");
     no("[pagina.a]\n", "a primeira tabela é [evento]");
@@ -163,6 +164,8 @@ struct World : StoryWorld {
     bool leaving = false;
     std::function<void()> gone;                             // o que acontece ao mudar de lugar
     std::map<int, std::string> kept;
+    Arguments mine;                                         // os valores da peça p
+    Arguments own(const std::string& p) override { return p == "p" ? mine : Arguments{}; }
     void ask(const StoryAsk& a) override { asked.push_back(a); if (!replies.empty()) { story->answer(replies.front()); replies.pop_front(); } }
     void walk(const StoryRoute& r) override { log.push_back("anda " + r.piece + " " + r.steps[0]), moving.insert(r.piece); }
     bool walking(const std::string& p) override { return moving.contains(p); }
@@ -344,7 +347,49 @@ static void keeps() {
     HeroRules("x.lua", functions, files, why), check(has(why, "devolva uma tabela com novo e cheio"), "regras que não servem: " + why);
 }
 
+// Os valores que a peça dá ao evento dela.
+static void owns() {
+    Stage s;
+    auto& w = s.world;
+    w.mine = {{"item", "limao"}, {"quantos", 3}, {"quem", "@Bia"}, {"cena", "b.cena.toml"}, {"porta", "p2"}, {"caminho", Value::Texts{"cima 1"}}, {"onde", "n"}};
+    w.replies = {true, 1, 4};
+    w.gone = [&] { w.mine.clear(); };                       // ao mudar de cena, a peça fica para trás
+    s.run("dar \"eu.item\" quantos=\"eu.quantos\"\nir \"eu.cena\" em=\"eu.porta\"\nse item=\"eu.item\" quantos=\"eu.quantos\"\n  mover \"eu\" \"eu.caminho\"\nfim\nfala \"{nome.eu.item}: {eu.quantos}, {item.eu.item}\" quem=\"eu.quem\"\nescolha\nopcao \"eu.quem\"\n  ligar \"eu.aberto\"\nfim\nnumero \"?\" em=\"eu.onde\"");
+    check(s.story->count("limao") == 3 && w.log == std::vector<std::string>{"vai b.cena.toml \"p2\" ", "anda p cima 1"}, "o valor entra no campo, e fica com o evento depois de mudar de cena: " + told(w.log));
+    check(w.asked.size() == 3 && w.asked[0].text == "limao: 3, 3" && w.asked[0].who == "Bia" && w.asked[1].options == std::vector<std::string>{"Bia"} && s.story->state.number("n") == 4, "no texto, no nome, na opção e na resposta: " + (w.asked.empty() ? "" : w.asked[0].text + " " + w.asked[0].who));
+    check(s.story->state.on("#p.aberto"), "e a chave própria continua a ser outra coisa");
+    w.gone = {}, w.log.clear(), w.mine = {{"item", 3}, {"quantos", -2}};
+    s.run("se item=\"eu.item\"\n  ligar \"k1\"\nsenao\n  ligar \"k1\"\nfim\ndar \"limao\" quantos=\"eu.quantos\"\nmusica \"eu.nada\"\nligar \"k2\"");
+    check(w.log.size() == 3 && has(w.log[0], "linha 6, uma: se: item: valor.item: ") && has(w.log[1], "dar: quantos: valor.quantos: -2 passa do limite") && has(w.log[2], "musica: arquivo: a peça não diz valor.nada"), "o que falta ou não serve é dito: " + told(w.log));
+    check(!s.story->state.on("k1") && s.story->state.on("k2") && s.story->count("limao") == 3, "e só aquele comando se pula, com o bloco dele");
+}
+
 // ---- a pasta ----
+static void own_folder(const fs::path& root) {
+    fs::remove_all(root);
+    const auto put = [&](const char* name, const std::string& text) { write(root / name, text); };
+    const std::string scene = "[cena]\nformato = 1\ntipo = \"2d\"\n";
+    put("idiomas/pt-BR.idioma.toml", "[idioma]\nformato = 1\nnome = \"P\"\na.ola = \"{eu.nota} {nome.eu.item}\"\na.outro = \"{eu.fundo}\"\n");
+    put("fichas/item.tipo.toml", "[tipo]\nformato = 1\nnome = \"I\"\n\n[campos.nome]\nnome = \"N\"\ntipo = \"texto\"\nate = 9\npadrao = \"\"\n"), put("fichas/item.fichas.toml", "[fichas]\nformato = 1\n\n[caldo]\n");
+    put("eventos/estado.toml", "[estado]\nformato = 1\nem_toda_cena = [\"dentro\"]\n");
+    put("eventos/bau.evento.toml", body("dar \"eu.item\" quantos=\"eu.quantos\"\nfala \"eu.fala\"\nir \"eu.cena\" em=\"eu.porta\"\nchamar \"dentro\"\nchamar \"eu.depois\"")), put("eventos/dentro.evento.toml", body("fala \"@a.ola\"")), put("eventos/fim.evento.toml", body("esperar \"eu.tempo\""));
+    const auto piece = [](const char* name, const char* more) { return "\n[" + std::string(name) + "]\nevento.nome = \"bau\"\nvalor.cena = \"cenas/b.cena.toml\"\nvalor.depois = \"fim\"\nvalor.nota = 1\n" + more; };
+    put("cenas/b.cena.toml", scene + "\n[porta]\n");
+    put("cenas/a.cena.toml", scene + piece("certo", "valor.fala = \"oi\"\nvalor.item = \"caldo\"\nvalor.porta = \"porta\"\nvalor.quantos = 2\nvalor.tempo = 1\n") + piece("errado", "valor.fala = \"@a.outro\"\nvalor.item = \"cado\"\nvalor.porta = \"certo\"\nvalor.quantos = 0\n"));
+    put("testes/t.eventos.toml", "[teste]\nformato = 1\n\n[caso.um]\nfaz = '''\nagir \"bau\" peca=\"certo\"\nespera fala=\"@a.ola\" item=\"caldo\" quantos=2 cena=\"cenas/b.cena.toml\"\n'''\n");
+    Flaws flaws;
+    const Tales t = Tales::load(root.string(), flaws);
+    check(flaws.empty(), "a pasta se lê:" + all(flaws));
+    const Flaws found = t.check();
+    const char* wanted[] = {"linha 17, errado, valor.fundo: falta, e quem o usa é idiomas/pt-BR.idioma.toml, a.outro", "linha 17, errado, valor.tempo: falta, e quem o usa é eventos/fim.evento.toml: linha 6, uma", "errado, valor.item: não há o item cado; há caldo", "errado, valor.item: não há item nem herói chamado cado", "errado, valor.porta: não há a peça certo em cenas/b.cena.toml", "errado, valor.quantos: 0 passa do limite",
+                            "eventos/estado.toml: linha 3, em_toda_cena: o evento dentro usa eu.nota"};
+    for (const char* w : wanted) check(has(all(found), w), std::string("a conferência dos valores diz \"") + w + "\":" + all(found));
+    check(found.size() == std::size(wanted) && !has(all(found), "certo, valor"), "e só isso:" + all(found));
+    std::vector<std::string> said;
+    std::string why;
+    const EventReport r = run_event_tests(t, "t", read_safely((root / "testes/t.eventos.toml").string(), why).value_or(""), "", [&](const std::string& line) { said.push_back(line); });
+    check(r.ran == 1 && !r.fell, "o teste em texto usa os valores da peça na cena: " + told(said));
+}
 static void folder(const fs::path& root) {
     fs::remove_all(root);
     const auto put = [&](const char* name, const std::string& text) { write(root / name, text); };
@@ -431,7 +476,7 @@ int main(int argc, char** argv) {
     const std::string what = argc > 1 ? argv[1] : "";
     if (what.empty()) return fprintf(stderr, "uso: atelie_events_test PASTA | --tempo\n"), 2;
     if (what == "--tempo") return times() ? 1 : 0;
-    writes(), edits(), any_text(), commands(), pages(), loops(), ends(), keeps(), folder(what);
+    writes(), edits(), any_text(), commands(), pages(), loops(), ends(), keeps(), owns(), folder(what), own_folder(what + std::string("-valores"));
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

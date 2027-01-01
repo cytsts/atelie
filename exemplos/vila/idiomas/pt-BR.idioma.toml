@@ -3,7 +3,7 @@
 formato = 1
 nome = "Português do Brasil"
 chegada.ola = "Enfim, a vila. Dona Rosa mora perto do poço: diga a ela que {heroi.1} chegou."
-bau.achou = "Havia dois vidros de {nome.caldo}. Agora são {item.caldo}."
+bau.achou = "No baú: {nome.eu.item}, {eu.quantos}. Agora você tem {item.eu.item}."
 porta.trancada = "A porta da adega está trancada."
 porta.abriu = "A chave serve. A porta se abre."
 nilo.nome = "Seu Nilo"

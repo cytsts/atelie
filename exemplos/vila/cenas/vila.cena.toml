@@ -17,6 +17,8 @@ evento.nome = "bau"
 imagem.arquivo = "arte/bau.png"
 imagem.pedaco = [0, 0, 48, 48]
 lugar.em = [416, 200]
+valor.item = "caldo"
+valor.quantos = 2
 
 [bau-2]
 nome = "Baú do canto"
@@ -24,6 +26,8 @@ evento.nome = "bau"
 imagem.arquivo = "arte/bau.png"
 imagem.pedaco = [0, 0, 48, 48]
 lugar.em = [1056, 560]
+valor.item = "limao"
+valor.quantos = 1
 
 [camera]
 nome = "Câmera"

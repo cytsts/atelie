@@ -66,7 +66,7 @@ public:
     StateFile state;
     Cards cards;
     Languages languages;
-    struct Code { std::string event, page; const EventLines* lines; std::vector<int> jumps; std::vector<EventCommand::Order> orders; };
+    struct Code { std::string event, page; const EventLines* lines; std::vector<int> jumps; std::vector<EventCommand::Order> orders; std::vector<bool> own; };  // `own`: a linha usa valores da peça
     static Code code(const std::string& event, const std::string& page, const EventLines&);
     std::map<std::string, EventFile, std::less<>> events;   // "bau", "vila/bau"
     bool any = false;                                       // o projeto tem a pasta eventos/
@@ -82,13 +82,15 @@ public:
     std::string card_name(std::string_view id) const;       // o campo nome do item, ou do herói; sem ele, o próprio
     void compile();                                         // depois de mudar `events`
 
-    std::vector<EventUse> uses(const std::map<std::string, Scene>& scenes) const;  // o mesmo, com as cenas já lidas
+    std::vector<EventUse> uses(const std::map<std::string, Scene>& scenes, Flaws& wrong) const;  // o mesmo, com as cenas já lidas. `wrong`: o valor que falta numa peça, ou que não serve
     std::vector<EventUse> uses() const;                     // de todos os eventos, das cenas, dos scripts e dos textos em cada idioma
     Flaws check() const;                                    // o que não existe, com o arquivo e a linha: lê as cenas, as telas e a pasta. Só para quem faz o jogo
 
 private:
     std::map<std::string, std::vector<Code>, std::less<>> codes;
 };
+
+Arguments own_values(const Piece&);                         // os que ela dá ao evento dela: `valor.item` vem como item
 
 // O que o evento pede a quem está em volta. Os que esperam uma resposta chamam `Story::answer` quando ela vem.
 struct StoryAsk {
@@ -115,6 +117,7 @@ public:
     virtual std::string save(int slot) = 0;
     virtual std::string load(int slot, bool& found) = 0;    // traz o estado e vai para a cena
     virtual void trouble(const std::string&) = 0;
+    virtual Arguments own(const std::string& /*peça*/) { return {}; }  // os valores que ela dá ao evento, sem o "valor."
 };
 
 class Story {
@@ -155,7 +158,7 @@ public:
     bool buy(const std::string& item, long long many = 1, std::optional<long long> price = {});
     bool sell(const std::string& item, long long many = 1, std::optional<long long> price = {});
     long long sale_price(const std::string& item) const { return std::max(0LL, tales.price(item)) / 2; }
-    std::string words(const std::string& written) const;    // a chave do idioma, e o que vai entre chaves
+    std::string words(const std::string& written, const Arguments& own = {}) const;  // a chave do idioma, e o que vai entre chaves; `own`: os valores da peça
     std::string home(const std::string& piece) const { return scene + "#" + piece; }  // de quem são as chaves `eu.NOME`
     bool serves(const Arguments& conditions, const std::string& home, std::string* why = nullptr) const;  // `why`: por que não, em palavras
     std::string at() const;                                 // onde está o que roda agora: arquivo, linha
@@ -169,6 +172,7 @@ private:
         enum { Free, Time, Answer, Walk, Scene, Covered } on = Free;
         std::string what;                                   // a peça que anda, ou a tela
         size_t number = 0;
+        Arguments own = {};                                 // os valores da peça, de quando ele começou: ela pode ficar na cena de antes
         bool old = false, dead = false;                     // do paralelo: a página dele já não vale; a peça dele sumiu, ou ele acabou
     };
     struct Seat { std::string piece, event, home; int page = -2; };

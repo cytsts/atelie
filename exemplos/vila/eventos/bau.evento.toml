@@ -6,7 +6,7 @@ formato = 1
 faz = '''
 ligar "eu.aberto"
 som "sons/bau.wav"
-dar "caldo" quantos=2
+dar "eu.item" quantos="eu.quantos"
 fala "@bau.achou"
 '''
 

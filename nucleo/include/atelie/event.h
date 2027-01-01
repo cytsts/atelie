@@ -49,6 +49,12 @@ struct EventLine {
     static std::optional<EventLine> read(std::string_view text, std::string& why);
 };
 using EventLines = std::vector<EventLine>;
+// O valor que a peça dá ao evento dela: na cena, `valor.item = "limao"`; na linha, "eu.item" no lugar de qualquer valor que não seja chave nem um de uma lista fechada.
+inline constexpr std::string_view OwnPart = "valor.";
+std::string own_value(const EventField&, const Value&);     // o nome dele, ou nada se o valor é um comum
+std::string event_misfit(const EventField&, const Value&);  // por que o valor não serve no campo, ou nada
+bool asks_own(const EventLine&);
+std::string fill_own(EventLine&, const Arguments& own);     // põe os valores da peça no lugar; por que não deu, ou nada
 // Por que estes comandos não servem: nome, campo ou valor errado, e bloco que não fecha. Se o que eles apontam existe, quem sabe é `Tales`.
 Flaws event_flaws(const EventLines&, bool test);
 // Onde cada linha leva quando não segue para a de baixo: o `se` que não serve, o fim do bloco. Um por linha; −1 nas outras.

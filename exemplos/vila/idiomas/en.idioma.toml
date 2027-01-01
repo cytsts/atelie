@@ -3,7 +3,7 @@
 formato = 1
 nome = "English"
 chegada.ola = "The village, at last. Rosa lives near the well: tell her {heroi.1} is here."
-bau.achou = "Two jars of {nome.caldo} inside. Now you have {item.caldo}."
+bau.achou = "In the chest: {nome.eu.item}, {eu.quantos}. Now you have {item.eu.item}."
 porta.trancada = "The cellar door is locked."
 porta.abriu = "The key fits. The door opens."
 nilo.nome = "Nilo"

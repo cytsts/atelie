@@ -14,7 +14,7 @@ build/nucleo/testar ~/vila                           # roda os testes dos evento
 
 ## Quatro eventos
 
-Um **baú**. Ele começa fechado, e a chave `eu.aberto` é só dele: dez baús usam o mesmo arquivo, e cada um se abre uma vez.
+Um **baú**. Ele começa fechado, e a chave `eu.aberto` é só dele: dez baús usam o mesmo arquivo, cada um se abre uma vez, e dá o que a peça diz na cena.
 
 `eventos/bau.evento.toml`
 
@@ -26,7 +26,7 @@ formato = 1
 faz = '''
 ligar "eu.aberto"
 som "sons/bau.wav"
-dar "caldo" quantos=2
+dar "eu.item" quantos="eu.quantos"
 fala "@bau.achou"
 '''
 
@@ -121,7 +121,7 @@ fala "@rosa.depois"
 '''
 ```
 
-Na cena, a peça diz que evento é o dela:
+Na cena, a peça diz que evento é o dela, e o que há de diferente nesta:
 
 ```toml
 [bau-1]
@@ -129,7 +129,14 @@ evento.nome = "bau"
 imagem.arquivo = "arte/bau.png"
 imagem.pedaco = [0, 0, 48, 48]
 lugar.em = [416, 200]
+valor.item = "caldo"
+valor.quantos = 2
 ```
+
+**Os valores da peça.** `valor.NOME`, na cena, é qualquer nome que você escolher. No evento, `"eu.NOME"` vai no lugar de um valor, como em
+`ir "eu.cena" em="eu.porta"`, e no texto se escreve `{eu.quantos}`, `{nome.eu.item}` ou `{item.eu.item}`. Não vale em chave, em que `eu.` é a
+[chave própria](#o-estado-do-jogo), nem nas condições de uma página. A conferência aponta a peça em que falta um, e o que não serve. O evento que já começou
+fica com os valores que leu.
 
 Além de `evento.nome`, a peça pode ter `evento.alcance`, a quantos metros se age, que sem ele é 1, como para falar por cima de um balcão; e
 `evento.tamanho`, `[largura, altura]` em pontos, que dá tamanho a uma peça sem imagem, como a entrada de uma casa.
@@ -248,7 +255,7 @@ Na lista, o campo entre colchetes pode faltar; e o que não tem `=` é o valor p
 | Comando | O que faz | Campos |
 |---|---|---|
 | `responde` | As respostas que as falas de baixo vão pedir, na ordem. | `respostas`: números ou textos |
-| `agir` | Faz a página que vale agora, até o fim. | `evento`: o nome do evento; `[peca=]`: de que peça ele é; sem isto, uma só para cada evento |
+| `agir` | Faz a página que vale agora, até o fim. | `evento`: o nome do evento; `[peca=]`: de que peça ele é, com os valores dela na cena; sem isto, uma só para cada evento |
 | `espera` | Reprova se alguma coisa não está assim. | as [condições](#condições), e mais; `[fala=]`: esta fala apareceu desde o `espera` de antes; `[tocou=]`: este som tocou; `[cena=]`: foi-se para esta cena; `[tela=]`: esta tela abriu |
 
 A lista sai do programa, com `build/nucleo/eventos --comandos`, e é a mesma que a conferência usa.
@@ -295,6 +302,7 @@ O que começa com `@` é uma chave do [idioma](opcoes-e-idiomas.md#os-textos); o
 | `{item.caldo}` | quantos o grupo tem |
 | `{nome.caldo}` | o nome que está na ficha do item, ou do herói. Se ele começa com `@`, também é uma chave |
 | `{heroi.1}` | o nome do primeiro do grupo |
+| `{eu.quantos}` | o [valor](#quatro-eventos) que a peça dá ao evento; também em `{nome.eu.item}` e `{item.eu.item}` |
 
 O que não é um destes é apontado pela conferência, e na tela aparece como foi escrito.
 
@@ -442,9 +450,11 @@ espera chave="adega-aberta" sem_item="chave-da-adega" tocou="sons/porta.wav"
 
 [caso.o-bau-so-da-uma-vez]
 faz = '''
-agir "bau"
-agir "bau"
-espera item="caldo" quantos=3
+agir "bau" peca="bau-1"
+agir "bau" peca="bau-1"
+espera item="caldo" quantos=3 sem_item="limao"
+agir "bau" peca="bau-2"
+espera item="limao" fala="@bau.achou"
 '''
 ```
 
@@ -460,18 +470,19 @@ testes/vila.eventos.toml
 - `agir` faz a página que vale agora, seja qual for o gatilho, até o fim. Esperar, andar e mudar de cena acontecem na hora.
 - `responde` é a fila das respostas, na ordem: o número da opção, o número pedido, ou, na batalha, `"vitoria"`, `"derrota"` ou `"fuga"`. Na loja, o nome do
   item compra um, `"vende caldo"` vende um, e `"sair"` sai. Faltar resposta reprova, e sobrar também.
-- `agir` duas vezes no mesmo evento é a mesma peça: a chave `eu.aberto` fica. Com `peca="bau-2"`, é outra.
+- `agir` duas vezes no mesmo evento é a mesma peça: a chave `eu.aberto` fica. Com `peca="bau-2"`, é outra, com os valores que ela tem na cena.
 
 ## Conferir e procurar
 
 ```
 $ build/nucleo/eventos meu-jogo
-eventos/bau.evento.toml: linha 9, fechado, dar: não há o item cado; há caldo, chave-da-adega, limao
+cenas/vila.cena.toml: linha 16, bau-1, valor.quantos: falta, e quem o usa é eventos/bau.evento.toml: linha 9, fechado
+cenas/vila.cena.toml: linha 20, bau-1, valor.item: não há o item cado; há caldo, chave-da-adega, limao
+cenas/vila.cena.toml: linha 24, bau-2, evento.nome: não há o evento bao; há bau, chegada, entrar, gato, limao, nilo, placa, porta e mais
 eventos/rosa.evento.toml: linha 25, espera, ligar: a chave limoes-entrege não está em eventos/estado.toml
-cenas/vila.cena.toml: linha 16, bau-1, evento.nome: não há o evento bao; há bau, chegada, entrar, gato, limao, nilo, placa, porta e mais
 ```
 
-Ela aponta evento, comum ou de peça, item, herói, chave, variável, cena, peça, tela, som, imagem e texto que não há; bloco sem `fim`; texto com um `{nome}` que não
+Ela aponta evento, comum ou de peça, valor que falta na peça, item, herói, chave, variável, cena, peça, tela, som, imagem e texto que não há; bloco sem `fim`; texto com um `{nome}` que não
 existe, em cada idioma; e a página `"sozinho"` que não muda nada e prenderia o jogo.
 
 ```
@@ -483,7 +494,7 @@ testes/vila.eventos.toml: linha 9, a-missao-inteira: espera chave="limoes-pedido
 testes/vila.eventos.toml: linha 22, recusar-nao-muda-nada: espera sem_chave="limoes-pedidos" fala="@rosa.pena"
 ```
 
-Serve para `chave`, `variavel`, `item`, `heroi`, `evento`, `cena`, `peca`, `tela`, `som` e `texto`, e olha também os scripts.
+Serve para `chave`, `variavel`, `item`, `heroi`, `evento`, `cena`, `peca`, `tela`, `som`, `texto` e `valor`, e olha também os scripts.
 
 **Laço sem espera não prende o jogo.** Um evento faz até 1000 comandos por passo. Passou disso, ele continua no passo seguinte, com um aviso que diz onde está.
 
@@ -613,5 +624,4 @@ Uma página só é conferida de novo quando uma chave, uma variável ou o grupo 
 - **A janela para montar evento**, e os comandos no [MCP](mcp.md). O arquivo, os comandos e a lista que elas vão usar já estão.
 - **Perguntar ao mapa.** Passagem por lado, balcão, região e encontro são da tarefa 5.23. Até ela entrar, só barra o terreno `solido`, e para falar por cima de um
   balcão se usa `evento.alcance`.
-- **O mesmo evento com outro item.** Dez baús com coisas diferentes são dez arquivos: a peça ainda não diz um valor ao evento.
 - **Plural no texto**, como no resto dos [idiomas](opcoes-e-idiomas.md#falta).

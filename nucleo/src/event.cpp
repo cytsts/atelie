@@ -84,7 +84,7 @@ const std::vector<EventCommand>& event_commands() {
             {O::Som, false, "som", "Toca um som.", "som", {name_of("arquivo", "a partir da pasta do projeto", F::Sound), one("volume", "1 é como está no arquivo", Rule::Number, 0, 4)}},
             {O::Musica, false, "musica", "Troca a música; com \"\", ela para.", "som", {one("arquivo", "a partir da pasta do projeto", Rule::Text, 0, 1000, F::Sound, true, true), one("segundos", "em quanto tempo; sem isto, 2", Rule::Number, 0, 60)}},
             {O::Test, false, "responde", "As respostas que as falas de baixo vão pedir, na ordem.", "teste", {one("respostas", "números ou textos", Rule::Any, -Big, Big, F::Nothing, true, true)}, {}, false, false, true},
-            {O::Test, false, "agir", "Faz a página que vale agora, até o fim.", "teste", {name_of("evento", "o nome do evento", F::Event), one("peca", "de que peça ele é; sem isto, uma só para cada evento", Rule::Text, 1, 200)}, {}, false, false, true},
+            {O::Test, false, "agir", "Faz a página que vale agora, até o fim.", "teste", {name_of("evento", "o nome do evento", F::Event), one("peca", "de que peça ele é, com os valores dela na cena; sem isto, uma só para cada evento", Rule::Text, 1, 200)}, {}, false, false, true},
             {O::Test, false, "espera", "Reprova se alguma coisa não está assim.", "teste", {one("fala", "esta fala apareceu desde o `espera` de antes", Rule::Text, 1, 4000, F::Words), one("tocou", "este som tocou", Rule::Text, 1, 1000, F::Sound), one("cena", "foi-se para esta cena", Rule::Text, 1, 1000, F::SceneFile), one("tela", "esta tela abriu", Rule::Text, 1, 200, F::ScreenName)}, {}, false, true, true},
         };
     }();
@@ -182,17 +182,40 @@ static std::string bad_path(const Value& v) {
     }
     return "";
 }
+std::string event_misfit(const F& f, const Value& v) { return f.name == "caminho" ? bad_path(v) : misfit(f, v); }
+static const F* field_of(const EventCommand& c, const std::string& field) {
+    for (const F& f : c.rules) if (f.name == field) return &f;
+    if (c.conditions) for (const F& f : event_conditions()) if (f.name == field) return &f;
+    return nullptr;
+}
+std::string own_value(const F& f, const Value& v) {
+    const auto* t = v.as<std::string>();
+    return t && f.points != F::Switch && f.options.empty() && t->starts_with("eu.") && toml::good_id(std::string_view(*t).substr(3)) ? t->substr(3) : "";
+}
+bool asks_own(const EventLine& l) {
+    const EventCommand* c = event_command(l.name);
+    if (!c || c->test) return false;
+    return std::any_of(l.with.begin(), l.with.end(), [&](const auto& one) { const F* f = field_of(*c, one.first); return f && !own_value(*f, one.second).empty(); });
+}
+std::string fill_own(EventLine& l, const Arguments& own) {
+    const EventCommand* c = event_command(l.name);
+    for (auto& [field, v] : l.with) if (const F* f = c ? field_of(*c, field) : nullptr) if (const std::string name = own_value(*f, v); !name.empty()) {
+        const auto i = own.find(name);
+        if (i == own.end()) return field + ": a peça não diz " + std::string(OwnPart) + name;
+        if (std::string wrong = event_misfit(*f, i->second); !wrong.empty()) return field + ": " + std::string(OwnPart) + name + ": " + wrong;
+        v = i->second;
+    }
+    return "";
+}
 static std::string misfit(const EventCommand& c, const EventLine& l) {
     for (const auto& [field, v] : l.with) {
-        const auto own = std::find_if(c.rules.begin(), c.rules.end(), [&](const F& f) { return f.name == field; });
-        const auto asks = std::find_if(event_conditions().begin(), event_conditions().end(), [&](const F& f) { return f.name == field; });
-        const F* f = own != c.rules.end() ? &*own : c.conditions && asks != event_conditions().end() ? &*asks : nullptr;
+        const F* f = field_of(c, field);
         if (!f) return "não usa " + field;
-        if (std::string wrong = misfit(*f, v); !wrong.empty()) return field + ": " + wrong;
+        if (!c.test && !own_value(*f, v).empty()) continue;  // quem confere é a cena, com o valor de cada peça
+        if (std::string wrong = event_misfit(*f, v); !wrong.empty()) return field + ": " + wrong;
     }
     for (const F& f : c.rules) if (f.needed && !l.with.contains(f.name)) return "falta " + f.name + ", " + f.about;
     if (c.conditions && c.name == "se" && l.with.empty()) return "falta uma condição, como chave=\"porta-aberta\"";
-    if (c.name == "mover") return bad_path(l.with.find("caminho")->second) == "" ? "" : "caminho: " + bad_path(l.with.find("caminho")->second);
     if (c.name == "ir" && l.with.empty()) return "falta cena, em ou os dois";
     if (c.name == "variavel" && l.with.size() < 2) return "falta poe, soma, vezes ou sorteia";
     if (c.name == "efeito") {
@@ -377,7 +400,7 @@ static const std::vector<F>& page_head() {
     return all;
 }
 static std::string misfit_page(const std::string& field, const Value& v) {
-    if (field.find('.') != field.npos) return !good_field(field) ? "o campo da peça é parte.campo" : field.starts_with("evento.") ? "a página não muda o evento da peça" : v.flaw();
+    if (field.find('.') != field.npos) return !good_field(field) ? "o campo da peça é parte.campo" : field.starts_with("evento.") || field.starts_with(OwnPart) ? "a página não muda o evento da peça, nem os valores que ela dá a ele" : v.flaw();
     for (const auto* rules : {&page_head(), &event_conditions()}) for (const F& f : *rules) if (f.name == field) return misfit(f, v);
     return "não há este campo: é gatilho, passa, uma condição, ou parte.campo da peça";
 }

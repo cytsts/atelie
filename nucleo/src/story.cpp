@@ -120,8 +120,8 @@ std::string GameState::read(const std::string& text) {
 
 // ---- os eventos do projeto ----
 Tales::Code Tales::code(const std::string& event, const std::string& page, const EventLines& lines) {
-    Code c{event, page, &lines, event_jumps(lines), {}};
-    for (const EventLine& l : lines) { const EventCommand* e = event_command(l.name); c.orders.push_back(e ? e->order : EventCommand::None); }
+    Code c{event, page, &lines, event_jumps(lines), {}, {}};
+    for (const EventLine& l : lines) { const EventCommand* e = event_command(l.name); c.orders.push_back(e ? e->order : EventCommand::None), c.own.push_back(asks_own(l)); }
     return c;
 }
 void Tales::compile() {
@@ -167,15 +167,16 @@ bool Story::sell(const std::string& item, long long n, std::optional<long long> 
     if (n < 1 || count(item) < n) return false;
     return give(item, -n), state.money = std::min(GameState::MostMoney, state.money + std::max(0LL, price.value_or(sale_price(item))) * n), state.changes++, true;
 }
-std::string Story::words(const std::string& written) const {
+std::string Story::words(const std::string& written, const Arguments& own) const {
     const Languages& l = languages ? *languages : tales.languages;
     const std::string text = l.say(written);
     std::string o;
     for (size_t i = 0; i < text.size();) {
         const size_t end = text[i] == '{' ? text.find('}', i) : text.npos;
         if (end == text.npos) { o += text[i++]; continue; }
-        const std::string place = text.substr(i + 1, end - i - 1), name = place.substr(place.find('.') + 1);
-        if (place == "dinheiro") o += l.number(double(state.money));
+        const std::string place = text.substr(i + 1, end - i - 1), short_name = place.substr(place.find('.') + 1), name = short_name.starts_with("eu.") ? only(own, short_name.substr(3)) : short_name;
+        if (const auto v = place.starts_with("eu.") ? own.find(short_name) : own.end(); v != own.end()) { const auto* t = v->second.as<std::string>(); const auto* n = v->second.as<double>(); o += t ? l.say(*t) : n ? l.number(*n) : v->second.write(); }
+        else if (place == "dinheiro") o += l.number(double(state.money));
         else if (place.starts_with("v.")) o += l.number(state.number(name));
         else if (place.starts_with("item.")) o += l.number(double(count(name)));
         else if (place.starts_with("nome.")) o += l.say(tales.card_name(name));
@@ -266,7 +267,7 @@ const EventPage* Story::page(std::string_view piece) const {
 // ---- rodar ----
 Story::Run Story::fresh(const Seat& s) {
     Run r{s.piece, s.home, {}};
-    r.stack.push_back({&tales.code(s.event, size_t(s.page))}), r.number = ++numbers;
+    r.stack.push_back({&tales.code(s.event, size_t(s.page))}), r.number = ++numbers, r.own = world.own(s.piece);
     return r;
 }
 void Story::stop() {
@@ -290,7 +291,7 @@ bool Story::call(const std::string& event, const std::string& piece) {
 bool Story::call(const Tales::Code& code, const std::string& piece) {
     if (main) return false;
     Run r{piece, home(piece), {}};
-    r.stack.push_back({&code}), r.number = ++numbers, main = std::move(r);
+    r.stack.push_back({&code}), r.number = ++numbers, r.own = world.own(piece), main = std::move(r);
     return true;
 }
 void Story::step(double seconds) {
@@ -354,7 +355,7 @@ bool Story::ready(Run& r, double seconds) {
         const auto* n = v.as<double>();
         const auto* t = v.as<std::string>();
         const int order = f.code->orders[f.at];
-        if (order == Numero) state.set(only(l.with, "em"), n ? *n : 0), f.at++;
+        if (order == Numero) { EventLine own = l; if (f.code->own[f.at]) fill_own(own, r.own); state.set(only(own.with, "em"), n ? *n : 0), f.at++; }
         else if (order == Escolha || order == Batalha) {
             size_t part = f.at;
             for (long long i = 0;;) {                       // de parte em parte, até a escolhida; se ela não está lá, vai ao fim
@@ -369,8 +370,17 @@ bool Story::ready(Run& r, double seconds) {
 }
 bool Story::one(Run& r) {
     Frame& f = r.stack.back();
-    const EventLine& l = (*f.code->lines)[f.at];
     const int jump = f.code->jumps[f.at];
+    EventLine filled;
+    if (f.code->own[f.at]) {
+        filled = (*f.code->lines)[f.at];
+        if (const std::string why = fill_own(filled, r.own); !why.empty()) {  // sem o valor, não se adivinha: pula o comando, com o bloco dele
+            hurt(filled.name + ": " + why);
+            if (event_command(filled.name)->opens) while (f.code->orders[f.at] != Fim) f.at = size_t(f.code->jumps[f.at]);
+            return f.at++, true;
+        }
+    }
+    const EventLine& l = f.code->own[f.at] ? filled : (*f.code->lines)[f.at];
     const auto wait = [&](auto what) { f.at++, r.on = what; return false; };
     const auto next = [&] { f.at++; return true; };
     const auto branch = [&](bool good) { f.at = good ? f.at + 1 : size_t(jump) + 1; return true; };
@@ -381,20 +391,24 @@ bool Story::one(Run& r) {
     const auto yes = [&](const char* name) { const Value* v = find(l, name); const bool* b = v ? v->as<bool>() : nullptr; return b && *b; };
     switch (f.code->orders[f.at]) {
     case Fala: {
-        StoryAsk a{.text = words(only(l.with, "texto"))};
+        StoryAsk a{.text = words(only(l.with, "texto"), r.own)};
         const auto e = tales.events.find(f.code->event);
         const auto usual = [&](const char* name) { return find(l, name) || e == tales.events.end() ? only(l.with, name) : only(e->second.fields, name); };
-        a.who = words(usual("quem")), a.face = usual("rosto");
+        a.who = words(usual("quem"), r.own), a.face = usual("rosto");
         for (size_t i = f.at + 1; i < f.code->orders.size(); i++) if (const auto o = f.code->orders[i]; o != None) { a.followed = o == Escolha || o == Numero; break; }
         return ask(r, std::move(a));
     }
     case Escolha: {
         StoryAsk a{.kind = StoryAsk::Choose};
-        for (int i = jump; f.code->orders[size_t(i)] == Part; i = f.code->jumps[size_t(i)]) a.options.push_back(words(only((*f.code->lines)[size_t(i)].with, "texto")));
+        for (int i = jump; f.code->orders[size_t(i)] == Part; i = f.code->jumps[size_t(i)]) {
+            EventLine part = (*f.code->lines)[size_t(i)];
+            if (const std::string why = fill_own(part, r.own); !why.empty()) hurt("opcao: " + why);
+            a.options.push_back(words(only(part.with, "texto"), r.own));
+        }
         return ask(r, std::move(a));
     }
     case Numero: {
-        StoryAsk a{.kind = StoryAsk::Number, .text = words(only(l.with, "pergunta"))};
+        StoryAsk a{.kind = StoryAsk::Number, .text = words(only(l.with, "pergunta"), r.own)};
         a.least = std::round(amount(find(l, "de"), 0)), a.most = std::max(a.least, std::round(amount(find(l, "ate"), 99)));
         return ask(r, std::move(a));
     }

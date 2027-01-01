@@ -35,7 +35,9 @@ espera chave="adega-aberta" sem_item="chave-da-adega" tocou="sons/porta.wav"
 
 [caso.o-bau-so-da-uma-vez]
 faz = '''
-agir "bau"
-agir "bau"
-espera item="caldo" quantos=3
+agir "bau" peca="bau-1"
+agir "bau" peca="bau-1"
+espera item="caldo" quantos=3 sem_item="limao"
+agir "bau" peca="bau-2"
+espera item="limao" fala="@bau.achou"
 '''

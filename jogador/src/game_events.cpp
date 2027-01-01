@@ -374,4 +374,9 @@ std::string GameEvents::load(int slot, bool& found) {
     return found = true, arrival = *std::exchange(resume, {}), leaving = 2, game->go(arrival->scene), "";
 }
 void GameEvents::trouble(const std::string& what) { game->trouble(what); }
+Arguments GameEvents::own(const std::string& piece) {
+    if (piece == "cena") return own_values(game->scene().self);
+    const auto p = game->scene().pieces.find(piece);
+    return p == game->scene().pieces.end() ? Arguments{} : own_values(p->second);
+}
 }  // namespace atelie
