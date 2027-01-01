@@ -113,19 +113,19 @@ private:
         for (int i = 1; i <= 9; i++) put("casa" + std::to_string(i), "botao-figura", "mesa", {{"figura", "folha.png"}, {"recorte", cut(0)}});
         put("peca", "imagem", "mesa", {{"casa", 5}, {"figura", "folha.png"}, {"recorte", cut(1)}, {"largura", 50}, {"altura", 100}});
         for (int i = 0; i < 12; i++) put("carta" + std::to_string(i), "botao-figura", "mao", {{"figura", "folha.png"}, {"recorte", cut(i % 3)}, {"largura", 150}, {"altura", 210}});
-        s.change("casa9", "escolhido", true);
+        s.change("casa9", "escolhido", true), s.change("carta4", "ativo", false);
         screens.put("mesa", s), screens.open("mesa"), screens.update({});
         const auto spot = [&](const std::string& id) { return screens.shown().back().find(id)->all; };
         const auto shot = shoot();
         bool cells = true, cards = true, seams = true;
         for (int i = 1; i <= 9; i++) { const auto r = spot("casa" + std::to_string(i)); cells = cells && near(shot, at(r.x + r.w * .15f, r.y + r.h * .5f), colors[0]); }
-        for (int i = 0; i < 12; i++) { const auto r = spot("carta" + std::to_string(i)); cards = cards && near(shot, at(r.x + std::min(r.w, spot("carta1").x - spot("carta0").x) * .5f, r.y + r.h * .5f), colors[i % 3]); }
+        for (int i = 0; i < 12; i++) { const auto r = spot("carta" + std::to_string(i)); cards = cards && near(shot, at(r.x + std::min(r.w, spot("carta1").x - spot("carta0").x) * .5f, r.y + r.h * .5f), i == 4 ? mix(hex(0), colors[1], .45f) : colors[i % 3]); }
         const auto a = spot("casa4"), b = spot("casa6");    // da beira da primeira à peça, e dela à última, nenhum ponto é do fundo
         for (float x = a.x + 2 / brush.scale + 4 * screens.unit(); x < b.x + b.w - 2 / brush.scale; x += 1 / brush.scale) { const size_t i = at(x, a.y + a.h * .8f); seams = seams && (near(shot, i, colors[0]) || near(shot, i, colors[1])); }
         const auto p = spot("casa5"), last = spot("casa9");
         expect(cells && seams, "as nove casas aparecem onde a conta diz, sem risco entre elas");
         expect(near(shot, at(p.x + p.w / 2, p.y + p.h / 2), colors[1]), "a peça fica por cima da casa");
-        expect(cards, "de cada carta da mão se vê a beira");
+        expect(cards, "de cada carta da mão se vê a beira, e a desligada é escura, sem mostrar a de baixo");
         expect(near(shot, at(last.x + last.w / 2, last.y + 2 * screens.unit()), screens.theme.chosen), "a escolhida tem a marca");
         screens.find("mesa")->change("peca", "recorte", cut(2)), screens.find("mesa")->change("peca", "casa", 1);
         const auto after = shoot();

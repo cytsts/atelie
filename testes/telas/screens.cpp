@@ -545,7 +545,7 @@ static void figures() {
     check(!colored(p.s.theme.chosen) && !colored(p.s.theme.hint), "sem marca, nada a mais");
     p.s.find("m")->change("carta", "escolhido", true), p.s.find("m")->change("lisa", "destaque", true), paint(), check(colored(p.s.theme.chosen) && colored(p.s.theme.hint), "escolhido e destaque têm a sua cor");
     p.s.find("m")->change("carta", "ativo", false), p.frame(), paint();
-    check(std::any_of(brush.quads.begin(), brush.quads.end(), [](const Brush::Quad& q) { return q.size[1] > 290 && q.textured == 1 && q.color[3] < .6f; }), "o desligado fica apagado");
+    check(std::any_of(brush.quads.begin(), brush.quads.end(), [](const Brush::Quad& q) { return q.size[1] > 290 && q.textured == 1 && q.color[3] == 1 && q.color[0] < .6f; }), "o desligado fica escuro, sem deixar ver através");
     p.touch("carta"), check(p.said().empty(), "e não atende");
     p.s.find("m")->change("carta", "figura", "arte/nao-ha.png"), paint(), check(asked.back() == "arte/nao-ha.png" && brush.quads.size() > 20, "a figura que não há vira uma moldura com o nome dela");
 }

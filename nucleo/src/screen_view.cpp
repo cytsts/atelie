@@ -42,18 +42,19 @@ struct Painter {
     }
     // Uma imagem, ou um botão-figura: a figura inteira, o texto por cima e as marcas.
     void figure(const Screens::Spot& s, const Control& c, bool faded, bool pressed) {
-        const float alpha = faded ? .4f : 1;
-        if (!picture(c, s.all, alpha)) {
-            if (const std::string name = c.text("figura"); !name.empty()) fill(with(t.control, .5f), s.all), line(name, t.quiet, within(s.all, 4), Align::Center, t.small * u);  // a que não há diz o nome
-            else if (s.kind == Control::Figure) fill(with(t.control, alpha), s.all);
+        const size_t from = brush.quads.size();
+        if (!picture(c, s.all)) {
+            if (const std::string name = c.text("figura"); !name.empty()) fill(t.control, s.all), line(name, t.quiet, within(s.all, 4), Align::Center, t.small * u);  // a que não há diz o nome
+            else if (s.kind == Control::Figure) fill(t.control, s.all);
         }
         if (pressed) fill(with(t.pressed, .4f), s.all);
         if (c.yes("destaque")) fill(with(t.hint, .4f), s.all);
         if (const std::string text = c.text("texto"); !text.empty()) {  // do tamanho da figura, e menor se não couber
             const float room = s.all.w * .85f, letter = std::min(s.all.w, s.all.h) * .45f, wide = brush.measure(text, letter).x, fits = std::max(wide > room ? letter * room / wide : letter, t.small * u * .6f);
             const std::string shown = brush.shorten(text, fits, room);
-            brush.text(shown, with(t.text, alpha), s.all.x + s.all.w / 2, s.all.y + (s.all.h - brush.measure(shown, fits).y) / 2, fits, Face::Body, Align::Center, true);
+            brush.text(shown, t.text, s.all.x + s.all.w / 2, s.all.y + (s.all.h - brush.measure(shown, fits).y) / 2, fits, Face::Body, Align::Center, true);
         }
+        if (faded) for (size_t i = from; i < brush.quads.size(); i++) for (int k = 0; k < 3; k++) brush.quads[i].color[k] *= .45f;  // escura, e não transparente: na mão, não mostra a carta de baixo
         if (c.yes("escolhido")) ring(s.all, t.chosen, 6, true);
     }
     void fill(Color c, const Region& r) { brush.box(c, r.x, r.y, r.w, r.h, t.radius * u, true); }
