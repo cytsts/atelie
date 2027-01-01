@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: MIT
+
+[fichas]
+formato = 1
+
+[lanterneira]
+nome = "Lanterneira"
+vida = 26
+vida_cresce = 5
+folego = 12
+folego_cresce = 3
+ataque = 6
+ataque_cresce = 1
+defesa = 5
+defesa_cresce = 1
+espirito = 10
+espirito_cresce = 2.5
+agilidade = 10
+agilidade_cresce = 1.2
+golpes = ["fagulha", "labareda", "clarao", "sol-de-bolso"]
+
+[lenhador]
+nome = "Lenhador"
+vida = 40
+vida_cresce = 8
+folego = 6
+folego_cresce = 1.5
+ataque = 10
+ataque_cresce = 2.5
+defesa = 8
+defesa_cresce = 2
+espirito = 4
+espirito_cresce = 1
+agilidade = 6
+agilidade_cresce = 0.8
+golpes = ["machadada", "fincar-o-pe", "derrubada"]
+
+[raizeira]
+nome = "Raizeira"
+vida = 32
+vida_cresce = 6
+folego = 10
+folego_cresce = 2.5
+ataque = 7
+ataque_cresce = 1.5
+defesa = 6
+defesa_cresce = 1.5
+espirito = 8
+espirito_cresce = 2
+agilidade = 8
+agilidade_cresce = 1
+golpes = ["emplastro", "espinho", "cha-amargo", "jato-da-mina", "roda-de-ervas"]
