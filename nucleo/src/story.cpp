@@ -536,7 +536,9 @@ bool Story::one(Run& r) {
     case Guardar: { if (const std::string why = world.save(slot()); !why.empty()) hurt(why); return next(); }
     case Continuar: {
         bool found = false;
+        const uint64_t luck = yes("outra_sorte") ? uint64_t(match.dice("eventos").between(1, 1'000'000'000'000)) : 0;  // tirada da partida de agora: o percurso gravado continua igual
         if (const std::string why = world.load(slot(), found); !why.empty()) hurt(why);
+        if (found && luck) match.sow(luck);
         if (!found) return next();
         return r.stack.clear(), r.on = Run::Free, false;
     }
