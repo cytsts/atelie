@@ -78,7 +78,7 @@ mudar um, sim, e o servidor segue atendendo as chamadas de antes: [formatos.md](
 
 Se a pasta do projeto tem uma pasta `fichas`, o servidor abre as [fichas do jogo](fichas.md) dela, e o agente as edita pelos comandos
 `criar_ficha`, `apagar_ficha`, `mudar_ficha` e `nomear_ficha`. `ver_fichas` é como ele lê: sem parâmetro, os tipos com os campos e os limites; com
-`tipo`, as fichas dele; com `nome`, uma só. `desfazer`, `refazer` e `fazer` valem para as fichas como para a cena.
+`tipo`, as fichas dele; com `nome`, uma só. A lista que não cabe vem [em partes](#o-teto-de-tamanho), com `desde`, como em `ver`. `desfazer`, `refazer` e `fazer` valem para as fichas como para a cena.
 
 Com as fichas abertas há mais um comando, `gravar_fichas`, que grava na pasta `fichas` só os arquivos que mudaram. Se outro programa escreveu num
 deles desde a leitura, `gravar_fichas` recusa com o motivo e não toca em nada. Ele vai sozinho: dentro de um `fazer` com outros comandos é recusado,
@@ -163,6 +163,7 @@ Toda resposta tem teto, para não encher a memória do agente. Os números são 
 | `resumo` | o do texto, e 200 tipos | entram os tipos mais numerosos que cabem, inteiros; `tipos_de_fora` diz quantos não entraram |
 | `medidas` | 50 peças por pedido | mede as 50 primeiras de `pecas`; `ficaram_de_fora` diz quantas sobraram, para pedir depois |
 | `ver` | o do texto | vai até o fim da última peça que cabe; a última linha é um comentário que diz quantas ficaram de fora e de qual seguir |
+| `ver_fichas` | o do texto | vai até o fim da última ficha que cabe ou, sem `tipo`, do último tipo; a última linha diz quantas ficaram de fora e de qual seguir |
 | `foto`, cada lado | de 64 a 1024 pontos | o pedido é recusado: `foto: largura: 1025 passa do limite, que vai de 64 a 1024` |
 | `foto`, o PNG | 2097152 bytes (2 MiB) | a foto é recusada, e não cortada: peça uma menor. Em base64, na resposta, são até 2,7 MiB |
 | linha de pedido | 1 MiB | é recusada sem ser lida, com o erro -32600 |

@@ -32,7 +32,7 @@ Entre parênteses, o que pode faltar.
 | `apagar_ficha` | `tipo`, `nome` | tira uma ficha; se outra aponta para ela, é recusado |
 | `mudar_ficha` | `tipo`, `nome`, `campo` (`valor`) | dá um valor a um campo de uma ficha; sem `valor`, volta ao padrão |
 | `nomear_ficha` | `tipo`, `nome`, `novo` | muda o nome fixo de uma ficha, e quem apontava para ela acompanha |
-| `ver_fichas` | (`tipo`, `nome`) | mostra os tipos, as fichas de um tipo ou uma ficha, sem mudar nada |
+| `ver_fichas` | (`tipo`, `nome`, `desde`) | mostra os tipos, as fichas de um tipo ou uma ficha, sem mudar nada; o que não cabe em 32 KiB se pede com `desde` |
 | `trazer` | `arquivo` (`nome`, `numero`, `pai`, `em`, `para`) | traz um `.glb` ou `.gltf` de fora para a pasta do projeto e cria a peça que o mostra: [materiais.md](materiais.md) |
 | `revestir` | `peca` (`material`, `parte`) | dá um material do projeto à peça, ou a uma parte do modelo dela |
 

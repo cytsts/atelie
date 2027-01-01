@@ -337,6 +337,21 @@ def cards(folder):
     done = subprocess.run([SERVER, "--pasta", str(folder)], input="", capture_output=True, text=True, timeout=20)
     line = before[:before.index("vida = 120")].count("\n") + 1
     check(done.returncode == 1 and f"fichas/heroi.fichas.toml: linha {line}, lia, vida: 120000 passa do limite, que vai de 1 a 9999" in done.stderr and not done.stdout, f"com ficha errada o servidor não abre, e diz o arquivo, a linha, a ficha, o campo e o motivo: {done.stderr}")
+
+    # Mais fichas do que cabem numa resposta: vêm em partes, e as partes são o arquivo.
+    (kept / "heroi.fichas.toml").write_text(before, encoding="utf-8")
+    foes = (kept / "inimigo.fichas.toml").read_text(encoding="utf-8") + "".join(f'\n[zangao-{n:04d}]\nnome = "Zangão {n}"\nvida = {n + 1}\n' for n in range(2000))
+    (kept / "inimigo.fichas.toml").write_text(foes, encoding="utf-8")
+    agent = Agent("--pasta", str(folder))
+    parts, text, good = [], *agent.call("ver_fichas", tipo="inimigo")
+    while good and "\n# cortado: ficaram de fora " in text and len(parts) < 50:
+        body, _, note = text.rpartition("# cortado: ficaram de fora ")
+        parts.append(body)
+        check(len(text.encode()) <= MOST_TEXT and "… cortado" not in text and int(note.split()[0]) > 0, f"cada parte cabe no teto e diz quantas fichas ficaram de fora: {note}")
+        text, good = agent.call("ver_fichas", tipo="inimigo", desde=re.search(r'desde="([^"]+)"', note)[1])
+    whole = ("".join(parts) + text).split("\n\n", 1)[1]
+    check(good and len(parts) >= 2 and len(text.encode()) <= MOST_TEXT and whole == foes, f"ver_fichas traz as duas mil em {len(parts) + 1} partes, que juntas são o arquivo")
+    check(agent.close() == 0, "e o servidor sai sem erro")
     shutil.rmtree(kept)
 
 

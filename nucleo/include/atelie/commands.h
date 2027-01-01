@@ -59,6 +59,7 @@ private:
     Cards& set;
     std::map<std::pair<std::string, std::string>, std::optional<Card>> cards_before;  // pelo tipo e pelo nome
 };
+constexpr size_t MostShown = 32 << 10;                      // em bytes; o que não cabe numa resposta de `ver_fichas` fica para a seguinte, que começa por `desde`
 // O que `criar` faz com nome, numero, pai e em, para o comando que também cria uma peça. Devolve por que não deu, ou nada; o número fica em `made`.
 std::string create_piece(Change& change, const Arguments& with);
 

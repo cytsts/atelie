@@ -209,6 +209,10 @@ static void commands(const Cards& start) {
     check(all.ok && has(all.said, "heroi: \"Heróis\", 2 fichas\n") && has(all.said, "  vida: inteiro, de 1 a 9999; padrão 100\n") && has(all.said, "  arma: ficha de item, ou \"\" para nenhuma\n") && has(all.said, "  forca: numero, de 0 a 10; padrão 1. por quanto multiplica"), "ver_fichas mostra os tipos, com o limite e o padrão de cada campo");
     check(one.ok && one.said.starts_with("heroi: \"Heróis\", 2 fichas\n") && one.said.ends_with(e.cards().write("heroi")) && !has(one.said, "Inimigos"), "com o tipo, mostra as fichas dele como estão no arquivo");
     check(card.ok && card.said == "[tomas]\nnome = \"Tomás\"\noficio = \"curandeiro\"\nvida = 80\nataque = 10  # o padrão\narma = \"cajado-de-cedro\"\nhabilidades = [\"cura\", \"brasa\"]\n", "com o nome, mostra uma ficha com todos os campos, também os que ela não diz");
+    const Answer last = e.run("ver_fichas tipo=\"heroi\" desde=\"tomas\""), types = e.run("ver_fichas desde=\"inimigo\"");
+    check(last.ok && last.said.starts_with("[tomas]\n") && one.said.ends_with(last.said) && types.ok && types.said.starts_with("inimigo: ") && all.said.ends_with(types.said) && has(types.said, "\nitem: "), "com desde, o texto começa dali");
+    check(refuses("ver_fichas tipo=\"heroi\" desde=\"rui\"", "ver_fichas: desde: não há a ficha rui em heroi") && refuses("ver_fichas desde=\"vilao\"", "ver_fichas: desde: não há o tipo vilao; há habilidade, heroi, inimigo, item") &&
+              refuses("ver_fichas tipo=\"heroi\" nome=\"lia\" desde=\"lia\"", "ver_fichas: desde: não vale com nome, que já diz qual é a ficha"), "e desde de quem não há, ou junto de nome, é recusado com o motivo");
     Editor bare;
     check(bare.run("ver_fichas").said.starts_with("nenhum tipo de ficha foi declarado") && bare.run("criar_ficha tipo=\"heroi\" nome=\"lia\"").said == "criar_ficha: tipo: não há o tipo heroi: nenhum tipo de ficha foi declarado" && bare.cards() == Cards{}, "sem tipo declarado, os comandos dizem isso");
     // Um comando do jogo que mexe nas fichas por conta própria passa pela mesma conferência.
@@ -327,6 +331,18 @@ static void ceiling(const Files& files) {
     const auto kept = load_file((folder / "heroi.fichas.toml").string());
     check(!bad.save(folder.string(), flaws) && flaws.size() == 1 && flaws[0].say() == "heroi.fichas.toml: gente-0000, vida: 0 passa do limite, que vai de 1 a 9999" && load_file((folder / "heroi.fichas.toml").string()) == kept, "fichas com defeito não se gravam, e o arquivo de antes fica");
     fs::remove_all(folder);
+
+    // Ver as duas mil vem em partes, cada uma no teto, e juntas são o texto inteiro.
+    std::string joined, from;
+    int parts = 0;
+    bool fits = true;
+    do {
+        const Answer a = e.run("ver_fichas", from.empty() ? Arguments{{"tipo", "heroi"}} : Arguments{{"tipo", "heroi"}, {"desde", from}});
+        const size_t note = a.said.rfind("# cortado: ficaram de fora "), next = a.said.find("desde=\"", std::min(note, a.said.size()));
+        fits = fits && a.ok && a.said.size() <= MostShown && (note == a.said.npos || a.said.size() > MostShown - 1000) && (from.empty() || a.said.starts_with("[" + from + "]\n"));
+        joined += a.said.substr(0, note), from = next == a.said.npos ? "" : a.said.substr(next + 7, a.said.size() - next - 9), parts++;
+    } while (!from.empty() && parts < 100);
+    check(fits && parts > 3 && parts < 100 && joined.starts_with("heroi: \"Heróis\", 2000 fichas\n") && joined.ends_with("\n\n" + e.cards().write("heroi")), "ver_fichas mostra as duas mil em " + std::to_string(parts) + " partes, que juntas são o arquivo inteiro");
 }
 
 // O que outro caminho escreveu no disco não se perde: o tipo que não mudou aqui não é gravado, e o que mudou dos dois lados é recusado.

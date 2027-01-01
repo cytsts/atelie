@@ -171,7 +171,7 @@ São [comandos](comandos.md) como os da cena: têm limites, entram na mesma list
 | `apagar_ficha` | `tipo`, `nome` | tira uma ficha. Se outra aponta para ela, é recusado |
 | `mudar_ficha` | `tipo`, `nome`, `campo` (`valor`) | dá um valor a um campo. Sem `valor`, o campo volta ao padrão |
 | `nomear_ficha` | `tipo`, `nome`, `novo` | muda o nome fixo. Quem apontava para ela passa a apontar para o nome novo |
-| `ver_fichas` | (`tipo`, `nome`) | não muda nada. Mostra os tipos e os campos; com `tipo`, as fichas dele; com `nome`, uma só |
+| `ver_fichas` | (`tipo`, `nome`, `desde`) | não muda nada. Mostra os tipos e os campos; com `tipo`, as fichas dele; com `nome`, uma só. Até 32 KiB por vez: se não cabe, a última linha diz com que `desde` seguir |
 
 ```
 build/nucleo/fichas --fazer minha-pasta 'criar_ficha tipo="item" nome="anel-de-cobre"' 'mudar_ficha tipo="item" nome="anel-de-cobre" campo="preco" valor=35'

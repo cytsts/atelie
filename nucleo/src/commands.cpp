@@ -136,23 +136,51 @@ static std::string rename_card(Change& c, const Arguments& a) {
     }
     return "";
 }
+// Um texto em partes: cada trecho com o nome dele, e o primeiro, sem nome, é o topo. Sai de `from` em diante, ou do topo, até o último trecho que cabe em
+// `MostShown`; a última linha diz quantos ficaram de fora e por onde seguir. Sem ela, as partes em sequência são o texto inteiro. Nada, se não há o trecho.
+using Section = std::pair<std::string, std::string>;
+static std::string in_parts(const std::vector<Section>& all, const std::string& from, const char* one, const char* many) {
+    const auto start = std::find_if(all.begin(), all.end(), [&](const Section& s) { return s.first == from; });
+    if (start == all.end()) return "";
+    const auto note = [&](size_t next) {                    // o que o texto diz no fim, se acaba antes do trecho `next`
+        const size_t left = all.size() - next;
+        return left ? "# cortado: ficaram de fora " + std::to_string(left) + " " + (left == 1 ? one : many) + ", de " + all[next].first + " em diante. Para ver, chame de novo com desde=\"" + all[next].first + "\"\n" : std::string();
+    };
+    size_t next = size_t(start - all.begin());
+    std::string text = all[next++].second;                  // ao menos um trecho vai, caiba ou não
+    while (next < all.size() && text.size() + all[next].second.size() + note(next + 1).size() <= MostShown) text += all[next++].second;
+    return text + note(next);
+}
 static std::string show_cards(Change& c, const Arguments& a) {
     const Cards& all = c.cards();
-    const std::string type = text(a, "tipo"), name = text(a, "nome");
+    const std::string type = text(a, "tipo"), name = text(a, "nome"), from = text(a, "desde");
     const auto described = [&](const CardType& t) {
         const size_t count = all.count(t.id);
         std::string s = t.id + ": " + Value(t.name).write() + ", " + std::to_string(count) + (count == 1 ? " ficha" : " fichas") + (t.about.empty() ? "" : ". " + t.about) + "\n";
         for (const CardField& f : t.fields) s += "  " + f.id + ": " + f.limit() + (f.points.empty() ? "; padrão " + f.otherwise.write() : "") + (f.about.empty() ? "" : ". " + f.about) + "\n";
         return s;
     };
+    std::vector<Section> parts;
     if (type.empty()) {
         if (!name.empty()) return std::string("nome: diga também o tipo");
-        for (const auto& [id, t] : all.types) c.made += described(t);
-        if (all.types.empty()) c.made = "nenhum tipo de ficha foi declarado: cada um é um arquivo NOME.tipo.toml na pasta das fichas";
-        return std::string();
+        if (all.types.empty()) return c.made = "nenhum tipo de ficha foi declarado: cada um é um arquivo NOME.tipo.toml na pasta das fichas", std::string();
+        parts.emplace_back();
+        for (const auto& [id, t] : all.types) parts.emplace_back(id, described(t));
+        c.made = in_parts(parts, from, "tipo", "tipos");
+        return c.made.empty() ? "desde: " + all.lacks(from) : std::string();
     }
     if (const std::string wrong = all.lacks(type); !wrong.empty()) return "tipo: " + wrong;
-    if (name.empty()) return c.made = described(all.types.at(type)) + "\n" + all.write(type), std::string();
+    if (name.empty()) {
+        const std::string file = all.write(type);           // o topo vai até a primeira ficha, e cada uma até a linha [nome] da seguinte
+        parts.emplace_back("", described(all.types.at(type)) + "\n");
+        size_t at = 0;
+        const auto until = [&](size_t end) { parts.back().second += file.substr(at, end - at), at = end; };
+        if (const auto table = all.cards.find(type); table != all.cards.end()) for (const auto& [id, card] : table->second) until(file.find("\n[" + id + "]\n", at) + 1), parts.emplace_back(id, "");
+        until(file.size());
+        c.made = in_parts(parts, from, "ficha", "fichas");
+        return c.made.empty() ? "desde: não há a ficha " + from + " em " + type : std::string();
+    }
+    if (!from.empty()) return std::string("desde: não vale com nome, que já diz qual é a ficha");
     const Card* card = all.find(type, name);
     if (!card) return "nome: não há a ficha " + name + " em " + type;
     c.made = "[" + name + "]\n";                            // todos os campos, também os que a ficha não diz
@@ -208,7 +236,8 @@ Editor::Editor(Scene scene, Library* l, std::string f, Cards cards) : live(std::
                       return wrong;
                   }});
     teach(Command{"nomear_ficha", "Muda o nome fixo de uma ficha. Quem apontava para ela passa a apontar para o nome novo.", {type, card, {"novo", "o nome novo", Rule::Text, 0, 80}}, rename_card});
-    teach(Command{"ver_fichas", "Mostra as fichas, sem mudar nada: os tipos e os campos de cada um; com tipo, as fichas dele; com nome, uma só.", {any_type, any_card}, show_cards});
+    teach(Command{"ver_fichas", "Mostra as fichas, sem mudar nada: os tipos e os campos de cada um; com tipo, as fichas dele; com nome, uma só. A lista comprida vem em partes, e a última linha diz por onde seguir.",
+                  {any_type, any_card, {"desde", "a ficha em que o texto começa ou, sem tipo, o tipo: para ver o que ficou de fora", Rule::Text, 0, 80, false}}, show_cards});
 }
 
 void Editor::teach(Command c) {
