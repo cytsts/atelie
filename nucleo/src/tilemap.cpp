@@ -589,7 +589,10 @@ size_t show(const TileMap& map, Sprites& sprites, const Camera2D& camera, int wi
             left = std::min(left, p.x), right = std::max(right, p.x), top = std::min(top, p.y), bottom = std::max(bottom, p.y);
         }
         const auto place = [](float v) { return int(std::clamp(std::floor(v), float(-MapReach), float(MapReach - 1))); };
-        const Cells screen{place((left - origin.x) / w), place((top - origin.y) / h), place((right - origin.x) / w), place((bottom - origin.y) / h)};
+        Cells screen{place((left - origin.x) / w), place((top - origin.y) / h), place((right - origin.x) / w), place((bottom - origin.y) / h)};
+        const auto narrow = [](int& low, int& high) { if (const int over = high - low + 1 - MostAround; over > 0) low += over / 2, high = low + MostAround - 1; };
+        if (loops_x) narrow(screen.x0, screen.x1);
+        if (loops_y) narrow(screen.y0, screen.y1);
         // Uma vez o mapa, ou o pedaço dele que aparece, posto `dx` e `dy` lugares adiante.
         const auto once = [&](Cells see, int dx, int dy) {
             const auto put = [&](const TileLayer::Chunk& chunk, int cx, int cy) {

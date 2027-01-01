@@ -21,6 +21,7 @@ constexpr int MapReach = 1000000;                           // os lugares vão d
 constexpr size_t MostAtOnce = 4000000;                      // quantos lugares uma operação alcança de uma vez
 constexpr int MostHarm = 999999, MostZone = 999;            // o maior dano, e o maior número de região
 constexpr double MostParallax = 10;
+constexpr int MostAround = 1024;                            // quantos lugares `show` enche, em cada sentido em que o mapa dá a volta
 
 // Os quatro lados de um lugar, na ordem dos bits de `TileRules::shut`: cima 1, direita 2, baixo 4, esquerda 8.
 inline constexpr std::string_view SideNames[] = {"cima", "direita", "baixo", "esquerda"};
@@ -182,7 +183,8 @@ private:
 // a camada de `sprites` que tem o mesmo número fixo no nome; se não há, ela é criada, e segue a ordem e a
 // paralaxe do mapa, também quando se troca de mapa; a que o jogo criou fica como ele quis. `image` é a folha, pelo número que
 // `SpriteRenderer::add` devolveu, e `origin` é onde fica o canto do lugar 0 0, em pontos da cena: inteiro, para não abrir fresta.
-// O mapa que dá a volta se repete até encher a tela, e a câmera pode seguir andando sem voltar. `around` falso mostra uma vez só.
+// O mapa que dá a volta se repete até encher a tela, e a câmera pode seguir andando sem voltar. `around` falso mostra uma vez só. De muito longe,
+// ele enche só os MostAround lugares do meio da tela, em cada sentido da volta: um mapa pequeno se repetiria sem fim.
 // Devolve quantos pôs.
 size_t show(const TileMap& map, Sprites& sprites, const Camera2D& camera, int width, int height, int image, Vec2 origin = {}, bool around = true);
 }  // namespace atelie

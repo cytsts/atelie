@@ -121,6 +121,16 @@ static void around() {
     check(seen(false) == std::pair<size_t, size_t>{8 * 6, 8 * 6}, "sem a volta, o mapa aparece uma vez só");
     check(seen(true) == std::pair<size_t, size_t>{21 * 6, 21 * 6}, "com ela, ele se repete até encher a tela, com o azulejo certo em cada lugar");
     check(e.run("limites volta=[\"x\", \"y\"]").ok && m.can_go(0, 0, 0, -1) && m.can_go(0, 0, -1, -1) && seen(true).first == 21 * 7, "nos dois sentidos, também para cima e na quina");
+
+    // Um mapa de um lugar só, e a câmera quase no infinito: sem teto, seriam trilhões de voltas.
+    const auto far = [&](const char* line) {
+        Sprites s;
+        const bool ok = e.run(line).ok;
+        const size_t put = show(m, s, {.at = {8, 8}, .zoom = 1e-6f}, 1280, 720, 0);
+        return std::pair{put, ok && std::any_of(s.list.begin(), s.list.end(), [](const Sprite& p) { return p.at.x == 0 && p.at.y == 0; })};
+    };
+    check(far("limites area=[1, 0, 1, 0]") == std::pair{size_t(MostAround) * size_t(MostAround), true}, "de muito longe, a volta enche só o meio da tela");
+    check(far("limites volta=[\"x\"]").second && far("limites volta=[\"y\"]").first < 20 * size_t(MostAround), "e num sentido só, também");
 }
 // A emenda do mapa que dá a volta: o que passa dela continua do outro lado, e nada fica escrito onde ninguém chega.
 static void seam() {
