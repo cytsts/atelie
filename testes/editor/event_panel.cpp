@@ -284,7 +284,9 @@ static void names_at_the_end() {
         int asked = 0;
         h.look(), check(h.spot("grava-cena") && has(h.panel.message, "Grave a cena"), of + "e o rodapé diz que falta gravar: " + h.panel.message), h.tap("ir-testes");
         h.panel.save_scene = [&] { asked++, write("cenas/a.cena.toml", h.editor.scene().write()); };
+        check(has(h.text("grava-cena"), "no disco, o nome é outro"), of + "o aviso: " + h.text("grava-cena"));
         h.tap("grava-cena"), check(asked == 1 && !h.spot("grava-cena") && h.panel.leftover().empty(), of + "também nas outras abas; um toque a grava, e o aviso sai: " + h.panel.leftover());
+        h.editor.undo(), h.look(), check(has(h.text("grava-cena"), "no disco, o nome é outro"), of + "desfeita a troca já gravada, o do disco é o novo, e o aviso continua certo: " + h.text("grava-cena"));
     }
     fresh();                                                // um campo recusado não segura o que já esperava
     Hand h;
@@ -303,6 +305,14 @@ static void after_the_reading() {
         h.tap("evento-bau"), h.tap("linha-1"), h.tap("por"), h.tap("por-fala"), h.type("Nova"), h.tap(clicked);
         const auto& lines = h.panel.desk.tales().events.at("bau").pages[0].lines;
         check(has(h.file("bau"), "fala \"Um\"\nfala \"Nova\"\nfala \"Dois\"") && h.panel.at() >= 0 && lines[size_t(h.panel.at())].write().starts_with(text), "com um comando novo por gravar, clicar em " + text + " escolhe ele: " + std::to_string(h.panel.at()));
+    }
+    {                                                       // o nome que a peça já diz, e que ainda não há, é o do evento que nasce; num passo só, que não leva o de antes
+        fresh();
+        Hand h;
+        h.editor.run("mudar peca=\"bau-1\" campo=\"evento.nome\" valor=\"vila/arca\""), h.look(), h.tap("ir-pecas"), h.tap("peca-bau-1"), h.tap("cria-evento");
+        check(h.panel.event() == "vila/arca" && h.editor.scene().pieces.at("bau-1").text("evento.nome") == "vila/arca" && has(h.file("vila/arca"), "[evento]"), "Criar usa o nome escrito na peça: " + h.panel.event() + " " + h.panel.message);
+        h.editor.undo(), h.look(), check(h.file("vila/arca") == "(não há)" && h.editor.scene().pieces.at("bau-1").text("evento.nome") == "vila/arca", "e desfazer tira só o evento");
+        h.editor.undo(), h.look(), h.tap("ir-pecas"), h.tap("peca-bau-1"), h.tap("peca-nome"), h.panel.mark_all(), h.type("Arca velha"), h.tap("cria-evento"), check(h.panel.event() == "arca-velha", "sem nome de evento, vale o da peça, também o que ainda está no campo: " + h.panel.event());
     }
     for (const std::string before : {"", "bau"}) {          // o botão ao lado do evento de uma peça é o do evento que acabou de ser escrito
         fresh(), write("eventos/dois.evento.toml", Chest);

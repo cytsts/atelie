@@ -595,7 +595,8 @@ const std::vector<std::string>& EventDesk::behind() {
         const Value *there = value_at(*kept, where.first, where.second), *here = value_at(editor.scene(), where.first, where.second);
         const auto old = there ? values.find(there->write()) : values.end();
         if (old == values.end() || (here && here->write() == old->first)) continue;
-        if (std::any_of(old->second.begin(), old->second.end(), [&](const Name& n) { return !known(n.first, n.second); })) late.push_back(where.first + ", " + where.second + ": no disco, " + old->first + "; o de agora, " + (here ? here->write() : "nada"));
+        // Um nome que voltou a existir é outro: se o valor daqui também veio de uma troca, a cena do disco continua para trás.
+        if ((here && values.contains(here->write())) || std::any_of(old->second.begin(), old->second.end(), [&](const Name& n) { return !known(n.first, n.second); })) late.push_back(where.first + ", " + where.second + ": no disco, " + old->first + "; o de agora, " + (here ? here->write() : "nada"));
     }
     return late;
 }

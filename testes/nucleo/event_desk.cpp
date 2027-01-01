@@ -234,6 +234,8 @@ static void scene_behind() {
         check(h.desk.rename(kind, from, "novo").ok && has(all(h), "placa, " + field + ": no disco, ") && has(all(h), from), "trocado, a cena do disco ficou para trás: " + all(h));
         h.editor.undo(), check(all(h).empty(), "desfeito, não: " + all(h)), h.editor.redo(), check(!all(h).empty(), "refeito, sim");
         check(h.desk.rename(kind, "novo", "outro-nome").ok && h.desk.behind().size() == 1 && has(all(h), from) && has(all(h), "outro-nome"), "trocado duas vezes, do primeiro ao último: " + all(h));
+        const std::string again = kind + " nome=\"" + from + "\"" + (kind == "evento" ? " titulo=\"Outro\"" : " sobre=\"\"");
+        check(h.desk.run(again).ok && has(all(h), "no disco, "), "recriar o nome velho não cala o aviso: " + all(h)), h.editor.undo();
         save(h), check(all(h).empty(), "gravada a cena, nada falta: " + all(h)), h.editor.undo(), check(has(all(h), "no disco, ") && has(all(h), "outro-nome"), "e desfazer depois de gravar a deixa para trás de novo: " + all(h)), h.editor.redo();
         check(all(h).empty(), "refeito, está igual"), h.editor.run("mudar peca=\"placa\" campo=\"" + field + "\" valor=\"solto\""), check(all(h).empty(), "mudar a peça por querer não é troca de nome: " + all(h));
     }

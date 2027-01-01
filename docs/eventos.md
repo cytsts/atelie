@@ -203,7 +203,7 @@ Um baú que dá um item, do começo ao fim:
 - **O lugar em que você escrevia sumiu**, por outro programa ou por um desfazer: o texto fica em **Guardado**, no rodapé. Abra outro campo e clique nele. Com mais de um, cada clique mostra o seguinte no campo, e só sai da lista o que o campo gravar.
 - **Gravação que falha** aparece no rodapé. A mudança espera na janela, e vai na mudança seguinte, no Ctrl+S ou ao fechar. Se nem ao fechar der, o texto inteiro fica em `eventos-sem-gravar.txt`, na pasta da arrumação, com a pasta do projeto, e o editor avisa ao abrir. Se o arquivo de antes não abre, usa-se outro, com `-2` no nome.
 - **Trocar um nome que a cena aberta usa** muda os eventos no disco na hora, e a cena só quando você a grava. Até lá, o rodapé e as **Propriedades** dizem **Falta gravar a cena**: clique no aviso, ou Ctrl+S.
-- **Fechar com um desses nomes ainda no campo** não o troca, porque a cena não é gravada ao fechar. O que você escreveu vai para `eventos-sem-gravar.txt`. Fechar depois da troca, sem gravar a cena, também deixa lá onde ela ficou com o nome velho.
+- **Fechar com um desses nomes ainda no campo** não o troca, porque a cena não é gravada ao fechar. O que você escreveu vai para `eventos-sem-gravar.txt`. Fechar depois da troca, sem gravar a cena, também deixa lá onde o nome do disco é outro.
 - **Com o jogo rodando pelo F5**, o painel fica parado. O **F5** de hoje joga a cena 3D com os scripts, e não roda eventos: não há chave para ver nem mudar ali.
 
 ## O arquivo
