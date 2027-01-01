@@ -297,7 +297,7 @@ struct Character2D::Stride {
     b2QueryFilter filter;
     b2Capsule body;
     b2Vec2 up, right;
-    float flat, walkable, tick;                                   // o cosseno da mais íngreme que segura, sendo de um lado só, o da que se sobe, e o tempo do passo
+    float flat, walkable, tick;                             // o cosseno da mais íngreme que segura, sendo de um lado só, o da que se sobe, e o tempo do passo
     bool walking;                                           // com o pé no chão, a rampa íngreme é parede
     bool dropping = false;                                  // começou a descer agora: nenhuma plataforma de um lado só conta
     std::vector<Wall> near{}, hits{};                       // em que se encosta agora, e em que se bateu no caminho
@@ -438,7 +438,7 @@ void Character2D::step(const Intent& wants, float seconds) {
     early = wants.jump && !held ? skills.early : early - seconds, held = wants.jump;
     late = on_ground ? skills.late : late - seconds;
     const One* under = on_ground ? one(floor.id) : nullptr;
-    if (wants.drop && under && under->one_way) {      // sai com a velocidade que tinha: a da rampa em que andava e a de quem o levava
+    if (wants.drop && under && under->one_way) {       // sai com a velocidade que tinha: a da rampa em que andava e a de quem o levava
         const b2Vec2 v = along * b2Vec2{-slope.y, slope.x} + out(carried);
         along = b2Dot(v, right), rise = std::min(0.f, b2Dot(v, up)), dropped = late = early = rush = 0;
         dropping = stride.dropping = true, on_ground = stride.walking = false;
