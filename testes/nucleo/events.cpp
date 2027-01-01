@@ -368,6 +368,11 @@ static void owns() {
         many.story->arrive("x", {{"p", "e"}}), many.story->start("p"), many.story->step(.1), many.story->step(.1);
         const auto& a = many.world.asked;
         check(a.size() == 2 && a[0].who == "Bia" && a[0].face == "b.png" && a[0].text == "oi, de Bia" && a[1].who == "Outro" && a[1].face == "b.png" && a[1].text == "eu... não sei" && many.world.log.empty(), "quem e rosto de [evento] vêm da peça, e um valor pode usar outro: " + (a.empty() ? "" : a[0].who + " " + a[0].face + " " + a[0].text) + told(many.world.log));
+        Arguments wide;                                     // cada um repete o de baixo dez vezes: seriam cem milhões
+        for (char c = 'a'; c < 'h'; c++) { std::string t; for (int k = 0; k < 10; k++) t += std::string("{eu.") + char(c + 1) + "}"; wide.insert_or_assign(std::string(1, c), Value(t)); }
+        wide.insert_or_assign("h", Value("fim"));
+        const std::string text = many.story->words("{eu.a}", wide);
+        check(text.size() < 20000 && has(text, "fim") && has(text, "{eu."), "o texto que se multiplica para no limite: " + std::to_string(text.size()));
     }
     w.gone = {}, w.log.clear(), w.mine = {{"item", 3}, {"quantos", -2}};
     s.run("se item=\"eu.item\"\n  ligar \"k1\"\nsenao\n  ligar \"k1\"\nfim\ndar \"limao\" quantos=\"eu.quantos\"\nmusica \"eu.nada\"\nligar \"k2\"");
@@ -416,12 +421,12 @@ static void everywhere(const fs::path& root) {
             refused++;
             bool told = false;
             for (const Flaw& w : f) told = told || (w.line > 0 && has(w.what, "eu."));
+            if (s.test && whole && !s.key) check(has(all(f), "agir"), s.where + ": a mensagem fala dos casos de teste:" + all(f));
             check(told && !(s.words && inside), s.where + " = " + value + " é recusado com a linha e o motivo:" + all(f));
             continue;
         }
         if (s.key && !inside) continue;                     // em chave, eu. é a chave própria da peça
         if (s.test) { check(s.words && inside, s.where + " = " + value + ": um caso de teste não tem peça, e isto passou calado"); continue; }
-            if (s.test && whole && !s.key) check(has(all(f), "agir"), s.where + ": a mensagem fala dos casos de teste:" + all(f));
         check(!s.state && (whole || (s.words && inside)), s.where + " = " + value + " passou, e ninguém o troca");
         if (s.state) continue;
         const std::string id = "p" + std::to_string(taken.size());
@@ -445,6 +450,11 @@ static void everywhere(const fs::path& root) {
 }
 
 // ---- a pasta ----
+static std::string many_values() {                          // v0 usa todos os outros, v1 todos menos v0, e assim por diante: os caminhos dobram a cada um
+    std::string o = "valor.fala = \"{eu.v0}\"\nvalor.item = \"caldo\"\nvalor.porta = \"porta\"\nvalor.quantos = 1\nvalor.tempo = 1\n";
+    for (int i = 0; i < 24; i++) { o += "valor.v" + std::to_string(i) + " = \"oi"; for (int k = i + 1; k < 24; k++) o += " {eu.v" + std::to_string(k) + "}"; o += "\"\n"; }
+    return o;
+}
 static void own_folder(const fs::path& root) {
     fs::remove_all(root);
     const auto put = [&](const char* name, const std::string& text) { write(root / name, text); };
@@ -455,13 +465,13 @@ static void own_folder(const fs::path& root) {
     put("eventos/bau.evento.toml", body("dar \"eu.item\" quantos=\"eu.quantos\"\nfala \"eu.fala\"\nir \"eu.cena\" em=\"eu.porta\"\nchamar \"dentro\"\nchamar \"eu.depois\"")), put("eventos/dentro.evento.toml", body("fala \"@a.ola\"")), put("eventos/fim.evento.toml", body("esperar \"eu.tempo\""));
     const auto piece = [](const char* name, const char* more) { return "\n[" + std::string(name) + "]\nevento.nome = \"bau\"\nvalor.cena = \"cenas/b.cena.toml\"\nvalor.depois = \"fim\"\nvalor.nota = 1\n" + more; };
     put("cenas/b.cena.toml", scene + "\n[porta]\n");
-    put("cenas/a.cena.toml", scene + piece("certo", "valor.fala = \"oi\"\nvalor.item = \"caldo\"\nvalor.porta = \"porta\"\nvalor.quantos = 2\nvalor.tempo = 1\n") + piece("roda", "valor.fala = \"@a.roda\"\nvalor.item = \"caldo\"\nvalor.porta = \"porta\"\nvalor.quantos = 1\nvalor.tempo = 1\n") + piece("errado", "valor.fala = \"@a.outro\"\nvalor.item = \"cado\"\nvalor.porta = \"certo\"\nvalor.quantos = 0\n"));
+    put("cenas/a.cena.toml", scene + piece("certo", "valor.fala = \"oi\"\nvalor.item = \"caldo\"\nvalor.porta = \"porta\"\nvalor.quantos = 2\nvalor.tempo = 1\n") + piece("roda", "valor.fala = \"@a.roda\"\nvalor.item = \"caldo\"\nvalor.porta = \"porta\"\nvalor.quantos = 1\nvalor.tempo = 1\n") + piece("errado", "valor.fala = \"@a.outro\"\nvalor.item = \"cado\"\nvalor.porta = \"certo\"\nvalor.quantos = 0\n") + piece("muitos", many_values().c_str()));
     put("testes/t.eventos.toml", "[teste]\nformato = 1\n\n[caso.um]\nfaz = '''\nagir \"bau\" peca=\"certo\"\nespera fala=\"@a.ola\" item=\"caldo\" quantos=2 cena=\"cenas/b.cena.toml\" sem_chave=\"eu.a\"\nligar \"eu.a\"\nespera chave=\"eu.a\"\n'''\n\n[caso.dois]\nfaz = '''\nligar \"eu.a\"\n'''\n\n[caso.tres]\nfaz = '''\nse item=\"caldo\"\n  ligar \"eu.a\"\nfim\n'''\n\n[caso.quatro]\nfaz = '''\nespera sem_chave=\"eu.a\"\n'''\n");
     Flaws flaws;
     const Tales t = Tales::load(root.string(), flaws);
     check(flaws.empty(), "a pasta se lê:" + all(flaws));
     const Flaws found = t.check();
-    const char* wanted[] = {"linha 21, roda, valor.fala: o texto dela dá a volta", "linha 28, errado, valor.fundo: falta, e quem o usa é idiomas/pt-BR.idioma.toml, a.outro", "linha 28, errado, valor.tempo: falta, e quem o usa é eventos/fim.evento.toml: linha 6, uma", "errado, valor.item: não há o item cado; há caldo", "errado, valor.item: não há item nem herói chamado cado", "errado, valor.porta: não há a peça certo em cenas/b.cena.toml", "errado, valor.quantos: 0 passa do limite",
+    const char* wanted[] = {"muitos, valor.v13: há valores demais um dentro do outro: cabem 200", "linha 21, roda, valor.fala: o texto dela dá a volta", "linha 28, errado, valor.fundo: falta, e quem o usa é idiomas/pt-BR.idioma.toml, a.outro", "linha 28, errado, valor.tempo: falta, e quem o usa é eventos/fim.evento.toml: linha 6, uma", "errado, valor.item: não há o item cado; há caldo", "errado, valor.item: não há item nem herói chamado cado", "errado, valor.porta: não há a peça certo em cenas/b.cena.toml", "errado, valor.quantos: 0 passa do limite",
                             "eventos/estado.toml: linha 3, em_toda_cena: o evento dentro usa eu.nota"};
     for (const char* w : wanted) check(has(all(found), w), std::string("a conferência dos valores diz \"") + w + "\":" + all(found));
     check(found.size() == std::size(wanted) && !has(all(found), "certo, valor"), "e só isso:" + all(found));
