@@ -2,6 +2,7 @@
 // Um jogo 2D rodando: abre a pasta de um projeto, carrega a cena, as imagens, os quadros, os azulejos e os scripts, e anda passo a passo. Aqui não há
 // placa de vídeo nem janela: quem mostra é o programa `jogador`. Guia em docs/projeto.md.
 #pragma once
+#include <array>
 #include <deque>
 #include <functional>
 #include <iterator>
@@ -60,6 +61,7 @@ public:
 
     struct Figure { Vec2 size, anchor{.5f, .5f}; };         // a imagem de uma peça, em pontos e sem a escala: o tamanho, e o ponto dela que fica no lugar da peça
 
+    static constexpr size_t MostFingers = 10;               // os que o script lê em `dedo`
     static constexpr int Tap = int(std::size(Inputs));      // a ação do toque que vai para as peças
     static constexpr int FirstFree = 100;                   // as ações antes desta são do jogador
     static const std::vector<Source>& sources(size_t input);  // de onde vem cada uma das `Inputs`, na ordem. A primeira é uma tecla
@@ -104,6 +106,7 @@ public:
 
 private:
     struct Input { float value = 0; bool pressed = false, stale = false; };  // `stale`: já estava apertada quando um módulo ficou com a entrada
+    struct Point { int id; Vec2 at; bool here = true, seen = false, stale = false; };  // um dedo, em pontos da tela. `here`: ainda encosta; `seen`: um passo já o viu; `stale`: um módulo ficou com ele, até soltar
     struct Brain { std::string file; std::unique_ptr<Script> script; };
     struct Body { std::string file; FramePlayer player; };
     struct Notice { std::string piece, event; std::vector<Value> with; };
@@ -112,6 +115,8 @@ private:
     bool enter(const std::string& scene);                   // troca já, e joga fora os scripts: nunca de dentro de um
     void leave();                                           // os scripts e os módulos largam a cena
     void feed(const GameFrame&);
+    std::optional<Vec2> finger(size_t number) const;        // onde o dedo está na cena, na camada do mundo; o primeiro é o zero
+    Vec2 in_scene(Vec2 pixel) const { return camera.to_scene(pixel, {}, screen.width, screen.height); }
     void touch(Vec2 pixel, const GameView&);                // avisa o script da imagem da frente, com o lugar na cena
     void arrive() { if (!next.empty()) enter(std::exchange(next, {})); }
     void check(const Scene&);
@@ -142,6 +147,9 @@ private:
     std::optional<size_t> seen, settled, started;           // em que mudança da cena `whole` foi montada, em qual o resto ficou em dia, e até qual os scripts começaram
     std::vector<ScriptFunction> offered;
     std::map<std::string, Input, std::less<>> inputs;
+    std::array<std::optional<Point>, MostFingers> points;   // o lugar na lista é o número do dedo, e não muda enquanto ele encosta
+    std::optional<Vec2> mouse;
+    GameView screen;                                        // a do último quadro que chegou
     std::map<std::string, Brain, std::less<>> brains;
     std::map<std::string, Body, std::less<>> bodies;
     std::map<std::string, std::unique_ptr<FrameSheet>> sheets;  // nulo: não abriu

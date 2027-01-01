@@ -666,6 +666,36 @@ static void examples() {
         check(!p.g.scene().pieces.contains("bola") && !p.g.scene().pieces.contains("mira") && p.g.scene().self.number("jogo.tacadas") == 1, "a tacada para cima acaba no buraco, com uma tacada na conta");
         p.clean("minigolfe");
     }
+    {                                                       // com o dedo: puxa para trás e solta. A mira vira, e a força vai com a distância
+        Played p;
+        if (!p.good) return;
+        Actions actions;
+        p.g.bind(actions);
+        const auto frame = [&](std::vector<Finger> fingers) {
+            Moment m;
+            m.seconds = Game::Step, m.width = 640, m.height = 360, m.fingers = std::move(fingers), actions.read(m);
+            GameFrame f{actions, {640, 360, {}}, Game::Step};
+            p.g.show(640, 360), p.g.update(f);
+        };
+        const auto drag = [&](float x, float y) {           // em pontos da tela, que são dois por ponto da cena; devolve quanto a bola andou
+            p.g.editor().run("mover peca=\"bola\" em=[60, 88]"), p.steps(2);
+            for (int i = 0; i <= 10; i++) frame({{1, 400 + x * float(i) / 10, 200 + y * float(i) / 10}});
+            check(p.at("bola").x == 60, "enquanto puxa, ela espera");
+            frame({}), frame({});
+            const Vec2 from = p.at("bola");
+            for (int i = 0; i < 12; i++) frame({});
+            return Vec2{p.at("bola").x - from.x, p.at("bola").y - from.y};
+        };
+        const Vec2 strong = drag(-120, 0);
+        check(strong.x > 35 && near(strong.y, 0, .1), "puxada para a esquerda, vai para a direita: " + num(strong.x));
+        p.steps(600);
+        const Vec2 weak = drag(0, 60);
+        check(near(weak.y, -strong.x / 2, 1) && near(weak.x, 0, .1) && near(p.number("mira", "lugar.giro"), -90, 1), "puxada a metade, para baixo, vai para cima com metade da força: " + num(weak.y));
+        p.steps(600);
+        const Vec2 tap = drag(2, 0);
+        check(tap.x == 0 && p.number("bola", "conta.tacadas") == 2, "um toque não dá tacada: " + num(p.number("bola", "conta.tacadas")));
+        p.clean("minigolfe com o dedo");
+    }
 }
 // Cada pedaço de código do guia que começa com o nome de um arquivo, num comentário, vira esse arquivo. Roda-se o que ele mostra.
 static void guide(const std::string& file) {

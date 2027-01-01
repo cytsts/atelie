@@ -67,6 +67,7 @@ public:
     bool pressed(int action) const;                         // começou neste quadro
     bool released(int action) const;
     std::optional<Vec2> place(int action) const;            // onde está o dedo que a fez; vazio se veio de tecla ou controle
+    std::vector<Finger> fingers() const;                    // os que estão na tela agora, na ordem em que encostaram, menos os que começaram num botão dela
 
     // O gesto de arrastar, para mapa, câmera e peça. Os dedos que estão num botão da tela ficam de fora.
     struct Drag {

@@ -17,6 +17,11 @@ float Actions::value(int action) const { const State* s = find(action); return s
 bool Actions::pressed(int action) const { const State* s = find(action); return s && (s->happened || (s->now > .5f && s->before <= .5f)); }
 bool Actions::released(int action) const { const State* s = find(action); return s && s->now <= .5f && s->before > .5f; }
 std::optional<Vec2> Actions::place(int action) const { const State* s = find(action); return s ? s->place : std::nullopt; }
+std::vector<Finger> Actions::fingers() const {
+    std::vector<Finger> all;
+    for (const Track& t : tracks) if (!t.button) all.push_back({t.id, t.at.x, t.at.y});
+    return all;
+}
 
 void Actions::read(const Moment& m) {
     follow(m);
