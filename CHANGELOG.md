@@ -94,4 +94,4 @@ Jogo da velha, a primeira demo que se joga inteira: três níveis, duas pessoas,
 Mudar `comeca` de uma tela aberta leva o foco na hora. A câmera 2D aceita `camera.largura`, para a janela em pé, e `camera.livre`, para arte alisada.
 Demo do RPG pequeno, do menu ao fim: vila, serra, mina, conversa com escolha, loja, equipamento, batalha por turno e chefe, feitos de fichas, mapas e eventos. Só a batalha tem script. Veja `demos/rpg-pequeno/README.md`.
 O evento sem código fecha o jogo com `fechar`, e a função `texto` lê os idiomas também nos testes sem janela.
-O evento sem código sabe se há partida guardada, com `se partida=true`, e o script sabe o tamanho da janela, com `janela()`. Depois de uma derrota, `continuar outra_sorte=true` não repete a mesma luta.
+O evento sem código sabe se há partida guardada, com `se partida=true`, e o script sabe o tamanho da janela, com `janela()`, e ouve `virou(largura, altura)` quando ele muda, também com uma tela que prende. Depois de uma derrota, `continuar outra_sorte=true` não repete a mesma luta.

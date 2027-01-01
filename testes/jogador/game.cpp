@@ -565,6 +565,39 @@ static void talks() {
     g.editor().run("mudar", {{"peca", "virada"}, {"campo", "lugar.em"}, {"valor", Value(Value::Numbers{0, 0})}});
     check(tapped(205, 103) == "virada em 5 3; ", "uma por cima da outra, é a da frente: " + said);
 }
+// A janela muda de tamanho: todos os scripts ouvem, uma vez, também com uma tela que prende.
+static void turns() {
+    struct Wall : Module { bool on = false; bool holds() const override { return on; } };
+    write("pequeno/vira.lua", "function virou(w, h) assert(janela()[1] == w and janela()[2] == h) dizer(w .. ' por ' .. h) end\nfunction passo() dizer('passo') assert(janela()[1] > 0) end\n");
+    auto made = std::make_unique<Wall>();
+    Wall& wall = *made;
+    std::vector<std::unique_ptr<Module>> list;
+    list.push_back(std::move(made));
+    Game g(std::move(list));
+    std::string said;
+    g.says = [&](const std::string& line) { said += line + "; "; };
+    if (!small(g, "script.arquivo = \"vira.lua\"\n")) return;
+    Actions actions;
+    g.bind(actions);
+    const auto frame = [&](int w, int h) {
+        Moment m;
+        m.seconds = Game::Step, m.width = w, m.height = h, actions.read(m);
+        GameFrame f{actions, {w, h, {}}, Game::Step, {}};
+        return said.clear(), g.update(f), said;
+    };
+    const auto is = [&](const std::string& got, const std::string& right, const char* what) { check(got == right, std::string(what) + ": " + got); };
+    is(frame(400, 200), "passo; ", "o primeiro tamanho não é mudança");
+    is(frame(200, 400), "200 por 400; passo; ", "virou, e antes do passo");
+    is(frame(200, 400), "passo; ", "só uma vez");
+    wall.on = true;
+    is(frame(400, 200), "400 por 200; ", "com uma tela que prende não há passo, e mesmo assim virou");
+    is(frame(0, 0), "", "minimizada, não");
+    wall.on = false;
+    is(frame(0, 0), "passo; ", "e, minimizada, `janela` diz o tamanho de antes");
+    wall.on = true;
+    is(frame(400, 200), "", "e de volta ao mesmo tamanho, também não");
+    is(frame(401, 200), "401 por 200; ", "um ponto só já é mudança");
+}
 // O dedo e o mouse em qualquer lugar da cena, por número.
 static void points() {
     struct Corner : Module {                                // um botão na tela, e uma tela por cima
@@ -1002,7 +1035,7 @@ int main(int argc, char** argv) {
     if (how == "--novo") fresh_project();
     else if (how == "--guia") guide();
     else if (how == "--medir") build(), measure();
-    else projects(), build(), plays(), keeps_time(), fits(), shows(), removes(), map_layers(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), pauses(), closes_in_order(), serves_match(), talks(), points(), swaps_forever(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds(), deals_cards();
+    else projects(), build(), plays(), keeps_time(), fits(), shows(), removes(), map_layers(), stays_inside(), counts(), has_ceilings(), remembers(), leaves_later(), shares_input(), pauses(), closes_in_order(), serves_match(), talks(), turns(), points(), swaps_forever(), waits_turn(), nests_inside(), starts_clean(), shows_while_held(), survives_big_numbers(), complains(), plays_a_match(), plays_sounds(), deals_cards();
     printf(errors ? "%d erro(s)\n" : "tudo certo\n", errors);
     return errors != 0;
 }

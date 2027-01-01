@@ -76,13 +76,14 @@ quadrado rosa. Parte que o jogador não conhece, como `vida.maxima`, é do jogo,
 
 ## O que o script ganha
 
-Cada peça com `script.arquivo` tem um script só dela, que não vê as variáveis dos outros. Ele atende a quatro eventos:
+Cada peça com `script.arquivo` tem um script só dela, que não vê as variáveis dos outros. Ele atende a estes eventos:
 
 | Evento | Quando |
 |---|---|
 | `comeco(eu)` | uma vez; `eu` é o número da peça, para usar em `ler` e `mudar` |
 | `passo(segundos)` | 60 vezes por segundo |
 | `pausa()` | **Esc**, ou o **Start** do controle, com nenhuma tela por cima. Vai a todos os scripts; se nenhum tem essa função, o jogo fecha |
+| `virou(largura, altura)` | a janela mudou de tamanho, como ao virar o telefone. Chega também com uma tela que prende, quando `passo` não vem. Ao nascer, olhe `janela()` |
 | `toque(x, y)` | um toque ou um clique na imagem da peça, com o lugar em pontos da cena. De várias no mesmo lugar, só a da frente, entre as que têm script |
 | `aviso(nome)` | a animação da peça chegou a um quadro marcado, como `"passo"` |
 

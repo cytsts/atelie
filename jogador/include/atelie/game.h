@@ -187,6 +187,7 @@ private:
     std::array<bool, MostFingers> lifted{};                 // os que soltaram, até um passo ver
     std::optional<Vec2> mouse;
     GameView screen;                                        // a do último quadro que chegou
+    std::array<int, 2> spread{};                            // o tamanho da janela que os scripts conhecem: se muda, ouvem `virou`
     std::map<std::string, Brain, std::less<>> brains;
     std::map<std::string, Body, std::less<>> bodies;
     std::map<std::string, std::unique_ptr<FrameSheet>> sheets;  // nulo: não abriu
