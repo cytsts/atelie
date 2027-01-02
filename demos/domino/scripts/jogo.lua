@@ -152,6 +152,7 @@ local function arruma(segundos)
       imagem("quantas", "numeros.png", 50)
       mudar("quantas", "imagem.tamanho", {44, 32})
     end
+    mudar("quantas", "imagem.visivel", #jogo.stock > 0)
     mudar("quantas", "imagem.pedaco", {#jogo.stock * 88, 0, 88, 64})
     mover("quantas", {arranjo.monte[1], arranjo.monte[2] - 22})
   end
@@ -177,19 +178,22 @@ end
 -- Quem passou ou comprou, um de cada vez: cada aviso fica o tempo de ler, e some.
 local DURA = 2.5
 local avisado, resta = 0, 0                                  -- qual de `passes` está na tela, e por quantos segundos ainda
+local a_vista = false                                        -- se o aviso está na tela
+local function esquece_avisos() passes, avisado, resta = {}, 0, 0 end
 local function avisa()
   local um = resta > 0 and passes[avisado]
-  mudar_na_tela("recado", "visivel", um and true or false, "placar")
+  a_vista = um and true or false
+  mudar_na_tela("recado", "visivel", a_vista, "placar")
   if not um then return end
   mudar_na_tela("aviso", "texto", um.comprou and texto("jogo.comprou", nome(um.quem), um.comprou)
     or texto("jogo.passou", nome(um.quem)) .. "\n" .. texto("jogo.sem", #um.pontas == 1 and um.pontas[1] or texto("jogo.e", um.pontas[1], um.pontas[2])), "placar")
 end
 local function corre_aviso(segundos)
-  avisado = math.min(avisado, #passes)
   resta = math.max(0, resta - segundos)
-  if resta > 0 or (avisado == 0 and #passes == 0) then return end
-  if avisado < #passes then avisado, resta = avisado + 1, DURA end
-  avisa()
+  if resta > 0 then return end
+  local outro = avisado < #passes
+  if outro then avisado, resta = avisado + 1, DURA end
+  if outro or a_vista then avisa() end
 end
 
 local function meta() mudar_na_tela("meta", "texto", texto("jogo.meta", jogo.round, jogo.target), "pausa") end  -- só na pausa: na mesa, seria texto a mais
@@ -310,7 +314,7 @@ end
 function joga(lance)
   local quem = jogo.turn
   local antes = lance.tile and quem ~= EU and ler("verso-" .. quem .. "-" .. #jogo.hands[quem], "lugar.em")
-  if quem == EU then passes = {} end
+  if quem == EU then esquece_avisos() end
   if lance.pass then passes[#passes + 1] = {quem = quem, pontas = pontas()} end
   assert(regras.play(jogo, lance))
   if lance.draw then compra(quem) return end
@@ -415,7 +419,8 @@ function acionou(nome_do_botao, _, tela)
   elseif tela == "rodada" and nome_do_botao == "proxima" then
     tocar("som/clique.wav")
     assert(regras.next_round(jogo))
-    esquerda, passes = 0, {}
+    esquerda = 0
+    esquece_avisos()
     guarda()
     abrir("cenas/jogo.cena.toml")
   elseif nome_do_botao == "seguir" then                      -- na pausa, a pessoa pode ter trocado o idioma: o que este arquivo escreveu, escreve de novo
