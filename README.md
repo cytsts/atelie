@@ -2,7 +2,7 @@
 
 Editor aberto para criar jogos em 2D e 3D, para Linux desktop e Android, junto com o Blender, os programas de pintura e agentes de IA.
 
-[English](README.en.md) · [Roteiro](ROTEIRO.md) · [Como cooperar](CONTRIBUTING.md) · [Código de conduta](CODE_OF_CONDUCT.md) ·
+[Roteiro](ROTEIRO.md) · [Como cooperar](CONTRIBUTING.md) · [Código de conduta](CODE_OF_CONDUCT.md) ·
 [Créditos](CREDITOS.md)
 
 > **Situação:** versão 0.5.0, só para Linux. O editor já faz um jogo 2D inteiro, do projeto novo ao pacote, e há onze demos prontas. O 3D ainda é de prova,
