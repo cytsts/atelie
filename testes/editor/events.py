@@ -61,7 +61,12 @@ with tempfile.TemporaryDirectory() as folder, Screen() as t:
                 t.tap(NAMES.get(c, c))
 
     def fill(name, text):
-        click(name), p.expect(lambda: seen().get(name, (0, 0, False))[2], f"{name} abre", 10)
+        p.expect(lambda: name in seen(), f"há onde clicar: {name}", 10)
+        was = seen()[name][:2]
+        hand.to(*was), t.button(1)
+        p.expect(lambda: seen().get(name, (*was, False))[2] or seen().get(name, was)[:2] != was, f"{name} abre", 10)
+        if not seen().get(name, (0, 0, False))[2]:   # uma lista se fechou acima dele, e ele mudou de lugar antes do clique
+            click(name), p.expect(lambda: seen().get(name, (0, 0, False))[2], f"{name} abre", 10)
         chord("Control_L", "a"), write(text), t.tap("Return")
 
     def panel(name):
