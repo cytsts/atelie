@@ -6,7 +6,7 @@ local NAO_DEU = "Não deu: a etiqueta Event aparece duas vezes no texto que se l
 
 teste("o placar cabe ao lado do tabuleiro, com todo recado", function()
   cabe("placar", {
-    vez = {"jogo.vez_", "jogo.pensando"}, pontos = {"jogo.pontos_", SEM_GUARDAR}, ["sem-guardar"] = false,
+    vez = {"jogo.vez_", "jogo.pensando"}, ["sem-guardar"] = {SEM_GUARDAR},
     aviso = {"jogo.xeque", "jogo.saia_do_xeque", "jogo.presa", "jogo.nao_vale", "jogo.escolha_uma", "jogo.aberta", NAO_DEU},
   })
 end)

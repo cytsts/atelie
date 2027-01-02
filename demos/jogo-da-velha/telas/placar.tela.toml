@@ -18,11 +18,13 @@ texto = ""
 tipo = "texto"
 em = "placar"
 texto = ""
+tamanho = "pequeno"
 
 [velhas]
 tipo = "texto"
 em = "placar"
 texto = ""
+tamanho = "pequeno"
 
 [sem-guardar]
 tipo = "texto"

@@ -215,9 +215,9 @@ Enquanto a máquina pensa, os pontos do texto mudam a cada 0,25 segundo, de nenh
 
 ## 7. As telas e os textos
 
-- `telas/placar.tela.toml` tem três caixas de 280, com `fundo = 0` e `prende = false`. No alto à esquerda, `vez`, `pecas` e `pontos`, os dois últimos com `tamanho = "pequeno"`;
+- `telas/placar.tela.toml` tem três caixas de 280, com `fundo = 0` e `prende = false`. No alto à esquerda, `vez` e `pecas`, este com `tamanho = "pequeno"`;
   no alto à direita, `recado`, com o texto `aviso`, que some quando não há o que dizer; embaixo à esquerda, `desfazer` e `pausar`. Desfazer se apaga quando não há o que desfazer.
-- `telas/pausa.tela.toml` ganha o botão `virar`, depois de `seguir`.
+- `telas/pausa.tela.toml` ganha `pontos`, as vitórias, debaixo do título, e o botão `virar`, depois de `seguir`.
 - `telas/fim.tela.toml` tem três caixas de 280: no alto à esquerda, `resultado` e `detalhe`, este com `tamanho = "pequeno"`; no alto à direita, `motivo`; e embaixo à direita os
   botões `de-novo`, `pausar` e `menu`, com os textos `@fim.de_novo`, `@jogo.pausar` e `@fim.menu`: o "Ir para o menu" da pausa não cabe. `pausar` leva à pausa: dali se vira o
   tabuleiro também depois do fim. A `volta` continua `menu`. `resultado` não leva `tamanho`, e sai no do corpo: no de título, "ganharam!" não cabe.

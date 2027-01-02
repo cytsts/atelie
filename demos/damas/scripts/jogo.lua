@@ -45,7 +45,7 @@ local function textos()
   end
   mudar_na_tela("vez", "texto", vez_da_maquina() and "@jogo.pensando|..." or "@jogo.vez_" .. quem_joga() .. "_" .. COR[jogo.turn], "placar")
   mudar_na_tela("pecas", "texto", "@jogo.pecas|" .. restam_de[1] .. "|" .. restam_de[-1], "placar")
-  mudar_na_tela("pontos", "texto", pontos(), "placar")
+  mudar_na_tela("pontos", "texto", pontos(), "pausa")                -- na mesa, seria texto a mais, e a caixa cobriria o tabuleiro em pé
   mudar_na_tela("desfazer", "ativo", posso_desfazer(), "placar")
 end
 
@@ -82,8 +82,8 @@ end
 -- ---- jogar ----
 local function guarda()
   partida.jogo.lances = draughts.record(jogo)
-  local motivo = salvar.guarda(partida)                      -- o aviso de que não guardou fica no lugar das vitórias: a caixa não cresce para cima do tabuleiro
-  mudar_na_tela("pontos", "visivel", not motivo, "placar")
+  local motivo = salvar.guarda(partida)                      -- o aviso de que não guardou fica no lugar da conta das peças: a caixa não cresce para cima do tabuleiro
+  mudar_na_tela("pecas", "visivel", not motivo, "placar")
   mudar_na_tela("detalhe", "visivel", not motivo, "fim")
 end
 

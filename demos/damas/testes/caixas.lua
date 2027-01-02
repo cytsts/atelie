@@ -1,11 +1,11 @@
 -- SPDX-License-Identifier: MIT
 -- As caixas do placar e do fim não cobrem o tabuleiro nem cortam texto, na janela pequena e na em pé, com o texto mais comprido que cada linha pode ter.
 local cabe = incluir("testes/apoio/caixas.lua")
-local SEM_GUARDAR = "Not saving: check the disk."                   -- do motor; fica no lugar das vitórias
+local SEM_GUARDAR = "Not saving: check the disk."                   -- do motor; fica no lugar da conta
 
 teste("o placar cabe ao lado do tabuleiro, com todo recado", function()
   cabe("placar", {
-    vez = {"jogo.vez_", "jogo.pensando"}, pecas = {"jogo.pecas"}, pontos = {"jogo.pontos_", SEM_GUARDAR}, ["sem-guardar"] = false,
+    vez = {"jogo.vez_", "jogo.pensando"}, pecas = {"jogo.pecas", SEM_GUARDAR}, ["sem-guardar"] = false,
     aviso = {"jogo.tome", "jogo.tome_mais", "jogo.siga", "jogo.escolha", "jogo.escolha_uma", "jogo.porque_"},
   })
 end)

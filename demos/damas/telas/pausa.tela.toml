@@ -10,11 +10,23 @@ largura = 560
 largura_baixa = 1040
 linha_baixa = true
 
+[rosto]
+tipo = "caixa"
+em = "quadro"
+moldura = false
+
 [titulo]
 tipo = "texto"
-em = "quadro"
+em = "rosto"
 texto = "@pausa.titulo"
 tamanho = "titulo"
+lado = "centro"
+
+[pontos]
+tipo = "texto"
+em = "rosto"
+texto = ""
+tamanho = "pequeno"
 lado = "centro"
 
 [botoes]

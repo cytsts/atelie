@@ -63,7 +63,7 @@ end
 
 local function textos()
   mudar_na_tela("vez", "texto", vez_da_maquina() and "@jogo.pensando|..." or "@jogo.vez_" .. quem_joga() .. "_" .. COR[jogo.turn], "placar")
-  mudar_na_tela("pontos", "texto", pontos(), "placar")
+  mudar_na_tela("pontos", "texto", pontos(), "pausa")                -- na mesa, seria texto a mais, e a caixa cobriria o tabuleiro em pé
   mudar_na_tela("desfazer", "ativo", posso_desfazer(), "placar")
   local lista = escritos()
   mudar_na_tela("historico", "visivel", #lista > 0, "placar")
@@ -105,8 +105,7 @@ end
 -- ---- jogar ----
 local function guarda()
   partida.jogo.salvo = Chess.save(jogo)
-  local motivo = salvar.guarda(partida)                      -- o aviso de que não guardou fica no lugar das vitórias: a caixa não cresce para cima do tabuleiro
-  mudar_na_tela("pontos", "visivel", not motivo, "placar")
+  local motivo = salvar.guarda(partida)
   mudar_na_tela("detalhe", "visivel", not motivo, "fim")
 end
 
