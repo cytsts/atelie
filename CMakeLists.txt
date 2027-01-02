@@ -3,6 +3,7 @@
 #
 # Para Android, só a biblioteca do The Forge, por enquanto: veja motor/forge/LEIA-ME.md.
 cmake_minimum_required(VERSION 3.25)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS VERSAO)
 file(READ VERSAO ATELIE_VERSION)
 string(STRIP "${ATELIE_VERSION}" ATELIE_VERSION)
 project(atelie VERSION ${ATELIE_VERSION} LANGUAGES C CXX)

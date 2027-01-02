@@ -38,6 +38,7 @@ ali mesmo. **Setas** e **Enter** fazem o mesmo; **F2** muda o nome, e **Del** ma
 | **Criar** | cena, mapa, evento, script, texto ou pasta, dentro da pasta escolhida |
 | **Mudar o nome** | diz quem cita o arquivo, e troca neles se você quiser: só o caminho inteiro, entre aspas. O resto ele aponta, e você confere |
 | **Lixeira** | manda para a do sistema, de onde se traz de volta; nada se apaga. Em outro disco, é a lixeira daquele disco |
+| **Novo projeto** | pergunta o nome, o molde (2D simples, demo de mesa ou de ação) e onde criar a pasta, e abre o jogo. Pasta que já existe é recusada |
 | **Abrir projeto** e **Guardar cena como** | pela janela de arquivos do sistema; onde ela não existe, escreve-se o caminho. Desistir não muda nada |
 | **Editor de texto** | o comando do seu, como `code -g {arquivo}:{linha}`; vazio, é o programa do sistema. Fica em `editor-de-texto.txt`, ao lado de `paineis.txt` |
 

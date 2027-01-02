@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: MIT
 """O painel Arquivos numa tela virtual: abrir a cena, o mapa, as fichas, o evento e o script com um clique, e o que não abre diz por quê; criar, mudar o nome e
 a lixeira; trocar de cena e fechar com mudança por gravar sempre pergunta; abrir projeto e guardar como, com o caminho escrito, e desistir não muda nada.
-Uso: files.py <atelie_editor_window> <pasta> [mapas]: com `mapas`, só o que há com um mapa por gravar"""
-import shutil, sys, time, tomllib
+Uso: files.py <atelie_editor_window> <pasta> [mapas|jogo]: com `mapas`, só o que há com um mapa por gravar; com `jogo`, do projeto novo ao pacote numa
+janela só. O programa pode ser um que abra o editor noutra parte, como o do pacote instalado"""
+import os, shutil, subprocess, sys, time, tomllib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "motor"))
@@ -10,8 +11,8 @@ from virtual_screen import Program, Screen
 from hand import Hand
 from picture import color, write_png
 
-only_maps = sys.argv[3:] == ["mapas"]
-program, folder = sys.argv[1], Path(sys.argv[2]).resolve() / ("editor-arquivos-mapas" if only_maps else "editor-arquivos")
+part = sys.argv[3] if sys.argv[3:] else ""
+program, folder = sys.argv[1], Path(sys.argv[2]).resolve() / ("editor-arquivos" + (part and "-" + part))
 shutil.rmtree(folder, ignore_errors=True)
 game, other, layout, bin_ = folder / "jogo", folder / "outro", folder / "arrumacao", folder / "dados" / "Trash"
 for name in ("arte", "mapas", "cenas", "fichas", "eventos", "scripts"):
@@ -32,7 +33,12 @@ write_png(game / "arte" / "caixa.png", [[(230, 40, 40)] * 32 for _ in range(32)]
 (game / "scripts" / "heroi; touch x.lua").write_text("-- nada\n")
 writer = folder / "escreve"
 writer.write_text(f'#!/bin/sh\nprintf "%s\\n" "$#" "$@" > "{folder}/recebeu"\n'), writer.chmod(0o755)
-(layout / "paineis.txt").write_text("atelie-paineis 1\nlado 0.45\n  abas 0 arquivos pecas\n  pilha 0.8\n    abas 0 vista mapa fichas eventos propriedades\n    abas 0 conversa\n")
+(layout / "paineis.txt").write_text("atelie-paineis 1\nlado 0.45\n  abas 0 arquivos pecas\n  pilha 0.8\n    abas 0 vista mapa fichas eventos propriedades\n    abas 0 conversa exportar\n")
+games = folder / "jogos"                                    # onde nascem os projetos novos
+games.mkdir(), (folder / "fechada").mkdir(0o555), (games / "damas").mkdir(), (folder / "programas").mkdir(), (folder / "pacotes").mkdir()
+# Um Python que demora quando se pede, e um xdg-open que só anota a pasta que abriria.
+for name, does in (("python3", f'[ -e "{folder}/devagar" ] && exec sleep 60\nexec "{shutil.which("python3", path="/usr/bin") or sys.executable}" "$@"'), ("xdg-open", f'printf %s "$1" > "{folder}/aberta"')):
+    (folder / "programas" / name).write_text(f"#!/bin/sh\n{does}\n"), (folder / "programas" / name).chmod(0o755)
 
 with Screen() as t:
     t.environment["XDG_DATA_HOME"] = str(folder / "dados")
@@ -44,9 +50,9 @@ with Screen() as t:
         for key in reversed(keys[:-1]):
             t.key(key, False)
 
-    def opens(where):
+    def opens(*where):
         global p, hand
-        p = Program(program, t, "--tela", "1200x760", "--arrumacao", layout, where, "--limite", "220")
+        p = Program(program, t, "--tela", "1200x760", "--arrumacao", layout, *where, "--limite", "220")
         p.expect(lambda: "PRONTO" in p.said(), "o editor abriu", 20)
         hand = Hand(t, p)
 
@@ -64,11 +70,19 @@ with Screen() as t:
     front = lambda name: p.last(f"painel {name} ").endswith("frente")
 
     def write(text):
-        """Por cima do que já estava no campo."""
-        chord("Control_L", "a")
+        """Por cima do que já estava no campo; de um caminho com o mesmo começo, só o que muda."""
+        before = asks().partition("[")[2].partition("]")[0]
+        same = len(os.path.commonprefix((before, text)))
+        if same < 20:
+            same = 0
+            chord("Control_L", "a"), t.tap("BackSpace")
+        for _ in before[same:] if same else "":
+            t.tap("BackSpace")
         names = {".": "period", "-": "minus", "/": "slash", " ": "space"}
-        for letter in text:
-            if letter.isupper():
+        for letter in text[same:]:
+            if letter == "_":
+                chord("Shift_L", "minus")
+            elif letter.isupper():
                 chord("Shift_L", letter.lower())
             else:
                 t.tap(names.get(letter, letter))
@@ -188,5 +202,61 @@ with Screen() as t:
         t.ask_to_close(), p.expect(lambda: asks() != "-", "pergunta ao fechar"), answer("descartar"), p.ends_well()
         assert chao.read_text() == was, "descartar não grava"
 
-    with_maps() if only_maps else everything()
-print("o painel Arquivos abre, cria, muda e joga fora, e nada se perde calado")
+    def from_new_to_package():
+        t.environment |= {"HOME": str(folder), "PATH": f"{folder}/programas:{os.environ['PATH']}", "XDG_CONFIG_HOME": str(folder / "ajustes")}
+        opens()                                             # sem projeto nenhum, como na primeira vez: a pasta proposta é a da pessoa
+        gone = lambda: p.expect(lambda: asks() == "-", "a pergunta se foi")
+        start = lambda: (button("novo"), p.expect(lambda: asks().startswith("O nome do jogo novo"), "pergunta o nome"))
+        named = lambda name: (write(name), t.tap("Return"), p.expect(lambda: asks().startswith("Começar de qu"), "pergunta o molde"))
+        mold = lambda which: (answer(which), p.expect(lambda: asks().startswith("Onde criar"), "pergunta a pasta"))
+
+        # desistir em cada pergunta, e com ele já a criar
+        start(), t.tap("Escape"), gone()
+        start(), t.tap("Return"), p.expect(lambda: "escreva um nome" in asks(), "sem nome, não"), named("Ilha"), answer("desistir"), gone()
+        start(), named("Ilha"), mold("2d"), t.tap("Escape"), gone()
+        (folder / "devagar").touch()
+        start(), named("Ilha"), mold("2d"), write(str(games)), t.tap("Return"), p.expect(lambda: asks().startswith("Criando Ilha"), "diz que está a criar"), t.tap("Escape")
+        p.expect(lambda: asks() == "-" and says().startswith("recusa Parado."), "desistir o encerra")
+        (folder / "devagar").unlink()
+        assert [one.name for one in games.iterdir()] == ["damas"] and not any((games / "damas").iterdir()), "desistir deixou alguma coisa"
+
+        # o nome recusado e a pasta que já existe voltam à pergunta do nome, com o motivo; e só ele se escreve outra vez
+        start(), named("..."), mold("mesa"), write(str(folder / "nada")), t.tap("Return"), p.expect(lambda: "não há a pasta" in asks(), "a pasta que não existe é recusada")
+        write(str(folder / "fechada")), t.tap("Return"), p.expect(lambda: "não posso gravar em" in asks(), "nem a que não aceita escrita")
+        write(str(games)), t.tap("Return"), p.expect(lambda: "[...] o nome precisa de ao menos uma letra" in asks(), "o nome sem letra é recusado", 20)
+        write("Damas"), t.tap("Return"), p.expect(lambda: f"[Damas] já existe {games}/damas" in asks(), "a pasta que já existe é recusada, também na demo", 20)
+        assert not any((games / "damas").iterdir()), "mexeu na pasta que já existia"
+        write("Trilha"), t.tap("Return"), p.expect(lambda: says() == "Projeto aberto: trilha." and "projeto.toml" in rows(), "a demo de mesa nasce e abre", 30)
+
+        # com mudança por gravar, o projeto novo nasce e a pergunta é a mesma de abrir outro
+        move_piece(), start(), named("Ilha do Sol"), mold("2d"), p.expect(lambda: f"[{games}]" in asks(), "já propõe a pasta ao lado do projeto de agora"), t.tap("Return")
+        p.expect(lambda: asks().startswith("Falta gravar: "), "a mudança por gravar pergunta antes", 30), answer("ficar"), gone()
+        assert says() == f"Projeto criado em {games}/ilha-do-sol." and f"{games}/trilha/" in scene(), says()
+        button("projeto"), p.expect(lambda: asks().startswith("Abrir projeto"), "abrir projeto"), write(str(games / "ilha-do-sol")), t.tap("Return")
+        p.expect(lambda: asks().startswith("Falta gravar: "), "pergunta"), answer("descartar")
+        p.expect(lambda: says() == "Projeto aberto: ilha-do-sol.", "abriu o de 2D")
+
+        # mexe na cena, grava e exporta
+        drawn = Path(scene())
+        had = len(tomllib.loads(drawn.read_text()))
+        move_piece(), chord("Control_L", "s")
+        p.expect(lambda: len(tomllib.loads(drawn.read_text())) == had + 1, "gravou a cópia")
+        hand.to(*(int(v) for v in p.last("painel exportar ").split(" aba ")[1].split()[:2])), t.button(1)
+        def press(name):
+            at = lambda: next((one.split()[1:3] for one in p.last("exportar ").removeprefix("exportar ").split("\t") if one.startswith(name + " ")), None)
+            p.expect(at, f"{name} aparece no painel de exportar"), hand.to(*(int(v) for v in at())), t.button(1)
+        press("pasta"), p.expect(lambda: asks().startswith("Pasta do pacote"), "pergunta a pasta do pacote"), write(str(folder / "pacotes")), t.tap("Return"), gone()
+        press("exportar"), p.expect(lambda: p.last("pacote ").startswith("pacote Pronto: ") and (folder / "aberta").exists(), "o pacote sai", 90)
+        made = Path(p.last("pacote ").removeprefix("pacote Pronto: ").split(". Há")[0])
+        assert made.parent == folder / "pacotes" and made.is_file(), made
+        t.ask_to_close(), p.ends_well()
+
+        # e o jogo dele roda longe daqui
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "exportar"))
+        from outside import boxed, unpack
+        line, env = boxed(unpack(made, folder / "pacotes/aberto"), ["PACOTE/jogar", "--sem-janela", "--tela", "640x360", "--passos", "30", "--foto", "PACOTE/foto.png"], DISPLAY=t.name)
+        done = subprocess.run(line, env=env, cwd="/", capture_output=True, text=True, timeout=100)
+        assert done.returncode == 0 and next((folder / "pacotes/aberto").glob("*/foto.png")).stat().st_size > 1000, f"o jogo do pacote não rodou: {done.stdout[-1500:]}{done.stderr[-1500:]}"
+
+    {"": everything, "mapas": with_maps, "jogo": from_new_to_package}[part]()
+print("o painel Arquivos abre, cria, muda e joga fora, e nada se perde calado" if part != "jogo" else "do projeto novo ao pacote, numa janela só")

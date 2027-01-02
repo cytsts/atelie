@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Da janela do editor, o que é do painel Arquivos: abrir cada coisa no lugar dela, trocar de cena e de projeto, e não perder o que falta gravar.
+#include <unistd.h>
+
 #include <algorithm>
+#include <cstdlib>
 #include <set>
 #include <utility>
 
@@ -90,6 +93,7 @@ bool EditorWindow::may_close() {
 void EditorWindow::start_question() { let_go(), map.cancel(), dock.cancel(); }
 bool EditorWindow::asking(const std::vector<char32_t>& letters, bool cancel) {
     if (const auto said = writer.failed()) files_say(*said);
+    follow_maker();
     if (const auto reply = dialog.poll()) { ask.drop(); if (const auto then = std::exchange(on_dialog, {})) then(*reply); return true; }
     if (!ask.open()) return false;
     dragging = actions.drag.fingers > 0, drag_in_sight = drag_in_map = false;  // o arrasto que passa por cima da pergunta não é de ninguém
@@ -157,9 +161,10 @@ bool EditorWindow::open_file(const std::string& asked, int line) {
 }
 
 // ---- a janela do sistema, ou o caminho escrito ----
-void EditorWindow::ask_path(SystemDialog::Kind kind, const std::string& title, const std::string& name, std::function<std::string(const fs::path&, bool)> then) {
+void EditorWindow::ask_path(SystemDialog::Kind kind, const std::string& title, const std::string& name, std::function<std::string(const fs::path&, bool)> then, fs::path start) {
     start_question();
-    const fs::path start = kind == SystemDialog::Save && !scene_path.empty() ? scene_path.parent_path() : files.desk.root();
+    if (start.empty()) start = kind == SystemDialog::Save && !scene_path.empty() ? scene_path.parent_path() : files.desk.root();
+    if (const char* home = getenv("HOME"); start.empty() && home) start = home;  // sem projeto aberto
     const auto typed = [this, title, name, start, then](const std::string& why) {
         ask.show({title + ": escreva o caminho. A janela de arquivos do sistema não está disponível.", {{"usar", "Usar", {}}, {"desistir", "Desistir", {}}},
                   [then](const std::string& text) { return !text.starts_with('/') ? std::string("o caminho vem inteiro, desde a /") : then(fs::path(text).lexically_normal(), false); },
@@ -223,11 +228,11 @@ void EditorWindow::do_files(const std::string& button) {
         ask.show({"O nome novo de " + file + ":", {{"mudar", "Mudar", {}}, {"desistir", "Desistir", {}}},
                   [this, file](const std::string& name) { std::string to; const std::string why = files.desk.renamed(file, name, to); if (why.empty()) rename_file(file, to); return why; }, file.substr(file.rfind('/') + 1)});
     } else if (button == "lixeira") trash_file(file);
+    else if (button == "novo") ask_new_game({});
     else if (button == "projeto") ask_path(SystemDialog::Folder, "Abrir projeto", "", [this](const fs::path& picked, bool) -> std::string {
         std::error_code none;
         if (!fs::is_regular_file(picked / "projeto.toml", none)) return "não há um projeto.toml em " + picked.string();
-        leave_work(true, [this, picked] { if (load_now(picked)) dock.select("vista"), files.say("Projeto aberto: " + picked.filename().string() + "."); });
-        return {};
+        return open_project(picked), std::string();
     });
     else if (button == "guardar") save_as();
     else if (button == "texto") {
@@ -241,6 +246,57 @@ void EditorWindow::do_files(const std::string& button) {
                       return std::string();
                   }, writer.command});
     }
+}
+void EditorWindow::open_project(const fs::path& root) {
+    leave_work(true, [this, root] { if (load_now(root)) dock.select("vista"), files.say("Projeto aberto: " + root.filename().string() + "."); });
+}
+
+// ---- novo projeto ----
+void EditorWindow::ask_new_game(NewGame game, const std::string& why) {
+    start_question();
+    ask.show({"O nome do jogo novo:", {{"seguir", "Seguir", {}}, {"desistir", "Desistir", {}}}, [this, game](const std::string& name) mutable {
+                  if (name.find_first_not_of(' ') == name.npos) return std::string("escreva um nome");
+                  game.name = name;
+                  if (!game.where.empty()) return make_game(game), std::string();  // só o nome não servia
+                  Ask::Question q{"Começar de quê?", {}};
+                  for (const auto& [id, text] : {std::pair{"2d", "2D simples"}, {"mesa", "Demo de mesa"}, {"acao", "Demo de ação"}})
+                      q.buttons.push_back({id, text, [this, game, mold = std::string(id)]() mutable {
+                          game.mold = mold;
+                          ask_path(SystemDialog::Folder, "Onde criar a pasta do jogo", "", [this, game](const fs::path& where, bool) mutable {
+                              std::error_code none;
+                              if (!fs::is_directory(where, none)) return "não há a pasta " + where.string();
+                              if (access(where.c_str(), W_OK | X_OK)) return "não posso gravar em " + where.string();
+                              game.where = where;
+                              return make_game(game), std::string();
+                          }, files.desk.root().parent_path());
+                      }});
+                  q.buttons.push_back({"desistir", "Desistir", {}});
+                  return ask.show(std::move(q)), std::string();
+              }, game.name, why});
+}
+void EditorWindow::make_game(const NewGame& game) {
+    std::string why;
+    std::vector<std::string> command = python_command(find_script(program_folder(), "novo.py"), why);
+    if (command.empty()) return void(files_say(why));
+    if (game.mold == "2d") command.push_back("--2d"); else command.insert(command.end(), {"--demo", game.mold});
+    command.insert(command.end(), {"--nova", "--em", game.where.string(), "--", game.name});
+    if (!(maker = Process::start(command, why, {"PYTHONIOENCODING=utf-8"}))) return void(files_say("Não criou: " + why));
+    making = game, maker_said.clear(), maker_trouble.clear();
+    ask.show({"Criando " + game.name + "…", {{"desistir", "Desistir", [this] { maker.reset(), files_say("Parado. O que já estava feito ficou em " + making.where.string() + "."); }}}});
+}
+void EditorWindow::follow_maker() {
+    if (!maker) return;
+    constexpr std::string_view Ready = " pronto. Para jogar";
+    for (const Process::Line& l : maker->read()) {
+        if (l.error) { if (!l.text.empty()) maker_trouble = l.text; }
+        else if (const size_t end = l.text.rfind(Ready); end != l.text.npos) maker_said = l.text.substr(0, end);
+    }
+    if (maker->running()) return;
+    const bool well = maker->well() && !maker_said.empty();
+    const std::string how = maker->ending();
+    maker.reset(), ask.drop();
+    if (!well) return ask_new_game(making, !maker_trouble.empty() ? maker_trouble : "o novo.py " + (how.empty() ? "não disse onde pôs o jogo" : how));
+    files.say("Projeto criado em " + maker_said + "."), open_project(maker_said);
 }
 void EditorWindow::create_file(FilesDesk::New what) {
     std::error_code none;

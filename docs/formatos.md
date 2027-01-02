@@ -39,7 +39,7 @@ O servidor diz duas versões ao responder o `initialize`: a do Ateliê, em `serv
 `atelie/ferramentas`.
 
 ```json
-{"protocolVersion": "2025-06-18", "serverInfo": {"name": "atelie", "version": "0.0.0"}, "_meta": {"atelie/ferramentas": 1}}
+{"protocolVersion": "2025-06-18", "serverInfo": {"name": "atelie", "version": "0.5.0"}, "_meta": {"atelie/ferramentas": 1}}
 ```
 
 O protocolo só define nome, título e versão em `serverInfo`; `_meta` é o lugar que ele reserva para o que é de cada servidor. A versão do Ateliê muda

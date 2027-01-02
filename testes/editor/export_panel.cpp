@@ -41,7 +41,7 @@ int main(int argc, char** argv) {
     p.open_file = [&](const std::string& file, int) { asked = file; };
     p.ready = [&] { return blocked; };
     put(folder / "copia/ferramentas/exportar.py", "");
-    tell(ExportDesk::find_script(folder / "copia/build/jogador") == folder / "copia/ferramentas/exportar.py", "acha o exportar.py do Ateliê");
+    tell(find_script(folder / "copia/build/jogador", "exportar.py") == folder / "copia/ferramentas/exportar.py", "acha o exportar.py do Ateliê");
     tap("exportar");
     tell(!p.desk.busy() && p.desk.refused && p.desk.message == blocked, "com mudança sem gravar, não exporta");
     blocked.clear();
