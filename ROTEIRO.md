@@ -2,7 +2,7 @@
 
 <!-- Gerado por ferramentas/planejamento.py a partir de planejamento/marcos.toml. Não edite aqui. -->
 
-10 marcos e 149 tarefas. Cada marco é uma versão publicada, com teste de regressão.
+10 marcos e 152 tarefas. Cada marco é uma versão publicada, com teste de regressão.
 
 - **Quem:** "qualquer" é tarefa boa para quem chega, pessoa ou IA: um teste diz se está certa. "Manutenção" mexe em imagem, movimento ou na ligação entre as partes.
 - **Tamanho:** P, até meio dia; M, um ou dois dias; G, mais que isso; dividir se der.
@@ -189,6 +189,9 @@
 | 6.35 | Sala no mesmo Wi-Fi | chamar quem está perto para jogar | um jogador cria a sala e os outros a veem na lista, ou entram por código quando a lista não a mostra; só entra quem está na rede local; versão diferente é recusada com aviso claro; quem criou vê quem entrou, tira alguém e começa; o nome digitado é limitado e conferido; as telas servem para toque, teclado e controle, em pé e deitado, e para qualquer jogo de mesa; um Linux e um Android entram na mesma sala | 6.33, 6.34 | manutenção | M |
 | 6.36 | Dominó em rede | jogar dominó com os amigos, cada um no seu aparelho | o aparelho que criou a sala embaralha, confere cada jogada e manda a cada um só a visão dele, e um teste prova que a mão dos outros nunca sai; x1 e dupla, com a máquina nos lugares vazios; jogada fora da vez ou inválida é recusada; cem partidas em teste terminam iguais em todos os aparelhos, com atraso e perda simulados | 6.35 | qualquer | M |
 | 6.37 | Queda e volta na partida em rede | perder o Wi-Fi sem perder a partida | quem cai tem um tempo para voltar ao mesmo lugar, e a máquina joga por ele enquanto isso; só volta ao lugar quem era dono dele; se cai quem criou a sala, os outros recebem aviso, e a partida fica guardada no aparelho dele para continuar; pausar o aplicativo no celular segue a mesma regra; cada caso tem teste, e a partida é jogada até o fim entre dois aparelhos de verdade | 2.2, 6.36 | manutenção | M |
+| 6.38 | Segurança da partida em rede | jogar com outra pessoa sem abrir o aparelho a ela | a conversa é cifrada com uma biblioteca conhecida, sem cifra inventada aqui; cada ataque tem teste que falha sem a defesa: escutar, alterar, repetir, fingir ser outro, entrar sem convite, tomar o lugar de quem caiu, encher de mensagens, usar o jogo para inundar um terceiro, mandar mensagem cortada ou enorme, pôr comando ou marca no nome, jogar fora da vez e pedir a mão alheia; o sorteio nasce de um número de cada jogador e se confere no fim da partida; uma rodada de mensagens aleatórias com conferência de memória não acha falha | 6.34 | manutenção | G |
+| 6.39 | Convite pela internet | jogar com um amigo de longe, sem servidor nosso | quem cria a sala gera um código, o amigo devolve outro, e os dois aparelhos se ligam direto; o endereço vem de serviço STUN público, com mais de um na lista, e a resposta que não casa com a pergunta é recusada; o código vale uma vez e por pouco tempo, leva a chave, e o jogo avisa que ele mostra o endereço de internet; a espera não perde a porta; quando a rede não deixa, o aviso diz o que tentar; testes simulam roteador que deixa e que não deixa, sem sair da máquina | 6.37, 6.38 | manutenção | G |
+| 6.40 | Pronto para amigos e lojas | ligar depois a lista de amigos do Google, da Steam e de outras, sem refazer a partida | quem é o jogador, a lista de amigos, a presença e o convite ficam atrás de uma interface, separada da conexão; o jogo funciona sem loja nenhuma; um serviço de mentira, em teste, chama um amigo e a partida começa; um jogador do Android e um do Linux, de serviços diferentes, jogam juntos; nenhum código fechado de loja entra no repositório, e ele se liga como extensão | 6.35 | manutenção | M |
 
 ## 0.7 — Mundo 3D
 

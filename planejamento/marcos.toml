@@ -1162,6 +1162,33 @@ depende = ["2.2", "6.36"]
 quem = "manutenção"
 tamanho = "M"
 
+[[marco.tarefa]]
+id = "6.38"
+titulo = "Segurança da partida em rede"
+valor = "jogar com outra pessoa sem abrir o aparelho a ela"
+pronto = "a conversa é cifrada com uma biblioteca conhecida, sem cifra inventada aqui; cada ataque tem teste que falha sem a defesa: escutar, alterar, repetir, fingir ser outro, entrar sem convite, tomar o lugar de quem caiu, encher de mensagens, usar o jogo para inundar um terceiro, mandar mensagem cortada ou enorme, pôr comando ou marca no nome, jogar fora da vez e pedir a mão alheia; o sorteio nasce de um número de cada jogador e se confere no fim da partida; uma rodada de mensagens aleatórias com conferência de memória não acha falha"
+depende = ["6.34"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "6.39"
+titulo = "Convite pela internet"
+valor = "jogar com um amigo de longe, sem servidor nosso"
+pronto = "quem cria a sala gera um código, o amigo devolve outro, e os dois aparelhos se ligam direto; o endereço vem de serviço STUN público, com mais de um na lista, e a resposta que não casa com a pergunta é recusada; o código vale uma vez e por pouco tempo, leva a chave, e o jogo avisa que ele mostra o endereço de internet; a espera não perde a porta; quando a rede não deixa, o aviso diz o que tentar; testes simulam roteador que deixa e que não deixa, sem sair da máquina"
+depende = ["6.37", "6.38"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "6.40"
+titulo = "Pronto para amigos e lojas"
+valor = "ligar depois a lista de amigos do Google, da Steam e de outras, sem refazer a partida"
+pronto = "quem é o jogador, a lista de amigos, a presença e o convite ficam atrás de uma interface, separada da conexão; o jogo funciona sem loja nenhuma; um serviço de mentira, em teste, chama um amigo e a partida começa; um jogador do Android e um do Linux, de serviços diferentes, jogam juntos; nenhum código fechado de loja entra no repositório, e ele se liga como extensão"
+depende = ["6.35"]
+quem = "manutenção"
+tamanho = "M"
+
 [[marco]]
 numero = "7"
 versao = "0.7"
