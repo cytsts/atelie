@@ -30,7 +30,7 @@ local function largura_visivel(nome, uma)
   local arquivo, tamanho = uma["imagem.arquivo"], uma["imagem.tamanho"]
   if uma["imagem.visivel"] == false then return nil end
   if arquivo == "arte/ponta.png" then return 80 end
-  if nome == "vez" then return 70 end
+  if nome == "vez" then return 72 end
   if nome:find("^lugar") or arquivo == "arte/verso.png" then return tamanho[uma.giro % 180 == 90 and 2 or 1] end
   if nome:find("^pedra") or nome:find("^verso") then return uma.giro % 180 == 90 and tamanho[2] * 84 / 92 or tamanho[1] * 168 / 176 end
 end
@@ -51,7 +51,7 @@ local function parado(onde)
   local lugares = caminho.lugares(agora.line, guardado.esquerda)
   for i, numero in ipairs(agora.line) do
     local uma = pecas["pedra-" .. da_mao(numero)]
-    confere(uma and math.abs(uma.em[1] - lugares[i].x) < 0.01 and math.abs(uma.em[2] - lugares[i].y + 48) < 0.01, onde .. ": a pedra " .. numero .. " não está no lugar")
+    confere(uma and math.abs(uma.em[1] - lugares[i].x) < 0.01 and math.abs(uma.em[2] - lugares[i].y + 57) < 0.01, onde .. ": a pedra " .. numero .. " não está no lugar")
   end
   for _, pedra in ipairs(agora.hands[1]) do confere(pecas["pedra-" .. pedra] and pecas["pedra-" .. pedra].em[2] > 200, onde .. ": a pedra " .. pedra .. " da mão não aparece") end
   for nome, uma in pairs(pecas) do                           -- numa janela de 640 por 360 as caixas da tela ocupam o que passa de 306

@@ -119,8 +119,8 @@ depois segue igual até o fim, desde que se guarde a semente que `decide` devolv
 ### A mesa faz curva
 
 `caminho.lugares(mesa, esquerda)` recebe as pedras da mesa e quantas entraram pela esquerda, e devolve lugar e giro de cada uma. A primeira fica no meio; um braço sobe e o
-outro desce, e viram ao chegar na beira. Tudo cabe num espaço de 610 por 404 pontos, que aparece inteiro em pé e deitado. As pedras encolhem quando precisa: em mil rodadas, e com as 28
-na mesa, a menor teve 76 por 38.
+outro desce, e viram ao chegar na beira. Tudo cabe num espaço de 466 por 422 pontos, que aparece inteiro em pé e deitado. As pedras encolhem quando precisa: em mil rodadas, e com as 28
+na mesa, a menor teve 68 por 34.
 
 ### O que a tela não mostra nem conta
 

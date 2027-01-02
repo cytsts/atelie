@@ -61,7 +61,9 @@ depois dela ainda cabe uma em pé, com a marca da ponta; se não, fica em pé, a
 para ficar no meio. Se passa da altura, tenta de novo com a pedra 2 pontos menor. O teste joga mil rodadas e cobra que nenhuma pedra
 saia do espaço nem fique em cima de outra.
 
-O espaço tem 610 por 404 pontos, e a pedra, de 46 a 24 no lado curto. Os 610 não são à toa: numa janela de 640 por 360, o que passa disso fica atrás das caixas de `placar`. A mão e os outros três cabem na mesma largura.
+O espaço tem 466 por 422 pontos, e a pedra, de 46 a 24 no lado curto. De cada lado sobra uma faixa para um adversário: até 610 de largura tudo se vê, porque numa janela de 640 por 360 o que passa disso fica atrás das caixas de `placar`.
+
+Os outros três ficam em volta, na ordem da vez: a primeira à direita, o parceiro em frente e o terceiro à esquerda.
 
 ## 6. A arte
 
@@ -72,7 +74,7 @@ Em `arte/pintar.py`. Uma folha tem as 28 pedras, com o número maior na linha e 
 | `pedras.png` | 7 por 7 casas de 176 por 92: marfim, com sombra, e cada número numa cor escura |
 | `pedras-da-mesa.png` | a mesma, a 0,6 do tamanho |
 | `verso.png` | a pedra virada, azul, com um losango |
-| `lugar-LETRA-LADO.png` | um disco com a inicial, de aro amarelo para o seu lado e coral para o outro |
+| `lugar-LETRA-LADO.png` | o retrato e o nome de Ana, Beto ou Caio, de aro amarelo para o seu lado e coral para o outro |
 | `vez.png`, `passou.png` | o anel da vez, e o balão de quem passa |
 | `ponta.png` | o sinal de mais, onde a pedra pode ir |
 | `bordado.png` | uma faixa bordada, acima e abaixo da mesa: aparece só na janela em pé |
@@ -112,7 +114,7 @@ Em `scripts/jogo.lua`. Tudo cabe no quadrado de 720 pontos da câmera:
 | O quê | Onde e de que tamanho | Ordem |
 |---|---|---|
 | os outros três | `y = -312`, `x = -180, 24, 228`; o disco 90 à esquerda, com 58; as viradas de 52 por 27, a cada 19 | 10 |
-| a mesa | em volta de `y = -48`; a pedra tem de 24 a 46 no lado curto, como disser `caminho.lugares` | 20 |
+| a mesa | em volta de `y = -57`; a pedra tem de 24 a 46 no lado curto, como disser `caminho.lugares` | 20 |
 | a mão | `y = 262`, 12 acima se serve e mais 14 se foi escolhida; 84 por 168, a cada 87 | 60 |
 | o balão de quem passou | ao lado do disco | 90 |
 

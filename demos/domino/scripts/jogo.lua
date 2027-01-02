@@ -14,8 +14,15 @@ local EU = 1
 local NOMES = {"", "Ana", "Beto", "Caio"}                    -- nomes próprios, iguais em todo idioma
 local LETRAS = {false, "a", "b", "c"}
 local CURTO, LONGO, BEIRA = 84, 168, 4                       -- a pedra da mão, em pontos, e a beira da imagem: como em arte/pintar.py
-local MAO_Y, MESA_Y = 262, -48
-local LUGARES = {false, {x = -180, y = -312}, {x = 24, y = -312}, {x = 228, y = -312}}  -- na ordem da vez, da esquerda para a direita
+local MAO_Y, MESA_Y = 262, -57
+-- Os outros três, na ordem da vez: à direita, em frente e à esquerda de quem olha. Assim o parceiro fica em frente. O retrato fica em x, y; a primeira
+-- pedra dele, em `pedras`; e as outras vêm a seguir, para a direita ou para baixo.
+local LUGARES = {
+  false,
+  {x = 269, y = -150, pedras = {269, -82}, desce = true, balao = {229, -206}},
+  {x = -84, y = -318, pedras = {-26, -314}, balao = {-142, -326}},
+  {x = -269, y = -150, pedras = {-269, -82}, desce = true, balao = {-229, -206}},
+}
 
 local partida                                                -- {jogo, acabou, escolhas}: o que se guarda, como diz comum/menu.lua
 local jogo, esquerda                                         -- o estado das regras, e quantas pedras da mesa entraram pela esquerda
@@ -107,13 +114,14 @@ local function arruma(segundos)
       local peca = "verso-" .. quem .. "-" .. i
       mudar(peca, "imagem.visivel", i <= sobram)
       if i <= sobram then
-        mover(peca, {aqui.x - 54 + (i - 1) * salto, aqui.y})
+        local anda = (i - 1) * salto
+        mover(peca, {aqui.pedras[1] + (aqui.desce and 0 or anda), aqui.pedras[2] + (aqui.desce and anda or 0)})
         if aberta then veste(peca, jogo.hands[quem][i], 31) end
       end
     end
   end
   mudar("vez", "imagem.visivel", jogo.phase == "playing" and jogo.turn ~= EU)
-  if jogo.turn ~= EU then mover("vez", {LUGARES[jogo.turn].x - 90, LUGARES[jogo.turn].y}) end
+  if jogo.turn ~= EU then mover("vez", {LUGARES[jogo.turn].x, LUGARES[jogo.turn].y}) end
 end
 
 local function nome(quem) return quem == EU and texto("jogo.voce") or NOMES[quem] end
@@ -235,13 +243,13 @@ local function joga(lance)
   mesa.marca()
   if lance.pass then                                         -- bate na mesa: o balão aparece e some, com tempo de ler
     tocar("som/passo-2.wav")
-    mover("passou", quem == EU and {0, MAO_Y - 130} or {LUGARES[quem].x - 62, LUGARES[quem].y + 46})
+    mover("passou", quem == EU and {0, MAO_Y - 130} or LUGARES[quem].balao)
     mudar("passou", "imagem.opacidade", 1)
     mesa.anda(opacidade, {peca = "passou", quanto = 0, segundos = quem == EU and 0.5 or 1.3, curva = "comeco-suave"})
     textos()
   else
     tocar("som/pedra.wav")
-    if antes then pedra_em(lance.tile, antes[1], antes[2], 90) end  -- só agora a pedra dele tem número
+    if antes then pedra_em(lance.tile, antes[1], antes[2], LUGARES[quem].desce and 0 or 90) end  -- só agora a pedra dele tem número
     arruma(0.3)
   end
   mesa.depois(continua)
@@ -287,15 +295,15 @@ function comeco()
       criar{nome = "Pedra virada", numero = peca}
       imagem(peca, "verso.png", 10 + i)
       mudar(peca, "imagem.tamanho", {52, 27})
-      girar(peca, 90)
+      girar(peca, LUGARES[quem].desce and 0 or 90)
     end
-    criar{nome = NOMES[quem], numero = "lugar-" .. quem, em = {LUGARES[quem].x - 90, LUGARES[quem].y}}
+    criar{nome = NOMES[quem], numero = "lugar-" .. quem, em = {LUGARES[quem].x, LUGARES[quem].y + 5}}
     imagem("lugar-" .. quem, "lugar-" .. LETRAS[quem] .. (meu_lado(quem) and "-nos" or "-eles") .. ".png", 10)
-    mudar("lugar-" .. quem, "imagem.tamanho", {58, 58})
+    mudar("lugar-" .. quem, "imagem.tamanho", {64, 74})
   end
   criar{nome = "Vez", numero = "vez"}
   imagem("vez", "vez.png", 9)
-  mudar("vez", "imagem.tamanho", {72, 72})
+  mudar("vez", "imagem.tamanho", {74, 74})
   criar{nome = "Passou", numero = "passou"}
   imagem("passou", "passou.png", 90)
   mudar("passou", "imagem.opacidade", 0)

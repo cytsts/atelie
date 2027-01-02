@@ -56,7 +56,7 @@ teste("em mil rodadas sorteadas, todas as pedras cabem, sem se cobrir, a cada jo
 end)
 
 teste("a fila não vira ao lado de uma carroça atravessada", function()
-  confere({51, 11, 10, 05, 55, 54}, 2)                       -- as duas pontas chegam à beira logo depois de uma carroça
+  confere({51, 11, 10, 05, 55, 54}, 2)                       -- a ponta da direita chega à beira logo depois de uma carroça
   confere({25, 56, 60, 00, 02, 23, 35, 51, 11, 10, 05, 55, 54, 44, 43, 33, 30, 04, 46, 61, 12, 24, 41}, 9)
 end)
 

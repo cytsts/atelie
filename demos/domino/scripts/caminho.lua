@@ -3,7 +3,7 @@
 --
 -- A primeira pedra da rodada fica no meio. O braço da direita vira para baixo, e o da esquerda é o espelho dele, para cima: nunca se cruzam. A carroça
 -- fica atravessada, e a fila nunca vira ao lado dela: perto da beira, a virada é a própria carroça. Se não cabe, todas diminuem juntas.
-local caminho = {LARGURA = 610, ALTURA = 404, MAIOR = 46, MENOR = 24, FRESTA = 2, PONTA = 80}   -- PONTA: a largura de arte/ponta.png
+local caminho = {LARGURA = 466, ALTURA = 422, MAIOR = 46, MENOR = 24, FRESTA = 2, PONTA = 80}   -- PONTA: a largura do círculo de arte/ponta.png
 
 local function carroca(pedra) return pedra // 10 == pedra % 10 end
 
