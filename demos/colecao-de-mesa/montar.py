@@ -4,7 +4,8 @@
     python3 demos/colecao-de-mesa/montar.py PASTA      a pasta não pode existir
 
 Cada jogo vai para uma pasta com o nome dele. Os caminhos, as chaves dos textos e os nomes das telas ganham esse nome na frente, e cada um guarda a partida
-nos seus espaços. Quem faz a parte do meio do jogo é comum/parte.lua. Jogo novo: uma linha em GAMES, e outra em JOGOS de scripts/estante.lua.
+nos seus espaços. Quem faz a parte do meio do jogo é comum/parte.lua. Jogo novo: uma linha em GAMES, outra em JOGOS de scripts/estante.lua,
+o cartão dele em telas/estante.tela.toml e em arte/pintar.py, e a entrada em ENTER de testes/percursos.py.
 """
 import re
 import shutil

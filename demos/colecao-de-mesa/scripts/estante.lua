@@ -1,11 +1,10 @@
 -- SPDX-License-Identifier: MIT
 -- A estante: um cartão por jogo. O que tem partida no meio diz isso, e o menu dele abre em Continuar.
-local JOGOS = {velha = 10, damas = 20, xadrez = 30, domino = 40}   -- o primeiro espaço de cada um, como em montar.py
+local JOGOS = {velha = true, damas = true, xadrez = true, domino = true}
 
 function comeco()
-  for nome, espaco in pairs(JOGOS) do
-    local partida = recuperar(espaco)
-    if partida and partida.jogo and not partida.acabou then mudar_na_tela(nome .. "-estado", "texto", "@estante.no_meio", "estante") end
+  for _, guardada in ipairs(espacos()) do                    -- só a lista: recuperar traria junto os sorteios daquela partida
+    if JOGOS[guardada.nome] and guardada.estado ~= "estragada" then mudar_na_tela(guardada.nome .. "-estado", "texto", "@estante.no_meio", "estante") end
   end
   abrir_tela("estante")
 end

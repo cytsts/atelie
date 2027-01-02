@@ -29,8 +29,8 @@ return function(nome, espaco)
     return motor.por_na_tela(novo)
   end
   function parte.guardar(partida, qual, titulo)
-    if titulo then return motor.guardar(partida, espaco + (qual or 0), titulo) end
-    return motor.guardar(partida, espaco + (qual or 0))
+    local no_meio = not qual and partida.jogo and not partida.acabou
+    return motor.guardar(partida, espaco + (qual or 0), titulo or (no_meio and nome or ""))   -- pelo título, a estante sabe de quem é
   end
   function parte.recuperar(qual) return motor.recuperar(espaco + (qual or 0)) end
   function parte.fechar_jogo() motor.abrir("cenas/estante.cena.toml") end
