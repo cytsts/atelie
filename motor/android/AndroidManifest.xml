@@ -4,7 +4,7 @@
   <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36" />
   <uses-feature android:name="android.hardware.vulkan.version" android:version="0x401000" android:required="false" />
   <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-  <application android:label="@NAME@" @ICON@ android:extractNativeLibs="false" android:allowBackup="true" android:isGame="true" android:enableOnBackInvokedCallback="false"
+  <application android:label="@NAME@" @ICON@ android:extractNativeLibs="false" android:allowBackup="false" android:isGame="true" android:enableOnBackInvokedCallback="false"
       android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
     <activity android:name="com.forge.unittest.ForgeBaseActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="@SIDE@"
         android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|colorMode|touchscreen">

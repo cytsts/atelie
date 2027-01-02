@@ -33,11 +33,11 @@ python3 ferramentas/apk.py demos/domino --abi x86_64              # para o emula
 ```
 
 O APK sai em `out/pacotes/`, para arm64, Android 10 ou mais novo. Instale com `adb install`. O programa compila o jogador, monta, assina e confere.
-Precisa do kit do Android (NDK, build-tools e a plataforma 36 ou mais nova) e do Java, que você instala: ele os acha por `ANDROID_HOME` ou `--sdk`, e diz o que falta.
+Precisa do kit do Android (NDK, build-tools 35 e plataforma 36, ou mais novos) e do Java, que você instala: ele os acha por `ANDROID_HOME` ou `--sdk`, e diz o que falta.
 A chave é de teste, criada na hora na sua pasta pessoal, fora do projeto. Serve para o seu aparelho, não para a loja.
 
 - Sem Vulkan 1.1, o jogo avisa na tela e fecha.
-- As partidas ficam na pasta do aplicativo: desinstalar as apaga.
+- As partidas ficam na pasta do aplicativo: desinstalar as apaga, e elas não vão para a cópia de segurança do Google.
 - Extensão em C++ não abre no Android: escreva-a em Lua.
 - O que o jogo escreveria no terminal fica em `files/registro.txt`: `adb shell run-as IDENTIFICADOR cat files/registro.txt`.
 

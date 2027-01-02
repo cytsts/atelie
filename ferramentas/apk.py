@@ -29,6 +29,7 @@ LEAST, TARGET = 29, 36                                      # a versão do Andro
 PAGE = 16384                                                # os aparelhos novos têm páginas de memória deste tamanho, e só abrem o que está alinhado a ele
 ABIS = {"arm64-v8a": "aarch64-linux-android", "x86_64": "x86_64-linux-android"}
 READ_INSIDE = ("CompiledShaders", "GPUCfg", "PathStatement.txt")  # o motor lê de dentro do APK; o resto sai dele quando o jogo abre
+ALIGNS = 35                                                 # o build-tools mais velho cujo zipalign sabe alinhar a 16 KB
 TEST_KEY = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "atelie/chave-de-teste-android.p12"
 TEST_PASSWORD = "android"                                   # a de toda chave de teste do Android: não protege nada, e por isso com ela não se publica
 
@@ -43,7 +44,7 @@ class Kit:
         if not root.is_dir():
             raise Problem(f"o kit do Android não está em {root}: confira ANDROID_HOME ou --sdk")
         build, platform, self.ndk = (self.newest(root / part, has) for part, has in (("build-tools", "aapt2"), ("platforms", "android.jar"), ("ndk", "build/cmake/android.toolchain.cmake")))
-        lacks = [what for what, found in ((f"build-tools;{TARGET}.0.0", build), (f"platforms;android-{TARGET}", platform if platform and self.number(platform) >= (TARGET,) else None), ("ndk", self.ndk)) if not found]
+        lacks = [what for what, found in ((f"build-tools;{TARGET}.0.0", build if build and self.number(build) >= (ALIGNS,) else None), (f"platforms;android-{TARGET}", platform if platform and self.number(platform) >= (TARGET,) else None), ("ndk", self.ndk)) if not found]
         if lacks:
             raise Problem(f"no kit do Android falta: {', '.join(lacks)}. Instale pelo sdkmanager ou pelo Android Studio")
         java = Path(os.environ["JAVA_HOME"]) / "bin" if os.environ.get("JAVA_HOME") else None
@@ -119,6 +120,8 @@ def export(what, kit, abis=("arm64-v8a",), name="", ident="", icon=None, out=exp
     game = Path(what).resolve() if Path(what).is_dir() else None
     if not game and not re.fullmatch(r"[a-z_]+", str(what)):
         raise Problem(f"não achei a pasta do jogo: {what}")
+    if game and not (game / "projeto.toml").is_file():
+        raise Problem(f"falta projeto.toml em {what}: a pasta de um jogo tem esse arquivo, e novo.py faz uma")
     if game and Path(out).resolve().is_relative_to(game):
         raise Problem("o APK ficaria dentro da pasta do jogo, e iria junto no próximo: escolha outro lugar com --para")
     name, short = exportar.named(name or game and exportar.project_name(game) or str(what))

@@ -2,6 +2,7 @@
 // O começo do aplicativo: avisa se falta Vulkan 1.1, tira do APK os arquivos do jogo e chama o `main` do programa, como o Linux chama.
 #include "platform.h"
 
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -27,7 +28,7 @@ static bool has_vulkan() {
 // O aviso fica na tela até a pessoa fechar, e aí o aplicativo acaba.
 [[noreturn]] static void give_up(const std::string& why) {
     __android_log_write(ANDROID_LOG_ERROR, "atelie", why.c_str());
-    static volatile bool closed = false;
+    static std::atomic<bool> closed = false;            // a caixa responde na linha da tela
     WindowHandle handle = {};
     handle.type = WINDOW_HANDLE_TYPE_ANDROID, handle.activity = app->activity;
     errorMessagePopup("", why.c_str(), &handle, [] { closed = true; });

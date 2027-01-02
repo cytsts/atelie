@@ -45,6 +45,12 @@ def refusals(place):
     refuses("ponha a pasta dele em ANDROID_HOME", apk.Kit)
     refuses("o kit do Android não está em", apk.Kit, place / "nada")
     refuses("falta: build-tools;36.0.0, platforms;android-36, ndk", apk.Kit, place)
+    for part in ("build-tools/34.0.0/aapt2", "platforms/android-36/android.jar", "ndk/27.1/build/cmake/android.toolchain.cmake"):
+        (place / "velho" / part).parent.mkdir(parents=True)
+        (place / "velho" / part).touch()
+    refuses("falta: build-tools;36.0.0. Instale", apk.Kit, place / "velho")
+    (place / "vazia").mkdir()
+    refuses("falta projeto.toml", apk.export, place / "vazia", None, out=place / "fora")
     game = place / "jogo"
     (game / "extensoes/a").mkdir(parents=True)
     (game / "projeto.toml").write_text('[projeto]\nnome = "Açaí & <Cia>"\njanela = [720, 1280]\n', encoding="utf-8")
