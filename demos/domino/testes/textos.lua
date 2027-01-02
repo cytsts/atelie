@@ -2,7 +2,7 @@
 -- Cada texto que o dominó mostra, nos dois idiomas, com o que de mais comprido pode entrar nele: nenhuma palavra se parte, nada fica sozinho numa linha, e as caixas não chegam à mesa.
 local motor, letra = incluir("testes/apoio/motor.lua"), incluir("testes/apoio/letra.lua")
 local rules = incluir("regras/rules.lua")
-local MAIS_ALTA = 337                                        -- numa janela de 480 por 800, a caixa mais alta que isto cobre o disco do Beto, em cima, ou a mão, embaixo
+local MAIS_ALTA = {recado = 120}                             -- as outras, 183: com mais que isto a caixa cobre quem está na beira. É a CAIXA de scripts/arranjo.lua
 local MODOS = {pairs = 1, single = 2, draw = 3, duel = 4}
 
 local function confere_tela(nome, idioma, caso)
@@ -13,7 +13,7 @@ local function confere_tela(nome, idioma, caso)
       return valor
     end, idioma.diz)
     for caixa, alto in pairs(alturas) do
-      if alto > MAIS_ALTA and caixa ~= "quadro" then error(nome .. ": a caixa " .. caixa .. " tem " .. math.ceil(alto) .. " de altura, e chega à mesa", 0) end
+      if alto > (MAIS_ALTA[caixa] or 183) and caixa ~= "quadro" then error(nome .. ": a caixa " .. caixa .. " tem " .. math.ceil(alto) .. " de altura, e chega à mesa", 0) end
     end
   end)
   if not certo then error(caso .. ": " .. erro, 0) end
@@ -36,7 +36,7 @@ for _, codigo in ipairs({"pt-BR", "en"}) do
   teste("os textos em " .. codigo .. ", no caso mais comprido de cada tela", function()
     local idioma = letra.idioma(codigo)
     motor.idioma = idioma
-    for _, nome in ipairs({"menu", "nova", "pausa"}) do letra.tela(nome, function() end, idioma.diz) end
+    for _, nome in ipairs({"menu", "nova"}) do letra.tela(nome, function() end, idioma.diz) end
 
     for mode in pairs(MODOS) do
       for kind in pairs(rules.POINTS) do
@@ -60,7 +60,7 @@ for _, codigo in ipairs({"pt-BR", "en"}) do
         local passes = {{quem = 2, pontas = {6, 5}}, {quem = 3, pontas = {6, 5}}, {quem = 4, pontas = {6, 5}}}
         if #state.hands == 2 then passes = {{quem = 2, comprou = 14}, passes[1]} end
         abre(state, passes)
-        confere_tela("placar", idioma, mode .. ", vez de " .. turn)
+        for _ = 1, 3 do motor.passos(1) confere_tela("placar", idioma, mode .. ", vez de " .. turn) motor.passos(150) end
       end
       for _, caso in ipairs({{line = {}, round = 1, hand = {66}}, {line = {}, round = 1, hand = {55}}, {line = {}, round = 2, hand = {66}}, {line = {65}, round = 30, hand = {44}}, {line = {55}, round = 30, hand = {44}}, {line = {65}, round = 30, hand = {65}}}) do
         local state = rules.new(mode, 5, 9)
@@ -69,6 +69,7 @@ for _, codigo in ipairs({"pt-BR", "en"}) do
         motor.passos(60)
         if caso.hand[1] == 65 then motor.aperta("pular") motor.passos(20) end
         confere_tela("placar", idioma, mode .. ", sua vez")
+        confere_tela("pausa", idioma, mode)
         if caso.hand[1] == 44 then
           assert(motor.presa() == "passe", "não abriu passe")
           confere_tela("passe", idioma, mode)

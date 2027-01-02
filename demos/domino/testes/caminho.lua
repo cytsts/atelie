@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: MIT
 -- O caminho das pedras na mesa: cabe sempre, nenhuma cobre outra, e os números iguais se encostam.
 local caminho = incluir("scripts/caminho.lua")
-local rules = incluir("regras/rules.lua")
+local rules, motor = incluir("regras/rules.lua"), incluir("testes/apoio/motor.lua")
 
 local PEQUENA, LARGA = {largura = 466, altura = 422}, {largura = 800, altura = 422}  -- a mesa da janela de 640 por 360, e a da de 1280 por 720
 
@@ -94,12 +94,21 @@ end)
 
 teste("em qualquer janela os jogadores ficam na tela, sem tapar as pedras nem as caixas dos cantos", function()
   local arranja = incluir("scripts/arranjo.lua")
-  for _, janela in ipairs({{640, 360}, {960, 540}, {1024, 768}, {1280, 720}, {1280, 757}, {1920, 1080}, {2560, 1080}, {720, 720}, {720, 1280}, {1080, 2400}}) do
-    local onde = janela[1] .. " por " .. janela[2] .. ": "
-    local um = arranja(janela[1], janela[2])
-    local x, beira = um.lugares[2].x, janela[1] / math.min(janela[1], janela[2]) * 360
+  local CELULAR = 420 / 25.4                                 -- pontos num milímetro: a caixa cresce para o dedo
+  for _, janela in ipairs({{640, 360}, {960, 540}, {1024, 768}, {1280, 720}, {1280, 757}, {1920, 1080}, {2560, 1080}, {720, 720}, {720, 1280}, {1080, 2400}, {1080, 2400, CELULAR}, {2400, 1080, CELULAR}, {1920, 1080, CELULAR}}) do
+    local onde = janela[1] .. " por " .. janela[2] .. (janela[3] and ", no celular: " or ": ")
+    local medida, ponto = motor.medida(janela[1], janela[2], janela[3]), math.min(janela[1], janela[2]) / 720
+    local um = arranja(janela[1], janela[2], medida)
+    local x, beira = um.lugares[2].x, janela[1] / ponto / 2
     assert(x == -um.lugares[4].x and x + 37 <= beira, onde .. "o retrato sai da tela")
     assert(um.mesa.largura >= 466 and um.mesa.largura / 2 <= x - 32, onde .. "a mesa encosta no retrato")
+    local margem = math.min(28 * medida, janela[2] * 0.05, janela[1] * 0.05) / ponto
+    local lado, cima, baixo = beira - margem - 250 * medida / ponto, janela[2] / ponto / 2 - margem - 183 * medida / ponto, janela[2] / ponto / 2 - margem - 120 * medida / ponto
+    local retrato = um.lugares[2].y
+    assert(x + 37 <= lado or (retrato - 37 >= -cima and retrato + 195 <= baixo + 6), onde .. "uma caixa do canto cobre o retrato ou as pedras dele")
+    if janela[1] > janela[2] then assert(um.mao <= lado and um.mesa.largura / 2 <= math.max(233, lado), onde .. "uma caixa do canto cobre a mão ou a mesa") end
   end
-  assert(arranja(1280, 720).lugares[2].x > 550 and arranja(1280, 720).mesa.largura >= 780, "na janela larga os jogadores não foram para a beira")
+  local larga = arranja(1280, 720, motor.medida(1280, 720))
+  assert(larga.lugares[2].x > 550 and larga.mesa.largura >= 780, "na janela larga os jogadores não foram para a beira")
+  assert(arranja(2400, 1080, motor.medida(2400, 1080, CELULAR)).mesa.largura >= 780, "no celular deitado a mesa não usou a largura")
 end)

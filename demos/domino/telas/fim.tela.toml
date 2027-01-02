@@ -7,65 +7,56 @@ volta = "menu"
 
 [resumo]
 tipo = "caixa"
-largura = 325
+largura = 250
 ancora = "cima-esquerda"
 
 [resultado]
 tipo = "texto"
 em = "resumo"
 texto = ""
-lado = "centro"
-tamanho = "titulo"
-
-[quem]
-tipo = "texto"
-em = "resumo"
-texto = ""
-lado = "centro"
 
 [rodada]
 tipo = "texto"
 em = "resumo"
 texto = ""
-lado = "centro"
 tamanho = "pequeno"
 
 [sem-guardar]
 tipo = "texto"
 em = "resumo"
 texto = "@guardar.sem"
-lado = "centro"
+tamanho = "pequeno"
 visivel = false
 
 [conta]
 tipo = "caixa"
-largura = 325
+largura = 250
 ancora = "cima-direita"
-
-[sobrou]
-tipo = "texto"
-em = "conta"
-texto = ""
-lado = "centro"
-tamanho = "pequeno"
 
 [placar-da-rodada]
 tipo = "texto"
 em = "conta"
 texto = ""
-lado = "centro"
+tamanho = "pequeno"
 
 [botoes]
 tipo = "caixa"
-largura = 325
+largura = 200
 ancora = "baixo-direita"
+moldura = false
 
 [de-novo]
 tipo = "botao"
 em = "botoes"
 texto = "@fim.de_novo"
 
+[canto]
+tipo = "caixa"
+largura = 200
+ancora = "baixo-esquerda"
+moldura = false
+
 [menu]
 tipo = "botao"
-em = "botoes"
-texto = "@pausa.menu"
+em = "canto"
+texto = "@fim.menu"

@@ -174,6 +174,7 @@ end
 | `mover_na_tela` | `nome`, `posicao`, (`tela`) | muda o lugar dela entre as da mesma caixa, com o que está dentro |
 | `mudar_na_tela` | `nome`, `campo`, `valor`, (`tela`) | muda um campo. Com o nome `tela`, muda `fundo`, `prende`, `comeca` ou `volta` |
 | `ler_da_tela` | `nome`, `campo`, (`tela`) | devolve o valor, ou `nil` |
+| `medida_da_tela` | | devolve quantos pontos de `janela()` vale agora uma medida do arquivo: uma caixa de `largura = 325` ocupa 325 vezes isso. No celular cresce com o dedo |
 | `tirar_da_tela` | `nome`, (`tela`) | tira, com o que está dentro |
 
 Sem `tela`, vale a de cima. Isto não passa pelos comandos da cena: não há desfazer, e não vai para o arquivo.

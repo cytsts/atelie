@@ -48,15 +48,15 @@ local function parado(onde)
   escondida(onde)
   local guardado = motor.guardada().jogo
   local agora, pecas = guardado.estado, motor.pecas()
-  local lugares = caminho.lugares(agora.line, guardado.esquerda, arranja(motor.janela[1], motor.janela[2]).mesa)
+  local lugares = caminho.lugares(agora.line, guardado.esquerda, arranja(motor.janela[1], motor.janela[2], medida_da_tela()).mesa)
   for i, numero in ipairs(agora.line) do
     local uma = pecas["pedra-" .. da_mao(numero)]
     confere(uma and math.abs(uma.em[1] - lugares[i].x) < 0.01 and math.abs(uma.em[2] - lugares[i].y + 57) < 0.01, onde .. ": a pedra " .. numero .. " não está no lugar")
   end
   for _, pedra in ipairs(agora.hands[1]) do confere(pecas["pedra-" .. pedra] and pecas["pedra-" .. pedra].em[2] > 200, onde .. ": a pedra " .. pedra .. " da mão não aparece") end
-  for nome, uma in pairs(motor.janela[1] == 640 and pecas or {}) do  -- numa janela de 640 por 360 as caixas da tela ocupam o que passa de 306
+  for nome, uma in pairs(motor.janela[1] == 640 and pecas or {}) do  -- numa janela de 640 por 360, depois de 377 só cabe o que está entre as caixas
     local corpo = largura_visivel(nome, uma)
-    confere(not corpo or math.abs(uma.em[1]) + corpo / 2 <= 305.01, onde .. ": " .. nome .. " fica atrás de uma caixa")
+    confere(not corpo or math.abs(uma.em[1]) + corpo / 2 <= 377 or uma.em[2] >= -162 and uma.em[2] <= 221, onde .. ": " .. nome .. " fica atrás de uma caixa")
   end
   local pede = agora.phase == "round_over" and "rodada" or agora.phase == "match_over" and "fim" or not rules.moves(agora.hands[1], agora.line, agora.round)[1].tile and "passe" or nil
   confere(agora.phase ~= "playing" or agora.turn == 1, onde .. ": a máquina parou de jogar")
@@ -144,6 +144,6 @@ teste("o nome de quem joga no meio da frase vai em letra minúscula", function()
     partida.jogo.estado.result = {kind = tipo, player = 1, side = 1, points = 1, pips = {1, 2, 10, 3}}
     motor.abre(partida) motor.passos(60)
     local diz = motor.campo("rodada", "texto", "rodada")
-    confere(diz == "rodada." .. tipo .. "|" .. nome, "a rodada diz " .. tostring(diz))
+    confere(diz:match("^[^\n]+") == "rodada." .. tipo .. "|" .. nome, "a rodada diz " .. tostring(diz))
   end
 end)

@@ -15,6 +15,13 @@ texto = "@pausa.titulo"
 tamanho = "titulo"
 lado = "centro"
 
+[meta]
+tipo = "texto"
+em = "quadro"
+texto = ""
+tamanho = "pequeno"
+lado = "centro"
+
 [seguir]
 tipo = "botao"
 em = "quadro"
