@@ -85,8 +85,7 @@ Rode `python3 arte/pintar.py`.
 
 ## 7. As cenas
 
-Nas duas, a câmera do molde e o bordado, em `y = -392` e `392`: fora do que se vê com a janela deitada. Na do menu há uma roda de 14 pedras em volta do quadro, que encaixam e não se repetem, de
-158,4 por 82,8: 65, 54, 43 e 32 em cima, com `y = -272` e `x = -231, -77, 77, 231`; 21, 10 e 60 à direita, com `x = 270` e `y = -154, 0, 154`; 64, 42, 20 e 50 embaixo, da direita para a esquerda; 53, 31 e 61 à esquerda, de baixo para cima. O nome do jogo está em
+Nas duas, a câmera do molde e o bordado, em `y = -392` e `392`: fora do que se vê com a janela deitada. No menu, as pedras ficam no título da tela: o 6-5 e o 5-3, que encaixam. O nome do jogo está em
 `menu.nome`, nos dois idiomas; o de `projeto.toml` é o da janela e o da pasta das partidas.
 
 ## 8. O que a tela lê e chama

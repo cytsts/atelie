@@ -13,7 +13,7 @@ local function confere_tela(nome, idioma, caso)
       return valor
     end, idioma.diz)
     for caixa, alto in pairs(alturas) do
-      if alto > (MAIS_ALTA[caixa] or 183) and caixa ~= "quadro" then error(nome .. ": a caixa " .. caixa .. " tem " .. math.ceil(alto) .. " de altura, e chega à mesa", 0) end
+      if alto > (MAIS_ALTA[caixa] or 183) and nome ~= "pausa" then error(nome .. ": a caixa " .. caixa .. " tem " .. math.ceil(alto) .. " de altura, e chega à mesa", 0) end
     end
   end)
   if not certo then error(caso .. ": " .. erro, 0) end

@@ -7,22 +7,43 @@ comeca = "velha"
 [quadro]
 tipo = "caixa"
 largura = 1500
+largura_baixa = 1600
+linha_baixa = true
+
+[prateleira]
+tipo = "caixa"
+em = "quadro"
+moldura = false
 
 [titulo]
 tipo = "texto"
-em = "quadro"
+em = "prateleira"
 texto = "@estante.nome"
 tamanho = "titulo"
 lado = "centro"
 
 [jogos]
 tipo = "caixa"
-em = "quadro"
+em = "prateleira"
 linha = true
+moldura = false
+
+[par-a]
+tipo = "caixa"
+em = "jogos"
+linha = true
+moldura = false
+
+[par-b]
+tipo = "caixa"
+em = "jogos"
+linha = true
+moldura = false
 
 [cartao-velha]
 tipo = "caixa"
-em = "jogos"
+em = "par-a"
+moldura = false
 
 [velha]
 tipo = "botao-figura"
@@ -46,7 +67,8 @@ lado = "centro"
 
 [cartao-damas]
 tipo = "caixa"
-em = "jogos"
+em = "par-a"
+moldura = false
 
 [damas]
 tipo = "botao-figura"
@@ -70,7 +92,8 @@ lado = "centro"
 
 [cartao-xadrez]
 tipo = "caixa"
-em = "jogos"
+em = "par-b"
+moldura = false
 
 [xadrez]
 tipo = "botao-figura"
@@ -94,7 +117,8 @@ lado = "centro"
 
 [cartao-domino]
 tipo = "caixa"
-em = "jogos"
+em = "par-b"
+moldura = false
 
 [domino]
 tipo = "botao-figura"
@@ -119,6 +143,8 @@ lado = "centro"
 [botoes]
 tipo = "caixa"
 em = "quadro"
+largura = 170
+moldura = false
 linha = true
 
 [opcoes]
