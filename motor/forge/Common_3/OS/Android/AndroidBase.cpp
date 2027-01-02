@@ -28,7 +28,9 @@
 #include <android/native_activity.h>
 #include <android/native_window_jni.h>
 #include <ctime>
+#if !defined(ATELIE_NO_AGDK)
 #include <memory_advice/memory_advice.h>
+#endif
 #include <sys/system_properties.h>
 #include <unistd.h>
 
@@ -161,6 +163,7 @@ extern "C" jint AndroidAttachToCurrentThread(WindowDesc* pWindow, JNIEnv** ppEnv
     return pWindow->handle.activity->vm->AttachCurrentThread(ppEnv, NULL);
 }
 
+#if !defined(ATELIE_NO_AGDK)
 // this callback is called only for states other then MEMORYADVICE_STATE_OK.
 void memoryStateWatcherCallback(MemoryAdvice_MemoryState state, void* userData)
 {
@@ -190,6 +193,7 @@ void memoryStateWatcherCallback(MemoryAdvice_MemoryState state, void* userData)
     }
     gMemoryState = tfState;
 }
+#endif
 
 bool getBenchmarkArguments(android_app* pAndroidApp, JNIEnv* pJavaEnv, int& frameCount, char* benchmarkOutput)
 {
@@ -652,6 +656,7 @@ int AndroidMain(void* param, IApp* app)
     pApp = app;
     pWindowAppRef = app;
 
+#if !defined(ATELIE_NO_AGDK)
     MemoryAdvice_ErrorCode code = MemoryAdvice_init(pMainJavaEnv, gWindow.handle.activity->clazz);
     if (code == MEMORYADVICE_ERROR_OK)
     {
@@ -662,6 +667,7 @@ int AndroidMain(void* param, IApp* app)
             LOGF(eWARNING, "Unable to register Memory Advice watcher.");
         }
     }
+#endif
 
     // Used for automated testing, if enabled app will exit after DEFAULT_AUTOMATION_FRAME_COUNT (240) frames
 #ifdef AUTOMATED_TESTING

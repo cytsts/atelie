@@ -30,7 +30,7 @@
 #include <android_native_app_glue.h>
 #include <android/input.h>
 
-#if !defined(QUEST_VR)
+#if !defined(QUEST_VR) && !defined(ATELIE_NO_AGDK)
 #define ENABLE_PADDLEBOAT
 #endif
 

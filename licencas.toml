@@ -329,6 +329,16 @@ simbolo = '\b(SwappyGL|SwappyVk|Paddleboat)_'
 texto = "motor/forge/Common_3/OS/ThirdParty/OpenSource/agdk/LICENSE"
 
 [[peca]]
+nome = "native_app_glue, do NDK do Android"
+licenca = "Apache-2.0"
+entra = "dentro"
+origem = "https://developer.android.com/reference/games/game-activity/group/android-native-app-glue"
+para = "a linha em que o jogo roda no Android; vem do kit de quem compila, e não está no repositório"
+situacao = "em uso"
+simbolo = '\bandroid_app_pre_exec_cmd'
+texto = "motor/forge/Common_3/OS/ThirdParty/OpenSource/agdk/LICENSE"
+
+[[peca]]
 nome = "Cabeçalhos do X11"
 licenca = "MIT"
 entra = "dentro"

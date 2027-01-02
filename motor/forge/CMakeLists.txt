@@ -44,7 +44,7 @@ if(ANDROID)
     OS/Android/AndroidWindow.cpp
     OS/Android/android_native_app_glue.c
     OS/ThirdParty/OpenSource/cpu_features/src/hwcaps.c
-    OS/ThirdParty/OpenSource/cpu_features/src/impl_aarch64_linux_or_android.c)
+    OS/ThirdParty/OpenSource/cpu_features/src/impl_$<IF:$<STREQUAL:${ANDROID_ABI},x86_64>,x86,aarch64>_linux_or_android.c)
 else()
   list(APPEND FORGE_SOURCES
     OS/Linux/LinuxBase.cpp
@@ -67,7 +67,8 @@ target_compile_definitions(forge PUBLIC _GNU_SOURCE PRIVATE ZSTD_DISABLE_ASM)
 target_include_directories(forge SYSTEM PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 
 if(ANDROID)
-  target_include_directories(forge PRIVATE "${ANDROID_NDK}/sources/android/native_app_glue" Common_3/OS/ThirdParty/OpenSource/agdk/include)
+  target_compile_definitions(forge PRIVATE ATELIE_NO_AGDK)    # só os cabeçalhos dessas bibliotecas da Google estão aqui: LEIA-ME.md
+  target_include_directories(forge SYSTEM PUBLIC "${ANDROID_NDK}/sources/android/native_app_glue" PRIVATE Common_3/OS/ThirdParty/OpenSource/agdk/include)
   target_link_libraries(forge PUBLIC android log)
   return()
 endif()

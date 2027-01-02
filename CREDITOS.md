@@ -42,6 +42,7 @@ Compilado junto. Só licença permissiva.
 | [MurmurHash3](https://github.com/aappleby/smhasher) | achar coisas repetidas depressa | domínio público | em uso |
 | [HIDAPI](https://github.com/libusb/hidapi) | controle de jogo | BSD-3-Clause | em uso |
 | [Android Game Development Kit](https://developer.android.com/games/agdk) | ritmo dos quadros e controle no Android; só os cabeçalhos | Apache-2.0 | em uso |
+| [native_app_glue, do NDK do Android](https://developer.android.com/reference/games/game-activity/group/android-native-app-glue) | a linha em que o jogo roda no Android; vem do kit de quem compila, e não está no repositório | Apache-2.0 | em uso |
 | [Cabeçalhos do X11](https://gitlab.freedesktop.org/xorg/lib/libx11) | janela, teclado e mouse no Linux | MIT | em uso |
 
 ## Programas ao lado
