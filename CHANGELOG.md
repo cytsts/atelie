@@ -50,5 +50,6 @@ Os comandos abaixo são os da árvore compilada. Com o pacote instalado, `atelie
 **Pacotes**
 
 - O Ateliê sai em `.deb` e `.rpm`, e os jogos também em `.tar.gz`, com os créditos e as licenças do que levam.
+- `python3 ferramentas/apk.py PASTA` faz o APK de um jogo 2D, para testar no seu aparelho. Só rodou em emulador. Veja `docs/exportar.md`.
 
-**Ainda não tem:** Android, e o 3D montado do começo ao fim na janela.
+**Ainda não tem:** Android pronto para publicar, e o 3D montado do começo ao fim na janela.
