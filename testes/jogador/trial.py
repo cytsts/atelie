@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """A tela de provas na janela, pelo teclado: na pasta do projeto, F9 a abre, para o jogo, liga uma chave e escreve um número com o teclado numérico; no pacote exportado, F9 não faz nada.
 E o percurso gravado na janela, com a tela aberta no meio, acaba igual quando se repete.
+O título da janela sai com os acentos certos.
 Uso: trial.py <jogador>"""
 import contextlib
 import io
@@ -17,7 +18,7 @@ from virtual_screen import Program, Screen  # noqa: E402
 import exportar  # noqa: E402
 
 FILES = {
-    "projeto.toml": '[projeto]\nformato = 1\nnome = "Provas"\ncena = "a.cena.toml"\npontos_por_metro = 20\n',
+    "projeto.toml": '[projeto]\nformato = 1\nnome = "Prova de ação"\ncena = "a.cena.toml"\npontos_por_metro = 20\n',
     "a.cena.toml": '[cena]\nformato = 1\ntipo = "2d"\nscript.arquivo = "a.lua"\n\n[camera]\ncamera.altura = 360\n',
     "a.lua": "local n = 0\nfunction passo() n = n + 1 if n % 10 == 0 then dizer('passo ' .. n .. ' ' .. variavel('conta') .. ' ' .. tostring(chave('ponte'))) end end\n",
     "eventos/estado.toml": '[estado]\nformato = 1\n\n[chaves]\nponte = "A ponte caiu"\nporta = "A porta abriu"\n\n[variaveis]\nconta = "A conta"\n',
@@ -40,6 +41,7 @@ def play(screen, program, *options, finds, changes=True):
         before = p.last("passo")
         return p.wait(lambda: p.last("passo") != before, seconds)
 
+    assert screen.title() == "Prova de ação", f"o título da janela saiu como {screen.title()!r}"
     press("F9")
     if finds:
         assert not moves(), "com a tela de provas, o jogo não parou"

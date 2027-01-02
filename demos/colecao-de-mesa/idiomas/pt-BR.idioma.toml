@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+[idioma]
+formato = 1
+nome = "Português do Brasil"
+estante.nome = "Coleção de mesa"
+estante.no_meio = "Partida no meio"
+estante.novo = "Partida nova"
+estante.sair = "Sair"

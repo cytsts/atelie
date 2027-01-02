@@ -2,7 +2,7 @@
 
 <!-- Gerado por ferramentas/planejamento.py a partir de planejamento/marcos.toml. Não edite aqui. -->
 
-10 marcos e 143 tarefas. Cada marco é uma versão publicada, com teste de regressão.
+10 marcos e 145 tarefas. Cada marco é uma versão publicada, com teste de regressão.
 
 - **Quem:** "qualquer" é tarefa boa para quem chega, pessoa ou IA: um teste diz se está certa. "Manutenção" mexe em imagem, movimento ou na ligação entre as partes.
 - **Tamanho:** P, até meio dia; M, um ou dois dias; G, mais que isso; dividir se der.
@@ -92,9 +92,9 @@
 
 ## 0.5 — Primeiros jogos
 
-**Entrega:** onze demos em 2D, completas e documentadas em português, e um editor em que se monta, se programa, se testa, se depura e se exporta um jogo 2D, no Linux desktop, instalado por .deb ou .rpm. No Android, com a versão final assinada, elas saem numa 0.5.x seguinte.
+**Entrega:** onze demos em 2D, completas e documentadas em português, e um editor em que se monta, se programa, se testa, se depura e se exporta um jogo 2D, no Linux desktop, instalado por .deb ou .rpm. No Android, com a versão final assinada, elas começam a sair na 0.6.
 
-**Prova da versão:** as onze são jogadas do menu ao fim no Linux, salvas no meio, com as partidas gravadas repetidas; e, num Linux limpo, com o pacote instalado, um jogo 2D vai do projeto novo ao pacote sem sair da janela, fora o texto do script. As tarefas 5.28, 5.29 e 5.30 e o que falta no celular fecham a 0.5.x do Android.
+**Prova da versão:** as onze são jogadas do menu ao fim no Linux, salvas no meio, com as partidas gravadas repetidas; e, num Linux limpo, com o pacote instalado, um jogo 2D vai do projeto novo ao pacote sem sair da janela, fora o texto do script. As tarefas 5.28, 5.29 e 5.30 e o que falta no celular ficam para o Android, depois da 6.33.
 
 | Tarefa | O quê | Para quê | Pronto quando | Depende de | Quem | Tam. |
 |---|---|---|---|---|---|---|
@@ -183,6 +183,8 @@
 | 6.26 | Muitas unidades sem se atropelar | um grupo anda junto e cada um desvia do outro | se o RVO2 passou, ele entra atrás de uma interface nossa, com o crédito; senão, entra o nosso; duzentas unidades num mapa 2D seguem o caminho, desviam umas das outras e das paredes, e chegam, a 60 quadros por segundo; a mesma partida se repete igual | 6.25, 6.29 | qualquer | M |
 | 6.30 | MCP que alcança o editor inteiro | o agente faz e confere um jogo 2D sem pedir que alguém clique | o servidor trabalha na cena aberta na janela, e um desfazer da pessoa tira o que o agente fez; a foto mostra também a cena 2D e as telas; há ferramentas para pintar o mapa, abrir o jogo e ler o registro, rodar os testes e exportar; o que pede sim de uma pessoa é perguntado na janela, sem fechar o servidor; dois agentes de fabricantes diferentes montam, testam e exportam uma fase pequena só pelo MCP | 4.9 | qualquer | G |
 | 6.31 | Conversa com agentes no editor | falar com a IA sem trocar de janela | um painel de conversa abre, por ACP, o agente que a pessoa já tem instalado; dois agentes de fabricantes diferentes abrem e já recebem o MCP; o que o agente muda aparece na cena na hora, e um desfazer tira; o que pede sim aparece como pergunta no painel; dá para parar no meio; o editor não guarda senha nem chave de agente nenhum | 1.7, 6.30 | manutenção | G |
+| 6.32 | Coleção de mesa | quatro jogos de mesa num jogo só, sem copiar nenhum | um script junta jogo da velha, damas, xadrez e dominó numa pasta só, lidos das demos sem mudar nada nelas; cada um, aberto pela estante, termina o percurso dele com a mesma partida guardada e a mesma tela da demo sozinha; a estante mostra a partida no meio, nos dois idiomas; a coleção se exporta | 5.12, 5.16, 5.17, 5.18 | qualquer | P |
+| 6.33 | Jogo de mesa no Android | jogar no celular o que já se joga no Linux | o exportador gera o APK da coleção de mesa e do dominó; num emulador e num celular com Android 10 ou mais novo, os dois são jogados com o dedo do menu ao fim, com som, em pé e deitado, e voltam à partida depois de sair; no emulador com Android 8 e 9, abrem ou dizem com clareza o que falta; a versão assinada para a loja continua nas tarefas 5.28 a 5.30 | 2.1, 2.2, 6.32 | manutenção | G |
 
 ## 0.7 — Mundo 3D
 

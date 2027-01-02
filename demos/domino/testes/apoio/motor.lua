@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: MIT
 -- Um motor de mentira: o que scripts/jogo.lua chama, sem tela, para os testes jogarem por ela. Igual em demos/domino e em demos/pong.
 -- Como no motor: com uma tela que prende aberta não há passos; a conta ao lado demora, e some quando a cena fecha; a peça que não existe é erro; e o que se guarda é cópia.
-local motor = {entradas = {}, idioma = nil}              -- `idioma`, de letra.lua: sem ele, `texto` devolve a chave
+local motor = {entradas = {}, idioma = nil, janela = {1280, 720}}  -- `idioma`, de letra.lua: sem ele, `texto` devolve a chave
 local pecas, telas, campos, andando, contas, apertadas, seguradas, proxima_cena
 local dedos, antes, rato = {}, {}, nil
 local guardado
@@ -70,6 +70,7 @@ function recuperar() return copia(guardado) end
 function dedo(qual) return dedos[qual or 1] end
 function soltou(qual) return not dedos[qual or 1] and antes[qual or 1] ~= nil end
 function cursor() return rato or dedos[1] end
+function janela() return copia(motor.janela) end
 function acao(nome) return seguradas[nome] or 0 end
 function apertou(nome) return apertadas[nome] or false end
 function sortear(de, ate) return math.random(de, ate) end

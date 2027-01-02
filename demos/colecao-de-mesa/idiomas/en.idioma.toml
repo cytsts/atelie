@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+[idioma]
+formato = 1
+nome = "English"
+estante.nome = "Table collection"
+estante.no_meio = "Game in progress"
+estante.novo = "New game"
+estante.sair = "Quit"

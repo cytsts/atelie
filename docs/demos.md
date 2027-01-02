@@ -1,7 +1,7 @@
 # Demos
 
 Onze jogos pequenos em 2D, na pasta `demos/`, junto com o Ateliê. São a prova do marco 0.5: ele só fecha quando os onze se jogam do menu ao
-fim, no Linux desktop. O Android vem numa 0.5.x seguinte, com as mesmas partidas gravadas.
+fim, no Linux desktop. O Android começa na 0.6, pela coleção de mesa e pelo dominó.
 
 Servem para três coisas: mostrar que o Ateliê faz jogo de verdade, ensinar como se faz e virar teste. A cada versão, todas são compiladas e
 têm as partidas gravadas repetidas.
@@ -24,6 +24,15 @@ têm as partidas gravadas repetidas.
 
 Cada uma começa assim que as tarefas de que ela precisa ficam prontas. O RPG vem por último porque usa quase tudo; o que falta para ele saiu
 da [comparação com o RPG Maker](comparacao-rpg-maker.md).
+
+**Coleção de mesa.** Jogo da velha, damas, xadrez e dominó num jogo só, com uma estante na frente. A pasta `demos/colecao-de-mesa` tem só a estante: um
+script junta os jogos, lidos das pastas deles, e a pasta que sai se joga e se exporta como outra qualquer.
+
+```
+python3 demos/colecao-de-mesa/montar.py out/colecao            # a pasta não pode existir
+build/jogador/jogador out/colecao
+python3 demos/colecao-de-mesa/testes/percursos.py build out/fotos-colecao   # cada jogo termina como na demo sozinha
+```
 
 ## Como nasce uma demo
 

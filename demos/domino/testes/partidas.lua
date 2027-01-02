@@ -13,7 +13,7 @@ teste("gravar, abrir e jogar até o fim dá no mesmo que não parar, nos três n
     local levels, compared = {level, level, level, level}, 0
     for seed = 1, level == 3 and 6 or 40 do
       local middle, over
-      local ended = help.match(seed % 2 == 0 and "pairs" or "single", levels, seed, nil, function(state)
+      local ended = help.match(help.MODES[seed % 4 + 1], levels, seed, nil, function(state)
         if #state.line == 5 then middle = middle or help.text(state) end
         if state.phase == "round_over" then over = over or help.text(state) end
       end)

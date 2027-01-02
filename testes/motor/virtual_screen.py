@@ -44,6 +44,15 @@ class Screen:
         self.X.XGetInputFocus(self.d, c.byref(who), c.byref(how))
         self.X.XResizeWindow(self.d, who, wide, high), self.settle()
 
+    def title(self):
+        """O nome da janela que está com o foco, como os gerentes de janelas o leem."""
+        who, how, kind, bits, many, left, text = c.c_ulong(), c.c_int(), c.c_ulong(), c.c_int(), c.c_ulong(), c.c_ulong(), c.c_char_p()
+        self.X.XInternAtom.restype = c.c_ulong
+        name, utf8 = (c.c_ulong(self.X.XInternAtom(self.d, one, 0)) for one in (b"_NET_WM_NAME", b"UTF8_STRING"))
+        self.X.XGetInputFocus(self.d, c.byref(who), c.byref(how))
+        self.X.XGetWindowProperty(self.d, who, name, c.c_long(0), c.c_long(256), 0, utf8, c.byref(kind), c.byref(bits), c.byref(many), c.byref(left), c.byref(text))
+        return (text.value or b"").decode()
+
     def ask_to_close(self):
         """Como quem clica no X da janela. O foco tem de estar nela."""
         who, how, event = c.c_ulong(), c.c_int(), (c.c_long * 24)()

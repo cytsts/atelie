@@ -2,8 +2,8 @@
 -- Cada texto que o dominó mostra, nos dois idiomas, com o que de mais comprido pode entrar nele: nenhuma palavra se parte, nada fica sozinho numa linha, e as caixas não chegam à mesa.
 local motor, letra = incluir("testes/apoio/motor.lua"), incluir("testes/apoio/letra.lua")
 local rules = incluir("regras/rules.lua")
-local MAIS_ALTA = 337                                        -- numa janela de 480 por 800, a caixa mais alta que isto cobre o disco da Ana, em cima, ou a mão, embaixo
-local MODOS = {pairs = 1, single = 2}
+local MAIS_ALTA = 337                                        -- numa janela de 480 por 800, a caixa mais alta que isto cobre o disco do Beto, em cima, ou a mão, embaixo
+local MODOS = {pairs = 1, single = 2, draw = 3, duel = 4}
 
 local function confere_tela(nome, idioma, caso)
   local certo, erro = pcall(function()
@@ -40,7 +40,7 @@ for _, codigo in ipairs({"pt-BR", "en"}) do
 
     for mode in pairs(MODOS) do
       for kind in pairs(rules.POINTS) do
-        for player = 1, rules.PLAYERS do
+        for player = 1, rules.players(mode) do
           for _, phase in ipairs({"round_over", "match_over"}) do
             if kind ~= "tie" or phase == "round_over" then
               abre(acabada(mode, phase, kind, kind ~= "tie" and player or nil))
@@ -54,13 +54,15 @@ for _, codigo in ipairs({"pt-BR", "en"}) do
         coroutine.yield()
       end
 
-      for turn = 1, rules.PLAYERS do                         -- durante a rodada: a vez de cada um, com os três tendo passado
+      for turn = 1, rules.players(mode) do                   -- durante a rodada: a vez de cada um, com os outros tendo passado ou comprado
         local state = rules.new(mode, 5, 9)
         state.turn, state.line, state.hands[1] = turn, {65}, turn == 1 and {64, 44} or {44}
-        abre(state, {{quem = 2, pontas = {6, 5}}, {quem = 3, pontas = {6, 5}}, {quem = 4, pontas = {6, 5}}})
+        local passes = {{quem = 2, pontas = {6, 5}}, {quem = 3, pontas = {6, 5}}, {quem = 4, pontas = {6, 5}}}
+        if #state.hands == 2 then passes = {{quem = 2, comprou = 14}, passes[1]} end
+        abre(state, passes)
         confere_tela("placar", idioma, mode .. ", vez de " .. turn)
       end
-      for _, caso in ipairs({{line = {}, round = 1, hand = {66}}, {line = {}, round = 2, hand = {66}}, {line = {65}, round = 30, hand = {44}}, {line = {55}, round = 30, hand = {44}}, {line = {65}, round = 30, hand = {65}}}) do
+      for _, caso in ipairs({{line = {}, round = 1, hand = {66}}, {line = {}, round = 1, hand = {55}}, {line = {}, round = 2, hand = {66}}, {line = {65}, round = 30, hand = {44}}, {line = {55}, round = 30, hand = {44}}, {line = {65}, round = 30, hand = {65}}}) do
         local state = rules.new(mode, 5, 9)
         state.turn, state.line, state.round, state.hands[1] = 1, caso.line, caso.round, caso.hand
         abre(state, {{quem = 1, pontas = {6, 5}}})

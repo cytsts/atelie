@@ -56,7 +56,7 @@ espera 20
 aperta pular
 espera 20
 foto ponta
-toca 688 166                # o dedo na ponta de cima
+toca 680 209                # o dedo na ponta de cima
 espera 330
 foto passe
 botao GPAD_START            # Start também

@@ -15,7 +15,7 @@ return function(rules)
   local function sensible(hand, moves)
     local best, most
     for _, move in ipairs(moves) do
-      if move.pass then return move end
+      if not move.tile then return move end
       local worth = rules.pips(move.tile) + (rules.is_double(move.tile) and 5 or 0)
       local high, low = move.tile // 10, move.tile % 10
       for _, tile in ipairs(hand) do
@@ -44,14 +44,15 @@ return function(rules)
     return true
   end
 
-  -- Para cada pedra escondida, quem ainda pode tê-la; as que têm menos donos possíveis vêm primeiro.
+  -- Para cada pedra escondida, quem ainda pode tê-la, e o monte conta como o último dono; as que têm menos donos possíveis vêm primeiro.
   local function suspects(view)
     local list = {}
     for _, tile in ipairs(unseen(view)) do
       local owners = {}
-      for player = 1, rules.PLAYERS do
+      for player = 1, #view.counts do
         if player ~= view.player and may_hold(view, player, tile) then owners[#owners + 1] = player end
       end
+      if view.stock > 0 then owners[#owners + 1] = #view.counts + 1 end
       list[#list + 1] = {tile = tile, owners = owners}
     end
     table.sort(list, function(a, b) return #a.owners < #b.owners or #a.owners == #b.owners and a.tile < b.tile end)
@@ -62,7 +63,8 @@ return function(rules)
   -- nil no lugar das mãos. Devolve também a semente seguinte.
   local function imagine(view, list, seed)
     local hands, room = {}, {}
-    for player = 1, rules.PLAYERS do hands[player], room[player] = {}, view.counts[player] end
+    for player, count in ipairs(view.counts) do hands[player], room[player] = {}, count end
+    hands[#hands + 1], room[#room + 1] = {}, view.stock
     hands[view.player] = table.move(view.hand, 1, #view.hand, 1, {})
     for _, one in ipairs(list) do
       local free = 0
@@ -85,14 +87,15 @@ return function(rules)
   -- Joga até o fim da rodada, todos no nível 2, e diz quantos pontos o lado deste jogador ganhou ou perdeu.
   local function playout(view, hands, move)
     local state = {
-      mode = view.mode, target = math.huge, round = view.round, turn = view.player, phase = "playing", passes = view.passes, score = {0, 0, 0, 0},
+      mode = view.mode, target = math.huge, round = view.round, turn = view.player, phase = "playing", passes = view.passes, score = {0, 0, 0, 0}, stock = hands[#hands],
       hands = {}, line = table.move(view.line, 1, #view.line, 1, {}), passed = {{}, {}, {}, {}},
     }
-    for player, hand in ipairs(hands) do state.hands[player] = table.move(hand, 1, #hand, 1, {}) end
+    for player = 1, #view.counts do state.hands[player] = table.move(hands[player], 1, #hands[player], 1, {}) end
+    state.stock = table.move(state.stock, 1, #state.stock, 1, {})
     rules.play(state, move)
     while state.phase == "playing" do
       local hand = state.hands[state.turn]
-      rules.play(state, sensible(hand, rules.moves(hand, state.line, state.round)))
+      rules.play(state, sensible(hand, rules.moves(hand, state.line, state.round, rules.left_to_draw(state))))
     end
     local result = state.result
     if not result.side then return 0 end
@@ -103,7 +106,8 @@ return function(rules)
   local function thoughtful(view, moves, seed)
     local list, total = suspects(view), {}
     for i = 1, #moves do total[i] = 0 end
-    for _ = 1, math.max(1, machine.EFFORT // (#moves * (#list + #view.hand))) do
+    local weight = view.mode == "draw" and 2 or 1            -- com o monte, a rodada imaginada vai mais longe, e cada compra também custa
+    for _ = 1, math.max(1, machine.EFFORT // (#moves * (#list + #view.hand) * weight)) do
       local hands
       for _ = 1, 10 do
         if not hands then hands, seed = imagine(view, list, seed) end
@@ -122,7 +126,7 @@ return function(rules)
   -- A jogada da máquina para quem está na vez, e a semente seguinte dela. level vai de 1 a 3.
   function machine.decide(view, level, seed)
     assert(view.turn == view.player, "não é a vez deste jogador")
-    local moves = rules.moves(view.hand, view.line, view.round)
+    local moves = rules.moves(view.hand, view.line, view.round, view.mode == "draw" and view.stock or 0)
     if #moves == 1 then return moves[1], seed end
     if level == 1 then return pick(moves, seed) end
     if level == 2 then return sensible(view.hand, moves), seed end

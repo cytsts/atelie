@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+fundo = 0.15
+comeca = "velha"
+
+[quadro]
+tipo = "caixa"
+largura = 1500
+
+[titulo]
+tipo = "texto"
+em = "quadro"
+texto = "@estante.nome"
+tamanho = "titulo"
+lado = "centro"
+
+[jogos]
+tipo = "caixa"
+em = "quadro"
+linha = true
+
+[cartao-velha]
+tipo = "caixa"
+em = "jogos"
+
+[velha]
+tipo = "botao-figura"
+em = "cartao-velha"
+figura = "arte/cartao-velha.png"
+largura = 320
+altura = 320
+
+[velha-nome]
+tipo = "texto"
+em = "cartao-velha"
+texto = "@velha_menu.nome"
+lado = "centro"
+
+[velha-estado]
+tipo = "texto"
+em = "cartao-velha"
+texto = "@estante.novo"
+tamanho = "pequeno"
+lado = "centro"
+
+[cartao-damas]
+tipo = "caixa"
+em = "jogos"
+
+[damas]
+tipo = "botao-figura"
+em = "cartao-damas"
+figura = "arte/cartao-damas.png"
+largura = 320
+altura = 320
+
+[damas-nome]
+tipo = "texto"
+em = "cartao-damas"
+texto = "@damas_menu.nome"
+lado = "centro"
+
+[damas-estado]
+tipo = "texto"
+em = "cartao-damas"
+texto = "@estante.novo"
+tamanho = "pequeno"
+lado = "centro"
+
+[cartao-xadrez]
+tipo = "caixa"
+em = "jogos"
+
+[xadrez]
+tipo = "botao-figura"
+em = "cartao-xadrez"
+figura = "arte/cartao-xadrez.png"
+largura = 320
+altura = 320
+
+[xadrez-nome]
+tipo = "texto"
+em = "cartao-xadrez"
+texto = "@xadrez_menu.nome"
+lado = "centro"
+
+[xadrez-estado]
+tipo = "texto"
+em = "cartao-xadrez"
+texto = "@estante.novo"
+tamanho = "pequeno"
+lado = "centro"
+
+[cartao-domino]
+tipo = "caixa"
+em = "jogos"
+
+[domino]
+tipo = "botao-figura"
+em = "cartao-domino"
+figura = "arte/cartao-domino.png"
+largura = 320
+altura = 320
+
+[domino-nome]
+tipo = "texto"
+em = "cartao-domino"
+texto = "@domino_menu.nome"
+lado = "centro"
+
+[domino-estado]
+tipo = "texto"
+em = "cartao-domino"
+texto = "@estante.novo"
+tamanho = "pequeno"
+lado = "centro"
+
+[botoes]
+tipo = "caixa"
+em = "quadro"
+linha = true
+
+[opcoes]
+tipo = "botao"
+em = "botoes"
+texto = "@opcoes.titulo"
+
+[sair]
+tipo = "botao"
+em = "botoes"
+texto = "@estante.sair"

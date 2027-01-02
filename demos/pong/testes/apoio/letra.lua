@@ -80,7 +80,7 @@ function letra.tela(nome, mostra, diz, largura)
         if escrito == "" then error(onde .. ": ninguém escreveu nada ali", 0) end
         alto = letra.texto(onde, diz(escrito), um.tamanho, cabe)
       elseif um.tipo == "botao" then
-        letra.botao(onde, diz(um.texto), cabe)
+        letra.botao(onde, diz(mostra(um.nome, "texto") or um.texto), cabe)
       elseif um.tipo == "lista" then
         for item in um.itens:gmatch('"([^"]*)"') do letra.botao(onde, diz(item), cabe, 24) end
         alto = letra.BOTAO * um.linhas
