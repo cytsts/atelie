@@ -91,7 +91,8 @@ local rules = incluir("regras/rules.lua")
 local machine = incluir("regras/machine.lua")(rules)
 local state = rules.new("pairs", seed, machine_seed)         -- ou "single", "draw" (x1 com monte), "duel" (x1 sem); dois inteiros sorteados fora das regras
 local view = rules.view(state, state.turn)                   -- o que o jogador da vez vê
-for _, move in ipairs(rules.moves(view.hand, view.line, view.round, view.stock)) do end
+local stock = view.mode == "draw" and view.stock or 0        -- em "duel" há pedras de fora, mas ninguém compra
+for _, move in ipairs(rules.moves(view.hand, view.line, view.round, stock)) do end
 rules.play(state, {tile = 63, side = "left"})                -- ou {draw = true}, ou {pass = true}; recusada, devolve false e o porquê
 local move, after = machine.decide(view, 3, state.machine_seed)   -- a jogada da máquina, no nível 3
 state.machine_seed = after                                   -- guarde a semente seguinte, e depois rules.play(state, move)
