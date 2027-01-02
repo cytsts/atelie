@@ -1108,6 +1108,15 @@ depende = ["1.7", "6.30"]
 quem = "manutenção"
 tamanho = "G"
 
+[[marco.tarefa]]
+id = "6.32"
+titulo = "Coleção de mesa"
+valor = "quatro jogos de mesa num jogo só, sem copiar nenhum"
+pronto = "um script junta jogo da velha, damas, xadrez e dominó numa pasta só, lidos das demos sem mudar nada nelas; cada um, aberto pela estante, termina o percurso dele com a mesma partida guardada e a mesma tela da demo sozinha; a estante mostra a partida no meio, nos dois idiomas; a coleção se exporta"
+depende = ["5.12", "5.16", "5.17", "5.18"]
+quem = "qualquer"
+tamanho = "P"
+
 [[marco]]
 numero = "7"
 versao = "0.7"
