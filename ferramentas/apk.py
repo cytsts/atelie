@@ -108,9 +108,9 @@ def manifest(ident, name, version, icon, side):
 
 
 def side(game):
-    """Para que lado a tela fica: com `gira`, acompanha o aparelho; sem ele, deitada ou em pé, pela janela que o projeto pede."""
+    """Para que lado a tela fica: com `celular.gira`, acompanha o aparelho; sem ele, deitada ou em pé, pela janela que o projeto pede."""
     project = read_toml(game / "projeto.toml").get("projeto", {}) if game else {}
-    if project.get("gira") is True:
+    if project.get("celular", {}).get("gira") is True:
         return "fullUser"
     window = project.get("janela")
     wide = not (isinstance(window, list) and len(window) == 2 and all(isinstance(side, int) for side in window)) or window[0] >= window[1]

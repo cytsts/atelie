@@ -5,5 +5,5 @@ nome = "Dominó"
 cena = "cenas/menu.cena.toml"
 pontos_por_metro = 100
 janela = [1280, 720]
-gira = true
+celular.gira = true
 idioma.base = "pt-BR"
