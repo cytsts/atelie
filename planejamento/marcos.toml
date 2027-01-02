@@ -1190,6 +1190,58 @@ quem = "manutenção"
 tamanho = "M"
 
 [[marco]]
+numero = "11"
+versao = "0.6.1"
+nome = "Jogo 2D no navegador"
+entrega = "mandar um link, e a pessoa joga na hora, sem instalar."
+prova = "o dominó e a coleção de mesa saem para a web com um comando e jogam uma partida inteira no navegador do computador e do celular; as fotos são comparadas com as do Linux."
+
+[[marco.tarefa]]
+id = "11.1"
+titulo = "Dominó abre no navegador"
+valor = "a prova de que o motor 2D chega à web"
+pronto = "o motor 2D compila para WebAssembly sem mudar o jogo; o desenho 2D ganha uma segunda versão, em WebGL 2, atrás da mesma interface, e as fotos batem com as do Vulkan dentro da margem; toque, mouse e teclado respondem, e o som começa no primeiro toque; navegador sem WebGL 2 recebe aviso claro; o Linux e o Android seguem iguais"
+depende = ["6.33"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "11.2"
+titulo = "Partida guardada e tela do celular na web"
+valor = "fechar a aba não perde o jogo"
+pronto = "a partida volta ao reabrir a página; deitado e em pé, o menu e a mesa cabem na tela; aba escondida para o jogo e o som; navegador que não guarda dados avisa antes de a partida começar"
+depende = ["11.1"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "11.3"
+titulo = "Exportar para a web"
+valor = "qualquer jogo 2D vira página com um comando"
+pronto = "o exportador gera uma pasta que abre em servidor comum de arquivos, sem nada de fora; leva os créditos e diz o tamanho a baixar; jogo com parte que a web não tem é recusado com o motivo; um teste abre a página sem janela e joga"
+depende = ["11.1"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "11.4"
+titulo = "Coleção de mesa no navegador"
+valor = "todos os jogos de mesa num link só"
+pronto = "cada jogo da coleção abre, joga uma partida inteira e volta ao menu no navegador do computador e do celular"
+depende = ["11.2", "11.3"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "11.5"
+titulo = "Partida em rede pelo navegador"
+valor = "quem está no link joga com quem tem o aplicativo"
+pronto = "a conexão usa WebRTC, atrás da mesma interface da rede; navegador e aplicativo jogam a mesma partida; os testes de ataque da 6.38 passam também por esse caminho; o convite segue sem servidor nosso, e o aviso diz quando a rede não deixa"
+depende = ["6.39", "11.2"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco]]
 numero = "7"
 versao = "0.7"
 nome = "Mundo 3D"

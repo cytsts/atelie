@@ -2,7 +2,7 @@
 
 <!-- Gerado por ferramentas/planejamento.py a partir de planejamento/marcos.toml. Não edite aqui. -->
 
-10 marcos e 152 tarefas. Cada marco é uma versão publicada, com teste de regressão.
+11 marcos e 157 tarefas. Cada marco é uma versão publicada, com teste de regressão.
 
 - **Quem:** "qualquer" é tarefa boa para quem chega, pessoa ou IA: um teste diz se está certa. "Manutenção" mexe em imagem, movimento ou na ligação entre as partes.
 - **Tamanho:** P, até meio dia; M, um ou dois dias; G, mais que isso; dividir se der.
@@ -192,6 +192,20 @@
 | 6.38 | Segurança da partida em rede | jogar com outra pessoa sem abrir o aparelho a ela | a conversa é cifrada com uma biblioteca conhecida, sem cifra inventada aqui; cada ataque tem teste que falha sem a defesa: escutar, alterar, repetir, fingir ser outro, entrar sem convite, tomar o lugar de quem caiu, encher de mensagens, usar o jogo para inundar um terceiro, mandar mensagem cortada ou enorme, pôr comando ou marca no nome, jogar fora da vez e pedir a mão alheia; o sorteio nasce de um número de cada jogador e se confere no fim da partida; uma rodada de mensagens aleatórias com conferência de memória não acha falha | 6.34 | manutenção | G |
 | 6.39 | Convite pela internet | jogar com um amigo de longe, sem servidor nosso | quem cria a sala gera um código, o amigo devolve outro, e os dois aparelhos se ligam direto; o endereço vem de serviço STUN público, com mais de um na lista, e a resposta que não casa com a pergunta é recusada; o código vale uma vez e por pouco tempo, leva a chave, e o jogo avisa que ele mostra o endereço de internet; a espera não perde a porta; quando a rede não deixa, o aviso diz o que tentar; testes simulam roteador que deixa e que não deixa, sem sair da máquina | 6.37, 6.38 | manutenção | G |
 | 6.40 | Pronto para amigos e lojas | ligar depois a lista de amigos do Google, da Steam e de outras, sem refazer a partida | quem é o jogador, a lista de amigos, a presença e o convite ficam atrás de uma interface, separada da conexão; o jogo funciona sem loja nenhuma; um serviço de mentira, em teste, chama um amigo e a partida começa; um jogador do Android e um do Linux, de serviços diferentes, jogam juntos; nenhum código fechado de loja entra no repositório, e ele se liga como extensão | 6.35 | manutenção | M |
+
+## 0.6.1 — Jogo 2D no navegador
+
+**Entrega:** mandar um link, e a pessoa joga na hora, sem instalar.
+
+**Prova da versão:** o dominó e a coleção de mesa saem para a web com um comando e jogam uma partida inteira no navegador do computador e do celular; as fotos são comparadas com as do Linux.
+
+| Tarefa | O quê | Para quê | Pronto quando | Depende de | Quem | Tam. |
+|---|---|---|---|---|---|---|
+| 11.1 | Dominó abre no navegador | a prova de que o motor 2D chega à web | o motor 2D compila para WebAssembly sem mudar o jogo; o desenho 2D ganha uma segunda versão, em WebGL 2, atrás da mesma interface, e as fotos batem com as do Vulkan dentro da margem; toque, mouse e teclado respondem, e o som começa no primeiro toque; navegador sem WebGL 2 recebe aviso claro; o Linux e o Android seguem iguais | 6.33 | manutenção | G |
+| 11.2 | Partida guardada e tela do celular na web | fechar a aba não perde o jogo | a partida volta ao reabrir a página; deitado e em pé, o menu e a mesa cabem na tela; aba escondida para o jogo e o som; navegador que não guarda dados avisa antes de a partida começar | 11.1 | manutenção | M |
+| 11.3 | Exportar para a web | qualquer jogo 2D vira página com um comando | o exportador gera uma pasta que abre em servidor comum de arquivos, sem nada de fora; leva os créditos e diz o tamanho a baixar; jogo com parte que a web não tem é recusado com o motivo; um teste abre a página sem janela e joga | 11.1 | manutenção | M |
+| 11.4 | Coleção de mesa no navegador | todos os jogos de mesa num link só | cada jogo da coleção abre, joga uma partida inteira e volta ao menu no navegador do computador e do celular | 11.2, 11.3 | qualquer | M |
+| 11.5 | Partida em rede pelo navegador | quem está no link joga com quem tem o aplicativo | a conexão usa WebRTC, atrás da mesma interface da rede; navegador e aplicativo jogam a mesma partida; os testes de ataque da 6.38 passam também por esse caminho; o convite segue sem servidor nosso, e o aviso diz quando a rede não deixa | 6.39, 11.2 | manutenção | G |
 
 ## 0.7 — Mundo 3D
 
