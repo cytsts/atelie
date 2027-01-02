@@ -2,7 +2,7 @@
 
 <!-- Gerado por ferramentas/planejamento.py a partir de planejamento/marcos.toml. Não edite aqui. -->
 
-10 marcos e 145 tarefas. Cada marco é uma versão publicada, com teste de regressão.
+10 marcos e 149 tarefas. Cada marco é uma versão publicada, com teste de regressão.
 
 - **Quem:** "qualquer" é tarefa boa para quem chega, pessoa ou IA: um teste diz se está certa. "Manutenção" mexe em imagem, movimento ou na ligação entre as partes.
 - **Tamanho:** P, até meio dia; M, um ou dois dias; G, mais que isso; dividir se der.
@@ -185,6 +185,10 @@
 | 6.31 | Conversa com agentes no editor | falar com a IA sem trocar de janela | um painel de conversa abre, por ACP, o agente que a pessoa já tem instalado; dois agentes de fabricantes diferentes abrem e já recebem o MCP; o que o agente muda aparece na cena na hora, e um desfazer tira; o que pede sim aparece como pergunta no painel; dá para parar no meio; o editor não guarda senha nem chave de agente nenhum | 1.7, 6.30 | manutenção | G |
 | 6.32 | Coleção de mesa | quatro jogos de mesa num jogo só, sem copiar nenhum | um script junta jogo da velha, damas, xadrez e dominó numa pasta só, lidos das demos sem mudar nada nelas; cada um, aberto pela estante, termina o percurso dele com a mesma partida guardada e a mesma tela da demo sozinha; a estante mostra a partida no meio, nos dois idiomas; a coleção se exporta | 5.12, 5.16, 5.17, 5.18 | qualquer | P |
 | 6.33 | Jogo de mesa no Android | jogar no celular o que já se joga no Linux | o exportador gera o APK da coleção de mesa e do dominó; num emulador e num celular com Android 10 ou mais novo, os dois são jogados com o dedo do menu ao fim, com som, em pé e deitado, e voltam à partida depois de sair; no emulador com Android 8 e 9, abrem ou dizem com clareza o que falta; a versão assinada para a loja continua nas tarefas 5.28 a 5.30 | 2.1, 2.2, 6.32 | manutenção | G |
+| 6.34 | Conexão entre aparelhos | dois aparelhos trocam mensagens no mesmo Wi-Fi | o motor abre e encerra conexão por ENet, atrás de uma interface nossa, no Linux e no Android; o script só alcança a rede num jogo que a declara, e só para a partida; toda mensagem tem tamanho máximo, formato conferido e limite por segundo; mensagem cortada, trocada ou repetida é recusada sem derrubar o jogo, e cada caso tem teste; atraso e perda de pacote são simulados em teste, numa máquina só | 2.1 | manutenção | G |
+| 6.35 | Sala no mesmo Wi-Fi | chamar quem está perto para jogar | um jogador cria a sala e os outros a veem na lista, ou entram por código quando a lista não a mostra; só entra quem está na rede local; versão diferente é recusada com aviso claro; quem criou vê quem entrou, tira alguém e começa; o nome digitado é limitado e conferido; as telas servem para toque, teclado e controle, em pé e deitado, e para qualquer jogo de mesa; um Linux e um Android entram na mesma sala | 6.33, 6.34 | manutenção | M |
+| 6.36 | Dominó em rede | jogar dominó com os amigos, cada um no seu aparelho | o aparelho que criou a sala embaralha, confere cada jogada e manda a cada um só a visão dele, e um teste prova que a mão dos outros nunca sai; x1 e dupla, com a máquina nos lugares vazios; jogada fora da vez ou inválida é recusada; cem partidas em teste terminam iguais em todos os aparelhos, com atraso e perda simulados | 6.35 | qualquer | M |
+| 6.37 | Queda e volta na partida em rede | perder o Wi-Fi sem perder a partida | quem cai tem um tempo para voltar ao mesmo lugar, e a máquina joga por ele enquanto isso; só volta ao lugar quem era dono dele; se cai quem criou a sala, os outros recebem aviso, e a partida fica guardada no aparelho dele para continuar; pausar o aplicativo no celular segue a mesma regra; cada caso tem teste, e a partida é jogada até o fim entre dois aparelhos de verdade | 2.2, 6.36 | manutenção | M |
 
 ## 0.7 — Mundo 3D
 

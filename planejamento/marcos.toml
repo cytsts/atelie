@@ -1126,6 +1126,42 @@ depende = ["2.1", "2.2", "6.32"]
 quem = "manutenção"
 tamanho = "G"
 
+[[marco.tarefa]]
+id = "6.34"
+titulo = "Conexão entre aparelhos"
+valor = "dois aparelhos trocam mensagens no mesmo Wi-Fi"
+pronto = "o motor abre e encerra conexão por ENet, atrás de uma interface nossa, no Linux e no Android; o script só alcança a rede num jogo que a declara, e só para a partida; toda mensagem tem tamanho máximo, formato conferido e limite por segundo; mensagem cortada, trocada ou repetida é recusada sem derrubar o jogo, e cada caso tem teste; atraso e perda de pacote são simulados em teste, numa máquina só"
+depende = ["2.1"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "6.35"
+titulo = "Sala no mesmo Wi-Fi"
+valor = "chamar quem está perto para jogar"
+pronto = "um jogador cria a sala e os outros a veem na lista, ou entram por código quando a lista não a mostra; só entra quem está na rede local; versão diferente é recusada com aviso claro; quem criou vê quem entrou, tira alguém e começa; o nome digitado é limitado e conferido; as telas servem para toque, teclado e controle, em pé e deitado, e para qualquer jogo de mesa; um Linux e um Android entram na mesma sala"
+depende = ["6.33", "6.34"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "6.36"
+titulo = "Dominó em rede"
+valor = "jogar dominó com os amigos, cada um no seu aparelho"
+pronto = "o aparelho que criou a sala embaralha, confere cada jogada e manda a cada um só a visão dele, e um teste prova que a mão dos outros nunca sai; x1 e dupla, com a máquina nos lugares vazios; jogada fora da vez ou inválida é recusada; cem partidas em teste terminam iguais em todos os aparelhos, com atraso e perda simulados"
+depende = ["6.35"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "6.37"
+titulo = "Queda e volta na partida em rede"
+valor = "perder o Wi-Fi sem perder a partida"
+pronto = "quem cai tem um tempo para voltar ao mesmo lugar, e a máquina joga por ele enquanto isso; só volta ao lugar quem era dono dele; se cai quem criou a sala, os outros recebem aviso, e a partida fica guardada no aparelho dele para continuar; pausar o aplicativo no celular segue a mesma regra; cada caso tem teste, e a partida é jogada até o fim entre dois aparelhos de verdade"
+depende = ["2.2", "6.36"]
+quem = "manutenção"
+tamanho = "M"
+
 [[marco]]
 numero = "7"
 versao = "0.7"
