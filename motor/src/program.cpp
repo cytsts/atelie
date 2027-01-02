@@ -9,10 +9,9 @@
 #include <fstream>
 #include <thread>
 
-#include <unistd.h>
-
 #include "atelie/image.h"
 #include "atelie/gpu.h"
+#include "platform.h"
 
 #include "Common_3/Application/Interfaces/IApp.h"
 #include "Common_3/OS/Interfaces/IOperatingSystem.h"
@@ -25,19 +24,8 @@
 #include "shaders/Window.srt.h"
 
 // Do motor, que não os declara nas interfaces.
-extern MonitorDesc* gMonitors;
-extern uint32_t gMonitorCount;
-extern bool gCaptureCursorOnMouseDown;
 extern "C" bool initMemAlloc(const char*);
 extern "C" void exitMemAlloc(void);
-#ifdef __ANDROID__                                          // lá quem atende a janela é o sistema
-static void platformUpdateLastInputState() {}
-static bool handleMessages(WindowDesc*) { return false; }
-#else
-void platformUpdateLastInputState();
-bool handleMessages(WindowDesc*);
-extern bool (*gMayCloseWindow)();
-#endif
 
 namespace atelie {
 using Clock = std::chrono::steady_clock;
@@ -49,16 +37,17 @@ public:
     const char* GetName() override { return o.name.c_str(); }
 
     bool Init() override {
+        if (prepare()) return true;                         // no Linux, só a falta da placa ganha uma caixa na tela: quem abriu o jogo pelo menu não vê o terminal
+        if ((!p.renderer || !platform::HasTerminal) && !o.headless && !getenv("ATELIE_SEM_CAIXA")) ShowUnsupportedMessage(reason.c_str());
+        return false;
+    }
+    bool prepare() {
         setlocale(LC_NUMERIC, "C");                         // o GTK liga a língua do sistema, e os números passariam a sair com vírgula
         mSettings.mVSyncEnabled = o.vsync, mSettings.mShowPlatformUI = false;
         RendererDesc rd;
         memset(&rd, 0, sizeof rd);
         initGPUConfiguration(rd.pExtendedSettings), initRenderer(GetName(), &rd, &p.renderer);
-        if (!p.renderer) {                                  // só a falta da placa ganha uma caixa na tela: quem abriu o jogo pelo menu não vê o terminal
-            p.fail(o.no_gpu);
-            if (!o.headless && !getenv("ATELIE_SEM_CAIXA")) ShowUnsupportedMessage(reason.c_str());
-            return false;
-        }
+        if (!p.renderer) return p.fail(o.no_gpu);
         setupGPUConfigurationPlatformParameters(p.renderer, rd.pExtendedSettings);
         QueueDesc qd = {};
         qd.mType = QUEUE_TYPE_GRAPHICS, initQueue(p.renderer, &qd, &p.queue);
@@ -120,7 +109,7 @@ public:
         const auto t = Clock::now();
         const float seconds = started ? std::chrono::duration<float>(t - before).count() : dt;  // o motor troca o quadro longo por um curto; o gesto precisa do tempo de verdade
         started = true, before = t, p.spent.loop += double(seconds) * 1000;
-        p.keyboard.read(pWindow->handle.display, mSettings.mFocused), p.mouse.read(pWindow, mSettings.mWidth, mSettings.mHeight, p.keyboard.focused);
+        p.keyboard.read(platform::display(pWindow), mSettings.mFocused), p.mouse.read(pWindow, mSettings.mWidth, mSettings.mHeight, p.keyboard.focused);
         const Moment m = moment(seconds);
         if (recording.is_open() && !p.off_record) recording << write_moment(m, last) << std::flush, last = m;  // sem guardar para depois: se o jogo cair, a gravação mostra como
         p.actions.read(m), p.update(m.step()), p.spent.update += since(t);
@@ -129,13 +118,11 @@ public:
     Moment moment(float seconds) const {
         Moment m;
         m.seconds = seconds, m.width = mSettings.mWidth, m.height = mSettings.mHeight, m.lost = !p.keyboard.focused, m.look = {p.mouse.moved_x, p.mouse.moved_y};
-        if (const uint32_t i = getActiveMonitorIdx(); i < gMonitorCount && gMonitors[i].dpi[0] >= 50 && gMonitors[i].dpi[0] <= 1000) m.mm = float(gMonitors[i].dpi[0]) / 25.4f;
+        if (const uint32_t i = getActiveMonitorIdx(); i < getMonitorCount() && getMonitor(i)->dpi[0] >= 50 && getMonitor(i)->dpi[0] <= 1000) m.mm = float(getMonitor(i)->dpi[0]) / 25.4f;
         for (int i = 1; i < Keyboard::Count; i++) if (p.keyboard.down(InputEnum(i))) m.held.push_back(InputEnum(i));
         for (const InputEnum a : {GPAD_LX, GPAD_LY, GPAD_RX, GPAD_RY}) if (const float v = Keyboard::axis(a); v != 0) m.sticks.push_back({a, v});
         if (p.keyboard.down(MOUSE_1) && !p.mouse.captured) m.fingers.push_back({-1, Mouse::x(), Mouse::y()});
-#ifndef __ANDROID__                                        // lá o motor diz o lugar do último dedo, mesmo depois que ele solta
-        if (!p.mouse.captured && p.keyboard.focused && (Mouse::x() > 0 || Mouse::y() > 0)) m.cursor = Vec2{Mouse::x(), Mouse::y()};  // antes do primeiro movimento o motor diz 0, 0
-#endif
+        if (platform::HasCursor && !p.mouse.captured && p.keyboard.focused && (Mouse::x() > 0 || Mouse::y() > 0)) m.cursor = Vec2{Mouse::x(), Mouse::y()};  // antes do primeiro movimento o motor diz 0, 0
         return m;
     }
     void Draw() override {
@@ -199,8 +186,7 @@ public:
     }
     bool breathe() {
         const int w = mSettings.mWidth, h = mSettings.mHeight;
-        platformUpdateLastInputState();
-        if (handleMessages(p.window) && p.may_close()) return requestShutdown(), false;
+        if (platform::attend(p.window) && p.may_close()) return requestShutdown(), false;
         before = Clock::now();
         if (w != mSettings.mWidth || h != mSettings.mHeight) {  // o motor só refaria as telas no fim do quadro, e até lá não haveria onde desenhar
             ReloadDesc d = {};
@@ -241,9 +227,7 @@ public:
         fd.pAppName = GetName();
         if (!initFileSystem(&fd)) return 1;
         initLog(GetName(), eERROR);
-        static MonitorDesc monitor = {};
-        monitor.monitorRect = monitor.workRect = {0, 0, mSettings.mWidth, mSettings.mHeight}, monitor.dpi[0] = monitor.dpi[1] = 96;
-        gMonitors = &monitor, gMonitorCount = 1;
+        platform::pretend_monitor(mSettings.mWidth, mSettings.mHeight);
         ReloadDesc all = {};
         all.mType = RELOAD_TYPE_ALL;
         if (!Init() || !Load(&all)) { fprintf(stderr, "%s\n", reason.empty() ? "O programa não abriu." : reason.c_str()); return 1; }
@@ -339,7 +323,6 @@ Area Program::safe_area() const {
     return {x, y, std::max(w / 2, w - float(o.cut_right)) - x, std::max(h / 2, h - float(o.cut_bottom)) - y};  // nunca some: janela pequena com recorte grande ainda tem meio
 }
 
-std::filesystem::path program_folder() { return std::filesystem::canonical("/proc/self/exe").parent_path(); }
 std::vector<std::string> read_options(int argc, char** argv, Options& o) {
     std::vector<std::string> rest;
     for (int i = 1; i < argc; i++) {
@@ -354,38 +337,13 @@ std::vector<std::string> read_options(int argc, char** argv, Options& o) {
     }
     return rest;
 }
-// Onde o motor escreve. Ao lado do programa, se ali há Logs/ e ela aceita escrita: é o de quem compila e o do jogo descompactado. Senão, na pasta da pessoa,
-// com uma parte só deste programa: o caminho dele, com + no lugar de cada barra. Assim dois jogos instalados, que usam o mesmo jogador, não se misturam.
-static void choose_written_folders() {
-    namespace fs = std::filesystem;
-    if (access("Logs", W_OK) == 0) return;
-    std::string part;
-    for (const char c : program_folder().relative_path().string())
-        if (c == '/') part += '+'; else if (c == '+' || c == '%') part += c == '+' ? "%2B" : "%25"; else part += c;
-    const char* home = getenv("HOME");
-    const auto set = [&](const char* given, const char* usual, const char* name, std::initializer_list<ResourceDirectory> which) {
-        const char* base = getenv(given);
-        fs::path folder = base && *base == '/' ? fs::path(base) : home && *home == '/' ? fs::path(home) / usual : fs::path();
-        if (folder.empty()) return;
-        folder = folder / "atelie" / part / name;
-        const std::string text = folder.string() + "/";
-        std::error_code failed;                             // sem a pasta, o motor abre igual, e só não guarda
-        fs::create_directories(folder, failed);
-        if (text.size() + 64 < FS_MAX_PATH) for (const ResourceDirectory one : which) fsSetPathForResourceDir(pSystemFileIO, one, text.c_str());  // 64: o nome do arquivo, que o motor junta
-    };
-    set("XDG_CACHE_HOME", ".cache", "sombras", {RD_PIPELINE_CACHE});  // ainda ninguém guarda; quando guardar, já é ali
-    set("XDG_STATE_HOME", ".local/state", "registros", {RD_LOG, RD_DEBUG, RD_SCREENSHOTS});
-}
 int run(int argc, char** argv, Program& p, const Options& o, const std::vector<std::string>& requests) {
     std::filesystem::current_path(program_folder());        // o motor procura as pastas dele a partir daqui
-    choose_written_folders();
+    platform::choose_written_folders();
     IApp::argc = argc, IApp::argv = const_cast<const char**>(argv);
-    gCaptureCursorOnMouseDown = false;                      // aqui o clique prende o cursor até o programa soltar, e não só enquanto o botão está apertado
     static Shell shell(p, o);
     if (o.headless) return shell.headless(requests);
-    static Program* asked = nullptr;
-    asked = &p, gMayCloseWindow = [] { return asked->may_close(); };
-    const int code = LinuxMain(argc, argv, &shell);
+    const int code = platform::start(argc, argv, shell, p);
     return shell.reason.empty() ? code : 1;                 // com a caixa na tela, o motor volta zero
 }
 }  // namespace atelie

@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "atelie/text_input.h"
 
-#include <X11/keysym.h>
-
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -28,14 +26,15 @@ std::vector<char32_t> TextInput::decode(const std::string& s) {
     }
     return r;
 }
-static bool is_dead(char32_t key) { return key >= XK_dead_grave && key <= XK_dead_diaeresis; }  // a tecla morta chega com o número dela no X11
+enum : char32_t { DeadGrave = 0xFE50, DeadAcute, DeadCircumflex, DeadTilde, DeadDiaeresis = 0xFE57 };  // os números do X11
+static bool is_dead(char32_t key) { return key >= DeadGrave && key <= DeadDiaeresis; }  // a tecla morta chega com o número dela no X11
 static char32_t accent_of(char32_t key) {                    // zero para as que o português não usa, como o mácron: a letra seguinte sai sem acento
     switch (key) {
-        case XK_dead_acute: return U'´';
-        case XK_dead_grave: return U'`';
-        case XK_dead_circumflex: return U'^';
-        case XK_dead_tilde: return U'~';
-        case XK_dead_diaeresis: return U'¨';
+        case DeadAcute: return U'´';
+        case DeadGrave: return U'`';
+        case DeadCircumflex: return U'^';
+        case DeadTilde: return U'~';
+        case DeadDiaeresis: return U'¨';
         default: return 0;
     }
 }

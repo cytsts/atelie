@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: MIT. ferramentas/apk.py troca o que está entre arrobas. O Vulkan não é obrigatório aqui para o aplicativo abrir e dizer o que falta. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="@ID@" android:versionCode="@NUMBER@" android:versionName="@VERSION@">
+  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36" />
+  <uses-feature android:name="android.hardware.vulkan.version" android:version="0x401000" android:required="false" />
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+  <application android:label="@NAME@" @ICON@ android:extractNativeLibs="false" android:allowBackup="true" android:isGame="true" android:enableOnBackInvokedCallback="false"
+      android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+    <activity android:name="com.forge.unittest.ForgeBaseActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="@SIDE@"
+        android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|colorMode|touchscreen">
+      <meta-data android:name="android.app.lib_name" android:value="atelie" />
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

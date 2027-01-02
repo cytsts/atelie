@@ -3,8 +3,6 @@
 // A que falta, erra ou não serve fica de fora com o motivo em `troubles`, e o jogo segue.
 #include <dlfcn.h>
 #include <elf.h>
-#include <sys/mman.h>
-#include <unistd.h>
 
 #include <algorithm>
 #include <cstring>
@@ -17,6 +15,7 @@
 #include "atelie/native.h"
 #include "atelie/save.h"
 #include "atelie/sha256.h"
+#include "load_library.h"
 
 namespace atelie {
 namespace fs = std::filesystem;
@@ -63,9 +62,9 @@ std::string reaches(std::string_view file) {
     if (!get(head, 0) || std::memcmp(head.e_ident, ELFMAG, SELFMAG) || head.e_ident[EI_CLASS] != ELFCLASS64 || head.e_phentsize != sizeof(Elf64_Phdr)) return broken;
     std::vector<Elf64_Phdr> parts(head.e_phnum);
     for (size_t i = 0; i < parts.size(); i++) if (!get(parts[i], head.e_phoff + i * sizeof(Elf64_Phdr))) return broken;
-    const auto place = [&](uint64_t address) {              // de onde fica na memória para onde está no arquivo
+    const auto place = [&](uint64_t address) -> uint64_t {  // de onde fica na memória para onde está no arquivo
         for (const Elf64_Phdr& p : parts) if (p.p_type == PT_LOAD && address >= p.p_vaddr && address - p.p_vaddr < p.p_filesz) return p.p_offset + (address - p.p_vaddr);
-        return uint64_t(file.size());
+        return file.size();
     };
     const auto dynamic = std::find_if(parts.rbegin(), parts.rend(), [](const Elf64_Phdr& p) { return p.p_type == PT_DYNAMIC; });  // se há duas, o sistema usa a última
     if (dynamic == parts.rend()) return broken;
@@ -237,13 +236,8 @@ private:
         static std::map<std::string, void*> libraries;
         void*& library = libraries[sum];
         if (!library) {
-            const int copy = memfd_create(name.c_str(), MFD_CLOEXEC);
-            size_t done = 0;
-            for (ssize_t n = 1; copy >= 0 && n > 0 && done < text->size(); done += size_t(std::max<ssize_t>(n, 0))) n = write(copy, text->data() + done, text->size() - done);
-            library = copy >= 0 && done == text->size() ? dlopen(("/proc/self/fd/" + std::to_string(copy)).c_str(), RTLD_NOW | RTLD_LOCAL) : nullptr;
-            const char* failed = library ? nullptr : dlerror();
-            if (!library && copy >= 0) ::close(copy);
-            if (!library) return wrong(game, name, file + ": não carregou: " + (failed ? failed : "não há memória")), false;
+            library = load_library(name, *text, why);
+            if (!library) return wrong(game, name, file + ": não carregou: " + why), false;
         }
         const auto entry = reinterpret_cast<const native::Card* (*)()>(dlsym(library, native::Entry));
         const native::Card* card = entry ? entry() : nullptr;

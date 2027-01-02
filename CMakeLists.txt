@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 # cmake -S . -B build -G Ninja && cmake --build build && ctest --test-dir build --output-on-failure
 #
-# Para Android, só a biblioteca do The Forge, por enquanto: veja motor/forge/LEIA-ME.md.
+# Para Android, quem chama o CMake é ferramentas/apk.py: docs/exportar.md.
 cmake_minimum_required(VERSION 3.25)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS VERSAO)
 file(READ VERSAO ATELIE_VERSION)
@@ -16,9 +16,7 @@ option(ATELIE_TESTS "Compila os testes e os exemplos" ${PROJECT_IS_TOP_LEVEL})
 option(ATELIE_STRICT "Trata os avisos como erro" ${PROJECT_IS_TOP_LEVEL})
 add_compile_options("-fmacro-prefix-map=${PROJECT_SOURCE_DIR}/=")   # o jogo pronto não leva escrito o caminho da máquina em que foi compilado
 
-if(NOT ANDROID)
-  find_package(Python3 REQUIRED COMPONENTS Interpreter)     # quem compila as sombras é um script do The Forge
-endif()
+find_package(Python3 REQUIRED COMPONENTS Interpreter)       # quem compila as sombras é um script do The Forge
 if(NOT EXISTS "${CMAKE_BINARY_DIR}/ferramentas")
   file(CREATE_LINK "${PROJECT_SOURCE_DIR}/ferramentas" "${CMAKE_BINARY_DIR}/ferramentas" SYMBOLIC)   # o editor acha o exportar.py mesmo compilado fora desta pasta
 endif()
@@ -31,11 +29,13 @@ if(NOT ANDROID)                                             # o editor roda só 
   add_subdirectory(pontes/pintura)
   add_subdirectory(editor)
   add_subdirectory(mcp)
-  add_subdirectory(jogador)
+endif()
+add_subdirectory(jogador)
+if(ATELIE_TESTS)
+  add_subdirectory(exemplos/ola)
 endif()
 if(ATELIE_TESTS AND NOT ANDROID)
   enable_testing()
-  add_subdirectory(exemplos/ola)
   add_subdirectory(exemplos/cenas)
   add_subdirectory(exemplos/modelos)
   add_subdirectory(exemplos/imagens)
