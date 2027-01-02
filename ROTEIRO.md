@@ -2,13 +2,13 @@
 
 <!-- Gerado por ferramentas/planejamento.py a partir de planejamento/marcos.toml. Não edite aqui. -->
 
-11 marcos e 157 tarefas. Cada marco é uma versão publicada, com teste de regressão.
+12 marcos e 157 tarefas. Cada marco é uma versão publicada, com teste de regressão.
 
 - **Quem:** "qualquer" é tarefa boa para quem chega, pessoa ou IA: um teste diz se está certa. "Manutenção" mexe em imagem, movimento ou na ligação entre as partes.
 - **Tamanho:** P, até meio dia; M, um ou dois dias; G, mais que isso; dividir se der.
 - **Foto aprovada:** comparada lado a lado com a anterior ou com a referência, e com nota 8 ou mais de quem não escreveu e usa outro modelo. A manutenção olha todas.
 - **Tempo e memória medidos:** o teto se escreve na tarefa antes de começar, com a máquina usada, e se confere no fim.
-- A versão `0.1` do marco sai como `0.1.0`; o terceiro número é dos consertos.
+- A versão `0.1` do marco sai como `0.1.0`; o terceiro número é dos consertos, ou de um marco curto entre dois grandes.
 - Depois da `0.9` vem a `0.10`, e assim por diante. A `1.0.0` não tem data nem marco: sai quando quem criou o projeto disser.
 - O andamento fica nas tarefas do GitHub, não aqui.
 
@@ -68,8 +68,6 @@
 | 3.7 | Animação em quadros | personagem 2D que se mexe | uma folha de quadros vira animação com nome, tempo e aviso no quadro marcado; dura o mesmo com qualquer número de quadros por segundo | 3.5 | qualquer | P |
 | 3.8 | Projeto novo em 2D | começar criando, não configurando | um comando cria o projeto; a cena abre com fundo, chão de azulejos, personagem que anda e câmera que o segue, e roda sem edição; o projeto diz quantos pontos valem um metro | 2.3, 3.3, 3.6, 3.7 | qualquer | M |
 | 3.9 | Malhas, materiais e cópias | muitas peças sem pesar | mil cópias com versões de longe; tempo e memória medidos | 1.5, 1.6, 3.1 | manutenção | G |
-| 3.10 | Sol, sombra, céu e nuvens | luz de fora convincente | as cenas de prova usam a mesma luz, com fotos aprovadas nos três níveis de qualidade | 2.4, 3.9 | manutenção | G |
-| 3.11 | Projeto novo em 3D | começar criando, não configurando | um comando cria o projeto; a cena abre com chão, sol, céu, câmera e uma pessoa de 1,75 m, e roda nos dois sem edição; uma imagem 2D dentro da cena 3D e uma peça 3D dentro de uma cena 2D aparecem certas nos dois | 2.3, 3.3, 3.8, 3.10 | qualquer | M |
 
 ## 0.4 — Montar
 
@@ -88,7 +86,6 @@
 | 4.7 | MCP do Ateliê | qualquer agente usa o editor | todo comando aparece no MCP sem código a mais; criar, mover e desfazer funcionam por ele | 3.2 | qualquer | M |
 | 4.8 | Ver e medir por MCP | o agente confere o que fez | foto da cena por câmera, medidas e resumo, com teto de tamanho na resposta | 3.4, 4.7 | qualquer | M |
 | 4.9 | Permissões | agente errado não estraga o trabalho | ler é livre; rodar código livre, apagar em massa e sair da pasta pedem o sim; cada recusa tem teste | 4.7 | manutenção | M |
-| 4.10 | Cena por pedido | descrever e receber uma base | "sala de 4 por 5 com porta" e "fase com três plataformas" saem com as medidas certas por dois modelos diferentes, e um desfazer tira tudo | 3.8, 3.11, 4.8, 4.9 | qualquer | M |
 
 ## 0.5 — Primeiros jogos
 
@@ -198,51 +195,75 @@
 | 7.5 | Animação | movimento natural | mistura de movimentos e pé que assenta no chão | 3.9 | manutenção | G |
 | 7.6 | Pano e corpo mole | roupa e queda | o pano não atravessa o corpo; o corpo cai conforme o terreno | 7.3, 7.5 | manutenção | M |
 | 7.7 | Rever a partida | estudar e mostrar | voltar, avançar e trocar de câmera; a repetição acaba no mesmo estado | 5.8, 7.3 | manutenção | G |
+| 7.8 | Sol, sombra, céu e nuvens | luz de fora convincente | as cenas de prova usam a mesma luz, com fotos aprovadas nos três níveis de qualidade | 2.4, 3.9 | manutenção | G |
+| 7.9 | Projeto novo em 3D | começar criando, não configurando | um comando cria o projeto; a cena abre com chão, sol, céu, câmera e uma pessoa de 1,75 m, e roda nos dois sem edição; uma imagem 2D dentro da cena 3D e uma peça 3D dentro de uma cena 2D aparecem certas nos dois | 2.3, 3.3, 3.8, 7.8 | qualquer | M |
+| 7.10 | Cena por pedido | descrever e receber uma base | "sala de 4 por 5 com porta" e "fase com três plataformas" saem com as medidas certas por dois modelos diferentes, e um desfazer tira tudo | 3.8, 7.9, 4.8, 4.9 | qualquer | M |
 
-## 0.8 — Imagem
+## 0.8 — Editor e 2D
 
-**Entrega:** interiores, noites e metais convincentes no computador, e leveza no celular.
+**Entrega:** luz, partículas, mapas e telas em 2D, e um editor em que se escreve o código e se pede ajuda a um agente sem sair da janela.
 
-**Prova da versão:** fotos lado a lado com a versão anterior e tempo por efeito, nos três níveis de qualidade.
+**Prova da versão:** uma cena 2D com luz, partículas e um mapa do Tiled é montada, programada e testada sem sair da janela; um agente repete o trabalho só pelo MCP.
+
+| Tarefa | O quê | Para quê | Pronto quando | Depende de | Quem | Tam. |
+|---|---|---|---|---|---|---|
+| 12.1 | Programas ao lado por MCP | o agente usa Blender e PhotoCraft pela mesma porta | os comandos deles aparecem com o nome do programa; programa fechado dá erro claro | 4.9 | qualquer | M |
+| 12.2 | Servidor certifica sozinho | certificar sem ocupar a máquina de ninguém | pedido novo é validado e certificado sem ninguém mandar; sem revisão de outro modelo não junta; a chave nunca entra na imagem | 1.9, 1.12 | manutenção | G |
+| 12.3 | Mapas do Tiled e do LDtk | quem já tem mapas traz todos, sem refazer | `.tmx`, `.tmj` e `.ldtk` viram o nosso mapa, com camadas, folhas, azulejo virado, colisão e objetos, e o nosso mapa sai em `.tmj`; ida e volta não perde o que os dois têm, e o que não couber é dito pelo nome; arquivo estragado não derruba nada; lê-se o formato publicado de cada um, com o crédito, sem trazer o código deles | 5.22 | qualquer | M |
+| 12.4 | Editor de código na janela | mexer no script sem sair do Ateliê | um script abre numa aba com cores de Lua e de C++, números de linha, procurar e trocar, desfazer e completar os nomes do Ateliê; erro e ponto de parada do depurador aparecem na linha; usa o ImGuiColorTextEdit (MIT), inteiro em editor/externos e com o crédito, sobre o Dear ImGui; a versão 1.90, que vem com o The Forge, é antiga para ele: primeiro se decide entre atualizá-la e usar uma versão anterior do editor; dedo, teclado e letra do tema continuam valendo; mudança de fora não se perde | 5.33, 5.37 | qualquer | G |
+| 12.5 | Tela que segue o estado | quem faz a tela diz como ela é, e não como mudá-la | em Lua, um componente é uma função que devolve a tela a partir dos valores, e funções se combinam; mudou o valor, só o que depende dele é refeito; o foco, a rolagem e o texto em edição continuam onde estavam; é feito sobre as telas de hoje, e as que estão em arquivo seguem valendo; mil linhas mudando cabem no tempo de um quadro | 5.6 | qualquer | G |
+| 12.6 | Componentes de tela prontos | HUD, painel e jogo só de telas sem começar do zero | tabela que ordena e filtra, gráfico de linha e de barras, barra de progresso, abas, janela que se move e se recolhe, dica, aviso que some, campo de texto e arrastar de um lugar a outro; variantes e quatro temas trocados num lugar só; um componente feito com os outros se guarda em arquivo e serve em outro projeto; tudo por dedo, mouse, teclado e controle; um exemplo pequeno de gerenciamento, só de telas, usa todos | 12.5 | qualquer | G |
+| 12.7 | SVG nas telas | ícone e enfeite nítidos em qualquer tamanho | o ThorVG (MIT), da 1.2.0 em diante e com o crédito, transforma o SVG do projeto em imagem quando o jogo é montado, num programa à parte, com teto de tempo e de memória; o jogo pronto leva só as imagens, nos tamanhos pedidos, e nunca abre SVG; texto, caixas e botões continuam nas nossas telas; arquivo estragado, ou que aponte para fora do projeto, é recusado com o motivo; Lottie fica para depois, pelas falhas de segurança que teve em 2026 | 5.6 | qualquer | M |
+| 12.8 | Ruído nosso, igual em toda máquina | a mesma semente dá o mesmo mundo para todo mundo | ruído suave, em camadas, cristas, células e deformação, só com contas inteiras, para o jogo, os scripts e os mapas; cada uso com a sua sub-semente, e mudar um não muda o outro; um mapa de prova sai igual, byte a byte, com GCC e com Clang, com e sem otimização; tempo medido | 5.2 | qualquer | M |
+| 12.9 | FastNoise2 para criar texturas | textura e enfeite variados, sem custo no jogo | o FastNoise2 (MIT), com o crédito, gera imagens e texturas quando se cria o projeto, pelo editor de grafos; o resultado é gravado em arquivo; o jogo pronto não leva a biblioteca, e um teste reprova quem a incluir no jogador | 12.8 | qualquer | M |
+| 12.10 | RVO2 posto à prova | só entra o que se provou | uma cópia do RVO2 (Apache-2.0) num repositório à parte, com o crédito, ganha testes: ninguém atravessa ninguém, todos chegam, a mesma entrada dá o mesmo resultado, lugar apertado, cruzamento e muita gente, com o tempo medido; um teste de mutação mostra quantos erros postos de propósito eles pegam; as correções vão oferecidas ao projeto de origem; no fim, uma conta curta diz se ele serve, e uma pessoa decide | — | qualquer | M |
+| 12.11 | Luz e sombra em 2D | noite, tocha e lanterna mudam o clima do jogo | a cena 2D tem luz ambiente e luzes com cor, alcance e força, criadas e arrastadas no editor e mudadas por script; a peça pode ter mapa de relevo, e a luz o respeita; paredes do mapa e peças marcadas fazem sombra; cena sem luz sai igual a antes, ponto a ponto; trinta e duas luzes, oito delas com sombra, a 60 quadros por segundo no nível baixo | 3.5, 3.6 | qualquer | G |
+| 12.12 | Partículas em 2D | fogo, fumaça, faísca e folha ao vento sem desenhar cada quadro | um emissor posto na cena, com taxa, vida, velocidade, gravidade, cor e tamanho ao longo da vida, ajustado no editor com o resultado na hora e ligado por script ou evento; seis modelos prontos: fogo, fumaça, faísca, folha, neve e explosão; as partículas não mudam as regras do jogo nem a partida gravada; dez mil a 60 quadros por segundo no nível baixo | 5.9 | qualquer | M |
+| 12.13 | Caminho que desvia em 2D | inimigo e aldeão chegam aonde devem sem prender na parede | script e evento pedem o caminho até um ponto ou uma peça, e a peça o segue; vale em mapa de azulejos, de quatro e de oito direções, com terreno que custa mais; porta que abre ou fecha refaz o caminho; sem caminho, o jogo recebe a resposta e não trava; o editor mostra por onde se passa; só com contas inteiras, e a mesma partida se repete igual; cem pedidos num mapa de 256 por 256 com o tempo medido | 3.6 | qualquer | M |
+| 12.14 | Muitas unidades sem se atropelar | um grupo anda junto e cada um desvia do outro | se o RVO2 passou, ele entra atrás de uma interface nossa, com o crédito; senão, entra o nosso; duzentas unidades num mapa 2D seguem o caminho, desviam umas das outras e das paredes, e chegam, a 60 quadros por segundo; a mesma partida se repete igual | 12.10, 12.13 | qualquer | M |
+| 12.15 | MCP que alcança o editor inteiro | o agente faz e confere um jogo 2D sem pedir que alguém clique | o servidor trabalha na cena aberta na janela, e um desfazer da pessoa tira o que o agente fez; a foto mostra também a cena 2D e as telas; há ferramentas para pintar o mapa, abrir o jogo e ler o registro, rodar os testes e exportar; o que pede sim de uma pessoa é perguntado na janela, sem fechar o servidor; dois agentes de fabricantes diferentes montam, testam e exportam uma fase pequena só pelo MCP | 4.9 | qualquer | G |
+| 12.16 | Conversa com agentes no editor | falar com a IA sem trocar de janela | um painel de conversa abre, por ACP, o agente que a pessoa já tem instalado; dois agentes de fabricantes diferentes abrem e já recebem o MCP; o que o agente muda aparece na cena na hora, e um desfazer tira; o que pede sim aparece como pergunta no painel; dá para parar no meio; o editor não guarda senha nem chave de agente nenhum | 1.7, 12.15 | manutenção | G |
+
+## 0.9 — Peças com o Blender
+
+**Entrega:** peças com medida certa, criadas, ajustadas e achadas no Ateliê, com o Blender por trás.
+
+**Prova da versão:** uma peça vai da ferramenta ao jogo, com medida, foto e colisão conferidas, e volta do Blender sem perder posição nem material.
+
+| Tarefa | O quê | Para quê | Pronto quando | Depende de | Quem | Tam. |
+|---|---|---|---|---|---|---|
+| 13.1 | Controles da peça | ajustar sem escrever código | os controles nascem do contrato, sem código por peça | 1.7, 6.3 | manutenção | M |
+| 13.2 | Primeiras ferramentas no catálogo | começar com peças úteis | parede, piso, escada, telhado, terreno, pedra e árvore geram com o padrão e passam na conferência | 6.5 | qualquer | G |
+| 13.3 | Criador de ferramentas | fazer a sua sem começar do zero | um comando cria gerador, contrato e teste, e passa sem edição | 6.5 | qualquer | M |
+| 13.4 | Catálogo com foto | achar a peça olhando | uma página com foto, medidas, licença e situação de cada peça; foto só se refaz quando a peça muda | 13.2 | qualquer | M |
+| 13.5 | Peça pronta para jogo | peça pronta para jogo | versões de longe, texturas de cada plataforma e caixa de colisão, com foto comparada à do Blender | 2.5, 3.9, 6.5 | manutenção | M |
+| 13.6 | Ida e volta com a janela do Blender | modelar à mão quando o script não basta | salvar no Blender atualiza a cena e guarda posição e material | 6.3 | manutenção | M |
+| 13.7 | Luz calculada pelo Blender | luz bonita no celular, sem custo na hora | a sala de prova com luz já calculada roda no celular dentro do teto; foto aprovada ao lado da do Linux | 2.6, 7.8, 6.3 | manutenção | G |
+| 13.8 | Receitas de modelagem | o agente modela por etapas, não de uma vez | três receitas, da medida à foto, feitas do começo ao fim por dois modelos diferentes | 4.8, 6.5 | qualquer | M |
+
+## 0.10 — Imagem 3D
+
+**Entrega:** interiores, noites e metais convincentes no computador, leveza no celular, e cabelo e raios para a placa que aguenta.
+
+**Prova da versão:** fotos lado a lado com a versão anterior e tempo por efeito, nos três níveis de qualidade; cabelo e raios ligam e desligam, e desligados não custam nada.
 
 | Tarefa | O quê | Para quê | Pronto quando | Depende de | Quem | Tam. |
 |---|---|---|---|---|---|---|
 | 8.1 | Não desenhar o que está tapado | cenas maiores | a conta passa para a placa; nada pisca ao virar a câmera | 3.9 | manutenção | G |
-| 8.2 | Cantos, junção de quadros, clarão e exposição | imagem estável e com profundidade | cada efeito liga e desliga, com foto e tempo | 3.10 | manutenção | M |
+| 8.2 | Cantos, junção de quadros, clarão e exposição | imagem estável e com profundidade | cada efeito liga e desliga, com foto e tempo | 7.8 | manutenção | M |
 | 8.3 | Movimento de cada ponto | base para FSR e reflexos | tudo o que se mexe diz de onde veio; prova com folha, água e pano | 8.2 | manutenção | M |
 | 8.4 | FSR 3.1 no Linux | mais quadros por segundo | quatro modos de qualidade, com ganho medido | 8.3 | manutenção | G |
 | 8.5 | SMAA para placa fraca | borda lisa e barata | liga e desliga, sem rastro em movimento | 8.2 | qualquer | M |
-| 8.6 | Muitas luzes com sombra | cena de noite | cem luzes numa cena, com tempo medido | 3.10 | manutenção | G |
+| 8.6 | Muitas luzes com sombra | cena de noite | cem luzes numa cena, com tempo medido | 7.8 | manutenção | G |
 | 8.7 | Luz rebatida | interior claro sem luz falsa | uma sala clareia pela porta aberta | 8.6 | manutenção | G |
 | 8.8 | Reflexos na tela | água, metal e pedra molhada | refletem a cena, com foto aprovada | 8.3 | manutenção | M |
-| 8.9 | Sombras melhores | peça assentada no chão | sombra de contato e beira macia, escolhidas por foto | 3.10 | manutenção | M |
+| 8.9 | Sombras melhores | peça assentada no chão | sombra de contato e beira macia, escolhidas por foto | 7.8 | manutenção | M |
 | 8.10 | Partículas com colisão | fogo, poeira e folha | batem no chão, também fora da tela para as que importam | 8.2 | manutenção | M |
-| 8.11 | Controles da peça | ajustar sem escrever código | os controles nascem do contrato, sem código por peça | 1.7, 6.3 | manutenção | M |
-| 8.12 | Primeiras ferramentas no catálogo | começar com peças úteis | parede, piso, escada, telhado, terreno, pedra e árvore geram com o padrão e passam na conferência | 6.5 | qualquer | G |
-| 8.13 | Criador de ferramentas | fazer a sua sem começar do zero | um comando cria gerador, contrato e teste, e passa sem edição | 6.5 | qualquer | M |
-| 8.14 | Catálogo com foto | achar a peça olhando | uma página com foto, medidas, licença e situação de cada peça; foto só se refaz quando a peça muda | 8.12 | qualquer | M |
-| 8.15 | Peça pronta para jogo | peça pronta para jogo | versões de longe, texturas de cada plataforma e caixa de colisão, com foto comparada à do Blender | 2.5, 3.9, 6.5 | manutenção | M |
-| 8.16 | Ida e volta com a janela do Blender | modelar à mão quando o script não basta | salvar no Blender atualiza a cena e guarda posição e material | 6.3 | manutenção | M |
-| 8.17 | Luz calculada pelo Blender | luz bonita no celular, sem custo na hora | a sala de prova com luz já calculada roda no celular dentro do teto; foto aprovada ao lado da do Linux | 2.6, 3.10, 6.3 | manutenção | G |
-| 8.18 | Programas ao lado por MCP | o agente usa Blender e PhotoCraft pela mesma porta | os comandos deles aparecem com o nome do programa; programa fechado dá erro claro | 4.9 | qualquer | M |
-| 8.19 | Receitas de modelagem | o agente modela por etapas, não de uma vez | três receitas, da medida à foto, feitas do começo ao fim por dois modelos diferentes | 4.8, 6.5 | qualquer | M |
-| 8.20 | Servidor certifica sozinho | certificar sem ocupar a máquina de ninguém | pedido novo é validado e certificado sem ninguém mandar; sem revisão de outro modelo não junta; a chave nunca entra na imagem | 1.9, 1.12 | manutenção | G |
-| 8.21 | Mapas do Tiled e do LDtk | quem já tem mapas traz todos, sem refazer | `.tmx`, `.tmj` e `.ldtk` viram o nosso mapa, com camadas, folhas, azulejo virado, colisão e objetos, e o nosso mapa sai em `.tmj`; ida e volta não perde o que os dois têm, e o que não couber é dito pelo nome; arquivo estragado não derruba nada; lê-se o formato publicado de cada um, com o crédito, sem trazer o código deles | 5.22 | qualquer | M |
-| 8.22 | Editor de código na janela | mexer no script sem sair do Ateliê | um script abre numa aba com cores de Lua e de C++, números de linha, procurar e trocar, desfazer e completar os nomes do Ateliê; erro e ponto de parada do depurador aparecem na linha; usa o ImGuiColorTextEdit (MIT), inteiro em editor/externos e com o crédito, sobre o Dear ImGui; a versão 1.90, que vem com o The Forge, é antiga para ele: primeiro se decide entre atualizá-la e usar uma versão anterior do editor; dedo, teclado e letra do tema continuam valendo; mudança de fora não se perde | 5.33, 5.37 | qualquer | G |
-| 8.23 | Tela que segue o estado | quem faz a tela diz como ela é, e não como mudá-la | em Lua, um componente é uma função que devolve a tela a partir dos valores, e funções se combinam; mudou o valor, só o que depende dele é refeito; o foco, a rolagem e o texto em edição continuam onde estavam; é feito sobre as telas de hoje, e as que estão em arquivo seguem valendo; mil linhas mudando cabem no tempo de um quadro | 5.6 | qualquer | G |
-| 8.24 | Componentes de tela prontos | HUD, painel e jogo só de telas sem começar do zero | tabela que ordena e filtra, gráfico de linha e de barras, barra de progresso, abas, janela que se move e se recolhe, dica, aviso que some, campo de texto e arrastar de um lugar a outro; variantes e quatro temas trocados num lugar só; um componente feito com os outros se guarda em arquivo e serve em outro projeto; tudo por dedo, mouse, teclado e controle; um exemplo pequeno de gerenciamento, só de telas, usa todos | 8.23 | qualquer | G |
-| 8.25 | SVG nas telas | ícone e enfeite nítidos em qualquer tamanho | o ThorVG (MIT), da 1.2.0 em diante e com o crédito, transforma o SVG do projeto em imagem quando o jogo é montado, num programa à parte, com teto de tempo e de memória; o jogo pronto leva só as imagens, nos tamanhos pedidos, e nunca abre SVG; texto, caixas e botões continuam nas nossas telas; arquivo estragado, ou que aponte para fora do projeto, é recusado com o motivo; Lottie fica para depois, pelas falhas de segurança que teve em 2026 | 5.6 | qualquer | M |
-| 8.26 | Ruído nosso, igual em toda máquina | a mesma semente dá o mesmo mundo para todo mundo | ruído suave, em camadas, cristas, células e deformação, só com contas inteiras, para o jogo, os scripts e os mapas; cada uso com a sua sub-semente, e mudar um não muda o outro; um mapa de prova sai igual, byte a byte, com GCC e com Clang, com e sem otimização; tempo medido | 5.2 | qualquer | M |
-| 8.27 | FastNoise2 para criar texturas | textura e enfeite variados, sem custo no jogo | o FastNoise2 (MIT), com o crédito, gera imagens e texturas quando se cria o projeto, pelo editor de grafos; o resultado é gravado em arquivo; o jogo pronto não leva a biblioteca, e um teste reprova quem a incluir no jogador | 8.26 | qualquer | M |
-| 8.28 | RVO2 posto à prova | só entra o que se provou | uma cópia do RVO2 (Apache-2.0) num repositório à parte, com o crédito, ganha testes: ninguém atravessa ninguém, todos chegam, a mesma entrada dá o mesmo resultado, lugar apertado, cruzamento e muita gente, com o tempo medido; um teste de mutação mostra quantos erros postos de propósito eles pegam; as correções vão oferecidas ao projeto de origem; no fim, uma conta curta diz se ele serve, e uma pessoa decide | — | qualquer | M |
-| 8.29 | Luz e sombra em 2D | noite, tocha e lanterna mudam o clima do jogo | a cena 2D tem luz ambiente e luzes com cor, alcance e força, criadas e arrastadas no editor e mudadas por script; a peça pode ter mapa de relevo, e a luz o respeita; paredes do mapa e peças marcadas fazem sombra; cena sem luz sai igual a antes, ponto a ponto; trinta e duas luzes, oito delas com sombra, a 60 quadros por segundo no nível baixo | 3.5, 3.6 | qualquer | G |
-| 8.30 | Partículas em 2D | fogo, fumaça, faísca e folha ao vento sem desenhar cada quadro | um emissor posto na cena, com taxa, vida, velocidade, gravidade, cor e tamanho ao longo da vida, ajustado no editor com o resultado na hora e ligado por script ou evento; seis modelos prontos: fogo, fumaça, faísca, folha, neve e explosão; as partículas não mudam as regras do jogo nem a partida gravada; dez mil a 60 quadros por segundo no nível baixo | 5.9 | qualquer | M |
-| 8.31 | Caminho que desvia em 2D | inimigo e aldeão chegam aonde devem sem prender na parede | script e evento pedem o caminho até um ponto ou uma peça, e a peça o segue; vale em mapa de azulejos, de quatro e de oito direções, com terreno que custa mais; porta que abre ou fecha refaz o caminho; sem caminho, o jogo recebe a resposta e não trava; o editor mostra por onde se passa; só com contas inteiras, e a mesma partida se repete igual; cem pedidos num mapa de 256 por 256 com o tempo medido | 3.6 | qualquer | M |
-| 8.32 | Muitas unidades sem se atropelar | um grupo anda junto e cada um desvia do outro | se o RVO2 passou, ele entra atrás de uma interface nossa, com o crédito; senão, entra o nosso; duzentas unidades num mapa 2D seguem o caminho, desviam umas das outras e das paredes, e chegam, a 60 quadros por segundo; a mesma partida se repete igual | 8.28, 8.31 | qualquer | M |
-| 8.33 | MCP que alcança o editor inteiro | o agente faz e confere um jogo 2D sem pedir que alguém clique | o servidor trabalha na cena aberta na janela, e um desfazer da pessoa tira o que o agente fez; a foto mostra também a cena 2D e as telas; há ferramentas para pintar o mapa, abrir o jogo e ler o registro, rodar os testes e exportar; o que pede sim de uma pessoa é perguntado na janela, sem fechar o servidor; dois agentes de fabricantes diferentes montam, testam e exportam uma fase pequena só pelo MCP | 4.9 | qualquer | G |
-| 8.34 | Conversa com agentes no editor | falar com a IA sem trocar de janela | um painel de conversa abre, por ACP, o agente que a pessoa já tem instalado; dois agentes de fabricantes diferentes abrem e já recebem o MCP; o que o agente muda aparece na cena na hora, e um desfazer tira; o que pede sim aparece como pergunta no painel; dá para parar no meio; o editor não guarda senha nem chave de agente nenhum | 1.7, 8.33 | manutenção | G |
+| 8.11 | Cabelo | personagem de perto | dois jeitos comparados no mesmo personagem; o melhor fica | 7.5, 8.3 | manutenção | G |
+| 8.12 | Sombra por raio | sombra exata | tempo e memória medidos | 8.1 | manutenção | G |
+| 8.13 | Reflexo por raio | reflexo do que está fora da tela | melhor que o de tela nas mesmas fotos | 8.8, 8.12 | manutenção | G |
 
-## 0.9 — Firmeza
+## 0.11 — Firmeza
 
 **Entrega:** confiar o seu projeto ao Ateliê.
 
@@ -251,19 +272,7 @@
 | Tarefa | O quê | Para quê | Pronto quando | Depende de | Quem | Tam. |
 |---|---|---|---|---|---|---|
 | 9.1 | Formatos firmes | projeto de hoje abre amanhã | cena, contrato e MCP com versão; mudança que quebra exige conversor testado | 4.7, 5.8, 6.1 | manutenção | M |
-| 9.2 | Guia completo | aprender sozinho | do zero a um jogo pequeno em 2D e outro em 3D, no Linux e no celular, em português e inglês, com cada passo testado | 3.11, 5.12, 7.3 | qualquer | M |
+| 9.2 | Guia completo | aprender sozinho | do zero a um jogo pequeno em 2D e outro em 3D, no Linux e no celular, em português e inglês, com cada passo testado | 7.9, 5.12, 7.3 | qualquer | M |
 | 9.3 | Pacotes para instalar | usar sem compilar | o .deb e o .rpm passam de uma versão para a seguinte sem perder ajuste nem projeto, e abrem em mais duas distribuições limpas; um pacote que dispensa instalar serve às outras | 5.41, 5.42 | qualquer | M |
 | 9.4 | Acessibilidade do editor | mais gente consegue usar | tudo por teclado, letra que aumenta, cores com contraste medido e nada dito só pela cor | 5.4 | qualquer | M |
 | 9.5 | Proteção forte no Android | custar caro para quem copia | funções escolhidas embaralhadas com O-MVLL e arquivos cifrados com AES-256; tempo e tamanho medidos; dois modelos de IA tentam recuperar uma função de prova, e o tempo que levaram fica escrito | 5.30 | manutenção | M |
-
-## 0.10 — Imagem avançada
-
-**Entrega:** cabelo e raios, para o computador que aguenta.
-
-**Prova da versão:** tudo liga e desliga; desligado, o tempo é igual ao da versão anterior.
-
-| Tarefa | O quê | Para quê | Pronto quando | Depende de | Quem | Tam. |
-|---|---|---|---|---|---|---|
-| 10.1 | Cabelo | personagem de perto | dois jeitos comparados no mesmo personagem; o melhor fica | 7.5, 8.3 | manutenção | G |
-| 10.2 | Sombra por raio | sombra exata | tempo e memória medidos | 8.1 | manutenção | G |
-| 10.3 | Reflexo por raio | reflexo do que está fora da tela | melhor que o de tela nas mesmas fotos | 8.8, 10.2 | manutenção | G |

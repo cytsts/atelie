@@ -70,7 +70,7 @@ Malha feita por código segue o mesmo caminho: preencha `Mesh`, chame `finish` e
 
 ## O que ainda não faz
 
-- **Sombra:** o sol ilumina, mas uma coluna não faz sombra na outra. É a tarefa 3.10.
+- **Sombra:** o sol ilumina, mas uma coluna não faz sombra na outra. É a tarefa 7.8.
 - **Abrir rápido:** as versões e a compressão das imagens são refeitas toda vez. Um modelo com 180 MB de imagens leva alguns segundos.
 - **Vidro:** transparência é tratada como recorte: o ponto aparece ou não.
 - **Movimento:** `load_mesh` deixa a malha com ossos parada. Quem a mexe é `load_figure`, com a [animação](animacao.md).
