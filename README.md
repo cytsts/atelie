@@ -5,8 +5,8 @@ Editor aberto para criar jogos em 2D e 3D, para Linux desktop e Android, junto c
 [English](README.en.md) · [Roteiro](ROTEIRO.md) · [Como cooperar](CONTRIBUTING.md) · [Código de conduta](CODE_OF_CONDUCT.md) ·
 [Créditos](CREDITOS.md)
 
-> **Situação:** no começo. Há regras, plano e ferramentas do repositório; o motor já abre uma janela, com um exemplo simples, mil colunas, duas cenas de
-> prova, uma cena 2D e um mapa de azulejos. Ainda não há editor nem programa para baixar.
+> **Situação:** versão 0.5.0, só para Linux. O editor já faz um jogo 2D inteiro, do projeto novo ao pacote, e há onze demos prontas. O 3D ainda é de prova,
+> e o Android vem depois. Veja o [que há nela](CHANGELOG.md).
 
 ![A mesma cena do exemplo ao amanhecer, ao meio-dia, ao anoitecer e à noite](docs/imagens/ola.jpg)
 
@@ -77,7 +77,7 @@ Quem faz um jogo sozinho ou em grupo pequeno vive pulando entre programas que n�
 - **Pintura onde você gosta.** Krita, GIMP ou PhotoCraft: salvou a textura, a cena atualiza.
 - **Agentes de verdade.** Claude, Codex, DeepSeek e outros trabalham na mesma cena que você. Tudo o que fazem dá para desfazer.
 - **Motor próprio e leve,** sobre o The Forge. O editor é só para Linux; os jogos vão sair para Linux desktop e Android.
-- **Onze jogos para estudar,** três prontos: jogo da velha, [damas](demos/damas/README.md) e [xadrez](demos/xadrez/README.md). Do jogo da velha a um RPG pequeno, com o passo a passo em português. São a [prova do marco 0.5](docs/demos.md).
+- **Onze jogos para estudar,** todos prontos, como [damas](demos/damas/README.md) e [xadrez](demos/xadrez/README.md). Do jogo da velha a um RPG pequeno, com o passo a passo em português. São a [prova do marco 0.5](docs/demos.md).
 
 ## Como é por dentro
 

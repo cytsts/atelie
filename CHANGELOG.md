@@ -6,7 +6,12 @@ O que mudou em cada versão, para quem usa. A mais nova em cima.
 
 A primeira versão. Faz-se um jogo 2D inteiro na janela, da primeira peça ao pacote, só para Linux. A parte 3D já roda, mas ainda é de prova.
 
-**O editor** (`build/atelie/atelie`)
+Os comandos abaixo são os da árvore compilada. Com o pacote instalado, `atelie` abre o editor, `atelie-novo` faz as vezes de `python3 ferramentas/novo.py` e
+`atelie-jogar`, as de `build/jogador/jogador`. As pastas `demos/` e `docs/` ficam só no repositório.
+
+**O editor** (`build/atelie/atelie`, ou `atelie`)
+
+- **Novo projeto**, no painel Arquivos, cria o jogo e o abre: do nome ao pacote, sem sair da janela.
 
 - Vista da cena 2D como o jogo a desenha: escolher, arrastar, girar, duplicar, criar e apagar peças, com até dez mil passos de desfazer. Veja `docs/montar-2d.md`.
 - Mapa de azulejos com pincel, balde, borracha, camadas e borda que se acerta sozinha.
@@ -20,14 +25,14 @@ A primeira versão. Faz-se um jogo 2D inteiro na janela, da primeira peça ao pa
 
 **O jogo em 2D**
 
-- `python3 ferramentas/novo.py "Meu jogo" --2d` cria um projeto que já roda; `--demo mesa` ou `--demo acao` cria um com menu, pausa, opções e dois idiomas.
+- `python3 ferramentas/novo.py "Meu jogo" --2d`, ou `atelie-novo "Meu jogo" --2d`, cria um projeto que já roda; `--demo mesa` ou `--demo acao` cria um com menu, pausa, opções e dois idiomas.
 - Scripts em Lua, e extensões do projeto em Lua ou em C++, sem mudar o motor.
 - Física com o Box2D: a peça cai, empurra, anda e pula sem C++. Veja `docs/fisica-2d.md`.
 - Câmera com camadas de fundo, animação em quadros, personagem montado por partes, movimentos e efeitos.
 - Telas em texto para dedo, mouse, teclado e controle; opções de imagem, som, teclas e idioma prontas. Veja `docs/telas.md` e `docs/opcoes-e-idiomas.md`.
 - Som e música com volume por tipo e troca aos poucos. Veja `docs/som.md`.
 - Partida guardada em vários espaços, com cópia de segurança que se recupera sozinha.
-- Testes das regras e partidas gravadas repetidas sem tela. Veja `docs/testar-o-jogo.md`.
+- Testes das regras e partidas gravadas repetidas sem tela. Num jogo com eventos, **F9** no jogador da árvore abre a tela de provas, que muda chaves e variáveis. Veja `docs/testar-o-jogo.md`.
 - Arte e som de começo em `arte/`, livres para qualquer jogo.
 
 **Onze demos** em `demos/`: jogo da velha, pong, 2048, Empurra-caixas, damas, xadrez, dominó, truco, pôquer, o minimetroidvania Barro e Brasa e um RPG pequeno. Abra com `build/jogador/jogador demos/xadrez`.
@@ -35,12 +40,12 @@ A primeira versão. Faz-se um jogo 2D inteiro na janela, da primeira peça ao pa
 **O motor em 3D, de prova**
 
 - Cenas com dia e noite, modelos `.glb` com cópias aos milhares, animação de ossos, física com o Jolt e caminho que desvia de parede.
-- Três níveis de qualidade, que se trocam com o jogo aberto. Sem placa de vídeo, o processador a imita, devagar.
+- Três níveis de qualidade, que se trocam com o jogo aberto. Sem placa de vídeo, o processador a imita, devagar: precisa do pacote `mesa-vulkan-drivers`.
 
 **Para agentes de IA e ferramentas**
 
-- Servidor MCP que abre a cena, mede, fotografa, cria, move e desfaz, com limites e permissão para o que é perigoso. Veja `docs/mcp.md`.
-- O Blender roda ao lado, sem janela, e entrega a peça direto na memória. Veja `docs/peca-na-memoria.md`.
+- Servidor MCP que abre a cena, mede, fotografa, cria, move, desfaz e monta eventos, com limites e permissão para o que é perigoso. Veja `docs/mcp.md`.
+- O Blender roda ao lado, sem janela, e entrega a peça direto na memória. Por enquanto é biblioteca e exemplo: ainda não está no editor. Veja `docs/peca-na-memoria.md`.
 
 **Pacotes**
 
