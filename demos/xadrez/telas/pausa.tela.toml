@@ -7,6 +7,7 @@ volta = "seguir"
 [quadro]
 tipo = "caixa"
 largura = 560
+largura_baixa = 1040
 
 [titulo]
 tipo = "texto"
@@ -15,27 +16,43 @@ texto = "@pausa.titulo"
 tamanho = "titulo"
 lado = "centro"
 
+[botoes]
+tipo = "caixa"
+em = "quadro"
+moldura = false
+linha_baixa = true
+
+[botoes-a]
+tipo = "caixa"
+em = "botoes"
+moldura = false
+
 [seguir]
 tipo = "botao"
-em = "quadro"
+em = "botoes-a"
 texto = "@pausa.seguir"
 
 [virar]
 tipo = "botao"
-em = "quadro"
+em = "botoes-a"
 texto = "@pausa.virar"
 
 [texto]
 tipo = "botao"
-em = "quadro"
+em = "botoes-a"
 texto = "@pausa.texto"
+
+[botoes-b]
+tipo = "caixa"
+em = "botoes"
+moldura = false
 
 [opcoes]
 tipo = "botao"
-em = "quadro"
+em = "botoes-b"
 texto = "@opcoes.titulo"
 
 [menu]
 tipo = "botao"
-em = "quadro"
+em = "botoes-b"
 texto = "@pausa.menu"
