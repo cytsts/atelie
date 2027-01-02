@@ -112,7 +112,7 @@ void pretend_monitor(int, int) {}
 void choose_written_folders() {}                            // o motor já põe as dele na pasta do aplicativo
 int start(int, char**, IApp& shell, Program& program) {
     static Program* told = nullptr;
-    told = &program, gActiveChanged = [](bool active) { told->away(!active); };
+    told = &program, gActiveChanged = [](bool active) { told->background(!active); };
     return AndroidMain(app, &shell);
 }
 }  // namespace platform

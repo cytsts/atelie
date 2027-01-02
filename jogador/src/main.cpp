@@ -55,7 +55,7 @@ public:
         return breathe();
     }
     void awake() { if (std::exchange(resting, false)) hush(); }
-    void away(bool gone) override { outside = gone, hush(); }  // no celular, outro aplicativo ficou na frente
+    void background(bool gone) override { outside = gone, hush(); }  // no celular, outro aplicativo ficou na frente
     void hush() { sound.hold(resting || outside); }
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
