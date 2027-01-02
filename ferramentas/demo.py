@@ -120,8 +120,9 @@ def check_screens(folder, back=BACK):
 
 def check_art(folder):
     with tempfile.TemporaryDirectory() as place:
-        again = Path(place) / "demo"
+        again = Path(place) / "demos/demo"                    # à mesma distância de motor/ que no projeto: há pintor que usa as letras de lá
         shutil.copytree(folder, again)
+        (Path(place) / "motor").symlink_to(ROOT / "motor")
         done = subprocess.run([sys.executable, "-B", again / "arte/pintar.py"], capture_output=True, text=True, timeout=300)
         if done.returncode:
             said = done.stderr.strip().splitlines()
