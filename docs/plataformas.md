@@ -73,5 +73,8 @@ Em 02/01/2027, no emulador, com Android 16, x86-64, páginas de 16 KB e a placa 
 - O exemplo e o dominó abrem, respondem ao toque, vão para trás e voltam. O dominó grava a partida e a continua depois de fechado à força.
 - O aviso de falta do Vulkan 1.1 apareceu e fechou o programa, com a resposta do aparelho trocada de propósito.
 - O dominó em arm64 abriu até o menu, traduzido pelo emulador.
+- Sair, bloquear a tela, girar, mudar de tamanho e ser fechado pelo sistema: vinte vezes cada, com o dominó no meio de uma partida. Ela voltou igual nas cem.
+  Repita com `ATELIE_APARELHO=emulator-5554 ctest --test-dir build/linux -R export_device`. Sem o aparelho dito, esses testes se declaram pulados.
+- Em segundo plano, o processador foi de 22% de um núcleo a zero, e o som parou. Na frente, o som abriu a 48 kHz, em estéreo; ninguém o ouviu, porque o emulador estava mudo.
 
-**Nada rodou ainda num celular de verdade**, nem num Android mais velho que o 16. Velocidade, calor e som não foram medidos.
+**Nada rodou ainda num celular de verdade**, nem num Android mais velho que o 16. Velocidade e calor não foram medidos, e o recorte da câmera ainda não é lido.
