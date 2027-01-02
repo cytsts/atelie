@@ -36,6 +36,7 @@ O commit que trouxe o motor tem os arquivos como vieram. Tudo o que mudou está 
 | `android_native_app_glue.c` dá 8 MB de pilha à linha do jogo | vinha com 1 MB, e no Linux são 8 |
 | `AndroidBase.cpp` dorme até chegar um evento quando o jogo não está na frente, e avisa por `gActiveChanged` quando ele sai e volta | o laço girava sem parar: 22% de um núcleo em segundo plano |
 | `AndroidBase.cpp` só refaz os alvos com a janela aberta; `AndroidWindow.cpp` só volta a desenhar com o foco | girar e sair logo depois refazia tudo numa janela morta, e o jogo andava atrás da tela de bloqueio |
+| `AndroidInput.cpp` entrega o voltar do sistema como Esc, por um quadro | ele fechava o jogo no meio de um menu |
 | `ReloadClient.cpp` não veio; `no-reload.cpp` fica no lugar | ele recarrega sombras pela rede, e um acento no teclado brasileiro derrubava o programa |
 
 `gpu.cfg`, que escolhe a qualidade para cada placa, saiu do exemplo `01_Transformations`.
