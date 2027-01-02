@@ -12,9 +12,9 @@ largura = 600
 [modo]
 tipo = "lista"
 em = "quadro"
-itens = ["@nova.dupla", "@nova.sozinho"]
+itens = ["@nova.dupla", "@nova.sozinho", "@nova.compra", "@nova.duelo"]
 escolhido = 1
-linhas = 2
+linhas = 4
 
 [nome-nivel]
 tipo = "texto"

@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: MIT
 -- A tela do dominó, jogada com um motor de mentira: partidas ao acaso em que se pausa, sai e reabre em qualquer passo, e a mão dos outros que nunca aparece.
 local motor = incluir("testes/apoio/motor.lua")
-local rules, caminho = incluir("regras/rules.lua"), incluir("scripts/caminho.lua")
+local rules, caminho, arranja = incluir("regras/rules.lua"), incluir("scripts/caminho.lua"), incluir("scripts/arranjo.lua")
 
 local function confere(certo, o_que) if not certo then error(o_que, 0) end end
 local function estado() return motor.guardada().jogo.estado end
@@ -13,7 +13,7 @@ local function escondida(onde)
   local agora = estado()
   if agora.phase ~= "playing" then return end
   local deles = {}
-  for quem = 2, 4 do for _, pedra in ipairs(agora.hands[quem]) do deles[pedra] = true end end
+  for quem = 2, #agora.hands do for _, pedra in ipairs(agora.hands[quem]) do deles[pedra] = true end end
   for nome, uma in pairs(motor.pecas()) do
     confere(not deles[tonumber(nome:match("^pedra%-(%d+)$"))], onde .. ": a cena tem a peça " .. nome)
     confere(not nome:find("^verso") or uma["imagem.arquivo"] == "arte/verso.png", onde .. ": " .. nome .. " está aberta")
@@ -48,17 +48,17 @@ local function parado(onde)
   escondida(onde)
   local guardado = motor.guardada().jogo
   local agora, pecas = guardado.estado, motor.pecas()
-  local lugares = caminho.lugares(agora.line, guardado.esquerda)
+  local lugares = caminho.lugares(agora.line, guardado.esquerda, arranja(motor.janela[1], motor.janela[2]).mesa)
   for i, numero in ipairs(agora.line) do
     local uma = pecas["pedra-" .. da_mao(numero)]
     confere(uma and math.abs(uma.em[1] - lugares[i].x) < 0.01 and math.abs(uma.em[2] - lugares[i].y + 57) < 0.01, onde .. ": a pedra " .. numero .. " não está no lugar")
   end
   for _, pedra in ipairs(agora.hands[1]) do confere(pecas["pedra-" .. pedra] and pecas["pedra-" .. pedra].em[2] > 200, onde .. ": a pedra " .. pedra .. " da mão não aparece") end
-  for nome, uma in pairs(pecas) do                           -- numa janela de 640 por 360 as caixas da tela ocupam o que passa de 306
+  for nome, uma in pairs(motor.janela[1] == 640 and pecas or {}) do  -- numa janela de 640 por 360 as caixas da tela ocupam o que passa de 306
     local corpo = largura_visivel(nome, uma)
     confere(not corpo or math.abs(uma.em[1]) + corpo / 2 <= 305.01, onde .. ": " .. nome .. " fica atrás de uma caixa")
   end
-  local pede = agora.phase == "round_over" and "rodada" or agora.phase == "match_over" and "fim" or rules.moves(agora.hands[1], agora.line, agora.round)[1].pass and "passe" or nil
+  local pede = agora.phase == "round_over" and "rodada" or agora.phase == "match_over" and "fim" or not rules.moves(agora.hands[1], agora.line, agora.round)[1].tile and "passe" or nil
   confere(agora.phase ~= "playing" or agora.turn == 1, onde .. ": a máquina parou de jogar")
   confere(motor.presa() == pede, onde .. ": a tela é " .. tostring(motor.presa()) .. ", e devia ser " .. tostring(pede))
 end
@@ -76,6 +76,7 @@ local function qualquer()
   if tela == "rodada" then motor.botao("proxima", tela) return "próxima" end
   if sorte == 3 then motor.aperta("voltar") return "volta" end
   if sorte == 4 then motor.toca({math.random(-360, 360), math.random(-360, 360)}) return "toca à toa" end
+  if sorte == 5 and math.random(4) == 1 then motor.janela = motor.janela[1] == 640 and {1280, 720} or {640, 360} return "muda a janela" end
   if sorte == 5 then motor.passos(math.random(1, 40)) return "espera" end
   local mao = estado().hands[1]
   if #mao > 0 then toca_pedra(mao[math.random(#mao)]) end
@@ -89,7 +90,7 @@ teste("partidas ao acaso, em que se pausa, sai e reabre em qualquer passo", func
   math.randomseed(518)
   local mexidas, telas = 0, {}
   for partida = 1, 12 do
-    nova(partida % 2 + 1, partida % 3 == 0 and 2 or 1)
+    nova(partida % 4 + 1, partida % 3 == 0 and 2 or 1)
     for vez = 1, 2000 do
       local onde = "partida " .. partida .. ", vez " .. vez .. ", " .. qualquer()
       mexidas = mexidas + 1
@@ -108,12 +109,12 @@ end)
 
 teste("pausar no passe e no fim da rodada não joga, e reabrir ali devolve a mesma tela", function()
   math.randomseed(7)
-  local vistas = {}
-  nova(1, 1)
+  local vistas, modo = {}, 1
+  nova(modo, 1)
   for _ = 1, 400 do
     parado("parado")
     local tela = motor.presa()
-    if tela == "fim" then nova(1, 1) tela = nil end
+    if tela == "fim" then modo = modo % 4 + 1 nova(modo, 1) tela = nil end
     if tela then
       local antes = estado()
       motor.botao("pausar", tela) motor.botao("seguir", "pausa")
@@ -123,7 +124,7 @@ teste("pausar no passe e no fim da rodada não joga, e reabrir ali devolve a mes
       vistas[tela] = (vistas[tela] or 0) + 1
       motor.botao(tela == "passe" and "passar" or "proxima", tela)
       motor.passos(5)
-      confere(motor.presa() ~= tela, tela .. ": o botão não fez nada")
+      confere(motor.presa() ~= tela or #estado().hands[1] > #antes.hands[1], tela .. ": o botão não fez nada")
     else
       for _, lance in ipairs(rules.moves(estado().hands[1], estado().line, estado().round)) do toca_pedra(lance.tile) motor.passos(30) break end
       for nome, uma in pairs(motor.pecas()) do if nome:find("^peca") and uma["imagem.arquivo"] == "arte/ponta.png" then motor.toca(uma.em) break end end

@@ -1122,7 +1122,7 @@ id = "6.33"
 titulo = "Jogo de mesa no Android"
 valor = "jogar no celular o que já se joga no Linux"
 pronto = "o exportador gera o APK da coleção de mesa e do dominó; num emulador e num celular com Android 10 ou mais novo, os dois são jogados com o dedo do menu ao fim, com som, em pé e deitado, e voltam à partida depois de sair; no emulador com Android 8 e 9, abrem ou dizem com clareza o que falta; a versão assinada para a loja continua nas tarefas 5.28 a 5.30"
-depende = ["2.1", "2.2"]
+depende = ["2.1", "2.2", "6.32"]
 quem = "manutenção"
 tamanho = "G"
 

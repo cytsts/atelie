@@ -55,13 +55,14 @@ Já aqui o menu abre; a partida, só depois do passo 9.
 
 ## 5. O caminho das pedras
 
-`caminho.lugares(mesa, esquerda)`, em `scripts/caminho.lua`, devolve uma lista de `{x, y, giro}`, com o meio da mesa no zero, e o lado curto da pedra. `esquerda` é quantas pedras entraram pela esquerda. Também não tem tela, e o teste está em `testes/caminho.lua`. Partindo do meio, um braço cuida das pedras da direita e desce; o outro, das da esquerda, e sobe. Cada pedra encosta
-na de antes; a carroça fica atravessada. Entre uma e outra há 2 pontos. Uma pedra só fica deitada se
-depois dela ainda cabe uma em pé, com a marca da ponta; se não, fica em pé, a seguinte começa embaixo dela, e a fila volta. A carroça só atravessa se, depois dela, ainda cabem uma deitada e a virada; se não, a virada é ela: a fila nunca vira ao lado de uma carroça. Logo depois da virada, a carroça não atravessa. O braço da esquerda é o da direita girado meia volta: troca-se o sinal de `x` e de `y`. No fim, tudo desce ou sobe
-para ficar no meio. Se passa da altura, tenta de novo com a pedra 2 pontos menor. O teste joga mil rodadas e cobra que nenhuma pedra
-saia do espaço nem fique em cima de outra.
+`caminho.lugares(mesa, esquerda, cabe)`, em `scripts/caminho.lua`, devolve uma lista de `{x, y, giro}`, com o meio da mesa no zero, o lado curto da pedra e, em cada ponta, o lugar da marca
+em que se toca. `esquerda` é quantas pedras entraram pela esquerda, e `cabe`, o espaço. Também não tem tela, e o teste está em `testes/caminho.lua`.
 
-O espaço tem 466 por 422 pontos, e a pedra, de 46 a 24 no lado curto. De cada lado sobra uma faixa para um adversário: até 610 de largura tudo se vê, porque numa janela de 640 por 360 o que passa disso fica atrás das caixas de `placar`.
+Partindo do meio, um braço cuida das pedras da direita e desce; o da esquerda é o mesmo girado meia volta. Cada pedra tenta seguir em frente, a carroça atravessada, e só depois virar. Não se vira numa
+carroça, nem ao lado dela, nem duas vezes seguidas. Quando adiante uma carroça fica sem jeito, volta-se à pedra mais perto que pode mudar. Se não cabe, tenta-se de novo com a pedra 2 pontos menor,
+de 46 até 32; dali em diante se aceita virar logo depois de uma carroça deitada, o que sempre tem jeito. O teste joga mil rodadas e cobra que nenhuma pedra saia do espaço nem fique em cima de outra.
+
+O espaço vem de `scripts/arranjo.lua`, conforme a janela: 466 por 422 pontos na de 640 por 360, e mais largo nas outras. Na larga, quem está dos lados vai para a beira; na pequena, fica entre as caixas de `placar`.
 
 Os outros três ficam em volta, na ordem da vez: a primeira à direita, o parceiro em frente e o terceiro à esquerda.
 
@@ -92,8 +93,8 @@ Nas duas, a câmera do molde e o bordado, em `y = -392` e `392`: fora do que se 
 
 | Das regras, com `local regras = incluir("regras/rules.lua")` | |
 |---|---|
-| `new(modo, semente, semente_da_maquina)` | `"pairs"` ou `"single"`; as duas sementes vêm de `sortear`, uma chamada para cada |
-| `moves(mao, mesa, rodada)` | lista de `{tile = 63, side = "left"}` ou `"right"`; a que serve nas duas pontas vem duas vezes. Sem nenhuma, vem só `{pass = true}` |
+| `new(modo, semente, semente_da_maquina)` | `"pairs"`, `"single"`, `"draw"` (x1 com monte) ou `"duel"` (x1 sem); as duas sementes vêm de `sortear`, uma chamada para cada |
+| `moves(mao, mesa, rodada, monte)` | lista de `{tile = 63, side = "left"}` ou `"right"`; a que serve nas duas pontas vem duas vezes. Sem nenhuma, vem só `{draw = true}`, se há monte, ou `{pass = true}` |
 | `play(estado, jogada)` | muda o estado; recusada, devolve `false` e o porquê |
 | `view(estado, jogador)`, `next_round(estado)`, `ends(mesa)` | a visão, a rodada seguinte e os dois números das pontas |
 | `side_of(modo, jogador)` | o lado: 1 ou 2 em dupla; o próprio jogador, sozinho |
@@ -113,9 +114,9 @@ Em `scripts/jogo.lua`. Tudo cabe no quadrado de 720 pontos da câmera:
 
 | O quê | Onde e de que tamanho | Ordem |
 |---|---|---|
-| os outros três | `y = -312`, `x = -180, 24, 228`; o disco 90 à esquerda, com 58; as viradas de 52 por 27, a cada 19 | 10 |
+| os outros três, e o monte do x1 | onde disser `scripts/arranjo.lua`; o retrato de 64 por 74; as viradas de 52 por 27, a cada 19, e as do monte, a cada 12 | 10 |
 | a mesa | em volta de `y = -57`; a pedra tem de 24 a 46 no lado curto, como disser `caminho.lugares` | 20 |
-| a mão | `y = 262`, 12 acima se serve e mais 14 se foi escolhida; 84 por 168, a cada 87 | 60 |
+| a mão | `y = 262`, 12 acima se serve e mais 14 se foi escolhida; 84 por 168, a cada 87, e menor quando são muitas | 60 |
 | o balão de quem passou | ao lado do disco | 90 |
 
 A pedra da mesa usa a folha menor, e a da mão, a maior. Na mesa o número pode estar virado: gira-se 180 a mais quando o primeiro algarismo é o menor.
@@ -141,9 +142,9 @@ toque só apressa a animação. O que espera é o que o script pediu com `mesa.d
 
 | Tela | O que tem |
 |---|---|
-| `nova` | as listas `modo` (em dupla, sozinho) e `nivel`, que começa no médio. Os dois nomes vão em `menu.escolhas`, na cena do menu |
-| `placar`, que não prende | três caixas de 325. Em cima à esquerda, `vez` e, menor, `aviso`, uma linha para cada um que passou. Em cima à direita, `pontos` e, menor, `meta`. Embaixo à direita, `pausar` |
-| `passe` | embaixo à direita: `motivo`, com os números que faltam, `passar` e `pausar` |
+| `nova` | as listas `modo` (em dupla, sozinho, x1 com monte e x1 sem) e `nivel`, que começa no médio. Os dois nomes vão em `menu.escolhas`, na cena do menu |
+| `placar`, que não prende | três caixas de 325. Em cima à esquerda, `vez` e, menor, `aviso`, uma linha para cada um que passou ou comprou. Em cima à direita, `pontos` e, menor, `meta`. Embaixo à direita, `pausar` |
+| `passe` | embaixo à direita: `motivo`, com os números que faltam, `passar`, que vira "comprar" quando há monte, e `pausar` |
 | `rodada` | nos mesmos três cantos: como acabou e quanto vale; o que sobrou em cada mão, menor, e o placar; `proxima` e `pausar` |
 | `fim` | "Vitória!" ou "Derrota", no tamanho de título; quem venceu; e, menor, como a última rodada acabou. Ao lado, o que sobrou e o placar. Embaixo, `de-novo` e `menu` |
 

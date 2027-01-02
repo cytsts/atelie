@@ -7,6 +7,7 @@
 local salvar = incluir("comum/partida.lua")
 local mesa = incluir("comum/mesa.lua")
 local caminho = incluir("scripts/caminho.lua")
+local arranja = incluir("scripts/arranjo.lua")
 local regras = incluir("regras/rules.lua")
 local maquina_das_regras = incluir("regras/machine.lua")(regras)
 
@@ -14,21 +15,19 @@ local EU = 1
 local NOMES = {"", "Ana", "Beto", "Caio"}                    -- nomes próprios, iguais em todo idioma
 local LETRAS = {false, "a", "b", "c"}
 local CURTO, LONGO, BEIRA = 84, 168, 4                       -- a pedra da mão, em pontos, e a beira da imagem: como em arte/pintar.py
-local MAO_Y, MESA_Y = 262, -57
--- Os outros três, na ordem da vez: à direita, em frente e à esquerda de quem olha. Assim o parceiro fica em frente. O retrato fica em x, y; a primeira
--- pedra dele, em `pedras`; e as outras vêm a seguir, para a direita ou para baixo.
-local LUGARES = {
-  false,
-  {x = 269, y = -150, pedras = {269, -82}, desce = true, balao = {229, -206}},
-  {x = -84, y = -318, pedras = {-26, -314}, balao = {-142, -326}},
-  {x = -269, y = -150, pedras = {-269, -82}, desce = true, balao = {-229, -206}},
-}
+local MAO_Y = 262
 
+local MODOS = {"pairs", "single", "draw", "duel"}           -- na ordem da lista de telas/nova.tela.toml
+
+local arranjo                                                -- onde ficam os outros e a mesa nesta janela, de scripts/arranjo.lua
 local partida                                                -- {jogo, acabou, escolhas}: o que se guarda, como diz comum/menu.lua
 local jogo, esquerda                                         -- o estado das regras, e quantas pedras da mesa entraram pela esquerda
 local escolhida                                              -- a pedra da mão que espera a ponta
-local passes = {}                                            -- quem passou desde a sua última jogada, para o placar dizer: {quem, pontas}
+local comprando                                              -- a pessoa mandou comprar: compra até vir uma que sirva
+local passes = {}                                            -- quem passou ou comprou desde a sua última jogada, para o placar: {quem, pontas} ou {quem, comprou}
 
+local function cadeira(quem) return #jogo.hands == 2 and quem == 2 and 3 or quem end  -- no x1, o outro se senta em frente
+local function lances() return regras.moves(jogo.hands[jogo.turn], jogo.line, jogo.round, regras.left_to_draw(jogo)) end
 local function em_dupla() return jogo.mode == "pairs" end
 local function da_mao(numero) return numero // 10 >= numero % 10 and numero or numero % 10 * 10 + numero // 10 end  -- a mesma pedra, com o maior na frente
 local function meu_lado(quem) return regras.side_of(jogo.mode, quem) == regras.side_of(jogo.mode, EU) end
@@ -72,7 +71,7 @@ end
 local function jogaveis()                                    -- as da sua mão que servem agora: pedra -> lista das pontas
   local serve = {}
   if jogo.phase == "playing" and jogo.turn == EU then
-    for _, lance in ipairs(regras.moves(jogo.hands[EU], jogo.line, jogo.round)) do
+    for _, lance in ipairs(lances()) do
       if lance.tile then
         serve[lance.tile] = serve[lance.tile] or {}
         table.insert(serve[lance.tile], lance.side)
@@ -83,35 +82,58 @@ local function jogaveis()                                    -- as da sua mão q
 end
 
 local function da_rodada() return jogo.phase ~= "playing" end
-local function x_da_mao(i, quantas) return (i - (quantas + 1) / 2) * 87 end
+local function passo_da_mao() return math.min(87, 2 * arranjo.mao / #jogo.hands[EU]) end  -- quem compra muito tem pedras menores
+local function x_da_mao(i) return (i - (#jogo.hands[EU] + 1) / 2) * passo_da_mao() end
 local function y_da_mao(serve) return MAO_Y - (serve and 12 or 0) end  -- a que serve fica um pouco mais alta
+
+local function mede()                                        -- a janela mudou de tamanho: arruma tudo de novo
+  local agora = janela()
+  if arranjo and arranjo.janela[1] == agora[1] and arranjo.janela[2] == agora[2] then return false end
+  arranjo = arranja(agora[1], agora[2])
+  arranjo.janela = agora
+  return true
+end
+
+local versos = {}                                            -- quantas pedras viradas já têm peça, na mão de cada um e no monte
+local function verso(quem, i)
+  local peca = "verso-" .. quem .. "-" .. i
+  if i > (versos[quem] or 0) then
+    versos[quem] = i
+    criar{nome = "Pedra virada", numero = peca}
+    imagem(peca, "verso.png", 10 + i)
+    mudar(peca, "imagem.tamanho", {52, 27})
+    girar(peca, (quem == "monte" or arranjo.lugares[cadeira(quem)].desce) and 0 or 90)
+  end
+  return peca
+end
 
 -- Do estado, onde está cada pedra. Com `segundos`, anda até lá.
 local function arruma(segundos)
-  local lugares, curto = caminho.lugares(jogo.line, esquerda)
+  local lugares, curto = caminho.lugares(jogo.line, esquerda, arranjo.mesa)
   for i, numero in ipairs(jogo.line) do
     local pedra, um = da_mao(numero), lugares[i]
     local giro = pedra == numero and um.giro or um.giro + 180  -- na mesa ela pode estar virada
-    local peca = pedra_em(pedra, um.x, um.y + MESA_Y, giro)
+    local peca = pedra_em(pedra, um.x, um.y + arranjo.mesa.y, giro)
     veste(peca, pedra, curto)
     mudar(peca, "imagem.cor", {1, 1, 1})
-    vai(peca, um.x, um.y + MESA_Y, giro, segundos)
+    vai(peca, um.x, um.y + arranjo.mesa.y, giro, segundos)
   end
   local mao, serve = jogo.hands[EU], jogaveis()
   local minha_vez = jogo.phase == "playing" and jogo.turn == EU
   for i, pedra in ipairs(mao) do
-    local x, y = x_da_mao(i, #mao), y_da_mao(serve[pedra]) - (pedra == escolhida and 14 or 0)
+    local x, y = x_da_mao(i), y_da_mao(serve[pedra]) - (pedra == escolhida and 14 or 0)
     local peca = pedra_em(pedra, x, y, 90)
-    veste(peca, pedra, CURTO, true)
+    veste(peca, pedra, passo_da_mao() - 3, true)
     mudar(peca, "imagem.cor", minha_vez and not serve[pedra] and {0.5, 0.56, 0.54} or {1, 1, 1})
     vai(peca, x, y, 90, segundos)
   end
-  for quem = 2, regras.PLAYERS do                            -- dos outros, só o verso, e quantas são; no fim da rodada, abertas
-    local aqui, sobram = LUGARES[quem], #jogo.hands[quem]
+  for quem = 2, #jogo.hands do                               -- dos outros, o retrato e só o verso, e quantas são; no fim da rodada, abertas
+    local aqui, sobram = arranjo.lugares[cadeira(quem)], #jogo.hands[quem]
+    mover("lugar-" .. quem, {aqui.x, aqui.y + 5})
     local aberta = da_rodada()
-    local salto = aberta and math.min(33, 110 / math.max(1, sobram - 1)) or 19
-    for i = 1, regras.HAND do
-      local peca = "verso-" .. quem .. "-" .. i
+    local salto = aberta and math.min(33, (#jogo.hands == 2 and 240 or 110) / math.max(1, sobram - 1)) or math.min(19, 240 / math.max(1, sobram - 1))
+    for i = 1, math.max(versos[quem] or 0, sobram) do
+      local peca = verso(quem, i)
       mudar(peca, "imagem.visivel", i <= sobram)
       if i <= sobram then
         local anda = (i - 1) * salto
@@ -120,11 +142,13 @@ local function arruma(segundos)
       end
     end
   end
+  for i = 1, regras.left_to_draw(jogo) do mover(verso("monte", i), {arranjo.monte[1], arranjo.monte[2] + i * 12}) end
+  for i = regras.left_to_draw(jogo) + 1, versos.monte or 0 do mudar(verso("monte", i), "imagem.visivel", false) end
   mudar("vez", "imagem.visivel", jogo.phase == "playing" and jogo.turn ~= EU)
-  if jogo.turn ~= EU then mover("vez", {LUGARES[jogo.turn].x, LUGARES[jogo.turn].y}) end
+  if jogo.turn ~= EU then mover("vez", {arranjo.lugares[cadeira(jogo.turn)].x, arranjo.lugares[cadeira(jogo.turn)].y}) end
 end
 
-local function nome(quem) return quem == EU and texto("jogo.voce") or NOMES[quem] end
+local function nome(quem) return quem == EU and texto("jogo.voce") or NOMES[cadeira(quem)] end
 local function nome_do_lado(lado)
   if not em_dupla() then return nome(lado) end
   return texto("jogo.dupla", nome(lado), nome(lado + 2))
@@ -132,7 +156,7 @@ end
 local function em_linhas(quantos)                            -- "Você e Beto 2", e embaixo "Ana e Caio 1"; cada um por si, dois em cada linha
   local partes = {}
   for lado, quanto in ipairs(quantos) do partes[lado] = nome_do_lado(lado) .. " " .. quanto end
-  return em_dupla() and table.concat(partes, "\n") or partes[1] .. ", " .. partes[2] .. "\n" .. partes[3] .. ", " .. partes[4]
+  return #partes == 2 and table.concat(partes, "\n") or partes[1] .. ", " .. partes[2] .. "\n" .. partes[3] .. ", " .. partes[4]
 end
 local function numeros(lista)                                -- "3", ou "3 nem 5"
   return #lista == 1 and tostring(lista[1]) or texto("jogo.nem", lista[1], lista[2])
@@ -143,33 +167,37 @@ local function pontas()
 end
 
 local function textos()
-  local vez = "@jogo.vez|" .. NOMES[jogo.turn]
+  local vez = "@jogo.vez|" .. nome(jogo.turn)
   if jogo.turn == EU then
-    vez = escolhida and "@jogo.escolha" or not next(jogaveis()) and "@jogo.nada_serve" or "@jogo.sua_vez"
-    if #jogo.line == 0 then vez = jogo.round == 1 and "@jogo.saia_seis" or "@jogo.saia" end
+    vez = escolhida and "@jogo.escolha" or lances()[1].draw and "@jogo.compre" or lances()[1].pass and "@jogo.nada_serve" or "@jogo.sua_vez"
+    if #jogo.line == 0 then vez = jogo.round > 1 and "@jogo.saia" or jogaveis()[66] and "@jogo.saia_seis" or "@jogo.saia_maior" end
   end
   mudar_na_tela("vez", "texto", vez, "placar")
   local avisos = {}
-  for i, um in ipairs(passes) do avisos[i] = texto("jogo.passou", nome(um.quem), #um.pontas == 1 and um.pontas[1] or texto("jogo.e", um.pontas[1], um.pontas[2])) end
+  for i, um in ipairs(passes) do
+    avisos[i] = um.comprou and texto("jogo.comprou", nome(um.quem), um.comprou)
+      or texto("jogo.passou", nome(um.quem), #um.pontas == 1 and um.pontas[1] or texto("jogo.e", um.pontas[1], um.pontas[2]))
+  end
   mudar_na_tela("aviso", "visivel", #avisos > 0, "placar")
   mudar_na_tela("aviso", "texto", table.concat(avisos, "\n"), "placar")
   mudar_na_tela("pontos", "texto", em_linhas(jogo.score), "placar")
-  mudar_na_tela("meta", "texto", "@jogo.meta|" .. jogo.round .. "|" .. jogo.target, "placar")
+  local meta = texto("jogo.meta", jogo.round, jogo.target)
+  mudar_na_tela("meta", "texto", jogo.mode == "draw" and meta .. "\n" .. texto("jogo.monte", #jogo.stock) or meta, "placar")
 end
 
 -- As pedras da mão e, com uma escolhida, as duas pontas da mesa.
 local function lugares()
   local lista, mao, serve = {}, jogo.hands[EU], jogaveis()
   for i, pedra in ipairs(mao) do
-    if next(serve) then lista[#lista + 1] = {nome = "mao-" .. pedra, x = x_da_mao(i, #mao), y = y_da_mao(serve[pedra]), largura = CURTO + 3, altura = LONGO + 8} end
+    if next(serve) then
+      local largura = passo_da_mao()
+      lista[#lista + 1] = {nome = "mao-" .. pedra, x = x_da_mao(i), y = y_da_mao(serve[pedra]), largura = largura, altura = 2 * largura + 2}
+    end
   end
   if escolhida then
-    for _, lado in ipairs({"left", "right"}) do              -- onde a pedra ficaria, se entrasse por ali
-      local depois = table.move(jogo.line, 1, #jogo.line, lado == "left" and 2 or 1, {})
-      depois[lado == "left" and 1 or #depois + 1] = escolhida
-      local onde = caminho.lugares(depois, esquerda + (lado == "left" and 1 or 0))
-      local um = onde[lado == "left" and 1 or #onde]
-      lista[#lista + 1] = {nome = "ponta-" .. lado, x = um.x, y = um.y + MESA_Y, largura = 84, altura = 84}
+    local _, _, marcas = caminho.lugares(jogo.line, esquerda, arranjo.mesa)
+    for _, lado in ipairs({"left", "right"}) do
+      lista[#lista + 1] = {nome = "ponta-" .. lado, x = marcas[lado].x, y = marcas[lado].y + arranjo.mesa.y, largura = 84, altura = 84}
     end
   end
   mesa.lugares(lista)
@@ -192,14 +220,21 @@ end
 -- A rodada em palavras: que batida foi, de quem, e o que sobrou em cada mão.
 local function conta_da_rodada(tela)
   local fim = jogo.result
-  mudar_na_tela("rodada", "texto", fim.player and texto("rodada." .. fim.kind, fim.kind == "blocked" and fim.player == EU and texto("jogo.voce_no_meio") or nome(fim.player)) or texto("rodada.tie"), tela)
+  local autor = fim.player and (fim.kind == "blocked" and fim.player == EU and texto("jogo.voce_no_meio") or nome(fim.player))
+  mudar_na_tela("rodada", "texto", autor and texto("rodada." .. fim.kind, autor) or texto("rodada.tie"), tela)
   local soma = em_dupla() and {fim.pips[1] + fim.pips[3], fim.pips[2] + fim.pips[4]} or fim.pips
   mudar_na_tela("sobrou", "texto", texto("rodada.sobrou") .. "\n" .. em_linhas(soma), tela)
-  if tela == "rodada" then mudar_na_tela("vale", "texto", fim.side and texto(fim.points == 1 and "rodada.vale_um" or "rodada.vale", nome_do_lado(fim.side), fim.points) or texto("rodada.nada"), tela) end
+  if tela == "rodada" then
+    local vale = fim.side and texto(fim.points == 1 and "rodada.vale_um" or "rodada.vale", nome_do_lado(fim.side), fim.points) or texto("rodada.nada")
+    mudar_na_tela("vale", "texto", vale, tela)
+  end
   mudar_na_tela("placar-da-rodada", "texto", texto("rodada.placar") .. "\n" .. em_linhas(jogo.score), tela)
 end
 
-local function motivo_do_passe() mudar_na_tela("motivo", "texto", texto("passe.motivo", numeros(pontas())), "passe") end
+local function motivo_do_passe()
+  mudar_na_tela("motivo", "texto", texto("passe.motivo", numeros(pontas())), "passe")
+  mudar_na_tela("passar", "texto", lances()[1].draw and "@passe.comprar" or "@passe.passar", "passe")
+end
 
 local function acaba()
   fechar_tela("placar")
@@ -217,25 +252,54 @@ local function acaba()
   end
 end
 
+local joga
 local function continua()                                    -- depois que tudo parou: acabou, é a vez da máquina ou é a da pessoa
+  mede()
   arruma()
   if jogo.phase ~= "playing" then mesa.lugares({}) acaba() return end
   textos()
   lugares()
-  if jogo.turn ~= EU then
+  local obrigado = not lances()[1].tile and lances()[1]      -- só resta comprar, ou passar
+  if obrigado and obrigado.draw and (comprando or jogo.turn ~= EU) then
+    joga(obrigado)
+  elseif jogo.turn ~= EU then
     mesa.pensa("maquina", {visao = regras.view(jogo, jogo.turn), nivel = partida.escolhas.nivel, semente = jogo.machine_seed}, joga_maquina)
-  elseif regras.moves(jogo.hands[EU], jogo.line, jogo.round)[1].pass then
+  elseif obrigado then
     abrir_tela("passe")
     motivo_do_passe()
   end
 end
 
-local function joga(lance)
+-- A pedra sai do monte: a sua, aberta, e a do outro, virada.
+local function compra(quem)
+  local mao, ultimo = jogo.hands[quem], passes[#passes]
+  if quem ~= EU then
+    if not (ultimo and ultimo.comprou) then ultimo = {quem = quem, comprou = 0} passes[#passes + 1] = ultimo end
+    ultimo.comprou = ultimo.comprou + 1
+  end
+  guarda()
+  tocar("som/escolher.wav")
+  local x, y = arranjo.monte[1], arranjo.monte[2] + (#jogo.stock + 1) * 12
+  if quem == EU then pedra_em(mao[#mao], x, y, 0) end
+  arruma(0.3)
+  if quem ~= EU then
+    local peca = verso(quem, #mao)
+    local para = ler(peca, "lugar.em")
+    mover(peca, {x, y})
+    mesa.anda(deslizar, {peca = peca, em = para, segundos = 0.3})
+  end
+  textos()
+  mesa.depois(continua)
+end
+
+function joga(lance)
   local quem = jogo.turn
-  local antes = not lance.pass and quem ~= EU and ler("verso-" .. quem .. "-" .. #jogo.hands[quem], "lugar.em")
+  local antes = lance.tile and quem ~= EU and ler("verso-" .. quem .. "-" .. #jogo.hands[quem], "lugar.em")
   if quem == EU then passes = {} end
   if lance.pass then passes[#passes + 1] = {quem = quem, pontas = pontas()} end
   assert(regras.play(jogo, lance))
+  if lance.draw then compra(quem) return end
+  comprando = nil
   escolhida = nil
   if lance.side == "left" then esquerda = esquerda + 1 end
   partida.acabou = jogo.phase == "match_over"
@@ -243,13 +307,13 @@ local function joga(lance)
   mesa.marca()
   if lance.pass then                                         -- bate na mesa: o balão aparece e some, com tempo de ler
     tocar("som/passo-2.wav")
-    mover("passou", quem == EU and {0, MAO_Y - 130} or LUGARES[quem].balao)
+    mover("passou", quem == EU and {0, MAO_Y - 130} or arranjo.lugares[cadeira(quem)].balao)
     mudar("passou", "imagem.opacidade", 1)
     mesa.anda(opacidade, {peca = "passou", quanto = 0, segundos = quem == EU and 0.5 or 1.3, curva = "comeco-suave"})
     textos()
   else
     tocar("som/pedra.wav")
-    if antes then pedra_em(lance.tile, antes[1], antes[2], LUGARES[quem].desce and 0 or 90) end  -- só agora a pedra dele tem número
+    if antes then pedra_em(lance.tile, antes[1], antes[2], arranjo.lugares[cadeira(quem)].desce and 0 or 90) end  -- só agora a pedra dele tem número
     arruma(0.3)
   end
   mesa.depois(continua)
@@ -281,24 +345,17 @@ end
 
 -- ---- o que o jogador avisa ----
 local function nova()
-  local modo = partida.escolhas.modo == 1 and "pairs" or "single"
-  return regras.new(modo, sortear(0, 1000000000000000), sortear(0, 1000000000000000))
+  return regras.new(MODOS[partida.escolhas.modo], sortear(0, 1000000000000000), sortear(0, 1000000000000000))
 end
 
 function comeco()
   partida = recuperar()
   if partida.jogo then jogo, esquerda, passes = partida.jogo.estado, partida.jogo.esquerda, partida.jogo.passes end
   if not jogo then jogo, esquerda = nova(), 0 end
-  for quem = 2, regras.PLAYERS do
-    for i = 1, regras.HAND do
-      local peca = "verso-" .. quem .. "-" .. i
-      criar{nome = "Pedra virada", numero = peca}
-      imagem(peca, "verso.png", 10 + i)
-      mudar(peca, "imagem.tamanho", {52, 27})
-      girar(peca, LUGARES[quem].desce and 0 or 90)
-    end
-    criar{nome = NOMES[quem], numero = "lugar-" .. quem, em = {LUGARES[quem].x, LUGARES[quem].y + 5}}
-    imagem("lugar-" .. quem, "lugar-" .. LETRAS[quem] .. (meu_lado(quem) and "-nos" or "-eles") .. ".png", 10)
+  mede()
+  for quem = 2, #jogo.hands do
+    criar{nome = nome(quem), numero = "lugar-" .. quem}
+    imagem("lugar-" .. quem, "lugar-" .. LETRAS[cadeira(quem)] .. (meu_lado(quem) and "-nos" or "-eles") .. ".png", 10)
     mudar("lugar-" .. quem, "imagem.tamanho", {64, 74})
   end
   criar{nome = "Vez", numero = "vez"}
@@ -312,7 +369,7 @@ function comeco()
   if #jogo.line == 0 then                                    -- a rodada começa: as pedras saem do monte, no meio
     for i, pedra in ipairs(jogo.hands[EU]) do
       local para = ler("pedra-" .. pedra, "lugar.em")
-      mover("pedra-" .. pedra, {0, MESA_Y})
+      mover("pedra-" .. pedra, {0, arranjo.mesa.y})
       mesa.anda(deslizar, {peca = "pedra-" .. pedra, em = para, segundos = 0.25 + i * 0.05})
     end
     tocar("som/embaralhar.wav")
@@ -322,6 +379,10 @@ function comeco()
 end
 
 function passo(segundos)
+  if not mesa.ocupada() and mede() then
+    arruma()
+    if jogo.phase == "playing" then lugares() end
+  end
   local escolhido = mesa.passo(segundos)
   if escolhido then
     escolhe(escolhido)
@@ -333,7 +394,8 @@ end
 function acionou(nome_do_botao, _, tela)
   if nome_do_botao == "passar" then
     fechar_tela("passe")
-    joga({pass = true})
+    comprando = lances()[1].draw
+    joga(lances()[1])
   elseif tela == "rodada" and nome_do_botao == "proxima" then
     tocar("som/clique.wav")
     assert(regras.next_round(jogo))

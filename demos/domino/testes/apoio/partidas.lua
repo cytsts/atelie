@@ -16,6 +16,7 @@ local function check_tiles(state)
     seen[id], count = true, count + 1
   end
   for _, hand in ipairs(state.hands) do for _, tile in ipairs(hand) do see(tile) end end
+  for _, tile in ipairs(state.stock or {}) do see(tile) end
   for i, tile in ipairs(state.line) do
     see(tile)
     assert(i == 1 or state.line[i - 1] % 10 == tile // 10, "mesa desencaixada")
@@ -36,6 +37,7 @@ local function expected(state, before, move)
     local both = (high == first or low == first) and (high == last or low == last)
     return sums, state.mode == "pairs" and 2 - empty % 2 or empty, POINTS[both and (high == low and "cross" or "both") or high == low and "double" or "simple"]
   end
+  assert(state.mode ~= "draw" or #state.stock == 0, "trancou com pedra no monte")
   for _, hand in ipairs(state.hands) do
     for _, tile in ipairs(hand) do
       for _, number in ipairs{state.line[1] // 10, state.line[#state.line] % 10} do
@@ -53,7 +55,7 @@ end
 function games.check(many)
   local kinds, rounds = {}, 0
   for seed = 1, many do
-    local mode, levels = seed % 2 == 0 and "pairs" or "single", seed % 4 < 2 and {1, 1, 1, 1} or {2, 1, 2, 1}
+    local mode, levels = help.MODES[seed % 4 + 1], seed % 8 < 4 and {1, 1, 1, 1} or {2, 1, 2, 1}
     local function before(state) return {line = table.move(state.line, 1, #state.line, 1, {}), score = table.move(state.score, 1, #state.score, 1, {})} end
     local state = help.match(mode, levels, seed, before, function(state, move, kept)
       check_tiles(state)

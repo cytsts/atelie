@@ -135,3 +135,50 @@ teste("as sementes: a das pedras decide só as pedras, e a da máquina não muda
   same(#times, 7)
   for _, count in ipairs(times) do assert(count > 850 and count < 1150, "sorteio torto: " .. help.text(times)) end
 end)
+
+teste("um contra um: sete para cada um, e catorze no monte ou fora", function()
+  for seed = 1, 40 do
+    local state = help.new(seed % 2 == 0 and "duel" or "draw", seed)
+    same({#state.hands, #state.hands[1], #state.hands[2], #state.stock, #state.score}, {2, 7, 7, 14, 2})
+    same(rules.left_to_draw(state), state.mode == "draw" and 14 or 0)
+    local double, most = -1, -1                             -- sai a maior carroça das duas mãos ou, sem nenhuma, a de mais pontos
+    for _, hand in ipairs(state.hands) do
+      for _, tile in ipairs(hand) do
+        if tile // 10 == tile % 10 then double = math.max(double, tile) end
+        most = math.max(most, tile // 10 + tile % 10)
+      end
+    end
+    local moves = rules.moves(state.hands[state.turn], state.line, state.round)
+    same(#moves, 1)
+    local tile = moves[1].tile
+    assert(double >= 0 and tile == double or double < 0 and tile // 10 + tile % 10 == most, "saiu com a pedra errada: " .. tile)
+  end
+end)
+
+teste("comprar: só quem não tem pedra que sirva, uma por vez, até vir a que serve ou o monte acabar", function()
+  local state = table_with("draw", {36}, {{20}, {51, 0}})
+  state.score, state.stock = {0, 0}, {11, 64, 42}            -- sai do fim
+  same(rules.moves(state.hands[1], state.line, 2, 3), {{draw = true}})
+  assert(not rules.play(state, {pass = true}), "passou com pedra no monte")
+  state.passed[1] = {4}
+  assert(rules.play(state, {draw = true}))
+  same({state.turn, state.hands[1], state.stock, state.passed[1]}, {1, {20, 42}, {11, 64}, {3, 6}}, "quem compra continua na vez")
+  assert(rules.play(state, {draw = true}))
+  assert(not rules.play(state, {draw = true}), "comprou com pedra que serve")
+  assert(rules.play(state, {tile = 64, side = "right"}))
+  same({state.turn, state.line, state.passes}, {2, {36, 64}, 0})
+  assert(rules.play(state, {draw = true}))                   -- a última do monte, que não serve
+  same(rules.moves(state.hands[2], state.line, 2, rules.left_to_draw(state)), {{pass = true}}, "sem monte, passa")
+  assert(rules.play(state, {pass = true}))
+  assert(rules.play(state, {tile = 42, side = "right"}))
+  same(state.line, {36, 64, 42})
+end)
+
+teste("um contra um sem comprar: passa com pedra fora, e dois passes trancam", function()
+  local state = table_with("duel", {36}, {{20}, {51, 0}})
+  state.score, state.stock = {0, 0}, {64}
+  assert(not rules.play(state, {draw = true}), "comprou num modo sem monte")
+  assert(rules.play(state, {pass = true}))
+  assert(rules.play(state, {pass = true}))
+  same({state.phase, state.result.kind, state.result.side}, {"round_over", "blocked", 1})
+end)

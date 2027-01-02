@@ -1,6 +1,6 @@
 # Dominó
 
-O dominó brasileiro de quatro jogadores, em dupla ou cada um por si, contra a máquina. É uma das [onze demos](../../docs/demos.md), e prova
+O dominó brasileiro contra a máquina: em dupla, cada um por si, ou um contra um, com ou sem comprar do monte. É uma das [onze demos](../../docs/demos.md), e prova
 informação escondida: a máquina não vê a mão de ninguém.
 
 ![A mesa em curva, com a pedra escolhida servindo nas duas pontas](../../docs/imagens/domino.jpg)
@@ -11,14 +11,15 @@ informação escondida: a máquina não vê a mão de ninguém.
 build/jogador/jogador demos/domino
 ```
 
-Antes de começar se escolhe em dupla, com Beto, ou cada um por si, e o nível da máquina. Você joga a mão de baixo.
+Antes de começar se escolhe em dupla, com Beto, cada um por si, ou x1, comprando do monte ou não, e o nível da máquina. Você joga a mão de baixo.
 
 - **As pedras claras servem,** e ficam um pouco mais altas. As escuras não encaixam agora.
 - **Escolha uma pedra** com o dedo, o mouse, ou as setas e **Espaço**; no controle, o direcional e **A**. Se ela serve numa ponta só, vai sozinha.
 - **Se serve nas duas pontas,** aparecem dois sinais de mais na mesa: escolha um. Escolher de novo a mesma pedra, ou **Backspace**, desiste.
-- **Se nada serve,** a tela diz que números faltam, e só resta o botão de passar.
-- Em cima estão os outros três, com uma pedra virada para cada uma que têm na mão. O anel branco marca a vez; o aro amarelo é do seu lado, e o coral, do outro.
-- À esquerda fica escrito quem passou desde a sua última jogada, e em que números.
+- **Se nada serve,** a tela diz que números faltam, e só resta o botão de passar. No x1 com monte, o botão é o de comprar, até vir uma que sirva ou o monte acabar.
+- Em volta estão os outros três, na ordem da vez, com o parceiro em frente, e uma pedra virada para cada uma que têm na mão. No x1 só há Beto, e o
+  monte fica à direita. O anel branco marca a vez; o aro amarelo é do seu lado, e o coral, do outro.
+- À esquerda fica escrito quem passou ou comprou desde a sua última jogada, e em que números.
 - No fim da rodada as mãos se abrem, e a conta diz como acabou, o que sobrou em cada mão e quanto vale.
 
 **Esc**, **Start** ou o botão pausam em qualquer momento, também no passe e no fim da rodada.
@@ -30,11 +31,13 @@ A partida é guardada a cada jogada. Não há desfazer: voltar atrás mostraria 
 Não há uma regra oficial só: cada mesa combina a sua. Estas seguem as mais comuns, descritas na
 [Wikipédia](https://pt.wikipedia.org/wiki/Domin%C3%B3) (lida em 01/01/2027). O que ela deixa em aberto, e nós decidimos, está marcado com *nossa escolha*.
 
-- São 28 pedras, de 0-0 a 6-6, sete para cada um. Não sobra pedra para comprar.
+- São 28 pedras, de 0-0 a 6-6, sete para cada um. Com quatro, não sobra pedra para comprar.
 - Em dupla, os jogadores 1 e 3 jogam contra 2 e 4. Sozinho, é cada um por si.
-- Na primeira rodada sai quem tem o duplo seis, e com ele. Nas outras, sai quem ganhou a anterior, com a pedra que quiser.
+- No x1 sobram 14. Comprando, quem não tem pedra que sirva tira do monte, uma a uma, até servir, e só passa com o monte vazio. Sem comprar, as 14
+  ficam de fora, e ninguém as vê.
+- Na primeira rodada sai quem tem o duplo seis, e com ele; no x1, se ninguém o tem, quem tem a maior carroça, ou a pedra mais pesada, e com ela. Nas outras, sai quem ganhou a anterior, com a pedra que quiser.
 - Na sua vez, encaixe uma pedra numa das pontas. Só passa quem não tem pedra que sirva, e todos veem em que números ele passou.
-- Bate quem fica sem pedras. Quando os quatro passam em seguida, o jogo está trancado.
+- Bate quem fica sem pedras. Quando todos passam em seguida, o jogo está trancado.
 - Ganha a partida quem chega primeiro a seis pontos.
 
 | Fim da rodada | Quando | Pontos |
@@ -56,7 +59,7 @@ Não há uma regra oficial só: cada mesa combina a sua. Estas seguem as mais co
 
 ## A máquina
 
-Ela recebe só o que um jogador vê: a própria mão, a mesa, quantas pedras cada um tem, em que números cada um passou e o placar. Quem monta isso é
+Ela recebe só o que um jogador vê: a própria mão, a mesa, quantas pedras cada um tem e quantas há no monte, em que números cada um passou e o placar. Quem monta isso é
 `rules.view`, e o estado da partida nunca chega a ela.
 
 | Nível | Como joga |
@@ -65,16 +68,18 @@ Ela recebe só o que um jogador vê: a própria mão, a mesa, quantas pedras cad
 | 2 | solta as pesadas e as carroças, e guarda números variados |
 | 3 | imagina muitas divisões das pedras que não vê, sem contrariar quem passou, joga cada uma até o fim e fica com a jogada que rende mais |
 
-Medido em 01/01/2027, com as sementes dos testes:
+Medido em 02/01/2027, com as sementes dos testes:
 
 | O quê | Resultado |
 |---|---|
-| mil partidas, metade em dupla | 7.199 rodadas; 24% trancaram com dono e 2% empataram |
-| mão escondida trocada | 1.224 posições, três níveis, nenhuma decisão mudou |
+| mil partidas, um quarto em cada modalidade | 7.203 rodadas; 33% trancaram com dono e 2% empataram |
+| mão escondida trocada | 1.008 posições, três níveis, nenhuma decisão mudou |
 | nível 2 contra o 1, cem partidas em dupla | 75 vitórias; em duas mil, fora dos testes, 70% |
 | nível 3 contra o 2, cem partidas em dupla | 74 vitórias; em quatrocentas, fora dos testes, 74% |
+| nível 2 contra o 1, cem partidas de x1 | 65 vitórias comprando, 77 sem comprar |
+| nível 3 contra o 2, cem partidas de x1 | 71 vitórias comprando, 56 sem comprar |
 | gravar, abrir e jogar até o fim | 172 partidas, nos três níveis, e todas acabam como a de quem não parou |
-| a vez mais cara | 748.000 instruções; em 77 mil posições, fora dos testes, 759.200 |
+| a vez mais cara | 787.000 instruções |
 
 A vez é a visão, a decisão e a jogada, na mesma chamada. O teto do Ateliê é de um milhão de instruções por [chamada de script](../../docs/scripts.md), e
 o teste para em oitocentas mil, para sobrar o que a tela gasta.
@@ -84,10 +89,10 @@ o teste para em oitocentas mil, para sobrar o que a tela gasta.
 ```lua
 local rules = incluir("regras/rules.lua")
 local machine = incluir("regras/machine.lua")(rules)
-local state = rules.new("pairs", seed, machine_seed)         -- ou "single"; dois inteiros sorteados fora das regras
+local state = rules.new("pairs", seed, machine_seed)         -- ou "single", "draw" (x1 com monte), "duel" (x1 sem); dois inteiros sorteados fora das regras
 local view = rules.view(state, state.turn)                   -- o que o jogador da vez vê
-for _, move in ipairs(rules.moves(view.hand, view.line, view.round)) do end
-rules.play(state, {tile = 63, side = "left"})                -- ou {pass = true}; recusada, devolve false e o porquê
+for _, move in ipairs(rules.moves(view.hand, view.line, view.round, view.stock)) do end
+rules.play(state, {tile = 63, side = "left"})                -- ou {draw = true}, ou {pass = true}; recusada, devolve false e o porquê
 local move, after = machine.decide(view, 3, state.machine_seed)   -- a jogada da máquina, no nível 3
 state.machine_seed = after                                   -- guarde a semente seguinte, e depois rules.play(state, move)
 if state.phase == "round_over" then rules.next_round(state) end
@@ -112,21 +117,22 @@ depois segue igual até o fim, desde que se guarde a semente que `decide` devolv
 | `regras/machine.lua` | os três níveis; devolve uma função que recebe `rules` e devolve `machine` |
 | [scripts/jogo.lua](scripts/jogo.lua) | a tela: mostra a mesa e a mão, escuta a pessoa, chama a máquina, conta a rodada e guarda |
 | [scripts/caminho.lua](scripts/caminho.lua) | onde fica cada pedra da mesa, para a fila fazer curva e caber |
+| [scripts/arranjo.lua](scripts/arranjo.lua) | onde fica cada jogador e o monte, e quanto sobra para a mesa, em cada janela |
 | [arte/pintar.py](arte/pintar.py) | as 28 pedras e o resto da arte, pintados por programa |
 | `telas/`, `idiomas/` | os botões e os textos |
 | `comum/` | o menu, a pausa, a partida nova, a mesa e o pincel, iguais nas demos de mesa |
 
 ### A mesa faz curva
 
-`caminho.lugares(mesa, esquerda)` recebe as pedras da mesa e quantas entraram pela esquerda, e devolve lugar e giro de cada uma. A primeira fica no meio; um braço sobe e o
-outro desce, e viram ao chegar na beira. Tudo cabe num espaço de 466 por 422 pontos, que aparece inteiro em pé e deitado. As pedras encolhem quando precisa: em mil rodadas, e com as 28
-na mesa, a menor teve 68 por 34.
+`caminho.lugares(mesa, esquerda, cabe)` recebe as pedras da mesa, quantas entraram pela esquerda e o espaço que há, e devolve lugar e giro de cada uma. A primeira fica no meio;
+um braço sobe e o outro desce, e viram ao chegar na beira, nunca numa carroça nem ao lado de uma atravessada. O espaço tem 466 por 422 pontos na janela pequena e cresce com ela, até 1.120
+de largura. As pedras encolhem quando precisa: em mil rodadas a menor teve 68 por 34, e com as 28 na mesa, 64 por 32.
 
 ### O que a tela não mostra nem conta
 
 - A máquina recebe `rules.view` do jogador da vez, o nível e a semente dela: nunca o estado. Pensa [ao lado do jogo](../../docs/scripts.md), e a tela não para.
 - A pedra virada é uma imagem só, igual para todas, e a peça dela se chama pelo lugar. O número só entra na cena quando a pedra vai à mesa ou a rodada acaba.
-- O arquivo da partida guarda as quatro mãos, porque precisa delas para continuar. Quem o abrir vê.
+- O arquivo da partida guarda todas as mãos e o monte, porque precisa delas para continuar. Quem o abrir vê.
 
 ## Testar
 

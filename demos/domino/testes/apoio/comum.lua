@@ -13,6 +13,7 @@ end
 
 local function open(name) return incluir("regras/" .. name, closed()) end
 
+help.MODES = {"pairs", "single", "draw", "duel"}
 help.rules = open("rules.lua")
 help.machine = open("machine.lua")(help.rules)
 

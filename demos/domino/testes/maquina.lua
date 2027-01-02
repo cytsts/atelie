@@ -3,9 +3,9 @@
 local help = incluir("testes/apoio/comum.lua")
 local rules, machine, same = help.rules, help.machine, help.same
 
--- Troca entre os outros três as pedras que o jogador da vez não vê. Devolve se alguma mão mudou de verdade.
+-- Troca entre os outros, e com o monte, as pedras que o jogador da vez não vê. Devolve se alguma mão mudou de verdade.
 local function swap_hidden(state, shuffle)
-  local all, old = {}, {}
+  local all, old, stock = {}, {}, state.stock or {}
   for player, hand in ipairs(state.hands) do
     if player ~= state.turn then
       table.sort(hand)
@@ -13,6 +13,7 @@ local function swap_hidden(state, shuffle)
       table.move(hand, 1, #hand, #all + 1, all)
     end
   end
+  table.move(stock, 1, #stock, #all + 1, all)
   for i = #all, 2, -1 do
     local j = shuffle(i)
     all[i], all[j] = all[j], all[i]
@@ -26,6 +27,7 @@ local function swap_hidden(state, shuffle)
       changed = changed or help.text(state.hands[player]) ~= old[player]
     end
   end
+  table.move(all, at, #all, 1, stock)
   return changed
 end
 
@@ -43,7 +45,7 @@ teste("mão escondida: trocar as pedras que a máquina não vê não muda a deci
   local compared = 0
   for seed = 1, 30 do
     local shuffle = shuffler(1000 + seed)
-    help.match(seed % 2 == 0 and "pairs" or "single", {2, 1, 2, 1}, seed, function(state)
+    help.match(help.MODES[seed % 4 + 1], {2, 1, 2, 1}, seed, function(state)
       if shuffle(3) > 1 or #rules.moves(state.hands[state.turn], state.line, state.round) < 2 then return end
       local other = load("return " .. help.text(state))()
       if not swap_hidden(other, shuffle) then return end
@@ -67,7 +69,7 @@ end)
 teste("a vez mais cara gasta no máximo 800 mil instruções", function()
   local most = 0
   for seed = 1, 20 do
-    help.match(seed % 2 == 0 and "pairs" or "single", {1, 1, 1, 1}, seed, function(state)
+    help.match(help.MODES[seed % 4 + 1], {1, 1, 1, 1}, seed, function(state)
       most = math.max(most, help.spent(help.turn, load("return " .. help.text(state))(), 3))
     end)
   end

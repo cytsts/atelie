@@ -21,6 +21,7 @@ O commit que trouxe o motor tem os arquivos como vieram. Tudo o que mudou está 
 | `fsl.py` divide o trabalho com `fork` | o jeito novo do Python abre um socket local, que as caixas de isolamento bloqueiam; assim um agente isolado também compila as sombras |
 | `LinuxMain`, em `LinuxBase.cpp`, pergunta ao programa, por `gMayCloseWindow`, antes de fechar a janela; e `handleMessages`, em `LinuxWindow.cpp`, não solta mais o mapa de cores nessa hora | o editor fechava sem perguntar pelo que faltava gravar; quem recusa fechar continua usando a janela |
 | `toggleFullscreen`, em `LinuxWindow.cpp`, pede a tela cheia à janela raiz, e diz se é para entrar ou sair | é ali que o gerente de janelas escuta; o pedido ia para a própria janela, e quem segue a regra não o via |
+| o título da janela, em `LinuxWindow.cpp`, vai também em `_NET_WM_NAME`, em UTF-8 | o acento do nome do jogo saía trocado na barra da janela |
 | `Vulkan.c` aceita placa imitada pelo processador, quando não há outra; e avisa, em vez de quebrar, quando não há nenhuma | sai foto, e os testes rodam, em máquina sem placa de vídeo e no Docker |
 | `Vulkan.c` aplica as regras do `gpu.cfg` à placa certa, quando há uma recusada antes dela na lista | iam para a posição errada |
 | `GraphicsConfig.cpp` dá a nota comum a placa que não está na lista | fora da depuração ela ficava sem nota, e era recusada |
