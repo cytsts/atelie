@@ -12,6 +12,7 @@
 #include <android_native_app_glue.h>
 #include <unistd.h>
 
+extern void (*gActiveChanged)(bool active);                 // do AndroidBase.cpp
 int atelie_main(int argc, char** argv);                     // o `main` do programa: o CMake troca o nome dele
 
 namespace fs = std::filesystem;
@@ -109,6 +110,10 @@ bool attend(WindowDesc*) { return false; }                  // é para o depurad
 bool push_cursor(WindowDesc*, int, int) { return false; }   // o dedo não tem cursor para levar de volta
 void pretend_monitor(int, int) {}
 void choose_written_folders() {}                            // o motor já põe as dele na pasta do aplicativo
-int start(int, char**, IApp& shell, Program&) { return AndroidMain(app, &shell); }
+int start(int, char**, IApp& shell, Program& program) {
+    static Program* told = nullptr;
+    told = &program, gActiveChanged = [](bool active) { told->away(!active); };
+    return AndroidMain(app, &shell);
+}
 }  // namespace platform
 }  // namespace atelie

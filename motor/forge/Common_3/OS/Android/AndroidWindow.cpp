@@ -42,6 +42,7 @@ WindowDesc gWindow;
 
 bool windowReady = false;
 bool isActive = false;
+static bool hasFocus = false;
 bool isLoaded = false;
 
 // AndroidBase.cpp
@@ -331,14 +332,14 @@ void handle_cmd(android_app* app, int32_t cmd)
     }
     case APP_CMD_GAINED_FOCUS:
     {
-        isActive = true;
+        isActive = hasFocus = true;
         onFocusChanged(true);
         ANDROID_FLUSH_LOG("resume app")
         break;
     }
     case APP_CMD_LOST_FOCUS:
     {
-        isActive = false;
+        isActive = hasFocus = false;
         onFocusChanged(false);
         ANDROID_FLUSH_LOG("pause app")
         break;
@@ -351,7 +352,7 @@ void handle_cmd(android_app* app, int32_t cmd)
     }
     case APP_CMD_RESUME:
     {
-        isActive = true;
+        isActive = hasFocus; // Atelie: the activity also resumes behind the lock screen
         ANDROID_FLUSH_LOG("resume app")
         break;
     }

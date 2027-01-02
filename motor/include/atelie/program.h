@@ -46,6 +46,7 @@ public:
     virtual void remove_shaders() {}
     virtual void close() {}
     virtual bool may_close() { return true; }               // a pessoa mandou fechar a janela: falso a mantém aberta, e quem recusou chama `quit` quando puder
+    virtual void away(bool) {}                              // no celular, o programa saiu da frente (verdadeiro) ou voltou: `update` e `draw` já param sozinhos, e aqui se cala o som
 
     // ---- o que o jogo pode pedir ----
     void render();                                          // um quadro, já; é assim que `check` anda
