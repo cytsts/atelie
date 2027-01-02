@@ -102,6 +102,7 @@ def begin(device):
 
 
 def leave(device):
+    wait("o som tocar", device.sounding)
     device.key(HOME)
     wait("o jogo sair da frente", lambda: not device.front())
     wait("o som parar", lambda: not device.sounding())
@@ -109,6 +110,7 @@ def leave(device):
 
 
 def lock(device):
+    wait("o som tocar", device.sounding)
     device.key(SLEEP)
     wait("o som parar", lambda: not device.sounding())
     device.key(WAKE)
