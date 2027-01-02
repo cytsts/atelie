@@ -410,15 +410,6 @@ depende = ["3.8", "3.11", "4.8", "4.9"]
 quem = "qualquer"
 tamanho = "M"
 
-[[marco.tarefa]]
-id = "4.11"
-titulo = "Conversa com agentes no editor"
-valor = "falar com a IA sem trocar de janela"
-pronto = "dois agentes diferentes abrem por ACP e já recebem o MCP; dá para parar no meio"
-depende = ["1.7", "4.9"]
-quem = "manutenção"
-tamanho = "M"
-
 [[marco]]
 numero = "5"
 versao = "0.5"
@@ -1064,13 +1055,58 @@ quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
+id = "6.27"
+titulo = "Luz e sombra em 2D"
+valor = "noite, tocha e lanterna mudam o clima do jogo"
+pronto = "a cena 2D tem luz ambiente e luzes com cor, alcance e força, criadas e arrastadas no editor e mudadas por script; a peça pode ter mapa de relevo, e a luz o respeita; paredes do mapa e peças marcadas fazem sombra; cena sem luz sai igual a antes, ponto a ponto; trinta e duas luzes, oito delas com sombra, a 60 quadros por segundo no nível baixo"
+depende = ["3.5", "3.6"]
+quem = "qualquer"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "6.28"
+titulo = "Partículas em 2D"
+valor = "fogo, fumaça, faísca e folha ao vento sem desenhar cada quadro"
+pronto = "um emissor posto na cena, com taxa, vida, velocidade, gravidade, cor e tamanho ao longo da vida, ajustado no editor com o resultado na hora e ligado por script ou evento; seis modelos prontos: fogo, fumaça, faísca, folha, neve e explosão; as partículas não mudam as regras do jogo nem a partida gravada; dez mil a 60 quadros por segundo no nível baixo"
+depende = ["5.9"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "6.29"
+titulo = "Caminho que desvia em 2D"
+valor = "inimigo e aldeão chegam aonde devem sem prender na parede"
+pronto = "script e evento pedem o caminho até um ponto ou uma peça, e a peça o segue; vale em mapa de azulejos, de quatro e de oito direções, com terreno que custa mais; porta que abre ou fecha refaz o caminho; sem caminho, o jogo recebe a resposta e não trava; o editor mostra por onde se passa; só com contas inteiras, e a mesma partida se repete igual; cem pedidos num mapa de 256 por 256 com o tempo medido"
+depende = ["3.6"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
 id = "6.26"
 titulo = "Muitas unidades sem se atropelar"
 valor = "um grupo anda junto e cada um desvia do outro"
 pronto = "se o RVO2 passou, ele entra atrás de uma interface nossa, com o crédito; senão, entra o nosso; duzentas unidades num mapa 2D seguem o caminho, desviam umas das outras e das paredes, e chegam, a 60 quadros por segundo; a mesma partida se repete igual"
-depende = ["6.25"]
+depende = ["6.25", "6.29"]
 quem = "qualquer"
 tamanho = "M"
+
+[[marco.tarefa]]
+id = "6.30"
+titulo = "MCP que alcança o editor inteiro"
+valor = "o agente faz e confere um jogo 2D sem pedir que alguém clique"
+pronto = "o servidor trabalha na cena aberta na janela, e um desfazer da pessoa tira o que o agente fez; a foto mostra também a cena 2D e as telas; há ferramentas para pintar o mapa, abrir o jogo e ler o registro, rodar os testes e exportar; o que pede sim de uma pessoa é perguntado na janela, sem fechar o servidor; dois agentes de fabricantes diferentes montam, testam e exportam uma fase pequena só pelo MCP"
+depende = ["4.9"]
+quem = "qualquer"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "6.31"
+titulo = "Conversa com agentes no editor"
+valor = "falar com a IA sem trocar de janela"
+pronto = "um painel de conversa abre, por ACP, o agente que a pessoa já tem instalado; dois agentes de fabricantes diferentes abrem e já recebem o MCP; o que o agente muda aparece na cena na hora, e um desfazer tira; o que pede sim aparece como pergunta no painel; dá para parar no meio; o editor não guarda senha nem chave de agente nenhum"
+depende = ["1.7", "6.30"]
+quem = "manutenção"
+tamanho = "G"
 
 [[marco]]
 numero = "7"
