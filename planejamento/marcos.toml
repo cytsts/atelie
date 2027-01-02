@@ -410,15 +410,6 @@ depende = ["3.8", "3.11", "4.8", "4.9"]
 quem = "qualquer"
 tamanho = "M"
 
-[[marco.tarefa]]
-id = "4.11"
-titulo = "Conversa com agentes no editor"
-valor = "falar com a IA sem trocar de janela"
-pronto = "dois agentes diferentes abrem por ACP e já recebem o MCP; dá para parar no meio"
-depende = ["1.7", "4.9"]
-quem = "manutenção"
-tamanho = "M"
-
 [[marco]]
 numero = "5"
 versao = "0.5"
@@ -1098,6 +1089,24 @@ pronto = "se o RVO2 passou, ele entra atrás de uma interface nossa, com o créd
 depende = ["6.25", "6.29"]
 quem = "qualquer"
 tamanho = "M"
+
+[[marco.tarefa]]
+id = "6.30"
+titulo = "MCP que alcança o editor inteiro"
+valor = "o agente faz e confere um jogo 2D sem pedir que alguém clique"
+pronto = "o servidor trabalha na cena aberta na janela, e um desfazer da pessoa tira o que o agente fez; a foto mostra também a cena 2D e as telas; há ferramentas para pintar o mapa, abrir o jogo e ler o registro, rodar os testes e exportar; o que pede sim de uma pessoa é perguntado na janela, sem fechar o servidor; dois agentes de fabricantes diferentes montam, testam e exportam uma fase pequena só pelo MCP"
+depende = ["4.9"]
+quem = "qualquer"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "6.31"
+titulo = "Conversa com agentes no editor"
+valor = "falar com a IA sem trocar de janela"
+pronto = "um painel de conversa abre, por ACP, o agente que a pessoa já tem instalado; dois agentes de fabricantes diferentes abrem e já recebem o MCP; o que o agente muda aparece na cena na hora, e um desfazer tira; o que pede sim aparece como pergunta no painel; dá para parar no meio; o editor não guarda senha nem chave de agente nenhum"
+depende = ["1.7", "6.30"]
+quem = "manutenção"
+tamanho = "G"
 
 [[marco]]
 numero = "7"
