@@ -97,20 +97,24 @@ def test_key(kit):
     return TEST_KEY
 
 
-def manifest(ident, name, version, icon, wide):
+def manifest(ident, name, version, icon, side):
     parts = [int(part) for part in version.split(".")]
     number = sum(part * scale for part, scale in zip(parts, (1_000_000, 1_000, 1)))
-    fills = {"ID": ident, "NUMBER": str(number), "VERSION": version, "ICON": 'android:icon="@mipmap/icone"' if icon else "", "SIDE": "sensorLandscape" if wide else "sensorPortrait"}
+    fills = {"ID": ident, "NUMBER": str(number), "VERSION": version, "ICON": 'android:icon="@mipmap/icone"' if icon else "", "SIDE": side}
     text = (SOURCES / "AndroidManifest.xml").read_text(encoding="utf-8")
     for key, value in fills.items():
         text = text.replace(f"@{key}@", value)
     return text.replace('"@NAME@"', quoteattr(f"\\{name}" if name[0] in "@?" else name))  # com @ ou ? no começo, o Android procuraria outra coisa
 
 
-def wide(game):
-    """Se o jogo é deitado, pela janela que o projeto pede."""
-    window = read_toml(game / "projeto.toml").get("projeto", {}).get("janela") if game else None
-    return not (isinstance(window, list) and len(window) == 2 and all(isinstance(side, int) for side in window)) or window[0] >= window[1]
+def side(game):
+    """Para que lado a tela fica: com `gira`, acompanha o aparelho; sem ele, deitada ou em pé, pela janela que o projeto pede."""
+    project = read_toml(game / "projeto.toml").get("projeto", {}) if game else {}
+    if project.get("gira") is True:
+        return "fullUser"
+    window = project.get("janela")
+    wide = not (isinstance(window, list) and len(window) == 2 and all(isinstance(side, int) for side in window)) or window[0] >= window[1]
+    return "sensorLandscape" if wide else "sensorPortrait"
 
 
 def export(what, kit, abis=("arm64-v8a",), name="", ident="", icon=None, out=exportar.OUT, version="1.0"):
@@ -151,7 +155,7 @@ def export(what, kit, abis=("arm64-v8a",), name="", ident="", icon=None, out=exp
 
     with tempfile.TemporaryDirectory() as place:
         place = Path(place)
-        (place / "AndroidManifest.xml").write_text(manifest(ident, name, version, icon, wide(game)), encoding="utf-8")
+        (place / "AndroidManifest.xml").write_text(manifest(ident, name, version, icon, side(game)), encoding="utf-8")
         resources = []
         if icon:
             (place / "res/mipmap-xxxhdpi").mkdir(parents=True)

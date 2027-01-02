@@ -39,7 +39,7 @@ pontos_por_metro = 16
 janela = [1280, 720]
 ```
 
-`janela` pode faltar: fica em 1280 × 720. Um módulo do jogo guarda aqui o que for dele: `som.volume = 0.8`, de 0 a 4, é o volume
+`janela` pode faltar: fica em 1280 × 720. No celular, é ela que diz se a tela fica deitada ou em pé; com `gira = true`, a tela acompanha o aparelho. Um módulo do jogo guarda aqui o que for dele: `som.volume = 0.8`, de 0 a 4, é o volume
 de tudo ao abrir. Arquivo com defeito é recusado com a linha.
 
 **O metro.** A cena 2D mede em pontos, e `pontos_por_metro` diz quantos valem um metro. No molde são 16, o lado de um azulejo, e o personagem, de 28

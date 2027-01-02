@@ -63,6 +63,10 @@ def refusals(place):
     for version in ("1.0-beta", "0", "1.2.3.4"):
         refuses("--versao é de um a três números", apk.export, game, None, version=version, out=place / "fora")
     refuses("o ícone é um arquivo .png", apk.export, game, None, icon=place / "nada.svg", out=place / "fora")
+    assert apk.side(None) == "sensorLandscape" and apk.side(game) == "sensorPortrait"
+    (place / "gira").mkdir()
+    (place / "gira/projeto.toml").write_text("[projeto]\njanela = [1280, 720]\ngira = true\n")
+    assert apk.side(place / "gira") == "fullUser"
     return game
 
 
