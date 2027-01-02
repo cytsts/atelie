@@ -596,6 +596,10 @@ void openWindow(const char* app_name, WindowDesc* winDesc)
     // Added
     // set window title name
     XStoreName(winDesc->handle.display, winDesc->handle.window, app_name);
+    // Ateliê: XStoreName só fala latim-1, e o acento do título saía trocado. Este é o nome em UTF-8, que os gerentes de janelas preferem
+    XChangeProperty(winDesc->handle.display, winDesc->handle.window, XInternAtom(winDesc->handle.display, "_NET_WM_NAME", False),
+                    XInternAtom(winDesc->handle.display, "UTF8_STRING", False), 8, PropModeReplace, (const unsigned char*)app_name,
+                    (int)strlen(app_name));
 
     char windowName[200];
     sprintf(windowName, "%s", app_name);
