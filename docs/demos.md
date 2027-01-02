@@ -1,7 +1,7 @@
 # Demos
 
 Onze jogos pequenos em 2D, na pasta `demos/`, junto com o Ateliê. São a prova do marco 0.5: ele só fecha quando os onze se jogam do menu ao
-fim, no Linux desktop. O Android vem numa 0.5.x seguinte, com as mesmas partidas gravadas.
+fim, no Linux desktop. O Android começa na 0.6, pela coleção de mesa e pelo dominó.
 
 Servem para três coisas: mostrar que o Ateliê faz jogo de verdade, ensinar como se faz e virar teste. A cada versão, todas são compiladas e
 têm as partidas gravadas repetidas.
