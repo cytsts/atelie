@@ -14,7 +14,11 @@ To see it on Linux, with a Vulkan 1.1 graphics card: `cmake -S . -B build -G Nin
 
 `build/cenas/cenas` opens two 3D test scenes you can walk through, at any hour of the day. All of their art is made by code; nothing was downloaded.
 
-- **Blender alongside.** Python scripts use everything Blender can do, and the piece shows up in the scene right away.
+## The idea
+
+This is where the project is going; the [roadmap](ROTEIRO.md) says what is ready.
+
+- **Blender alongside.** Blender runs next to the engine and hands the piece over in memory. Today this is a library and an example, not yet in the editor.
 - **Paint where you like.** Krita, GIMP or PhotoCraft: save the texture and the scene updates.
 - **Real agents.** Claude, Codex, DeepSeek and others work on the same scene as you, and everything they do can be undone.
 - **A small engine of its own,** built on The Forge. The editor runs on Linux only; games will ship to desktop Linux and Android.
