@@ -1,0 +1,19 @@
+; SPDX-License-Identifier: MIT
+; O mundo: uma linha por sala. Nome, lugar e tamanho em telas (uma tela tem 20 por 11 azulejos), e a área.
+; O desenho de cada sala está em NOME.txt. Veja a legenda no README.
+; nome  x y  larg alt  área
+b1  0 1  1 1  barreiro
+b2  1 1  2 1  barreiro
+b3  3 1  1 1  barreiro
+b4  4 1  1 1  barreiro
+b5  1 0  2 1  barreiro
+c1  3 0  2 1  cisterna
+c2  5 0  1 2  cisterna
+c3  6 0  1 1  cisterna
+c4  6 1  1 1  cisterna
+c5  6 2  1 1  cisterna
+f1  1 2  2 1  fornalha
+f2  3 2  1 1  fornalha
+f3  4 2  2 1  fornalha
+f4  3 3  1 1  fornalha
+f5  4 3  1 1  fornalha

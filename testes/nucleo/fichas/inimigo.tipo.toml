@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: MIT
+# O exemplo das fichas do jogo: quem aparece no caminho.
+[tipo]
+formato = 1
+nome = "Inimigos"
+
+[campos.nome]
+nome = "Nome"
+tipo = "texto"
+ate = 40
+padrao = ""
+
+[campos.vida]
+nome = "Vida"
+tipo = "inteiro"
+de = 1
+ate = 99999
+padrao = 30
+
+[campos.ataque]
+nome = "Ataque"
+tipo = "inteiro"
+de = 0
+ate = 999
+padrao = 5
+
+[campos.voa]
+nome = "Voa"
+tipo = "sim"
+padrao = false
+
+[campos.habilidades]
+nome = "Habilidades"
+tipo = "fichas"
+aponta = "habilidade"
+ate = 8
+
+[campos.deixa]
+nome = "Deixa"
+sobre = "o item que fica no chão quando ele cai"
+tipo = "ficha"
+aponta = "item"
+
+[campos.chance]
+nome = "Chance de deixar"
+tipo = "numero"
+de = 0
+ate = 1
+padrao = 0.25

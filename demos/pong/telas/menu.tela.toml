@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+fundo = 0.15
+comeca = "continuar"
+
+[quadro]
+tipo = "caixa"
+largura = 600
+
+# Quem o escreve é scripts/titulo.lua, com o nome de projeto.toml.
+[nome]
+tipo = "texto"
+em = "quadro"
+texto = ""
+tamanho = "titulo"
+lado = "centro"
+
+[continuar]
+tipo = "botao"
+em = "quadro"
+texto = "@menu.continuar"
+
+[jogar]
+tipo = "botao"
+em = "quadro"
+texto = "@menu.jogar"
+
+[opcoes]
+tipo = "botao"
+em = "quadro"
+texto = "@opcoes.titulo"
+
+[sair]
+tipo = "botao"
+em = "quadro"
+texto = "@menu.sair"

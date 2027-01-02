@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: MIT
+[tipo]
+formato = 1
+nome = "Estados"
+sobre = "O que fica em alguém por alguns turnos da vez dele."
+
+[campos.nome]
+nome = "Nome"
+tipo = "texto"
+ate = 40
+padrao = ""
+
+[campos.pega]
+nome = "Ao pegar"
+sobre = "o que se lê depois do nome de quem pegou"
+tipo = "texto"
+ate = 80
+padrao = ""
+
+[campos.turnos_de]
+nome = "Dura no mínimo"
+tipo = "inteiro"
+de = 1
+ate = 20
+padrao = 3
+
+[campos.turnos_ate]
+nome = "Dura no máximo"
+tipo = "inteiro"
+de = 1
+ate = 20
+padrao = 3
+
+[campos.vida]
+nome = "Vida por turno"
+sobre = "em porcento da vida cheia; com menos, perde"
+tipo = "inteiro"
+de = -100
+ate = 100
+padrao = 0
+
+[campos.perde_vez]
+nome = "Perde a vez"
+tipo = "sim"
+padrao = false
+
+[campos.acorda]
+nome = "Acaba com um golpe"
+tipo = "sim"
+padrao = false
+
+[campos.ataque]
+nome = "Ataque"
+sobre = "por quanto multiplica"
+tipo = "numero"
+de = 0
+ate = 5
+padrao = 1
+
+[campos.defesa]
+nome = "Defesa"
+sobre = "por quanto multiplica"
+tipo = "numero"
+de = 0
+ate = 5
+padrao = 1
+
+[campos.espirito]
+nome = "Espírito"
+sobre = "por quanto multiplica"
+tipo = "numero"
+de = 0
+ate = 5
+padrao = 1
+
+[campos.agilidade]
+nome = "Agilidade"
+sobre = "por quanto multiplica"
+tipo = "numero"
+de = 0
+ate = 5
+padrao = 1
+
+[campos.acerto]
+nome = "Acerto"
+sobre = "quantos pontos soma"
+tipo = "inteiro"
+de = -100
+ate = 100
+padrao = 0
+
+[campos.passa]
+nome = "Ao passar"
+sobre = "o que se lê quando ele acaba, depois do nome de quem o tinha"
+tipo = "texto"
+ate = 80
+padrao = ""

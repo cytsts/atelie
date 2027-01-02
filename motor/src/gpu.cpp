@@ -155,8 +155,8 @@ void fill(mat4& m, const float (&l)[4][4]) {
     memcpy(static_cast<void*>(&m), v, sizeof v);
 }
 
-void GpuClock::open(Renderer* p, Queue* q, uint32_t max_passes) {
-    renderer = p, queue = q, limit = max_passes;
+void GpuClock::open(Renderer* p, Queue* q, const Quality& k, uint32_t max_passes) {
+    renderer = p, queue = q, quality = &k, limit = max_passes;
     QueryPoolDesc d = {};
     d.pName = "relógio", d.mType = QUERY_TYPE_TIMESTAMP, d.mQueryCount = limit;
     for (auto*& m : queries) initQueryPool(renderer, &d, &m);

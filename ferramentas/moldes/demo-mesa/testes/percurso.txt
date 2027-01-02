@@ -1,0 +1,27 @@
+# Uma partida inteira contra a máquina, do menu ao fim, saindo no meio. As ordens estão em ferramentas/demo.py.
+espera 30
+foto menu
+aperta pular                 # Jogar
+espera 5
+foto nova
+aperta pular                 # com o que já vem marcado
+espera 40
+foto jogando
+aperta pular                 # tira um
+espera 120
+aperta pausa
+espera 10
+foto pausa
+aperta pular                 # voltar ao jogo
+reabrir
+espera 30
+aperta pular                 # Continuar
+espera 40
+foto continuou
+aperta esquerda pular
+espera 120
+aperta pular
+espera 120
+aperta pular
+espera 150
+foto fim

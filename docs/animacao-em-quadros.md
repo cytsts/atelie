@@ -119,7 +119,7 @@ save_frames(*moves, "arte/heroi.quadros.toml", flaws);            // recusa a fo
 | Campo | Onde | O que é |
 |---|---|---|
 | `formato` | folha | a versão do formato: hoje, 1. Arquivo de versão mais nova é recusado, dizendo isso |
-| `imagem` | folha | o arquivo da folha; pode faltar |
+| `imagem` | folha | o arquivo da folha; pode faltar. No [projeto 2D](projeto.md), conta a partir da pasta do projeto |
 | `grade.quadro` | folha | `[largura, altura]` de um quadro, em pontos inteiros da folha |
 | `grade.colunas` | folha | quantos quadros por linha |
 | `grade.beira`, `grade.espaco` | folha | a beira da folha e o espaço entre dois vizinhos; sem eles, zero |
@@ -175,4 +175,5 @@ Quem usa as duas encontra os mesmos nomes. A [animação com ossos](animacao.md)
 - **Abrir a imagem:** `imagem` é só o nome do arquivo; quem a leva para a placa é o jogo.
 - **Cena de arquivo:** ligar uma peça de um `.cena.toml` a uma folha de quadros fica para as tarefas que montam o projeto 2D.
 - **Conferir no terminal:** não há comando que confira ou arrume um `.quadros.toml`, como o `cena` faz com a cena; `load_frames` diz os defeitos.
-- **Editor:** não há painel para marcar quadros e avisos com o mouse; o arquivo se escreve à mão ou por código.
+- **Editor:** não há painel para marcar quadros e avisos com o mouse; o arquivo se escreve à mão ou por código. O do personagem que anda nas
+  quatro direções sai pronto do [personagem por partes](personagem-por-partes.md).

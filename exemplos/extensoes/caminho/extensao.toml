@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+[extensao]
+formato = 1
+nome = "caminho"
+versao = "1.0.0"
+sobre = "o caminho mais curto entre dois lugares do mapa, num mapa grande, sem parar o jogo"
+arquivo = "libcaminho.so"
+oferece = ["achar"]

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+
+[pagina.maduro]
+faz = '''
+ligar "eu.colhido"
+dar "limao"
+variavel "colhidos" soma=1
+som "sons/colher.wav"
+fala "@limao.colheu"
+'''
+
+[pagina.colhido]
+chave = "eu.colhido"
+passa = true
+imagem.visivel = false

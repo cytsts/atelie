@@ -1,0 +1,6 @@
+[idioma]
+formato = 1
+nome = "English"
+jogo.nome = "Lemon Island"
+jogo.colher = "Pick a lemon"
+jogo.total = "You have {2} lemons, {1}."

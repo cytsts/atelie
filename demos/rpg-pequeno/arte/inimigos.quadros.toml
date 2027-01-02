@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+[folha]
+formato = 1
+imagem = "arte/inimigos.png"
+grade.quadro = [192, 192]
+grade.colunas = 2
+
+[rato-de-sal]
+quadros = [0, 1]
+tempo = [0.5, 0.45]
+repete = true
+
+[morcego-cego]
+quadros = [2, 3]
+tempo = 0.2
+repete = true
+
+[limo-de-poco]
+quadros = [4, 5]
+tempo = [0.5, 0.45]
+repete = true
+
+[aranha-de-fuligem]
+quadros = [6, 7]
+tempo = [0.5, 0.45]
+repete = true
+
+[toco-andante]
+quadros = [8, 9]
+tempo = [0.5, 0.45]
+repete = true
+
+[brasa-solta]
+quadros = [10, 11]
+tempo = [0.5, 0.45]
+repete = true
+
+[mineiro-oco]
+quadros = [12, 13]
+tempo = [0.5, 0.45]
+repete = true

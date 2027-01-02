@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+
+[pagina.sempre]
+gatilho = "paralelo"
+faz = '''
+musica "eu.musica"
+esperar 60
+'''

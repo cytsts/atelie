@@ -9,7 +9,10 @@
 
 namespace scenes {
 static constexpr float Pi = 3.14159265f, Near = .08f, Deep = 700;       // Deep: metade da profundidade das sombras, em metros
-static constexpr int Tile = 2048;
+// O que cada nível tem. No celular a luz do sol, a sombra dele e a cor são as mesmas; o que sai é o que enfeita.
+static constexpr Effect Shadows{"sombras", Level::Phone}, Reflection{"reflexo", Level::Medium}, Ground{"fundo", Level::Phone}, Darkness{"cantos", Level::Medium}, View_{"cena", Level::Phone}, Halo{"brilho", Level::Medium}, Screen{"tela", Level::Phone};
+static constexpr PerLevel<int> Tile{1024, 2048, 2048};         // lado de cada uma das quatro faixas de sombra, em pontos
+static constexpr PerLevel<float> Meadow{.3f, .7f, 1};          // quanto do capim nasce
 static constexpr float Reach[4] = {13, 40, 125, 480};
 static constexpr TinyImageFormat Hdr = TinyImageFormat_R16G16B16A16_SFLOAT, Far = TinyImageFormat_D32_SFLOAT, One = TinyImageFormat_R8_UNORM, Ready = TinyImageFormat_R8G8B8A8_UNORM;
 static constexpr auto Read = RESOURCE_STATE_SHADER_RESOURCE, Paint = RESOURCE_STATE_RENDER_TARGET, Sink = RESOURCE_STATE_DEPTH_WRITE;
@@ -55,8 +58,8 @@ static Texture* make_noise(Renderer* renderer) {
     return make_texture(renderer, Ready, N, N, levels, 1, all.data());
 }
 
-void Stage::open(Renderer* r, Queue* queue, const World& w) {
-    renderer = r, world = &w, sky_hour = -1;
+void Stage::open(Renderer* r, Queue* queue, const Quality& q, const World& w) {
+    renderer = r, quality = &q, world = &w, sky_hour = -1;
     vertices = make_buffer(DESCRIPTOR_TYPE_VERTEX_BUFFER, w.shape.v.size() * sizeof(Vertex), w.shape.v.data(), false, "pontos");
     indices = make_buffer(DESCRIPTOR_TYPE_INDEX_BUFFER, w.shape.i.size() * 4, w.shape.i.data(), false, "índices");
     std::vector<Place> all;
@@ -70,10 +73,10 @@ void Stage::open(Renderer* r, Queue* queue, const World& w) {
         chosen[f] = make_buffer(DESCRIPTOR_TYPE_VERTEX_BUFFER, places * 6 * sizeof(Place), nullptr, true, "cópias à vista");
     }
     for (uint32_t k = 0; k < std::size(passes); k++) { Pass p = {}; p.a = float4(float(k), 0.f, 0.f, 0.f); passes[k] = make_buffer(DESCRIPTOR_TYPE_UNIFORM_BUFFER, sizeof p, &p, false, "passe"); }
-    noise = make_noise(renderer), shadow = make_target(renderer, Far, Tile * 2, Tile * 2, "sombras"), clock.open(renderer, queue);
+    noise = make_noise(renderer), clock.open(renderer, queue, q);
 }
 void Stage::close() {
-    clock.close(), release(renderer, shadow), release(noise), release(vertices), release(indices), release(sown);
+    clock.close(), release(noise), release(vertices), release(indices), release(sown);
     for (auto*& p : passes) release(p);
     for (int f = 0; f < FramesInFlight; f++) release(frames[f]), release(skies[f]), release(chosen[f]);
 }
@@ -90,12 +93,15 @@ void Stage::remove_shaders() {
     for (auto*& s : shaders) if (s) removeShader(renderer, s), s = nullptr;
 }
 void Stage::add_targets(int w, int h) {
+    const auto part = [&](const Effect& e, int size) { return quality->has(e) ? size : 1; };  // o que este nível não tem fica com um ponto só, que ninguém lê
+    const int tile = quality->pick(Tile);
+    shadow = make_target(renderer, Far, tile * 2, tile * 2, "sombras");
     depth = make_target(renderer, Far, w, h, "fundo"), color = make_target(renderer, Hdr, w, h, "cor", SAMPLE_COUNT_4), color_depth = make_target(renderer, Far, w, h, "fundo da cor", SAMPLE_COUNT_4);
-    mirror = make_target(renderer, Hdr, w / 2, h / 2, "reflexo"), mirror_depth = make_target(renderer, Far, w / 2, h / 2, "fundo do reflexo"), image = make_target(renderer, Ready, w, h, "imagem pronta");
-    for (auto*& c : corners) c = make_target(renderer, One, w, h, "cantos");
-    for (auto*& g : glow) g = make_target(renderer, Hdr, w / 4, h / 4, "brilho");
+    mirror = make_target(renderer, Hdr, part(Reflection, w / 2), part(Reflection, h / 2), "reflexo"), mirror_depth = make_target(renderer, Far, part(Reflection, w / 2), part(Reflection, h / 2), "fundo do reflexo"), image = make_target(renderer, Ready, w, h, "imagem pronta");
+    for (auto*& c : corners) c = make_target(renderer, One, part(Darkness, w), part(Darkness, h), "cantos");
+    for (auto*& g : glow) g = make_target(renderer, Hdr, part(Halo, w / 4), part(Halo, h / 4), "brilho");
 }
-void Stage::remove_targets() { for (RenderTarget** t : {&depth, &color, &color_depth, &mirror, &mirror_depth, &image, &corners[0], &corners[1], &glow[0], &glow[1]}) release(renderer, *t); }
+void Stage::remove_targets() { for (RenderTarget** t : {&shadow, &depth, &color, &color_depth, &mirror, &mirror_depth, &image, &corners[0], &corners[1], &glow[0], &glow[1]}) release(renderer, *t); }
 
 void Stage::add_pipelines() {
     VertexLayout l = {};
@@ -150,7 +156,7 @@ void Stage::aim(const View& v, Frame& f) {
     float before = 0;
     for (int b = 0; b < 4; b++) {
         const float to = Reach[b], open = eye.wide * eye.wide + eye.tall * eye.tall, mid = std::min(to, (before + to) / 2 * (1 + open));
-        const float half = std::ceil(std::sqrt(std::max((to - mid) * (to - mid) + to * to * open, (mid - before) * (mid - before) + before * before * open)) * 4) / 4, texel = 2 * half / Tile;
+        const float half = std::ceil(std::sqrt(std::max((to - mid) * (to - mid) + to * to * open, (mid - before) * (mid - before) + before * before * open)) * 4) / 4, texel = 2 * half / float(quality->pick(Tile));
         Vec3 c = eye.p + eye.front * mid;                   // anda de ponto em ponto do mapa, para a sombra não tremer
         c = side * (std::floor(dot(c, side) / texel) * texel) + high * (std::floor(dot(c, high) / texel) * texel) + s * dot(c, s);
         bands[b] = {c, half}, before = to;
@@ -162,6 +168,8 @@ void Stage::aim(const View& v, Frame& f) {
     const float halves[4] = {bands[0].half, bands[1].half, bands[2].half, bands[3].half};
     f.eye = as4(eye.p, Near), f.front = as4(eye.front, eye.tall), f.right = as4(eye.right, aspect), f.up = as4(eye.up, 0), f.bands = four(halves), f.reach = four(Reach);
     f.screen = float4(float(image->mWidth), float(image->mHeight), 1 / float(image->mWidth), 1 / float(image->mHeight));
+
+    f.level = float4(quality->has(Darkness) ? 1.f : 0.f, quality->has(Reflection) ? 1.f : 0.f, quality->has(Halo) ? .06f : 0.f, float(quality->pick(Tile)));
 
     const Tuning& t = tuning;
     const Vec3 light = sky.light * t.sun;
@@ -240,7 +248,7 @@ void Stage::draw_meadows(Cmd* cmd) {
             const Vec3 d = c.middle - eye.p;
             const float z = dot(d, eye.front), away = std::max(0.f, length(d) - 6.4f), r = 7.5f;
             if (away > m.reach || z < -r || std::fabs(dot(d, eye.right)) > z * eye.wide + r * 1.3f) continue;
-            const uint32_t count = uint32_t(float(c.count) * (1 - .72f * smooth(.18f, .8f, away / m.reach)));             // de longe, menos moitas
+            const uint32_t count = uint32_t(float(c.count) * quality->pick(Meadow) * (1 - .72f * smooth(.18f, .8f, away / m.reach)));             // de longe, menos moitas
             if (count) cmdDrawIndexedInstanced(cmd, m.blade.count, m.blade.first, count, 0, before + c.first), triangles += size_t(m.blade.count / 3) * count;
         }
         before += uint32_t(m.places.size());
@@ -251,7 +259,7 @@ void Stage::screen_pass(Cmd* cmd, int, Recipe k, uint32_t mode, RenderTarget* to
     cmdBindPipeline(cmd, pipelines[k]), cmdBindDescriptorSet(cmd, mode, per_pass), cmdDraw(cmd, 3, 0);
     unbind_targets(cmd), transition(cmd, {{to, Paint, Read}});
 }
-RenderTarget* Stage::draw(Cmd* cmd, int f, const View& v, const std::function<void()>& on_top) {
+RenderTarget* Stage::draw(Cmd* cmd, int f, const View& v) {
     if (std::fabs(v.hour - sky_hour) > .004f) sky.compute(v.hour), sky_hour = v.hour;
     memcpy(skies[f]->pCpuMappedAddress, sky.table.data(), sky.table.size() * sizeof(Vec4));
     Frame data = {};
@@ -259,32 +267,33 @@ RenderTarget* Stage::draw(Cmd* cmd, int f, const View& v, const std::function<vo
 
     clock.begin(cmd, f);
     const auto use = [&](Recipe k, uint32_t pass) { cmdBindPipeline(cmd, pipelines[k]), cmdBindDescriptorSet(cmd, uint32_t(f), per_frame), cmdBindDescriptorSet(cmd, pass, per_pass); };
-    clock.measure(cmd, "sombras", [&] {
+    clock.measure(cmd, Shadows, [&] {
+        const uint32_t tile = uint32_t(quality->pick(Tile));
         transition(cmd, {{shadow, Read, Sink}}), bind_targets(cmd, {}, LOAD_ACTION_DONTCARE, shadow, LOAD_ACTION_CLEAR);
         for (uint32_t b = 0; b < 4; b++) {
-            const uint32_t x = (b & 1) * Tile, y = (b >> 1) * Tile;
-            cmdSetViewport(cmd, float(x), float(y), float(Tile), float(Tile), 0, 1), cmdSetScissor(cmd, x, y, Tile, Tile), use(Shadow, 2 + b), draw_batches(cmd, f, 2 + b);
+            const uint32_t x = (b & 1) * tile, y = (b >> 1) * tile;
+            cmdSetViewport(cmd, float(x), float(y), float(tile), float(tile), 0, 1), cmdSetScissor(cmd, x, y, tile, tile), use(Shadow, 2 + b), draw_batches(cmd, f, 2 + b);
         }
         unbind_targets(cmd), transition(cmd, {{shadow, Sink, Read}});
     });
-    clock.measure(cmd, "reflexo", [&] {
+    clock.measure(cmd, Reflection, [&] {
         transition(cmd, {{mirror, Read, Paint}, {mirror_depth, Read, Sink}}), bind_targets(cmd, {mirror}, LOAD_ACTION_CLEAR, mirror_depth, LOAD_ACTION_CLEAR);
         use(MirrorMesh, 1), draw_batches(cmd, f, 1), use(MirrorSky, 1), cmdDraw(cmd, 3, 0);
         unbind_targets(cmd), transition(cmd, {{mirror, Paint, Read}, {mirror_depth, Sink, Read}});
     });
-    clock.measure(cmd, "fundo e cantos", [&] {
+    clock.measure(cmd, Ground, [&] {
         transition(cmd, {{depth, Read, Sink}}), bind_targets(cmd, {}, LOAD_ACTION_DONTCARE, depth, LOAD_ACTION_CLEAR), use(Depth, 0), draw_batches(cmd, f, 0);
         unbind_targets(cmd), transition(cmd, {{depth, Sink, Read}});
-        screen_pass(cmd, f, Corners, 0, corners[0]), screen_pass(cmd, f, Corners, 1, corners[1]);
     });
-    clock.measure(cmd, "cena", [&] {
+    clock.measure(cmd, Darkness, [&] { screen_pass(cmd, f, Corners, 0, corners[0]), screen_pass(cmd, f, Corners, 1, corners[1]); });
+    clock.measure(cmd, View_, [&] {
         transition(cmd, {{color, Read, Paint}, {color_depth, Read, Sink}}), bind_targets(cmd, {color}, LOAD_ACTION_CLEAR, color_depth, LOAD_ACTION_CLEAR);
         use(Mesh, 0), draw_batches(cmd, f, 0), draw_meadows(cmd), use(Sky_, 0), cmdDraw(cmd, 3, 0), use(Water, 0), cmdDraw(cmd, 6, 0);
         unbind_targets(cmd), transition(cmd, {{color, Paint, Read}, {color_depth, Sink, Read}});
     });
-    clock.measure(cmd, "tela", [&] {
-        for (uint32_t k = 0; k < 3; k++) screen_pass(cmd, f, Glow, k, glow[k % 2]);
-        transition(cmd, {{image, Read, Paint}}), bind_targets(cmd, {image}, LOAD_ACTION_DONTCARE), use(Final, 0), cmdDraw(cmd, 3, 0), on_top();
+    clock.measure(cmd, Halo, [&] { for (uint32_t k = 0; k < 3; k++) screen_pass(cmd, f, Glow, k, glow[k % 2]); });
+    clock.measure(cmd, Screen, [&] {
+        transition(cmd, {{image, Read, Paint}}), bind_targets(cmd, {image}, LOAD_ACTION_DONTCARE), use(Final, 0), cmdDraw(cmd, 3, 0);
         unbind_targets(cmd), transition(cmd, {{image, Paint, Read}});
     });
     clock.end(cmd);

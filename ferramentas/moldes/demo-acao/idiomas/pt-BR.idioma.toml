@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+[idioma]
+formato = 1
+nome = "Português do Brasil"
+menu.nome = "NOME DO JOGO"
+menu.continuar = "Continuar"
+menu.jogar = "Jogar"
+menu.sair = "Sair"
+jogo.placar = "{1} de {2} moedas, {3} s"
+jogo.pausar = "Pausa"
+pausa.titulo = "Pausa"
+pausa.seguir = "Voltar ao jogo"
+pausa.menu = "Ir para o menu"
+fim.ganhou = "Você ganhou!"
+fim.perdeu = "O tempo acabou"
+fim.detalhe = "{1} moedas em {2} segundos."
+fim.de_novo = "Jogar de novo"

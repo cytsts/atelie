@@ -160,7 +160,7 @@ static bool unpack(File& f) {
         if (!m.buffer->data || v.size > Full || (all += v.size) > Full || m.offset > m.buffer->size) return false;
         f.opened[i].resize(v.size);
         const Squeeze kind = m.mode == cgltf_meshopt_compression_mode_triangles ? Squeeze::Triangles : m.mode == cgltf_meshopt_compression_mode_indices ? Squeeze::Indices : Squeeze::Points;
-        if (!unsqueeze(f.opened[i].data(), m.count, m.stride, static_cast<const uint8_t*>(m.buffer->data) + m.offset, m.size, kind, Filter(m.filter))) return false;
+        if (!unsqueeze(f.opened[i].data(), m.count, m.stride, static_cast<const uint8_t*>(m.buffer->data) + m.offset, m.size, kind, SqueezeFilter(m.filter))) return false;
         f.buffers[i].data = f.opened[i].data(), f.buffers[i].size = v.size;
         v.buffer = &f.buffers[i], v.offset = 0, v.has_meshopt_compression = false;
     }
@@ -270,6 +270,11 @@ std::optional<Model> measure(const std::string& path, std::string& why) {
     return out;
 }
 
+static bool ends(std::string_view file, std::string_view how) {  // MESA.GLB também é modelo
+    return file.size() > how.size() && std::equal(how.rbegin(), how.rend(), file.rbegin(), [](char a, char b) { return a == (b >= 'A' && b <= 'Z' ? b + 32 : b); });
+}
+bool is_model(std::string_view file) { return ends(file, ".glb") || ends(file, ".gltf"); }
+
 // ---- a malha para desenhar ----
 struct Packed { std::vector<uint8_t> own; const uint8_t* data = nullptr; size_t size = 0; };  // o PNG ou JPEG, ainda fechado; `own` vazio se ele está no .glb
 static Packed packed(const cgltf_image& i, const std::string& folder) {
@@ -355,8 +360,8 @@ static void add_piece(Pieces& to, const cgltf_data& data, const cgltf_primitive&
     if (p.type == cgltf_primitive_type_triangle_fan) for (size_t i = 1; i + 1 < count; i++) face(corner(0), corner(i), corner(i + 1));
 }
 
-// Fecha a malha: os materiais, um trecho para cada um, as imagens, e arruma. Falso, com o motivo, se não há o que desenhar.
-static bool wrap(Pieces& from, const cgltf_data& data, const std::string& path, std::string& why) {
+// Os materiais, e um trecho para cada um. Falso, com o motivo, se não há o que desenhar.
+static bool parts(Pieces& from, const cgltf_data& data, std::string& why) {
     Mesh& out = from.mesh;
     for (size_t i = 0; i < data.materials_count; i++) out.materials.push_back(material(data, data.materials[i]));
     out.levels.emplace_back();
@@ -365,7 +370,13 @@ static bool wrap(Pieces& from, const cgltf_data& data, const std::string& path, 
         out.levels[0].parts.push_back({which < 0 ? int(out.materials.size()) - 1 : which, uint32_t(out.indices.size()), uint32_t(list.size())});
         out.indices.insert(out.indices.end(), list.begin(), list.end());
     }
-    if (out.indices.empty()) return why = "o modelo não tem nenhuma face", false;
+    if (out.indices.empty()) why = "o modelo não tem nenhuma face";
+    return !out.indices.empty();
+}
+// Fecha a malha: os materiais, os trechos, as imagens, e arruma.
+static bool wrap(Pieces& from, const cgltf_data& data, const std::string& path, std::string& why) {
+    if (!parts(from, data, why)) return false;
+    Mesh& out = from.mesh;
     const size_t slash = path.rfind('/');
     std::vector<Packed> closed;
     size_t open = 0;
@@ -374,7 +385,8 @@ static bool wrap(Pieces& from, const cgltf_data& data, const std::string& path, 
         const Pixels size = image_size(k.data, k.size);
         if ((open += k.own.size() + size_t(size.width) * size_t(size.height) * 4) > Full * 2) return why = "as imagens do modelo, abertas, passam de 4 GB: use imagens menores", false;
     }
-    out.images.resize(closed.size());
+    out.images.resize(closed.size()), out.image_files.resize(closed.size());
+    for (size_t i = 0; i < data.images_count; i++) if (const std::string name = data.images[i].buffer_view ? "" : beside(data.images[i].uri); !name.empty()) out.image_files[i] = (slash == path.npos ? "" : path.substr(0, slash + 1)) + name;
     parallel(closed.size(), [&](size_t from_image, size_t to) { for (size_t i = from_image; i < to; i++) out.images[i] = decode_image(closed[i].data, closed[i].size, 4); }, 1);
     finish(out);
     return true;
@@ -385,24 +397,119 @@ static std::string no_image(const cgltf_data& data) {       // o motivo, se o mo
     return {};
 }
 
+// Os pontos e as faces de tudo o que aparece no arquivo, ainda sem materiais nem imagens. Falso, com o motivo, se algo não serve.
+static bool shape(Pieces& all, const cgltf_data& data, std::string& why) {
+    if (why = no_image(data); !why.empty()) return false;
+    const auto all_seen = seen(data, why);
+    if (!why.empty()) return false;
+    for (const Seen& s : all_seen) for (size_t k = 0; k < s.node->mesh->primitives_count; k++) {
+        const cgltf_primitive& p = s.node->mesh->primitives[k];
+        const auto* at = find(p, cgltf_attribute_type_position);
+        if (!at) continue;
+        const auto here = placed(p, *at, s, why);
+        if (!why.empty()) return false;
+        add_piece(all, data, p, here, s, nullptr);
+    }
+    return true;
+}
+
 std::optional<Mesh> load_mesh(const std::string& path, std::string& why) {
+    const File file = open(path, why);
+    Pieces all;
+    if (!file.data || !shape(all, *file.data, why) || !wrap(all, *file.data, path, why)) return std::nullopt;
+    return std::move(all.mesh);
+}
+
+std::optional<std::vector<std::string>> model_parts(const std::string& path, std::string& why) {
+    const File file = open(path, why);
+    Pieces all;
+    if (!file.data || !shape(all, *file.data, why) || !parts(all, *file.data, why)) return std::nullopt;
+    std::vector<std::string> names;
+    for (const Material& m : all.mesh.materials) names.push_back(m.name);
+    return names;
+}
+
+std::optional<std::vector<std::string>> model_files(const std::string& path, std::string& why) {
     const File file = open(path, why);
     if (!file.data) return std::nullopt;
     const cgltf_data& data = *file.data;
-    if (why = no_image(data); !why.empty()) return std::nullopt;
-    const auto all_seen = seen(data, why);
-    if (!why.empty()) return std::nullopt;
+    std::vector<std::string> files;
+    const auto outside = [](const char* uri) { const std::string_view u = uri ? uri : ""; return !u.empty() && !u.starts_with("data:"); };
+    for (size_t i = 0; i < data.buffers_count; i++) if (outside(data.buffers[i].uri)) files.push_back(beside(data.buffers[i].uri));  // já conferidos, em `unreadable`
+    for (size_t i = 0; i < data.images_count; i++) if (const cgltf_image& image = data.images[i]; !image.buffer_view && outside(image.uri)) {
+        if (const std::string name = beside(image.uri); !name.empty()) files.push_back(name);
+        else return why = "a imagem " + plain(image.uri).substr(0, 200) + " fica fora da pasta do modelo: ponha ao lado dele, com nome simples", std::nullopt;
+    }
     Pieces all;
+    if (!shape(all, data, why) || !wrap(all, data, path, why)) return std::nullopt;
+    // Toda imagem que um material usa tem de abrir. A que só serve de outra versão, como a WebP ao lado da PNG, pode faltar.
+    for (size_t i = 0; i < data.textures_count; i++) if (const cgltf_image* image = data.textures[i].image; image && all.mesh.images[size_t(image - data.images)].data.empty()) {
+        const bool inner = image->buffer_view || !outside(image->uri);
+        return why = inner ? "a imagem número " + std::to_string(image - data.images + 1) + ", de dentro do arquivo, não é PNG nem JPEG" : "a imagem " + beside(image->uri) + " falta, ou não é PNG nem JPEG", std::nullopt;
+    }
+    std::sort(files.begin(), files.end()), files.erase(std::unique(files.begin(), files.end()), files.end());
+    return files;
+}
+
+std::string barred_model(const std::string& path, const Forbids& forbids) {
+    if (std::string wrong = forbids(path); !wrong.empty()) return wrong;
+    const std::vector<uint8_t> bytes = load_file(path);
+    cgltf_options options{};
+    cgltf_data* raw = nullptr;
+    if (bytes.empty() || cgltf_parse(&options, bytes.data(), bytes.size(), &raw) != cgltf_result_success) return "";  // quem for ler diz o que ele tem
+    const std::unique_ptr<cgltf_data, void (*)(cgltf_data*)> data(raw, cgltf_free);
+    const auto pulled = [&](const char* uri) {
+        const std::string name = std::string_view(uri ? uri : "").starts_with("data:") ? "" : beside(uri);
+        const std::string wrong = name.empty() ? "" : forbids(path.substr(0, path.rfind('/') + 1) + name);
+        return wrong.empty() ? "" : name + ", ao lado dele: " + wrong;
+    };
+    std::string wrong;
+    for (size_t i = 0; i < raw->buffers_count && wrong.empty(); i++) wrong = pulled(raw->buffers[i].uri);
+    for (size_t i = 0; i < raw->images_count && wrong.empty(); i++) wrong = pulled(raw->images[i].uri);
+    return wrong;
+}
+
+// ---- a malha para conferir ----
+std::optional<Workpiece> load_workpiece(const std::string& path, std::string& why) {
+    const File file = open(path, why);
+    if (!file.data) return std::nullopt;
+    const auto all_seen = seen(*file.data, why);
+    if (!why.empty()) return std::nullopt;
+    Workpiece out;
+    bool normals = true, uvs = true;                        // faltou num trecho, a peça não tem
     for (const Seen& s : all_seen) for (size_t k = 0; k < s.node->mesh->primitives_count; k++) {
         const cgltf_primitive& p = s.node->mesh->primitives[k];
         const auto* at = find(p, cgltf_attribute_type_position);
         if (!at) continue;
         const auto here = placed(p, *at, s, why);
         if (!why.empty()) return std::nullopt;
-        add_piece(all, data, p, here, s, nullptr);
+        const auto *normal = find(p, cgltf_attribute_type_normal), *uv = find(p, cgltf_attribute_type_texcoord);
+        auto given = normal ? points(*normal) : std::vector<Vec3>();
+        if (auto turns = s.bones; !turns.empty()) { for (Affine& b : turns) b.at = {}; pose(given, p, turns); }
+        const auto spread = uv ? floats(*uv, 2) : std::vector<float>();
+        normals = normals && given.size() == here.size(), uvs = uvs && spread.size() == here.size() * 2;
+        // A normal gira com a peça, como em `add_piece`, mas fica do tamanho com que veio: é ele que se confere.
+        const Vec3 nx = cross(s.at.y, s.at.z), ny = cross(s.at.z, s.at.x), nz = cross(s.at.x, s.at.y);
+        const bool mirrored = dot(s.at.x, nx) < 0;
+        const uint32_t first = uint32_t(out.positions.size());
+        out.positions.insert(out.positions.end(), here.begin(), here.end());
+        for (size_t i = 0; normals && i < here.size(); i++) {
+            const Vec3 n = given[i], turned = upright(nx * n.x + ny * n.y + nz * n.z) * (mirrored ? -1.f : 1.f);
+            const float was = length(n), now = length(turned);
+            out.normals.push_back(now > 0 && std::isfinite(now) ? turned * (was / now) : upright(n));
+        }
+        for (size_t i = 0; uvs && i < here.size(); i++) out.uvs.push_back({spread[i * 2], spread[i * 2 + 1]});
+        const size_t count = p.indices ? p.indices->count : here.size();
+        const auto corner = [&](size_t i) { return first + uint32_t(p.indices ? cgltf_accessor_read_index(p.indices, i) : i); };
+        const auto face = [&](uint32_t a, uint32_t b, uint32_t c) { out.indices.insert(out.indices.end(), {a, mirrored ? c : b, mirrored ? b : c}); };
+        if (p.type == cgltf_primitive_type_triangles) for (size_t i = 0; i + 2 < count; i += 3) face(corner(i), corner(i + 1), corner(i + 2));
+        if (p.type == cgltf_primitive_type_triangle_strip) for (size_t i = 0; i + 2 < count; i++) face(corner(i), corner(i + 1 + i % 2), corner(i + 2 - i % 2));
+        if (p.type == cgltf_primitive_type_triangle_fan) for (size_t i = 1; i + 1 < count; i++) face(corner(0), corner(i), corner(i + 1));
     }
-    if (!wrap(all, data, path, why)) return std::nullopt;
-    return std::move(all.mesh);
+    if (!normals) out.normals.clear();
+    if (!uvs) out.uvs.clear();
+    if (out.indices.empty()) return why = "o modelo não tem nenhuma face", std::nullopt;
+    return out;
 }
 
 // ---- o personagem: a malha parada, os ossos e os movimentos ----

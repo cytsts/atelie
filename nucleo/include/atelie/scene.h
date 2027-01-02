@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // A cena: peças com nome, pai e campos, num texto que serve a 2D e a 3D. O formato está em docs/formato-da-cena.md.
 #pragma once
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -54,15 +55,19 @@ struct Piece {
 struct Flaw {                                               // o que está errado, onde, e o que fazer
     std::string piece, field, what;
     int line = 0;                                           // zero quando a cena não veio de um arquivo
+    std::string file = {};                                  // só quando se leem vários de uma vez, como as fichas; aí `say` começa por ele
     std::string say() const;
 };
 using Flaws = std::vector<Flaw>;
+// Por que o arquivo que está em `path` não pode ser lido nem gravado, ou nada. Quem atende um agente a preenche; sem ela, tudo vale.
+using Forbids = std::function<std::string(const std::string& path)>;
 
 // O lugar da peça a partir do pai, sem contar o dele. Giro de 90 em 90 graus sai exato: os eixos só trocam de lugar e de sinal.
 Affine own_place(const Piece&, bool flat);
 
 class Scene {
 public:
+    static constexpr int Format = 1;                        // a versão do arquivo que este Ateliê grava. Só sobe em mudança que quebra, e o leitor segue lendo as anteriores: docs/formatos.md
     bool flat = false;                                      // 2D: em pontos, com y para baixo. 3D: em metros, com z para cima
     std::string heading;                                    // os comentários do topo do arquivo, como o da licença
     Piece self;                                             // o que é da cena inteira
@@ -70,6 +75,7 @@ public:
                                                             // "porta/trinco" guarda só o que esta porta tem de diferente da original
 
     std::string new_id(std::string_view name) const;        // "Árvore grande" vira algo como "arvore-grande-k3f9q", que ninguém usa
+    std::string new_id(std::string_view name, size_t& last) const;  // sem sorteio: "arvore-grande-00008", o primeiro livre depois de `last`, que anda até ele
     std::vector<std::string> children(std::string_view id) const;  // "" dá as que não têm pai
     std::map<std::string, Piece, std::less<>> remove(const std::string& id);  // ela e tudo o que está nela; devolve o que saiu
     Affine place(std::string_view id) const;                // na cena, com o lugar dos pais; em graus no arquivo, aqui já girado

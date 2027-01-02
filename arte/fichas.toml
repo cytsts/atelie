@@ -1,0 +1,324 @@
+# SPDX-License-Identifier: MIT
+# Gerado por arte/fazer.py: não edite. Arte de outra pessoa vai em outra pasta, com o fichas.toml dela.
+
+[[arquivo]]
+nome = "azulejos/empurra-caixas.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/tiles.py"
+licenca = "CC0-1.0"
+para = "chão, parede, alvo, caixa, caixa no alvo, buraco, gelo e porta"
+
+[[arquivo]]
+nome = "azulejos/terrenos.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/tiles.py"
+licenca = "CC0-1.0"
+para = "grama, terra, pedra e água, com as bordas de 47 e de 16"
+
+[[arquivo]]
+nome = "mesa/baralho.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/games.py"
+licenca = "CC0-1.0"
+para = "as 52 cartas, o verso, dois coringas e a carta em branco"
+
+[[arquivo]]
+nome = "mesa/domino.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/games.py"
+licenca = "CC0-1.0"
+para = "as 28 pedras de dominó e o verso"
+
+[[arquivo]]
+nome = "mesa/pecas.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/games.py"
+licenca = "CC0-1.0"
+para = "peças de damas e de xadrez, nas duas cores"
+
+[[arquivo]]
+nome = "mesa/tabuleiro-madeira.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/games.py"
+licenca = "CC0-1.0"
+para = "tabuleiro de oito por oito, de madeira"
+
+[[arquivo]]
+nome = "mesa/tabuleiro-verde.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/games.py"
+licenca = "CC0-1.0"
+para = "tabuleiro de oito por oito, verde e creme"
+
+[[arquivo]]
+nome = "musicas/aventura.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "fase, masmorra e batalha"
+
+[[arquivo]]
+nome = "musicas/passeio.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "menu, vila e jogo de tabuleiro"
+
+[[arquivo]]
+nome = "personagens/anciao.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/people.py"
+licenca = "CC0-1.0"
+para = "ancião, visto de cima: parar e andar nas quatro direções"
+
+[[arquivo]]
+nome = "personagens/guarda.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/people.py"
+licenca = "CC0-1.0"
+para = "guarda, visto de cima: parar e andar nas quatro direções"
+
+[[arquivo]]
+nome = "personagens/heroi-de-lado.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/people.py"
+licenca = "CC0-1.0"
+para = "herói de plataforma: parar, andar, pular, cair, golpe"
+
+[[arquivo]]
+nome = "personagens/heroi.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/people.py"
+licenca = "CC0-1.0"
+para = "herói, visto de cima: parar e andar nas quatro direções"
+
+[[arquivo]]
+nome = "personagens/heroina.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/people.py"
+licenca = "CC0-1.0"
+para = "heroína, visto de cima: parar e andar nas quatro direções"
+
+[[arquivo]]
+nome = "personagens/inimigos.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/people.py"
+licenca = "CC0-1.0"
+para = "geleia, morcego e besouro, com quatro quadros cada um"
+
+[[arquivo]]
+nome = "sons/acerto.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "resposta certa ou jogada boa"
+
+[[arquivo]]
+nome = "sons/aviso.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "algo pede atenção"
+
+[[arquivo]]
+nome = "sons/captura.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "tomar uma peça"
+
+[[arquivo]]
+nome = "sons/carta.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "pôr uma carta na mesa"
+
+[[arquivo]]
+nome = "sons/clique.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "apertar um botão"
+
+[[arquivo]]
+nome = "sons/derrota.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "perder a partida ou a vida"
+
+[[arquivo]]
+nome = "sons/embaralhar.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "embaralhar o baralho"
+
+[[arquivo]]
+nome = "sons/empurrar.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "a caixa arrasta no chão"
+
+[[arquivo]]
+nome = "sons/erro.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "jogada que não vale"
+
+[[arquivo]]
+nome = "sons/escolher.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "passar de um botão para outro"
+
+[[arquivo]]
+nome = "sons/explosao.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "a bomba ou o inimigo estoura"
+
+[[arquivo]]
+nome = "sons/golpe.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "a espada corta o ar"
+
+[[arquivo]]
+nome = "sons/machuca.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "o herói se fere"
+
+[[arquivo]]
+nome = "sons/moeda.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "pegar uma moeda"
+
+[[arquivo]]
+nome = "sons/pancada.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "o golpe acerta"
+
+[[arquivo]]
+nome = "sons/passo-1.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "o pé na terra"
+
+[[arquivo]]
+nome = "sons/passo-2.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "o outro pé, para alternar com o primeiro"
+
+[[arquivo]]
+nome = "sons/peca.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "mover uma peça no tabuleiro"
+
+[[arquivo]]
+nome = "sons/pedra.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "pôr uma pedra de dominó na mesa"
+
+[[arquivo]]
+nome = "sons/poder.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "ganhar uma habilidade ou uma vida"
+
+[[arquivo]]
+nome = "sons/porta.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "a porta abre"
+
+[[arquivo]]
+nome = "sons/pouso.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "o herói toca o chão"
+
+[[arquivo]]
+nome = "sons/pulo-duplo.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "o segundo salto, no ar"
+
+[[arquivo]]
+nome = "sons/pulo.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "o herói salta"
+
+[[arquivo]]
+nome = "sons/salvar.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "a partida foi guardada"
+
+[[arquivo]]
+nome = "sons/tempo.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "o relógio está no fim"
+
+[[arquivo]]
+nome = "sons/vitoria.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "ganhar a partida ou a fase"
+
+[[arquivo]]
+nome = "sons/voltar.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "fechar uma tela"
+
+[[arquivo]]
+nome = "tela/botoes.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/screen.py"
+licenca = "CC0-1.0"
+para = "botões que se esticam, em quatro cores e quatro estados"
+
+[[arquivo]]
+nome = "tela/icones.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/screen.py"
+licenca = "CC0-1.0"
+para = "48 ícones de menu e de jogo"
+
+[[arquivo]]
+nome = "tela/paineis.png"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/screen.py"
+licenca = "CC0-1.0"
+para = "painéis que se esticam: claro, escuro e de madeira"

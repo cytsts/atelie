@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: MIT
+# Um tipo de ficha do formato 1, com um campo de cada espécie. Quem diz o que se lê daqui é o .esperado ao lado.
+[tipo]
+formato = 1
+nome = "Heróis"
+sobre = "Quem o jogador leva: \"até três\""
+
+[campos.nome]
+nome = "Nome"
+tipo = "texto"
+ate = 10000
+padrao = ""
+
+[campos.vida]
+nome = "Vida"
+sobre = "quanto aguenta"   # no arquivo do tipo, o comentário vale em qualquer linha
+tipo = "inteiro"
+de = -10
+ate = 9999
+padrao = 100
+
+[campos.sorte]
+tipo = "numero"
+de = 0
+ate = 1
+padrao = 0.25
+
+[campos.voa]
+tipo = "sim"
+padrao = true
+
+[campos.oficio]
+nome = "Ofício"
+tipo = "escolha"
+opcoes = ["ferreira", "curandeiro"]
+padrao = "curandeiro"
+
+[campos.mestre]
+tipo = "ficha"
+aponta = "heroi"
+
+[campos.amigos]
+nome = "Amigos"
+sobre = "quem entra junto"
+tipo = "fichas"
+aponta = "heroi"
+ate = 2

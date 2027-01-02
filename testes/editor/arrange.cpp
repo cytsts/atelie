@@ -201,6 +201,17 @@ static void moving() {
     check(let_go(a) && near(float(loose[2]), -40, .2f) && loose[2] != -45 && loose[0] == 0 && loose[1] == 0, "solto da grade, o giro é o que o ponteiro deu");
     a.undo();
 
+    // Solta onde o comando não aceita, a peça volta, e o motivo não se perde.
+    Scene wound = start;
+    wound.pieces["a"].fields.insert_or_assign("lugar.giro", Vec3{0, 0, 36000});  // cem voltas: o limite do giro
+    Arrange c(wound);
+    c.chosen = "a";
+    carry(c, turned(0), turned(40));
+    check(c.refused.empty() && !let_go(c) && c.refused.find("girar: giro: 36045 passa do limite") != std::string::npos, "solta além do limite, o arrasto não entra, e diz por quê: " + c.refused);
+    check(c.scene() == wound && c.shown().pieces.at("a") == wound.pieces.at("a") && c.changes == 0 && !c.undo(), "e a peça volta para onde estava, sem virar passo");
+    carry(c, turned(0), turned(-40));
+    check(c.refused.empty() && let_go(c) && c.refused.empty() && field(c, "a", "lugar.giro") == Value(Vec3{0, 0, 35955}), "o arrasto seguinte começa sem o motivo do anterior");
+
     // O projeto diz o passo.
     Scene fine = start;
     fine.self.fields.insert_or_assign("grade.passo", .25), fine.self.fields.insert_or_assign("grade.giro", 90);
@@ -264,7 +275,10 @@ static void by_number() {
     check(a.set("em", 0, "2,5").empty() && a.set("em", 2, " -0.75 ").empty() && field(a, "b", "lugar.em") == Value(Vec3{2.5f, 0, -.75f}), "o lugar por número, com vírgula ou com ponto");
     check(a.set("giro", 2, "90").empty() && a.set("giro", 0, "+33.3").empty() && field(a, "b", "lugar.giro") == Value(Value::Numbers{33.3, 0, 90}) && a.numbers("giro")[2] == 90 && a.numbers("em")[0] == 2.5, "e o giro, fora dos passos de 15 graus se quiser");
     check(a.changes == 4 && a.undo() && a.undo() && a.undo() && a.undo() && a.scene() == start, "cada número é um comando, e se desfaz");
-    const std::pair<const char*, const char*> bad[] = {{"", "não é um número"}, {"dois", "não é um número"}, {"1.2.3", "não é um número"}, {"1e999", "não é um número"}, {"3 m", "não é um número"}, {"2000000", "passa do limite"}};
+    const int changes = a.changes;
+    check(a.set("em", 1, "").empty() && a.set("giro", 0, " \t").empty() && a.scene() == start && a.changes == changes && !a.undo(), "texto vazio mantém o valor, sem aviso e sem virar passo");
+    check(a.redo() && a.undo() && a.scene() == start, "e não apaga o que se podia refazer");
+    const std::pair<const char*, const char*> bad[] = {{"+", "não é um número"}, {"dois", "não é um número"}, {"1.2.3", "não é um número"}, {"1e999", "não é um número"}, {"3 m", "não é um número"}, {"2000000", "passa do limite"}};
     for (const auto& [text, said] : bad) check(a.set("em", 1, text).find(said) != std::string::npos && a.scene() == start, std::string("número que não serve é recusado com o motivo: ") + text);
     check(!a.set("escala", 0, "2").empty() && !a.set("em", 3, "2").empty() && a.scene() == start, "só há em e giro, em três eixos");
     check(a.run({"mover peca=\"a\" em=[0, 4, 1.5]"}).ok && same(a.targets()[0].place.at, {0, 4, 1.5f}) && !a.run({"voar"}).ok, "qualquer comando do núcleo passa, e a vista acompanha");
@@ -350,10 +364,26 @@ static void looking() {
     check(near(a.sight.yaw, turned.yaw) && !let_go(a), "e um clique parado não gira a câmera");
 }
 
+// As fichas do jogo no mesmo editor da cena: uma fila só de desfazer, e a vista só se refaz no passo que é dela.
+static void with_cards() {
+    Flaws flaws;
+    auto cards = Cards::read({{"item.tipo.toml", "[tipo]\nformato = 1\nnome = \"Itens\"\n[campos.preco]\ntipo = \"inteiro\"\nde = 0\nate = 99\npadrao = 1\n"}, {"item.fichas.toml", "[fichas]\nformato = 1\n[anel]\n"}}, flaws);
+    check(cards.has_value(), "as fichas do teste são lidas");
+    if (!cards) return;
+    Arrange a(walls({6, 0, 1.5f}, 0), {}, {}, {}, *cards);
+    const Scene start = a.scene();
+    const auto price = [&] { return *a.commands().cards().value("item", "anel", "preco"); };
+    check(a.run({"mover peca=\"b\" em=[7, 0, 1.5]"}).ok && a.commands().run("mudar_ficha tipo=\"item\" nome=\"anel\" campo=\"preco\" valor=5").ok && a.undoable() == 2 && a.changes == 1, "a cena e as fichas mudam pelo mesmo editor, e contam na mesma fila");
+    std::string what;
+    check(a.undo(&what) && what.starts_with("mudar_ficha") && price() == Value(1) && a.changes == 1 && !(a.scene() == start), "o primeiro desfazer é o da ficha, que foi a última, e a cena fica");
+    check(a.undo(&what) && what.starts_with("mover") && a.scene() == start && a.changes == 2 && near(a.shown().place("b").at, {6, 0, 1.5f}), "o segundo é o da cena, e a vista acompanha");
+    check(!a.undo(&what) && what.empty() && a.redo() && a.redo(&what) && what.starts_with("mudar_ficha") && price() == Value(5) && !a.redo(), "refazer põe os dois de volta, na ordem em que vieram");
+}
+
 int main(int argc, char** argv) {
     const std::filesystem::path folder = std::filesystem::path(argc > 1 ? argv[1] : ".") / "montar";
     std::filesystem::remove_all(folder);
-    sight(), picking(), choosing(), moving(), snapping(), by_number(), shapes(folder), looking();
+    sight(), picking(), choosing(), moving(), snapping(), by_number(), shapes(folder), looking(), with_cards();
     printf("%d conferências, %d erros\n", done, errors);
     return errors ? 1 : 0;
 }

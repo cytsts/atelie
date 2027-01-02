@@ -41,6 +41,7 @@ struct Mesh {
     std::vector<Level> levels;                              // da inteira para a mais leve; ao menos uma
     std::vector<Material> materials;
     std::vector<Pixels> images;                             // RGBA; vazia se não deu para ler
+    std::vector<std::string> image_files;                   // de que arquivo veio cada uma, para quem relê a que muda; vazio, ou faltando no fim: de nenhum
     Vec3 middle;
     float radius = 0;                                       // a bola que guarda tudo
     std::vector<Pull> pulls;                                // na malha com ossos, um por ponto; nas outras, vazia. Os ossos estão em `animation.h`
@@ -57,7 +58,7 @@ Solid solid(const Mesh&, float error = .02f);
 
 // Abre uma lista comprimida como a EXT_meshopt_compression do glTF pede. Falso se o que veio está estragado.
 enum class Squeeze { Points, Triangles, Indices };
-enum class Filter { Plain, Octahedral, Quaternion, Exponential };
-bool unsqueeze(void* to, size_t count, size_t stride, const uint8_t* from, size_t bytes, Squeeze, Filter);
+enum class SqueezeFilter { Plain, Octahedral, Quaternion, Exponential };
+bool unsqueeze(void* to, size_t count, size_t stride, const uint8_t* from, size_t bytes, Squeeze, SqueezeFilter);
 
 }  // namespace atelie

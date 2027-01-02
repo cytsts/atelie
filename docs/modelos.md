@@ -7,10 +7,11 @@ O motor lê um modelo, faz versões cada vez mais leves dele e desenha milhares 
 ```
 build/modelos/modelos                              # as colunas da foto, na janela
 build/modelos/modelos casa.glb                     # um modelo seu
-build/modelos/modelos fase.cena.toml               # uma cena 3D
+build/modelos/modelos fase.cena.toml               # uma cena 3D, com o material que cada peça escolheu
 build/modelos/modelos --sem-janela foto.png        # guarda a foto e diz quanto custou, com e sem as versões de longe
 build/modelos/modelos --animar heroi.glb           # um modelo com ossos, tocando o movimento que veio com ele
 build/modelos/modelos --boneco                     # um boneco feito por código, andando numa rampa
+build/modelos/modelos --ao-lado pontes/blender/espera.py pontes/blender/exemplos/caixa.ferramenta.toml   # a peça que o Blender faz, sem arquivo
 ```
 
 Na janela, **W A S D** andam, **Q** e **E** descem e sobem, **Shift** corre e o botão esquerdo prende o mouse para olhar em volta. **V** pinta cada versão
@@ -21,6 +22,7 @@ de uma cor, **L** desliga as versões de longe e **T** desenha também as cópia
 `.glb` e `.gltf`, com materiais, imagens PNG e JPEG, folha recortada, peça espelhada e a pose em que os ossos foram salvos. Os ossos e os movimentos
 se leem com `load_figure`: veja [animacao.md](animacao.md). Malha comprimida com meshopt
 também abre. Draco, imagem KTX2 e WebP, não: o programa diz qual falta, e basta exportar sem ela. Imagem de fora da pasta do modelo não é lida.
+Para pôr no projeto um modelo de fora, conferido, e trocar o material dele por um do projeto, veja [materiais.md](materiais.md). A imagem que fica ao lado do modelo atualiza ao ser salva: [textura-viva.md](textura-viva.md).
 
 As imagens de um material assentam todas do mesmo jeito: se cada uma tiver escala ou giro próprio (`KHR_texture_transform`), vale o da cor.
 
@@ -62,7 +64,8 @@ copies.push_back({column, {.at = {3, 0, 0}}}); // uma cópia a três metros
 models.draw(cmd, frame, camera, day, copies, width, height);   // ou com as telas, para a placa deixar de fora o que está tapado
 ```
 
-Malha feita por código segue o mesmo caminho: preencha `Mesh`, chame `finish` e depois `add_levels`. O exemplo inteiro é
+Malha feita por código segue o mesmo caminho: preencha `Mesh`, chame `finish` e depois `add_levels`. A que o Blender ao lado entrega
+[pela memória](peca-na-memoria.md) já chega pronta para `models.add`. O exemplo inteiro é
 [exemplos/modelos](../exemplos/modelos/main.cpp), e as colunas estão em [ruins.cpp](../exemplos/modelos/ruins.cpp).
 
 ## O que ainda não faz

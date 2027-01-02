@@ -1,0 +1,43 @@
+# Uma partida curta, do menu até a mesa encher, saindo no meio. Joga-se com o dedo, o mouse, o teclado e o controle.
+# Os lances são os que enchem a mesa mais cedo com a semente 7. As ordens estão em ferramentas/demo.py.
+espera 30
+foto menu
+aperta pular                 # Jogar
+espera 50
+foto comeco
+arrasta 440 360 300 365      # esquerda, com o dedo
+espera 20
+puxa 300 360 440 365         # direita, com o mouse
+espera 20
+aperta esquerda esquerda         # com o teclado
+espera 20
+botao GPAD_UP GPAD_DOWN     # com o controle
+espera 20
+foto jogando
+botao GPAD_B                 # desfaz o último
+espera 20
+foto desfez
+arrasta 400 300 405 420      # e o refaz, com o dedo: nasce a mesma peça
+espera 20
+botao GPAD_START
+espera 10
+foto pausa
+botao GPAD_START
+espera 10
+reabrir
+espera 30
+aperta pular                 # Continuar
+espera 50
+foto continuou
+# depressa: as peças ainda andam
+aperta cima baixo baixo cima esquerda baixo cima baixo cima baixo cima baixo cima direita esquerda esquerda direita
+espera 30
+foto quase
+aperta esquerda               # não cabe mais nada
+espera 60
+foto fim
+aperta baixo pular           # desfazer, na tela do fim
+espera 30
+foto desfez-o-fim
+aperta esquerda
+espera 60

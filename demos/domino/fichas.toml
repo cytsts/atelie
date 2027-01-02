@@ -1,0 +1,175 @@
+# De quem é cada imagem e cada som: vai nos créditos do pacote exportado.
+[[arquivo]]
+nome = "arte/bordado.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/foco.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/fundo.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/lugar-a-eles.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/lugar-a-nos.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/lugar-b-eles.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/lugar-b-nos.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/lugar-c-eles.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/lugar-c-nos.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/passou.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/pedras-da-mesa.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/pedras.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/ponta.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/verso.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/vez.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/domino/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "som/acerto.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "resposta certa ou jogada boa"
+
+[[arquivo]]
+nome = "som/aviso.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "algo pede atenção"
+
+[[arquivo]]
+nome = "som/clique.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "apertar um botão"
+
+[[arquivo]]
+nome = "som/derrota.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "perder a partida ou a vida"
+
+[[arquivo]]
+nome = "som/embaralhar.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "embaralhar o baralho"
+
+[[arquivo]]
+nome = "som/erro.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "jogada que não vale"
+
+[[arquivo]]
+nome = "som/escolher.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "passar de um botão para outro"
+
+[[arquivo]]
+nome = "som/passo-2.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "o outro pé, para alternar com o primeiro"
+
+[[arquivo]]
+nome = "som/pedra.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "pôr uma pedra de dominó na mesa"
+
+[[arquivo]]
+nome = "som/vitoria.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "ganhar a partida ou a fase"

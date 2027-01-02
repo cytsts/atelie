@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+fundo = 0
+comeca = "proxima"
+volta = "pausar"
+
+[resumo]
+tipo = "caixa"
+largura = 325
+ancora = "cima-esquerda"
+
+[rodada]
+tipo = "texto"
+em = "resumo"
+texto = ""
+lado = "centro"
+
+[vale]
+tipo = "texto"
+em = "resumo"
+texto = ""
+lado = "centro"
+
+[conta]
+tipo = "caixa"
+largura = 325
+ancora = "cima-direita"
+
+[sobrou]
+tipo = "texto"
+em = "conta"
+texto = ""
+lado = "centro"
+tamanho = "pequeno"
+
+[placar-da-rodada]
+tipo = "texto"
+em = "conta"
+texto = ""
+lado = "centro"
+
+[botoes]
+tipo = "caixa"
+largura = 325
+ancora = "baixo-direita"
+
+[proxima]
+tipo = "botao"
+em = "botoes"
+texto = "@rodada.proxima"
+
+[pausar]
+tipo = "botao"
+em = "botoes"
+texto = "@jogo.pausar"

@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: MIT
+# A vez de um herói: uma lista só, que troca de linhas conforme o que se escolhe. Voltar volta uma lista.
+[tela]
+formato = 1
+fundo = 0
+comeca = "lista"
+volta = "pausar"
+
+[topo]
+tipo = "caixa"
+ancora = "cima"
+largura = 1300
+
+[pergunta]
+tipo = "texto"
+em = "topo"
+lado = "centro"
+
+[ordem]
+tipo = "texto"
+em = "topo"
+tamanho = "pequeno"
+lado = "centro"
+
+[baixo]
+tipo = "caixa"
+ancora = "baixo"
+largura = 1700
+linha = true
+
+[gente]
+tipo = "caixa"
+em = "baixo"
+moldura = false
+
+[heroi1]
+tipo = "texto"
+em = "gente"
+tamanho = "pequeno"
+
+[heroi2]
+tipo = "texto"
+em = "gente"
+tamanho = "pequeno"
+
+[heroi3]
+tipo = "texto"
+em = "gente"
+tamanho = "pequeno"
+
+[sobre]
+tipo = "texto"
+em = "gente"
+tamanho = "pequeno"
+
+[voltar]
+tipo = "botao"
+em = "gente"
+texto = "@luta.voltar"
+visivel = false
+
+[pausar]
+tipo = "botao"
+em = "gente"
+texto = "@luta.pausar"
+
+[acoes]
+tipo = "caixa"
+em = "baixo"
+moldura = false
+
+[lista]
+tipo = "lista"
+em = "acoes"
+linhas = 5

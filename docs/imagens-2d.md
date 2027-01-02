@@ -15,6 +15,8 @@ Na janela, **A** e **D** andam, **W** e **S** mudam o zoom, **Q** e **E** giram 
 as dez mil imagens. Andando, o herói troca de quadro e levanta poeira a cada passo: é a [animação em quadros](animacao-em-quadros.md). Toda a arte é feita
 por código; nada foi baixado.
 
+Para pôr imagens num `.cena.toml` sem escrever C++, veja o [projeto 2D](projeto.md).
+
 ## Usar no seu programa
 
 ```cpp
@@ -26,10 +28,10 @@ int far = sprites.add_layer({.name = "serras", .order = -1, .parallax = {.3f, 0}
 sprites.list.clear();                                             // a cada quadro
 sprites.list.push_back({.image = sheet, .region = cell(5, 8, 16, 16), .at = {120, 48}});
 sprites.list.push_back({.image = sheet, .layer = far, .region = {0, 64, 256, 64}, .at = {0, 40}, .anchor = {0, 1}});
-camera.at = {hero.x, 0}, camera.zoom = Camera2D::fit(height(), 180);
+camera.at = {hero.x, 0}, camera.zoom = Camera2D::fit(scene_height(), 180);
 
-sprites.arrange(camera, on_gpu.sheets, width(), height());        // em draw(), com a tela já presa
-on_gpu.draw(cmd, frame, sprites, width(), height());
+sprites.arrange(camera, on_gpu.sheets, scene_width(), scene_height());  // em draw(), com a tela já presa
+on_gpu.draw(cmd, frame, sprites, scene_width(), scene_height());
 ```
 
 As contas estão em [sprites.h](../motor/include/atelie/sprites.h), que não precisa de placa de vídeo, e o desenho em
@@ -70,7 +72,7 @@ O que fica fora da tela não vai para a placa.
 
 ## Câmera
 
-`at` é o ponto da cena no meio da tela, `zoom` é quantos pontos da tela vale um ponto da cena e `turn` gira. `Camera2D::fit(altura da tela, pontos)` dá
+`at` é o ponto da cena no meio da tela, `zoom` é quantos pontos da tela vale um ponto da cena e `turn` gira. `Camera2D::fit(altura da cena, pontos)` dá
 o maior zoom inteiro em que aquela altura de cena cabe. `to_scene` leva um ponto da tela, como o do mouse, para a cena de uma camada.
 
 ## Nada borra nem treme
@@ -114,9 +116,10 @@ O [mapa de azulejos](mapa-de-azulejos.md) e a tarefa 3.7 usam o que está aqui:
   exemplo. `flip_x` vira quem anda para o outro lado.
 - Folha alisada que vai ser vista de longe pede azulejos de lado 2, 4, 8, 16, 32…, alinhados à grade: é o que mantém cada um separado nas versões menores.
 
+Tom, chuva, poeira, tela escura e golpe por cima da cena entram nesta mesma lista: são os [movimentos e efeitos](movimentos-e-efeitos.md).
+
 ## O que ainda não faz
 
-- **Cena de arquivo:** desenhar um `.cena.toml` 2D, com `imagem.arquivo`, fica para as tarefas que montam o projeto 2D. As medidas já são as mesmas.
 - **Celular:** nada disto foi medido no Android. A medida das dez mil imagens nele é da tarefa 2.6.
 - **Compressão:** as folhas sobem sem compressão, com quatro bytes por ponto. ASTC e BC7 são da tarefa 2.5, e pixel art não deve ser comprimida.
 - **Luz:** as cores saem como estão no arquivo; não há luz, sombra nem mistura além da transparência comum.

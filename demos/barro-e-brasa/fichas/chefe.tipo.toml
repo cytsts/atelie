@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: MIT
+[tipo]
+formato = 1
+nome = "Chefe"
+sobre = "O Fole. Os tempos de aviso e de descanso mudam com a fase."
+
+[campos.vida]
+nome = "Vida"
+sobre = "quantos golpes aguenta; cada terço é uma fase"
+tipo = "inteiro"
+de = 1
+ate = 999
+padrao = 24
+
+[campos.dano]
+nome = "Dano"
+sobre = "quantas brasas tira"
+tipo = "inteiro"
+de = 0
+ate = 9
+padrao = 1
+
+[campos.aviso_1]
+nome = "Aviso, fase 1"
+sobre = "segundos entre o aviso e o golpe"
+tipo = "numero"
+de = 0.3
+ate = 10
+padrao = 0.6
+
+[campos.aviso_2]
+nome = "Aviso, fase 2"
+sobre = "segundos entre o aviso e o golpe"
+tipo = "numero"
+de = 0.3
+ate = 10
+padrao = 0.6
+
+[campos.aviso_3]
+nome = "Aviso, fase 3"
+sobre = "segundos entre o aviso e o golpe"
+tipo = "numero"
+de = 0.3
+ate = 10
+padrao = 0.6
+
+[campos.descanso_1]
+nome = "Descanso, fase 1"
+sobre = "segundos parado depois do golpe: é a hora de bater"
+tipo = "numero"
+de = 0.2
+ate = 10
+padrao = 1
+
+[campos.descanso_2]
+nome = "Descanso, fase 2"
+sobre = "segundos parado depois do golpe: é a hora de bater"
+tipo = "numero"
+de = 0.2
+ate = 10
+padrao = 1
+
+[campos.descanso_3]
+nome = "Descanso, fase 3"
+sobre = "segundos parado depois do golpe: é a hora de bater"
+tipo = "numero"
+de = 0.2
+ate = 10
+padrao = 1
+
+[campos.rajada]
+nome = "Rajada"
+sobre = "a velocidade do sopro"
+tipo = "numero"
+de = 10
+ate = 600
+padrao = 150
+
+[campos.onda]
+nome = "Onda"
+sobre = "a velocidade da poeira do salto"
+tipo = "numero"
+de = 10
+ate = 600
+padrao = 120
+
+[campos.salto]
+nome = "Salto"
+sobre = "com que velocidade salta"
+tipo = "numero"
+de = 100
+ate = 600
+padrao = 300
+
+[campos.queda]
+nome = "Queda"
+sobre = "a velocidade da fuligem do teto"
+tipo = "numero"
+de = 10
+ate = 600
+padrao = 190
+
+[campos.vao]
+nome = "Vão da chuva"
+sobre = "a distância entre duas fuligens que caem: a Moringa tem de caber"
+tipo = "numero"
+de = 30
+ate = 200
+padrao = 56

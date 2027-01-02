@@ -3,6 +3,7 @@
 
 #include <chrono>
 #include <csignal>
+#include <cstring>
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -15,6 +16,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "atelie/mesh_block.h"
+
 extern char** environ;
 
 namespace atelie {
@@ -22,6 +25,7 @@ using Clock = std::chrono::steady_clock;
 constexpr size_t Digits = 8;                                // os algarismos do teto de uma mensagem
 constexpr int Inherited = 3;                                // o número com que o programa recebe o canal
 constexpr int NotOpened = 127;                              // o código de quem não conseguiu virar o programa, como no sh
+constexpr size_t MostHanded = 253;                          // quantos descritores o Linux deixa mandar de uma vez (SCM_MAX_FD)
 
 static std::string plain(double v) { return Value(v).write(); }
 static Clock::time_point after(double seconds) { return Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(std::max(seconds, 0.))); }
@@ -67,8 +71,31 @@ static bool send_all(int fd, const std::string& data, Clock::time_point end, boo
     }
     return true;
 }
+// Lê o que houver no canal. Os descritores que vieram junto (SCM_RIGHTS) vão para `handed`, já marcados para não passarem a outro programa:
+// são de quem chamou, que os fecha. Há sempre lugar para todos os que cabem numa remessa, e nenhum se perde sem ser fechado.
+static ssize_t read_some(int fd, char* part, size_t size, std::vector<int>& handed) {
+    alignas(cmsghdr) char beside[CMSG_SPACE(sizeof(int) * MostHanded)];
+    iovec into{part, size};
+    msghdr message{};
+    message.msg_iov = &into, message.msg_iovlen = 1, message.msg_control = beside, message.msg_controllen = sizeof beside;
+    const ssize_t got = recvmsg(fd, &message, MSG_CMSG_CLOEXEC);
+    if (got < 0) return got;
+    for (cmsghdr* one = CMSG_FIRSTHDR(&message); one; one = CMSG_NXTHDR(&message, one)) {
+        if (one->cmsg_level != SOL_SOCKET || one->cmsg_type != SCM_RIGHTS) continue;
+        const size_t count = (one->cmsg_len - CMSG_LEN(0)) / sizeof(int);
+        for (size_t i = 0; i < count; i++) memcpy(&handed.emplace_back(), CMSG_DATA(one) + i * sizeof(int), sizeof(int));
+    }
+    return got;
+}
+// Quantas peças a primeira linha de uma resposta diz que vêm: "certo 2". Nada, se a linha não é essa.
+static std::optional<size_t> pieces_told(std::string_view head) {
+    if (!head.starts_with("certo ")) return std::nullopt;
+    head.remove_prefix(6);
+    const bool number = !head.empty() && head.size() <= 3 && (head.size() == 1 || head[0] != '0') && std::all_of(head.begin(), head.end(), [](char c) { return c >= '0' && c <= '9'; });
+    return number ? std::optional<size_t>(std::stoul(std::string(head))) : std::nullopt;
+}
 // A próxima mensagem. Sem ela, `why` diz o motivo, e fica vazio quando o canal fechou: o programa acabou.
-static std::optional<std::string> receive(int fd, std::string& buffer, Clock::time_point end, std::string& why) {
+static std::optional<std::string> receive(int fd, std::string& buffer, std::vector<int>& handed, Clock::time_point end, std::string& why) {
     for (why.clear();;) {
         bool broken = false;
         if (auto body = wire::unpack(buffer, broken)) return body;
@@ -78,7 +105,8 @@ static std::optional<std::string> receive(int fd, std::string& buffer, Clock::ti
         if (ready < 0 && errno == EINTR) continue;
         if (ready <= 0) return why = "não respondeu a tempo", std::nullopt;
         char part[1 << 16];
-        const ssize_t got = read(fd, part, sizeof part);
+        const ssize_t got = read_some(fd, part, sizeof part, handed);
+        if (handed.size() > wire::MostPieces) return why = "respondeu fora do formato", std::nullopt;  // mais blocos do que uma resposta pode trazer
         if (got > 0) buffer.append(part, size_t(got));
         else if (got == 0 || (errno != EAGAIN && errno != EINTR)) return std::nullopt;
     }
@@ -144,7 +172,11 @@ void Sidecar::kill() {
     if (!collected) ::kill(child, SIGKILL), waitpid(child, &status, 0);
     ::close(channel);
     child = 0, channel = -1;
-    buffer.clear();
+    buffer.clear(), drop();
+}
+void Sidecar::drop() {
+    for (const int fd : handed) ::close(fd);
+    handed.clear();
 }
 void Sidecar::reset() { row = 0, refused.clear(); }
 
@@ -185,12 +217,12 @@ std::string Sidecar::start() {
     fcntl(pair[0], F_SETFL, O_NONBLOCK);
     child = made, channel = pair[0], status = 0, started++;
     std::string why;
-    const auto hello = receive(channel, buffer, after(setup.start_seconds), why);
+    const auto hello = receive(channel, buffer, handed, after(setup.start_seconds), why);
     std::istringstream words(hello ? *hello : "");
     std::string word, version;
     int spoken = 0;
     words >> word >> spoken >> version;
-    if (hello && (word != "pronto" || version.empty())) why = "respondeu fora do formato";
+    if (hello && (word != "pronto" || version.empty() || !handed.empty())) why = "respondeu fora do formato";
     if (!hello || !why.empty()) {
         const bool left = why.empty() && gone(1);           // o canal fechou: ele está acabando, e o código dele diz mais que o nosso sinal
         kill();
@@ -224,14 +256,28 @@ SidecarReply Sidecar::run(std::string_view script, const std::string& file, cons
     std::string why;
     bool closed = false;
     std::optional<std::string> body;
-    if (send_all(channel, wire::pack(request), end, closed)) body = receive(channel, buffer, end, why);
+    drop();                                                 // nenhum bloco fica de um pedido para o outro
+    if (send_all(channel, wire::pack(request), end, closed)) body = receive(channel, buffer, handed, end, why);
     else if (!closed) why = "não respondeu a tempo";
-    size_t cut = 0, size = 0;
-    if (body && body->starts_with("certo\n")) reply.what = SidecarReply::Done, reply.output = body->substr(6);
-    else if (body && (cut = body->find('\n')) != body->npos && sscanf(body->c_str(), "erro %d %zu\n", &reply.line, &size) == 2 && size <= body->size() - cut - 1)
+    const size_t cut = body ? body->find('\n') : std::string::npos;
+    const std::string head = body ? body->substr(0, std::min(cut, body->size())) : "";
+    size_t size = 0;
+    // "certo P": os P blocos já chegaram, junto com a mensagem. Bloco a mais ou a menos é conversa fora do formato, como o erro que traz bloco.
+    if (const auto count = pieces_told(head); cut != std::string::npos && count && *count <= wire::MostPieces && *count == handed.size())
+        reply.what = SidecarReply::Done, reply.output = body->substr(cut + 1);
+    else if (cut != std::string::npos && handed.empty() && sscanf(body->c_str(), "erro %d %zu\n", &reply.line, &size) == 2 && size <= body->size() - cut - 1)
         reply.what = SidecarReply::Failed, reply.why = body->substr(cut + 1, size), reply.output = body->substr(cut + 1 + size);
     else if (body) why = "respondeu fora do formato";
-    if (reply.what != SidecarReply::Down) return row = 0, reply;
+    const auto start = Clock::now();
+    for (size_t i = 0; i < handed.size() && reply.what == SidecarReply::Done; i++) {  // cada bloco é conferido inteiro: o programa ao lado não é de confiança
+        std::string flaw;
+        if (auto piece = read_block(handed[i], flaw)) reply.pieces.push_back(std::move(*piece));
+        else reply.what = SidecarReply::Failed, reply.pieces.clear(), reply.why = "a peça " + std::to_string(i + 1) + " chegou estragada: " + flaw;
+    }
+    if (reply.what != SidecarReply::Down) {
+        reply.reading = std::chrono::duration<double>(Clock::now() - start).count();
+        return drop(), row = 0, reply;
+    }
     const bool fell = why.empty() && gone(1);               // o canal fechou no meio: espera ele acabar de cair, para dizer como foi
     kill();
     if (why == "não respondeu a tempo") why = "passou de " + plain(seconds) + " s";

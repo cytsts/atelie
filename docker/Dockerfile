@@ -14,7 +14,7 @@ RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       ca-certificates git openssh-client python3 \
       cmake ninja-build g++ ccache \
-      libx11-6 libxrandr2 libgtk-3-0t64 libglib2.0-0t64 libudev1 libvulkan1 \
+      libx11-6 libxrandr2 libgtk-3-0t64 libglib2.0-0t64 libudev1 libvulkan1 libdbus-1-3 \
       mesa-vulkan-drivers xvfb xauth \
  && rm -rf /var/lib/apt/lists/*
 

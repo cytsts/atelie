@@ -12,13 +12,15 @@ C++20 sobre a [nossa cópia do The Forge](forge/LEIA-ME.md). Hoje roda no Linux:
 | `panel.h` | o painel de ajustes: uma tecla abre e fecha, e nele se mexe em números e se veem os tempos |
 | `proof.h` | provas: a foto e o tempo de lugares e horas fixos, para comparar |
 | `mesh.h`, `models.h` | [modelos](../docs/modelos.md): a malha, as versões de longe e o desenho de milhares de cópias |
+| `view.h` | o céu e a passagem final, que leva a luz para a tela: o que o exemplo dos modelos e a foto da cena têm em comum |
 | `hidden.h` | [o que está tapado](../docs/tapado.md): a caixa de cada peça, onde ela cai na tela e a pirâmide de fundos, só com números |
 | `sprites.h`, `sprite_renderer.h` | [imagens 2D](../docs/imagens-2d.md): pedaços de uma folha, em camadas, vistos por uma câmera que não borra nem treme |
 | `frames.h` | [animação em quadros](../docs/animacao-em-quadros.md): a folha de quadros vira animações com nome, tempo e aviso, tocadas pelo tempo e não pelo número de quadros desenhados |
+| `quality.h` | [os três níveis](../docs/qualidade.md): que efeito cabe em cada um, o teto de quadros e o tamanho da cena |
 | `base.h`, `image.h`, `compress.h` | matemática, tarefas em paralelo, PNG e JPEG, compressão de textura |
-| `painting.h` | arquivos de pintura: `.kra`, `.ora`, `.psd` e `.png` viram pontos sem o programa que os gravou |
+| `painting.h` | arquivos de pintura: `.kra`, `.ora`, `.psd` e `.png` viram pontos sem o programa que os gravou; do `.ora`, também as camadas |
 
-As sombras ficam em `shaders/`, a letra em `fonts/` e, em `tools/`, as ferramentas que comprimem imagens, comparam fotos e abrem arquivos de pintura.
+As sombras ficam em `shaders/`, a letra em `fonts/` e, em `tools/`, as ferramentas que comprimem imagens, comparam fotos, abrem arquivos de pintura e tiram a foto de uma cena para o [servidor MCP](../docs/mcp.md#a-foto).
 
 ## O seu primeiro programa
 
@@ -28,11 +30,13 @@ Copie [exemplos/ola](../exemplos/ola/main.cpp) para outra pasta de `exemplos/`, 
 - `open` e `close`: o que existe do começo ao fim;
 - `update`: uma vez por quadro, com as ações, o teclado e o mouse já lidos;
 - `draw`: desenha e devolve a imagem pronta;
+- `draw_on_top`: botões e textos, por cima e na resolução da tela, mesmo quando a cena é desenhada menor;
 - `check`: o que fazer quando roda sem janela.
 
-`atelie_program`, no CMake, compila as sombras e monta a pasta de onde o programa roda. Todo programa entende `--sem-janela` e
-`--tela 1280x720`. O exemplo guarda uma foto assim: `build/ola/ola --sem-janela foto.png 18.5`. Para ver um programa maior, com 3D, sombra e reflexo, há as
-[cenas de prova](../exemplos/cenas/LEIA-ME.md).
+`atelie_program`, no CMake, compila as sombras e monta a pasta de onde o programa roda. Todo programa entende `--sem-janela`,
+`--tela 1280x720` e `--nivel celular`, `medio` ou `alto`: [os níveis de qualidade](../docs/qualidade.md). Com `--recorte 0,60,0,30` a tela perde
+pontos de cada lado, como num celular com recorte de câmera: é o que `safe_area()` devolve. O exemplo guarda uma foto assim:
+`build/ola/ola --sem-janela foto.png 18.5`. Para ver um programa maior, com 3D, sombra e reflexo, há as [cenas de prova](../exemplos/cenas/LEIA-ME.md).
 
 ## Arquivos de pintura
 
@@ -48,14 +52,19 @@ build/motor/atelie_painting textura.kra                # diz o tamanho, ou por q
 build/motor/atelie_painting textura.kra textura.png    # e grava a imagem em PNG
 ```
 
-- Vem a **imagem juntada**, a que se vê com todas as camadas. As camadas não são lidas.
+- Vem a **imagem juntada**, a que se vê com todas as camadas.
+- **As camadas**, só do `.ora`: `load_layers` devolve cada uma com o nome, junto com o dos grupos, como `cabelo/curto/baixo/1`, o lugar, a
+  opacidade, se aparece, a mistura e os pontos, da de baixo para a de cima. `atelie_painting --camadas arquivo.ora` mostra uma por linha. É delas
+  que sai o [personagem por partes](../docs/personagem-por-partes.md).
 - O formato sai do conteúdo, e não do nome. O `.kra` e o `.ora` são zip, e deles só se abre o `mergedimage.png` da raiz; nada é gravado em disco.
 - Do `.psd`, o de RGB com 8 bits por canal, com a imagem juntada crua ou comprimida em linhas. Quem grava o arquivo precisa deixar essa imagem: no
   Photoshop, é a opção de compatibilidade.
 - Arquivo estragado ou feito para atacar é recusado com o motivo. Os tetos estão em `painting.h`: 16384 pontos de lado, 8192 × 8192 no total,
-  256 MB de PNG e 1 GB de arquivo.
+  256 MB de PNG e 1 GB de arquivo; nas camadas, 4096 delas, 4 MB de lista e os mesmos 8192 × 8192 pontos e 256 MB de PNG, somadas.
 
-**Falta:** PSD em tons de cinza, CMYK, 16 bits e PSB; zip de mais de 4 GB; e reler sozinho quando o arquivo muda, que é de outra tarefa.
+**Falta:** as camadas do `.kra` e do `.psd`; PSD em tons de cinza, CMYK, 16 bits e PSB; e zip de mais de 4 GB.
+
+`load_picture` abre os mesmos e também o JPEG, com os mesmos tetos. Reler sozinho o arquivo que muda é em [textura-viva.md](../docs/textura-viva.md).
 
 ## Ações: teclado, mouse, controle e dedo
 
@@ -128,10 +137,10 @@ ferramentas/pesado.py ferramentas/ctest.py build
 
 | Teste | O que confere | Precisa de |
 |---|---|---|
-| `units` | imagem, acento, pincel, opções, gestos de um e dois dedos e a gravação deles, e a conta do que está tapado | nada |
+| `units` | imagem, acento, pincel, opções, gestos de um e dois dedos e a gravação deles, a conta do que está tapado, e os níveis e o teto de quadros | nada |
 | `images` | a ferramenta que comprime imagens, com listas certas e erradas | nada |
 | `compare` | o comparador de fotos: a mesma dá zero, e um ponto trocado aparece no lugar certo | nada |
-| `paintings` | `.kra`, `.ora`, `.psd` e `.png` abrem com os pontos certos; o cortado, o que mente o tamanho, a bomba e o caminho malicioso são recusados | nada |
+| `paintings` | `.kra`, `.ora`, `.psd` e `.png` abrem com os pontos certos; o cortado, o que mente o tamanho, a bomba e o caminho malicioso são recusados; as camadas do `.ora`, com nome, lugar e opacidade, e a lista de camadas estragada, recusada | nada |
 | `shaders` | as sombras compilam de novo | nada |
 | `no-driver` | sem driver de Vulkan, o programa diz o que falta em vez de quebrar | nada |
 | `window` | a janela mostra o mesmo que a foto sem janela, ponto por ponto | placa de vídeo e `Xvfb` |
@@ -141,16 +150,20 @@ ferramentas/pesado.py ferramentas/ctest.py build
 | `hidden` | a câmera vira em dezoito passos diante de uma parede: com a placa escolhendo as cópias, a foto é a mesma, ponto por ponto, e atrás da parede quase nada é desenhado; cópia com ossos atrás da parede aparece na pose. `hidden-fallback`: sem o recurso, o desenho é o de antes | placa de vídeo |
 | `sprites` | as contas das imagens 2D: pedaço da folha, câmera, encaixe em ponto inteiro, ordem das camadas, lotes e o canto que dois azulejos dividem | nada |
 | `frames` | a animação em quadros, só com números: dura o mesmo e avisa igual a 30, 60 e 144 quadros por segundo; e o arquivo em texto, que volta igual e recusa o estragado com a linha | nada |
+| `characters`, `character_files` | o [personagem por partes](../docs/personagem-por-partes.md), só com números: a mistura e a troca de cor contra a conta feita à mão, a folha igual bit a bit em duas voltas, nenhuma parte solta em nenhuma combinação, e cada estrago recusado com o motivo | nada |
+| `characters_photos` | dois personagens do mesmo arquivo de pintura, andando: cada ponto na foto é o do quadro da folha que o tempo pede | placa de vídeo e `Xvfb` |
 | `sprites_drawn` | as imagens 2D na foto, ponto por ponto: recorte, giro, cor, camadas, paralaxe; nada treme nem borra, e não há costura entre azulejos | placa de vídeo |
 | `sprites_photos` | o exemplo de imagens 2D sai igual em duas voltas e na janela, e dez mil imagens em camadas cabem no teto de tempo | placa de vídeo e `Xvfb` |
 | `tilemap_drawn` | o [mapa de azulejos](../docs/mapa-de-azulejos.md) na foto, ponto por ponto: o azulejo que a borda pede em cada lugar, camadas, pintar e desfazer, e nenhuma costura | placa de vídeo |
 | `tilemap_photos` | o exemplo do mapa sai igual em duas voltas e na janela, e uma tela de um mapa de mil por mil cabe no teto de tempo | placa de vídeo e `Xvfb` |
+| `effects`, `effects_drawn`, `effects_photos` | os [movimentos e efeitos em 2D](../docs/movimentos-e-efeitos.md#testes): as contas, a foto ponto por ponto, e o exemplo com o teto de tempo | nada; placa de vídeo; e `Xvfb` |
 | `input` | teclas, acento de tecla morta, mouse preso, a mesma ação por tecla e por mouse, e a gravação disso repetida sem tela | placa de vídeo, `Xvfb` e `setxkbmap` |
+| `quality` | os níveis de qualidade: a troca pela tecla e pelo painel, o teto de quadros, a cena menor, e os botões iguais ponto por ponto | placa de vídeo e `Xvfb` |
 | `panel` | o painel de ajustes: abre, procura com acento, muda um valor e fecha; fechado, a foto não muda | placa de vídeo, `Xvfb` e `setxkbmap` |
 
-`window`, `photos`, `models`, `sprites_photos`, `tilemap_photos`, `input` e `panel` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
+`window`, `photos`, `models`, `sprites_photos`, `characters_photos`, `tilemap_photos`, `effects_photos`, `input`, `panel` e `quality` usam uma tela virtual: nada aparece nem mexe na sua. Sem `Xvfb`, são pulados.
 
-Sem placa de vídeo, `window`, `input`, `panel`, `hidden`, `sprites_drawn` e `tilemap_drawn` rodam numa imitada pelo processador, o lavapipe do Mesa, com `-no-card` no nome. Ela desenha quase
+Sem placa de vídeo, `window`, `input`, `panel`, `quality`, `hidden`, `sprites_drawn`, `tilemap_drawn` e `effects_drawn` rodam numa imitada pelo processador, o lavapipe do Mesa, com `-no-card` no nome. Ela desenha quase
 igual, e devagar: 0,4 segundo para o exemplo, meio minuto para uma foto do vale. Por isso `photos` fica de fora. Para usá-la à mão:
 
 ```

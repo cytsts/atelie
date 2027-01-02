@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Início"
+
+[camera]
+nome = "Câmera"
+camera.altura = 180
+camera.limite = "chao"
+camera.segue = "heroi"
+
+[ceu]
+nome = "Céu"
+camada.ordem = -4
+camada.paralaxe = [0, 0]
+imagem.arquivo = "arte/ceu.png"
+imagem.camada = "ceu"
+imagem.lisa = true
+imagem.repete = true
+imagem.tamanho = [64, 400]
+
+[chao]
+nome = "Chão de azulejos"
+mapa.arquivo = "mapas/inicio.mapa.toml"
+
+[heroi]
+nome = "Personagem"
+corpo.medida = [10, 28]
+corpo.tipo = "personagem"
+imagem.apoio = [0.5, 1]
+lugar.em = [120, 208]
+personagem.pulo = 36
+personagem.velocidade = 64
+quadros.arquivo = "arte/heroi.quadros.toml"
+quadros.toca = "para"
+script.arquivo = "scripts/heroi.lua"
+
+[serras]
+nome = "Serras ao longe"
+camada.ordem = -3
+camada.paralaxe = [0.3, 1]
+imagem.apoio = [0, 1]
+imagem.arquivo = "arte/serras.png"
+imagem.camada = "serras"
+imagem.repete = true
+lugar.em = [0, 210]

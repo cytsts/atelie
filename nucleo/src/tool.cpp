@@ -9,7 +9,6 @@
 
 namespace atelie {
 using namespace toml;
-constexpr int Format = 1;
 constexpr size_t MostFlaws = 20;
 constexpr size_t LongestName = 40;                        // o nome da medida vira nome de variável e rótulo de controle
 constexpr double Farthest = 1e6;                            // limite além disto não limita nada; é o mesmo teto dos campos da cena
@@ -31,6 +30,16 @@ std::string Measure::check(const Value& v) const {
     if (kind == Whole && *n != std::floor(*n)) return plain(*n) + " não é inteiro";
     if (*n < least || *n > most) return plain(*n) + " passa do limite, que vai de " + plain(least) + " a " + plain(most);
     return "";
+}
+
+std::string Promise::say() const {
+    std::string fits = "sem grade";
+    if (gridded()) {
+        const bool one = grid[0] == grid[1] && grid[1] == grid[2];
+        fits = "na grade de " + (one ? plain(grid[0]) : plain(grid[0]) + " x " + plain(grid[1]) + " x " + plain(grid[2])) + " m, com folga de " + plain(grid_slack) + " m";
+    }
+    return std::string(closed ? "fechada" : "aberta") + ", " + fits + ", " + (uv_inside ? "UV de 0 a 1" : "UV livre") + ", duas rodadas iguais " +
+           (repeat_slack > 0 ? "até " + plain(repeat_slack) + " m" : std::string("bit a bit"));
 }
 
 const Measure* Tool::find(std::string_view id) const {
@@ -75,7 +84,7 @@ std::optional<Tool> Tool::read(std::string_view text, Flaws& out) {
     if (!out.empty()) return refused(out);
 
     // Primeiro a escrita: cada [tabela] com os campos dela e a linha de cada um.
-    Table self;
+    Table self, piece;
     std::vector<Table> listed;
     Table* table = nullptr;
     bool headed = false;                                    // já veio uma linha [...], mesmo que recusada
@@ -94,22 +103,23 @@ std::optional<Tool> Tool::read(std::string_view text, Flaws& out) {
             const bool closed = r.take(']'), measure = name.starts_with("medidas.");
             const std::string bare = measure ? name.substr(8) : name;
             r.space(), table = nullptr, headed = true, id = name;
-            if (!closed || !(r.s.empty() || r.s[0] == '#') || !(measure ? good_name(bare) : name == "ferramenta")) {
+            if (!closed || !(r.s.empty() || r.s[0] == '#') || !(measure ? good_name(bare) : name == "ferramenta" || name == "peca")) {
                 id.clear();
-                wrong("", "a linha é [ferramenta] ou [medidas.nome]; o nome da medida tem só minúsculas sem acento, algarismos e _, começa por letra e tem até " + std::to_string(LongestName) + " letras");
+                wrong("", "a linha é [ferramenta] ou [medidas.nome], ou ainda [peca]; o nome da medida tem só minúsculas sem acento, algarismos e _, começa por letra e tem até " + std::to_string(LongestName) + " letras");
                 continue;
             }
             const auto same = std::find_if(listed.begin(), listed.end(), [&](const Table& t) { return t.id == bare; });
-            const int was = !measure ? self.line : same == listed.end() ? 0 : same->line;
+            Table& whole = name == "peca" ? piece : self;
+            const int was = !measure ? whole.line : same == listed.end() ? 0 : same->line;
             if (was) { wrong("", "já está na linha " + std::to_string(was) + ": junte as duas"); continue; }
-            table = measure ? &listed.emplace_back() : &self;
+            table = measure ? &listed.emplace_back() : &whole;
             table->id = bare, table->line = n;
             continue;
         }
         const size_t stop = std::min(r.s.find_first_of(" \t="), r.s.size());
         const std::string field(r.s.substr(0, stop));
         r.s.remove_prefix(stop), r.space();
-        if (!r.take('=')) { wrong("", "não entendi a linha: ela é [ferramenta], [medidas.nome] ou campo = valor"); continue; }
+        if (!r.take('=')) { wrong("", "não entendi a linha: ela é [ferramenta], [medidas.nome], [peca] ou campo = valor"); continue; }
         if (!headed) { wrong(field, "antes dos campos vem a linha [ferramenta]"); continue; }
         r.space();
         const auto value = r.value();
@@ -209,6 +219,35 @@ std::optional<Tool> Tool::read(std::string_view text, Flaws& out) {
         if (std::string why = start ? m.check(*start) : ""; !why.empty()) wrong("padrao", std::move(why));
         else if (start) m.otherwise = *start;
         tool.measures.push_back(std::move(m));
+    }
+    // Por fim o que a peça promete. A tabela pode faltar, e cada campo dela também: vale o padrão.
+    id = "peca";
+    only(piece, {"fechada", "grade", "folga_da_grade", "uv_de_0_a_1", "folga_entre_rodadas"}, "a peça tem fechada, grade, folga_da_grade, uv_de_0_a_1 e folga_entre_rodadas");
+    const auto yes_of = [&](std::string_view field, bool& to) {
+        const Value* v = at(piece, field);
+        if (const bool* b = v ? v->as<bool>() : nullptr) to = *b;
+        else if (v) wrong(field, "é true ou false");
+    };
+    Promise& promise = tool.promise;
+    yes_of("fechada", promise.closed), yes_of("uv_de_0_a_1", promise.uv_inside);
+    if (const Value* grid = at(piece, "grade")) {
+        const auto *one = grid->as<double>();
+        const auto *each = grid->as<Value::Numbers>();
+        const Value::Numbers steps = one ? Value::Numbers(3, *one) : each ? *each : Value::Numbers();
+        const bool fits = steps.size() == 3 && std::all_of(steps.begin(), steps.end(), [](double s) { return s >= 0 && s <= Farthest; });  // o que não é número também cai aqui
+        if (!fits || std::all_of(steps.begin(), steps.end(), [](double s) { return s == 0; })) wrong("grade", "é o passo em metros, maior que zero e até " + plain(Farthest) + ", ou os três, [x, y, z], com zero no eixo que fica livre");
+        else std::copy(steps.begin(), steps.end(), promise.grid);
+    }
+    double least = Farthest;                                // o menor passo: folga de metade dele já deixaria passar qualquer ponto
+    for (const double step : promise.grid) if (step > 0) least = std::min(least, step);
+    if (const auto slack = amount_of(piece, "folga_da_grade", "")) {
+        if (!promise.gridded()) wrong("folga_da_grade", "só vale com a grade");
+        else if (*slack < 0 || *slack >= least / 2) wrong("folga_da_grade", "vai de zero a menos da metade do passo da grade, que é " + plain(least) + " m");
+        else promise.grid_slack = *slack;
+    } else if (promise.gridded() && promise.grid_slack >= least / 2) promise.grid_slack = least / 4;  // grade mais fina que a folga de costume
+    if (const auto slack = amount_of(piece, "folga_entre_rodadas", "")) {
+        if (*slack < 0 || *slack > 1) wrong("folga_entre_rodadas", "vai de zero, que é igual bit a bit, a 1");
+        else promise.repeat_slack = *slack;
     }
     if (!out.empty()) return refused(out);
     return tool;

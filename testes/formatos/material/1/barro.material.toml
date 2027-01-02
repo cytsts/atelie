@@ -1,0 +1,6 @@
+# Exemplo do formato 1 do material: só o que é obrigatório; o resto é o padrão. Não mude.
+[material]
+formato = 1
+cor = [0.5, 0.25, 0.1]
+aspereza = 0.9
+metal = 0

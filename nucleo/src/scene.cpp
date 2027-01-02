@@ -9,7 +9,6 @@
 
 namespace atelie {
 using namespace toml;
-constexpr int Format = 1;
 constexpr size_t MostFlaws = 20;
 static std::string number(double v) {
     char b[64];
@@ -36,7 +35,7 @@ bool Piece::yes(std::string_view f, bool otherwise) const { const Value* v = fin
 std::string Flaw::say() const {
     std::string s = line ? "linha " + std::to_string(line) : "";
     for (const std::string& part : {piece, field}) if (!part.empty()) s += (s.empty() ? "" : ", ") + part;
-    return s.empty() ? what : s + ": " + what;
+    return (file.empty() ? "" : file + ": ") + (s.empty() ? what : s + ": " + what);
 }
 
 // ---- nomes e letras ----
@@ -55,9 +54,8 @@ bool good_field(std::string_view s) {
     return s.size() <= 80 && dot != s.npos && word(s.substr(0, dot)) && word(s.substr(dot + 1));
 }
 
-std::string Scene::new_id(std::string_view name) const {
+static std::string bare_id(std::string_view name) {          // "Árvore grande" vira "arvore-grande-"
     static constexpr std::string_view Bare = "aaaaaaaceeeeiiiidnooooo-ouuuuypsaaaaaaaceeeeiiiidnooooo-ouuuuypy";  // de À a ÿ, sem acento
-    static constexpr std::string_view Tail = "23456789abcdefghjkmnpqrstvwxyz";  // sem as que se confundem
     std::string base;
     for (size_t i = 0; i < name.size() && base.size() < 40;) {
         const auto u = letter(name, i);
@@ -68,10 +66,23 @@ std::string Scene::new_id(std::string_view name) const {
     }
     if (base.empty()) base = "peca";
     if (base.back() != '-') base += '-';
+    return base;
+}
+std::string Scene::new_id(std::string_view name) const {
+    static constexpr std::string_view Tail = "23456789abcdefghjkmnpqrstvwxyz";  // sem as que se confundem
+    const std::string base = bare_id(name);
     thread_local std::mt19937 dice{std::random_device{}()};
     for (;;) {
         std::string id = base;
         for (int i = 0; i < 5; i++) id += Tail[std::uniform_int_distribution<size_t>(0, Tail.size() - 1)(dice)];
+        if (!pieces.contains(id)) return id;
+    }
+}
+std::string Scene::new_id(std::string_view name, size_t& last) const {
+    const std::string base = bare_id(name);
+    for (;;) {
+        const std::string n = std::to_string(++last);
+        std::string id = base + std::string(n.size() < 5 ? 5 - n.size() : 0, '0') + n;  // com zeros, a ordem dos números é a de criação
         if (!pieces.contains(id)) return id;
     }
 }

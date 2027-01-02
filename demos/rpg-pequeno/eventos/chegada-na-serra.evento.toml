@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+quem = "@nara.nome"
+rosto = "arte/rosto-nara.png"
+
+[pagina.primeira-vez]
+gatilho = "sozinho"
+sem_chave = "zeca-subiu"
+faz = '''
+esperar 0.4
+fala "@nara.serra"
+fala "@tiao.serra" quem="@tiao.nome" rosto="arte/rosto-tiao.png"
+fala "@ajuda.menu" quem="" rosto=""
+ligar "zeca-subiu"
+guardar
+'''

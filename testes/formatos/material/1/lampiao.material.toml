@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+# Exemplo do formato 1 do material, com todos os campos e vários limites na beira. As imagens não existem: aqui só se lê o texto. Não mude.
+[material]
+formato = 1
+nome = "Vidro de lampião"
+cor = [0, 0.5, 1, 0.25]   # o quarto número diz o quanto é opaco
+aspereza = 0
+metal = 1
+relevo = 10
+brilho = [1000, 2.5, 0]
+recorte = 1
+dois_lados = true
+imagem.cor = "materiais/lampiao-cor.png"
+imagem.superficie = "materiais/lampiao-superficie.png"
+imagem.relevo = "materiais/lampiao-relevo.jpg"
+imagem.brilho = "materiais/lampiao-brilho.png"

@@ -4,14 +4,12 @@
 #include <bit>
 #include <cstring>
 
-#include "atelie/compress.h"
 #include "Common_3/Resources/ResourceLoader/Interfaces/IResourceLoader.h"
 #include "Common_3/Graphics/FSL/defaults.h"
 #include "shaders/Hidden.srt.h"
 #include "shaders/Models.srt.h"
 
 namespace atelie {
-enum Which { ColorImage, CutImage, RoughImage, MetalImage, NormalImage, GlowImage, WhichImages };
 enum Sides { One, Mirrored, Both };
 
 struct Models::Instance { Vec4 x, y, z, how; };             // como a sombra lê uma cópia
@@ -65,7 +63,8 @@ void Models::grow_bones(int f, size_t joints) {             // a placa já acabo
 void Models::close() {
     for (auto& m : models) release(m.points), release(m.indices), release(m.pulls);
     for (auto& l : looks) release(l.numbers);
-    for (auto*& t : images) release(t);
+    for (auto& i : images) release(i.texture);
+    for (auto& r : retired) release(r.texture);
     release(white), release(flat);
     for (int f = 0; f < FramesInFlight; f++) release(frames[f]), release(chosen[f]), release(bones[f]), room[f] = bone_room[f] = 0;
     if (Hiding* const h = hiding) {
@@ -73,7 +72,7 @@ void Models::close() {
         release(h->kinds), release(h->drawers), release(h->tally), release(h->orders), release(h->keys), release(h->seen), release(h->chosen), release(h->pyramid);
         delete h, hiding = nullptr;
     }
-    models.clear(), looks.clear(), images.clear(), weight = {};
+    models.clear(), looks.clear(), images.clear(), retired.clear(), files.clear(), stale = 0, weight = {};
 }
 
 // ---- o que sobe uma vez ----
@@ -89,20 +88,51 @@ static Pixels halved(const Pixels& p) {                     // para a imagem mai
     }, 8);
     return o;
 }
-Texture* Models::image(const Pixels& from, int which) {
+static bool colored(ImageUse use) { return use == ColorImage || use == GlowImage; }
+Packed pack_image(const Pixels& from, ImageUse use) {
     constexpr int Biggest = 4096;
-    if (std::max(from.width, from.height) > Biggest && std::min(from.width, from.height) > 1) return image(halved(from), which);
-    const bool colored = which == ColorImage || which == GlowImage;
-    const Packed p = colored ? pack_color(from) : which == NormalImage ? pack_normals(from) : pack_channel(from, which == CutImage ? 3 : which == RoughImage ? 1 : 2);
+    if (std::max(from.width, from.height) > Biggest && std::min(from.width, from.height) > 1) return pack_image(halved(from), use);
+    return colored(use) ? pack_color(from) : use == NormalImage ? pack_normals(from) : pack_channel(from, use == CutImage ? 3 : use == RoughImage ? 1 : 2);
+}
+Texture* Models::upload(const Packed& p, ImageUse use) {
     weight.images += p.data.size();
-    images.push_back(make_texture(renderer, colored ? TinyImageFormat_DXBC7_SRGB : which == NormalImage ? TinyImageFormat_DXBC5_UNORM : TinyImageFormat_DXBC4_UNORM, uint32_t(p.width), uint32_t(p.height), uint32_t(p.mips), 1, p.data.data()));
-    return images.back();
+    return make_texture(renderer, colored(use) ? TinyImageFormat_DXBC7_SRGB : use == NormalImage ? TinyImageFormat_DXBC5_UNORM : TinyImageFormat_DXBC4_UNORM, uint32_t(p.width), uint32_t(p.height), uint32_t(p.mips), 1, p.data.data());
+}
+bool Models::repaint(const std::string& file, const std::vector<std::pair<ImageUse, Packed>>& ready) {
+    if (stale == (1u << FramesInFlight) - 1) waitQueueIdle(queue), drop_retired();  // nada se desenhou desde a última troca, como na vista escondida: não há quadro que as solte
+    bool any = false;
+    for (const auto& [use, packed] : ready) {
+        Texture* fresh = nullptr;                           // uma só, mesmo que o arquivo tenha subido com mais de um modelo
+        for (size_t i = 0; i < images.size();) {
+            Image& image = images[i];
+            if (file.empty() || image.file != file || image.use != use) { i++; continue; }
+            Texture* const old = image.texture;
+            const bool first = !fresh;
+            if (first) fresh = upload(packed, use);
+            for (Look& l : looks) if (l.images[use] == old) l.images[use] = fresh;
+            retired.push_back({old, (1u << FramesInFlight) - 1, image.bytes});
+            if (first) image.texture = fresh, image.bytes = packed.data.size(), i++;
+            else images.erase(images.begin() + long(i));
+        }
+        any |= fresh != nullptr;
+    }
+    if (any) stale = (1u << FramesInFlight) - 1;
+    return any;
 }
 void Models::add_look(const Mesh& mesh, const Material& m, std::map<std::pair<int, int>, Texture*>& ready) {
-    const auto get = [&](int index, int which, Texture* otherwise) {
-        if (index < 0 || size_t(index) >= mesh.images.size() || mesh.images[size_t(index)].data.empty()) return otherwise;
-        const auto [at, fresh] = ready.try_emplace({index, which});
-        if (fresh) at->second = image(mesh.images[size_t(index)], which);
+    const auto get = [&](int index, ImageUse use, Texture* otherwise) {
+        if (index < 0 || size_t(index) >= mesh.images.size()) return otherwise;
+        const std::string file = size_t(index) < mesh.image_files.size() ? mesh.image_files[size_t(index)] : "";
+        const bool opened = !mesh.images[size_t(index)].data.empty();
+        if (!opened && file.empty()) return otherwise;
+        const auto [at, fresh] = ready.try_emplace({index, use});
+        if (fresh) {
+            Pixels plain{4, 4, 4, std::vector<uint8_t>(64, 255)};  // a que não abriu fica como se não houvesse, mas numa textura só dela, que `repaint` troca quando a consertam
+            if (use == NormalImage) for (size_t i = 0; i < 64; i++) if (i % 4 < 2) plain.data[i] = 128;
+            const Packed p = pack_image(opened ? mesh.images[size_t(index)] : plain, use);
+            images.push_back({at->second = upload(p, use), file, use, p.data.size()});
+            if (!file.empty()) files[file] |= 1u << use;
+        }
         return at->second;
     };
     ModelsMaterial n = {};
@@ -150,18 +180,34 @@ void Models::add_shaders() {
     addDescriptorSet(renderer, &per_pass, &hiding->per_pass), addDescriptorSet(renderer, &shared, &hiding->shared), addDescriptorSet(renderer, &per_level, &hiding->per_level);
     hiding->stale = true;
 }
+void Models::drop_retired() {                               // com a placa parada; a lista que ainda as tem é refeita antes de se usar
+    for (Retired& r : retired) weight.images -= r.bytes, release(r.texture);
+    retired.clear();
+}
 void Models::describe() {
     if (per_look) waitQueueIdle(queue), removeDescriptorSet(renderer, per_look), per_look = nullptr;
+    drop_retired(), stale = 0;                              // a lista nova não as tem
     if (looks.empty()) return;
-    DescriptorSetDesc d = SRT_SET_DESC(ModelsData, PerBatch, uint32_t(looks.size()), 0);
+    DescriptorSetDesc d = SRT_SET_DESC(ModelsData, PerBatch, uint32_t(looks.size() * FramesInFlight), 0);
     addDescriptorSet(renderer, &d, &per_look);
+    for (int f = 0; f < FramesInFlight; f++) describe(f);
+}
+// No começo do quadro `f`, cuja lista a placa já largou: a do outro quadro, que ela ainda pode estar usando, fica para a vez dele.
+void Models::refresh(int f) {
+    if (!(stale >> f & 1)) return;
+    describe(f), stale &= ~(1u << f);
+    for (Retired& r : retired) if (!(r.waits &= ~(1u << f))) weight.images -= r.bytes, release(r.texture);
+    std::erase_if(retired, [](const Retired& r) { return !r.texture; });
+}
+static uint32_t look_set(size_t look, int f) { return uint32_t(look * FramesInFlight) + uint32_t(f); }  // cada quadro tem a sua lista de cada material
+void Models::describe(int f) {
     for (uint32_t k = 0; k < looks.size(); k++) {
-        const uint32_t at[WhichImages] = {SRT_RES_IDX(ModelsData, PerBatch, gColorImage), SRT_RES_IDX(ModelsData, PerBatch, gCutImage), SRT_RES_IDX(ModelsData, PerBatch, gRoughImage),
+        const uint32_t at[ImageUses] = {SRT_RES_IDX(ModelsData, PerBatch, gColorImage), SRT_RES_IDX(ModelsData, PerBatch, gCutImage), SRT_RES_IDX(ModelsData, PerBatch, gRoughImage),
                                           SRT_RES_IDX(ModelsData, PerBatch, gMetalImage), SRT_RES_IDX(ModelsData, PerBatch, gNormalImage), SRT_RES_IDX(ModelsData, PerBatch, gGlowImage)};
-        DescriptorData q[1 + WhichImages] = {};
+        DescriptorData q[1 + ImageUses] = {};
         q[0].mIndex = SRT_RES_IDX(ModelsData, PerBatch, gMaterial), q[0].ppBuffers = &looks[k].numbers;
-        for (int i = 0; i < WhichImages; i++) q[1 + i].mIndex = at[i], q[1 + i].ppTextures = &looks[k].images[i];
-        updateDescriptorSet(renderer, k, per_look, 1 + WhichImages, q);
+        for (int i = 0; i < ImageUses; i++) q[1 + i].mIndex = at[i], q[1 + i].ppTextures = &looks[k].images[i];
+        updateDescriptorSet(renderer, look_set(k, f), per_look, 1 + ImageUses, q);
     }
 }
 void Models::remove_shaders() {
@@ -220,7 +266,7 @@ void Models::light(int f, const Sight& s, const Camera& camera, const Daylight& 
 void Models::draw(Cmd* cmd, int f, const Camera& camera, const Daylight& day, const std::vector<Copy>& copies, float width, float height) {
     hiding->last = -1, hiding->told[f] = false;
     const Sight s = sight(camera.eye, camera.front, camera.lens, camera.near, width, height);
-    light(f, s, camera, day), count = pick(cmd, f, s, camera, copies, false, width);
+    refresh(f), light(f, s, camera, day), count = pick(cmd, f, s, camera, copies, false, width);
 }
 // O processador escolhe e desenha, com as telas já presas. `only_boned`: só as cópias de malha com ossos, que a placa não escolhe: o que a pele
 // dobrada ocupa não cabe na caixa da malha parada. Aqui cada uma é julgada pela bola que guarda a pose, e nenhuma é dada como tapada.
@@ -308,7 +354,7 @@ Models::Count Models::pick(Cmd* cmd, int f, const Sight& s, const Camera& camera
                 const uint32_t which = uint32_t(model.first_look + part.material);
                 Pipeline* const p = pipelines[model.pulls ? 1 : 0][looks[which].cut][looks[which].two_sided ? Both : at % 2 ? Mirrored : One];
                 if (p != bound) cmdBindPipeline(cmd, p), cmdBindDescriptorSet(cmd, uint32_t(f), per_frame), bound = p;
-                cmdBindDescriptorSet(cmd, which, per_look), cmdDrawIndexedInstanced(cmd, part.count, part.first, many, 0, from), drawn.draws++;
+                cmdBindDescriptorSet(cmd, look_set(which, f), per_look), cmdDrawIndexedInstanced(cmd, part.count, part.first, many, 0, from), drawn.draws++;
             }
             drawn.triangles += model.levels[at / 2].triangles() * many, drawn.whole += model.levels[0].triangles() * many;
         }
@@ -428,7 +474,7 @@ void Models::paint(Cmd* cmd, int f, uint32_t pass) {
         const Look& look = looks[size_t(order.look)];
         Pipeline* const p = pipelines[0][look.cut][look.two_sided ? Both : order.drawer % 2 ? Mirrored : One];  // a malha com ossos não passa por aqui
         if (p != bound) cmdBindPipeline(cmd, p), cmdBindDescriptorSet(cmd, uint32_t(f), per_frame), bound = p;
-        cmdBindDescriptorSet(cmd, uint32_t(order.look), per_look);
+        cmdBindDescriptorSet(cmd, look_set(size_t(order.look), f), per_look);
         cmdExecuteIndirect(cmd, INDIRECT_DRAW_INDEX, 1, h.orders, (uint64_t(pass) * h.plan.size() + k) * sizeof(IndirectDrawIndexArguments), nullptr, 0);
     }
 }
@@ -439,6 +485,7 @@ void Models::draw(Cmd* cmd, int f, const Camera& camera, const Daylight& day, co
         bind_targets(cmd, {color}, start, depth, start);
         return draw(cmd, f, camera, day, copies, width, height);
     }
+    refresh(f);
     arrange(copies.size(), depth), tell(f);
 
     if (h.copies_room[f] < copies.size()) {                 // a placa já acabou o último quadro de mesmo número: pode trocar

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
-// Um programa ao lado, em outro processo, que roda scripts: sobe, atende, volta se cair e fecha junto com quem o abriu. Hoje é o Blender sem janela, e o guia é docs/programa-ao-lado.md.
+// Um programa ao lado, em outro processo, que roda scripts e devolve peças: sobe, atende, volta se cair e fecha junto com quem o abriu. Hoje é o Blender sem janela, e o guia é docs/programa-ao-lado.md.
 #pragma once
 #include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "atelie/mesh.h"
 #include "atelie/tool.h"
 
 namespace atelie {
@@ -13,8 +14,9 @@ namespace atelie {
 // O canal: um soquete local que o programa herda, com o número em ATELIE_CANAL. Cada mensagem é o tamanho em algarismos, uma quebra de linha e
 // esse tanto de bytes de texto. Serve a qualquer programa que fale assim: o formato inteiro está no guia.
 namespace wire {
-constexpr int Version = 1;                                  // muda quando uma mensagem muda de formato
+constexpr int Version = 2;                                  // muda quando uma mensagem muda de formato; a 2 trouxe as peças
 constexpr size_t Most = size_t(16) << 20;                   // teto de uma mensagem, em bytes: são pequenas, e o que é grande vai por outro caminho
+constexpr size_t MostPieces = 64;                           // teto de peças numa resposta: cada uma é um bloco de memória, entregue junto com ela
 std::string pack(std::string_view body);
 // Tira de `buffer` a primeira mensagem, se já chegou inteira. `broken` quando o que chegou não é mensagem: dali em diante não há como se entender.
 std::optional<std::string> unpack(std::string& buffer, bool& broken);
@@ -26,6 +28,8 @@ struct SidecarReply {
     enum What { Done, Failed, Down };                       // deu certo; o script errou, e o programa segue de pé; o programa não respondeu
     What what = Down;
     std::string output;                                     // o que o script imprimiu, também até a linha do erro
+    std::vector<Mesh> pieces;                               // as peças que o script entregou, na ordem, já conferidas e prontas para desenhar: veja mesh_block.h
+    double reading = 0;                                     // os segundos gastos aqui para ler e conferir as peças
     std::string file, why;                                  // `why` é a mensagem do erro, ou por que o programa não respondeu
     int line = 0;                                           // do script; zero quando não se sabe
     bool ok() const { return what == Done; }
@@ -67,10 +71,12 @@ private:
     bool alive();                                           // também recolhe o que já acabou
     bool gone(double seconds);                              // espera o programa sair sozinho
     void kill();                                            // derruba o programa e o que ele abriu, e recolhe
+    void drop();                                            // fecha os blocos que chegaram e ninguém leu
 
     SidecarSetup setup;
     int child = 0, channel = -1, started = 0, row = 0, status = 0;  // `row` são as subidas seguidas sem pedido respondido
     std::string buffer, told, refused;                      // `refused`: por que não sobe mais, até reset()
+    std::vector<int> handed;                                // os descritores que vieram pelo canal com a resposta: um bloco de memória por peça
 };
 
 // O caminho de um programa: o próprio nome se tem barra, ou o primeiro do PATH com esse nome. Vazio se não há, ou se não roda.

@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Campo e gruta, vistos de lado"
+script.arquivo = "scripts/viagem.lua"
+
+[camera]
+nome = "Câmera"
+camera.altura = 180
+camera.limite = "mapa"
+camera.segue = "heroi"
+
+[ceu]
+nome = "Céu"
+camada.ordem = -4
+camada.paralaxe = [0, 0]
+imagem.arquivo = "arte/ceu.png"
+imagem.camada = "ceu"
+imagem.lisa = true
+imagem.repete = true
+imagem.tamanho = [64, 400]
+
+[heroi]
+nome = "Personagem"
+corpo.medida = [10, 28]
+corpo.tipo = "personagem"
+imagem.apoio = [0.5, 1]
+lugar.em = [72, 160]
+personagem.pulo = 44
+personagem.velocidade = 80
+quadros.arquivo = "arte/heroi.quadros.toml"
+quadros.toca = "para"
+script.arquivo = "scripts/heroi.lua"
+
+[mapa]
+nome = "O mapa de agora: o campo ou a gruta"
+mapa.arquivo = "mapas/campo.mapa.toml"

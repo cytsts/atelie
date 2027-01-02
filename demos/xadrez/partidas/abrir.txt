@@ -1,0 +1,9 @@
+[Event "Exemplo do Ateliê"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+
+1. e4 a6 2. e5 d5 {O peão das pretas andou duas casas: o de e5 pode tomá-lo de passagem, em d6.} *

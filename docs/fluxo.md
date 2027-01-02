@@ -6,7 +6,8 @@ O projeto segue o gitflow.
 |---|---|---|---|
 | `main` | só versões publicadas, cada uma com etiqueta `vX.Y.Z` | — | — |
 | `develop` | o trabalho pronto da próxima versão | `main` | — |
-| `feature/<tarefa>-assunto` | uma tarefa do roteiro | `develop` | `develop` |
+| `feature/<tarefa>-assunto` | uma tarefa do roteiro | `develop` | `pre-release/N` |
+| `pre-release/N` | juntar, compilar e testar pelo menos dez tarefas de uma vez | `develop` | `develop` |
 | `release/X.Y.0` | fechar o marco `X.Y`: só conserto e texto | `develop` | `main` e `develop` |
 | `hotfix/X.Y.Z` | defeito grave numa versão publicada | `main` | `main` e `develop` |
 
@@ -17,20 +18,22 @@ O projeto segue o gitflow.
 1. **Pegar.** Comentar na tarefa do GitHub. Dependências prontas, uma pessoa ou agente por vez.
 2. **Copiar.** `python3 ferramentas/copia.py criar 1.5 agente-a` faz um clone separado, já no ramo certo. `ATELIE_COPIAS` ou `--em` escolhem
    a pasta, que pode ficar em outro disco. Nada é dividido entre agentes, nem o `.git`.
-3. **Fazer.** Teste junto, `ferramentas/gate` verde, commits atômicos. Mexeu no motor ou num exemplo, rode o [comparador](comparar.md).
-4. **Validar.** Trazer a `develop` mais nova para o ramo e rodar `python3 ferramentas/validar.py rodar`. O hash vai no pedido. O
-   [certificado](certificado.md) está pausado; quando voltar, `certificar` faz o mesmo e ainda assina.
-5. **Pedir.** Pedido para `develop`, com o modelo preenchido.
-6. **Revisar.** Um revisor só: outra pessoa, ou outro agente com **outro modelo**. Pode ser o mesmo programa, em outra instância que não viu a
-   conversa de quem escreveu. Ele roda o validador do zero, com `--completa`, e compara o hash.
-7. **Ajustar e revisar de novo.** Todo ajuste volta para revisão, sempre, mesmo o de uma linha e mesmo o que o revisor pediu. A revisão
-   vale para um hash só: mudou o commit, ela deixou de valer.
-8. **Terceira é a última.** Se duas revisões não aprovarem, vem uma terceira. Favorável, passa. Contrária, o trabalho para e espera uma
-   pessoa da manutenção, que aprova como está, abre uma rodada nova com o que ajustar ou fecha o pedido.
-9. **Juntar.** Só a manutenção, com parecer favorável para o hash atual. Antes, ela passa o texto do pedido por
-   `python3 ferramentas/conferir.py pr`, com o recibo que ela mesma gerou. Parecer contrário, revisor ou modelo repetido, hash diferente e
-   ajuste sem nova revisão são recusados. Campo escondido em comentário ou bloco de código é proibido. A decisão de uma pessoa também vale
-   para um hash só. Isso fica fora do `gate`, porque o texto do pedido mora no GitHub, não no commit.
+3. **Fazer.** Teste escrito junto e commits atômicos. Compile só o módulo em que mexeu e rode o teste dele: o resto é da pré-release. Mexeu no motor ou num exemplo, rode o [comparador](comparar.md).
+4. **Ler.** Primeira revisão, só de leitura: outra pessoa, ou outro agente com **outro modelo**, lê a qualidade do código, sem compilar nem
+   testar. Contrária, a tarefa volta para conserto e não segura as outras.
+5. **Juntar na pré-release.** As tarefas aprovadas entram uma a uma em `pre-release/N`, pelo menos dez por vez. As que mexem nos mesmos
+   arquivos vão na mesma, e cada conflito é resolvido ali, uma vez só.
+6. **Compilar, testar e consertar.** Tudo junto, com `python3 ferramentas/validar.py rodar`. A tarefa que não tiver conserto rápido sai e
+   espera a próxima.
+7. **Revisar de novo.** Um revisor só, com um modelo que **não escreveu nada** da pré-release. Ele roda o validador do zero, com `--completa`,
+   compara o hash e lê os consertos e os conflitos resolvidos. Todo ajuste volta para revisão, mesmo o de uma linha: ela vale para um hash só.
+8. **Terceira é a última.** Se duas revisões da pré-release não aprovarem, vem uma terceira. Favorável, passa. Contrária, o trabalho para e
+   espera uma pessoa da manutenção, que aprova como está, abre uma rodada nova com o que ajustar ou fecha o pedido.
+9. **Pedir e juntar.** Um pedido só para `develop`, com o modelo preenchido, a lista das tarefas e um `Closes` para cada uma. Só a manutenção
+   junta, com parecer favorável para o hash atual. Antes, ela passa o texto do pedido por `python3 ferramentas/conferir.py pr`, com o recibo
+   que ela mesma gerou. Parecer contrário, revisor ou modelo repetido, hash diferente e ajuste sem nova revisão são recusados. Campo escondido
+   em comentário ou bloco de código é proibido. A decisão de uma pessoa também vale para um hash só. Isso fica fora do `gate`, porque o texto
+   do pedido mora no GitHub, não no commit.
 10. **Limpar.** `python3 ferramentas/copia.py apagar 1.5 agente-a`.
 
 Quem revisa não conserta. Um programa não sabe se foi mesmo uma pessoa que decidiu: a proibição está no `AGENTS.md`, e a assinatura da

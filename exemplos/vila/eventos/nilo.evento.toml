@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+quem = "@nilo.nome"
+rosto = "arte/rosto-nilo.png"
+
+[pagina.sempre]
+faz = '''
+fala "@nilo.oi"
+loja ["caldo", "chave-da-adega"] vende=true
+fala "@nilo.tchau"
+'''

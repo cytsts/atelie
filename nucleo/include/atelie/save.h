@@ -19,8 +19,15 @@ struct Saved {                                              // o que há num esp
     explicit operator bool() const { return state == Good || state == Restored; }  // há partida para jogar
 };
 
+// Grava tudo ou nada: se a máquina cai no meio, fica o arquivo de antes. Cria a pasta se ela falta.
+bool write_safely(const std::string& path, std::string_view text);
+// O texto de um arquivo que alguém pôs na pasta do projeto: só arquivo comum, e até `most` bytes. De um cano, a leitura não voltaria. Nada, e o motivo, se não serve.
+constexpr uintmax_t MostScript = uintmax_t(16) << 20;       // de um script: o que o jogo abre, e por isso o que toda conferência lê
+std::optional<std::string> read_safely(const std::string& path, std::string& why, uintmax_t most = uintmax_t(4) << 20);
+
 class Saves {
 public:
+    static constexpr int Format = 2;                        // a versão do arquivo que este Ateliê grava; lê dela para trás, e converte: docs/formatos.md
     static constexpr int Auto = 0, Last = 99;               // o espaço do salvamento automático, e o último dos que a pessoa escolhe
     static constexpr size_t MostBytes = 64u << 20;          // arquivo maior que isto não é partida: não se grava nem se abre
     explicit Saves(std::string folder) : root(std::move(folder)) {}  // quem chama diz a pasta: o núcleo não sabe onde cada sistema guarda os dados do jogo

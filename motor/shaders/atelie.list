@@ -21,6 +21,10 @@
 #include "@HERE@/Window.frag.fsl"
 #end
 
+#frag atelie-enlarge.frag
+#include "@HERE@/Enlarge.frag.fsl"
+#end
+
 #vert atelie-panel.vert
 #include "@HERE@/Panel.vert.fsl"
 #end

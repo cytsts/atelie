@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+quem = "@bento.nome"
+rosto = "arte/rosto-bento.png"
+
+[pagina.sempre]
+faz = '''
+fala "@bento.oi"
+loja ["caldo", "cafe", "folha-amarga", "sal-grosso", "lampiao", "figa", "dente-de-alho", "couro-de-mina", "vara-de-cobre", "machado-de-rachar", "foice-de-prata"] vende=true
+fala "@bento.tchau"
+'''
+
+[pagina.fim]
+chave = "farol-aceso"
+faz = '''
+fala "@bento.fim"
+'''

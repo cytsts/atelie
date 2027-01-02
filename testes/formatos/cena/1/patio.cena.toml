@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+# Exemplo do formato 1 da cena, em 3D, com tudo o que ele aceita. Não mude: é por ele que se vê se a cena de hoje abre amanhã.
+
+[cena]
+formato = 1
+tipo = "3d"
+nome = "Pátio"
+nota = "Duas linhas,\ncom \"aspas\", \\ barra, \ttabulação, \u00e1 e \U0001F3E0."
+sol.altura = 35
+sol.ligado = true
+
+[mesa]
+nome = "Mesa de pedra"
+lugar.em = [2, -1.25, 0]
+lugar.escala = [1, 1, 0.5]
+lugar.giro = [0, 0, 45]
+malha.arquivo = "modelos/mesa.glb"
+
+[peca-com-o-numero-mais-comprido-que-cabe-numa-cena-xxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+parte_com_o_nome_mais_comprido_que_cabe.cccccccccccccccccccccccccccccccccccccccc = 1
+
+[porta]
+nome = "Porta da frente"
+cena.arquivo = "pecas/porta.cena.toml"
+lugar.em = [0, 3, 0]
+
+["porta/trinco"]
+nome = "Trinco desta porta"
+lugar.giro = [0, 90, 0]
+
+[vaso]
+nome = "Vaso em cima da mesa"
+pai = "mesa"
+nota = "Quebra fácil."
+lugar.em = [0.3, 0, 0.75]
+lugar.escala = 1.5
+malha.sombra = false
+valores.numeros = [0.1, -0, 1e21, -1e-300, 1.5e3, 100000]
+valores.textos = ["um", "", "três # não é comentário = nem campo"]
+valores.vazia = []
+vida.maxima = 3

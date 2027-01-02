@@ -1,7 +1,7 @@
 # Física
 
 Corpos que caem, batem e param, e perguntas como "o que há na frente?". O jogo só fala com `atelie/physics.h`. Quem faz a conta é o
-[Jolt](https://github.com/jrouwe/JoltPhysics), que fica escondido e se pode trocar.
+[Jolt](https://github.com/jrouwe/JoltPhysics), que fica escondido e se pode trocar. Jogo em 2D usa a [física em 2D](fisica-2d.md).
 
 ```cpp
 #include "atelie/physics.h"

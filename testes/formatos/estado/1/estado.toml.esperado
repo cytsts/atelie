@@ -1,0 +1,11 @@
+estado
+  batalha = "scripts/batalha.lua"
+  bolsa = ["caldo", "caldo"]
+  cabem = 20
+  dinheiro = 15
+  em_toda_cena = ["relogio"]
+  grupo = ["ana"]
+  itens = ["item", "traje"]
+  passo = 3.5
+chave ponte-aberta: O guarda deixou passar
+variável favor: Quanto o guarda gosta do grupo

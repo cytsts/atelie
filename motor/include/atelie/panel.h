@@ -24,6 +24,7 @@ public:
 
     // ---- dentro de `controls` ----
     void setting(const char* name, float& value, float from, float to, const char* format = "%.2f");  // o valor da primeira vez é o de partida, para onde se volta
+    void quality(Program&);                                 // os três níveis, para trocar com o programa rodando, e o que cada um segura
     void times(const GpuClock&);                            // quanto a placa leva em cada etapa, na média dos últimos quadros
 
     // ---- para o programa não reagir ao que é do painel ----

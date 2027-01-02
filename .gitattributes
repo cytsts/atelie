@@ -5,11 +5,18 @@
 *.ktx binary
 *.glb binary
 *.ttf binary
+*.wav binary
+*.flac binary
+*.mp3 binary
+*.ogg binary
 # O que veio de fora: não conta como código nosso no GitHub e não muda de fim de linha.
 motor/forge/Common_3/** linguist-vendored -text
 motor/sistema/X11/** linguist-vendored -text
 motor/externos/meshoptimizer/** linguist-vendored -text
 nucleo/externos/cgltf/** linguist-vendored -text
 fisica/externos/jolt/** linguist-vendored -text
+som/externos/miniaudio/** linguist-vendored -text
+som/externos/stb_vorbis/** linguist-vendored -text
+fisica/externos/box2d/** linguist-vendored -text
 # Gerado: ferramentas/mapa.py escrever
 mapa.json linguist-generated

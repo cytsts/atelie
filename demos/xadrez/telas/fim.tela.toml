@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+fundo = 0
+comeca = "de-novo"
+volta = "menu"
+
+[quadro]
+tipo = "caixa"
+largura = 280
+ancora = "cima-esquerda"
+
+[resultado]
+tipo = "texto"
+em = "quadro"
+texto = ""
+lado = "centro"
+
+[detalhe]
+tipo = "texto"
+em = "quadro"
+texto = ""
+tamanho = "pequeno"
+lado = "centro"
+
+[sem-guardar]
+tipo = "texto"
+em = "quadro"
+texto = "@guardar.sem"
+lado = "centro"
+visivel = false
+
+[porque]
+tipo = "caixa"
+largura = 280
+ancora = "cima-direita"
+
+[motivo]
+tipo = "texto"
+em = "porque"
+texto = ""
+lado = "centro"
+
+[botoes]
+tipo = "caixa"
+largura = 280
+ancora = "baixo-direita"
+
+[de-novo]
+tipo = "botao"
+em = "botoes"
+texto = "@fim.de_novo"
+
+[pausar]
+tipo = "botao"
+em = "botoes"
+texto = "@jogo.pausar"
+
+[menu]
+tipo = "botao"
+em = "botoes"
+texto = "@fim.menu"

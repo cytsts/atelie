@@ -150,6 +150,7 @@ choose.tap(wall)
 seen = choose.run("escolhida", scene)
 assert last(seen, "escolhida") == "escolhida a", "o clique em cima da parede não a escolheu"
 grab, metre = spot(seen, "alça mover-x"), float(last(seen, "metro").split()[1])
+arc, arc_end = spot(seen, "alça girar-z"), spot(seen, "alça girar-z", "fim")
 near = along(grab, spot(seen, "alça mover-x", "ponta"), 2.25 * metre)
 field = spot(seen, "campo em 1")
 assert changed("aberta", "escolhida") > .05, "a foto não mostra qual é a peça escolhida"
@@ -193,6 +194,46 @@ number = Script()
 number.tap(wall), number.tap(field), number.press("K_3"), number.press("K_COMMA"), number.press("K_5"), number.press("K_ENTER"), number.press("K_LCTRL", "K_S")
 seen = number.run("por-numero", scene)
 assert last(seen, "lugar a") == "lugar a 0 3.5 1.5" and last(seen, "escreve") == "escreve -" and stored(scene) == {"em": [0, 3.5, 1.5]}, f"o número escrito no campo não foi para a cena: {seen[-12:]}"
+scene.write_text(untouched)
+
+# Campo aberto sem nada escrito: Tab passa ao seguinte e Enter fecha, com o valor de antes e sem aviso.
+blank = Script()
+blank.tap(wall), blank.tap(field), blank.press("K_TAB")
+seen = blank.run("campo-vazio-tab", scene)
+assert last(seen, "escreve") == "escreve em 2 []" and last(seen, "aviso") == "aviso -", f"Tab num campo vazio devia só passar ao seguinte: {seen[-6:]}"
+blank.press("K_ENTER"), blank.press("K_LCTRL", "K_S")
+seen = blank.run("campo-vazio", scene)
+assert last(seen, "escreve") == "escreve -" and last(seen, "lugar a") == "lugar a 0 0 1.5" and last(seen, "mudanças") == "mudanças 0", f"Enter num campo vazio devia fechar sem mudar nada: {seen[-6:]}"
+assert stored(scene) == {"em": [0, 0, 1.5]}, f"campo vazio mudou o valor: {stored(scene)}"
+scene.write_text(untouched)
+
+# Com um campo aberto, Ctrl+S grava a cena como está, e Ctrl+Z desfaz o último passo e fecha o campo, sem usar o que se escreveu nele.
+busy = Script()
+busy.tap(wall), busy.drag(grab, near), busy.tap(field), busy.press("K_7"), busy.press("K_LCTRL", "K_S")
+seen = busy.run("campo-aberto-grava", scene)
+assert last(seen, "aviso") == "aviso Gravada em rua.cena.toml." and last(seen, "escreve") == "escreve em 1 [7]", f"com o campo aberto, Ctrl+S devia gravar e deixar o campo como está: {seen[-6:]}"
+assert stored(scene) == {"em": [2.25, .25, 1.625]}, f"gravou o que ainda estava só no campo, ou não gravou o arrasto: {stored(scene)}"
+scene.write_text(untouched)                                # cada roteiro recomeça da cena de antes, e este gravou
+busy.press("K_LCTRL", "K_Z")
+seen = busy.run("campo-aberto-desfaz", scene)
+assert last(seen, "aviso") == "aviso Desfeito." and last(seen, "escreve") == "escreve -" and last(seen, "lugar a") == "lugar a 0 0 1.5" and last(seen, "mudanças") == "mudanças 2", f"com o campo aberto, Ctrl+Z devia desfazer o arrasto e fechar o campo: {seen[-6:]}"
+scene.write_text(untouched)
+busy.press("K_LCTRL", "K_LSHIFT", "K_Z")
+seen = busy.run("campo-aberto-refaz", scene)
+assert last(seen, "lugar a") == "lugar a " + STUCK and last(seen, "mudanças") == "mudanças 3", f"e Ctrl+Shift+Z refaz: {seen[-6:]}"
+scene.write_text(untouched)
+
+# Solta onde o comando recusa, a peça volta e o aviso diz por quê. A parede já deu cem voltas, o limite do giro: para um dos lados não há mais como girar.
+scene.write_text(untouched.replace('[a]\n', '[a]\nlugar.giro = [0, 0, 36000]\n'))
+told = []
+for name, (start, end) in (("gira-para-la", (arc, arc_end)), ("gira-para-ca", (arc_end, arc))):
+    turn = Script()
+    turn.tap(wall), turn.drag(start, end)
+    told.append(turn.run(name, scene))
+refused = [seen for seen in told if "passa do limite" in last(seen, "aviso")]
+assert len(refused) == 1, f"de um lado o giro passa do limite, e o aviso tem de dizer: {[last(seen, 'aviso') for seen in told]}"
+assert last(refused[0], "aviso").startswith("aviso girar: giro: 360") and last(refused[0], "giro") == "giro 0 0 36000" and last(refused[0], "mudanças") == "mudanças 0", refused[0][-12:]
+assert sorted(last(seen, "mudanças") for seen in told) == ["mudanças 0", "mudanças 1"], "para o outro lado, o giro devia entrar"
 scene.write_text(untouched)
 print("sem janela: o clique escolhe, a seta leva até o ponto de encaixe, a cena gravada tem o lugar exato, e Ctrl, desfazer e número valem")
 

@@ -1,0 +1,11 @@
+folha "heroi.png"
+  topo: "# SPDX-License-Identifier: MIT\n# Exemplo do formato 1 da folha de quadros: uma animação pela grade, e outra por pedaços soltos, com um tempo por quadro. Não mude.\n"
+  grade: quadro de 16 x 24, 4 por linha, beira 1, espaço 2
+animação anda, repete
+  quadro 0 em [1, 1], de 16 x 24, por 0.12 s
+  quadro 5 em [19, 27], de 16 x 24, por 0.12 s, avisa passo
+  quadro 0 em [1, 1], de 16 x 24, por 0.12 s
+  quadro 3 em [55, 1], de 16 x 24, por 0.12 s, avisa passo
+animação pula, para no fim
+  pedaço em [0, 64], de 16 x 24, por 0.1 s
+  pedaço em [16.5, 64], de 32 x 24, por 0.35 s, avisa chao

@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Campo"
+
+[bola]
+nome = "Bola"
+corpo.amortecimento = 1.2
+corpo.atrito = 0
+corpo.forma = "bola"
+corpo.tipo = "solto"
+imagem.arquivo = "arte/bola.png"
+imagem.ordem = 2
+lugar.em = [48, 88]
+script.arquivo = "scripts/bola.lua"
+
+[buraco]
+nome = "Buraco"
+corpo.forma = "bola"
+corpo.sensor = true
+corpo.tipo = "parado"
+imagem.arquivo = "arte/buraco.png"
+lugar.em = [264, 48]
+script.arquivo = "scripts/buraco.lua"
+
+[camera]
+nome = "Câmera"
+camera.altura = 180
+lugar.em = [160, 88]
+
+[campo]
+nome = "Campo com tabela"
+corpo.atrito = 0
+corpo.quique = 0.8
+mapa.arquivo = "mapas/campo.mapa.toml"
+
+[mira]
+nome = "Para onde vai a tacada"
+imagem.apoio = [0, 0.5]
+imagem.arquivo = "arte/mira.png"
+imagem.ordem = 1
+lugar.em = [48, 88]

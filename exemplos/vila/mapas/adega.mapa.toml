@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: MIT
+# O chão do exemplo, pintado com os comandos do mapa.
+
+[mapa]
+formato = 1
+nome = "Adega"
+folha.arquivo = "arte/terrenos.png"
+folha.azulejo = [64, 64]
+folha.colunas = 16
+folha.beira = 2
+folha.espaco = 4
+
+[terreno.agua]
+nome = "Água"
+regra = "vizinhos"
+primeiro = 192
+solido = true
+
+[terreno.canal]
+nome = "Canal"
+regra = "lados"
+primeiro = 239
+solido = true
+
+[terreno.cerca-viva]
+nome = "Cerca viva"
+regra = "lados"
+primeiro = 47
+solido = true
+
+[terreno.grama]
+nome = "Grama"
+regra = "vizinhos"
+primeiro = 0
+
+[terreno.muro]
+nome = "Muro"
+regra = "lados"
+primeiro = 175
+solido = true
+
+[terreno.pedra]
+nome = "Pedra"
+regra = "vizinhos"
+primeiro = 128
+
+[terreno.terra]
+nome = "Terra"
+regra = "vizinhos"
+primeiro = 64
+
+[camada.chao]
+nome = "Chão"
+ordem = -10
+y0.x0 = [74, 95, 95, 95, 95, 95, 95, 95, 95, 95, 90]
+y1.x0 = [76, 110, 110, 110, 110, 110, 110, 110, 110, 110, 106]
+y2.x0 = [76, 110, 110, 110, 110, 110, 110, 110, 110, 110, 106]
+y3.x0 = [76, 110, 110, 110, 110, 110, 110, 110, 110, 110, 106]
+y4.x0 = [76, 110, 110, 110, 110, 110, 110, 110, 110, 110, 106]
+y5.x0 = [76, 110, 110, 110, 110, 110, 110, 110, 110, 110, 106]
+y6.x0 = [76, 110, 110, 110, 110, 110, 110, 110, 110, 110, 106]
+y7.x0 = [68, 100, 100, 100, 100, 100, 100, 100, 100, 100, 98]
+
+[camada.parede]
+nome = "Parede"
+ordem = -9
+y0.x0 = [181, 185, 185, 185, 185, 185, 185, 185, 185, 185, 187]
+y1.x0 = [180, -1, -1, -1, -1, -1, -1, -1, -1, -1, 180]
+y2.x0 = [180, -1, -1, -1, -1, -1, -1, -1, -1, -1, 180]
+y3.x0 = [180, -1, -1, -1, -1, -1, -1, -1, -1, -1, 180]
+y4.x0 = [180, -1, -1, -1, -1, -1, -1, -1, -1, -1, 180]
+y5.x0 = [180, -1, -1, -1, -1, -1, -1, -1, -1, -1, 180]
+y6.x0 = [180, -1, -1, -1, -1, -1, -1, -1, -1, -1, 180]
+y7.x0 = [178, 185, 185, 185, 183, -1, 177, 185, 185, 185, 184]

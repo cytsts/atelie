@@ -4,6 +4,8 @@ import contextlib
 import copy
 import io
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -108,6 +110,20 @@ class Licenses(Folder):
                 self.assertIn(f"{name}: inclui", " ".join(conferir.check_licenses(self.root)))
                 (self.root / name).unlink()
 
+    def test_2d_physics_behind_our_interface(self):
+        """O Box2D só se inclui em fisica/src. Os cabeçalhos dele ficam em fisica/externos/box2d/box2d/: numa pasta include/ a regra não os veria."""
+        ours = "// SPDX-License-Identifier: MIT\n"
+        self.write("fisica/externos/box2d/box2d/box2d.h", '#include "base.h"\n')
+        self.write("fisica/src/box2d.cpp", ours + "#include <box2d/box2d.h>\n")
+        self.write("licencas.toml", PIECE.format("MIT", "dentro") + 'pasta = "fisica/externos/box2d"\n')
+        self.write("CREDITOS.md", conferir.render_credits(self.root))
+        self.assertEqual(conferir.check_licenses(self.root), [])
+        for name in ("jogo/a.cpp", "nucleo/src/a.cpp", "fisica/include/atelie/physics2d.h"):
+            with self.subTest(name=name):
+                self.write(name, ours + "#include <box2d/box2d.h>\n")
+                self.assertIn(f"{name}: inclui", " ".join(conferir.check_licenses(self.root)))
+                (self.root / name).unlink()
+
     def test_script_language_behind_our_interface(self):
         """O Lua vem solto na pasta dele, arquivo por arquivo: lua.h e os .c só se incluem em nucleo/src, pelo nome ou pelo caminho."""
         ours = "// SPDX-License-Identifier: MIT\n"
@@ -154,6 +170,90 @@ class Licenses(Folder):
         self.problems()
         self.write("CREDITOS.md", "velho")
         self.assertIn("velho", conferir.check_licenses(self.root)[0])
+
+
+CARD = '[[arquivo]]\nnome = "{}"\nautor = "{}"\norigem = "{}"\nlicenca = "{}"\npara = "{}"\n'
+
+
+class Art(Folder):
+    GOOD = ("bola.png", "Ana", "https://exemplo.org/bola", "CC0-1.0", "a bola")
+
+    def problems(self, *values, name="bola.png"):
+        self.write(f"arte/{name}", "pontos")
+        self.write("arte/fichas.toml", CARD.format(*(values or self.GOOD)))
+        return conferir.check_art(self.root)
+
+    def test_file_without_a_card_is_refused(self):
+        self.write("demos/jogo/som/pulo.WAV", "som")
+        self.write("arte/bola.png", "pontos")
+        self.assertEqual([problem.split(":")[0] for problem in conferir.check_art(self.root)], ["arte/bola.png", "demos/jogo/som/pulo.WAV"])
+        self.assertEqual(len(self.problems()), 1)
+        self.write("demos/fichas.toml", CARD.format("jogo/som/pulo.WAV", "Rui", "demos/som.py", "CC-BY-4.0", "pulo"))
+        self.write("demos/som.py", "# SPDX-License-Identifier: MIT\n")
+        self.assertEqual(conferir.check_art(self.root), [])
+        self.write("licencas.toml", PIECE.format("MIT", "dentro"))
+        self.write("CREDITOS.md", conferir.render_credits(self.root))
+        self.assertEqual(conferir.check_licenses(self.root), [])
+        self.write("demos/jogo/nova.ogg", "som")
+        self.assertIn("nova.ogg", " ".join(conferir.check_licenses(self.root)))  # é a etapa das licenças que cobra
+
+    def test_every_field_is_needed(self):
+        for at, field in enumerate(("nome", "autor", "origem", "licenca", "para")):
+            with self.subTest(field=field):
+                values = list(self.GOOD)
+                values[at] = " "
+                self.assertIn(f"falta '{field}'", " ".join(self.problems(*values)))
+
+    def test_only_open_licenses(self):
+        for name, license, good in (("bola.png", "CC-BY-SA-4.0", True), ("bola.png", "CC-BY-NC-4.0", False), ("bola.png", "todos os direitos", False),
+                                    ("bola.png", "OFL-1.1", False), ("letra.ttf", "OFL-1.1", True), ("letra.ttf", "CC-BY-4.0", False)):
+            with self.subTest(name=name, license=license):
+                self.assertEqual(not self.problems(name, "Ana", self.GOOD[2], license, "teste", name=name), good)
+                (self.root / "arte" / name).unlink()
+
+    def test_origin_is_an_address_or_a_file_of_ours(self):
+        for origin in ("achei por aí", "arte/sumiu.py", "../fora.py", "ftp://exemplo.org/a"):
+            with self.subTest(origin=origin):
+                self.assertIn("a origem é", " ".join(self.problems("bola.png", "Ana", origin, "CC0-1.0", "a bola")))
+
+    def test_bad_cards(self):
+        self.assertIn("não há esse arquivo", " ".join(self.problems("sumiu.png", *self.GOOD[1:])))
+        self.assertIn("não há esse arquivo", " ".join(self.problems("../arte/bola.png", *self.GOOD[1:])))
+        self.write("arte/fichas.toml", CARD.format(*self.GOOD) * 2)
+        self.assertIn("duas fichas", " ".join(conferir.check_art(self.root)))
+        for text, said in (("[[arquivo]\n", "não se lê"), ("[arquivo]\nnome = 1\n", "cada ficha"), ("[[arquivo]]\nnome = 1\n", "falta 'nome'")):
+            self.write("arte/fichas.toml", text)
+            self.assertIn(said, " ".join(conferir.check_art(self.root)))
+
+    def test_name_with_accent(self):
+        """O git escreve "ma\\303\\247\\303\\243.png" para quem não pede os nomes crus, e o arquivo sumia da conferência."""
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.write("maçã\te pera.png", "x")
+        self.assertIn("maçã\te pera.png: sem ficha", " ".join(conferir.check_art(self.root)))
+
+    def test_name_that_is_not_text(self):
+        """O nome que começa com espaço perdia o espaço, e o que não é UTF-8 derrubava a conferência: um escapava da ficha, o outro não deixava conferir nada."""
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True)
+        self.write(" bola.png", "x")
+        (Path(os.fsdecode(os.fsencode(self.root) + b"/ma\xe7\xe3.png"))).write_text("x", encoding="utf-8")
+        problems = conferir.check_art(self.root)
+        self.assertEqual(len([p for p in problems if "sem ficha" in p]), 2, problems)
+        self.assertIn(" bola.png: sem ficha", problems[0])
+        with contextlib.redirect_stdout(io.TextIOWrapper(io.BytesIO(), encoding="utf-8")) as said:
+            self.assertEqual(conferir.report("licencas", problems), 1)
+            said.flush()
+            self.assertIn("ma\N{REPLACEMENT CHARACTER}\N{REPLACEMENT CHARACTER}.png", said.buffer.getvalue().decode("utf-8"))
+
+    def test_what_needs_no_card(self):
+        """As fotos da documentação, e o que veio junto com um código de fora declarado."""
+        self.write("docs/imagens/foto.jpg", "pontos")
+        self.write("docs/sons/apito.wav", "som")
+        self.assertIn("apito.wav", " ".join(conferir.check_art(self.root)))  # só as fotos
+        (self.root / "docs/sons/apito.wav").unlink()
+        self.write("motor/forge/fora/logo.png", "pontos")
+        self.assertEqual(len(conferir.check_art(self.root)), 1)
+        self.write("licencas.toml", PIECE.format("MIT", "dentro") + 'pasta = "motor/forge/fora"\n')
+        self.assertEqual(conferir.check_art(self.root), [])
 
 
 class Texts(Folder):

@@ -36,7 +36,9 @@ float4 PS_MAIN(VSOutput In)
     float nv = saturate(dot(n, v));
     float f = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
     float2 bent = uv + float2(dot(n.xy, gFrame.right.xy), -dot(n.xy, normalize(gFrame.front.xy)) * 1.4) * (0.45 / (1.0 + away * 0.012));
-    float3 mirror = SampleLvlTex2D(gMirror, gSamplerBilinearClamp, clamp(bent, f2(0.001), f2(0.999)), 0).rgb;
+    float3 mirror = f3(0.0);
+    if (gFrame.level.y > 0.5) mirror = SampleLvlTex2D(gMirror, gSamplerBilinearClamp, clamp(bent, f2(0.001), f2(0.999)), 0).rgb;
+    else mirror = skyAt(reflect(-v, n));                    // sem o reflexo da casa e das árvores, a água ainda mostra o céu
     float sun = sunAt(p, float3(0.0, 0.0, 1.0), In.clip.xy);
     float3 h = normalize(v + gFrame.toLight.xyz);
     float r = 0.10 + min(size * 0.5, 0.10);

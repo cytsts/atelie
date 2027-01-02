@@ -78,14 +78,28 @@ std::optional<float> hit_mesh(const Ray& ray, const Affine& place, const Mesh& m
     }
     return best < INFINITY ? std::optional(best) : std::nullopt;
 }
-std::optional<Hit> pick(const Ray& ray, const std::vector<Target>& targets) {
-    std::optional<Hit> best;
+std::optional<Picked> pick(const Ray& ray, const std::vector<Target>& targets) {
+    std::optional<Picked> best;
     for (size_t i = 0; i < targets.size(); i++) {
         const Target& t = targets[i];
         auto far = hit_box(ray, t.place, t.low, t.high);    // a caixa primeiro: quem erra a caixa erra a malha
         if (far && t.mesh) far = hit_mesh(ray, t.place, *t.mesh);
-        if (far && (!best || *far < best->far)) best = Hit{int(i), *far};
+        if (far && (!best || *far < best->far)) best = Picked{int(i), *far};
     }
     return best;
+}
+bool clip(Rect r, Vec2& a, Vec2& b) {
+    float t0 = 0, t1 = 1;
+    const float dx = b.x - a.x, dy = b.y - a.y;
+    const float p[4] = {-dx, dx, -dy, dy}, q[4] = {a.x - r.x, r.x + r.w - a.x, a.y - r.y, r.y + r.h - a.y};
+    for (int i = 0; i < 4; i++) {
+        if (p[i] == 0) { if (q[i] < 0) return false; continue; }
+        const float t = q[i] / p[i];
+        if (p[i] < 0) t0 = std::max(t0, t); else t1 = std::min(t1, t);
+    }
+    if (t0 > t1) return false;
+    const Vec2 start = a;
+    a = {start.x + dx * t0, start.y + dy * t0}, b = {start.x + dx * t1, start.y + dy * t1};
+    return true;
 }
 }  // namespace atelie

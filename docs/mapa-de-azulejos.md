@@ -1,7 +1,7 @@
 # Mapa de azulejos
 
 Uma fase feita de azulejos: uma grade por camada, que cresce para qualquer lado, pintada por comandos que acertam a borda sozinhos. O mapa é um
-arquivo de texto, feito para o git: mudar um azulejo muda uma linha. Pintar com o mouse é da tarefa 4.4; aqui estão o dado, as operações, o arquivo e
+arquivo de texto, feito para o git: mudar um azulejo muda uma linha. Para pintar com o mouse, na janela do editor, veja [montar-2d.md](montar-2d.md); aqui estão o dado, as operações, o arquivo e
 o desenho. Por enquanto no Linux.
 
 ![A ilha do exemplo, com grama, caminho, lago e uma casa de muro de pedra; e um mapa de mil por mil, visto de longe](imagens/mapa-de-azulejos.jpg)
@@ -28,6 +28,9 @@ que a ferramenta. Toda a arte é feita por código; nada foi baixado.
 - **Camada:** uma grade, com número fixo, nome, ordem e se aparece. A de ordem maior fica na frente.
 - **Terreno:** um grupo de azulejos seguidos na folha que é a mesma coisa com bordas diferentes, como grama ou muro. Quem pinta escolhe o terreno, e
   o Ateliê escolhe o azulejo olhando os vizinhos. O terreno também diz se é **sólido**.
+
+O que machuca, o lado que não se atravessa, as regiões, o fundo, a volta e as passagens para outro mapa estão em
+[mapa-para-o-jogo.md](mapa-para-o-jogo.md), com os comandos e os campos deles.
 
 Um azulejo ocupa na cena o tamanho que tem na folha, em pontos. Quantos pontos valem um metro é o projeto que diz, como nas
 [imagens 2D](imagens-2d.md#medidas); no exemplo, um azulejo de 16 pontos vale um metro.
@@ -156,8 +159,11 @@ sobra de briga do git e formato mais novo do que o programa conhece. `mapa --arr
 
 ## Sólido
 
-`TileMap::solid(x, y)` diz se há naquele lugar, em alguma camada, um azulejo de terreno com `solido = true`. É o que a colisão por azulejo vai
-perguntar; ainda não está ligado à [física](fisica.md). Azulejo solto que barra a passagem entra num terreno de regra `"um"`.
+`TileMap::solid(x, y)` diz se o lugar está fechado dos quatro lados, como o de um azulejo de terreno com `solido = true`, em alguma camada. Para andar
+de um lugar a outro, pergunte `can_go`: veja [as regras](mapa-para-o-jogo.md#as-regras). Azulejo solto que barra a passagem entra num terreno de regra `"um"`.
+`TileMap::solid_blocks()` devolve todos eles juntados em retângulos, e `add_solids` os
+põe na [física em 2D](fisica-2d.md#o-mapa-vira-chão): poucas caixas grandes em vez de uma por azulejo, com o chão e o teto sem emenda. Num projeto isso é
+sozinho, e a peça do mapa ainda diz que terrenos são [rampa ou plataforma de um lado só](fisica-na-cena.md#o-mapa).
 
 ## Desenhar
 
@@ -168,15 +174,15 @@ perguntar; ainda não está ligado à [física](fisica.md). Azulejo solto que ba
 int sheet = on_gpu.add_file(map.tiles.file, Filter::Point);       // em open()
 
 sprites.list.clear();                                             // a cada quadro
-show(map, sprites, camera, width(), height(), sheet);             // só o que a câmera vê
+show(map, sprites, camera, scene_width(), scene_height(), sheet);  // só o que a câmera vê
 sprites.list.push_back({.image = hero, .at = where});             // e o resto da cena
-sprites.arrange(camera, on_gpu.sheets, width(), height());
-on_gpu.draw(cmd, frame, sprites, width(), height());
+sprites.arrange(camera, on_gpu.sheets, scene_width(), scene_height());
+on_gpu.draw(cmd, frame, sprites, scene_width(), scene_height());
 ```
 
-`show` põe na lista das [imagens 2D](imagens-2d.md) os azulejos que estão na tela, e só eles: o custo é o da tela, e não o do mapa. Vale com zoom,
-giro e paralaxe. Cada camada do mapa vai para a camada de `Sprites` que tem o mesmo número fixo no nome; se não há, é criada com a mesma ordem. Quem
-quer paralaxe numa camada do mapa cria antes a camada de `Sprites` com esse nome.
+`show` põe na lista das [imagens 2D](imagens-2d.md) os azulejos que estão na tela, e só eles: o custo é o da tela, e não o do mapa. Vale com zoom, giro e
+paralaxe. Cada camada do mapa vai para a camada de `Sprites` que tem o mesmo número fixo no nome; se não há, é criada, e segue a ordem e a paralaxe do
+mapa. Quem quer outras cria antes a camada de `Sprites` com esse nome.
 
 Não há costura: cada azulejo fica em lugar inteiro, apoiado no canto, e dois vizinhos dividem o mesmo canto. O último argumento de `show` é onde
 fica o canto do lugar `[0, 0]`, em pontos da cena, para quem precisa do mapa em outro ponto.
@@ -201,15 +207,14 @@ As operações, numa camada de 1000 × 1000, de uma vez: pintar um terreno no ma
 arquivo de 4,9 MB com 64 mil linhas; ler, 53 ms. Com a máquina ocupada, até o triplo. Pintar um lugar custa o lugar e os oito em volta. Na memória,
 cada pedaço de 16 × 16 com algum azulejo ocupa 1 kB.
 
+**O teto de um quadro** são 2 097 152 azulejos (`MostTiles`), somando as camadas e os mapas: uma tela 4K com azulejo de dois pontos. Cheio, as
+listas pedem 476 MB, medidos; os vértices na placa, que são calculados, 402 MB. Sem o teto, três camadas vistas de muito longe pediam 2,9 GB só nas listas.
+Se passaria disso, todas as camadas mostram só o mesmo meio da tela, `Sprites::only_middle` fica verdadeiro, e a janela do editor avisa.
+
 ## Para as próximas tarefas
 
-- **Projeto novo em 2D (3.8):** o chão de azulejos é um `.mapa.toml` ao lado da cena, desenhado com `show`. A cena ainda não aponta para o mapa; é
-  lá que isso entra.
-- **Pintar na janela (4.4):** o mouse vira lugar com `camera.to_scene` e divisão pelo tamanho do azulejo, e o pincel chama `MapEditor::run`. O
-  desfazer já existe. Um traço arrastado é um lote de comandos, e sai num desfazer só.
-- **Colisão por azulejo:** `solid` responde por lugar. Ligar à física e ao achar caminho fica para quem fizer o jogo andar no mapa.
-- **Mapa que o jogo entende (5.23):** passagem por lado, terreno que machuca e porta entram como campos do terreno; o formato tem número de versão
-  para isso.
+- **No jogo:** a cena aponta para o mapa com `mapa.arquivo`, e o [jogador](projeto.md) o desenha e responde `solido(x, y)` ao script.
+- **Colisão por azulejo:** já existe, na [física em 2D](fisica-2d.md). Ligar o mapa ao achar caminho fica para quem fizer o jogo andar nele.
 
 ## O que ainda não faz
 

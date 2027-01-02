@@ -13,14 +13,15 @@ class Screen:
         if not shutil.which("Xvfb"):
             print("pulado: não há Xvfb"), sys.exit(SKIP)
         reading, writing = os.pipe()                       # o próprio Xvfb escolhe um número livre e o escreve aqui
-        self.x = subprocess.Popen(["Xvfb", "-displayfd", str(writing), "-screen", "0", "1280x800x24", "-noreset"], pass_fds=[writing], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.x = subprocess.Popen(["Xvfb", "-displayfd", str(writing), "-screen", "0", "1280x800x24", "-noreset", "-r"], pass_fds=[writing], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # -r: com a máquina cheia, uma tecla demora a soltar e se repetiria
         os.close(writing)
         with os.fdopen(reading) as f:
             number = f.readline().strip()
         if not number:                                     # a caixa de alguns agentes não deixa abrir tela nenhuma
             self.x.wait(), print("pulado: o Xvfb está instalado e não abre aqui"), sys.exit(SKIP)
         self.name = ":" + number
-        self.environment = {k: v for k, v in os.environ.items() if k != "WAYLAND_DISPLAY"} | {"DISPLAY": self.name}
+        # Nada chega à tela de verdade: sem WAYLAND_DISPLAY o GTK ainda acharia a "wayland-0" sozinho, e por isso também se diz que é X11.
+        self.environment = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS")} | {"DISPLAY": self.name, "GDK_BACKEND": "x11", "ATELIE_SEM_CAIXA": "1"}
         self.has_accents = bool(shutil.which("setxkbmap")) and subprocess.run(["setxkbmap", "-layout", "br"], env=self.environment, stderr=subprocess.DEVNULL).returncode == 0
         return self
 
@@ -36,6 +37,20 @@ class Screen:
     def promise_borders(self):
         """Deixa a tela como se um programa já tivesse falado das bordas da janela: sem gerente de janelas, ninguém vai dizer o tamanho delas."""
         self.X.XInternAtom(self.d, b"_NET_FRAME_EXTENTS", 0), self.X.XSync(self.d, 0)
+
+    def resize(self, wide, high):
+        """Como quem puxa o canto da janela. O foco tem de estar nela."""
+        who, how = c.c_ulong(), c.c_int()
+        self.X.XGetInputFocus(self.d, c.byref(who), c.byref(how))
+        self.X.XResizeWindow(self.d, who, wide, high), self.settle()
+
+    def ask_to_close(self):
+        """Como quem clica no X da janela. O foco tem de estar nela."""
+        who, how, event = c.c_ulong(), c.c_int(), (c.c_long * 24)()
+        self.X.XGetInputFocus(self.d, c.byref(who), c.byref(how)), self.X.XInternAtom.__setattr__("restype", c.c_ulong)
+        event[0], event[4], event[5], event[6] = 33, who.value, self.X.XInternAtom(self.d, b"WM_PROTOCOLS", 0), 32
+        event[7] = self.X.XInternAtom(self.d, b"WM_DELETE_WINDOW", 0)
+        self.X.XSendEvent(self.d, who, 0, 0, event), self.settle()
 
     def focus(self):
         """Sem gerente de janelas ninguém dá o foco: é preciso pedir. Há janelas de ajuda que nunca aparecem, e pedir para elas é erro que não importa."""

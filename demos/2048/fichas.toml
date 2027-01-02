@@ -1,0 +1,182 @@
+# De quem é cada imagem e cada som: vai nos créditos do pacote exportado.
+[[arquivo]]
+nome = "arte/foco.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/fundo.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/mesa.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-1024.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-128.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-131072.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-16.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-16384.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-2.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-2048.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-256.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-32.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-32768.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-4.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-4096.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-512.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-64.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-65536.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-8.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/peca-8192.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/2048/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "som/acerto.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "resposta certa ou jogada boa"
+
+[[arquivo]]
+nome = "som/clique.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "apertar um botão"
+
+[[arquivo]]
+nome = "som/derrota.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "perder a partida ou a vida"
+
+[[arquivo]]
+nome = "som/peca.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "mover uma peça no tabuleiro"
+
+[[arquivo]]
+nome = "som/vitoria.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "ganhar a partida ou a fase"
+
+[[arquivo]]
+nome = "som/voltar.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "fechar uma tela"

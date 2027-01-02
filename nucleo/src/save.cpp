@@ -15,7 +15,7 @@
 
 namespace atelie {
 namespace fs = std::filesystem;
-constexpr int Format = 2;
+constexpr int Format = Saves::Format;
 constexpr std::string_view Before = ".antes", Part = ".parte";
 constexpr std::string_view About = "# Partida guardada pelo Ateliê. Mudada à mão, a soma deixa de bater e o jogo volta à cópia de segurança.\n";
 
@@ -115,7 +115,7 @@ std::optional<Piece> read_game(std::string_view text, std::string& why, int* for
 
 // ---- o disco ----
 static bool put(const std::string& path, std::string_view text) {  // só volta com tudo no disco: a troca de nome não pode valer antes dos bytes
-    const int file = open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0666);
+    const int file = open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0666);
     if (file < 0) return false;
     bool ok = true;
     while (ok && !text.empty()) {
@@ -128,6 +128,24 @@ static bool put(const std::string& path, std::string_view text) {  // só volta 
 }
 static void settle(const std::string& folder) {             // a troca de nome também vai para o disco; se não der, a partida de antes continua lá
     if (const int f = open(folder.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC); f >= 0) fsync(f), close(f);
+}
+bool write_safely(const std::string& path, std::string_view text) {
+    const std::string part = path + std::string(Part), folder = fs::path(path).parent_path().string();
+    std::error_code none;
+    if (!folder.empty()) fs::create_directories(folder, none);
+    if (fs::is_symlink(part, none)) fs::remove(part, none);  // por um atalho, a gravação iria parar noutro arquivo
+    if (!put(part, text) || rename(part.c_str(), path.c_str()) != 0) { remove(part.c_str()); return false; }
+    settle(folder.empty() ? "." : folder);
+    return true;
+}
+std::optional<std::string> read_safely(const std::string& path, std::string& why, uintmax_t most) {
+    std::error_code none;                                   // tudo se confere antes de abrir
+    if (!fs::is_regular_file(path, none)) { why = fs::exists(path, none) ? "não é um arquivo comum" : "não há este arquivo"; return std::nullopt; }
+    const auto size = fs::file_size(path, none);
+    if (none || size > most) { why = none ? "não consegui ler o arquivo" : "o arquivo é grande demais: cabem " + std::to_string(most >> 20) + " MB"; return std::nullopt; }
+    const auto bytes = load_file(path);
+    if (bytes.empty() && size) { why = "não consegui ler o arquivo"; return std::nullopt; }
+    return std::string(bytes.begin(), bytes.end());
 }
 // Um arquivo do disco, se servir. Que não abre, vazio ou grande demais é defeito como outro qualquer, e não queda.
 static std::optional<Piece> fetch(const std::string& file, std::string& why, int* format = nullptr) {

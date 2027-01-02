@@ -1,0 +1,6 @@
+idioma "English"
+  menu.contra_barra = "C:\\"
+  menu.jogar = "Play"
+  opcoes.titulo = "Settings"
+  placar.fim_de_jogo = "The end.\nThank you, João!"
+  placar.total = "{1} has {2} of {3}: \"well done\""

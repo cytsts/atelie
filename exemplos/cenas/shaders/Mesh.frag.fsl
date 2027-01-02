@@ -139,7 +139,7 @@ float4 PS_MAIN(VSOutput In)
 
     float corners = 1.0;
 #ifndef MIRROR
-    if (kind != M_GRASS) corners = SampleLvlTex2D(gCornersSoft, gSamplerBilinearClamp, In.clip.xy * gFrame.screen.zw, 0).r;
+    if (kind != M_GRASS && gFrame.level.x > 0.5) corners = SampleLvlTex2D(gCornersSoft, gSamplerBilinearClamp, In.clip.xy * gFrame.screen.zw, 0).r;
     if (kind == M_LEAF) corners = lerp(corners, 1.0, 0.5);
 #endif
     float sun = dot(gFrame.light.rgb, f3(1.0)) > 0.00001 ? sunAt(p, smoothN, In.clip.xy) : 0.0;

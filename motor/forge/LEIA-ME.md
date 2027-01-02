@@ -19,11 +19,16 @@ O commit que trouxe o motor tem os arquivos como vieram. Tudo o que mudou está 
 | `glslangValidator` com permissão de execução | para compilar sombras direto daqui |
 | `getWindowDecorations`, em `LinuxWindow.cpp`, espera até meio segundo | sem gerente de janelas que diga o tamanho das bordas, o programa congelava ao abrir |
 | `fsl.py` divide o trabalho com `fork` | o jeito novo do Python abre um socket local, que as caixas de isolamento bloqueiam; assim um agente isolado também compila as sombras |
+| `LinuxMain`, em `LinuxBase.cpp`, pergunta ao programa, por `gMayCloseWindow`, antes de fechar a janela; e `handleMessages`, em `LinuxWindow.cpp`, não solta mais o mapa de cores nessa hora | o editor fechava sem perguntar pelo que faltava gravar; quem recusa fechar continua usando a janela |
+| `toggleFullscreen`, em `LinuxWindow.cpp`, pede a tela cheia à janela raiz, e diz se é para entrar ou sair | é ali que o gerente de janelas escuta; o pedido ia para a própria janela, e quem segue a regra não o via |
 | `Vulkan.c` aceita placa imitada pelo processador, quando não há outra; e avisa, em vez de quebrar, quando não há nenhuma | sai foto, e os testes rodam, em máquina sem placa de vídeo e no Docker |
 | `Vulkan.c` aplica as regras do `gpu.cfg` à placa certa, quando há uma recusada antes dela na lista | iam para a posição errada |
 | `GraphicsConfig.cpp` dá a nota comum a placa que não está na lista | fora da depuração ela ficava sem nota, e era recusada |
 | `LinuxInput.cpp` põe a tecla morta na fila das letras com o número dela | o acento só se via olhando o teclado uma vez por quadro, e sumia quando o quadro demorava |
 | `LinuxInput.cpp` faz a batida mais curta que um quadro valer por um quadro; duas da mesma tecla num quadro só valem uma | a tecla e o botão do mouse sumiam quando o quadro demorava |
+| `LinuxInput.cpp` dá o 5 do teclado numérico | as outras teclas dele chegavam, e a do 5 não virava tecla nenhuma |
+| `stb_image.h` pergunta, a cada bloco do deflate, se pode seguir, quando quem o inclui define `STBI_ZLIB_BLOCK` | um arquivo pequeno com milhões de blocos vazios prendia o programa por minutos |
+| `FileSystem.c` não troca, pela da lista `PathStatement.txt`, a pasta que o programa escolheu antes | o programa instalado grava os registros e a memória das sombras na pasta da pessoa, e não na do sistema |
 | `ReloadClient.cpp` não veio; `no-reload.cpp` fica no lugar | ele recarrega sombras pela rede, e um acento no teclado brasileiro derrubava o programa |
 
 `gpu.cfg`, que escolhe a qualidade para cada placa, saiu do exemplo `01_Transformations`.

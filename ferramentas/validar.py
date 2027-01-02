@@ -41,7 +41,7 @@ STEPS = "validador/etapas.toml"
 JUDGES = (STEPS, certificado.SIGNERS, "ferramentas/certificado.py", "ferramentas/comum.py", "ferramentas/conferir.py", "ferramentas/ctest.py",
           "ferramentas/lembranca.py", "ferramentas/mapa.py", "ferramentas/pesado.py", "ferramentas/planejamento.py", "ferramentas/testes.py", "ferramentas/validar.py")
 RECEIPT = {"formato", "commit", "arvore", "base", "certificado_da_base", "lista", "certificados", "validador", "versao", "etapas", "nao_cobre", "resultado"}
-LIMIT_S = 600
+LIMIT_S = 600                                              # a etapa que precisa de mais diz quanto, em `limite`
 TIMES = Path(os.environ.get("ATELIE_TEMPOS") or Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "atelie/tempos.csv")
 
 
@@ -182,7 +182,7 @@ def run_steps(folder, values, release, build=None):
                     if "olha" in step:
                         only(folder, step["olha"], place)
                         where = place
-                    good, output, most = pesado.run(command, where, env, LIMIT_S)
+                    good, output, most = pesado.run(command, where, env, step.get("limite", LIMIT_S))
                 spent = time.monotonic() - start
                 note_time(commit, name, spent, most, good)
                 said = output.splitlines()[-1:] if good and step["comando"][1:2] in (["ferramentas/ctest.py"], ["ferramentas/testes.py"]) else []  # quantos rodou, e quantos já tinham passado

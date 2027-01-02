@@ -1,0 +1,7 @@
+# As opções deste jogo. Pode mudar à mão, com ele fechado; apagado, volta tudo ao padrão.
+[opcoes]
+formato = 1
+modulo.que_ainda_nao_abriu = [1, 2.5]
+som.geral = 35
+teclas.pular = "K_UPARROW"
+video.cheia = true

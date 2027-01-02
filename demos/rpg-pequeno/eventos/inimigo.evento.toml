@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+# O inimigo que se vê. A peça diz o grupo, e some quando ele é vencido.
+[evento]
+formato = 1
+
+[pagina.espreita]
+gatilho = "encostar"
+faz = '''
+batalha "eu.grupo"
+vitoria
+  ligar "eu.vencido"
+derrota
+  chamar "derrota"
+fim
+'''
+
+[pagina.vencido]
+chave = "eu.vencido"
+imagem.visivel = false
+passa = true

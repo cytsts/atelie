@@ -161,14 +161,14 @@ Solid solid(const Mesh& m, float error) {
     return s;
 }
 
-bool unsqueeze(void* to, size_t count, size_t stride, const uint8_t* from, size_t bytes, Squeeze kind, Filter filter) {
+bool unsqueeze(void* to, size_t count, size_t stride, const uint8_t* from, size_t bytes, Squeeze kind, SqueezeFilter filter) {
     if (kind == Squeeze::Triangles) return count % 3 == 0 && (stride == 2 || stride == 4) && !meshopt_decodeIndexBuffer(to, count, stride, from, bytes);
     if (kind == Squeeze::Indices) return (stride == 2 || stride == 4) && !meshopt_decodeIndexSequence(to, count, stride, from, bytes);
-    if (!stride || stride % 4 || stride > 256 || (filter == Filter::Octahedral && stride > 8) || (filter == Filter::Quaternion && stride != 8)) return false;
+    if (!stride || stride % 4 || stride > 256 || (filter == SqueezeFilter::Octahedral && stride > 8) || (filter == SqueezeFilter::Quaternion && stride != 8)) return false;
     if (meshopt_decodeVertexBuffer(to, count, stride, from, bytes)) return false;
-    if (filter == Filter::Octahedral) meshopt_decodeFilterOct(to, count, stride);
-    if (filter == Filter::Quaternion) meshopt_decodeFilterQuat(to, count, stride);
-    if (filter == Filter::Exponential) meshopt_decodeFilterExp(to, count, stride);
+    if (filter == SqueezeFilter::Octahedral) meshopt_decodeFilterOct(to, count, stride);
+    if (filter == SqueezeFilter::Quaternion) meshopt_decodeFilterQuat(to, count, stride);
+    if (filter == SqueezeFilter::Exponential) meshopt_decodeFilterExp(to, count, stride);
     return true;
 }
 

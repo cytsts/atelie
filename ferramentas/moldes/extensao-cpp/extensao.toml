@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+[extensao]
+formato = 1
+nome = "nome_da_extensao"
+versao = "0.1.0"
+sobre = "mostra um número na tela, e o troca com uma tecla"
+arquivo = "libnome_da_extensao.so"
+pede = []
+oferece = ["mostrar"]

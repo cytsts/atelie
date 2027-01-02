@@ -19,7 +19,7 @@ Para saber se uma mudança mexeu nelas, use o [comparador](../../docs/comparar.m
 | **W A S D** ou setas; **Shift** | andar; correr |
 | botão esquerdo e mouse | olhar em volta; **Esc** solta o mouse |
 | **Q** e **E**; **T** | mudar a hora; deixar o tempo passar |
-| **F1** | painel de ajustes: hora, luz, névoa, nuvens e vento, com o tempo de cada etapa |
+| **F1** | painel de ajustes: [nível de qualidade](../../docs/qualidade.md), hora, luz, névoa, nuvens e vento, com o tempo de cada etapa |
 | **H**, **F11**, **Esc** | esconder os textos, tela cheia, sair |
 
 ![O painel de ajustes aberto sobre o vale](../../docs/imagens/painel.jpg)
@@ -45,6 +45,6 @@ públicos, citados onde aparecem.
 
 ## O que ainda não faz
 
-- Só rodou no Linux desktop. O peso é de placa de vídeo de mesa; a versão leve, para celular, vem com as regras de desempenho.
+- Só rodou no Linux desktop. O nível `celular` tem menos efeitos, mas ainda não foi medido em um.
 - A parede para quem anda, mas móvel, cerca e árvore não: a colisão de verdade é outra tarefa.
 - Dentro da sala, a luz que entra pelas janelas é uma aproximação: não rebate de parede em parede.

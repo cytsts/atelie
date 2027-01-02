@@ -36,6 +36,8 @@ struct Range { float base, tall, wide, speed, haze, step; };
 static constexpr Range Ranges[] = {{610, 90, 520, .15f, .72f, 0}, {700, 52, 440, .35f, .5f, 95}, {800, 45, 460, .65f, .26f, 210}, {930, 38, 620, 1, 0, 150}};
 static float ground_at(const Range& r, float x) { return r.base - r.tall * (std::sin(x / r.wide * 2) + .5f * std::sin(x / r.wide * 5.3f + r.base) + .2f * std::sin(x / r.wide * 11 + 2)); }
 
+static constexpr Effect Painting{"pincel", Level::Phone};
+
 class Landscape : public Program {
 public:
     std::string rehearsal;
@@ -43,8 +45,8 @@ public:
     bool proofs = false;
 
     bool open() override {
-        if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
-        on_gpu.open(renderer, brush), gpu_clock.open(renderer, queue);
+        if (!brush.open({"Fonts/NotoSans-Regular.ttf"}) || !letters.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
+        on_gpu.open(renderer, brush), words.open(renderer, letters), gpu_clock.open(renderer, queue, quality);
         // Cada coisa que se pode fazer, no teclado, no controle e no dedo; o mouse apertado vale como dedo.
         actions.bind(Left, {K_A, K_LEFTARROW, GPAD_LEFT, Source::stick(GPAD_LX, -1), Source::pull(Way::Left)});
         actions.bind(Right, {K_D, K_RIGHTARROW, GPAD_RIGHT, Source::stick(GPAD_LX, 1), Source::pull(Way::Right)});
@@ -54,13 +56,13 @@ public:
         actions.bind(Fullscreen, {K_F11}), actions.bind(Quit, {K_ESCAPE, GPAD_START});
         return true;
     }
-    void close() override { gpu_clock.close(), on_gpu.close(); }
-    void add_shaders() override { on_gpu.add_shaders(); }
-    void remove_shaders() override { on_gpu.remove_shaders(); }
+    void close() override { gpu_clock.close(), words.close(), on_gpu.close(); }
+    void add_shaders() override { on_gpu.add_shaders(), words.add_shaders(); }
+    void remove_shaders() override { words.remove_shaders(), on_gpu.remove_shaders(); }
     void add_targets(int w, int h) override { image = make_target(renderer, TinyImageFormat_R8G8B8A8_UNORM, w, h, "imagem pronta"); }
     void remove_targets() override { release(renderer, image); }
-    void add_pipelines() override { on_gpu.add_pipelines(); }
-    void remove_pipelines() override { on_gpu.remove_pipelines(); }
+    void add_pipelines() override { on_gpu.add_pipelines(), words.add_pipelines(); }
+    void remove_pipelines() override { words.remove_pipelines(), on_gpu.remove_pipelines(); }
 
     void update(float dt) override {
         if (!rehearsal.empty()) {                           // o ensaio fica parado, para a foto sair igual à que não tem janela
@@ -75,17 +77,21 @@ public:
         camera += speed * dt, now += dt, hour = std::fmod(hour + dt * (turn != 0 ? turn * 4 : .12f) + 24, 24.f);
         if (actions.pressed(Release)) {
             const Vec2 where = actions.place(Release).value_or(Vec2{float(width()) * (.3f + .4f * chance(int(lanterns.size()), 3)), float(height()) * .8f});
-            lanterns.push_back({where.x / brush.scale, where.y / brush.scale, now});
+            lanterns.push_back({where.x * brush.width / float(width()), where.y * brush.height / float(height()), now});
         }
         for (auto& l : lanterns) l.y -= 46 * dt, l.x += (std::sin((now - l.born) * .8f + l.born) * 16 + 10) * dt - speed * dt * .5f;
         std::erase_if(lanterns, [](const Lantern& l) { return l.y < -80; });
     }
     RenderTarget* draw(Cmd* cmd, int frame) override {
-        brush.begin(width(), height()), paint(), gpu_clock.begin(cmd, frame);
+        brush.begin(scene_width(), scene_height()), paint(), gpu_clock.begin(cmd, frame);
         transition(cmd, {{image, RESOURCE_STATE_SHADER_RESOURCE, RESOURCE_STATE_RENDER_TARGET}}), bind_targets(cmd, {image}, LOAD_ACTION_CLEAR);
-        gpu_clock.measure(cmd, "pincel", [&] { on_gpu.draw(cmd, frame, brush, width(), height()); });
+        gpu_clock.measure(cmd, Painting, [&] { on_gpu.draw(cmd, frame, brush, scene_width(), scene_height()); });
         unbind_targets(cmd), transition(cmd, {{image, RESOURCE_STATE_RENDER_TARGET, RESOURCE_STATE_SHADER_RESOURCE}}), gpu_clock.end(cmd);
         return image;
+    }
+    void draw_on_top(Cmd* cmd, int frame) override {        // as letras, no tamanho da tela: não borram com a cena menor
+        letters.begin(width(), height()), paint_words();
+        words.draw(cmd, frame, letters, width(), height());
     }
     int check(const std::vector<std::string>& requests) override {
         if (proofs) {
@@ -117,7 +123,6 @@ private:
             brush.symbol(Symbol::Glow, hex(0xFFB35C, .55f * flicker), l.x - 85, l.y - 85, 170, 170);
             brush.box(hex(0xFFC879), l.x - 13, l.y - 18, 26, 34, 8, true), brush.box(hex(0xFFF0C9), l.x - 6, l.y - 2, 12, 15, 5, true);
         }
-        paint_words();
     }
     void paint_lights(const Sky& sky) {
         const float w = brush.width;
@@ -145,7 +150,7 @@ private:
             if (i == 2 && chance(k, 9) > .45f) paint_house(x - from, y, k, sky);
             else if (chance(k, 8) > .25f) paint_pine(x - from, y, (i == 1 ? 34.f : i == 2 ? 74.f : 150.f) * (1 + .25f * float(int(chance(k, 7) * 3))), mix(earth, hex(0x06130F), .35f));
         }
-        const float dot = 1 / brush.scale, column = std::max(1.f, std::ceil(float(width()) / 1920)) * dot;
+        const float dot = 1 / brush.scale, column = std::max(1.f, std::ceil(float(scene_width()) / 1920)) * dot;
         for (float x = 0; x < w; x += column) {             // o ponto de cima é meio transparente, para a serra não sair serrilhada
             const float y = ground_at(r, from + x) * brush.scale, top = std::floor(y);
             brush.rect(with(earth, 1 - (y - top)), x, top * dot, column, dot), brush.rect(earth, x, (top + 1) * dot, column, brush.height - top * dot);
@@ -172,12 +177,12 @@ private:
         const int minutes = int(hour * 60);
         char clock[8];
         snprintf(clock, sizeof clock, "%02d:%02d", minutes / 60 % 24, minutes % 60);
-        brush.text("Olá, Ateliê", ink, brush.width / 2, 70, 84, Face::Title, Align::Center, true), brush.text(clock, with(ink, .85f), brush.width / 2, 182, 30, Face::Body, Align::Center, true);
-        brush.floating_phrase("[A] [D] ou arraste: andar  [W] [S] mudar a hora  [Espaço] [Botão esquerdo] soltar uma lanterna  [F11] tela cheia  [Esc] sair", ink, brush.width / 2, brush.height - 52, 22);
+        letters.text("Olá, Ateliê", ink, letters.width / 2, 70, 84, Face::Title, Align::Center, true), letters.text(clock, with(ink, .85f), letters.width / 2, 182, 30, Face::Body, Align::Center, true);
+        letters.floating_phrase("[A] [D] ou arraste: andar  [W] [S] mudar a hora  [Espaço] [Botão esquerdo] soltar uma lanterna  [F11] tela cheia  [Esc] sair", ink, letters.width / 2, letters.height - 52, 22);
     }
 
-    Brush brush;
-    BrushRenderer on_gpu;
+    Brush brush, letters;
+    BrushRenderer on_gpu, words;
     GpuClock gpu_clock;
     RenderTarget* image = nullptr;
     std::vector<Lantern> lanterns = {{610, 520, 0}, {780, 330, 1}, {1180, 470, 2}, {1290, 330, 3}};

@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+script.arquivo = "scripts/clarear.lua"
+
+[camera]
+camera.altura = 180
+
+[carta]
+imagem.arquivo = "arte/cartas.png"
+imagem.ordem = 2
+imagem.pedaco = [0, 0, 32, 48]
+lugar.em = [-70, 0]
+script.arquivo = "scripts/carta.lua"
+
+[fundo]
+imagem.arquivo = "arte/mesa.png"
+imagem.ordem = -1
+imagem.repete = true
+
+[moeda]
+imagem.arquivo = "arte/moeda.png"
+imagem.ordem = 1
+lugar.em = [10, 6]
+script.arquivo = "scripts/moeda.lua"
+
+[saida]
+destino.cena = "cenas/quintal.cena.toml"
+imagem.arquivo = "arte/porta.png"
+lugar.em = [90, 0]
+script.arquivo = "scripts/saida.lua"

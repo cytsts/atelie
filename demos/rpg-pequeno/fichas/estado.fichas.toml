@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: MIT
+
+[fichas]
+formato = 1
+
+[alento]
+nome = "@estado.alento"
+pega = "@estado.alento_pega"
+passa = "@estado.alento_passa"
+turnos_de = 3
+turnos_ate = 3
+vida = 8
+
+[cegueira]
+nome = "@estado.cegueira"
+pega = "@estado.cegueira_pega"
+passa = "@estado.cegueira_passa"
+turnos_de = 2
+turnos_ate = 4
+acerto = -35
+
+[firmeza]
+nome = "@estado.firmeza"
+pega = "@estado.firmeza_pega"
+passa = "@estado.firmeza_passa"
+turnos_de = 3
+turnos_ate = 3
+defesa = 1.6
+
+[sono]
+nome = "@estado.sono"
+pega = "@estado.sono_pega"
+passa = "@estado.sono_passa"
+turnos_de = 1
+turnos_ate = 3
+perde_vez = true
+acorda = true
+
+[veneno]
+nome = "@estado.veneno"
+pega = "@estado.veneno_pega"
+passa = "@estado.veneno_passa"
+turnos_de = 3
+turnos_ate = 5
+vida = -6

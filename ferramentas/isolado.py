@@ -23,7 +23,7 @@ import validar
 from comum import ROOT, Problem, git, tip
 
 IMAGE = "atelie:local"
-LIMIT_S = 1800
+LIMIT_S = 5400
 MOST = 1 << 20                                             # um recibo não chega a 10 KB
 # O que a mudança escreve na tela vai pela saída de erro. Pela outra só sai o recibo.
 INSIDE = """set -e

@@ -1,0 +1,18 @@
+cena 2d
+  nome: "Praça"
+  ceu.hora = 18.5
+  topo: "#Exemplo do formato 1 da cena, em 2D, escrito à mão: fora de ordem, com espaço a mais e a menos. Não mude.\n"
+peça fundo
+  imagem.espelhada = true
+  lugar.em = [0, -200]
+  lugar.escala = 0.8
+  o ponto [1, 2, 3] dela fica em [0.800, -198.400, 2.400]
+peça heroi
+  nome: "Heroína"
+  pai: fundo
+  fala.linhas = ["Oi!", "Você viu o \"gato\"?"]
+  lugar.em = [16, 0]
+  lugar.escala = [1, -1]
+  lugar.giro = 90
+  vida.maxima = 3
+  o ponto [1, 2, 3] dela fica em [14.400, -199.200, 2.400]

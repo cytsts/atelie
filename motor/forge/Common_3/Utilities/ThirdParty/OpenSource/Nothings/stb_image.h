@@ -4103,6 +4103,9 @@ static int stbi__parse_zlib(stbi__zbuf *a, int parse_header)
    a->num_bits = 0;
    a->code_buffer = 0;
    do {
+      #ifdef STBI_ZLIB_BLOCK // Atelie: quem inclui pode parar o fluxo que tem blocos demais
+      if (!STBI_ZLIB_BLOCK()) return stbi__err("too many blocks","Corrupt PNG");
+      #endif
       final = stbi__zreceive(a,1);
       type = stbi__zreceive(a,2);
       if (type == 0) {

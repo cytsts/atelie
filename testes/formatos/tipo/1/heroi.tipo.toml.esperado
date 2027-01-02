@@ -1,0 +1,43 @@
+tipo heroi
+  nome: "Heróis"
+  sobre: "Quem o jogador leva: \"até três\""
+campo nome
+  nome: "Nome"
+  sobre: ""
+  tipo: texto
+  ate: 10000
+  padrao: ""
+campo vida
+  nome: "Vida"
+  sobre: "quanto aguenta"
+  tipo: inteiro
+  limite: de -10 a 9999
+  padrao: 100
+campo sorte
+  nome: "sorte"
+  sobre: ""
+  tipo: numero
+  limite: de 0 a 1
+  padrao: 0.25
+campo voa
+  nome: "voa"
+  sobre: ""
+  tipo: sim
+  padrao: true
+campo oficio
+  nome: "Ofício"
+  sobre: ""
+  tipo: escolha
+  opcoes: ["ferreira", "curandeiro"]
+  padrao: "curandeiro"
+campo mestre
+  nome: "mestre"
+  sobre: ""
+  tipo: ficha
+  aponta: heroi
+campo amigos
+  nome: "Amigos"
+  sobre: "quem entra junto"
+  tipo: fichas
+  aponta: heroi
+  ate: 2

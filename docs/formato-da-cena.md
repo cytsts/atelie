@@ -26,6 +26,9 @@ malha.arquivo = "modelos/vaso.glb"
 
 Há um exemplo [em 2D](../testes/nucleo/praca.cena.toml) e um [em 3D](../testes/nucleo/patio.cena.toml).
 
+`formato` é a versão do arquivo. Só sobe quando uma mudança quebra as cenas que já existem, e o Ateliê novo continua abrindo as antigas:
+[formatos.md](formatos.md).
+
 ## Peças
 
 Cada peça começa pelo **número fixo** dela, entre colchetes. Ele não muda quando o nome muda, e é por ele que as outras a chamam. O Ateliê faz um a
@@ -57,7 +60,9 @@ Com `cena.arquivo`, é o que a cena já entende. Campo que falta fica em zero, e
 | `lugar.giro` | graus; positivo gira de x para y | `[x, y, z]` em graus, nessa ordem, como o "XYZ" do Blender |
 | `lugar.escala` | um número, ou `[x, y]` | um número, ou `[x, y, z]` |
 
-Quem para quem anda se diz com `colisao.forma` e `colisao.medida`, em [fisica.md](fisica.md#a-cena-vira-colisão).
+Quem para quem anda se diz, em 3D, com `colisao.forma` e `colisao.medida`, em [fisica.md](fisica.md#a-cena-vira-colisão); em 2D, com `corpo.tipo`, em
+[fisica-na-cena.md](fisica-na-cena.md). O modelo que a peça mostra é `malha.arquivo`, e o material que ela escolheu, `material.arquivo`:
+[materiais.md](materiais.md).
 
 Tudo é medido a partir do pai. Uma cena 3D pode ter imagem, e uma 2D pode ter malha: o que muda é só como se mede.
 
@@ -73,6 +78,8 @@ Giro de 90 em 90 graus sai exato: os eixos só trocam de lugar e de sinal, sem s
 
 São campos como os outros: o arquivo os guarda e devolve iguais, e a versão do formato não mudou por eles. Quem os lê é o editor, ao
 [montar a cena](montar.md): ponto com a lista errada, ou que não aponta para lugar nenhum, não gruda, e o resto vale.
+
+Ao [jogar no lugar](jogar.md#o-que-roda), a cena também diz `script.arquivo`, `jogo.heroi`, `corpo.solto` e `corpo.massa`.
 
 ## O que o programa garante
 
@@ -103,5 +110,5 @@ Tabela dentro de tabela, lista dentro de lista, data, texto entre aspas simples 
 
 ## O que ainda não faz
 
-O arquivo aceita qualquer campo; o limite de cada um vale nos [comandos](comandos.md). Desenhar a cena é da tarefa 3.5 em diante; o editor já mostra
+O arquivo aceita qualquer campo; o limite de cada um vale nos [comandos](comandos.md). Quem desenha as 2D é o [jogador](projeto.md), que diz lá os campos que entende; o editor já mostra
 as 3D, para [montar](montar.md).

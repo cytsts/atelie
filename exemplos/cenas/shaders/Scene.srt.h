@@ -19,6 +19,7 @@ STRUCT(Frame)
     DATA(float4, room, None);                               // o meio do piso da sala; w: seno do giro
     DATA(float4, roomHalf, None);                           // meio comprimento, meia largura e altura da cumeeira; w: cosseno do giro
     DATA(float4, roomLight, None);                          // a luz que já bateu nas paredes
+    DATA(float4, level, None);                              // o que este nível de qualidade tem: cantos, reflexo, quanto brilho, e o lado de cada faixa de sombra
     DATA(float4, lamp[8], None);                            // onde; w: até onde
     DATA(float4, lampColor[8], None);                       // w: tamanho
     DATA(float4, lampFacing[8], None);                      // para onde olha; zero: para todo lado

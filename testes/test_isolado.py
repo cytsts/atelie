@@ -119,7 +119,7 @@ class Outside(Isolated):
     def test_clock_is_outside(self):
         """A mudança pode parar o relógio de dentro. O daqui de fora para o contêiner assim mesmo."""
         path = self.root / "ferramentas/isolado.py"
-        path.write_text(path.read_text().replace("LIMIT_S = 1800", "LIMIT_S = 1"))
+        path.write_text(path.read_text().replace("LIMIT_S = 5400", "LIMIT_S = 1"))
         start = time.monotonic()
         self.assertIn("passou de 0 minutos", self.pretend("", delay=30).stderr)
         self.assertLess(time.monotonic() - start, 25)

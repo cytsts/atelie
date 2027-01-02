@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <random>
+#include <stdexcept>
 
 #include "atelie/commands.h"
 #include "atelie/image.h"
@@ -34,6 +35,8 @@ static void each(const Scene& yard) {
     check(e.scene().pieces.size() == before.pieces.size() + 3 && in.size() == 2 && was.size() == 2, "copiar leva o que está na peça");
     check(*at(twin).find("lugar.em") == Value(Vec3{5, 0, 0}) && *at(twin).find("lugar.giro") == *at("mesa").find("lugar.giro") && at("mesa") == before.pieces.at("mesa"), "a cópia vai para o lugar pedido, e a original fica");
     for (const std::string& child : in) check(std::any_of(was.begin(), was.end(), [&](const std::string& w) { Piece p = before.pieces.at(w); p.parent = twin; return p == at(child); }), "o que está na cópia é igual ao que está na original");
+    const std::string named = does("copiar peca=\"mesa\" nome=\"Mesa 2\"");
+    check(at(named).name == "Mesa 2" && named.starts_with("mesa-de-pedra-") && e.scene().children(named).size() == 2 && at(e.scene().children(named)[0]).name == before.pieces.at(was[0]).name && !e.undo().empty(), "a cópia pode ganhar outro nome, e o que está nela fica com o seu");
     does("apagar peca=\"" + twin + "\"");
     check(e.scene() == before, "apagar leva o que está na peça");
     check(e.undo() == "apagar peca=\"" + twin + "\"" && e.scene().pieces.size() == before.pieces.size() + 3 && e.scene().children(twin) == in, "e desfazer traz tudo de volta");
@@ -203,6 +206,26 @@ static void hundred(const Scene& start, unsigned seed) {
     check(e.run("criar nome=\"Outro rumo\"").ok && e.redo().empty() && !e.undo().empty() && e.scene().write() == seen[60], "um comando novo toma o lugar dos desfeitos");
 }
 
+// O teto de passos guardados: além dele, o mais antigo sai, e os outros continuam valendo.
+static void ceiling(const Scene& yard) {
+    Editor e(yard);
+    check(e.keep == 10000 && e.undoable() == 0 && e.redoable() == 0, "o editor guarda até dez mil passos, e começa sem nenhum");
+    e.keep = 3;
+    std::vector<Scene> seen{yard};
+    for (int i = 1; i <= 5; i++) e.run("mover", {{"peca", "mesa"}, {"em", Vec3{float(i), 0, 0}}}), seen.push_back(e.scene());
+    check(e.undoable() == 3 && e.redoable() == 0, "além do teto, o passo mais antigo sai");
+    check(!e.undo().empty() && e.scene() == seen[4] && !e.undo().empty() && e.scene() == seen[3] && e.undoable() == 1 && e.redoable() == 2, "os que ficaram se desfazem na ordem");
+    check(!e.undo().empty() && e.scene() == seen[2] && e.undo().empty() && e.scene() == seen[2], "e o desfazer para no mais antigo que ficou, sem estragar a cena");
+    check(!e.redo().empty() && !e.redo().empty() && !e.redo().empty() && e.redo().empty() && e.scene() == seen[5], "refazer traz os três de volta");
+    e.undo(), e.undo();
+    e.run("mover", {{"peca", "mesa"}, {"em", Vec3{9, 0, 0}}}), e.run("mover", {{"peca", "mesa"}, {"em", Vec3{8, 0, 0}}}), e.run("mover", {{"peca", "mesa"}, {"em", Vec3{7, 0, 0}}});
+    check(e.undoable() == 3 && e.redoable() == 0 && !e.undo().empty() && !e.undo().empty() && !e.undo().empty() && e.scene() == seen[3] && e.undo().empty(), "o teto vale também depois de desfazer e seguir por outro rumo");
+    e.keep = 1;                                             // baixado com três passos desfeitos: o que não vira passo não corta nenhum
+    check(e.run("mover", {{"peca", "mesa"}, {"em", Vec3{3, 0, 0}}}).ok && e.undoable() == 0 && e.redoable() == 3 && e.undo().empty(), "o comando que não muda nada não mexe nos passos guardados, mesmo com mais deles do que o teto");
+    check(!e.redo().empty() && e.undoable() == 1 && e.redoable() == 2, "e os desfeitos continuam lá para refazer");
+    check(e.run("mover", {{"peca", "mesa"}, {"em", Vec3{6, 0, 0}}}).ok && e.undoable() == 1 && e.redoable() == 0, "o próximo que vira passo corta até o teto novo");
+}
+
 static void big() {
     Scene s;
     for (int i = 0; i < 10000; i++) s.pieces["p" + std::to_string(i)] = {"Peça", i % 10 ? "p" + std::to_string(i - i % 10) : "", "", {{"lugar.em", Vec3{float(i), 0, 0}}}};
@@ -246,13 +269,86 @@ static void tool(const std::string& folder, const std::string& program) {
     }
 }
 
+// Quem atende um agente confere antes de um comando rodar e antes de o pedido valer: o que ele recusa não muda nada, e desfazer não passa por ele.
+static void watched() {
+    Scene s;
+    s.pieces["sala"] = {"Sala", "", "", {}}, s.pieces["mesa"] = {"Mesa", "sala", "", {}}, s.pieces["vaso"] = {"Vaso", "mesa", "", {}}, s.pieces["banco"] = {"Banco", "", "", {}};
+    using Lines = std::vector<std::string>;
+    Editor e(s);
+    size_t lost = 0;
+    int ran = 0;
+    e.teach(Command{"rodar", "Roda código.", {}, [&](Change&, const Arguments&) { ran++; return std::string(); }, true});
+    e.watch({[](const Command& c) { return std::string(c.code ? "código não" : ""); }, [&](const Change& c) { lost = c.lost(); return std::string(lost > 2 ? "é demais" : ""); }});
+    check(e.run("apagar peca=\"sala\"").said == "é demais" && lost == 3 && e.scene() == s && e.undo().empty(), "a conta leva as que estão nela, e o que foi recusado não muda nada");
+    check(!e.run(Lines{"apagar peca=\"mesa\"", "apagar peca=\"banco\""}).ok && lost == 3 && e.scene() == s, "e vale para o pedido inteiro");
+    check(!e.run(Lines{"apagar peca=\"sala\"", "criar nome=\"Sala\" numero=\"sala\"", "apagar peca=\"sala\""}).ok && lost == 3 && e.scene() == s, "criar de novo com o mesmo número não devolve a que se perdeu, nem a conta duas vezes");
+    check(e.run(Lines{"criar nome=\"A\" numero=\"a\"", "criar nome=\"B\" numero=\"b\"", "apagar peca=\"a\"", "apagar peca=\"b\"", "apagar peca=\"banco\""}).ok && lost == 1, "a que nasceu no mesmo pedido não é perda");
+    check(e.run("rodar").said == "código não" && e.run(Lines{"apagar peca=\"vaso\"", "rodar"}).said == "comando 2, código não" && ran == 0 && e.scene().pieces.contains("vaso"), "o código recusado não chega a rodar, nem no meio de outros");
+    e.watch({});
+    check(e.run("rodar").ok && ran == 1 && e.run("apagar peca=\"sala\"").ok && e.scene().pieces.empty(), "sem quem confira, tudo vale");
+}
+static Cards heroes() {                                     // um tipo de ficha, sem ficha nenhuma
+    Flaws f;
+    return *Cards::read({{"heroi.tipo.toml", "[tipo]\nformato = 1\nnome = \"Heróis\"\n\n[campos.vida]\nnome = \"Vida\"\ntipo = \"inteiro\"\nde = 0\nate = 10\npadrao = 5\n"}}, f);
+}
+// A conta das fichas: a tirada conta uma vez, com o nome que tinha antes do pedido, e trocar de nome não é perda.
+static void lost_cards() {
+    Cards cards = heroes();
+    for (const char* name : {"ana", "bia", "caio"}) cards.cards["heroi"][name] = {};
+    Editor e({}, nullptr, "", cards);
+    e.teach(Command{"tomar_nome", "Troca o nome sem perguntar se ele já é de outra.", {{"nome", "de quem", Rule::Text, 0, 80}, {"novo", "o nome", Rule::Text, 0, 80}},
+                    [](Change& c, const Arguments& a) { return c.rename_card("heroi", *a.at("nome").as<std::string>(), *a.at("novo").as<std::string>()), std::string(); }});
+    size_t lost = 0;
+    e.watch({{}, [&](const Change& c) { lost = c.lost_cards(); return std::string(c.lost() || lost > 1 ? "é demais" : ""); }});
+    const auto rename = [](const std::string& from, const std::string& to) { return "nomear_ficha tipo=\"heroi\" nome=\"" + from + "\" novo=\"" + to + "\""; };
+    const auto erase = [](const std::string& name) { return "apagar_ficha tipo=\"heroi\" nome=\"" + name + "\""; };
+    const auto lose = [&](const std::vector<std::string>& lines, size_t many, const std::string& what) {
+        const bool ok = e.run(lines).ok;
+        check(lost == many && ok == (many < 2), what + ": perdeu " + std::to_string(lost));
+        if (ok) e.undo();
+        check(e.cards() == cards, what + ", e as fichas são as de antes");
+    };
+    lose({erase("ana"), erase("bia")}, 2, "duas apagadas passam da conta");
+    lose({rename("ana", "eva"), rename("bia", "rui"), rename("caio", "lia")}, 0, "trocar o nome de todas não conta");
+    lose({rename("ana", "eva"), rename("eva", "zoe"), erase("zoe"), erase("bia")}, 2, "trocar o nome antes de apagar não esconde a perda");
+    lose({rename("ana", "eva"), rename("eva", "ana"), erase("ana")}, 1, "nem voltar ao nome de antes a conta duas vezes");
+    lose({"criar_ficha tipo=\"heroi\" nome=\"nova\"", rename("nova", "outra"), erase("outra"), erase("ana")}, 1, "a que nasceu no mesmo pedido não é perda");
+    const auto take = [](const std::string& from, const std::string& to) { return "tomar_nome nome=\"" + from + "\" novo=\"" + to + "\""; };
+    lose({take("ana", "bia")}, 1, "tomar o nome de outra a apaga, e conta");
+    lose({take("ana", "bia"), take("bia", "caio")}, 2, "tomar o nome de duas conta as duas");
+    lose({rename("ana", "eva"), "criar_ficha tipo=\"heroi\" nome=\"ana\"", take("eva", "ana")}, 0, "voltar por cima da que nasceu no mesmo pedido não é perda");
+}
+// O comando do jogo que apaga onze peças, muda uma ficha, põe um arquivo na pasta e lança exceção: volta tudo, sem virar passo, e ela chega a quem chamou.
+static void thrown() {
+    Scene s;
+    for (int i = 0; i < 12; i++) s.pieces["pedra-" + std::to_string(i)] = {"Pedra", "", "", {}};
+    Cards cards = heroes();
+    cards.cards["heroi"]["ana"].insert_or_assign("vida", 7);
+    Editor e(s, nullptr, "", cards);
+    int files = 0;
+    e.teach(Command{"estourar", "Dá errado.", {}, [&](Change& c, const Arguments&) -> std::string {
+        for (int i = 0; i < 11; i++) c.remove("pedra-" + std::to_string(i));
+        c.edit("nova").name = "Nova", c.card("heroi", "ana").insert_or_assign("vida", 1), c.card("heroi", "bia").insert_or_assign("vida", 2);
+        files++, c.made_outside([&] { files--; });
+        throw std::runtime_error("bum");
+    }});
+    const auto burst = [&](const std::function<void()>& work) { try { work(); return std::string(); } catch (const std::runtime_error& x) { return std::string(x.what()); } };
+    const auto same = [&] { return e.scene() == s && e.cards() == cards && files == 0 && e.undoable() == 0; };
+    check(burst([&] { e.run("estourar", {}); }) == "bum" && same(), "o comando que apaga onze e lança não muda nada, e a exceção segue");
+    check(burst([&] { e.run(std::vector<std::string>{"nomear peca=\"pedra-11\" nome=\"Outra\"", "apagar_ficha tipo=\"heroi\" nome=\"ana\"", "estourar"}); }) == "bum" && same(), "no meio de outros, o que eles fizeram também volta");
+    e.watch({{}, [](const Change&) -> std::string { throw std::runtime_error("guarda"); }});
+    check(burst([&] { e.run("apagar peca=\"pedra-0\""); }) == "guarda" && same(), "e se quem lança é quem confere, também");
+    e.watch({});
+    check(e.run("apagar peca=\"pedra-0\"").ok && e.undoable() == 1 && !e.undo().empty() && same(), "depois disso o editor segue, e se desfaz como antes");
+}
+
 int main(int argc, char** argv) {
     if (argc != 3) return 2;
     Flaws f;
     const std::string folder = argv[1];
     const auto yard = Scene::load(folder + "/patio.cena.toml", f), square = Scene::load(folder + "/praca.cena.toml", f);
     if (!yard || !square) return 2;
-    each(*yard), refusals(*yard), together(*yard), taught(*yard), clumsy(*yard);
+    each(*yard), refusals(*yard), together(*yard), taught(*yard), clumsy(*yard), ceiling(*yard), watched(), lost_cards(), thrown();
     for (unsigned seed = 1; seed <= 20; seed++) hundred(seed % 2 ? *yard : *square, seed);
     hundred(Scene{}, 21), big(), tool(folder, argv[2]);
     printf("%d conferências, %d erros\n", done, errors);

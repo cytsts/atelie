@@ -1,0 +1,250 @@
+# SPDX-License-Identifier: MIT
+
+[fichas]
+formato = 1
+
+[apagar]
+nome = "@golpe.apagar"
+usa = "espirito"
+forca = 1.9
+acerto = 90
+elemento = "breu"
+
+[atacar]
+nome = "@golpe.atacar"
+
+[baba]
+nome = "@golpe.baba"
+forca = 0.7
+acerto = 90
+elemento = "agua"
+estado = "cegueira"
+chance = 45
+
+[beber-cafe]
+nome = "@golpe.beber_cafe"
+tipo = "efeito"
+alvo = "um aliado"
+folego = 12
+
+[beber-caldo]
+nome = "@golpe.beber_caldo"
+tipo = "cura"
+alvo = "um aliado"
+forca = 0
+soma = 45
+
+[bote]
+nome = "@golpe.bote"
+forca = 1.5
+acerto = 80
+
+[canto-do-fundo]
+nome = "@golpe.canto_do_fundo"
+tipo = "efeito"
+alvo = "um inimigo"
+acerto = 65
+estado = "sono"
+
+[cha-amargo]
+nome = "@golpe.cha_amargo"
+sobre = "@golpe.cha_amargo_sobre"
+tipo = "efeito"
+alvo = "um aliado"
+custo = 2
+nivel = 2
+tira = ["veneno", "sono", "cegueira"]
+
+[cheirar-sal]
+nome = "@golpe.cheirar_sal"
+tipo = "cura"
+alvo = "um aliado"
+forca = 0
+soma = 30
+levanta = true
+
+[clarao]
+nome = "@golpe.clarao"
+sobre = "@golpe.clarao_sobre"
+alvo = "todos os inimigos"
+custo = 7
+nivel = 4
+usa = "espirito"
+forca = 1
+acerto = 95
+elemento = "luz"
+estado = "cegueira"
+chance = 40
+
+[derrubada]
+nome = "@golpe.derrubada"
+sobre = "@golpe.derrubada_sobre"
+custo = 7
+nivel = 5
+forca = 2.4
+acerto = 85
+
+[emplastro]
+nome = "@golpe.emplastro"
+sobre = "@golpe.emplastro_sobre"
+tipo = "cura"
+alvo = "um aliado"
+custo = 3
+usa = "espirito"
+forca = 1.6
+soma = 8
+
+[espinho]
+nome = "@golpe.espinho"
+sobre = "@golpe.espinho_sobre"
+custo = 3
+usa = "espirito"
+forca = 1.4
+acerto = 100
+elemento = "raiz"
+estado = "veneno"
+chance = 35
+
+[fagulha]
+nome = "@golpe.fagulha"
+sobre = "@golpe.fagulha_sobre"
+custo = 3
+usa = "espirito"
+forca = 1.5
+acerto = 100
+elemento = "luz"
+
+[faisca]
+nome = "@golpe.faisca"
+alvo = "todos os inimigos"
+custo = 5
+usa = "espirito"
+forca = 0.8
+acerto = 90
+elemento = "brasa"
+
+[fincar-o-pe]
+nome = "@golpe.fincar_o_pe"
+sobre = "@golpe.fincar_o_pe_sobre"
+tipo = "efeito"
+alvo = "todos os aliados"
+custo = 4
+nivel = 3
+estado = "firmeza"
+
+[jato-da-mina]
+nome = "@golpe.jato_da_mina"
+sobre = "@golpe.jato_da_mina_sobre"
+custo = 5
+nivel = 3
+usa = "espirito"
+forca = 1.7
+acerto = 95
+elemento = "agua"
+
+[jogar-lampiao]
+nome = "@golpe.jogar_lampiao"
+alvo = "todos os inimigos"
+forca = 0
+soma = 35
+acerto = 100
+elemento = "brasa"
+
+[labareda]
+nome = "@golpe.labareda"
+sobre = "@golpe.labareda_sobre"
+custo = 5
+nivel = 2
+usa = "espirito"
+forca = 1.8
+acerto = 95
+elemento = "brasa"
+
+[machadada]
+nome = "@golpe.machadada"
+sobre = "@golpe.machadada_sobre"
+custo = 3
+forca = 1.7
+acerto = 85
+
+[mascar-folha]
+nome = "@golpe.mascar_folha"
+tipo = "efeito"
+alvo = "um aliado"
+tira = ["veneno", "sono", "cegueira"]
+
+[mordida]
+nome = "@golpe.mordida"
+acerto = 92
+
+[noite-fechada]
+nome = "@golpe.noite_fechada"
+alvo = "todos os inimigos"
+usa = "espirito"
+forca = 0.8
+acerto = 95
+elemento = "breu"
+estado = "cegueira"
+chance = 30
+
+[picada]
+nome = "@golpe.picada"
+forca = 0.9
+acerto = 90
+estado = "veneno"
+chance = 50
+
+[picareta]
+nome = "@golpe.picareta"
+forca = 1.6
+acerto = 75
+
+[pio]
+nome = "@golpe.pio"
+tipo = "efeito"
+custo = 4
+acerto = 70
+estado = "sono"
+
+[queimadura]
+nome = "@golpe.queimadura"
+usa = "espirito"
+acerto = 95
+elemento = "brasa"
+
+[roda-de-ervas]
+nome = "@golpe.roda_de_ervas"
+sobre = "@golpe.roda_de_ervas_sobre"
+tipo = "cura"
+alvo = "todos os aliados"
+custo = 8
+nivel = 5
+usa = "espirito"
+forca = 0.9
+soma = 6
+estado = "alento"
+
+[seiva]
+nome = "@golpe.seiva"
+tipo = "cura"
+alvo = "um aliado"
+custo = 5
+usa = "espirito"
+forca = 1.5
+soma = 10
+
+[sol-de-bolso]
+nome = "@golpe.sol_de_bolso"
+sobre = "@golpe.sol_de_bolso_sobre"
+custo = 10
+nivel = 6
+usa = "espirito"
+forca = 2.6
+acerto = 95
+elemento = "luz"
+
+[sopro-frio]
+nome = "@golpe.sopro_frio"
+usa = "espirito"
+acerto = 95
+elemento = "breu"

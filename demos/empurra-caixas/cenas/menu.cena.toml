@@ -1,0 +1,250 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Menu"
+script.arquivo = "comum/menu.lua"
+
+[camera]
+nome = "Câmera"
+camera.altura = 720
+camera.largura = 720
+camera.livre = true
+
+[fundo]
+nome = "Mesa"
+camada.ordem = -10
+camada.paralaxe = [0, 0]
+imagem.arquivo = "arte/fundo.png"
+imagem.camada = "fundo"
+imagem.lisa = true
+imagem.tamanho = [3000, 3000]
+
+[fileira-1]
+nome = "fileira-1"
+lugar.em = [0, -576]
+imagem.arquivo = "arte/parede.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.repete = true
+imagem.tamanho = [98, 98]
+
+[fileira-2]
+nome = "fileira-2"
+lugar.em = [0, -480]
+imagem.arquivo = "arte/parede.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.repete = true
+imagem.tamanho = [98, 98]
+
+[fileira-3]
+nome = "fileira-3"
+lugar.em = [0, -384]
+imagem.arquivo = "arte/parede.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.repete = true
+imagem.tamanho = [98, 98]
+
+[fileira-4]
+nome = "fileira-4"
+lugar.em = [0, -288]
+imagem.arquivo = "arte/chao.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.repete = true
+imagem.tamanho = [98, 98]
+
+[fileira-5]
+nome = "fileira-5"
+lugar.em = [0, -192]
+imagem.arquivo = "arte/chao.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.repete = true
+imagem.tamanho = [98, 98]
+
+[fileira-6]
+nome = "fileira-6"
+lugar.em = [0, -96]
+imagem.arquivo = "arte/chao.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.repete = true
+imagem.tamanho = [98, 98]
+
+[fileira-7]
+nome = "fileira-7"
+lugar.em = [0, 0]
+imagem.arquivo = "arte/chao.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.repete = true
+imagem.tamanho = [98, 98]
+
+[fileira-8]
+nome = "fileira-8"
+lugar.em = [0, 96]
+imagem.arquivo = "arte/chao.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.repete = true
+imagem.tamanho = [98, 98]
+
+[fileira-9]
+nome = "fileira-9"
+lugar.em = [0, 192]
+imagem.arquivo = "arte/chao.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.repete = true
+imagem.tamanho = [98, 98]
+
+[fileira-10]
+nome = "fileira-10"
+lugar.em = [0, 288]
+imagem.arquivo = "arte/chao.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.repete = true
+imagem.tamanho = [98, 98]
+
+[fileira-11]
+nome = "fileira-11"
+lugar.em = [0, 384]
+imagem.arquivo = "arte/parede.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.repete = true
+imagem.tamanho = [98, 98]
+
+[fileira-12]
+nome = "fileira-12"
+lugar.em = [0, 480]
+imagem.arquivo = "arte/parede.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.repete = true
+imagem.tamanho = [98, 98]
+
+[fileira-13]
+nome = "fileira-13"
+lugar.em = [0, 576]
+imagem.arquivo = "arte/parede.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.repete = true
+imagem.tamanho = [98, 98]
+
+[alvo-1]
+nome = "alvo-1"
+lugar.em = [288, -288]
+imagem.arquivo = "arte/lugar.png"
+imagem.lisa = true
+imagem.ordem = 2
+imagem.tamanho = [96, 96]
+
+[caixa-1]
+nome = "caixa-1"
+lugar.em = [96, -288]
+imagem.arquivo = "arte/caixa.png"
+imagem.lisa = true
+imagem.ordem = 3
+imagem.tamanho = [96, 96]
+
+[pessoa]
+nome = "pessoa"
+lugar.em = [0, -288]
+imagem.arquivo = "arte/pessoa-lado.png"
+imagem.lisa = true
+imagem.ordem = 3
+imagem.tamanho = [96, 96]
+
+[caixa-2]
+nome = "caixa-2"
+lugar.em = [-288, -288]
+imagem.arquivo = "arte/caixa-no-lugar.png"
+imagem.lisa = true
+imagem.ordem = 3
+imagem.tamanho = [96, 96]
+
+[caixa-3]
+nome = "caixa-3"
+lugar.em = [-288, 288]
+imagem.arquivo = "arte/caixa.png"
+imagem.lisa = true
+imagem.ordem = 3
+imagem.tamanho = [96, 96]
+
+[alvo-2]
+nome = "alvo-2"
+lugar.em = [-96, 288]
+imagem.arquivo = "arte/lugar.png"
+imagem.lisa = true
+imagem.ordem = 2
+imagem.tamanho = [96, 96]
+
+[caixa-4]
+nome = "caixa-4"
+lugar.em = [192, 288]
+imagem.arquivo = "arte/caixa-no-lugar.png"
+imagem.lisa = true
+imagem.ordem = 3
+imagem.tamanho = [96, 96]
+
+[caixa-5]
+nome = "caixa-5"
+lugar.em = [288, 288]
+imagem.arquivo = "arte/caixa.png"
+imagem.lisa = true
+imagem.ordem = 3
+imagem.tamanho = [96, 96]
+
+[caixa-6]
+nome = "caixa-6"
+lugar.em = [-480, -96]
+imagem.arquivo = "arte/caixa.png"
+imagem.lisa = true
+imagem.ordem = 3
+imagem.tamanho = [96, 96]
+
+[caixa-7]
+nome = "caixa-7"
+lugar.em = [-480, 0]
+imagem.arquivo = "arte/caixa.png"
+imagem.lisa = true
+imagem.ordem = 3
+imagem.tamanho = [96, 96]
+
+[alvo-3]
+nome = "alvo-3"
+lugar.em = [-384, 96]
+imagem.arquivo = "arte/lugar.png"
+imagem.lisa = true
+imagem.ordem = 2
+imagem.tamanho = [96, 96]
+
+[caixa-8]
+nome = "caixa-8"
+lugar.em = [480, -96]
+imagem.arquivo = "arte/caixa-no-lugar.png"
+imagem.lisa = true
+imagem.ordem = 3
+imagem.tamanho = [96, 96]
+
+[alvo-4]
+nome = "alvo-4"
+lugar.em = [384, 96]
+imagem.arquivo = "arte/lugar.png"
+imagem.lisa = true
+imagem.ordem = 2
+imagem.tamanho = [96, 96]
+
+[caixa-9]
+nome = "caixa-9"
+lugar.em = [576, 96]
+imagem.arquivo = "arte/caixa.png"
+imagem.lisa = true
+imagem.ordem = 3
+imagem.tamanho = [96, 96]

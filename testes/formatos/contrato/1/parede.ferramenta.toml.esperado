@@ -1,0 +1,44 @@
+ferramenta "Parede com porta"
+  faz: "Levanta uma parede reta, com ou sem o vão de uma porta."
+  script: "scripts/parede.py"
+medida largura
+  nome: "Largura"
+  sobre: "de ponta a ponta"
+  tipo: metros
+  limite: de 1 a 12, de 0.25 em 0.25
+  padrao: 4
+medida fiadas
+  nome: "fiadas"
+  sobre: ""
+  tipo: inteiro
+  limite: de 4 a 40, de 2 em 2
+  padrao: 12
+medida porta
+  nome: "Com porta"
+  sobre: ""
+  tipo: sim
+  padrao: true
+medida inclinacao
+  nome: "Inclinação do topo"
+  sobre: ""
+  tipo: graus
+  limite: de -15 a 15, sem passo
+  padrao: 0
+medida material
+  nome: "material"
+  sobre: ""
+  tipo: escolha
+  opcoes: ["pedra", "tijolo", "taipa"]
+  padrao: "taipa"
+medida desgaste
+  nome: "desgaste"
+  sobre: ""
+  tipo: numero
+  limite: de -1000000 a 1000000, sem passo
+  padrao: 0.2
+medida medida_com_o_nome_mais_comprido_que_cabe
+  nome: "medida_com_o_nome_mais_comprido_que_cabe"
+  sobre: ""
+  tipo: inteiro
+  limite: de 0 a 1, sem passo
+  padrao: 1

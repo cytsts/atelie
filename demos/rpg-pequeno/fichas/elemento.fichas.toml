@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+
+[fichas]
+formato = 1
+
+[agua]
+nome = "@elemento.agua"
+forte = ["brasa"]
+fraco = ["raiz"]
+
+[brasa]
+nome = "@elemento.brasa"
+forte = ["raiz"]
+fraco = ["agua"]
+
+[breu]
+nome = "@elemento.breu"
+forte = ["luz"]
+fraco = ["breu"]
+
+[luz]
+nome = "@elemento.luz"
+forte = ["breu"]
+fraco = ["luz"]
+
+[raiz]
+nome = "@elemento.raiz"
+forte = ["agua"]
+fraco = ["brasa"]

@@ -15,7 +15,7 @@ Linux desktop é o computador comum, com janela, teclado e mouse. Onde os docume
 | Texturas | BC7 | ASTC |
 | Entrada | teclado, mouse e controle | toque e controle |
 | Tela | janela de qualquer tamanho e tela cheia | a tela toda, deitada ou em pé, como o jogo pedir |
-| Entrega | um pacote que abre sem instalar o Ateliê | um APK para instalar direto, e um AAB para a loja |
+| Entrega | [um pacote](exportar.md) que abre sem instalar o Ateliê | um APK para instalar direto, e um AAB para a loja |
 
 **Por que Android 10 e Vulkan 1.1.** É o [mínimo que o Google recomenda](https://developer.android.com/games/develop/vulkan/native-engine-support)
 para jogo com Vulkan. Na [última medida publicada](https://developer.android.com/about/dashboards), de novembro de 2025, 88,8% dos celulares e
@@ -26,12 +26,13 @@ tablets tinham Vulkan 1.1 ou mais novo. Para alcançar o resto seria preciso um 
 Cada uma passa a ser cobrada quando a tarefa dela entra: níveis na 2.4, medida no celular na 2.6, pausa na 2.2, formato de tela na 5.6 e
 entrada na 2.3.
 
-1. **Todo efeito diz o nível em que cabe.** São três: `celular`, `medio` e `alto`. Efeito sem nível é recusado. O jogo tem de funcionar e ficar
+1. **Todo efeito diz o nível em que cabe.** São três: `celular`, `medio` e `alto`. Efeito sem nível é [recusado](qualidade.md). O jogo tem de funcionar e ficar
    bonito no nível `celular`; os outros só acrescentam.
 2. **Todo teto se mede no celular de verdade.** Meta: 60 quadros por segundo em 2D e 30 em 3D, por dez minutos, sem cair pelo calor. A memória
    ganha teto quando o primeiro aparelho for medido. O Android 17 limita a memória de cada aplicativo conforme o aparelho.
 3. **O jogo pode parar a qualquer momento.** Ligação, tela bloqueada, giro e outro aplicativo na frente: ele pausa, guarda e volta igual.
-4. **A tela pode ter qualquer formato.** Nada importante fica sob o recorte da câmera nem nas bordas de gesto.
+4. **A tela pode ter qualquer formato.** Nada importante fica sob o recorte da câmera nem nas bordas de gesto: as [telas do jogo](telas.md) cuidam
+   disso, com a área segura que a plataforma diz.
 5. **A regra do jogo não conhece o aparelho.** Ela recebe "pular", não "tecla espaço" nem "toque no canto".
 
 ## O que pesa no celular, e o que fazemos

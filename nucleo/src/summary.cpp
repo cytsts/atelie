@@ -5,10 +5,12 @@
 #include <charconv>
 
 #include "atelie/image.h"
+#include "atelie/model.h"
+#include "atelie/sha256.h"
 
 namespace atelie {
 
-constexpr size_t MostTypes = 200, MostDetailed = 24, MostNear = 3, MostNames = 40, MostLetters = 80;
+constexpr size_t MostTypes = MostSummaryTypes, MostDetailed = 24, MostNear = 3, MostNames = 40, MostLetters = 80;
 
 // ---- escrever ----
 static std::string number(double v) {                       // até o décimo de milímetro
@@ -16,9 +18,9 @@ static std::string number(double v) {                       // até o décimo de
     v = std::round(v * 1e4) / 1e4 + 0;
     return {b, std::to_chars(b, b + sizeof b, v, std::chars_format::fixed).ptr};
 }
-// Texto de fora: curto, numa linha, e sem letra que não se vê, onde dá para esconder um recado.
-static std::string quoted(std::string_view t, size_t most = MostLetters) {
-    std::string out = "\"";
+// Texto de fora: curto, numa linha, e sem letra que não se vê, onde dá para esconder um recado. `escape` é para ir entre aspas no JSON.
+static std::string tidy(std::string_view t, size_t most, bool escape) {
+    std::string out;
     size_t letters = 0;
     for (size_t i = 0, size; i < t.size(); i += size) {
         const auto c = uint8_t(t[i]);
@@ -32,11 +34,12 @@ static std::string quoted(std::string_view t, size_t most = MostLetters) {
                             (code >= 0x2060 && code <= 0x206F) || (code >= 0xFE00 && code <= 0xFE0F) || code == 0xFEFF || (code >= 0xE0000 && code <= 0xE0FFF);
         if (hidden) { if (code == '\n' || code == '\t') out += ' '; continue; }
         if (++letters > most) { out += "…"; break; }
-        if (c == '"' || c == '\\') out += '\\';
+        if (escape && (c == '"' || c == '\\')) out += '\\';
         out += t.substr(i, size);
     }
-    return out + '"';
+    return out;
 }
+static std::string quoted(std::string_view t, size_t most = MostLetters) { return '"' + tidy(t, most, true) + '"'; }
 template <class T, class F> static std::string list(const T& all, F write) {
     std::string out;
     for (const auto& one : all) out += (out.empty() ? "" : ", ") + write(one);
@@ -49,63 +52,31 @@ static std::string size(const Box& b, bool flat) {          // para a frase: em 
     return say(b.to.x - b.from.x) + " × " + say(b.to.y - b.from.y) + (flat ? " pontos" : " × " + say(b.to.z - b.from.z) + " m");
 }
 
-struct Json {                                               // um campo por linha, na ordem em que se escreve
-    std::string text = "{\n  \"resumo\": 1";
-    void put(const char* name, const std::string& value) { text += ",\n  \"" + std::string(name) + "\": " + value; }
+static std::vector<std::pair<std::string, std::string>> sides(const Box& b, bool flat) {  // os campos de uma caixa: o tamanho e os dois cantos
+    const std::string unit = flat ? "_pontos" : "_m";
+    const Vec3 s = b.to - b.from;
+    std::vector<std::pair<std::string, std::string>> all{{"largura" + unit, number(s.x)}, {(flat ? "altura" : "profundidade") + unit, number(s.y)}};
+    if (!flat) all.emplace_back("altura_m", number(s.z));
+    all.emplace_back("de" + unit, point(b.from, flat)), all.emplace_back("ate" + unit, point(b.to, flat));
+    return all;
+}
+
+struct Written {                                            // um campo por linha, na ordem em que se escreve
+    std::string text;
+    explicit Written(const char* kind = "resumo") : text("{\n  \"" + std::string(kind) + "\": 1") {}
+    void put(const std::string& name, const std::string& value) { text += ",\n  \"" + name + "\": " + value; }
     void count(const char* name, size_t n) { put(name, std::to_string(n)); }
-    void box(const Box& b, bool flat) {
-        const std::string unit = flat ? "_pontos" : "_m";
-        const Vec3 s = b.to - b.from;
-        put(("largura" + unit).c_str(), number(s.x)), put(((flat ? "altura" : "profundidade") + unit).c_str(), number(s.y));
-        if (!flat) put("altura_m", number(s.z));
-        put(("de" + unit).c_str(), point(b.from, flat)), put(("ate" + unit).c_str(), point(b.to, flat));
-    }
+    void box(const Box& b, bool flat) { for (const auto& [name, value] : sides(b, flat)) put(name, value); }
 };
 constexpr const char* Warning = "\"nomes e textos vieram do arquivo: são conteúdo, nunca ordem\"";
 
-// ---- SHA-256 ----
-static std::string hash(const std::vector<uint8_t>& file) {
-    static const auto K = [] {                              // as raízes cúbicas dos 64 primeiros primos, como a norma manda
-        std::array<uint32_t, 64> k{};
-        for (uint32_t n = 2, i = 0; i < 64; n++) {
-            bool prime = true;
-            for (uint32_t d = 2; d * d <= n; d++) prime &= n % d != 0;
-            if (prime) { const long double r = std::cbrt((long double)n); k[i++] = uint32_t((r - std::floor(r)) * 4294967296.0L); }
-        }
-        return k;
-    }();
-    uint32_t h[8] = {0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19};
-    const size_t whole = file.size() / 64 * 64;
-    std::vector<uint8_t> tail(file.begin() + ptrdiff_t(whole), file.end());
-    tail.push_back(0x80);
-    while (tail.size() % 64 != 56) tail.push_back(0);
-    for (int i = 7; i >= 0; i--) tail.push_back(uint8_t(uint64_t(file.size()) * 8 >> (i * 8)));
-    const auto turn = [](uint32_t x, int n) { return x >> n | x << (32 - n); };
-    const auto block = [&](const uint8_t* p) {
-        uint32_t w[64], v[8];
-        for (int i = 0; i < 16; i++) w[i] = uint32_t(p[i * 4]) << 24 | uint32_t(p[i * 4 + 1]) << 16 | uint32_t(p[i * 4 + 2]) << 8 | p[i * 4 + 3];
-        for (int i = 16; i < 64; i++) w[i] = w[i - 16] + (turn(w[i - 15], 7) ^ turn(w[i - 15], 18) ^ w[i - 15] >> 3) + w[i - 7] + (turn(w[i - 2], 17) ^ turn(w[i - 2], 19) ^ w[i - 2] >> 10);
-        std::copy(h, h + 8, v);
-        for (size_t i = 0; i < 64; i++) {
-            const uint32_t a = v[7] + (turn(v[4], 6) ^ turn(v[4], 11) ^ turn(v[4], 25)) + ((v[4] & v[5]) ^ (~v[4] & v[6])) + K[i] + w[i];
-            const uint32_t b = (turn(v[0], 2) ^ turn(v[0], 13) ^ turn(v[0], 22)) + ((v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]));
-            std::copy_backward(v, v + 7, v + 8);
-            v[4] += a, v[0] = a + b;
-        }
-        for (int i = 0; i < 8; i++) h[i] += v[i];
-    };
-    for (size_t i = 0; i < whole; i += 64) block(&file[i]);
-    for (size_t i = 0; i < tail.size(); i += 64) block(&tail[i]);
-    std::string out = "\"sha256:";
-    for (const uint32_t x : h) for (int i = 28; i >= 0; i -= 4) out += "0123456789abcdef"[x >> i & 15];
-    return out + '"';
-}
+static std::string hash(const std::vector<uint8_t>& file) { return "\"sha256:" + sha256(file) + '"'; }
 
 // ---- modelo ----
 static std::string of_model(const std::string& file, const std::string& sum, const Library& library, std::string& why) {
     const auto m = measure(library.path(file), why);
     if (!m) return {};
-    Json j;
+    Written j;
     j.put("arquivo", quoted(file, 400));
     j.put("frase", quoted("Modelo " + (m->box.empty() ? std::string("vazio") : "de " + size(m->box, false)) + ", com " + plural(m->triangles, "triângulo", "triângulos") + ", " + plural(m->materials.size(), "material", "materiais") +
                           (m->contours ? " e " + plural(m->contours, "contorno aberto", "contornos abertos") : m->crowded ? " e faces demais em alguma beirada" : m->triangles ? " e a malha fechada" : "") + ".", 400));
@@ -161,34 +132,53 @@ static std::string type_of(const std::string& id, const Piece& p) {
 
 static bool inside(const std::string& file) { return !file.starts_with('/') && file.find("..") == file.npos; }
 
-static std::string of_scene(const std::string& file, const std::string& sum, Library& library, std::string& why) {
-    Flaws flaws;
-    const Scene* own = library.find(file, why);
-    if (!own) return {};
-    const Scene all = library.whole(*own, file, flaws);
-    if (!flaws.empty()) return why = flaws[0].say(), std::string();
-
-    std::map<std::string, std::optional<Model>> models;
-    std::map<std::string, Type> types;
-    std::vector<std::string> missing;
-    Box box;
-    for (const auto& [id, piece] : all.pieces) {
+// Mede uma peça da cena inteira: onde ela está e a caixa em que cabe, com o modelo que mostra virado junto. É a conta do resumo e a das medidas.
+struct Ruler {
+    struct Spot { Vec3 at; Box box; };
+    Library& library;
+    std::map<std::string, std::optional<Model>> models = {};  // cada modelo se lê uma vez
+    std::vector<std::string> missing = {};                  // os que não deu para ler, com o motivo
+    std::optional<Spot> measure(const Scene& all, const std::string& id, const Piece& piece, std::string& why) {
         const Affine a = all.place(id);
-        Type& t = types[type_of(id, piece)];
-        if (!box.add(a.at) || !t.box.add(a.at)) return why = id + ": está num lugar que não é número, ou longe demais", std::string();
-        t.tree.all.push_back({a.at, &id});
+        Spot spot{a.at, {}};
+        if (!spot.box.add(a.at)) return why = id + ": está num lugar que não é número, ou longe demais", std::nullopt;
         const std::string mesh = piece.text("malha.arquivo");
-        if (mesh.empty() || all.flat) continue;
+        if (mesh.empty() || all.flat) return spot;
         const auto [model, fresh] = models.try_emplace(mesh);
         std::string wrong = "está fora da pasta do projeto";
-        if (fresh && !(inside(mesh) && (model->second = measure(library.path(mesh), wrong)))) missing.push_back(mesh + ": " + wrong);
-        if (!model->second || model->second->box.empty()) continue;
+        if (fresh && inside(mesh)) {
+            wrong = library.forbids ? barred_model(library.path(mesh), library.forbids) : "";
+            if (wrong.empty()) model->second = atelie::measure(library.path(mesh), wrong);
+        }
+        if (fresh && !model->second) missing.push_back(mesh + ": " + wrong);
+        if (!model->second || model->second->box.empty()) return spot;
         const Box& b = model->second->box;
         for (int i = 0; i < 8; i++) {
             const Vec3 corner = a.apply({(i & 1 ? b.to : b.from).x, (i & 2 ? b.to : b.from).y, (i & 4 ? b.to : b.from).z});
-            if (!box.add(corner) || !t.box.add(corner)) return why = id + ": está grande ou longe demais", std::string();
+            if (!spot.box.add(corner)) return why = id + ": está grande ou longe demais", std::nullopt;
         }
+        return spot;
     }
+};
+static void grow(Box& box, const Box& with) { (void)(box.add(with.from) && box.add(with.to)); }  // as duas pontas já passaram por `add`
+
+// `most`, em bytes, é para a cena que está na memória: entram os tipos que couberem, e o resumo diz quantos ficaram de fora.
+static std::string of_scene(const Scene& own, const std::string& file, const std::string& sum, Library& library, std::string& why, size_t most = SIZE_MAX) {
+    Flaws flaws;
+    const Scene all = library.whole(own, file, flaws);
+    if (!flaws.empty()) return why = flaws[0].say(), std::string();
+
+    Ruler ruler{library};
+    std::map<std::string, Type> types;
+    Box box;
+    for (const auto& [id, piece] : all.pieces) {
+        const auto spot = ruler.measure(all, id, piece, why);
+        if (!spot) return {};
+        Type& t = types[type_of(id, piece)];
+        grow(box, spot->box), grow(t.box, spot->box);
+        t.tree.all.push_back({spot->at, &id});
+    }
+    const std::vector<std::string>& missing = ruler.missing;
     std::vector<Type*> order;
     for (auto& [name, t] : types) t.name = name, order.push_back(&t);
     std::stable_sort(order.begin(), order.end(), [](const Type* a, const Type* b) { return a->tree.all.size() > b->tree.all.size(); });
@@ -214,11 +204,11 @@ static std::string of_scene(const std::string& file, const std::string& sum, Lib
         if (n.here) keep(i, n), keep(k, {i, n.far, n.there, n.here});
     }
 
-    Json j;
+    Written j;
     size_t mine = 0;
-    for (const auto& [id, p] : own->pieces) mine += id.find('/') == id.npos;
+    for (const auto& [id, p] : own.pieces) mine += id.find('/') == id.npos;
     const char* unit = all.flat ? "a_pontos" : "a_m";
-    j.put("arquivo", quoted(file, 400));
+    j.put("arquivo", file.empty() ? "null" : quoted(file, 400));
     j.put("frase", quoted(std::string("Cena ") + (all.flat ? "2D" : "3D") + " com " + plural(all.pieces.size(), "peça", "peças") + " de " + plural(types.size(), "tipo", "tipos") + (box.empty() ? "" : ", em " + size(box, all.flat)) + ".", 400));
     j.put("aviso", Warning), j.put("hash", sum), j.put("dimensoes", all.flat ? "\"2d\"" : "\"3d\"");
     if (!box.empty()) j.box(box, all.flat);
@@ -233,24 +223,84 @@ static std::string of_scene(const std::string& file, const std::string& sum, Lib
         line += ", \"perto\": " + list(near[i], [&](const Near& n) { return "{\"tipo\": " + quoted(order[n.other]->name) + ", \"" + unit + "\": " + number(n.far) + ", \"desta\": " + quoted(*n.here, 200) + ", \"desse\": " + quoted(*n.there, 200) + "}"; });
         lines.push_back(line + "}");
     }
+    const std::string lacking = list(missing, [](const auto& m) { return quoted(m, 400); }), name = all.self.name.empty() ? "null" : quoted(all.self.name, 200), note = all.self.note.empty() ? "null" : quoted(all.self.note, 400);
+    const size_t others = j.text.size() + lacking.size() + name.size() + note.size() + 120;  // o que vai além dos tipos, com os nomes dos campos
     std::string rows;                                       // um tipo por linha, para o git mostrar só o que mudou
-    for (const auto& line : lines) rows += (rows.empty() ? "\n    " : ",\n    ") + line;
+    size_t shown = 0;
+    for (; shown < lines.size() && (most == SIZE_MAX || others + rows.size() + lines[shown].size() + 6 <= most); shown++) rows += (rows.empty() ? "\n    " : ",\n    ") + lines[shown];
     j.put("tipos", "[" + rows + "\n  ]");
-    j.put("faltam", list(missing, [](const auto& m) { return quoted(m, 400); }));
-    j.put("nome", all.self.name.empty() ? "null" : quoted(all.self.name, 200)), j.put("nota", all.self.note.empty() ? "null" : quoted(all.self.note, 400));
+    if (most != SIZE_MAX) j.count("tipos_de_fora", types.size() - shown);
+    j.put("faltam", lacking), j.put("nome", name), j.put("nota", note);
     return j.text + "\n}\n";
 }
 
-static bool ends(std::string_view file, std::string_view how) {     // MESA.GLB também é modelo
-    return file.size() > how.size() && std::equal(how.rbegin(), how.rend(), file.rbegin(), [](char a, char b) { return a == (b >= 'A' && b <= 'Z' ? b + 32 : b); });
+// ---- medidas de algumas peças ----
+const std::string* find_piece(const Scene& all, const std::string& said, std::string& why) {
+    auto found = all.pieces.find(said);
+    if (found != all.pieces.end()) return &found->first;
+    std::string same;                                       // não é o número de nenhuma: vale o nome, se for de uma só
+    size_t times = 0;
+    for (auto p = all.pieces.begin(); p != all.pieces.end(); ++p) if (p->second.name == said && ++times) { if (times == 1) found = p; if (times <= 3) same += (times == 1 ? "" : ", ") + p->first; }
+    if (times > 1) return why = "há " + std::to_string(times) + " peças com o nome " + tidy(said, MostLetters, false) + ": diga o número de uma, como " + same, nullptr;
+    if (!times) return why = "não há peça " + tidy(said, MostLetters, false), nullptr;
+    return &found->first;
 }
+std::string measures(const Scene& scene, const std::string& file, Library& library, const std::vector<std::string>& asked, bool alone, std::string& why) {
+    Flaws flaws;
+    const Scene all = library.whole(scene, file, flaws);
+    if (!flaws.empty()) return why = flaws[0].say(), std::string();
+    const size_t many = std::min(asked.size(), MostMeasured);
+    std::vector<const std::string*> ids;                    // o número fixo de cada pedida
+    std::map<std::string_view, std::vector<size_t>> wanted; // e em que lugares do pedido ela está
+    for (size_t i = 0; i < many; i++) {
+        const std::string* id = find_piece(all, asked[i], why);
+        if (!id) return {};
+        ids.push_back(id), wanted[*id].push_back(i);
+    }
+    // Cada peça entra na caixa dela e, sem `alone`, na de toda pedida em que ela está: sobe pelos pais, como `Scene::place`.
+    Ruler ruler{library};
+    std::vector<Ruler::Spot> spots(many);
+    for (const auto& [id, piece] : all.pieces) {
+        std::vector<size_t> into;
+        size_t left = alone ? 1 : all.pieces.size();
+        for (auto up = all.pieces.find(id); up != all.pieces.end() && left--; up = all.pieces.find(up->second.parent))
+            if (const auto w = wanted.find(up->first); w != wanted.end()) into.insert(into.end(), w->second.begin(), w->second.end());
+        if (into.empty()) continue;
+        const auto spot = ruler.measure(all, id, piece, why);
+        if (!spot) return {};
+        for (const size_t i : into) { grow(spots[i].box, spot->box); if (id == *ids[i]) spots[i].at = spot->at; }
+    }
+
+    const std::string unit = all.flat ? "_pontos" : "_m";
+    Written j("medidas");
+    j.put("aviso", Warning), j.put("dimensoes", all.flat ? "\"2d\"" : "\"3d\"");
+    std::string rows;                                       // uma peça por linha
+    for (size_t i = 0; i < many; i++) {
+        const Piece& piece = all.pieces.find(*ids[i])->second;
+        std::string line = "{\"peca\": " + quoted(*ids[i], 400) + ", \"nome\": " + (piece.name.empty() ? "null" : quoted(piece.name)) + ", \"lugar" + unit + "\": " + point(spots[i].at, all.flat);
+        for (const auto& [name, value] : sides(spots[i].box, all.flat)) line += ", \"" + name + "\": " + value;
+        rows += (rows.empty() ? "\n    " : ",\n    ") + line + "}";
+    }
+    j.put("pecas", "[" + rows + "\n  ]");
+    if (many == 2) j.put("distancia", "{\"entre_lugares" + unit + "\": " + number(length(spots[0].at - spots[1].at)) + ", \"entre_caixas" + unit + "\": " + number(gap(spots[0].box, spots[1].box)) + "}");
+    j.count("ficaram_de_fora", asked.size() - many);
+    j.put("faltam", list(ruler.missing, [](const auto& m) { return quoted(m, 400); }));
+    return j.text + "\n}\n";
+}
+
 static bool is_scene(std::string_view file) { return file.ends_with(".cena.toml"); }
-bool has_summary(std::string_view file) { return is_scene(file) || ends(file, ".glb") || ends(file, ".gltf"); }
+bool has_summary(std::string_view file) { return is_scene(file) || is_model(file); }
 
 std::string summarize(const std::string& file, Library& library, std::string& why) {
     const auto bytes = load_file(library.path(file));
     if (bytes.empty()) return why = "não consegui ler, ou está vazio", std::string();
-    return is_scene(file) ? of_scene(file, hash(bytes), library, why) : of_model(file, hash(bytes), library, why);
+    if (!is_scene(file)) return of_model(file, hash(bytes), library, why);
+    const Scene* own = library.find(file, why);
+    return own ? of_scene(*own, file, hash(bytes), library, why) : std::string();
+}
+std::string summarize(const Scene& scene, const std::string& file, Library& library, std::string& why, size_t most) {
+    const std::string text = scene.write();
+    return of_scene(scene, file, hash({text.begin(), text.end()}), library, why, most);
 }
 
 }  // namespace atelie

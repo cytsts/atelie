@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "A casa do Tião"
+script.arquivo = "batalha/menu.lua"
+
+[camera]
+nome = "Câmera"
+camera.altura = 512
+camera.limite = "mapa"
+camera.livre = true
+camera.segue = "heroi"
+
+[heroi]
+nome = "Dalva, que é quem joga"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 20
+lugar.em = [352, 442]
+quadros.arquivo = "arte/dalva.quadros.toml"
+quadros.toca = "para-cima"
+
+[mapa]
+nome = "O chão"
+mapa.arquivo = "mapas/casa-tiao.mapa.toml"
+
+[musica]
+nome = "A música daqui"
+evento.nome = "musica"
+valor.musica = "som/passeio.wav"
+
+[saida]
+nome = "Saída"
+evento.nome = "passagem"
+evento.tamanho = [128, 44]
+lugar.em = [384, 492.8]
+valor.lugar = [25, 7]
+valor.mapa = "mapas/vila.mapa.toml"
+
+[tiao]
+nome = "Tião"
+evento.nome = "tiao"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 10
+lugar.em = [544, 250]
+quadros.arquivo = "arte/tiao.quadros.toml"
+quadros.toca = "para-baixo"
