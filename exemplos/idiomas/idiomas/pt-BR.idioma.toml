@@ -1,0 +1,6 @@
+[idioma]
+formato = 1
+nome = "Português do Brasil"
+jogo.nome = "A ilha dos limões"
+jogo.colher = "Colher um limão"
+jogo.total = "{1}, você já tem {2} limões."

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+[idioma]
+formato = 1
+nome = "English"
+menu.nome = "Three Coins"
+menu.guardada = "Saved game: {1} of {2} coins"
+menu.continuar = "Continue"
+menu.jogar = "Play"
+menu.sair = "Quit"
+jogo.moedas = "{1} of {2} coins"
+jogo.pausar = "Pause"
+pausa.titulo = "Paused"
+pausa.seguir = "Back to the game"
+pausa.menu = "Go to the menu"
+vitoria.titulo = "You win!"
+vitoria.tempo = "In {1} seconds."
+vitoria.de_novo = "Play again"

@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+# Compilar e testar sem instalar nada além do Docker. Guia em docs/docker.md.
+# Mudança de quem você não conhece não se abre aqui, com a sua pasta à mostra: é com ferramentas/isolado.py.
+name: atelie
+
+services:
+  # A sua pasta, com escrita. O que o gate compila aqui fica em build-docker/, longe do que você compila fora.
+  atelie:
+    image: atelie:local
+    build: {context: docker}
+    # O motor usa instruções de processador Intel e AMD (AVX2).
+    platform: linux/amd64
+    # Tetos para a máquina de quem usa não travar, e a vez dada a quem mais precisar do processador. Mude com ATELIE_MEMORIA e ATELIE_PROCESSADORES.
+    # Duas threads porque daqui não se sabe quantas há, e pedir mais do que a máquina tem é recusado.
+    mem_limit: ${ATELIE_MEMORIA:-5g}
+    memswap_limit: ${ATELIE_MEMORIA:-5g}
+    cpus: ${ATELIE_PROCESSADORES:-2}
+    cpu_shares: 256
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    init: true                                             # recolhe os programas que terminam sem dono
+    environment: {ATELIE_MONTAGEM: build-docker, ATELIE_MEMORIA: "${ATELIE_MEMORIA:-5g}", ATELIE_PROCESSADORES: "${ATELIE_PROCESSADORES:-2}"}
+    volumes:
+      - .:/projeto
+      - cache:/cache
+    stdin_open: true
+    tty: true
+
+volumes:
+  cache:

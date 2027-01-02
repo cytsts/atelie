@@ -1,0 +1,210 @@
+# De quem é cada imagem e cada som: vai nos créditos do pacote exportado.
+[[arquivo]]
+nome = "arte/algarismos.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/alvo.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/caixa-no-lugar.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/caixa-presa.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/caixa.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/cartao-feito.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/cartao.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/chao.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/feita.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/foco.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/fundo.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/lugar.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/parede.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/passos.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/pessoa-baixo.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/pessoa-cima.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/pessoa-lado.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/seta-baixo.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/seta-cima.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/seta-direita.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "arte/seta-esquerda.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/empurra-caixas/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "imagem do jogo"
+
+[[arquivo]]
+nome = "som/acerto.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "resposta certa ou jogada boa"
+
+[[arquivo]]
+nome = "som/aviso.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "algo pede atenção"
+
+[[arquivo]]
+nome = "som/clique.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "apertar um botão"
+
+[[arquivo]]
+nome = "som/empurrar.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "a caixa arrasta no chão"
+
+[[arquivo]]
+nome = "som/erro.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "jogada que não vale"
+
+[[arquivo]]
+nome = "som/passo-1.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "o pé na terra"
+
+[[arquivo]]
+nome = "som/passo-2.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "o outro pé, para alternar com o primeiro"
+
+[[arquivo]]
+nome = "som/vitoria.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "ganhar a partida ou a fase"
+
+[[arquivo]]
+nome = "som/voltar.wav"
+autor = "Colaboradores do Ateliê"
+origem = "arte/gerador/sounds.py"
+licenca = "CC0-1.0"
+para = "fechar uma tela"

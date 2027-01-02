@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+
+[fichas]
+formato = 1
+
+[dalva]
+nome = "@heroi.dalva"
+sobre = "@heroi.dalva_sobre"
+classe = "lanterneira"
+arma = "vara-de-acender"
+roupa = "casaco-de-la"
+
+[nara]
+nome = "@heroi.nara"
+sobre = "@heroi.nara_sobre"
+classe = "raizeira"
+arma = "foice-curta"
+roupa = "casaco-de-la"
+
+[tiao]
+nome = "@heroi.tiao"
+sobre = "@heroi.tiao_sobre"
+classe = "lenhador"
+arma = "machado-de-lenha"
+roupa = "casaco-de-la"

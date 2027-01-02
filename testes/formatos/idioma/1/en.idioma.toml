@@ -1,0 +1,9 @@
+# Um texto de cada jeito: com lugares, com aspas, em duas linhas, com letra de fora do inglês.
+[idioma]
+formato = 1
+nome = "English"
+menu.jogar = "Play"                     # a chave é parte.nome
+placar.total = "{1} has {2} of {3}: \"well done\""
+placar.fim_de_jogo = "The end.\nThank you, João!"
+menu.contra_barra = "C:\\"
+opcoes.titulo = "Settings"

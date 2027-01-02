@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+fundo = 0.15
+comeca = "comecar"
+volta = "voltar"
+
+[quadro]
+tipo = "caixa"
+largura = 640
+
+[adversario]
+tipo = "lista"
+em = "quadro"
+itens = ["@nova.maquina", "@nova.pessoa"]
+escolhido = 1
+linhas = 2
+
+[nome-nivel]
+tipo = "texto"
+em = "quadro"
+texto = "@nova.nivel"
+
+[nivel]
+tipo = "lista"
+em = "quadro"
+itens = ["@nova.facil", "@nova.medio", "@nova.dificil"]
+escolhido = 2
+linhas = 3
+
+[nome-comeca]
+tipo = "texto"
+em = "quadro"
+texto = "@nova.comeca"
+
+[comeca]
+tipo = "lista"
+em = "quadro"
+itens = ["@nova.voce", "@nova.outro"]
+escolhido = 1
+linhas = 2
+
+[comecar]
+tipo = "botao"
+em = "quadro"
+texto = "@menu.jogar"
+
+[voltar]
+tipo = "botao"
+em = "quadro"
+texto = "@opcoes.voltar"

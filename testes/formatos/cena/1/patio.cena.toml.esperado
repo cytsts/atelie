@@ -1,0 +1,37 @@
+cena 3d
+  nome: "Pátio"
+  nota: "Duas linhas,\ncom \"aspas\", \\ barra, \ttabulação, á e 🏠."
+  sol.altura = 35
+  sol.ligado = true
+  topo: "# SPDX-License-Identifier: MIT\n# Exemplo do formato 1 da cena, em 3D, com tudo o que ele aceita. Não mude: é por ele que se vê se a cena de hoje abre amanhã.\n\n"
+peça mesa
+  nome: "Mesa de pedra"
+  lugar.em = [2, -1.25, 0]
+  lugar.escala = [1, 1, 0.5]
+  lugar.giro = [0, 0, 45]
+  malha.arquivo = "modelos/mesa.glb"
+  o ponto [1, 2, 3] dela fica em [1.293, 0.871, 1.500]
+peça peca-com-o-numero-mais-comprido-que-cabe-numa-cena-xxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  parte_com_o_nome_mais_comprido_que_cabe.cccccccccccccccccccccccccccccccccccccccc = 1
+  o ponto [1, 2, 3] dela fica em [1.000, 2.000, 3.000]
+peça porta
+  nome: "Porta da frente"
+  cena.arquivo = "pecas/porta.cena.toml"
+  lugar.em = [0, 3, 0]
+  o ponto [1, 2, 3] dela fica em [1.000, 5.000, 3.000]
+peça porta/trinco
+  nome: "Trinco desta porta"
+  lugar.giro = [0, 90, 0]
+  o ponto [1, 2, 3] dela fica em [3.000, 2.000, -1.000]
+peça vaso
+  nome: "Vaso em cima da mesa"
+  pai: mesa
+  nota: "Quebra fácil."
+  lugar.em = [0.3, 0, 0.75]
+  lugar.escala = 1.5
+  malha.sombra = false
+  valores.numeros = [0.1, 0, 1e+21, -1e-300, 1500, 100000]
+  valores.textos = ["um", "", "três # não é comentário = nem campo"]
+  valores.vazia = []
+  vida.maxima = 3
+  o ponto [1, 2, 3] dela fica em [1.151, 2.144, 2.625]

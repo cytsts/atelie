@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: MIT
+[tipo]
+formato = 1
+nome = "Equipamento"
+sobre = "O que se veste."
+
+[campos.nome]
+nome = "Nome"
+tipo = "texto"
+ate = 40
+padrao = ""
+
+[campos.sobre]
+nome = "Sobre"
+tipo = "texto"
+ate = 200
+padrao = ""
+
+[campos.preco]
+nome = "Preço"
+tipo = "inteiro"
+de = 0
+ate = 99999
+padrao = 50
+
+[campos.lugar]
+nome = "Lugar"
+tipo = "escolha"
+opcoes = ["arma", "roupa", "amuleto"]
+padrao = "arma"
+
+[campos.nivel]
+nome = "Nível"
+sobre = "a partir de que nível se veste"
+tipo = "inteiro"
+de = 1
+ate = 99
+padrao = 1
+
+[campos.classes]
+nome = "Quem usa"
+sobre = "vazio serve para todos"
+tipo = "fichas"
+aponta = "classe"
+ate = 8
+
+[campos.vida]
+nome = "Vida"
+tipo = "inteiro"
+de = 0
+ate = 999
+padrao = 0
+
+[campos.folego]
+nome = "Fôlego"
+tipo = "inteiro"
+de = 0
+ate = 999
+padrao = 0
+
+[campos.ataque]
+nome = "Ataque"
+tipo = "inteiro"
+de = 0
+ate = 999
+padrao = 0
+
+[campos.defesa]
+nome = "Defesa"
+tipo = "inteiro"
+de = 0
+ate = 999
+padrao = 0
+
+[campos.espirito]
+nome = "Espírito"
+tipo = "inteiro"
+de = 0
+ate = 999
+padrao = 0
+
+[campos.agilidade]
+nome = "Agilidade"
+tipo = "inteiro"
+de = 0
+ate = 999
+padrao = 0
+
+[campos.elemento]
+nome = "Elemento"
+sobre = "da arma: vai para o ataque comum"
+tipo = "ficha"
+aponta = "elemento"
+
+[campos.protege]
+nome = "Protege de"
+tipo = "fichas"
+aponta = "elemento"
+ate = 8
+
+[campos.resiste]
+nome = "Resiste a"
+tipo = "fichas"
+aponta = "estado"
+ate = 8

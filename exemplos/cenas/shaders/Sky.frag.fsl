@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: MIT
+#include "Scene.srt.h"
+#include "light.h.fsl"
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float2, uv, TEXCOORD0);
+};
+float cloudAt(float2 q, float detail)
+{
+    float a = SampleLvlTex2D(gNoise, gSamplerTrilinearWrap, q * 0.036 + gFrame.now.x * 0.0003, 0.0).r;
+    float b = SampleLvlTex2D(gNoise, gSamplerTrilinearWrap, q * 0.105 + 0.4 + gFrame.now.x * 0.0005, 0.0).b;
+    float c = SampleLvlTex2D(gNoise, gSamplerTrilinearWrap, q * 0.29 + 0.1, 0.0).b;
+    float d = SampleLvlTex2D(gNoise, gSamplerTrilinearWrap, q * 0.71 + 0.7, 0.0).r;
+    return smoothstep(gFrame.air.z, gFrame.air.z + 0.24, a * 0.58 + b * 0.22 + c * 0.13 + d * 0.12 * detail);
+}
+ROOT_SIGNATURE(DefaultRootSignature)
+float4 PS_MAIN(VSOutput In)
+{
+    INIT_MAIN;
+    float3 d = normalize(rayOf(In.uv));
+    if (gPass.a.x > 0.5) d.z = -d.z;
+    float3 c = skyAt(d);
+    float3 l = gFrame.toLight.xyz;
+    float near = dot(d, l);
+    float night = gFrame.air.w;
+    if (night > 0.02)
+    {
+        float2 q = float2(atan2(d.y, d.x) * 95.0 * sqrt(max(1.0 - d.z * d.z, 0.01)), asin(clamp(d.z, 0.0, 1.0)) * 95.0);
+        float2 cell = floor(q);
+        float luck = frac(sin(dot(cell, float2(127.1, 311.7))) * 43758.547);
+        float2 at = frac(q) - 0.5 - (float2(frac(luck * 91.7), frac(luck * 57.3)) - 0.5) * 0.7;
+        c += f3(0.10 * night * step(0.975, luck) * saturate(1.0 - dot(at, at) * 60.0) * frac(luck * 913.0) * saturate(night * 3.0 - 2.0) * saturate(d.z * 5.0)) * float3(0.85, 0.92, 1.0);
+    }
+    float disc = smoothstep(0.99990, 0.99996, near);
+    c += gFrame.light.rgb * (disc * (night > 0.55 ? 14.0 : 60.0) + pow(saturate(near), 900.0) * 0.9 + pow(saturate(near), 60.0) * 0.05);
+    if (d.z > 0.012)
+    {
+        float2 q = d.xy / (d.z + 0.06) * 1.7;
+        float far = length(q);
+        float thick = cloudAt(q, 1.0);
+        if (thick > 0.0)
+        {
+            float2 step_ = l.xy / max(l.z, 0.22) * 0.13;
+            float shade = cloudAt(q + step_, 1.0) * 0.55 + cloudAt(q + step_ * 2.3, 0.0) * 0.45;
+            float lit = exp(-shade * 1.9) * (1.0 - 0.35 * thick);
+            float edge = pow(saturate(near), 5.0) * (1.0 - thick) * 1.6;
+            float3 cloud = gFrame.light.rgb * (lit * 0.23 + edge * 0.25) + aroundAt(float3(0.0, 0.0, 1.0)) * (0.62 - 0.22 * thick);
+            c = lerp(c, cloud, saturate(thick * 1.3) * exp(-far * 0.075) * 0.97);
+        }
+    }
+    RETURN(float4(c, 1.0));
+}

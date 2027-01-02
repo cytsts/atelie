@@ -1,0 +1,18 @@
+fichas de heroi
+  topo: "# SPDX-License-Identifier: MIT\n# As fichas do tipo que está em testes/formatos/tipo/1/heroi.tipo.toml, no formato 1: uma que diz tudo, na beira dos limites, e uma que não diz nada.\n\n"
+ficha ana-2
+  nome = "Ana \"a Breve\""
+  vida = 9999
+  sorte = 1
+  voa = false
+  oficio = "ferreira"
+  mestre = "rui_velho"
+  amigos = ["rui_velho", "ana-2"]
+ficha rui_velho
+  nome = "", o padrão
+  vida = 100, o padrão
+  sorte = 0.25, o padrão
+  voa = true, o padrão
+  oficio = "curandeiro", o padrão
+  mestre = "", o padrão
+  amigos = [], o padrão

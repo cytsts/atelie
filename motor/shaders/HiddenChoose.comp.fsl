@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: MIT
+// Para cada cópia: está no que se vê? Em que versão? E, na segunda passada, há algo na frente dela inteira? A conta é a de src/hidden.cpp e a de
+// Models::pick, na mesma ordem, para a foto sair igual à de quando o processador escolhe.
+#include "Hidden.srt.h"
+ROOT_SIGNATURE(ComputeRootSignature)
+NUM_THREADS(64, 1, 1)
+void CS_MAIN(SV_DispatchThreadID(uint3) thread)
+{
+    INIT_MAIN;
+    uint i = thread.x;
+    if (i >= gHidden.copies)
+    {
+        RETURN();
+    }
+    HiddenCopy c = gCopies[i];
+    float3 x = c.x.xyz;
+    float3 y = c.y.xyz;
+    float3 z = c.z.xyz;
+    float3 at = float3(c.x.w, c.y.w, c.z.w);
+    uint key = HIDDEN_NONE;
+    if (gHidden.pass == 0u)
+    {
+        if (c.how.y >= 0.0)
+        {
+            uint kind = uint(c.how.y);
+            HiddenModel m = gKinds[kind];
+            float size = sqrt(max(max(dot(x, x), dot(y, y)), dot(z, z)));
+            float r = m.ball.w * size;
+            float3 d = x * m.ball.x + y * m.ball.y + z * m.ball.z + at - gHidden.eye.xyz;
+            float ahead = dot(d, gHidden.front.xyz);
+            float scale = gHidden.up.w / max(length(d) - r, gHidden.eye.w);  // no ponto mais perto dela
+            if (ahead > gHidden.eye.w - r && abs(dot(d, gHidden.right.xyz)) <= ahead * gHidden.front.w + r * gHidden.limits.z && abs(dot(d, gHidden.up.xyz)) <= ahead * gHidden.right.w + r * gHidden.limits.w && 2.0 * r * scale >= gHidden.limits.y)
+            {
+                int level = int(m.low.w) - 1;
+                while (level > 0 && (level < 4 ? m.errors[level] : m.moreErrors[level - 4]) * size * scale > gHidden.limits.x) level--;
+                key = kind * 16u + uint(level) * 2u + (dot(cross(x, y), z) < 0.0 ? 1u : 0u);
+            }
+        }
+        if (key != HIDDEN_NONE && gSeen[i] != 0u)
+        {
+            uint before;
+            AtomicAdd(gTally[key], 1u, before);
+            key |= HIDDEN_LISTED;
+        }
+        gKeys[i] = key;
+        RETURN();
+    }
+
+    key = gKeys[i];
+    if (key == HIDDEN_NONE)
+    {
+        gSeen[i] = 0u;
+        RETURN();
+    }
+    bool drawn = (key & HIDDEN_LISTED) != 0u;
+    key &= ~HIDDEN_LISTED;
+    HiddenModel m = gKinds[key / 16u];
+    // A caixa na tela: o retângulo que a guarda e o ponto mais perto dela. Encostou no plano de perto, não há como julgar: aparece.
+    float left = 1e30;
+    float right = -1e30;
+    float low = 1e30;
+    float high = -1e30;
+    float nearest = 1e30;
+    bool judged = true;
+    for (uint k = 0u; k < 8u; k++)
+    {
+        float3 corner = float3((k & 1u) != 0u ? m.high.x : m.low.x, (k & 2u) != 0u ? m.high.y : m.low.y, (k & 4u) != 0u ? m.high.z : m.low.z);
+        float3 d = x * corner.x + y * corner.y + z * corner.z + at - gHidden.eye.xyz;
+        float ahead = dot(d, gHidden.front.xyz);
+        if (!(ahead > gHidden.eye.w)) judged = false;
+        float px = dot(d, gHidden.right.xyz) / (gHidden.front.w * ahead);
+        float py = dot(d, gHidden.up.xyz) / (gHidden.right.w * ahead);
+        left = min(left, px);
+        right = max(right, px);
+        low = min(low, py);
+        high = max(high, py);
+        nearest = min(nearest, ahead);
+    }
+    bool visible = true;
+    if (judged)
+    {
+        const float edge = 1.0 / 2048.0;                    // as folgas de src/hidden.cpp
+        const float closer = 0.999;
+        int2 last = int2(gHidden.screen.xy) - int2(1, 1);   // o ponto da tela, e o do nível 0 que o guarda
+        int2 a = clamp(int2(float2(saturate(0.5 + 0.5 * left - edge), saturate(0.5 - 0.5 * high - edge)) * gHidden.screen.xy), int2(0, 0), last) / 2;
+        int2 b = clamp(int2(float2(saturate(0.5 + 0.5 * right + edge), saturate(0.5 - 0.5 * low + edge)) * gHidden.screen.xy), int2(0, 0), last) / 2;
+        int level = 0;                                      // o primeiro nível em que o retângulo não passa de dois pontos em cada lado
+        while ((b.x >> level) - (a.x >> level) > 1 || (b.y >> level) - (a.y >> level) > 1) level++;
+        a = int2(a.x >> level, a.y >> level);
+        b = int2(b.x >> level, b.y >> level);
+        float behind = min(min(LoadTex2D(gPyramid, NO_SAMPLER, a, level).r, LoadTex2D(gPyramid, NO_SAMPLER, int2(b.x, a.y), level).r),
+                           min(LoadTex2D(gPyramid, NO_SAMPLER, int2(a.x, b.y), level).r, LoadTex2D(gPyramid, NO_SAMPLER, b, level).r));
+        visible = !(gHidden.eye.w / (nearest * closer) < behind);
+    }
+    gSeen[i] = visible ? 1u : 0u;
+    if (visible && !drawn)
+    {
+        uint before;
+        AtomicAdd(gTally[key], 1u, before);
+        key |= HIDDEN_LISTED;
+    }
+    gKeys[i] = key;
+    RETURN();
+}

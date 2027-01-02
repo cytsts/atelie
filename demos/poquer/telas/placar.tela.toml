@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+fundo = 0
+prende = false
+
+[placar]
+tipo = "caixa"
+largura = 270
+ancora = "cima-esquerda"
+
+[mao]
+tipo = "texto"
+em = "placar"
+texto = ""
+
+[cegas]
+tipo = "texto"
+em = "placar"
+texto = ""
+tamanho = "pequeno"
+
+[sem-guardar]
+tipo = "texto"
+em = "placar"
+texto = "@guardar.sem"
+visivel = false
+
+[botoes]
+tipo = "caixa"
+largura = 270
+ancora = "baixo-esquerda"
+
+[pausar]
+tipo = "botao"
+em = "botoes"
+texto = "@jogo.pausar"

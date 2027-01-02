@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MIT
+[estado]
+formato = 1
+bolsa = ["caldo"]
+dinheiro = 20
+grupo = ["caio"]
+
+[chaves]
+adega-aberta = "A porta da adega foi destrancada"
+limoes-entregues = "Dona Rosa recebeu os limões"
+limoes-pedidos = "Dona Rosa pediu três limões"
+
+[variaveis]
+colhidos = "Quantos limões já se colheram"

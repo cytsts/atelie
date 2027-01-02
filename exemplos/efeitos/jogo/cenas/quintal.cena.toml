@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+script.arquivo = "scripts/clarear.lua"
+
+[camera]
+camera.altura = 180
+
+[fundo]
+imagem.arquivo = "arte/quintal.png"
+imagem.ordem = -1
+imagem.repete = true
+
+[saida]
+destino.cena = "cenas/mesa.cena.toml"
+imagem.arquivo = "arte/porta.png"
+imagem.cor = [0.6, 0.7, 1]
+lugar.em = [-90, 30]
+script.arquivo = "scripts/saida.lua"

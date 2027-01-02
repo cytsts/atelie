@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+# O que aparece no caminho. O mapa diz quem, em cada região; aqui, só o que se faz.
+[evento]
+formato = 1
+
+[pagina.sempre]
+sem_chave = "farol-aceso"
+faz = '''
+batalha "eu.encontro"
+derrota
+  chamar "derrota"
+fim
+'''

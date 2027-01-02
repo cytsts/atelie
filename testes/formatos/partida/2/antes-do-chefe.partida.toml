@@ -1,0 +1,16 @@
+soma = "156d1ff6"
+formato = 2
+# Partida guardada pelo Ateliê. Mudada à mão, a soma deixa de bater e o jogo volta à cópia de segurança.
+
+[partida]
+nome = "Antes do chefe"
+nota = "Duas linhas,\ncom \"aspas\"."
+
+[dados]
+chefe.vencido = false
+fase.nome = "Torre do relógio"
+heroi.habilidades = ["pulo duplo", "gancho"]
+heroi.moedas = 128
+heroi.vida = 2.5
+lugar.em = [12, -3.5, 0]
+portas.abertas = []

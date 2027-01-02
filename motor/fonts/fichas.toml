@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+
+[[arquivo]]
+nome = "NotoSans-Regular.ttf"
+autor = "Google LLC, projeto Noto"
+origem = "https://github.com/notofonts/latin-greek-cyrillic"
+licenca = "OFL-1.1"
+para = "a letra das telas, com todos os acentos do português"

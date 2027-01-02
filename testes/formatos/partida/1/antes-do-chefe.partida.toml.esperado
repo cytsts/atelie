@@ -1,0 +1,9 @@
+partida, guardada no formato 1
+  nome: "Antes do chefe"
+  chefe.vencido = false
+  fase.nome = "Torre do relógio"
+  heroi.habilidades = ["pulo duplo", "gancho"]
+  heroi.moedas = 128
+  heroi.vida = 2.5
+  lugar.em = [12, -3.5, 0]
+  portas.abertas = []

@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Menu"
+script.arquivo = "scripts/menu.lua"
+
+[camera]
+nome = "Câmera"
+camera.altura = 180
+lugar.em = [160, 90]
+
+[ceu]
+nome = "Céu"
+camada.ordem = -4
+camada.paralaxe = [0, 0]
+imagem.arquivo = "arte/ceu.png"
+imagem.camada = "ceu"
+imagem.lisa = true
+imagem.repete = true
+imagem.tamanho = [64, 400]
+
+[serras]
+nome = "Serras ao longe"
+camada.ordem = -3
+camada.paralaxe = [0.3, 1]
+imagem.apoio = [0, 1]
+imagem.arquivo = "arte/serras.png"
+imagem.camada = "serras"
+imagem.repete = true
+lugar.em = [0, 182]

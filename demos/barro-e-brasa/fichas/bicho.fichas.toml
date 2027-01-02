@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+[fichas]
+formato = 1
+
+[bolota]
+vida = 3
+velocidade = 78
+alcance = 130
+espera = 0.9
+aviso = 0.45
+pulo = 230
+
+[caco]
+vida = 2
+velocidade = 32
+
+[fuligem]
+vida = 2
+velocidade = 0
+alcance = 170
+espera = 1.7
+aviso = 0.6
+tiro = 105
+
+[pingo]
+vida = 2
+velocidade = 46
+alcance = 96

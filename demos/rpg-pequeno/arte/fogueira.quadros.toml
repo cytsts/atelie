@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+[folha]
+formato = 1
+imagem = "arte/fogueira.png"
+grade.quadro = [80, 68]
+grade.colunas = 2
+
+[queima]
+quadros = [0, 1]
+tempo = 0.22
+repete = true

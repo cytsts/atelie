@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Jogo"
+script.arquivo = "scripts/jogo.lua"
+
+[camera]
+nome = "Câmera"
+camera.altura = 180
+camera.limite = "chao"
+camera.segue = "heroi"
+
+[ceu]
+nome = "Céu"
+camada.ordem = -4
+camada.paralaxe = [0, 0]
+imagem.arquivo = "arte/ceu.png"
+imagem.camada = "ceu"
+imagem.lisa = true
+imagem.repete = true
+imagem.tamanho = [64, 400]
+
+[chao]
+nome = "Chão de azulejos"
+mapa.arquivo = "mapas/fase.mapa.toml"
+
+[heroi]
+nome = "Personagem"
+corpo.medida = [10, 28]
+corpo.tipo = "personagem"
+imagem.apoio = [0.5, 1]
+lugar.em = [40, 176]
+personagem.pulo = 44
+personagem.velocidade = 80
+quadros.arquivo = "arte/heroi.quadros.toml"
+quadros.toca = "para"
+script.arquivo = "scripts/heroi.lua"
+
+[moeda-1]
+nome = "Moeda"
+corpo.forma = "bola"
+corpo.sensor = true
+corpo.tipo = "parado"
+imagem.arquivo = "arte/moeda.png"
+lugar.em = [136, 164]
+script.arquivo = "scripts/moeda.lua"
+
+[moeda-2]
+nome = "Moeda"
+corpo.forma = "bola"
+corpo.sensor = true
+corpo.tipo = "parado"
+imagem.arquivo = "arte/moeda.png"
+lugar.em = [256, 132]
+script.arquivo = "scripts/moeda.lua"
+
+[moeda-3]
+nome = "Moeda"
+corpo.forma = "bola"
+corpo.sensor = true
+corpo.tipo = "parado"
+imagem.arquivo = "arte/moeda.png"
+lugar.em = [352, 100]
+script.arquivo = "scripts/moeda.lua"
+
+[serras]
+nome = "Serras ao longe"
+camada.ordem = -3
+camada.paralaxe = [0.3, 1]
+imagem.apoio = [0, 1]
+imagem.arquivo = "arte/serras.png"
+imagem.camada = "serras"
+imagem.repete = true
+lugar.em = [0, 178]
+
+[pausa]
+nome = "A pausa e o fim"
+script.arquivo = "comum/pausa.lua"

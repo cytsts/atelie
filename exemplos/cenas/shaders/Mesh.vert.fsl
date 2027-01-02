@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: MIT
+#include "Scene.srt.h"
+STRUCT(VSInput)
+{
+    DATA(float3, p, POSITION);
+    DATA(float3, n, NORMAL);
+    DATA(float2, uv, TEXCOORD0);
+    DATA(float4, color, TEXCOORD1);
+    DATA(float4, how, TEXCOORD2);                           // material, vento, quanto vê do céu, brilho próprio
+    DATA(float4, where, TEXCOORD3);                         // lugar da cópia e tamanho
+    DATA(float4, copy, TEXCOORD4);                          // giro, tinta, sorte, altura
+};
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+#ifndef ONLY_DEPTH
+    DATA(float3, world, TEXCOORD0);
+    DATA(float3, n, TEXCOORD1);
+    DATA(float2, uv, TEXCOORD2);
+    DATA(float4, color, TEXCOORD3);
+    DATA(float4, how, TEXCOORD4);
+    DATA(float3, copy, TEXCOORD5);                          // tinta, sorte, metros acima do pé
+#endif
+};
+ROOT_SIGNATURE(DefaultRootSignature)
+VSOutput VS_MAIN(VSInput In)
+{
+    INIT_MAIN;
+    VSOutput Out;
+    float s = sin(In.copy.x);
+    float k = cos(In.copy.x);
+    float kind = floor(In.how.x * 255.0 + 0.5);
+    float3 q = In.p * In.where.w * float3(1.0, 1.0, In.copy.w);
+    float3 n = In.n;
+    if (kind > 9.5)                                         // o capim encolhe antes de sumir
+    {
+        float away = length(In.where.xyz - gFrame.eye.xyz) / (In.how.z * 128.0);
+        q *= 1.0 - smoothstep(0.62, 1.0, away);
+    }
+    float3 p = float3(q.x * k - q.y * s, q.x * s + q.y * k, q.z) + In.where.xyz;
+    if (In.how.y > 0.0)                                     // o vento: a rajada passa pelo vale, e a folha treme
+    {
+        float t = gFrame.now.x;
+        float gust = 0.55 + 0.45 * sin(dot(In.where.xy, float2(0.11, 0.07)) - t * 1.1 + 0.6 * sin(In.where.x * 0.05 + t * 0.3));
+        float phase = In.copy.z * 6.28 + dot(p, float3(0.9, 1.3, 0.7));
+        float2 bend = float2(0.85, 0.52) * (gust * (0.7 + 0.3 * sin(t * 2.1 + phase))) + float2(sin(t * 5.3 + phase * 2.0), cos(t * 4.7 + phase * 1.7)) * 0.16;
+        p.xy += bend * (In.how.y * gFrame.now.y * (kind > 9.5 ? 0.10 : 0.06));
+    }
+    Out.clip = mul(gFrame.view[int(gPass.a.x)], float4(p, 1.0));
+#ifndef ONLY_DEPTH
+    Out.world = p;
+    Out.n = float3(n.x * k - n.y * s, n.x * s + n.y * k, n.z);
+    Out.uv = In.uv;
+    Out.color = In.color;
+    Out.how = In.how;
+    Out.copy = float3(In.copy.yz, q.z);
+#endif
+    RETURN(Out);
+}

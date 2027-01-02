@@ -1,0 +1,12 @@
+material "Vidro de lampião"
+  cor: 0, 0.5, 1, opaco 0.25
+  aspereza: 0
+  metal: 1
+  relevo: 10
+  brilho: [1000, 2.5, 0]
+  recorte: 1
+  dois lados: sim
+  imagem de cor: "materiais/lampiao-cor.png"
+  imagem de superfície: "materiais/lampiao-superficie.png"
+  imagem de relevo: "materiais/lampiao-relevo.jpg"
+  imagem de brilho: "materiais/lampiao-brilho.png"

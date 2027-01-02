@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+fundo = 0
+prende = false
+
+[quadro]
+tipo = "caixa"
+largura = 320
+ancora = "cima-esquerda"
+
+[fase]
+tipo = "texto"
+em = "quadro"
+texto = ""
+tamanho = "titulo"
+
+[nome]
+tipo = "texto"
+em = "quadro"
+texto = ""
+
+[passos]
+tipo = "texto"
+em = "quadro"
+texto = ""
+
+[melhor]
+tipo = "texto"
+em = "quadro"
+texto = ""
+visivel = false
+
+[dica]
+tipo = "texto"
+em = "quadro"
+texto = "@jogo.dica"
+visivel = false
+
+[presa]
+tipo = "texto"
+em = "quadro"
+texto = "@jogo.presa"
+visivel = false
+
+[sem-guardar]
+tipo = "texto"
+em = "quadro"
+texto = "@guardar.sem"
+visivel = false
+
+[botoes]
+tipo = "caixa"
+largura = 320
+moldura = false
+ancora = "baixo-esquerda"
+
+[desfazer]
+tipo = "botao"
+em = "botoes"
+texto = "@jogo.desfazer"
+
+[recomecar]
+tipo = "botao"
+em = "botoes"
+texto = "@jogo.recomecar"
+
+[pausar]
+tipo = "botao"
+em = "botoes"
+texto = "@jogo.pausar"
+
+[canto-setas]
+tipo = "caixa"
+largura = 320
+moldura = false
+ancora = "baixo-direita"
+
+[setas]
+tipo = "grade"
+em = "canto-setas"
+linhas = 2
+colunas = 3
+largura = 320
+vao = 6
+
+[cima]
+tipo = "botao-figura"
+em = "setas"
+figura = "arte/seta-cima.png"
+casa = 2
+
+[esquerda]
+tipo = "botao-figura"
+em = "setas"
+figura = "arte/seta-esquerda.png"
+casa = 4
+
+[baixo]
+tipo = "botao-figura"
+em = "setas"
+figura = "arte/seta-baixo.png"
+casa = 5
+
+[direita]
+tipo = "botao-figura"
+em = "setas"
+figura = "arte/seta-direita.png"
+casa = 6

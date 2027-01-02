@@ -1,0 +1,175 @@
+# SPDX-License-Identifier: MIT
+# Feito por arte/pintar.py: não edite.
+[folha]
+formato = 1
+imagem = "arte/coisas.png"
+
+[agua]
+pedacos = [34, 226, 16, 16, 51, 226, 16, 16, 68, 226, 16, 16, 85, 226, 16, 16]
+tempo = 0.2
+repete = true
+
+[alavanca]
+pedacos = [102, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[alavanca-aberta]
+pedacos = [119, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[brasas]
+pedacos = [136, 226, 16, 16, 153, 226, 16, 16, 170, 226, 16, 16, 187, 226, 16, 16]
+tempo = 0.24
+repete = true
+
+[cantaro]
+pedacos = [261, 113, 24, 24]
+tempo = 1.0
+repete = true
+
+[corte]
+pedacos = [286, 113, 32, 24, 319, 113, 32, 24, 352, 113, 32, 24]
+tempo = 0.05
+repete = false
+
+[cuidado]
+pedacos = [204, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[cuspe]
+pedacos = [0, 247, 12, 12]
+tempo = 1.0
+repete = true
+
+[duplo]
+pedacos = [385, 113, 24, 24]
+tempo = 1.0
+repete = true
+
+[enfeite-cacos]
+pedacos = [221, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[enfeite-cinza]
+pedacos = [238, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[enfeite-cogumelo]
+pedacos = [255, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[enfeite-corrente]
+pedacos = [272, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[enfeite-juncos]
+pedacos = [289, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[enfeite-lenha]
+pedacos = [306, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[enfeite-limo]
+pedacos = [323, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[enfeite-mato]
+pedacos = [340, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[enfeite-raiz]
+pedacos = [357, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[espinhos]
+pedacos = [374, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[forninho-aceso]
+pedacos = [129, 113, 32, 32, 162, 113, 32, 32, 195, 113, 32, 32]
+tempo = 0.14
+repete = true
+
+[forninho-apagado]
+pedacos = [228, 113, 32, 32]
+tempo = 1.0
+repete = true
+
+[forno-aceso]
+pedacos = [0, 0, 128, 112, 129, 0, 128, 112, 258, 0, 128, 112]
+tempo = 0.13
+repete = true
+
+[forno-apagado]
+pedacos = [0, 113, 128, 112]
+tempo = 1.0
+repete = true
+
+[fuligem-caindo]
+pedacos = [391, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[garra]
+pedacos = [410, 113, 24, 24]
+tempo = 1.0
+repete = true
+
+[grade]
+pedacos = [408, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[jarro]
+pedacos = [425, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[jarro-quebrado]
+pedacos = [442, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[onda]
+pedacos = [0, 226, 16, 20, 17, 226, 16, 20]
+tempo = 0.08
+repete = true
+
+[peso]
+pedacos = [435, 113, 24, 24]
+tempo = 1.0
+repete = true
+
+[porta]
+pedacos = [459, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[rachado]
+pedacos = [476, 226, 16, 16]
+tempo = 1.0
+repete = true
+
+[rajada]
+pedacos = [460, 113, 24, 24, 485, 113, 24, 24]
+tempo = 0.07
+repete = true
+
+[tabua]
+pedacos = [493, 226, 16, 16]
+tempo = 1.0
+repete = true

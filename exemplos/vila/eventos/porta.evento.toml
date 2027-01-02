@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+
+[pagina.trancada]
+faz = '''
+se item="chave-da-adega"
+  tirar "chave-da-adega"
+  ligar "adega-aberta"
+  som "sons/porta.wav"
+  fala "@porta.abriu"
+senao
+  fala "@porta.trancada"
+fim
+'''
+
+[pagina.aberta]
+chave = "adega-aberta"
+imagem.visivel = false
+passa = true

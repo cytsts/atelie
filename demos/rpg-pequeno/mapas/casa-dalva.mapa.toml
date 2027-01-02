@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: MIT
+# Feito por mapas/desenhar.py.
+[mapa]
+formato = 1
+nome = "A casa da Dalva"
+folha.arquivo = "arte/dentro.png"
+folha.azulejo = [64, 64]
+folha.colunas = 8
+folha.beira = 2
+folha.espaco = 4
+area = [0, 0, 11, 7]
+
+[azulejo.0]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.1]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.2]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.3]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.8]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.9]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.10]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.13]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.14]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.15]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.16]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.17]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.18]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.19]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.20]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.21]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.22]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[azulejo.23]
+fecha = ["cima", "direita", "baixo", "esquerda"]
+
+[camada.chao]
+nome = "Chao"
+ordem = -5
+y0.x0 = [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8]
+y1.x0 = [8, 9, 9, 9, 9, 10, 9, 9, 10, 9, 10, 8]
+y2.x0 = [8, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 8]
+y3.x0 = [8, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 8]
+y4.x0 = [8, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 8]
+y5.x0 = [8, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 8]
+y6.x0 = [8, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 8]
+y7.x0 = [8, 8, 8, 8, 8, 11, 11, 8, 8, 8, 8, 8]
+
+[camada.coisas]
+nome = "Coisas"
+ordem = -4
+y2.x0 = [-1, 17, 14, -1, -1, -1, 14, 19, -1, 20]
+y3.x0 = [-1, 18]
+y4.x0 = [-1, -1, -1, -1, -1, 12, 12, -1, -1, 16]
+y5.x0 = [-1, -1, -1, -1, -1, 12, 12]
+y6.x0 = [-1, 20, -1, -1, -1, -1, -1, -1, -1, -1, 15]

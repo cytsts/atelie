@@ -1,0 +1,3 @@
+ferramenta "Marco zero"
+  faz: "Põe um marco na origem."
+  script: "marco.py"

@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "A venda do Bento"
+script.arquivo = "batalha/menu.lua"
+
+[bento]
+nome = "Seu Bento"
+evento.alcance = 1.6
+evento.nome = "bento"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 10
+lugar.em = [224, 250]
+quadros.arquivo = "arte/bento.quadros.toml"
+quadros.toca = "para-baixo"
+
+[camera]
+nome = "Câmera"
+camera.altura = 512
+camera.limite = "mapa"
+camera.livre = true
+camera.segue = "heroi"
+
+[heroi]
+nome = "Dalva, que é quem joga"
+imagem.apoio = [0.5, 0.95]
+imagem.lisa = true
+imagem.ordem = 20
+lugar.em = [352, 442]
+quadros.arquivo = "arte/dalva.quadros.toml"
+quadros.toca = "para-cima"
+
+[mapa]
+nome = "O chão"
+mapa.arquivo = "mapas/venda.mapa.toml"
+
+[musica]
+nome = "A música daqui"
+evento.nome = "musica"
+valor.musica = "som/passeio.wav"
+
+[saida]
+nome = "Saída"
+evento.nome = "passagem"
+evento.tamanho = [128, 44]
+lugar.em = [384, 492.8]
+valor.lugar = [22, 22]
+valor.mapa = "mapas/vila.mapa.toml"

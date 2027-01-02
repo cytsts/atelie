@@ -1,0 +1,14 @@
+name: Defeito
+description: Algo não funciona como devia
+title: "defeito: "
+labels: [bug]
+body:
+  - type: textarea
+    attributes: {label: O que você fez, description: "Passo a passo, para outra pessoa repetir."}
+    validations: {required: true}
+  - type: textarea
+    attributes: {label: O que esperava e o que aconteceu}
+    validations: {required: true}
+  - type: input
+    attributes: {label: "Versão, sistema e placa de vídeo"}
+    validations: {required: true}

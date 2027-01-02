@@ -1,0 +1,103 @@
+# A foto das ferramentas que o servidor MCP do Ateliê dá em tools/list: uma linha por ferramenta e uma por parâmetro, com o que é exigido, o tipo e os
+# limites. Quem compara é testes/formatos/formats.cpp, e a regra está em docs/formatos.md. Linha nova não pede versão, mas tem de
+# entrar aqui: até lá o teste reprova. Linha que sai ou muda é mudança que quebra, e pede versão nova.
+eventos_comecar
+eventos_comecar.previa: opcional; type=boolean
+eventos_conferir
+eventos_gravar
+eventos_mudar
+eventos_mudar.comandos: obrigatório; items.type=string; minItems=1; type=array
+eventos_mudar.previa: opcional; type=boolean
+eventos_onde
+eventos_onde.nome: obrigatório; maxLength=1000; type=string
+eventos_onde.tipo: obrigatório; maxLength=20; type=string
+eventos_renomear
+eventos_renomear.de: obrigatório; maxLength=200; type=string
+eventos_renomear.para: obrigatório; maxLength=200; type=string
+eventos_renomear.previa: opcional; type=boolean
+eventos_renomear.tipo: obrigatório; maxLength=20; type=string
+eventos_testar
+eventos_testar.evento: opcional; maxLength=200; type=string
+eventos_ver
+eventos_ver.comandos: opcional; type=boolean
+eventos_ver.evento: opcional; maxLength=200; type=string
+versão 1
+anotar
+anotar.nota: obrigatório; maxLength=10000; type=string
+anotar.peca: obrigatório; type=string
+apagar
+apagar.peca: obrigatório; type=string
+apagar_ficha
+apagar_ficha.nome: obrigatório; maxLength=80; type=string
+apagar_ficha.tipo: obrigatório; maxLength=40; type=string
+copiar
+copiar.em: opcional; sem type; diz "Cada número vai de -1000000 a 1000000"
+copiar.nome: opcional; maxLength=200; type=string
+copiar.peca: obrigatório; type=string
+criar
+criar.em: opcional; sem type; diz "Cada número vai de -1000000 a 1000000"
+criar.nome: obrigatório; maxLength=200; type=string
+criar.numero: opcional; maxLength=80; type=string
+criar.pai: opcional; type=string
+criar_ficha
+criar_ficha.nome: obrigatório; maxLength=80; type=string
+criar_ficha.tipo: obrigatório; maxLength=40; type=string
+desfazer
+escalar
+escalar.escala: obrigatório; sem type; diz "Cada número vai de -10000 a 10000"
+escalar.peca: obrigatório; type=string
+fazer
+fazer.comandos: obrigatório; items.type=string; minItems=1; type=array
+foto
+foto.abertura: opcional; maximum=170; minimum=1; type=number
+foto.altura: opcional; maximum=1024; minimum=64; type=integer
+foto.alvo: opcional; items.maximum=1000000; items.minimum=-1000000; items.type=number; maxItems=3; minItems=3; type=array
+foto.camera: opcional; maxLength=400; type=string
+foto.largura: opcional; maximum=1024; minimum=64; type=integer
+foto.lugar: opcional; items.maximum=1000000; items.minimum=-1000000; items.type=number; maxItems=3; minItems=3; type=array
+girar
+girar.giro: obrigatório; sem type; diz "Cada número vai de -36000 a 36000"
+girar.peca: obrigatório; type=string
+gravar
+medidas
+medidas.pecas: obrigatório; items.type=string; minItems=1; type=array
+medidas.sozinhas: opcional; type=boolean
+mover
+mover.em: obrigatório; sem type; diz "Cada número vai de -1000000 a 1000000"
+mover.peca: obrigatório; type=string
+mudar
+mudar.campo: obrigatório; maxLength=80; type=string
+mudar.peca: obrigatório; type=string
+mudar.valor: obrigatório; sem type; diz "Cada número vai de -1e+300 a 1e+300"
+mudar_ficha
+mudar_ficha.campo: obrigatório; maxLength=40; type=string
+mudar_ficha.nome: obrigatório; maxLength=80; type=string
+mudar_ficha.tipo: obrigatório; maxLength=40; type=string
+mudar_ficha.valor: opcional; sem type; diz "Cada número vai de -1e+300 a 1e+300"
+nomear
+nomear.nome: obrigatório; maxLength=200; type=string
+nomear.peca: obrigatório; type=string
+nomear_ficha
+nomear_ficha.nome: obrigatório; maxLength=80; type=string
+nomear_ficha.novo: obrigatório; maxLength=80; type=string
+nomear_ficha.tipo: obrigatório; maxLength=40; type=string
+prender
+prender.pai: opcional; type=string
+prender.peca: obrigatório; type=string
+refazer
+resumo
+tirar
+tirar.campo: obrigatório; maxLength=80; type=string
+tirar.peca: obrigatório; type=string
+usar
+usar.arquivo: obrigatório; maxLength=1000; type=string
+usar.em: opcional; sem type; diz "Cada número vai de -1000000 a 1000000"
+usar.nome: opcional; maxLength=200; type=string
+usar.numero: opcional; maxLength=80; type=string
+usar.pai: opcional; type=string
+ver
+ver.desde: opcional; maxLength=400; type=string
+ver_fichas
+ver_fichas.desde: opcional; maxLength=80; type=string
+ver_fichas.nome: opcional; maxLength=80; type=string
+ver_fichas.tipo: opcional; maxLength=40; type=string

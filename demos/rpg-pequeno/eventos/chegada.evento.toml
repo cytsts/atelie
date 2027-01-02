@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+quem = "@dalva.nome"
+rosto = "arte/rosto-dalva.png"
+
+[pagina.primeira-vez]
+gatilho = "sozinho"
+sem_chave = "viu-a-vila"
+faz = '''
+esperar 0.4
+efeito "tom" cor=[0.55, 0.55, 0.8] segundos=0.4
+som "som/aviso.wav"
+esperar 0.8
+efeito "tom" cor=[1, 1, 1] segundos=0.6
+fala "@dalva.piscou"
+fala "@dalva.amalia"
+ligar "viu-a-vila"
+'''

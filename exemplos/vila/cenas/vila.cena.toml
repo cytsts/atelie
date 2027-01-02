@@ -1,0 +1,115 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Vila"
+evento.nome = "chegada"
+
+[adega]
+nome = "Casa da adega"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/casa.png"
+lugar.em = [896, 256]
+
+[bau-1]
+nome = "Baú da praça"
+evento.nome = "bau"
+imagem.arquivo = "arte/bau.png"
+imagem.pedaco = [0, 0, 48, 48]
+lugar.em = [416, 200]
+valor.item = "caldo"
+valor.quantos = 2
+
+[bau-2]
+nome = "Baú do canto"
+evento.nome = "bau"
+imagem.arquivo = "arte/bau.png"
+imagem.pedaco = [0, 0, 48, 48]
+lugar.em = [1056, 560]
+valor.item = "limao"
+valor.quantos = 1
+
+[camera]
+nome = "Câmera"
+camera.altura = 560
+camera.limite = "mapa"
+camera.segue = "heroi"
+
+[entrada-da-adega]
+nome = "Atrás da porta"
+evento.nome = "entrar"
+evento.tamanho = [44, 20]
+lugar.em = [896, 258]
+
+[frente-da-adega]
+nome = "Onde se fica ao sair da adega"
+lugar.em = [896, 340]
+
+[gato]
+nome = "Gato"
+evento.nome = "gato"
+imagem.arquivo = "arte/gato.png"
+imagem.ordem = 1
+lugar.em = [400, 500]
+
+[heroi]
+nome = "Caio"
+imagem.apoio = [0.5, 0.95]
+imagem.ordem = 2
+lugar.em = [160, 400]
+quadros.arquivo = "arte/heroi.quadros.toml"
+quadros.toca = "para-baixo"
+
+[limao-1]
+nome = "Limão"
+evento.nome = "limao"
+imagem.arquivo = "arte/limao.png"
+lugar.em = [224, 544]
+
+[limao-2]
+nome = "Limão"
+evento.nome = "limao"
+imagem.arquivo = "arte/limao.png"
+lugar.em = [352, 608]
+
+[limao-3]
+nome = "Limão"
+evento.nome = "limao"
+imagem.arquivo = "arte/limao.png"
+lugar.em = [736, 592]
+
+[mapa]
+nome = "Chão da vila"
+mapa.arquivo = "mapas/vila.mapa.toml"
+
+[nilo]
+nome = "Seu Nilo"
+evento.nome = "nilo"
+imagem.apoio = [0.5, 0.95]
+imagem.ordem = 1
+lugar.em = [640, 240]
+quadros.arquivo = "arte/anciao.quadros.toml"
+quadros.toca = "para-baixo"
+
+[placa]
+nome = "Placa de guardar"
+evento.nome = "placa"
+imagem.arquivo = "arte/placa.png"
+lugar.em = [160, 232]
+
+[porta]
+nome = "Porta da adega"
+evento.nome = "porta"
+imagem.apoio = [0.5, 1]
+imagem.arquivo = "arte/porta.png"
+imagem.ordem = 1
+lugar.em = [896, 256]
+
+[rosa]
+nome = "Dona Rosa"
+evento.nome = "rosa"
+imagem.apoio = [0.5, 0.95]
+imagem.ordem = 1
+lugar.em = [288, 352]
+quadros.arquivo = "arte/heroina.quadros.toml"
+quadros.toca = "para-baixo"

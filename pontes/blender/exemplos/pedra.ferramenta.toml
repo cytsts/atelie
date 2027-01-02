@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Uma ferramenta com semente e com a tabela [peca]: o teste da conferência a roda duas vezes e compara as duas pedras.
+
+[ferramenta]
+formato = 1
+nome = "Pedra"
+faz = "Faz uma pedra arredondada, apoiada no chão, com a forma sorteada pela semente."
+script = "pedra.py"
+
+[medidas.tamanho]
+sobre = "o diâmetro antes do sorteio"
+tipo = "metros"
+de = 0.2
+ate = 5
+padrao = 1
+
+[medidas.aspereza]
+sobre = "quanto cada ponto pode sair da bola, de 0, lisa, a 0.4, bem torta"
+tipo = "numero"
+de = 0
+ate = 0.4
+padrao = 0.15
+
+[medidas.semente]
+sobre = "a mesma semente dá sempre a mesma pedra"
+tipo = "inteiro"
+de = 0
+ate = 999999
+padrao = 1
+
+[peca]
+fechada = true
+folga_entre_rodadas = 0

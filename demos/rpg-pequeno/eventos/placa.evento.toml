@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+
+[pagina.sempre]
+faz = '''
+fala "eu.texto"
+'''

@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: MIT
+[evento]
+formato = 1
+
+[pagina.aberta]
+gatilho = "encostar"
+passa = true
+chave = "adega-aberta"
+faz = '''
+efeito "escurecer" quanto=1 segundos=0.3 espera=true
+ir "cenas/adega.cena.toml" em="entrada" olha="cima"
+efeito "escurecer" quanto=0 segundos=0.3
+'''

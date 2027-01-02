@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Menu"
+menu.escolhas = ["adversario", "nivel", "comeca"]
+script.arquivo = "comum/menu.lua"
+
+[camera]
+nome = "Câmera"
+camera.altura = 720
+camera.largura = 720
+camera.livre = true
+
+[fundo]
+nome = "Mesa"
+camada.ordem = -10
+camada.paralaxe = [0, 0]
+imagem.arquivo = "arte/fundo.png"
+imagem.camada = "fundo"
+imagem.lisa = true
+imagem.tamanho = [3000, 3000]
+
+[palito-1]
+nota = "Os seis primeiros ficam dos lados do menu; os outros só aparecem numa janela em pé."
+imagem.arquivo = "arte/palito.png"
+imagem.lisa = true
+lugar.em = [-500, -130]
+lugar.giro = -24
+
+[palito-2]
+imagem.arquivo = "arte/palito.png"
+imagem.lisa = true
+lugar.em = [-420, 60]
+lugar.giro = 12
+
+[palito-3]
+imagem.arquivo = "arte/palito.png"
+imagem.lisa = true
+lugar.em = [-540, 190]
+lugar.giro = 70
+
+[palito-4]
+imagem.arquivo = "arte/palito.png"
+imagem.lisa = true
+lugar.em = [500, 130]
+lugar.giro = -24
+
+[palito-5]
+imagem.arquivo = "arte/palito.png"
+imagem.lisa = true
+lugar.em = [420, -60]
+lugar.giro = 12
+
+[palito-6]
+imagem.arquivo = "arte/palito.png"
+imagem.lisa = true
+lugar.em = [540, -190]
+lugar.giro = 70
+
+[palito-7]
+imagem.arquivo = "arte/palito.png"
+imagem.lisa = true
+lugar.em = [-180, -470]
+lugar.giro = 40
+
+[palito-8]
+imagem.arquivo = "arte/palito.png"
+imagem.lisa = true
+lugar.em = [150, -440]
+lugar.giro = -15
+
+[palito-9]
+imagem.arquivo = "arte/palito.png"
+imagem.lisa = true
+lugar.em = [-130, 450]
+lugar.giro = 20
+
+[palito-10]
+imagem.arquivo = "arte/palito.png"
+imagem.lisa = true
+lugar.em = [190, 480]
+lugar.giro = -50

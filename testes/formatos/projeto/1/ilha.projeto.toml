@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+# Exemplo do formato 1 do projeto: todos os campos, o da janela na beira do limite, e os dos módulos. Não mude.
+[projeto]
+formato = 1
+nome = "A ilha do fim"
+cena = "cenas/praia.cena.toml"
+pontos_por_metro = 10000   # o maior que cabe
+janela = [64, 16384]
+som.volume = 0.8
+telas.letra = "grande"
+mundo.gravidade = [0, -9.8]
+mundo.noite = true

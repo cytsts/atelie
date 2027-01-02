@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: MIT
+# O jogo inteiro é esta cena: scripts/jogo.lua monta nela a sala em que a Moringa está.
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Jogo"
+script.arquivo = "scripts/jogo.lua"
+
+[camera]
+nome = "Câmera"
+camera.altura = 176
+camera.largura = 200
+camera.limite = "limite"
+camera.segue = "olho"
+
+[corte]
+nome = "Golpe de brasa"
+imagem.apoio = [0.5, 0.5]
+imagem.ordem = 26
+imagem.visivel = false
+quadros.arquivo = "arte/coisas.quadros.toml"
+quadros.toca = "corte"
+
+[fundo]
+nome = "Fundo"
+camada.ordem = -5
+camada.paralaxe = [0.35, 1]
+imagem.apoio = [0, 0]
+imagem.arquivo = "arte/fundo-barreiro.png"
+imagem.camada = "fundo"
+imagem.repete = true
+
+[fundo-alto]
+nome = "Fundo do alto de um poço"
+imagem.apoio = [0, 0]
+imagem.arquivo = "arte/fundo-barreiro.png"
+imagem.camada = "fundo"
+imagem.repete = true
+
+[fundo-meio]
+nome = "Fundo do meio de um poço"
+imagem.apoio = [0, 0]
+imagem.arquivo = "arte/fundo-barreiro.png"
+imagem.camada = "fundo"
+imagem.repete = true
+
+[heroi]
+nome = "Moringa"
+corpo.medida = [10, 18]
+corpo.tipo = "personagem"
+imagem.apoio = [0.5, 1]
+imagem.ordem = 25
+quadros.arquivo = "arte/moringa.quadros.toml"
+quadros.toca = "para"
+
+[limite]
+nome = "Até onde a câmera vai"
+mapa.arquivo = "mapas/limite-1x1.mapa.toml"
+
+[olho]
+nome = "Para onde a câmera olha"
+
+[pausa]
+nome = "A pausa e o fim"
+script.arquivo = "comum/pausa.lua"

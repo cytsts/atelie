@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MIT
+[tela]
+formato = 1
+comeca = "explorar"
+volta = "menu"
+
+[quadro]
+tipo = "caixa"
+largura = 760
+
+[titulo]
+tipo = "texto"
+em = "quadro"
+texto = "@fim.titulo"
+tamanho = "titulo"
+lado = "centro"
+
+[historia]
+tipo = "texto"
+em = "quadro"
+texto = "@fim.historia"
+lado = "centro"
+
+[conta]
+tipo = "texto"
+em = "quadro"
+lado = "centro"
+
+[achou]
+tipo = "texto"
+em = "quadro"
+lado = "centro"
+tamanho = "pequeno"
+
+[obrigado]
+tipo = "texto"
+em = "quadro"
+texto = "@fim.obrigado"
+lado = "centro"
+tamanho = "pequeno"
+
+[explorar]
+tipo = "botao"
+em = "quadro"
+texto = "@fim.explorar"
+
+[menu]
+tipo = "botao"
+em = "quadro"
+texto = "@pausa.menu"

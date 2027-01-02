@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: MIT
+# Um herói de exemplo: anda, fica parado e pisca, e pula uma vez só.
+[folha]
+formato = 1
+imagem = "heroi.png"
+grade.quadro = [16, 16]
+grade.colunas = 8
+
+[anda]
+quadros = [9, 8, 10, 8]
+tempo = 0.12
+repete = true
+aviso.passo = [0, 2]
+
+[para]
+quadros = [8, 11]
+tempo = [2.5, 0.15]
+repete = true
+
+[pula]
+pedacos = [0, 32, 16, 24, 16, 32, 16, 24, 32, 32, 16, 24]
+tempo = [0.1, 0.35, 0.1]
+repete = false
+aviso.chao = [2]
+aviso.salto = [1]

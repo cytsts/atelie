@@ -1,0 +1,24 @@
+#Exemplo do formato 1 da cena, em 2D, escrito à mão: fora de ordem, com espaço a mais e a menos. Não mude.
+  [cena]
+	tipo="2d"
+formato = 1.0
+nome = "Praça"
+ceu.hora = 18.5
+
+[heroi]
+nome = "Heroína"
+pai = "fundo"
+vida.maxima = 3
+lugar.em = [16, 0]
+lugar.giro = 90
+lugar.escala = [ 1,
+  -1 ]
+fala.linhas = ["Oi!",
+
+  "Você viu o \"gato\"?",
+]
+
+[fundo]
+lugar.em=[0,-200]
+lugar.escala = 0.8
+imagem.espelhada = true

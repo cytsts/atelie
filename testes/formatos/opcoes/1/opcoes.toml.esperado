@@ -1,0 +1,12 @@
+opções
+  som.geral vale 35
+  som.musica vale 100
+  teclas.pular vale "K_UPARROW"
+  video.cheia vale true
+de volta ao arquivo
+[opcoes]
+formato = 1
+modulo.que_ainda_nao_abriu = [1, 2.5]
+som.geral = 35
+teclas.pular = "K_UPARROW"
+video.cheia = true

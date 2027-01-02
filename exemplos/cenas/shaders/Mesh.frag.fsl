@@ -1,0 +1,156 @@
+// SPDX-License-Identifier: MIT
+#include "Scene.srt.h"
+#include "light.h.fsl"
+STRUCT(VSOutput)
+{
+    DATA(float4, clip, SV_Position);
+    DATA(float3, world, TEXCOORD0);
+    DATA(float3, n, TEXCOORD1);
+    DATA(float2, uv, TEXCOORD2);
+    DATA(float4, color, TEXCOORD3);
+    DATA(float4, how, TEXCOORD4);
+    DATA(float3, copy, TEXCOORD5);
+};
+// o ruído visto dos três lados, para a pedra não ter emenda
+float4 allSides(float3 p, float3 w, float scale, float size)
+{
+    return noiseAt(p.yz * scale, size * scale) * w.x + noiseAt(p.xz * scale + 0.37, size * scale) * w.y + noiseAt(p.xy * scale + 0.71, size * scale) * w.z;
+}
+float3 bumpy(float3 p, float3 n, float3 w, float scale, float size, float4 which, float strength)
+{
+    float e = max(1.5 / (512.0 * scale), size);
+    float h = dot(allSides(p, w, scale, size), which);
+    float3 g = float3(dot(allSides(p + float3(e, 0.0, 0.0), w, scale, size), which), dot(allSides(p + float3(0.0, e, 0.0), w, scale, size), which), dot(allSides(p + float3(0.0, 0.0, e), w, scale, size), which)) - h;
+    g = g / e * strength;
+    return normalize(n - (g - n * dot(g, n)));
+}
+ROOT_SIGNATURE(DefaultRootSignature)
+float4 PS_MAIN(VSOutput In)
+{
+    INIT_MAIN;
+    float3 p = In.world;
+#ifdef MIRROR
+    clip(p.z + 0.03);
+    float3 eye = float3(gFrame.eye.xy, -gFrame.eye.z);      // no reflexo, quem olha está do outro lado da água
+#else
+    float3 eye = gFrame.eye.xyz;
+#endif
+    float3 toEye = eye - p;
+    float away = length(toEye);
+    float3 v = toEye / max(away, 0.0001);
+    float3 n = normalize(In.n);
+    float3 smoothN = n;
+    int kind = int(floor(In.how.x * 255.0 + 0.5));
+    float size = away * 2.0 * gFrame.front.w * gFrame.screen.w * 1.3;
+    float3 color = lin(In.color.rgb) * In.copy.x;
+    float rough = In.color.a;
+    float f0 = 0.035;
+    float leaf = 0.0;
+    float open = In.how.z;
+    float3 own = f3(0.0);
+    float3 w = pow(abs(n), f3(4.0));
+    w = w / (w.x + w.y + w.z);
+    float4 wide = noiseAt(p.xy * 0.045, size * 0.045);
+
+    if (kind == M_GROUND)
+    {
+        float4 mid = noiseAt(p.xy * 0.31, size * 0.31);
+        float4 fine = noiseAt(p.xy * 1.7, size * 1.7);
+        float region = noiseAt(p.xy * 0.012 + 0.3, size * 0.012).r;
+        float3 grass = lerp(lin(float3(0.27, 0.36, 0.13)), lin(float3(0.52, 0.56, 0.26)), saturate(wide.r * 1.5 - 0.35 + (region - 0.5) * 0.9));
+        grass *= 0.62 + 0.55 * mid.r + 0.25 * fine.g;
+        float3 woods = lerp(lin(float3(0.15, 0.25, 0.12)), lin(float3(0.32, 0.41, 0.17)), saturate(mid.b * 0.9 + (wide.r - 0.5)));
+        color = lerp(grass, woods, saturate(In.color.b * 1.6 + (wide.r - 0.5) * 1.2 - 0.25));
+        float3 dirt = lerp(lin(float3(0.43, 0.33, 0.23)), lin(float3(0.66, 0.55, 0.40)), saturate(fine.r * 0.7 + mid.r * 0.6 - 0.15));
+        dirt = lerp(dirt, lin(float3(0.62, 0.59, 0.53)), smoothstep(0.62, 0.8, fine.b) * 0.5);
+        color = lerp(color, dirt, smoothstep(0.35, 0.62, In.color.r + (mid.r - 0.5) * 0.5));
+        float3 sand = lerp(lin(float3(0.47, 0.42, 0.33)), lin(float3(0.70, 0.64, 0.51)), saturate(fine.g * 0.8 + mid.r * 0.4 - 0.1));
+        color = lerp(color, sand, smoothstep(0.35, 0.65, In.color.g + (mid.r - 0.5) * 0.4));
+        color *= lerp(0.45, 1.0, smoothstep(0.02, 0.24, p.z + (mid.r - 0.5) * 0.1));          // molhado rente à água
+        float cliff = smoothstep(0.80, 0.68, n.z + (mid.r - 0.5) * 0.16) * smoothstep(1.5, 6.0, p.z);
+        float layers = noiseAt(float2(p.z * 0.021 + wide.r * 0.10, (p.x + p.y) * 0.003), size * 0.02).r;
+        float block = noiseAt(p.xy * 0.02 + p.z * 0.013, size * 0.02).r;
+        color = lerp(color, lerp(lin(float3(0.38, 0.36, 0.33)), lin(float3(0.60, 0.57, 0.52)), saturate(layers * 0.9 + block * 0.8 + mid.r * 0.3 - 0.55)), cliff);
+        n = bumpy(p, n, float3(0.0, 0.0, 1.0), 0.9, size, float4(0.7, 0.3, 0.0, 0.0), 0.05);
+        if (cliff > 0.02) n = bumpy(p, n, float3(0.0, 0.0, 1.0), 0.016, size, float4(1.0, 0.0, 0.0, 0.0), 14.0 * cliff);
+        if (In.color.b > 0.02) n = bumpy(p, n, float3(0.0, 0.0, 1.0), 0.055, size, float4(0.5, 0.0, 0.5, 0.0), 2.2 * In.color.b * (1.0 - cliff));  // de longe, a mata tem copas
+        rough = 0.95;
+        f0 = 0.02;
+    }
+    else if (kind == M_STONE || kind == M_PLASTER || kind == M_CLAY)
+    {
+        float4 mid = allSides(p, w, 0.55, size);
+        float4 fine = allSides(p, w, 2.9, size);
+        if (kind == M_STONE)
+        {
+            color *= 0.55 + 0.55 * mid.r + 0.35 * fine.g;
+            float rain = 1.0 - inRoom(p);                    // líquen e musgo, só onde chove
+            color = lerp(color, lin(float3(0.66, 0.66, 0.56)), smoothstep(0.60, 0.72, fine.r * 0.6 + mid.b * 0.4) * 0.45 * rain);
+            color = lerp(color, lin(float3(0.28, 0.35, 0.14)), smoothstep(0.52, 0.72, mid.r + n.z * 0.18) * 0.6 * rain);
+            n = bumpy(p, n, w, 2.2, size, float4(0.6, 0.4, 0.0, 0.0), 0.030);
+        }
+        else if (kind == M_PLASTER)
+        {
+            color *= 0.86 + 0.20 * mid.r;
+            float foot = saturate((gFrame.room.z + 0.95 - p.z) * 1.3 + (mid.r - 0.5) * 1.4) * (1.0 - inRoom(p));     // a cal encarde perto do chão
+            color = lerp(color, color * float3(0.72, 0.64, 0.52), foot * 0.75);
+            n = bumpy(p, n, w, 1.1, size, float4(0.8, 0.2, 0.0, 0.0), 0.018);
+        }
+        else
+        {
+            color *= 0.70 + 0.35 * mid.r + 0.25 * fine.g;
+            color = lerp(color, lin(float3(0.25, 0.23, 0.20)), smoothstep(0.52, 0.75, mid.r * 0.7 + fine.r * 0.3) * 0.55);
+        }
+    }
+    else if (kind == M_WOOD || kind == M_BARK)
+    {
+        float4 grain = noiseAt(In.uv.yx * float2(1.3, 0.11) + In.copy.y, size * 0.6);
+        float4 crack = noiseAt(In.uv.yx * float2(3.7, 0.35), size * 2.0);
+        color *= kind == M_WOOD ? 0.72 + 0.36 * grain.a + 0.12 * crack.r : 0.45 + 0.75 * grain.r + 0.35 * crack.r;
+        if (kind == M_BARK) n = bumpy(p, n, w, 1.6, size, float4(0.8, 0.2, 0.0, 0.0), 0.03);
+    }
+    else if (kind == M_LEAF)
+    {
+        if (dot(n, v) < 0.0 && dot(n, v) > -0.35) n = normalize(n + v * 0.5);
+        leaf = 0.62;
+        color *= 0.80 + 0.35 * In.copy.y;
+        float vein = abs(In.uv.x - 0.5);
+        color *= 0.92 + 0.35 * smoothstep(0.0, 0.10, vein) * 0.3;
+    }
+    else if (kind == M_GRASS)
+    {
+        n = normalize(n + float3(0.0, 0.0, 0.6));
+        leaf = 0.55;
+        color *= lerp(0.50, 1.12, In.uv.y) * (0.72 + 0.55 * wide.r);
+        open = lerp(0.42, 1.0, In.uv.y);
+        f0 = 0.03;
+    }
+    else if (kind == M_GLASS)
+    {
+        f0 = 0.05;
+        own = color * float3(1.0, 0.72, 0.42) * (gFrame.toLight.w * 0.62 * (0.75 + 0.5 * wide.r));
+        color = f3(0.015);
+    }
+    else if (kind == M_GLOW)
+    {
+        own = color * color * (3.2 * lerp(gFrame.toLight.w, 1.0, smoothstep(0.6, 0.8, In.how.w)));
+        color *= 0.5;
+    }
+
+    float corners = 1.0;
+#ifndef MIRROR
+    if (kind != M_GRASS && gFrame.level.x > 0.5) corners = SampleLvlTex2D(gCornersSoft, gSamplerBilinearClamp, In.clip.xy * gFrame.screen.zw, 0).r;
+    if (kind == M_LEAF) corners = lerp(corners, 1.0, 0.5);
+#endif
+    float sun = dot(gFrame.light.rgb, f3(1.0)) > 0.00001 ? sunAt(p, smoothN, In.clip.xy) : 0.0;
+    if (kind == M_LEAF) sun *= lerp(0.35, 1.0, open);
+    if (kind == M_GRASS) sun *= lerp(0.35, 1.0, In.uv.y);
+    float3 c = lightUp(p, n, v, color, max(rough, 0.08), f0, leaf, open * corners, sun) + own;
+#ifdef MIRROR
+    float3 q = gFrame.eye.xyz + float3(p.xy - gFrame.eye.xy, 0.0);
+    c = throughAir(c, float3(q.xy, p.z));
+#else
+    c = throughAir(c, p);
+#endif
+    RETURN(float4(c, 1.0));
+}

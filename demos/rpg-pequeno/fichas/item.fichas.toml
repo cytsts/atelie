@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: MIT
+
+[fichas]
+formato = 1
+
+[cafe]
+nome = "@item.cafe"
+sobre = "@item.cafe_sobre"
+preco = 20
+golpe = "beber-cafe"
+
+[caldo]
+nome = "@item.caldo"
+sobre = "@item.caldo_sobre"
+preco = 12
+golpe = "beber-caldo"
+
+[folha-amarga]
+nome = "@item.folha_amarga"
+sobre = "@item.folha_amarga_sobre"
+preco = 8
+golpe = "mascar-folha"
+
+[lampiao]
+nome = "@item.lampiao"
+sobre = "@item.lampiao_sobre"
+preco = 30
+golpe = "jogar-lampiao"
+
+[sal-grosso]
+nome = "@item.sal_grosso"
+sobre = "@item.sal_grosso_sobre"
+preco = 35
+golpe = "cheirar-sal"

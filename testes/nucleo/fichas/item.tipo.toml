@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+# O exemplo das fichas do jogo: o que se carrega, se compra e se acha.
+[tipo]
+formato = 1
+nome = "Itens"
+
+[campos.nome]
+nome = "Nome"
+tipo = "texto"
+ate = 40
+padrao = ""
+
+[campos.preco]
+nome = "Preço"
+tipo = "inteiro"
+de = 0
+ate = 999999
+padrao = 10
+
+[campos.gasta]
+nome = "Gasta ao usar"
+tipo = "sim"
+padrao = false
+
+[campos.usa]
+nome = "Ao usar"
+sobre = "a habilidade que o item faz quando é usado"
+tipo = "ficha"
+aponta = "habilidade"

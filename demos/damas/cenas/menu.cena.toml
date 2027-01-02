@@ -1,0 +1,220 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Menu"
+menu.escolhas = ["adversario", "nivel", "comeca"]
+script.arquivo = "comum/menu.lua"
+
+[camera]
+nome = "Câmera"
+camera.altura = 720
+camera.largura = 720
+camera.livre = true
+
+[fundo]
+nome = "Mesa"
+camada.ordem = -10
+camada.paralaxe = [0, 0]
+imagem.arquivo = "arte/fundo.png"
+imagem.camada = "fundo"
+imagem.lisa = true
+imagem.tamanho = [3000, 3000]
+
+[tabuleiro]
+nome = "Tabuleiro"
+imagem.arquivo = "arte/tabuleiro.png"
+imagem.lisa = true
+imagem.tamanho = [688, 688]
+
+[a1]
+nome = "a1"
+lugar.em = [-280, 280]
+imagem.arquivo = "arte/pedra-branca.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[c1]
+nome = "c1"
+lugar.em = [-120, 280]
+imagem.arquivo = "arte/pedra-branca.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[e1]
+nome = "e1"
+lugar.em = [40, 280]
+imagem.arquivo = "arte/pedra-branca.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[g1]
+nome = "g1"
+lugar.em = [200, 280]
+imagem.arquivo = "arte/pedra-branca.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[b2]
+nome = "b2"
+lugar.em = [-200, 200]
+imagem.arquivo = "arte/pedra-branca.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[d2]
+nome = "d2"
+lugar.em = [-40, 200]
+imagem.arquivo = "arte/pedra-branca.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[f2]
+nome = "f2"
+lugar.em = [120, 200]
+imagem.arquivo = "arte/pedra-branca.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[h2]
+nome = "h2"
+lugar.em = [280, 200]
+imagem.arquivo = "arte/pedra-branca.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[a3]
+nome = "a3"
+lugar.em = [-280, 120]
+imagem.arquivo = "arte/pedra-branca.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[c3]
+nome = "c3"
+lugar.em = [-120, 120]
+imagem.arquivo = "arte/pedra-branca.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[e3]
+nome = "e3"
+lugar.em = [40, 120]
+imagem.arquivo = "arte/pedra-branca.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[g3]
+nome = "g3"
+lugar.em = [200, 120]
+imagem.arquivo = "arte/pedra-branca.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[b6]
+nome = "b6"
+lugar.em = [-200, -120]
+imagem.arquivo = "arte/pedra-preta.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[d6]
+nome = "d6"
+lugar.em = [-40, -120]
+imagem.arquivo = "arte/pedra-preta.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[f6]
+nome = "f6"
+lugar.em = [120, -120]
+imagem.arquivo = "arte/pedra-preta.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[h6]
+nome = "h6"
+lugar.em = [280, -120]
+imagem.arquivo = "arte/pedra-preta.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[a7]
+nome = "a7"
+lugar.em = [-280, -200]
+imagem.arquivo = "arte/pedra-preta.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[c7]
+nome = "c7"
+lugar.em = [-120, -200]
+imagem.arquivo = "arte/pedra-preta.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[e7]
+nome = "e7"
+lugar.em = [40, -200]
+imagem.arquivo = "arte/pedra-preta.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[g7]
+nome = "g7"
+lugar.em = [200, -200]
+imagem.arquivo = "arte/pedra-preta.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[b8]
+nome = "b8"
+lugar.em = [-200, -280]
+imagem.arquivo = "arte/pedra-preta.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[d8]
+nome = "d8"
+lugar.em = [-40, -280]
+imagem.arquivo = "arte/pedra-preta.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[f8]
+nome = "f8"
+lugar.em = [120, -280]
+imagem.arquivo = "arte/pedra-preta.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]
+
+[h8]
+nome = "h8"
+lugar.em = [280, -280]
+imagem.arquivo = "arte/pedra-preta.png"
+imagem.lisa = true
+imagem.ordem = 10
+imagem.tamanho = [80, 80]

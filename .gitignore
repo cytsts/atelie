@@ -1,4 +1,6 @@
-/out/
+/out/*
+!/out/.gitkeep
 /build*/
 __pycache__/
 .cache/
+/exemplos/extensoes/*/*.so

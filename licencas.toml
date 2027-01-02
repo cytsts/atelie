@@ -1,0 +1,405 @@
+# Toda peça de fora, com a licença e o jeito como entra. O CREDITOS.md sai daqui: ferramentas/conferir.py creditos
+#
+#   entra = "dentro"   compilado junto; só licença permissiva
+#   entra = "ao lado"  roda em outro processo; nada dele entra no nosso programa
+#   entra = "arte"     textura, modelo ou som
+#   entra = "letra"    arquivo de letra, com o texto da licença ao lado
+#   entra = "texto"    documento ou parte dele
+#   situacao = "em uso" quando já está no repositório; sem a linha, é "planejado"
+#   pasta    = onde o código de fora está guardado como veio; só dentro de motor/forge/, motor/sistema/ ou MODULO/externos/, e ali não se cobra o nosso aviso de licença
+#
+# Para o pacote de um jogo levar só os créditos do que vai nele (docs/exportar.md):
+#   texto    = o arquivo, ou a lista deles, com a licença; num cabeçalho de C, valem os comentários que falam dela
+#   simbolo  = o que procurar entre os nomes das funções do programa. O que se desfaz ao compilar usa o do The Forge, com quem sempre vem. Sem a linha, vai sempre
+#   arquivo  = a letra ou a biblioteca que é a peça: ela só conta se esse arquivo vai no pacote. No licencas.toml de um jogo, o que está na pasta dele se diz pelo
+#              caminho a partir dela, como fontes/titulo.ttf
+
+[[peca]]
+nome = "The Forge"
+licenca = "Apache-2.0"
+entra = "dentro"
+origem = "https://github.com/ConfettiFX/The-Forge"
+para = "motor de desenho e janela"
+situacao = "em uso"
+pasta = "motor/forge/Common_3"
+simbolo = 'initRenderer'
+texto = "motor/forge/LICENSE"
+
+[[peca]]
+nome = "flecs"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/SanderMertens/flecs"
+para = "entidades da cena"
+
+[[peca]]
+nome = "Dear ImGui"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/ocornut/imgui"
+para = "painéis do editor"
+situacao = "em uso"
+simbolo = 'ImGui::'
+texto = "motor/forge/Common_3/Application/ThirdParty/OpenSource/imgui/LICENSE.txt"
+
+[[peca]]
+nome = "ImGuizmo"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/CedricGuillemet/ImGuizmo"
+para = "setas de mover e girar"
+
+[[peca]]
+nome = "Jolt Physics"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/jrouwe/JoltPhysics"
+para = "colisão, pano e corpo mole"
+situacao = "em uso"
+pasta = "fisica/externos/jolt"
+simbolo = 'JPH::'
+texto = "fisica/externos/jolt/LICENSE"
+
+[[peca]]
+nome = "Box2D"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/erincatto/box2d"
+para = "colisão em 2D"
+situacao = "em uso"
+pasta = "fisica/externos/box2d"
+simbolo = 'b2CreateWorld'
+texto = "fisica/externos/box2d/LICENSE"
+
+[[peca]]
+nome = "Recast Navigation"
+licenca = "Zlib"
+entra = "dentro"
+origem = "https://github.com/recastnavigation/recastnavigation"
+para = "achar caminho"
+
+[[peca]]
+nome = "miniaudio"
+licenca = "MIT-0"
+entra = "dentro"
+origem = "https://github.com/mackron/miniaudio"
+para = "som"
+situacao = "em uso"
+pasta = "som/externos/miniaudio"
+simbolo = '\bma_engine_'
+texto = "som/externos/miniaudio/LICENSE"
+
+[[peca]]
+nome = "stb_vorbis"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/nothings/stb"
+para = "ler som em Ogg Vorbis"
+situacao = "em uso"
+pasta = "som/externos/stb_vorbis"
+simbolo = '\bstb_vorbis_'
+texto = "som/externos/stb_vorbis/LICENSE"
+
+[[peca]]
+nome = "nativefiledialog-extended"
+licenca = "Zlib"
+entra = "dentro"
+origem = "https://github.com/btzy/nativefiledialog-extended"
+para = "a janela de arquivos do sistema, no editor"
+situacao = "em uso"
+pasta = "editor/externos/nativefiledialog-extended"
+simbolo = '\bNFD_'
+texto = "editor/externos/nativefiledialog-extended/LICENSE"
+
+[[peca]]
+nome = "FidelityFX SDK 1.1.4"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK"
+para = "FSR, luz rebatida e redutor de ruído"
+
+[[peca]]
+nome = "SMAA"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/iryoku/smaa"
+para = "suavização de bordas"
+
+[[peca]]
+nome = "cgltf"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/jkuhlmann/cgltf"
+para = "ler modelos glTF e GLB"
+situacao = "em uso"
+pasta = "nucleo/externos/cgltf"
+simbolo = '\bcgltf_'
+texto = "nucleo/externos/cgltf/LICENSE"
+
+[[peca]]
+nome = "meshoptimizer"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/zeux/meshoptimizer"
+para = "malhas leves e versões de longe"
+situacao = "em uso"
+pasta = "motor/externos/meshoptimizer"
+simbolo = '\bmeshopt_'
+texto = "motor/externos/meshoptimizer/LICENSE.md"
+
+[[peca]]
+nome = "TressFX"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/GPUOpen-Effects/TressFX"
+para = "cabelo"
+
+[[peca]]
+nome = "ozz-animation"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/guillaumeblanc/ozz-animation"
+para = "animação"
+
+[[peca]]
+nome = "Lua"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://www.lua.org"
+para = "script dos jogos"
+situacao = "em uso"
+pasta = "nucleo/externos/lua"
+simbolo = '\blua_newstate'
+texto = "nucleo/externos/lua/LICENSE"
+
+[[peca]]
+nome = "Clay"
+licenca = "Zlib"
+entra = "dentro"
+origem = "https://github.com/nicbarker/clay"
+para = "disposição das telas de jogo"
+
+[[peca]]
+nome = "Zstandard"
+licenca = "BSD-3-Clause"
+entra = "dentro"
+origem = "https://github.com/meta/zstd"
+para = "compressão"
+situacao = "em uso"
+simbolo = '\bZSTD_'
+texto = "motor/forge/Common_3/Utilities/ThirdParty/OpenSource/zstd/LICENSE"
+
+[[peca]]
+nome = "stb"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/nothings/stb"
+para = "ler e gravar imagem, letras e listas"
+situacao = "em uso"
+simbolo = '\bstb(i|iw|tt|ds|rp)_'
+texto = "motor/forge/Common_3/Utilities/ThirdParty/OpenSource/Nothings/stb_image.h"
+
+[[peca]]
+nome = "Noto Sans"
+licenca = "OFL-1.1"
+entra = "letra"
+origem = "https://github.com/notofonts/latin-greek-cyrillic"
+para = "a letra das telas"
+situacao = "em uso"
+arquivo = "NotoSans-Regular.ttf"
+texto = "motor/fonts/NotoSans-OFL.txt"
+
+[[peca]]
+nome = "Fontstash"
+licenca = "Zlib"
+entra = "dentro"
+origem = "https://github.com/memononen/fontstash"
+para = "letras guardadas na placa"
+situacao = "em uso"
+simbolo = '\bfonsCreateInternal'
+texto = "motor/forge/Common_3/Application/ThirdParty/OpenSource/Fontstash/src/fontstash.h"
+
+[[peca]]
+nome = "volk"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/zeux/volk"
+para = "chegar às funções do Vulkan"
+situacao = "em uso"
+simbolo = '\bvolkInitialize'
+texto = "motor/forge/Common_3/Graphics/ThirdParty/OpenSource/volk/volk.h"
+
+[[peca]]
+nome = "Cabeçalhos do Vulkan"
+licenca = "Apache-2.0"
+entra = "dentro"
+origem = "https://github.com/KhronosGroup/Vulkan-Headers"
+para = "falar com a placa de vídeo"
+situacao = "em uso"
+simbolo = 'initRenderer'
+texto = "motor/forge/Common_3/Graphics/ThirdParty/OpenSource/VulkanSDK/LICENSE.txt"
+
+[[peca]]
+nome = "Vulkan Memory Allocator"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator"
+para = "memória da placa de vídeo"
+situacao = "em uso"
+simbolo = '\bvmaCreateAllocator'
+texto = "motor/forge/Common_3/Graphics/ThirdParty/OpenSource/VulkanMemoryAllocator/LICENSE.txt"
+
+[[peca]]
+nome = "tinyimageformat, tinyktx e tinydds"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://github.com/DeanoC/tiny_imageformat"
+para = "formatos de textura"
+situacao = "em uso"
+simbolo = 'initRenderer'
+texto = "motor/forge/Common_3/Resources/ResourceLoader/ThirdParty/OpenSource/tinyktx/tinyktx.h"
+
+[[peca]]
+nome = "LZ4"
+licenca = "BSD-2-Clause"
+entra = "dentro"
+origem = "https://github.com/lz4/lz4"
+para = "compressão rápida"
+situacao = "em uso"
+simbolo = '\bLZ4_'
+texto = "motor/forge/Common_3/Utilities/ThirdParty/OpenSource/lz4/LICENSE"
+
+[[peca]]
+nome = "Better String Library"
+licenca = "BSD-3-Clause"
+entra = "dentro"
+origem = "https://github.com/websnarf/bstrlib"
+para = "textos em C"
+situacao = "em uso"
+simbolo = '\bbassign'
+texto = "motor/forge/Common_3/Utilities/ThirdParty/OpenSource/bstrlib/LICENSE"
+
+[[peca]]
+nome = "Vector Math, da Sony"
+licenca = "BSD-3-Clause"
+entra = "dentro"
+origem = "https://github.com/glampert/vectormath"
+para = "vetores e matrizes"
+situacao = "em uso"
+simbolo = 'initRenderer'
+texto = "motor/forge/Common_3/Utilities/ThirdParty/OpenSource/ModifiedSonyMath/LICENSE.txt"
+
+[[peca]]
+nome = "cpu_features"
+licenca = "Apache-2.0"
+entra = "dentro"
+origem = "https://github.com/google/cpu_features"
+para = "saber o que o processador faz"
+situacao = "em uso"
+simbolo = '\bGet(X86|Aarch64)Info'
+texto = "motor/forge/Common_3/OS/ThirdParty/OpenSource/cpu_features/LICENSE"
+
+[[peca]]
+nome = "MurmurHash3"
+licenca = "domínio público"
+entra = "dentro"
+origem = "https://github.com/aappleby/smhasher"
+para = "achar coisas repetidas depressa"
+situacao = "em uso"
+simbolo = 'initRenderer'
+
+[[peca]]
+nome = "HIDAPI"
+licenca = "BSD-3-Clause"
+entra = "dentro"
+origem = "https://github.com/libusb/hidapi"
+para = "controle de jogo"
+situacao = "em uso"
+simbolo = '\bhid_init'
+texto = "motor/forge/LICENCA-hidapi.txt"
+
+[[peca]]
+nome = "Android Game Development Kit"
+licenca = "Apache-2.0"
+entra = "dentro"
+origem = "https://developer.android.com/games/agdk"
+para = "ritmo dos quadros e controle no Android; só os cabeçalhos"
+situacao = "em uso"
+simbolo = '\b(SwappyGL|SwappyVk|Paddleboat)_'
+texto = "motor/forge/Common_3/OS/ThirdParty/OpenSource/agdk/LICENSE"
+
+[[peca]]
+nome = "Cabeçalhos do X11"
+licenca = "MIT"
+entra = "dentro"
+origem = "https://gitlab.freedesktop.org/xorg/lib/libx11"
+para = "janela, teclado e mouse no Linux"
+situacao = "em uso"
+pasta = "motor/sistema/X11"
+simbolo = 'initRenderer'
+texto = ["motor/sistema/X11/Xlib.h", "motor/sistema/X11/extensions/XKB.h"]
+
+[[peca]]
+nome = "glslang"
+licenca = "BSD-3-Clause"
+entra = "ao lado"
+origem = "https://github.com/KhronosGroup/glslang"
+para = "compilar as sombras"
+situacao = "em uso"
+
+[[peca]]
+nome = "Blender"
+licenca = "GPL-3.0-or-later"
+entra = "ao lado"
+origem = "https://www.blender.org"
+para = "modelagem e geração procedural"
+situacao = "em uso"
+
+[[peca]]
+nome = "nodebpy"
+licenca = "GPL-3.0-or-later"
+entra = "ao lado"
+origem = "https://github.com/BradyAJohnston/nodebpy"
+para = "Geometry Nodes escritos em Python"
+
+[[peca]]
+nome = "MCP for Blender"
+licenca = "GPL-3.0-or-later"
+entra = "ao lado"
+origem = "https://github.com/ahujasid/mcp-for-blender"
+para = "agentes no Blender com janela"
+
+[[peca]]
+nome = "O-MVLL"
+licenca = "Apache-2.0"
+entra = "ao lado"
+origem = "https://github.com/open-obfuscator/o-mvll"
+para = "embaralhar funções do jogo no Android, para quem quiser"
+
+[[peca]]
+nome = "Krita"
+licenca = "GPL-3.0-only"
+entra = "ao lado"
+origem = "https://krita.org"
+para = "pintura de texturas"
+
+[[peca]]
+nome = "GIMP"
+licenca = "GPL-3.0-or-later"
+entra = "ao lado"
+origem = "https://www.gimp.org"
+para = "edição de imagem"
+
+[[peca]]
+nome = "PhotoCraft"
+licenca = "Apache-2.0"
+entra = "ao lado"
+origem = "https://github.com/storytold/photocraft"
+para = "edição de imagem por linha de comando e MCP"
+
+[[peca]]
+nome = "Material Maker"
+licenca = "MIT"
+entra = "ao lado"
+origem = "https://github.com/RodZill4/material-maker"
+para = "materiais procedurais"

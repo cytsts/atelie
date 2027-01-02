@@ -1,0 +1,119 @@
+tela
+  fundo = 0.25
+  prende = false
+  comeca = "jogar"
+  volta = "sair"
+coisa quadro
+  largura = 1180
+  ancora = "cima-esquerda"
+  linha = false, o de costume
+  moldura = true
+  visivel = true, o de costume
+coisa titulo
+  em: quadro
+  texto = "Ilha dos Limões\nA mesa"
+  tamanho = "titulo"
+  lado = "centro"
+  visivel = true, o de costume
+coisa linha
+  em: quadro
+  largura = 720, o de costume
+  ancora = "centro", o de costume
+  linha = true
+  moldura = false
+  visivel = true, o de costume
+coisa jogar
+  em: linha
+  texto = "@menu.jogar"
+  figura = "arte/pecas.png"
+  recorte = [0, 0, 64, 64]
+  visivel = true, o de costume
+  ativo = true, o de costume
+coisa sair
+  em: linha
+  texto = "Sair"
+  figura = 0, o de costume
+  recorte = [], o de costume
+  visivel = true
+  ativo = true
+coisa partes
+  em: quadro
+  escolhida = "som"
+  visivel = true, o de costume
+  ativo = true, o de costume
+coisa fases
+  em: partes
+  texto = "Fases"
+  visivel = true, o de costume
+coisa fase
+  em: fases
+  itens = ["Praia", "Gruta", "Mata"]
+  escolhido = 2
+  linhas = 3
+  visivel = true, o de costume
+  ativo = true, o de costume
+coisa som
+  em: partes
+  texto = "Som"
+  visivel = true, o de costume
+coisa volume
+  em: som
+  de = -10
+  ate = 10
+  passo = 0.5
+  texto = "Volume"
+  valor = 2.5
+  visivel = true, o de costume
+  ativo = true, o de costume
+coisa mudo
+  em: som
+  texto = "Sem som"
+  ligado = true
+  visivel = true, o de costume
+  ativo = true, o de costume
+coisa foto
+  em: quadro
+  texto = "", o de costume
+  escolhido = false, o de costume
+  destaque = true
+  casa = 0, o de costume
+  largura = 300
+  figura = 3
+  recorte = [], o de costume
+  altura = 200
+  visivel = true, o de costume
+coisa tabuleiro
+  em: quadro
+  linhas = 50
+  colunas = 2
+  proporcao = 0.75
+  vao = 4
+  largura = 400
+  visivel = true, o de costume
+coisa casa
+  em: tabuleiro
+  texto = "A1"
+  escolhido = true
+  destaque = false, o de costume
+  casa = 100
+  largura = 240, o de costume
+  figura = 0, o de costume
+  recorte = [], o de costume
+  altura = 240, o de costume
+  visivel = true, o de costume
+  ativo = true, o de costume
+coisa mao
+  em: quadro
+  visivel = true, o de costume
+coisa carta
+  em: mao
+  texto = "", o de costume
+  escolhido = false, o de costume
+  destaque = false, o de costume
+  casa = 0, o de costume
+  largura = 240, o de costume
+  figura = 0, o de costume
+  recorte = [], o de costume
+  altura = 240, o de costume
+  visivel = true, o de costume
+  ativo = true, o de costume

@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT
+[projeto]
+formato = 1
+nome = "NOME DO JOGO"
+cena = "cenas/menu.cena.toml"
+pontos_por_metro = 16
+janela = [1280, 720]
+idioma.base = "pt-BR"

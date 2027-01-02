@@ -1,0 +1,11 @@
+formato = 1
+# Exemplo do formato 1 da partida guardada, o que tinha o nome e os campos juntos, sem soma. Não mude: é ele que prova que o conversor funciona.
+nome = "Antes do chefe"
+
+fase.nome = "Torre do relógio"
+heroi.vida = 2.5
+heroi.moedas = 128
+heroi.habilidades = ["pulo duplo", "gancho"]
+lugar.em = [12, -3.5, 0]
+portas.abertas = []
+chefe.vencido = false

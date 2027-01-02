@@ -1,0 +1,79 @@
+# O que um commit precisa passar. Etapa que falha reprova tudo.
+#
+#   onde    "copia" roda numa pasta limpa, só com os arquivos do commit; "repositorio" roda onde há histórico do git
+#   quando  "sempre", ou "versao" para o que só roda com --versao
+#   depois  a etapa que precisa ter passado antes
+#   olha    o que a etapa usa do repositório. Ela roda numa pasta só com isso: se precisar de mais alguma coisa, falha
+#   pesada  uma por vez na máquina, entre todas as cópias
+#   precisa "placa" só roda onde há placa de vídeo, e "placa imitada", onde há a do processador (lavapipe, do Mesa).
+#           Ali, se falha, reprova; mas não vai no recibo, que é igual em toda máquina
+#
+# No comando, {base} e {commit} são os da validação, {montagem} é a pasta onde se compila e {vagas} é quanto compilar junto.
+
+# "obrigatorio" recusa trabalhar sobre uma develop sem certificado; "pausado" deixa. Como religar: docs/certificado.md
+certificado = "pausado"
+
+# O que ainda não é conferido. Vai escrito em cada certificado, para ninguém achar que ele promete mais.
+nao_cobre = ["testes com placa de vídeo, onde não há placa", "fotos e tempos", "Android", "Windows e Mac"]
+
+[[etapa]]
+nome = "testes"
+olha = ["ferramentas", "planejamento", ".github/PULL_REQUEST_TEMPLATE.md", "testes/*.py", "exemplos/*/CMakeLists.txt"]
+comando = ["python3", "ferramentas/testes.py", "--lembrar", "{montagem}"]
+
+[[etapa]]
+nome = "planejamento"
+comando = ["python3", "ferramentas/planejamento.py", "conferir"]
+
+[[etapa]]
+nome = "mapa"
+comando = ["python3", "ferramentas/mapa.py", "conferir"]
+
+[[etapa]]
+nome = "licenças"
+comando = ["python3", "ferramentas/conferir.py", "licencas"]
+
+[[etapa]]
+nome = "ligações"
+comando = ["python3", "ferramentas/conferir.py", "ligacoes"]
+
+[[etapa]]
+nome = "privado"
+comando = ["python3", "ferramentas/conferir.py", "privado"]
+
+[[etapa]]
+nome = "commits"
+onde = "repositorio"
+comando = ["python3", "ferramentas/conferir.py", "commits", "{base}", "{commit}"]
+
+[[etapa]]
+nome = "versão"
+quando = "versao"
+comando = ["python3", "ferramentas/conferir.py", "versao"]
+
+[[etapa]]
+nome = "motor: compila"
+pesada = true
+comando = ["sh", "-c", "cmake --fresh -S . -B '{montagem}' -G Ninja -DATELIE_STRICT=ON && cmake --build '{montagem}' -j{vagas}"]
+
+[[etapa]]
+nome = "motor: testes"
+depois = "motor: compila"
+pesada = true
+comando = ["python3", "ferramentas/ctest.py", "{montagem}", "-LE", "gpu|software"]
+
+[[etapa]]
+nome = "motor: testes com placa de vídeo"
+limite = 2400
+depois = "motor: compila"
+precisa = "placa"
+pesada = true
+comando = ["python3", "ferramentas/ctest.py", "{montagem}", "-L", "gpu"]
+
+[[etapa]]
+nome = "motor: testes sem placa de vídeo"
+limite = 2400
+depois = "motor: compila"
+precisa = "placa imitada"
+pesada = true
+comando = ["python3", "ferramentas/ctest.py", "{montagem}", "-L", "software"]

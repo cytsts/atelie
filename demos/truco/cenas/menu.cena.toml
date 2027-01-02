@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: MIT
+[cena]
+formato = 1
+tipo = "2d"
+nome = "Menu"
+menu.escolhas = ["variante", "pessoas", "nivel"]
+script.arquivo = "comum/menu.lua"
+
+[camera]
+nome = "Câmera"
+camera.altura = 720
+camera.largura = 720
+camera.livre = true
+
+[fundo]
+nome = "Mesa"
+camada.ordem = -10
+camada.paralaxe = [0, 0]
+imagem.arquivo = "arte/fundo.png"
+imagem.camada = "fundo"
+imagem.lisa = true
+imagem.tamanho = [3000, 3000]
+
+[pano]
+nome = "Pano"
+imagem.arquivo = "arte/pano.png"
+imagem.lisa = true
+
+[carta-1]
+nome = "Carta"
+lugar.em = [-144, -251]
+lugar.giro = -10
+lugar.escala = 0.9
+imagem.arquivo = "arte/baralho.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.pedaco = [264, 0, 132, 184]
+
+[carta-2]
+nome = "Carta"
+lugar.em = [-48, -261]
+lugar.giro = -4
+lugar.escala = 0.9
+imagem.arquivo = "arte/baralho.png"
+imagem.lisa = true
+imagem.ordem = 2
+imagem.pedaco = [660, 368, 132, 184]
+
+[carta-3]
+nome = "Carta"
+lugar.em = [48, -261]
+lugar.giro = 4
+lugar.escala = 0.9
+imagem.arquivo = "arte/baralho.png"
+imagem.lisa = true
+imagem.ordem = 3
+imagem.pedaco = [1584, 552, 132, 184]
+
+[carta-4]
+nome = "Carta"
+lugar.em = [144, -251]
+lugar.giro = 10
+lugar.escala = 0.9
+imagem.arquivo = "arte/baralho.png"
+imagem.lisa = true
+imagem.ordem = 4
+imagem.pedaco = [660, 184, 132, 184]
+
+[verso-1]
+nome = "Carta"
+lugar.em = [-96, 262]
+lugar.giro = -14
+lugar.escala = 0.9
+imagem.arquivo = "arte/baralho.png"
+imagem.lisa = true
+imagem.ordem = 1
+imagem.pedaco = [0, 736, 132, 184]
+
+[verso-2]
+nome = "Carta"
+lugar.em = [0, 254]
+lugar.giro = 2
+lugar.escala = 0.9
+imagem.arquivo = "arte/baralho.png"
+imagem.lisa = true
+imagem.ordem = 2
+imagem.pedaco = [0, 736, 132, 184]
+
+[verso-3]
+nome = "Carta"
+lugar.em = [96, 262]
+lugar.giro = 14
+lugar.escala = 0.9
+imagem.arquivo = "arte/baralho.png"
+imagem.lisa = true
+imagem.ordem = 3
+imagem.pedaco = [0, 736, 132, 184]
