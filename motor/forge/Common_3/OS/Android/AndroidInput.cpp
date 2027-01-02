@@ -30,7 +30,7 @@
 #include <android_native_app_glue.h>
 #include <android/input.h>
 
-#if !defined(QUEST_VR)
+#if !defined(QUEST_VR) && !defined(ATELIE_NO_AGDK)
 #define ENABLE_PADDLEBOAT
 #endif
 
@@ -44,6 +44,7 @@
 
 static constexpr uint32_t AKEYCODE_COUNT = AKEYCODE_PROFILE_SWITCH + 1;
 static InputEnum          gKeyCodeMap[AKEYCODE_COUNT] = {};
+static int32_t            gBackFrames = 0; // Ateliê: por quantos quadros o voltar do sistema ainda fica apertado
 
 static void MapKeyCodes()
 {
@@ -413,6 +414,12 @@ void platformUpdateInput(android_app* app, JNIEnv* env, uint32_t width, uint32_t
     gInputValues[MOUSE_Y] = gCursorPos[1];
 #endif
 
+    // Ateliê: o voltar do sistema desce e sobe no mesmo quadro; fica apertado por um.
+    if (gBackFrames > 0 && --gBackFrames == 0)
+    {
+        gInputValues[K_ESCAPE] = false;
+    }
+
     gDeltaTime = dt;
 }
 
@@ -438,6 +445,17 @@ void platformInputOnStop(JNIEnv* env)
 
 int32_t platformInputEvent(struct android_app* app, AInputEvent* event)
 {
+    // Ateliê: o voltar do sistema, botão ou gesto, é o Esc do jogo, e não fecha o aplicativo.
+    if (AINPUT_EVENT_TYPE_KEY == AInputEvent_getType(event) && AKEYCODE_BACK == AKeyEvent_getKeyCode(event))
+    {
+        const bool canceled = AKeyEvent_getFlags(event) & AKEY_EVENT_FLAG_CANCELED; // o gesto que a pessoa desistiu de fazer
+        if (AKEY_EVENT_ACTION_UP == AKeyEvent_getAction(event) && !canceled)
+        {
+            gInputValues[K_ESCAPE] = true;
+            gBackFrames = 2;
+        }
+        return 1;
+    }
 #if defined(ENABLE_PADDLEBOAT)
     if (Paddleboat_isInitialized())
     {

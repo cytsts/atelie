@@ -175,6 +175,16 @@ def project_name(game):
     return name
 
 
+def named(name):
+    """O nome do jogo, conferido, e o que ele vira em nome de arquivo."""
+    short = slug(name)
+    if not short or "\\" in name or any(unicodedata.category(letter) in ("Cc", "Zl", "Zp") for letter in name):
+        raise Problem("o nome do jogo precisa de ao menos uma letra ou número, numa linha só, sem barra invertida nem caractere de controle")
+    if max(len(name), len(short)) > LONGEST:
+        raise Problem(f"o nome do jogo tem {max(len(name), len(short))} letras, e cabem {LONGEST}")
+    return name, short
+
+
 def listed(folder, name, key):
     """As tabelas [[key]] de um .toml da pasta."""
     found = read(folder, name).get(key)
@@ -232,10 +242,10 @@ def with_text(piece, root):
     return {**piece, **{field: one_line(piece[field]) for field in ("nome", "origem", "para")}}, "\n\n".join(texts)
 
 
-def pieces(program, inside, game):
+def pieces(program, inside, game, reader="nm"):
     """As peças de fora que vão neste pacote, cada uma com o texto da licença, e os arquivos que são delas. As nossas se reconhecem no programa; as do jogo, ele as declara."""
     try:
-        symbols = tool("nm", "-C", str(program))
+        symbols = tool(reader, "-C", str(program))
     except Problem:
         symbols = ""
     if "no symbols" in symbols or not symbols.strip():
@@ -283,6 +293,21 @@ def cards(game, inside):
                 raise Problem(f"{label}: tem duas fichas")
             found[target] = {field: one_line(value) for field, value in fields.items()}
     return found
+
+
+def licensed(program, inside, game, icon, reader="nm"):
+    """As peças de fora e as fichas do jogo, depois de recusar a letra e a biblioteca sem licença dita e de avisar da arte sem ficha."""
+    (chosen, known), carded = pieces(program, inside, game, reader), cards(game, inside)
+    known |= {part for part, card in carded.items() if part.lower().endswith(LETTERS) and card["licenca"] in NO_TEXT}
+    for part in sorted(inside):
+        if (part.startswith("programa/lib/") or part.lower().endswith(LETTERS)) and part not in known:
+            named = part.removeprefix("dados/") if part.startswith("dados/") else PurePosixPath(part).name
+            raise Problem(f"{named} vai no pacote e ninguém disse a licença: ponha em licencas.toml uma peça com arquivo = \"{named}\"")
+    credited, shown = {inside[part] for part in carded}, {path: part for part, path in inside.items() if part.startswith("dados/")}
+    for path, part in {icon: f"o ícone {icon.name}", **shown}.items():
+        if path != DRAWN and path.name.lower().endswith(MEDIA) and path not in credited and part not in known:
+            print(f"aviso: {part} não tem ficha, e os créditos não dizem de quem é: ponha autor, origem e licença num fichas.toml")
+    return chosen, carded
 
 
 def credits(name, chosen, carded):
@@ -333,12 +358,7 @@ def export(program, game=None, name="", icon=None, out=OUT, kind="tar", version=
         raise Problem(f"não achei a pasta do jogo: {game.name}")
     if game and Path(out).resolve().is_relative_to(game):
         raise Problem("o pacote ficaria dentro da pasta do jogo, e iria junto no próximo: escolha outro lugar com --para")
-    name = name or game and project_name(game) or program.name
-    short = slug(name)
-    if not short or "\\" in name or any(unicodedata.category(letter) in ("Cc", "Zl", "Zp") for letter in name):
-        raise Problem("o nome do jogo precisa de ao menos uma letra ou número, numa linha só, sem barra invertida nem caractere de controle")
-    if max(len(name), len(short)) > LONGEST:
-        raise Problem(f"o nome do jogo tem {max(len(name), len(short))} letras, e cabem {LONGEST}")
+    name, short = named(name or game and project_name(game) or program.name)
     if icon.suffix not in (".svg", ".png"):
         raise Problem("o ícone é um arquivo .png ou .svg")
     if game and icon.is_relative_to(asked):
@@ -370,17 +390,7 @@ def export(program, game=None, name="", icon=None, out=OUT, kind="tar", version=
             raise Problem(f"a extensão {path.name} pede {', '.join(strange)}, que não é do sistema: junte a biblioteca a ela")
         glibc = ".".join(map(str, max(least, tuple(map(int, glibc.split("."))))))
 
-    (chosen, known), carded = pieces(program, inside, game), cards(game, inside)
-    known |= {part for part, card in carded.items() if part.lower().endswith(LETTERS) and card["licenca"] in NO_TEXT}
-    for part in sorted(inside):
-        if (part.startswith("programa/lib/") or part.lower().endswith(LETTERS)) and part not in known:
-            named = part.removeprefix("dados/") if part.startswith("dados/") else PurePosixPath(part).name
-            raise Problem(f"{named} vai no pacote e ninguém disse a licença: ponha em licencas.toml uma peça com arquivo = \"{named}\"")
-    credited, shown = {inside[part] for part in carded}, {path: part for part, path in inside.items() if part.startswith("dados/")}
-    for path, part in {icon: f"o ícone {icon.name}", **shown}.items():
-        if path != DRAWN and path.name.lower().endswith(MEDIA) and path not in credited and part not in known:
-            print(f"aviso: {part} não tem ficha, e os créditos não dizem de quem é: ponha autor, origem e licença num fichas.toml")
-
+    chosen, carded = licensed(program, inside, game, icon)
     entries = {part: (path.read_bytes(), part == f"programa/{program.name}") for part, path in inside.items()}
     if (program.parent / "PathStatement.txt").is_file():
         entries |= {f"programa/{part}": (None, False) for part in WRITTEN}

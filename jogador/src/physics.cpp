@@ -580,7 +580,7 @@ void Physics::offer(Game& game, std::vector<ScriptFunction>& list) {
         world->push(o.body, {v->x / metre, v->y / metre});
         return ScriptReply{};
     });
-    add("encostadas", "Diz as peças que encostam nesta; de um sensor, as que estão nele.", {}, "a lista dos números", false, [=, this, &game](One& o, const Arguments&) {
+    add("encostadas", "Diz as peças que encostam nesta; de um sensor, as que estão nele.", {}, "a lista dos números", false, [=, this](One& o, const Arguments&) {
         const std::string& id = tags.at(o.body).piece;
         std::set<std::string> who;
         for (const auto* set : {&touching, &near}) for (const auto& [a, b, sensor] : *set) {

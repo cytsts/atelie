@@ -7,6 +7,8 @@ volta = "seguir"
 [quadro]
 tipo = "caixa"
 largura = 560
+largura_baixa = 1040
+linha_baixa = true
 
 [titulo]
 tipo = "texto"
@@ -15,17 +17,22 @@ texto = "@pausa.titulo"
 tamanho = "titulo"
 lado = "centro"
 
+[botoes]
+tipo = "caixa"
+em = "quadro"
+moldura = false
+
 [seguir]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@pausa.seguir"
 
 [opcoes]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@opcoes.titulo"
 
 [menu]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@pausa.menu"

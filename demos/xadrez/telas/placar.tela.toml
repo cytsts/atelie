@@ -14,12 +14,6 @@ tipo = "texto"
 em = "placar"
 texto = ""
 
-[pontos]
-tipo = "texto"
-em = "placar"
-texto = ""
-tamanho = "pequeno"
-
 [sem-guardar]
 tipo = "texto"
 em = "placar"

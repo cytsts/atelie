@@ -129,7 +129,7 @@ bool ioAssetStreamOpen(IFileSystem* io, ResourceDirectory rd, const char* fileNa
     strcat(filePath, fileName);
 
     if (!gResourceDirectories[rd].mBundled)
-        return gUnixSystemFileIO.Open(&gUnixSystemFileIO, rd, filePath, mode, fs);
+        return gUnixSystemFileIO.Open(&gUnixSystemFileIO, rd, fileName, mode, fs);
 
     if ((mode & FM_WRITE) != 0)
     {
@@ -212,7 +212,7 @@ bool initFileSystem(FileSystemInitDesc* pDesc)
     tf_free(buffer);
     AAsset_close(file);
 
-    const char* debugMount = pNativeActivity->externalDataPath;
+    const char* debugMount = pNativeActivity->internalDataPath;
     size_t      debugMountLen = strlen(debugMount);
     // Override Resource mounts
     for (uint32_t i = 0; i < RD_COUNT; ++i)

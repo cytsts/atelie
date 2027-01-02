@@ -16,11 +16,11 @@ Antes de começar se escolhe em dupla, com Beto, cada um por si, ou x1, comprand
 - **As pedras claras servem,** e ficam um pouco mais altas. As escuras não encaixam agora.
 - **Escolha uma pedra** com o dedo, o mouse, ou as setas e **Espaço**; no controle, o direcional e **A**. Se ela serve numa ponta só, vai sozinha.
 - **Se serve nas duas pontas,** aparecem dois sinais de mais na mesa: escolha um. Escolher de novo a mesma pedra, ou **Backspace**, desiste.
-- **Se nada serve,** a tela diz que números faltam, e só resta o botão de passar. No x1 com monte, o botão é o de comprar, até vir uma que sirva ou o monte acabar.
+- **Se nada serve,** só resta o botão **Passar**. No x1 com monte, o botão é **Comprar**, até vir uma que sirva ou o monte acabar.
 - Em volta estão os outros três, na ordem da vez, com o parceiro em frente, e uma pedra virada para cada uma que têm na mão. No x1 só há Beto, e o
-  monte fica à direita. O anel branco marca a vez; o aro amarelo é do seu lado, e o coral, do outro.
-- À esquerda fica escrito quem passou ou comprou desde a sua última jogada, e em que números.
-- No fim da rodada as mãos se abrem, e a conta diz como acabou, o que sobrou em cada mão e quanto vale.
+  monte fica à direita, com o número de pedras em cima. O anel branco marca a vez; o aro amarelo é do seu lado, e o coral, do outro.
+- Em cima, à esquerda, ficam a vez e os pontos. Quem passou ou comprou aparece embaixo, um aviso por vez, que some sozinho.
+- No fim da rodada as mãos se abrem, e a conta diz como acabou, o que sobrou em cada mão e quanto vale. A rodada e a meta estão na pausa.
 
 **Esc**, **Start** ou o botão pausam em qualquer momento, também no passe e no fim da rodada.
 

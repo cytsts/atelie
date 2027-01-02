@@ -7,6 +7,8 @@ comeca = "continuar"
 [quadro]
 tipo = "caixa"
 largura = 600
+largura_baixa = 1040
+linha_baixa = true
 
 [nome]
 tipo = "texto"
@@ -15,22 +17,27 @@ texto = "@menu.nome"
 tamanho = "titulo"
 lado = "centro"
 
+[botoes]
+tipo = "caixa"
+em = "quadro"
+moldura = false
+
 [continuar]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@menu.continuar"
 
 [jogar]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@menu.jogar"
 
 [opcoes]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@opcoes.titulo"
 
 [sair]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@menu.sair"

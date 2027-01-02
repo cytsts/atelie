@@ -295,24 +295,6 @@ depende = ["1.5", "1.6", "3.1"]
 quem = "manutenção"
 tamanho = "G"
 
-[[marco.tarefa]]
-id = "3.10"
-titulo = "Sol, sombra, céu e nuvens"
-valor = "luz de fora convincente"
-pronto = "as cenas de prova usam a mesma luz, com fotos aprovadas nos três níveis de qualidade"
-depende = ["2.4", "3.9"]
-quem = "manutenção"
-tamanho = "G"
-
-[[marco.tarefa]]
-id = "3.11"
-titulo = "Projeto novo em 3D"
-valor = "começar criando, não configurando"
-pronto = "um comando cria o projeto; a cena abre com chão, sol, céu, câmera e uma pessoa de 1,75 m, e roda nos dois sem edição; uma imagem 2D dentro da cena 3D e uma peça 3D dentro de uma cena 2D aparecem certas nos dois"
-depende = ["2.3", "3.3", "3.8", "3.10"]
-quem = "qualquer"
-tamanho = "M"
-
 [[marco]]
 numero = "4"
 versao = "0.4"
@@ -399,15 +381,6 @@ valor = "agente errado não estraga o trabalho"
 pronto = "ler é livre; rodar código livre, apagar em massa e sair da pasta pedem o sim; cada recusa tem teste"
 depende = ["4.7"]
 quem = "manutenção"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "4.10"
-titulo = "Cena por pedido"
-valor = "descrever e receber uma base"
-pronto = "\"sala de 4 por 5 com porta\" e \"fase com três plataformas\" saem com as medidas certas por dois modelos diferentes, e um desfazer tira tudo"
-depende = ["3.8", "3.11", "4.8", "4.9"]
-quem = "qualquer"
 tamanho = "M"
 
 [[marco]]
@@ -825,9 +798,9 @@ tamanho = "P"
 [[marco]]
 numero = "6"
 versao = "0.6"
-nome = "Ponte com o Blender"
-entrega = "mudar uma medida e ver a peça, feita pelo Blender, mudar na cena."
-prova = "uma parede com porta é gerada, ajustada por controles, conferida e posta na cena, sem sair do Ateliê, e aparece no celular."
+nome = "Dominó no celular e em rede"
+entrega = "o dominó e a coleção de mesa jogam bem no celular, saem em APK com um comando, e duas pessoas jogam juntas no mesmo Wi-Fi ou por convite, sem servidor nosso."
+prova = "uma partida inteira de dominó, no x1 e em dupla, no Linux e no Android; outra em rede entre os dois, com queda e volta; os testes de ataque passam."
 
 [[marco.tarefa]]
 id = "6.1"
@@ -857,15 +830,6 @@ quem = "manutenção"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "6.4"
-titulo = "Controles da peça"
-valor = "ajustar sem escrever código"
-pronto = "os controles nascem do contrato, sem código por peça"
-depende = ["1.7", "6.3"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco.tarefa]]
 id = "6.5"
 titulo = "Conferência de peça"
 valor = "peça ruim não entra na cena"
@@ -873,60 +837,6 @@ pronto = "furo, face virada, UV, normal, encaixe na grade e resultado igual com 
 depende = ["6.2"]
 quem = "qualquer"
 tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.6"
-titulo = "Primeiras ferramentas no catálogo"
-valor = "começar com peças úteis"
-pronto = "parede, piso, escada, telhado, terreno, pedra e árvore geram com o padrão e passam na conferência"
-depende = ["6.5"]
-quem = "qualquer"
-tamanho = "G"
-
-[[marco.tarefa]]
-id = "6.7"
-titulo = "Criador de ferramentas"
-valor = "fazer a sua sem começar do zero"
-pronto = "um comando cria gerador, contrato e teste, e passa sem edição"
-depende = ["6.5"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.8"
-titulo = "Catálogo com foto"
-valor = "achar a peça olhando"
-pronto = "uma página com foto, medidas, licença e situação de cada peça; foto só se refaz quando a peça muda"
-depende = ["6.6"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.9"
-titulo = "Peça pronta para jogo"
-valor = "peça pronta para jogo"
-pronto = "versões de longe, texturas de cada plataforma e caixa de colisão, com foto comparada à do Blender"
-depende = ["2.5", "3.9", "6.5"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.10"
-titulo = "Ida e volta com a janela do Blender"
-valor = "modelar à mão quando o script não basta"
-pronto = "salvar no Blender atualiza a cena e guarda posição e material"
-depende = ["6.3"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.11"
-titulo = "Luz calculada pelo Blender"
-valor = "luz bonita no celular, sem custo na hora"
-pronto = "a sala de prova com luz já calculada roda no celular dentro do teto; foto aprovada ao lado da do Linux"
-depende = ["2.6", "3.10", "6.3"]
-quem = "manutenção"
-tamanho = "G"
 
 [[marco.tarefa]]
 id = "6.12"
@@ -947,33 +857,6 @@ quem = "qualquer"
 tamanho = "M"
 
 [[marco.tarefa]]
-id = "6.14"
-titulo = "Programas ao lado por MCP"
-valor = "o agente usa Blender e PhotoCraft pela mesma porta"
-pronto = "os comandos deles aparecem com o nome do programa; programa fechado dá erro claro"
-depende = ["4.9"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.15"
-titulo = "Receitas de modelagem"
-valor = "o agente modela por etapas, não de uma vez"
-pronto = "três receitas, da medida à foto, feitas do começo ao fim por dois modelos diferentes"
-depende = ["4.8", "6.5"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.16"
-titulo = "Servidor certifica sozinho"
-valor = "certificar sem ocupar a máquina de ninguém"
-pronto = "pedido novo é validado e certificado sem ninguém mandar; sem revisão de outro modelo não junta; a chave nunca entra na imagem"
-depende = ["1.9", "1.12"]
-quem = "manutenção"
-tamanho = "G"
-
-[[marco.tarefa]]
 id = "6.17"
 titulo = "Personagem 2D por partes"
 valor = "muitos personagens sem desenhar cada um"
@@ -981,132 +864,6 @@ pronto = "as camadas de um arquivo de pintura viram partes que se trocam e mudam
 depende = ["3.7", "6.12"]
 quem = "qualquer"
 tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.18"
-titulo = "Mapas do Tiled e do LDtk"
-valor = "quem já tem mapas traz todos, sem refazer"
-pronto = "`.tmx`, `.tmj` e `.ldtk` viram o nosso mapa, com camadas, folhas, azulejo virado, colisão e objetos, e o nosso mapa sai em `.tmj`; ida e volta não perde o que os dois têm, e o que não couber é dito pelo nome; arquivo estragado não derruba nada; lê-se o formato publicado de cada um, com o crédito, sem trazer o código deles"
-depende = ["5.22"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.19"
-titulo = "Editor de código na janela"
-valor = "mexer no script sem sair do Ateliê"
-pronto = "um script abre numa aba com cores de Lua e de C++, números de linha, procurar e trocar, desfazer e completar os nomes do Ateliê; erro e ponto de parada do depurador aparecem na linha; usa o ImGuiColorTextEdit (MIT), inteiro em editor/externos e com o crédito, sobre o Dear ImGui; a versão 1.90, que vem com o The Forge, é antiga para ele: primeiro se decide entre atualizá-la e usar uma versão anterior do editor; dedo, teclado e letra do tema continuam valendo; mudança de fora não se perde"
-depende = ["5.33", "5.37"]
-quem = "qualquer"
-tamanho = "G"
-
-[[marco.tarefa]]
-id = "6.20"
-titulo = "Tela que segue o estado"
-valor = "quem faz a tela diz como ela é, e não como mudá-la"
-pronto = "em Lua, um componente é uma função que devolve a tela a partir dos valores, e funções se combinam; mudou o valor, só o que depende dele é refeito; o foco, a rolagem e o texto em edição continuam onde estavam; é feito sobre as telas de hoje, e as que estão em arquivo seguem valendo; mil linhas mudando cabem no tempo de um quadro"
-depende = ["5.6"]
-quem = "qualquer"
-tamanho = "G"
-
-[[marco.tarefa]]
-id = "6.21"
-titulo = "Componentes de tela prontos"
-valor = "HUD, painel e jogo só de telas sem começar do zero"
-pronto = "tabela que ordena e filtra, gráfico de linha e de barras, barra de progresso, abas, janela que se move e se recolhe, dica, aviso que some, campo de texto e arrastar de um lugar a outro; variantes e quatro temas trocados num lugar só; um componente feito com os outros se guarda em arquivo e serve em outro projeto; tudo por dedo, mouse, teclado e controle; um exemplo pequeno de gerenciamento, só de telas, usa todos"
-depende = ["6.20"]
-quem = "qualquer"
-tamanho = "G"
-
-[[marco.tarefa]]
-id = "6.22"
-titulo = "SVG nas telas"
-valor = "ícone e enfeite nítidos em qualquer tamanho"
-pronto = "o ThorVG (MIT), da 1.2.0 em diante e com o crédito, transforma o SVG do projeto em imagem quando o jogo é montado, num programa à parte, com teto de tempo e de memória; o jogo pronto leva só as imagens, nos tamanhos pedidos, e nunca abre SVG; texto, caixas e botões continuam nas nossas telas; arquivo estragado, ou que aponte para fora do projeto, é recusado com o motivo; Lottie fica para depois, pelas falhas de segurança que teve em 2026"
-depende = ["5.6"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.23"
-titulo = "Ruído nosso, igual em toda máquina"
-valor = "a mesma semente dá o mesmo mundo para todo mundo"
-pronto = "ruído suave, em camadas, cristas, células e deformação, só com contas inteiras, para o jogo, os scripts e os mapas; cada uso com a sua sub-semente, e mudar um não muda o outro; um mapa de prova sai igual, byte a byte, com GCC e com Clang, com e sem otimização; tempo medido"
-depende = ["5.2"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.24"
-titulo = "FastNoise2 para criar texturas"
-valor = "textura e enfeite variados, sem custo no jogo"
-pronto = "o FastNoise2 (MIT), com o crédito, gera imagens e texturas quando se cria o projeto, pelo editor de grafos; o resultado é gravado em arquivo; o jogo pronto não leva a biblioteca, e um teste reprova quem a incluir no jogador"
-depende = ["6.23"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.25"
-titulo = "RVO2 posto à prova"
-valor = "só entra o que se provou"
-pronto = "uma cópia do RVO2 (Apache-2.0) num repositório à parte, com o crédito, ganha testes: ninguém atravessa ninguém, todos chegam, a mesma entrada dá o mesmo resultado, lugar apertado, cruzamento e muita gente, com o tempo medido; um teste de mutação mostra quantos erros postos de propósito eles pegam; as correções vão oferecidas ao projeto de origem; no fim, uma conta curta diz se ele serve, e uma pessoa decide"
-depende = []
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.27"
-titulo = "Luz e sombra em 2D"
-valor = "noite, tocha e lanterna mudam o clima do jogo"
-pronto = "a cena 2D tem luz ambiente e luzes com cor, alcance e força, criadas e arrastadas no editor e mudadas por script; a peça pode ter mapa de relevo, e a luz o respeita; paredes do mapa e peças marcadas fazem sombra; cena sem luz sai igual a antes, ponto a ponto; trinta e duas luzes, oito delas com sombra, a 60 quadros por segundo no nível baixo"
-depende = ["3.5", "3.6"]
-quem = "qualquer"
-tamanho = "G"
-
-[[marco.tarefa]]
-id = "6.28"
-titulo = "Partículas em 2D"
-valor = "fogo, fumaça, faísca e folha ao vento sem desenhar cada quadro"
-pronto = "um emissor posto na cena, com taxa, vida, velocidade, gravidade, cor e tamanho ao longo da vida, ajustado no editor com o resultado na hora e ligado por script ou evento; seis modelos prontos: fogo, fumaça, faísca, folha, neve e explosão; as partículas não mudam as regras do jogo nem a partida gravada; dez mil a 60 quadros por segundo no nível baixo"
-depende = ["5.9"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.29"
-titulo = "Caminho que desvia em 2D"
-valor = "inimigo e aldeão chegam aonde devem sem prender na parede"
-pronto = "script e evento pedem o caminho até um ponto ou uma peça, e a peça o segue; vale em mapa de azulejos, de quatro e de oito direções, com terreno que custa mais; porta que abre ou fecha refaz o caminho; sem caminho, o jogo recebe a resposta e não trava; o editor mostra por onde se passa; só com contas inteiras, e a mesma partida se repete igual; cem pedidos num mapa de 256 por 256 com o tempo medido"
-depende = ["3.6"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.26"
-titulo = "Muitas unidades sem se atropelar"
-valor = "um grupo anda junto e cada um desvia do outro"
-pronto = "se o RVO2 passou, ele entra atrás de uma interface nossa, com o crédito; senão, entra o nosso; duzentas unidades num mapa 2D seguem o caminho, desviam umas das outras e das paredes, e chegam, a 60 quadros por segundo; a mesma partida se repete igual"
-depende = ["6.25", "6.29"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "6.30"
-titulo = "MCP que alcança o editor inteiro"
-valor = "o agente faz e confere um jogo 2D sem pedir que alguém clique"
-pronto = "o servidor trabalha na cena aberta na janela, e um desfazer da pessoa tira o que o agente fez; a foto mostra também a cena 2D e as telas; há ferramentas para pintar o mapa, abrir o jogo e ler o registro, rodar os testes e exportar; o que pede sim de uma pessoa é perguntado na janela, sem fechar o servidor; dois agentes de fabricantes diferentes montam, testam e exportam uma fase pequena só pelo MCP"
-depende = ["4.9"]
-quem = "qualquer"
-tamanho = "G"
-
-[[marco.tarefa]]
-id = "6.31"
-titulo = "Conversa com agentes no editor"
-valor = "falar com a IA sem trocar de janela"
-pronto = "um painel de conversa abre, por ACP, o agente que a pessoa já tem instalado; dois agentes de fabricantes diferentes abrem e já recebem o MCP; o que o agente muda aparece na cena na hora, e um desfazer tira; o que pede sim aparece como pergunta no painel; dá para parar no meio; o editor não guarda senha nem chave de agente nenhum"
-depende = ["1.7", "6.30"]
-quem = "manutenção"
-tamanho = "G"
 
 [[marco.tarefa]]
 id = "6.32"
@@ -1123,6 +880,121 @@ titulo = "Jogo de mesa no Android"
 valor = "jogar no celular o que já se joga no Linux"
 pronto = "o exportador gera o APK da coleção de mesa e do dominó; num emulador e num celular com Android 10 ou mais novo, os dois são jogados com o dedo do menu ao fim, com som, em pé e deitado, e voltam à partida depois de sair; no emulador com Android 8 e 9, abrem ou dizem com clareza o que falta; a versão assinada para a loja continua nas tarefas 5.28 a 5.30"
 depende = ["2.1", "2.2", "6.32"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "6.34"
+titulo = "Conexão entre aparelhos"
+valor = "dois aparelhos trocam mensagens no mesmo Wi-Fi"
+pronto = "o motor abre e encerra conexão por ENet, atrás de uma interface nossa, no Linux e no Android; o script só alcança a rede num jogo que a declara, e só para a partida; toda mensagem tem tamanho máximo, formato conferido e limite por segundo; mensagem cortada, trocada ou repetida é recusada sem derrubar o jogo, e cada caso tem teste; atraso e perda de pacote são simulados em teste, numa máquina só"
+depende = ["2.1"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "6.35"
+titulo = "Sala no mesmo Wi-Fi"
+valor = "chamar quem está perto para jogar"
+pronto = "um jogador cria a sala e os outros a veem na lista, ou entram por código quando a lista não a mostra; só entra quem está na rede local; versão diferente é recusada com aviso claro; quem criou vê quem entrou, tira alguém e começa; o nome digitado é limitado e conferido; as telas servem para toque, teclado e controle, em pé e deitado, e para qualquer jogo de mesa; um Linux e um Android entram na mesma sala"
+depende = ["6.33", "6.34"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "6.36"
+titulo = "Dominó em rede"
+valor = "jogar dominó com os amigos, cada um no seu aparelho"
+pronto = "o aparelho que criou a sala embaralha, confere cada jogada e manda a cada um só a visão dele, e um teste prova que a mão dos outros nunca sai; x1 e dupla, com a máquina nos lugares vazios; jogada fora da vez ou inválida é recusada; cem partidas em teste terminam iguais em todos os aparelhos, com atraso e perda simulados"
+depende = ["6.35"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "6.37"
+titulo = "Queda e volta na partida em rede"
+valor = "perder o Wi-Fi sem perder a partida"
+pronto = "quem cai tem um tempo para voltar ao mesmo lugar, e a máquina joga por ele enquanto isso; só volta ao lugar quem era dono dele; se cai quem criou a sala, os outros recebem aviso, e a partida fica guardada no aparelho dele para continuar; pausar o aplicativo no celular segue a mesma regra; cada caso tem teste, e a partida é jogada até o fim entre dois aparelhos de verdade"
+depende = ["2.2", "6.36"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "6.38"
+titulo = "Segurança da partida em rede"
+valor = "jogar com outra pessoa sem abrir o aparelho a ela"
+pronto = "a conversa é cifrada com uma biblioteca conhecida, sem cifra inventada aqui; cada ataque tem teste que falha sem a defesa: escutar, alterar, repetir, fingir ser outro, entrar sem convite, tomar o lugar de quem caiu, encher de mensagens, usar o jogo para inundar um terceiro, mandar mensagem cortada ou enorme, pôr comando ou marca no nome, jogar fora da vez e pedir a mão alheia; o sorteio nasce de um número de cada jogador e se confere no fim da partida; uma rodada de mensagens aleatórias com conferência de memória não acha falha"
+depende = ["6.34"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "6.39"
+titulo = "Convite pela internet"
+valor = "jogar com um amigo de longe, sem servidor nosso"
+pronto = "quem cria a sala gera um código, o amigo devolve outro, e os dois aparelhos se ligam direto; o endereço vem de serviço STUN público, com mais de um na lista, e a resposta que não casa com a pergunta é recusada; o código vale uma vez e por pouco tempo, leva a chave, e o jogo avisa que ele mostra o endereço de internet; a espera não perde a porta; quando a rede não deixa, o aviso diz o que tentar; testes simulam roteador que deixa e que não deixa, sem sair da máquina"
+depende = ["6.37", "6.38"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "6.40"
+titulo = "Pronto para amigos e lojas"
+valor = "ligar depois a lista de amigos do Google, da Steam e de outras, sem refazer a partida"
+pronto = "quem é o jogador, a lista de amigos, a presença e o convite ficam atrás de uma interface, separada da conexão; o jogo funciona sem loja nenhuma; um serviço de mentira, em teste, chama um amigo e a partida começa; um jogador do Android e um do Linux, de serviços diferentes, jogam juntos; nenhum código fechado de loja entra no repositório, e ele se liga como extensão"
+depende = ["6.35"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco]]
+numero = "11"
+versao = "0.6.1"
+nome = "Jogo 2D no navegador"
+entrega = "mandar um link, e a pessoa joga na hora, sem instalar."
+prova = "o dominó e a coleção de mesa saem para a web com um comando e jogam uma partida inteira no navegador do computador e do celular; as fotos são comparadas com as do Linux."
+
+[[marco.tarefa]]
+id = "11.1"
+titulo = "Dominó abre no navegador"
+valor = "a prova de que o motor 2D chega à web"
+pronto = "o motor 2D compila para WebAssembly sem mudar o jogo; o desenho 2D ganha uma segunda versão, em WebGL 2, atrás da mesma interface, e as fotos batem com as do Vulkan dentro da margem; toque, mouse e teclado respondem, e o som começa no primeiro toque; navegador sem WebGL 2 recebe aviso claro; o Linux e o Android seguem iguais"
+depende = ["6.33"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "11.2"
+titulo = "Partida guardada e tela do celular na web"
+valor = "fechar a aba não perde o jogo"
+pronto = "a partida volta ao reabrir a página; deitado e em pé, o menu e a mesa cabem na tela; aba escondida para o jogo e o som; navegador que não guarda dados avisa antes de a partida começar"
+depende = ["11.1"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "11.3"
+titulo = "Exportar para a web"
+valor = "qualquer jogo 2D vira página com um comando"
+pronto = "o exportador gera uma pasta que abre em servidor comum de arquivos, sem nada de fora; leva os créditos e diz o tamanho a baixar; jogo com parte que a web não tem é recusado com o motivo; um teste abre a página sem janela e joga"
+depende = ["11.1"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "11.4"
+titulo = "Coleção de mesa no navegador"
+valor = "todos os jogos de mesa num link só"
+pronto = "cada jogo da coleção abre, joga uma partida inteira e volta ao menu no navegador do computador e do celular"
+depende = ["11.2", "11.3"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "11.5"
+titulo = "Partida em rede pelo navegador"
+valor = "quem está no link joga com quem tem o aplicativo"
+pronto = "a conexão usa WebRTC, atrás da mesma interface da rede; navegador e aplicativo jogam a mesma partida; os testes de ataque da 6.38 passam também por esse caminho; o convite segue sem servidor nosso, e o aviso diz quando a rede não deixa"
+depende = ["6.39", "11.2"]
 quem = "manutenção"
 tamanho = "G"
 
@@ -1196,10 +1068,274 @@ depende = ["5.8", "7.3"]
 quem = "manutenção"
 tamanho = "G"
 
+[[marco.tarefa]]
+id = "7.8"
+titulo = "Sol, sombra, céu e nuvens"
+valor = "luz de fora convincente"
+pronto = "as cenas de prova usam a mesma luz, com fotos aprovadas nos três níveis de qualidade"
+depende = ["2.4", "3.9"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "7.9"
+titulo = "Projeto novo em 3D"
+valor = "começar criando, não configurando"
+pronto = "um comando cria o projeto; a cena abre com chão, sol, céu, câmera e uma pessoa de 1,75 m, e roda nos dois sem edição; uma imagem 2D dentro da cena 3D e uma peça 3D dentro de uma cena 2D aparecem certas nos dois"
+depende = ["2.3", "3.3", "3.8", "7.8"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "7.10"
+titulo = "Cena por pedido"
+valor = "descrever e receber uma base"
+pronto = "\"sala de 4 por 5 com porta\" e \"fase com três plataformas\" saem com as medidas certas por dois modelos diferentes, e um desfazer tira tudo"
+depende = ["3.8", "7.9", "4.8", "4.9"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco]]
+numero = "12"
+versao = "0.8"
+nome = "Mundo 2D"
+entrega = "mundos em 2D com luz, partículas, mapas de fora, terreno por semente e muita gente andando sem se atropelar."
+prova = "uma cena 2D com mapa do Tiled, noite com tocha, fumaça e uma tropa que desvia dos obstáculos roda igual em duas máquinas."
+
+[[marco.tarefa]]
+id = "12.1"
+titulo = "Mapas do Tiled e do LDtk"
+valor = "quem já tem mapas traz todos, sem refazer"
+pronto = "`.tmx`, `.tmj` e `.ldtk` viram o nosso mapa, com camadas, folhas, azulejo virado, colisão e objetos, e o nosso mapa sai em `.tmj`; ida e volta não perde o que os dois têm, e o que não couber é dito pelo nome; arquivo estragado não derruba nada; lê-se o formato publicado de cada um, com o crédito, sem trazer o código deles"
+depende = ["5.22"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "12.2"
+titulo = "Ruído nosso, igual em toda máquina"
+valor = "a mesma semente dá o mesmo mundo para todo mundo"
+pronto = "ruído suave, em camadas, cristas, células e deformação, só com contas inteiras, para o jogo, os scripts e os mapas; cada uso com a sua sub-semente, e mudar um não muda o outro; um mapa de prova sai igual, byte a byte, com GCC e com Clang, com e sem otimização; tempo medido"
+depende = ["5.2"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "12.3"
+titulo = "FastNoise2 para criar texturas"
+valor = "textura e enfeite variados, sem custo no jogo"
+pronto = "o FastNoise2 (MIT), com o crédito, gera imagens e texturas quando se cria o projeto, pelo editor de grafos; o resultado é gravado em arquivo; o jogo pronto não leva a biblioteca, e um teste reprova quem a incluir no jogador"
+depende = ["12.2"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "12.4"
+titulo = "RVO2 posto à prova"
+valor = "só entra o que se provou"
+pronto = "uma cópia do RVO2 (Apache-2.0) num repositório à parte, com o crédito, ganha testes: ninguém atravessa ninguém, todos chegam, a mesma entrada dá o mesmo resultado, lugar apertado, cruzamento e muita gente, com o tempo medido; um teste de mutação mostra quantos erros postos de propósito eles pegam; as correções vão oferecidas ao projeto de origem; no fim, uma conta curta diz se ele serve, e uma pessoa decide"
+depende = []
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "12.5"
+titulo = "Luz e sombra em 2D"
+valor = "noite, tocha e lanterna mudam o clima do jogo"
+pronto = "a cena 2D tem luz ambiente e luzes com cor, alcance e força, criadas e arrastadas no editor e mudadas por script; a peça pode ter mapa de relevo, e a luz o respeita; paredes do mapa e peças marcadas fazem sombra; cena sem luz sai igual a antes, ponto a ponto; trinta e duas luzes, oito delas com sombra, a 60 quadros por segundo no nível baixo"
+depende = ["3.5", "3.6"]
+quem = "qualquer"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "12.6"
+titulo = "Partículas em 2D"
+valor = "fogo, fumaça, faísca e folha ao vento sem desenhar cada quadro"
+pronto = "um emissor posto na cena, com taxa, vida, velocidade, gravidade, cor e tamanho ao longo da vida, ajustado no editor com o resultado na hora e ligado por script ou evento; seis modelos prontos: fogo, fumaça, faísca, folha, neve e explosão; as partículas não mudam as regras do jogo nem a partida gravada; dez mil a 60 quadros por segundo no nível baixo"
+depende = ["5.9"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "12.7"
+titulo = "Caminho que desvia em 2D"
+valor = "inimigo e aldeão chegam aonde devem sem prender na parede"
+pronto = "script e evento pedem o caminho até um ponto ou uma peça, e a peça o segue; vale em mapa de azulejos, de quatro e de oito direções, com terreno que custa mais; porta que abre ou fecha refaz o caminho; sem caminho, o jogo recebe a resposta e não trava; o editor mostra por onde se passa; só com contas inteiras, e a mesma partida se repete igual; cem pedidos num mapa de 256 por 256 com o tempo medido"
+depende = ["3.6"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "12.8"
+titulo = "Muitas unidades sem se atropelar"
+valor = "um grupo anda junto e cada um desvia do outro"
+pronto = "se o RVO2 passou, ele entra atrás de uma interface nossa, com o crédito; senão, entra o nosso; duzentas unidades num mapa 2D seguem o caminho, desviam umas das outras e das paredes, e chegam, a 60 quadros por segundo; a mesma partida se repete igual"
+depende = ["12.4", "12.7"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco]]
+numero = "14"
+versao = "0.9"
+nome = "Editor e agentes"
+entrega = "escrever o código, montar as telas e pedir ajuda a um agente sem sair da janela."
+prova = "um jogo pequeno é programado e ganha suas telas sem sair da janela; um agente repete o trabalho só pelo MCP."
+
+[[marco.tarefa]]
+id = "14.1"
+titulo = "Servidor certifica sozinho"
+valor = "certificar sem ocupar a máquina de ninguém"
+pronto = "pedido novo é validado e certificado sem ninguém mandar; sem revisão de outro modelo não junta; a chave nunca entra na imagem"
+depende = ["1.9", "1.12"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "14.2"
+titulo = "Programas ao lado por MCP"
+valor = "o agente usa Blender e PhotoCraft pela mesma porta"
+pronto = "os comandos deles aparecem com o nome do programa; programa fechado dá erro claro"
+depende = ["4.9"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "14.3"
+titulo = "Editor de código na janela"
+valor = "mexer no script sem sair do Ateliê"
+pronto = "um script abre numa aba com cores de Lua e de C++, números de linha, procurar e trocar, desfazer e completar os nomes do Ateliê; erro e ponto de parada do depurador aparecem na linha; usa o ImGuiColorTextEdit (MIT), inteiro em editor/externos e com o crédito, sobre o Dear ImGui; a versão 1.90, que vem com o The Forge, é antiga para ele: primeiro se decide entre atualizá-la e usar uma versão anterior do editor; dedo, teclado e letra do tema continuam valendo; mudança de fora não se perde"
+depende = ["5.33", "5.37"]
+quem = "qualquer"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "14.4"
+titulo = "Tela que segue o estado"
+valor = "quem faz a tela diz como ela é, e não como mudá-la"
+pronto = "em Lua, um componente é uma função que devolve a tela a partir dos valores, e funções se combinam; mudou o valor, só o que depende dele é refeito; o foco, a rolagem e o texto em edição continuam onde estavam; é feito sobre as telas de hoje, e as que estão em arquivo seguem valendo; mil linhas mudando cabem no tempo de um quadro"
+depende = ["5.6"]
+quem = "qualquer"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "14.5"
+titulo = "Componentes de tela prontos"
+valor = "HUD, painel e jogo só de telas sem começar do zero"
+pronto = "tabela que ordena e filtra, gráfico de linha e de barras, barra de progresso, abas, janela que se move e se recolhe, dica, aviso que some, campo de texto e arrastar de um lugar a outro; variantes e quatro temas trocados num lugar só; um componente feito com os outros se guarda em arquivo e serve em outro projeto; tudo por dedo, mouse, teclado e controle; um exemplo pequeno de gerenciamento, só de telas, usa todos"
+depende = ["14.4"]
+quem = "qualquer"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "14.6"
+titulo = "SVG nas telas"
+valor = "ícone e enfeite nítidos em qualquer tamanho"
+pronto = "o ThorVG (MIT), da 1.2.0 em diante e com o crédito, transforma o SVG do projeto em imagem quando o jogo é montado, num programa à parte, com teto de tempo e de memória; o jogo pronto leva só as imagens, nos tamanhos pedidos, e nunca abre SVG; texto, caixas e botões continuam nas nossas telas; arquivo estragado, ou que aponte para fora do projeto, é recusado com o motivo; Lottie fica para depois, pelas falhas de segurança que teve em 2026"
+depende = ["5.6"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "14.7"
+titulo = "MCP que alcança o editor inteiro"
+valor = "o agente faz e confere um jogo 2D sem pedir que alguém clique"
+pronto = "o servidor trabalha na cena aberta na janela, e um desfazer da pessoa tira o que o agente fez; a foto mostra também a cena 2D e as telas; há ferramentas para pintar o mapa, abrir o jogo e ler o registro, rodar os testes e exportar; o que pede sim de uma pessoa é perguntado na janela, sem fechar o servidor; dois agentes de fabricantes diferentes montam, testam e exportam uma fase pequena só pelo MCP"
+depende = ["4.9"]
+quem = "qualquer"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "14.8"
+titulo = "Conversa com agentes no editor"
+valor = "falar com a IA sem trocar de janela"
+pronto = "um painel de conversa abre, por ACP, o agente que a pessoa já tem instalado; dois agentes de fabricantes diferentes abrem e já recebem o MCP; o que o agente muda aparece na cena na hora, e um desfazer tira; o que pede sim aparece como pergunta no painel; dá para parar no meio; o editor não guarda senha nem chave de agente nenhum"
+depende = ["1.7", "14.7"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco]]
+numero = "13"
+versao = "0.10"
+nome = "Peças com o Blender"
+entrega = "peças com medida certa, criadas, ajustadas e achadas no Ateliê, com o Blender por trás."
+prova = "uma peça vai da ferramenta ao jogo, com medida, foto e colisão conferidas, e volta do Blender sem perder posição nem material."
+
+[[marco.tarefa]]
+id = "13.1"
+titulo = "Controles da peça"
+valor = "ajustar sem escrever código"
+pronto = "os controles nascem do contrato, sem código por peça"
+depende = ["1.7", "6.3"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "13.2"
+titulo = "Primeiras ferramentas no catálogo"
+valor = "começar com peças úteis"
+pronto = "parede, piso, escada, telhado, terreno, pedra e árvore geram com o padrão e passam na conferência"
+depende = ["6.5"]
+quem = "qualquer"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "13.3"
+titulo = "Criador de ferramentas"
+valor = "fazer a sua sem começar do zero"
+pronto = "um comando cria gerador, contrato e teste, e passa sem edição"
+depende = ["6.5"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "13.4"
+titulo = "Catálogo com foto"
+valor = "achar a peça olhando"
+pronto = "uma página com foto, medidas, licença e situação de cada peça; foto só se refaz quando a peça muda"
+depende = ["13.2"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "13.5"
+titulo = "Peça pronta para jogo"
+valor = "peça pronta para jogo"
+pronto = "versões de longe, texturas de cada plataforma e caixa de colisão, com foto comparada à do Blender"
+depende = ["2.5", "3.9", "6.5"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "13.6"
+titulo = "Ida e volta com a janela do Blender"
+valor = "modelar à mão quando o script não basta"
+pronto = "salvar no Blender atualiza a cena e guarda posição e material"
+depende = ["6.3"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "13.7"
+titulo = "Luz calculada pelo Blender"
+valor = "luz bonita no celular, sem custo na hora"
+pronto = "a sala de prova com luz já calculada roda no celular dentro do teto; foto aprovada ao lado da do Linux"
+depende = ["2.6", "7.8", "6.3"]
+quem = "manutenção"
+tamanho = "G"
+
+[[marco.tarefa]]
+id = "13.8"
+titulo = "Receitas de modelagem"
+valor = "o agente modela por etapas, não de uma vez"
+pronto = "três receitas, da medida à foto, feitas do começo ao fim por dois modelos diferentes"
+depende = ["4.8", "6.5"]
+quem = "qualquer"
+tamanho = "M"
+
 [[marco]]
 numero = "8"
-versao = "0.8"
-nome = "Imagem"
+versao = "0.11"
+nome = "Imagem 3D"
 entrega = "interiores, noites e metais convincentes no computador, e leveza no celular."
 prova = "fotos lado a lado com a versão anterior e tempo por efeito, nos três níveis de qualidade."
 
@@ -1217,7 +1353,7 @@ id = "8.2"
 titulo = "Cantos, junção de quadros, clarão e exposição"
 valor = "imagem estável e com profundidade"
 pronto = "cada efeito liga e desliga, com foto e tempo"
-depende = ["3.10"]
+depende = ["7.8"]
 quem = "manutenção"
 tamanho = "M"
 
@@ -1253,7 +1389,7 @@ id = "8.6"
 titulo = "Muitas luzes com sombra"
 valor = "cena de noite"
 pronto = "cem luzes numa cena, com tempo medido"
-depende = ["3.10"]
+depende = ["7.8"]
 quem = "manutenção"
 tamanho = "G"
 
@@ -1280,7 +1416,7 @@ id = "8.9"
 titulo = "Sombras melhores"
 valor = "peça assentada no chão"
 pronto = "sombra de contato e beira macia, escolhidas por foto"
-depende = ["3.10"]
+depende = ["7.8"]
 quem = "manutenção"
 tamanho = "M"
 
@@ -1294,60 +1430,8 @@ quem = "manutenção"
 tamanho = "M"
 
 [[marco]]
-numero = "9"
-versao = "0.9"
-nome = "Firmeza"
-entrega = "confiar o seu projeto ao Ateliê."
-prova = "todas as provas anteriores passam, e as onze demos da 0.5 abrem sem perda."
-
-[[marco.tarefa]]
-id = "9.1"
-titulo = "Formatos firmes"
-valor = "projeto de hoje abre amanhã"
-pronto = "cena, contrato e MCP com versão; mudança que quebra exige conversor testado"
-depende = ["4.7", "5.8", "6.1"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "9.2"
-titulo = "Guia completo"
-valor = "aprender sozinho"
-pronto = "do zero a um jogo pequeno em 2D e outro em 3D, no Linux e no celular, em português e inglês, com cada passo testado"
-depende = ["3.11", "5.12", "7.3"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "9.3"
-titulo = "Pacotes para instalar"
-valor = "usar sem compilar"
-pronto = "o .deb e o .rpm passam de uma versão para a seguinte sem perder ajuste nem projeto, e abrem em mais duas distribuições limpas; um pacote que dispensa instalar serve às outras"
-depende = ["5.41", "5.42"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "9.4"
-titulo = "Acessibilidade do editor"
-valor = "mais gente consegue usar"
-pronto = "tudo por teclado, letra que aumenta, cores com contraste medido e nada dito só pela cor"
-depende = ["5.4"]
-quem = "qualquer"
-tamanho = "M"
-
-[[marco.tarefa]]
-id = "9.5"
-titulo = "Proteção forte no Android"
-valor = "custar caro para quem copia"
-pronto = "funções escolhidas embaralhadas com O-MVLL e arquivos cifrados com AES-256; tempo e tamanho medidos; dois modelos de IA tentam recuperar uma função de prova, e o tempo que levaram fica escrito"
-depende = ["5.30"]
-quem = "manutenção"
-tamanho = "M"
-
-[[marco]]
 numero = "10"
-versao = "0.10"
+versao = "0.12"
 nome = "Imagem avançada"
 entrega = "cabelo e raios, para o computador que aguenta."
 prova = "tudo liga e desliga; desligado, o tempo é igual ao da versão anterior."
@@ -1378,3 +1462,55 @@ pronto = "melhor que o de tela nas mesmas fotos"
 depende = ["8.8", "10.2"]
 quem = "manutenção"
 tamanho = "G"
+
+[[marco]]
+numero = "9"
+versao = "0.13"
+nome = "Firmeza"
+entrega = "confiar o seu projeto ao Ateliê."
+prova = "todas as provas anteriores passam, e as onze demos da 0.5 abrem sem perda."
+
+[[marco.tarefa]]
+id = "9.1"
+titulo = "Formatos firmes"
+valor = "projeto de hoje abre amanhã"
+pronto = "cena, contrato e MCP com versão; mudança que quebra exige conversor testado"
+depende = ["4.7", "5.8", "6.1"]
+quem = "manutenção"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "9.2"
+titulo = "Guia completo"
+valor = "aprender sozinho"
+pronto = "do zero a um jogo pequeno em 2D e outro em 3D, no Linux e no celular, em português e inglês, com cada passo testado"
+depende = ["7.9", "5.12", "7.3"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "9.3"
+titulo = "Pacotes para instalar"
+valor = "usar sem compilar"
+pronto = "o .deb e o .rpm passam de uma versão para a seguinte sem perder ajuste nem projeto, e abrem em mais duas distribuições limpas; um pacote que dispensa instalar serve às outras"
+depende = ["5.41", "5.42"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "9.4"
+titulo = "Acessibilidade do editor"
+valor = "mais gente consegue usar"
+pronto = "tudo por teclado, letra que aumenta, cores com contraste medido e nada dito só pela cor"
+depende = ["5.4"]
+quem = "qualquer"
+tamanho = "M"
+
+[[marco.tarefa]]
+id = "9.5"
+titulo = "Proteção forte no Android"
+valor = "custar caro para quem copia"
+pronto = "funções escolhidas embaralhadas com O-MVLL e arquivos cifrados com AES-256; tempo e tamanho medidos; dois modelos de IA tentam recuperar uma função de prova, e o tempo que levaram fica escrito"
+depende = ["5.30"]
+quem = "manutenção"
+tamanho = "M"

@@ -202,7 +202,7 @@ Em `partidas/abrir.txt` vai uma partida pequena de exemplo, em que se pode tomar
 
 ## 6. As telas e os textos
 
-- `telas/placar.tela.toml` tem quatro caixas de 280, com `fundo = 0` e `prende = false`. No alto à esquerda, `vez` e `pontos`, este com `tamanho = "pequeno"`; no alto à direita,
+- `telas/placar.tela.toml` tem quatro caixas de 280, com `fundo = 0` e `prende = false`. No alto à esquerda, `vez`; no alto à direita,
   `historico`, com a lista `lances`, de três linhas e o último à vista, escondida antes do primeiro lance; embaixo à esquerda, `desfazer` e `pausar`; e embaixo à direita,
   `recado`, com o texto `aviso`, que some quando não há o que dizer. Desfazer se apaga quando não há o que desfazer. Enquanto a máquina pensa, `vez` mostra `jogo.pensando`.
 - `telas/promocao.tela.toml`, com 820: a pergunta, uma fileira de quatro botões de figura, `dama`, `torre`, `bispo` e `cavalo`, de 170 por 170, e `voltar` e `pausar`. O script
@@ -210,7 +210,7 @@ Em `partidas/abrir.txt` vai uma partida pequena de exemplo, em que se pode tomar
 - `telas/partida.tela.toml`, com 900: `posicao`, em FEN, a lista `todos`, e os botões `guardar`, `abrir`, `de-fora`, `fechar` e `pausar`; por fim, `feito`, o que aconteceu.
   `abrir` se apaga sem partida guardada. O nome da posição, `nome-posicao`, e `feito` têm `tamanho = "pequeno"`.
 - `telas/trocar.tela.toml`, com 640: a pergunta, `ficar`, `trocar` e `pausar`. O foco começa em `ficar`.
-- `telas/pausa.tela.toml` ganha `virar` e `texto`, depois de `seguir`.
+- `telas/pausa.tela.toml` ganha `pontos`, as vitórias, debaixo do título, e `virar` e `texto`, depois de `seguir`.
 - `telas/fim.tela.toml` tem três caixas de 280: no alto à esquerda, `resultado` e `detalhe`, este com `tamanho = "pequeno"`; no alto à direita, `motivo`; e embaixo à direita os
   botões `de-novo`, `pausar` e `menu`, com os textos `@fim.de_novo`, `@jogo.pausar` e `@fim.menu`: o "Ir para o menu" da pausa não cabe. `pausar` leva à pausa: dali se vira o
   tabuleiro, ou se vê o texto, também depois do fim. `resultado` não leva `tamanho`, e sai no do corpo: no de título, "ganharam!" não cabe.

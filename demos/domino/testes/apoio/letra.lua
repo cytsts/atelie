@@ -71,8 +71,10 @@ function letra.tela(nome, mostra, diz, largura)
   for _, um in ipairs(le("telas/" .. nome .. ".tela.toml")) do
     local onde = nome .. ", " .. um.nome
     if um.tipo == "caixa" then
-      caixas[um.nome], alturas[um.nome] = largura and largura(um) or um.largura - 2 * letra.BEIRA, 2 * letra.BEIRA - letra.VAO
+      local beira = um.moldura == "false" and 0 or letra.BEIRA
+      caixas[um.nome], alturas[um.nome] = largura and largura(um) or (um.largura or caixas[um.em]) - 2 * beira, 2 * beira - letra.VAO
       deitadas[um.nome] = um.linha == "true"
+      if deitadas[um.nome] and not um.largura then caixas[um.nome] = (caixas[um.nome] - letra.VAO) / 2 end  -- a de dentro tem dois lado a lado
     elseif um.tipo and mostra(um.nome, "visivel", um.visivel) ~= false then
       local cabe, alto = caixas[um.em], letra.BOTAO
       if um.tipo == "texto" then

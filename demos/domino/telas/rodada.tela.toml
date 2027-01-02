@@ -7,50 +7,44 @@ volta = "pausar"
 
 [resumo]
 tipo = "caixa"
-largura = 325
+largura = 250
 ancora = "cima-esquerda"
 
 [rodada]
 tipo = "texto"
 em = "resumo"
 texto = ""
-lado = "centro"
-
-[vale]
-tipo = "texto"
-em = "resumo"
-texto = ""
-lado = "centro"
+tamanho = "pequeno"
 
 [conta]
 tipo = "caixa"
-largura = 325
+largura = 250
 ancora = "cima-direita"
-
-[sobrou]
-tipo = "texto"
-em = "conta"
-texto = ""
-lado = "centro"
-tamanho = "pequeno"
 
 [placar-da-rodada]
 tipo = "texto"
 em = "conta"
 texto = ""
-lado = "centro"
+tamanho = "pequeno"
 
 [botoes]
 tipo = "caixa"
-largura = 325
+largura = 200
 ancora = "baixo-direita"
+moldura = false
 
 [proxima]
 tipo = "botao"
 em = "botoes"
 texto = "@rodada.proxima"
 
+[canto]
+tipo = "caixa"
+largura = 150
+ancora = "baixo-esquerda"
+moldura = false
+
 [pausar]
 tipo = "botao"
-em = "botoes"
+em = "canto"
 texto = "@jogo.pausar"

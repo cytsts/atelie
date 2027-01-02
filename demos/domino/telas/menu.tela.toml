@@ -6,31 +6,67 @@ comeca = "continuar"
 
 [quadro]
 tipo = "caixa"
-largura = 600
+largura = 560
+largura_baixa = 1040
+linha_baixa = true
+
+[rosto]
+tipo = "caixa"
+em = "quadro"
+moldura = false
+
+[pedras]
+tipo = "caixa"
+em = "rosto"
+linha = true
+moldura = false
+
+[pedra-a]
+tipo = "imagem"
+em = "pedras"
+figura = "arte/pedras.png"
+recorte = [880, 552, 176, 92]
+largura = 160
+altura = 84
+
+[pedra-b]
+tipo = "imagem"
+em = "pedras"
+figura = "arte/pedras.png"
+recorte = [528, 460, 176, 92]
+largura = 160
+altura = 84
 
 [nome]
 tipo = "texto"
-em = "quadro"
+em = "rosto"
 texto = "@menu.nome"
 tamanho = "titulo"
 lado = "centro"
 
+[botoes]
+tipo = "caixa"
+em = "quadro"
+moldura = false
+
 [continuar]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@menu.continuar"
+destaque = true
 
 [jogar]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@menu.jogar"
+destaque = true
 
 [opcoes]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@opcoes.titulo"
 
 [sair]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@menu.sair"

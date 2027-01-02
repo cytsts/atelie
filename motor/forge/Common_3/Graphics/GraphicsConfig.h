@@ -64,7 +64,7 @@
 #elif defined(__APPLE__)
 #include "Metal/MetalConfig.h"
 #elif defined(__ANDROID__)
-#ifdef ARCH_ARM64
+#if defined(ARCH_ARM64) || defined(ARCH_X64)
 #include "Vulkan/VulkanConfig.h"
 #endif
 #elif defined(NX64)

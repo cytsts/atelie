@@ -51,10 +51,12 @@ public:
     static void write(const LogLine& l) { printf("%s\n", l.write().c_str()), fflush(stdout); }
 
     bool rest() {                                           // o script está parado: a imagem fica como estava, e a janela atende
-        if (!std::exchange(resting, true)) sound.hold(true);
+        if (!std::exchange(resting, true)) hush();
         return breathe();
     }
-    void awake() { if (std::exchange(resting, false)) sound.hold(false); }
+    void awake() { if (std::exchange(resting, false)) hush(); }
+    void background(bool gone) override { outside = gone, hush(); }  // no celular, outro aplicativo ficou na frente
+    void hush() { sound.hold(resting || outside); }
     bool open() override {
         if (!brush.open({"Fonts/NotoSans-Regular.ttf"})) return fail("Falta a letra NotoSans-Regular.ttf ao lado do programa.");
         on_gpu.open(renderer, queue), words.open(renderer, brush);
@@ -157,7 +159,7 @@ private:
     size_t told = 0;
     float waited = 0;
     bool asked = false, followed = false;
-    bool resting = false, drawn = false, kept = false;      // o script está parado; `image` tem um quadro inteiro; e é ele que se mostra de novo
+    bool resting = false, outside = false, drawn = false, kept = false;  // o script está parado; o programa saiu da frente; `image` tem um quadro inteiro; e é ele que se mostra de novo
 };
 int usage(const std::string& why) {
     fprintf(stderr, "%s\nuso: jogador PASTA [--tela LARGURAxALTURA] [--nivel celular|medio|alto] [--recorte ESQUERDA,CIMA,DIREITA,BAIXO] [--semente NÚMERO] [--depurar PORTA|SOQUETE]\n     jogador PASTA --sem-janela [--segura AÇÃO] [--solta AÇÃO] [--passos QUANTOS] [--foto ARQUIVO.png] [--repetir PERCURSO] ... [--gravar PERCURSO]\n     jogador PASTA --ensaio ARQUIVO.png [--segura AÇÃO] [--passos QUANTOS] ...\nas ações são", why.c_str());

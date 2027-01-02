@@ -71,6 +71,9 @@ function dedo(qual) return dedos[qual or 1] end
 function soltou(qual) return not dedos[qual or 1] and antes[qual or 1] ~= nil end
 function cursor() return rato or dedos[1] end
 function janela() return copia(motor.janela) end
+-- A conta do motor: a tela tem 1920 por 1080 medidas, e a linha de 72 nunca fica com menos de 9 mm. `mm`: quantos pontos da janela num milímetro.
+function motor.medida(largura, altura, mm) return math.max(math.min(largura / 1920, altura / 1080), 9 * (mm or 96 / 25.4) / 72) end
+function medida_da_tela() return motor.medida(motor.janela[1], motor.janela[2]) end
 function acao(nome) return seguradas[nome] or 0 end
 function apertou(nome) return apertadas[nome] or false end
 function sortear(de, ate) return math.random(de, ate) end

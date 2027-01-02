@@ -30,6 +30,13 @@ O commit que trouxe o motor tem os arquivos como vieram. Tudo o que mudou está 
 | `LinuxInput.cpp` dá o 5 do teclado numérico | as outras teclas dele chegavam, e a do 5 não virava tecla nenhuma |
 | `stb_image.h` pergunta, a cada bloco do deflate, se pode seguir, quando quem o inclui define `STBI_ZLIB_BLOCK` | um arquivo pequeno com milhões de blocos vazios prendia o programa por minutos |
 | `FileSystem.c` não troca, pela da lista `PathStatement.txt`, a pasta que o programa escolheu antes | o programa instalado grava os registros e a memória das sombras na pasta da pessoa, e não na do sistema |
+| `VulkanConfig.h`, `AndroidInput.cpp` e `AndroidBase.cpp` deixam de fora as bibliotecas da Google com `ATELIE_NO_AGDK` | delas só há os cabeçalhos aqui, e sem isso o aplicativo não se liga |
+| `GraphicsConfig.h` aceita o Vulkan no Android também em x86-64 | é o processador do emulador |
+| `AndroidFileSystem.cpp` abre pelo nome o arquivo que está fora do APK, e grava na pasta que só o aplicativo vê | o caminho saía com a pasta escrita duas vezes, e a outra pasta se abre pelo cabo |
+| `android_native_app_glue.c` dá 8 MB de pilha à linha do jogo | vinha com 1 MB, e no Linux são 8 |
+| `AndroidBase.cpp` dorme até chegar um evento quando o jogo não está na frente, e avisa por `gActiveChanged` quando ele sai e volta | o laço girava sem parar: 22% de um núcleo em segundo plano |
+| `AndroidBase.cpp` só refaz os alvos com a janela aberta; `AndroidWindow.cpp` só volta a desenhar com o foco | girar e sair logo depois refazia tudo numa janela morta, e o jogo andava atrás da tela de bloqueio |
+| `AndroidInput.cpp` entrega o voltar do sistema como Esc, por um quadro | ele fechava o jogo no meio de um menu |
 | `ReloadClient.cpp` não veio; `no-reload.cpp` fica no lugar | ele recarrega sombras pela rede, e um acento no teclado brasileiro derrubava o programa |
 
 `gpu.cfg`, que escolhe a qualidade para cada placa, saiu do exemplo `01_Transformations`.
@@ -40,15 +47,8 @@ O commit que trouxe o motor tem os arquivos como vieram. Tudo o que mudou está 
 cmake -S . -B build -G Ninja && cmake --build build
 ```
 
-Para Android, com o NDK 29 na variável `ANDROID_NDK_HOME`:
-
-```
-cmake -S . -B build-android -G Ninja -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-29
-cmake --build build-android
-```
-
-No Android sai só a biblioteca. Para virar aplicativo faltam o Swappy, o Paddleboat e o Memory Advice, da Google: aqui estão os cabeçalhos,
-não as bibliotecas prontas. Isso é do marco 0.2.
+Para Android, quem chama o CMake é `ferramentas/apk.py`: [exportar.md](../../docs/exportar.md). Do Swappy, do Paddleboat e do Memory Advice, da Google,
+vieram só os cabeçalhos, e por isso eles ficam desligados: sem controle de jogo, e com o ritmo dos quadros que o sistema der.
 
 No Linux, as bibliotecas do sistema (X11, GTK 3, libudev e Vulkan) já vêm num desktop comum. Os cabeçalhos estão em `motor/sistema/`, e
 ninguém precisa instalar pacote de desenvolvimento.

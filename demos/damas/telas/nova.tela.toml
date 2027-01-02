@@ -8,44 +8,69 @@ volta = "voltar"
 [quadro]
 tipo = "caixa"
 largura = 640
+largura_baixa = 1100
+
+[listas]
+tipo = "caixa"
+em = "quadro"
+moldura = false
+linha_baixa = true
 
 [adversario]
 tipo = "lista"
-em = "quadro"
+em = "listas"
 itens = ["@nova.maquina", "@nova.pessoa"]
 escolhido = 1
-linhas = 2
+linhas = 4
+quebra = true
+
+[maquina]
+tipo = "caixa"
+em = "listas"
+moldura = false
 
 [nome-nivel]
 tipo = "texto"
-em = "quadro"
+em = "maquina"
 texto = "@nova.nivel"
 
 [nivel]
 tipo = "lista"
-em = "quadro"
+em = "maquina"
 itens = ["@nova.facil", "@nova.medio", "@nova.dificil"]
 escolhido = 2
 linhas = 3
 
+[primeiro]
+tipo = "caixa"
+em = "listas"
+moldura = false
+
 [nome-comeca]
 tipo = "texto"
-em = "quadro"
+em = "primeiro"
 texto = "@nova.comeca"
 
 [comeca]
 tipo = "lista"
-em = "quadro"
+em = "primeiro"
 itens = ["@nova.voce", "@nova.outro"]
 escolhido = 1
-linhas = 2
+linhas = 4
+quebra = true
+
+[botoes]
+tipo = "caixa"
+em = "quadro"
+moldura = false
+linha_baixa = true
 
 [comecar]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@menu.jogar"
 
 [voltar]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@opcoes.voltar"

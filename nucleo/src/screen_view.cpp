@@ -77,6 +77,10 @@ struct Painter {
     }
 
     bool focused(const Screens::Spot& s) const { return all.focused() == &o && o.focus == s.id; }
+    bool main(const Control& c) const {                     // o botão principal: o primeiro com `destaque` que pode ser usado
+        for (const Control& k : screen.controls()) if (k.kind == Control::Button && k.yes("destaque") && k.on()) return &k == &c;
+        return false;
+    }
     void paint(const Screens::Spot& s, const Control& c) {
         const bool on = c.on(), pressed = all.is_pressed(o, s.id), focus = focused(s);
         const Color ink = on || !c.acts() ? t.text : with(t.quiet, .55f);
@@ -92,12 +96,13 @@ struct Painter {
             }
             case Control::Picture: case Control::Figure: figure(s, c, c.acts() && !on, pressed); break;
             case Control::Button: {
-                fill(on ? pressed ? t.pressed : t.control : with(t.control, .5f), s.all);
+                const bool first = main(c);
+                fill(first ? with(t.accent, pressed ? .75f : 1) : on ? pressed ? t.pressed : t.control : with(t.control, .5f), s.all);
                 Region r = within(s.all, 20);
                 if (const float side = s.all.h * .7f; picture(c, {r.x, r.y + (r.h - side) / 2, side, side}, on ? 1 : .4f)) r.x += side + 12 * u, r.w -= side + 12 * u;
                 const std::string words = all.say(c.text("texto"));
                 const float letter = t.body * u, wide = brush.measure(words, letter).x;
-                line(words, ink, r, Align::Center, wide > r.w ? std::max(letter * r.w / wide * .98f, t.small * u) : letter);  // a letra encolhe um pouco antes de o texto ser cortado
+                line(words, first ? t.on_accent : ink, r, Align::Center, wide > r.w ? std::max(letter * r.w / wide * .98f, t.small * u) : letter);  // a letra encolhe um pouco antes de o texto ser cortado
                 break;
             }
             case Control::Switch: {
@@ -179,7 +184,7 @@ void draw_screens(Brush& brush, Screens& screens) {
             p.paint(spot, c), cut(from, spot);
         }
         // O anel do foco por último: na grade e na mão, a vizinha o cobriria.
-        for (const Screens::Spot& spot : o.spots) if (p.focused(spot) && spot.box >= 0 && spot.seen.h > 0) { const size_t from = brush.quads.size(); p.ring(spot.all, t.accent, 4), cut(from, spot); }
+        for (const Screens::Spot& spot : o.spots) if (p.focused(spot) && spot.box >= 0 && spot.seen.h > 0) { const size_t from = brush.quads.size(); p.ring(spot.all, p.main(*s->find(spot.id)) ? t.text : t.accent, 4), cut(from, spot); }
     }
 }
 }  // namespace atelie

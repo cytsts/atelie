@@ -116,7 +116,7 @@ extern "C"
         }                                                              \
     }
 
-#if defined(ANDROID) && !defined(QUEST_VR)
+#if defined(ANDROID) && !defined(QUEST_VR) && !defined(ATELIE_NO_AGDK)
 #define GFX_ENABLE_SWAPPY
 #endif
 

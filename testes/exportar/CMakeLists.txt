@@ -12,6 +12,16 @@ set(used "${CMAKE_SOURCE_DIR}/ferramentas/exportar.py" "${CMAKE_SOURCE_DIR}/ferr
 add_test(NAME export COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/package.py" $<TARGET_FILE:atelie_probe> $<TARGET_FILE:colisao> $<TARGET_FILE:atelie_sound_test>)
 set_tests_properties(export PROPERTIES REQUIRED_FILES "${used}")
 
+# O APK, sem aparelho: precisa do kit do Android em ANDROID_HOME.
+add_test(NAME export_android COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/android.py")
+set_tests_properties(export_android PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120 REQUIRED_FILES "${used};${CMAKE_SOURCE_DIR}/ferramentas/apk.py;${CMAKE_SOURCE_DIR}/motor/android/AndroidManifest.xml")
+
+# Cem idas e voltas num aparelho, em cinco partes de vinte. Só roda com o aparelho em ATELIE_APARELHO e o kit em ANDROID_HOME.
+foreach(part sair bloquear girar dobrar fechado)
+  add_test(NAME export_device_${part} COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/device.py" ${part})
+  set_tests_properties(export_device_${part} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900 RUN_SERIAL TRUE REQUIRED_FILES "${used};${CMAKE_SOURCE_DIR}/ferramentas/apk.py")
+endforeach()
+
 # O .deb e o .rpm: o que há dentro, instalar e desinstalar numa raiz de mentira, e a receita do .rpm.
 find_program(DPKG_DEB dpkg-deb)
 if(DPKG_DEB)

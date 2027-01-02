@@ -112,6 +112,7 @@ private:
     int keys() const;                                       // a tela que recebe as teclas, ou −1
     void release_all() { held = ScreenInput{.x = 2, .y = 2, .confirm = true, .back = true, .previous = true, .next = true}, press = {}, ignore_finger = true; }
     void lay(Shown&);
+    bool aside(const Control& box) const;                   // o que está na caixa vai lado a lado
     float tall(const GameScreen&, const Control&, float width);
     float row_of(const Control& list, float width, std::vector<std::string>* lines = nullptr);  // a altura de cada linha dela; `lines`: como cada uma quebrou
     void place(const GameScreen&, Shown&, const Control&, Region, int box, Region clip);
@@ -133,6 +134,7 @@ private:
 
     std::map<std::string, GameScreen, std::less<>> known;
     std::vector<Shown> opened;
+    bool low = false;                                       // da tela que se arruma agora: uma coluna não cabe na altura, e `linha_baixa` vale
     float squeeze = 1;                                      // da tela que se arruma agora: quanto as grades e as fileiras encolhem para tudo caber
     std::map<std::tuple<std::string, float, float, float>, std::vector<std::string>> wrapped;
     struct { bool on = false, rolling = false, sliding = false, inside = false; std::string screen, id, roller; Vec2 from, at; } press;

@@ -85,8 +85,7 @@ Rode `python3 arte/pintar.py`.
 
 ## 7. As cenas
 
-Nas duas, a câmera do molde e o bordado, em `y = -392` e `392`: fora do que se vê com a janela deitada. Na do menu há uma roda de 14 pedras em volta do quadro, que encaixam e não se repetem, de
-158,4 por 82,8: 65, 54, 43 e 32 em cima, com `y = -272` e `x = -231, -77, 77, 231`; 21, 10 e 60 à direita, com `x = 270` e `y = -154, 0, 154`; 64, 42, 20 e 50 embaixo, da direita para a esquerda; 53, 31 e 61 à esquerda, de baixo para cima. O nome do jogo está em
+Nas duas, a câmera do molde e o bordado, em `y = -392` e `392`: fora do que se vê com a janela deitada. No menu, as pedras ficam no título da tela: o 6-5 e o 5-3, que encaixam. O nome do jogo está em
 `menu.nome`, nos dois idiomas; o de `projeto.toml` é o da janela e o da pasta das partidas.
 
 ## 8. O que a tela lê e chama
@@ -143,9 +142,9 @@ toque só apressa a animação. O que espera é o que o script pediu com `mesa.d
 | Tela | O que tem |
 |---|---|
 | `nova` | as listas `modo` (em dupla, sozinho, x1 com monte e x1 sem) e `nivel`, que começa no médio. Os dois nomes vão em `menu.escolhas`, na cena do menu |
-| `placar`, que não prende | três caixas de 325. Em cima à esquerda, `vez` e, menor, `aviso`, uma linha para cada um que passou ou comprou. Em cima à direita, `pontos` e, menor, `meta`. Embaixo à direita, `pausar` |
-| `passe` | embaixo à direita: `motivo`, com os números que faltam, `passar`, que vira "comprar" quando há monte, e `pausar` |
-| `rodada` | nos mesmos três cantos: como acabou e quanto vale; o que sobrou em cada mão, menor, e o placar; `proxima` e `pausar` |
+| `placar`, que não prende | caixas do tamanho do texto. Em cima à esquerda, `vez` e, menor, `pontos`. Em cima à direita, só o botão `pausar`. Embaixo à esquerda, `aviso`: quem passou ou comprou, um por vez, por 2,5 s |
+| `passe` | embaixo à direita, só o botão `passar`, que vira "Comprar" quando há monte. Em cima à direita, `pausar` |
+| `rodada` | nos cantos: como acabou e quanto vale; o que sobrou em cada mão, menor, e o placar; `proxima` e `pausar` |
 | `fim` | "Vitória!" ou "Derrota", no tamanho de título; quem venceu; e, menor, como a última rodada acabou. Ao lado, o que sobrou e o placar. Embaixo, `de-novo` e `menu` |
 
 Assim a mesa fica à vista com a janela deitada e em pé. `placar`, `passe`, `rodada` e `fim` têm `fundo = 0`. Antes de abrir `rodada` e `fim`, feche `placar`.

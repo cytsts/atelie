@@ -5,4 +5,5 @@ nome = "Coleção de mesa"
 cena = "cenas/estante.cena.toml"
 pontos_por_metro = 100
 janela = [1280, 720]
+celular.gira = true
 idioma.base = "pt-BR"

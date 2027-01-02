@@ -28,7 +28,9 @@
 #include <android/native_activity.h>
 #include <android/native_window_jni.h>
 #include <ctime>
+#if !defined(ATELIE_NO_AGDK)
 #include <memory_advice/memory_advice.h>
+#endif
 #include <sys/system_properties.h>
 #include <unistd.h>
 
@@ -93,6 +95,9 @@ extern IApp* pWindowAppRef;
 extern bool  windowReady;
 extern bool  isActive;
 extern bool  isLoaded;
+
+// Atelie: called when the app leaves the front (false) and when it comes back (true).
+void (*gActiveChanged)(bool active) = NULL;
 extern bool  initWindowSystem(android_app* pAndroidApp, JNIEnv* pJavaEnv);
 extern void  exitWindowSystem();
 
@@ -161,6 +166,7 @@ extern "C" jint AndroidAttachToCurrentThread(WindowDesc* pWindow, JNIEnv** ppEnv
     return pWindow->handle.activity->vm->AttachCurrentThread(ppEnv, NULL);
 }
 
+#if !defined(ATELIE_NO_AGDK)
 // this callback is called only for states other then MEMORYADVICE_STATE_OK.
 void memoryStateWatcherCallback(MemoryAdvice_MemoryState state, void* userData)
 {
@@ -190,6 +196,7 @@ void memoryStateWatcherCallback(MemoryAdvice_MemoryState state, void* userData)
     }
     gMemoryState = tfState;
 }
+#endif
 
 bool getBenchmarkArguments(android_app* pAndroidApp, JNIEnv* pJavaEnv, int& frameCount, char* benchmarkOutput)
 {
@@ -652,6 +659,7 @@ int AndroidMain(void* param, IApp* app)
     pApp = app;
     pWindowAppRef = app;
 
+#if !defined(ATELIE_NO_AGDK)
     MemoryAdvice_ErrorCode code = MemoryAdvice_init(pMainJavaEnv, gWindow.handle.activity->clazz);
     if (code == MEMORYADVICE_ERROR_OK)
     {
@@ -662,6 +670,7 @@ int AndroidMain(void* param, IApp* app)
             LOGF(eWARNING, "Unable to register Memory Advice watcher.");
         }
     }
+#endif
 
     // Used for automated testing, if enabled app will exit after DEFAULT_AUTOMATION_FRAME_COUNT (240) frames
 #ifdef AUTOMATED_TESTING
@@ -759,6 +768,7 @@ int AndroidMain(void* param, IApp* app)
 
     bool baseSubsystemAppDrawn = false;
     bool quit = false;
+    bool wasActive = true;
 
     while (!quit)
     {
@@ -769,7 +779,9 @@ int AndroidMain(void* param, IApp* app)
         int                  events;
         android_poll_source* source;
 
-        if (ALooper_pollOnce(windowReady ? 1 : 0, NULL, &events, (void**)&source) >= 0)
+        // Atelie: with nothing to draw and nothing to unload, sleep until the system sends an event.
+        const bool idle = !(windowReady && isActive) && !(isLoaded && !windowReady) && !gShutdownRequested && !android_app->destroyRequested;
+        if (ALooper_pollOnce(idle ? -1 : windowReady ? 1 : 0, NULL, &events, (void**)&source) >= 0)
         {
             if (source != NULL)
             {
@@ -806,6 +818,13 @@ int AndroidMain(void* param, IApp* app)
 
         handleMessages(&gWindow);
 
+        if (wasActive != (windowReady && isActive))
+        {
+            wasActive = !wasActive;
+            if (gActiveChanged)
+                gActiveChanged(wasActive);
+        }
+
         if (gBackKeyPressed)
         {
             OnBackKeyPressed(android_app);
@@ -823,7 +842,7 @@ int AndroidMain(void* param, IApp* app)
         updateBaseSubsystems(android_app, deltaTime, baseSubsystemAppDrawn);
         baseSubsystemAppDrawn = false;
 
-        if (isActive && isLoaded && gResetDescriptor.mType != RESET_TYPE_NONE)
+        if (windowReady && isActive && isLoaded && gResetDescriptor.mType != RESET_TYPE_NONE)
         {
             gReloadDescriptor.mType = RELOAD_TYPE_ALL;
 
@@ -884,7 +903,7 @@ int AndroidMain(void* param, IApp* app)
             continue;
         }
 
-        if (isActive && isLoaded && gReloadDescriptor.mType != RELOAD_TYPE_ALL)
+        if (windowReady && isActive && isLoaded && gReloadDescriptor.mType != RELOAD_TYPE_ALL)
         {
             Timer t;
             initTimer(&t);

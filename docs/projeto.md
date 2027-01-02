@@ -39,7 +39,7 @@ pontos_por_metro = 16
 janela = [1280, 720]
 ```
 
-`janela` pode faltar: fica em 1280 × 720. Um módulo do jogo guarda aqui o que for dele: `som.volume = 0.8`, de 0 a 4, é o volume
+`janela` pode faltar: fica em 1280 × 720. No celular, é ela que diz se a tela fica deitada ou em pé; com `celular.gira = true`, a tela acompanha o aparelho. Um módulo do jogo guarda aqui o que for dele: `som.volume = 0.8`, de 0 a 4, é o volume
 de tudo ao abrir. Arquivo com defeito é recusado com a linha.
 
 **O metro.** A cena 2D mede em pontos, e `pontos_por_metro` diz quantos valem um metro. No molde são 16, o lado de um azulejo, e o personagem, de 28
@@ -290,4 +290,4 @@ A que falta, erra ou não serve fica de fora com um aviso, com o arquivo e a lin
 - **Recarregar sozinho.** Mudou um arquivo, abra o jogo de novo.
 - **Deslizar entre passos.** Numa tela de mais de 60 quadros por segundo, o movimento continua em 60.
 - **Girar a câmera.**
-- **Cena 3D,** que é da tarefa 3.11, e **celular,** que está adiado.
+- **Cena 3D,** que é da tarefa 7.9, e **celular,** que está adiado.

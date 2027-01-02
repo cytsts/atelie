@@ -87,9 +87,10 @@ local function x_da_mao(i) return (i - (#jogo.hands[EU] + 1) / 2) * passo_da_mao
 local function y_da_mao(serve) return MAO_Y - (serve and 12 or 0) end  -- a que serve fica um pouco mais alta
 
 local function mede()                                        -- a janela mudou de tamanho: arruma tudo de novo
-  local agora = janela()
-  if arranjo and arranjo.janela[1] == agora[1] and arranjo.janela[2] == agora[2] then return false end
-  arranjo = arranja(agora[1], agora[2])
+  local agora, medida = janela(), medida_da_tela()
+  if arranjo and arranjo.janela[1] == agora[1] and arranjo.janela[2] == agora[2] and arranjo.medida == medida then return false end
+  arranjo = arranja(agora[1], agora[2], medida)
+  arranjo.medida = medida
   arranjo.janela = agora
   return true
 end
@@ -144,6 +145,17 @@ local function arruma(segundos)
   end
   for i = 1, regras.left_to_draw(jogo) do mover(verso("monte", i), {arranjo.monte[1], arranjo.monte[2] + i * 12}) end
   for i = regras.left_to_draw(jogo) + 1, versos.monte or 0 do mudar(verso("monte", i), "imagem.visivel", false) end
+  if jogo.mode == "draw" then                                -- quantas há no monte, em cima dele
+    if not feitas.quantas then
+      feitas.quantas = true
+      criar{nome = "Quantas no monte", numero = "quantas"}
+      imagem("quantas", "numeros.png", 50)
+      mudar("quantas", "imagem.tamanho", {44, 32})
+    end
+    mudar("quantas", "imagem.visivel", #jogo.stock > 0)
+    mudar("quantas", "imagem.pedaco", {#jogo.stock * 88, 0, 88, 64})
+    mover("quantas", {arranjo.monte[1], arranjo.monte[2] - 22})
+  end
   mudar("vez", "imagem.visivel", jogo.phase == "playing" and jogo.turn ~= EU)
   if jogo.turn ~= EU then mover("vez", {arranjo.lugares[cadeira(jogo.turn)].x, arranjo.lugares[cadeira(jogo.turn)].y}) end
 end
@@ -158,31 +170,43 @@ local function em_linhas(quantos)                            -- "Você e Beto 2"
   for lado, quanto in ipairs(quantos) do partes[lado] = nome_do_lado(lado) .. " " .. quanto end
   return #partes == 2 and table.concat(partes, "\n") or partes[1] .. ", " .. partes[2] .. "\n" .. partes[3] .. ", " .. partes[4]
 end
-local function numeros(lista)                                -- "3", ou "3 nem 5"
-  return #lista == 1 and tostring(lista[1]) or texto("jogo.nem", lista[1], lista[2])
-end
 local function pontas()
   local um, dois = regras.ends(jogo.line)
   return um == dois and {um} or {um, dois}
 end
 
+-- Quem passou ou comprou, um de cada vez: cada aviso fica o tempo de ler, e some.
+local DURA = 2.5
+local avisado, resta = 0, 0                                  -- qual de `passes` está na tela, e por quantos segundos ainda
+local a_vista = false                                        -- se o aviso está na tela
+local function esquece_avisos() passes, avisado, resta = {}, 0, 0 end
+local function avisa()
+  local um = resta > 0 and passes[avisado]
+  a_vista = um and true or false
+  mudar_na_tela("recado", "visivel", a_vista, "placar")
+  if not um then return end
+  mudar_na_tela("aviso", "texto", um.comprou and texto("jogo.comprou", nome(um.quem), um.comprou)
+    or texto("jogo.passou", nome(um.quem)) .. "\n" .. texto("jogo.sem", #um.pontas == 1 and um.pontas[1] or texto("jogo.e", um.pontas[1], um.pontas[2])), "placar")
+end
+local function corre_aviso(segundos)
+  resta = math.max(0, resta - segundos)
+  if resta > 0 then return end
+  local outro = avisado < #passes
+  if outro then avisado, resta = avisado + 1, DURA end
+  if outro or a_vista then avisa() end
+end
+
+local function meta() mudar_na_tela("meta", "texto", texto("jogo.meta", jogo.round, jogo.target), "pausa") end  -- só na pausa: na mesa, seria texto a mais
+
 local function textos()
+  meta()
   local vez = "@jogo.vez|" .. nome(jogo.turn)
   if jogo.turn == EU then
-    vez = escolhida and "@jogo.escolha" or lances()[1].draw and "@jogo.compre" or lances()[1].pass and "@jogo.nada_serve" or "@jogo.sua_vez"
-    if #jogo.line == 0 then vez = jogo.round > 1 and "@jogo.saia" or jogaveis()[66] and "@jogo.saia_seis" or "@jogo.saia_maior" end
+    vez = escolhida and "@jogo.escolha" or not lances()[1].tile and "@jogo.nada_serve" or #jogo.line == 0 and "@jogo.saia" or "@jogo.sua_vez"
   end
   mudar_na_tela("vez", "texto", vez, "placar")
-  local avisos = {}
-  for i, um in ipairs(passes) do
-    avisos[i] = um.comprou and texto("jogo.comprou", nome(um.quem), um.comprou)
-      or texto("jogo.passou", nome(um.quem), #um.pontas == 1 and um.pontas[1] or texto("jogo.e", um.pontas[1], um.pontas[2]))
-  end
-  mudar_na_tela("aviso", "visivel", #avisos > 0, "placar")
-  mudar_na_tela("aviso", "texto", table.concat(avisos, "\n"), "placar")
   mudar_na_tela("pontos", "texto", em_linhas(jogo.score), "placar")
-  local meta = texto("jogo.meta", jogo.round, jogo.target)
-  mudar_na_tela("meta", "texto", jogo.mode == "draw" and meta .. "\n" .. texto("jogo.monte", #jogo.stock) or meta, "placar")
+  avisa()
 end
 
 -- As pedras da mão e, com uma escolhida, as duas pontas da mesa.
@@ -217,24 +241,19 @@ local function guarda()
   salvar.guarda(partida)
 end
 
--- A rodada em palavras: que batida foi, de quem, e o que sobrou em cada mão.
+-- A rodada em palavras: que batida foi, de quem, e o que sobrou em cada mão, na ordem do placar.
 local function conta_da_rodada(tela)
+  meta()
   local fim = jogo.result
   local autor = fim.player and (fim.kind == "blocked" and fim.player == EU and texto("jogo.voce_no_meio") or nome(fim.player))
-  mudar_na_tela("rodada", "texto", autor and texto("rodada." .. fim.kind, autor) or texto("rodada.tie"), tela)
+  local diz = autor and texto("rodada." .. fim.kind, autor) or texto("rodada.tie")
+  if tela == "rodada" then diz = diz .. "\n" .. (fim.side and texto("rodada.vale", nome_do_lado(fim.side), fim.points) or texto("rodada.nada")) end
+  mudar_na_tela("rodada", "texto", diz, tela)
   local soma = em_dupla() and {fim.pips[1] + fim.pips[3], fim.pips[2] + fim.pips[4]} or fim.pips
-  mudar_na_tela("sobrou", "texto", texto("rodada.sobrou") .. "\n" .. em_linhas(soma), tela)
-  if tela == "rodada" then
-    local vale = fim.side and texto(fim.points == 1 and "rodada.vale_um" or "rodada.vale", nome_do_lado(fim.side), fim.points) or texto("rodada.nada")
-    mudar_na_tela("vale", "texto", vale, tela)
-  end
-  mudar_na_tela("placar-da-rodada", "texto", texto("rodada.placar") .. "\n" .. em_linhas(jogo.score), tela)
+  mudar_na_tela("placar-da-rodada", "texto", texto("rodada.sobrou", table.concat(soma, ", ")) .. "\n" .. em_linhas(jogo.score), tela)
 end
 
-local function motivo_do_passe()
-  mudar_na_tela("motivo", "texto", texto("passe.motivo", numeros(pontas())), "passe")
-  mudar_na_tela("passar", "texto", lances()[1].draw and "@passe.comprar" or "@passe.passar", "passe")
-end
+local function botao_do_passe() mudar_na_tela("passar", "texto", lances()[1].draw and "@passe.comprar" or "@passe.passar", "passe") end
 
 local function acaba()
   fechar_tela("placar")
@@ -247,7 +266,6 @@ local function acaba()
     tocar(ganhei and "som/vitoria.wav" or "som/derrota.wav")
     abrir_tela("fim")
     mudar_na_tela("resultado", "texto", ganhei and "@fim.vitoria" or "@fim.derrota", "fim")
-    mudar_na_tela("quem", "texto", texto(em_dupla() and "fim.dupla" or "fim.um", nome_do_lado(jogo.winner)), "fim")
     conta_da_rodada("fim")
   end
 end
@@ -266,7 +284,7 @@ local function continua()                                    -- depois que tudo 
     mesa.pensa("maquina", {visao = regras.view(jogo, jogo.turn), nivel = partida.escolhas.nivel, semente = jogo.machine_seed}, joga_maquina)
   elseif obrigado then
     abrir_tela("passe")
-    motivo_do_passe()
+    botao_do_passe()
   end
 end
 
@@ -276,6 +294,7 @@ local function compra(quem)
   if quem ~= EU then
     if not (ultimo and ultimo.comprou) then ultimo = {quem = quem, comprou = 0} passes[#passes + 1] = ultimo end
     ultimo.comprou = ultimo.comprou + 1
+    avisado, resta = #passes, DURA
   end
   guarda()
   tocar("som/escolher.wav")
@@ -295,7 +314,7 @@ end
 function joga(lance)
   local quem = jogo.turn
   local antes = lance.tile and quem ~= EU and ler("verso-" .. quem .. "-" .. #jogo.hands[quem], "lugar.em")
-  if quem == EU then passes = {} end
+  if quem == EU then esquece_avisos() end
   if lance.pass then passes[#passes + 1] = {quem = quem, pontas = pontas()} end
   assert(regras.play(jogo, lance))
   if lance.draw then compra(quem) return end
@@ -379,6 +398,7 @@ function comeco()
 end
 
 function passo(segundos)
+  corre_aviso(segundos)
   if not mesa.ocupada() and mede() then
     arruma()
     if jogo.phase == "playing" then lugares() end
@@ -399,11 +419,12 @@ function acionou(nome_do_botao, _, tela)
   elseif tela == "rodada" and nome_do_botao == "proxima" then
     tocar("som/clique.wav")
     assert(regras.next_round(jogo))
-    esquerda, passes = 0, {}
+    esquerda = 0
+    esquece_avisos()
     guarda()
     abrir("cenas/jogo.cena.toml")
   elseif nome_do_botao == "seguir" then                      -- na pausa, a pessoa pode ter trocado o idioma: o que este arquivo escreveu, escreve de novo
     if jogo.phase == "playing" then textos() else conta_da_rodada("rodada") end
-    if #jogo.line > 0 then motivo_do_passe() end
+    botao_do_passe()
   end
 end

@@ -7,21 +7,22 @@ volta = "pausar"
 
 [quadro]
 tipo = "caixa"
-largura = 325
+largura = 200
 ancora = "baixo-direita"
-
-[motivo]
-tipo = "texto"
-em = "quadro"
-texto = ""
-lado = "centro"
+moldura = false
 
 [passar]
 tipo = "botao"
 em = "quadro"
 texto = "@passe.passar"
 
+[canto]
+tipo = "caixa"
+largura = 150
+ancora = "cima-direita"
+moldura = false
+
 [pausar]
 tipo = "botao"
-em = "quadro"
+em = "canto"
 texto = "@jogo.pausar"

@@ -593,7 +593,7 @@ std::vector<StoryFunction> story_functions(Story& story, const Tales& tales, std
     const auto number = [](const Arguments& with, const char* f) { return *with.find(f)->second.as<double>(); };
     const auto no = [](std::string why) { return ScriptReply{std::nullopt, std::move(why)}; };
     const Rule key{"nome", "como está em eventos/estado.toml", Rule::Text, 1, 80}, item{"item", "o nome fixo da ficha", Rule::Text, 1, 80}, table{"grupo", "{heroes, bag, money}", Rule::Text, 0, double(Data::MostText)};
-    const auto known = [&tales](const auto& all, const std::string& name, const char* what) { return all.contains(name) ? "" : std::string(what) + " " + name + " não está em eventos/estado.toml"; };
+    const auto known = [](const auto& all, const std::string& name, const char* what) { return all.contains(name) ? "" : std::string(what) + " " + name + " não está em eventos/estado.toml"; };
     const auto receive = [&s, &tales](const std::string& text) {
         std::string why;
         const auto g = read_data(text, why);

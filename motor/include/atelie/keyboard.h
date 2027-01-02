@@ -23,6 +23,7 @@ public:
     bool focused = true;
 
 private:
+    void look(_XDisplay*, bool* physical);                  // as que estão apertadas de verdade
     bool now[Count] = {}, before[Count] = {}, was_stuck[Count] = {};
     unsigned char from_code[256] = {};                      // a tecla do motor de cada tecla do teclado; zero é nenhuma
     bool known[Count] = {}, mapped = false, had_focus = false;

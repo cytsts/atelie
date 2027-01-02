@@ -8,32 +8,51 @@ volta = "voltar"
 [quadro]
 tipo = "caixa"
 largura = 600
+largura_baixa = 1040
+
+[listas]
+tipo = "caixa"
+em = "quadro"
+moldura = false
+linha_baixa = true
 
 [modo]
 tipo = "lista"
-em = "quadro"
+em = "listas"
 itens = ["@nova.dupla", "@nova.sozinho", "@nova.compra", "@nova.duelo"]
 escolhido = 1
 linhas = 4
 
+[maquina]
+tipo = "caixa"
+em = "listas"
+moldura = false
+
 [nome-nivel]
 tipo = "texto"
-em = "quadro"
+em = "maquina"
 texto = "@nova.nivel"
 
 [nivel]
 tipo = "lista"
-em = "quadro"
+em = "maquina"
 itens = ["@nova.facil", "@nova.medio", "@nova.dificil"]
 escolhido = 2
 linhas = 3
 
-[comecar]
-tipo = "botao"
+[botoes]
+tipo = "caixa"
 em = "quadro"
-texto = "@menu.jogar"
+moldura = false
+linha = true
 
 [voltar]
 tipo = "botao"
-em = "quadro"
+em = "botoes"
 texto = "@opcoes.voltar"
+
+[comecar]
+tipo = "botao"
+em = "botoes"
+texto = "@menu.jogar"
+destaque = true

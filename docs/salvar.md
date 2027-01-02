@@ -174,4 +174,4 @@ a partida de antes, que já virou `.antes`, volta como `Restored`.
 - Gravar demora o tempo do disco, no mesmo quadro. Ninguém mediu ainda uma partida grande num celular.
 - A cópia de segurança é uma só: a gravação anterior.
 - Duas gravações ao mesmo tempo no mesmo espaço, de dois programas ou de duas threads, não foram testadas.
-- No Android ainda não rodou: só usa o que ele também tem, arquivos e pastas do padrão do C++ e do POSIX.
+- No Android, gravou e continuou no emulador. Num celular, ainda não rodou.

@@ -161,6 +161,14 @@ def end():
     return picture.fill(line([(42, 26), (42, 58)], 8) + line([(26, 42), (58, 42)], 8), 0xFFFFFF)
 
 
+def numbers():
+    """De 0 a 14, um por pedaço: quantas pedras há no monte."""
+    picture, font = Picture(15 * 88, 64), Font(HERE.parents[2] / "motor/fonts/NotoSans-Regular.ttf")
+    for number in range(15):
+        picture.fill(box(number * 88 + 6, 2, 76, 60, round=30), INK, .85).fill(letters(str(number), number * 88 + 44, 47, 42, font), IVORY)
+    return picture
+
+
 def hem():
     """O bordado do pano, acima e abaixo da mesa: só aparece na janela em pé, que tem altura sobrando."""
     picture = Picture(720, 48).fill(line([(0, 6), (720, 6)], 3) + line([(0, 42), (720, 42)], 3), GOLD, .45)
@@ -171,7 +179,7 @@ def hem():
 
 PICTURES = {
     "fundo.png": table, "foco.png": focus, "pedras.png": lambda: sheet(1), "pedras-da-mesa.png": lambda: sheet(.6), "verso.png": back, "vez.png": turn, "passou.png": knock,
-    "ponta.png": end, "bordado.png": hem, **{f"lugar-{letter}-{side}.png": (lambda letter=letter, color=color: seat(letter, color)) for letter in NAMES for side, color in (("nos", GOLD), ("eles", CORAL))},
+    "ponta.png": end, "bordado.png": hem, "numeros.png": numbers, **{f"lugar-{letter}-{side}.png": (lambda letter=letter, color=color: seat(letter, color)) for letter in NAMES for side, color in (("nos", GOLD), ("eles", CORAL))},
 }
 
 if __name__ == "__main__":

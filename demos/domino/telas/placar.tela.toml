@@ -6,7 +6,7 @@ prende = false
 
 [placar]
 tipo = "caixa"
-largura = 325
+largura = 250
 ancora = "cima-esquerda"
 
 [vez]
@@ -14,41 +14,38 @@ tipo = "texto"
 em = "placar"
 texto = ""
 
-[aviso]
+[pontos]
 tipo = "texto"
 em = "placar"
 texto = ""
-visivel = false
 tamanho = "pequeno"
 
 [sem-guardar]
 tipo = "texto"
 em = "placar"
 texto = "@guardar.sem"
-visivel = false
-
-[partida]
-tipo = "caixa"
-largura = 325
-ancora = "cima-direita"
-
-[pontos]
-tipo = "texto"
-em = "partida"
-texto = ""
-
-[meta]
-tipo = "texto"
-em = "partida"
-texto = ""
 tamanho = "pequeno"
+visivel = false
 
 [botoes]
 tipo = "caixa"
-largura = 325
-ancora = "baixo-direita"
+largura = 150
+ancora = "cima-direita"
+moldura = false
 
 [pausar]
 tipo = "botao"
 em = "botoes"
 texto = "@jogo.pausar"
+
+[recado]
+tipo = "caixa"
+largura = 250
+ancora = "baixo-esquerda"
+visivel = false
+
+[aviso]
+tipo = "texto"
+em = "recado"
+texto = ""
+tamanho = "pequeno"

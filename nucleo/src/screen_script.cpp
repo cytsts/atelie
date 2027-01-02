@@ -64,6 +64,8 @@ std::vector<ScriptFunction> screen_functions(Screens& screens) {
     offer("ler_da_tela", "Diz o valor de um campo do que está na tela.", {control, field, which}, "o valor, ou nada se não há esse campo", [with_screen](const Arguments& with) {
         return with_screen(with, [&](GameScreen& s) { return ScriptReply{s.read(text(with, "nome"), text(with, "campo")), ""}; });
     });
+    offer("medida_da_tela", "Diz quantos pontos da janela vale agora uma medida dos arquivos .tela.toml, para a cena deixar livre o lugar de uma caixa. No celular ela cresce com o dedo.", {}, "o número",
+          [&screens](const Arguments&) { return ScriptReply{Value(double(screens.unit() * screens.space.scale)), ""}; });
     offer("tirar_da_tela", "Tira uma coisa da tela, com o que está dentro dela.", {control, which}, "", [with_screen, does](const Arguments& with) {
         return with_screen(with, [&](GameScreen& s) { return does(s.remove(text(with, "nome"))); });
     });
