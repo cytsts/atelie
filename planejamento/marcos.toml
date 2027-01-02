@@ -414,8 +414,8 @@ tamanho = "M"
 numero = "5"
 versao = "0.5"
 nome = "Primeiros jogos"
-entrega = "onze demos em 2D, completas e documentadas em português, e um editor em que se monta, se programa, se testa, se depura e se exporta um jogo 2D, no Linux desktop, instalado por .deb ou .rpm. No Android, com a versão final assinada, elas saem numa 0.5.x seguinte."
-prova = "as onze são jogadas do menu ao fim no Linux, salvas no meio, com as partidas gravadas repetidas; e, num Linux limpo, com o pacote instalado, um jogo 2D vai do projeto novo ao pacote sem sair da janela, fora o texto do script. As tarefas 5.28, 5.29 e 5.30 e o que falta no celular fecham a 0.5.x do Android."
+entrega = "onze demos em 2D, completas e documentadas em português, e um editor em que se monta, se programa, se testa, se depura e se exporta um jogo 2D, no Linux desktop, instalado por .deb ou .rpm. No Android, com a versão final assinada, elas começam a sair na 0.6."
+prova = "as onze são jogadas do menu ao fim no Linux, salvas no meio, com as partidas gravadas repetidas; e, num Linux limpo, com o pacote instalado, um jogo 2D vai do projeto novo ao pacote sem sair da janela, fora o texto do script. As tarefas 5.28, 5.29 e 5.30 e o que falta no celular ficam para o Android, depois da 6.33."
 
 [[marco.tarefa]]
 id = "5.1"
@@ -1116,6 +1116,15 @@ pronto = "um script junta jogo da velha, damas, xadrez e dominó numa pasta só,
 depende = ["5.12", "5.16", "5.17", "5.18"]
 quem = "qualquer"
 tamanho = "P"
+
+[[marco.tarefa]]
+id = "6.33"
+titulo = "Jogo de mesa no Android"
+valor = "jogar no celular o que já se joga no Linux"
+pronto = "o exportador gera o APK da coleção de mesa e do dominó; num emulador e num celular com Android 10 ou mais novo, os dois são jogados com o dedo do menu ao fim, com som, em pé e deitado, e voltam à partida depois de sair; no emulador com Android 8 e 9, abrem ou dizem com clareza o que falta; a versão assinada para a loja continua nas tarefas 5.28 a 5.30"
+depende = ["2.1", "2.2"]
+quem = "manutenção"
+tamanho = "G"
 
 [[marco]]
 numero = "7"
