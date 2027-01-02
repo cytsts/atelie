@@ -1,0 +1,28 @@
+# De quem é cada imagem e cada som: vai nos créditos do pacote exportado.
+[[arquivo]]
+nome = "arte/cartao-velha.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/colecao-de-mesa/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "cartão do jogo na estante"
+
+[[arquivo]]
+nome = "arte/cartao-damas.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/colecao-de-mesa/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "cartão do jogo na estante"
+
+[[arquivo]]
+nome = "arte/cartao-xadrez.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/colecao-de-mesa/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "cartão do jogo na estante"
+
+[[arquivo]]
+nome = "arte/cartao-domino.png"
+autor = "Colaboradores do Ateliê"
+origem = "demos/colecao-de-mesa/arte/pintar.py"
+licenca = "CC0-1.0"
+para = "cartão do jogo na estante"
