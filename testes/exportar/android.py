@@ -67,6 +67,9 @@ def refusals(place):
     (place / "gira").mkdir()
     (place / "gira/projeto.toml").write_text("[projeto]\njanela = [1280, 720]\ncelular.gira = true\n")
     assert apk.side(place / "gira") == "fullUser"
+    for wrong in ("celular = 1", "celular.gira = 1"):
+        (place / "gira/projeto.toml").write_text(f"[projeto]\n{wrong}\n")
+        refuses("`celular` é uma tabela", apk.side, place / "gira")
     return game
 
 

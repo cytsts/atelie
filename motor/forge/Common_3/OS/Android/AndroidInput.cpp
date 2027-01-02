@@ -448,7 +448,8 @@ int32_t platformInputEvent(struct android_app* app, AInputEvent* event)
     // Ateliê: o voltar do sistema, botão ou gesto, é o Esc do jogo, e não fecha o aplicativo.
     if (AINPUT_EVENT_TYPE_KEY == AInputEvent_getType(event) && AKEYCODE_BACK == AKeyEvent_getKeyCode(event))
     {
-        if (AKEY_EVENT_ACTION_UP == AKeyEvent_getAction(event))
+        const bool canceled = AKeyEvent_getFlags(event) & AKEY_EVENT_FLAG_CANCELED; // o gesto que a pessoa desistiu de fazer
+        if (AKEY_EVENT_ACTION_UP == AKeyEvent_getAction(event) && !canceled)
         {
             gInputValues[K_ESCAPE] = true;
             gBackFrames = 2;
