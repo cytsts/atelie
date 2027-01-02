@@ -3,6 +3,7 @@
 import contextlib
 import io
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -140,6 +141,18 @@ def with_screen(build):
         for program, log in (("jogador", "Ilha do Fim.log"), ("atelie", "Ateliê.log")):
             assert (state / f"usr+lib+atelie+build+{program}/registros" / log).stat().st_size, f"o {program} não gravou na pasta da pessoa"
         print("certo: cria, testa, joga e abre o editor, com a pasta do sistema só de leitura")
+        # A janela do Ateliê instalado, do projeto novo ao pacote. Quem a conduz precisa do programa de teste, que diz o que entendeu: ele entra no lugar do
+        # `atelie`, e as ferramentas, o jogador, a arte e as letras são os do pacote.
+        window = system / "usr/lib/atelie/build/atelie/atelie_editor_window"
+        shutil.copy(build / "editor-window/atelie_editor_window", window)
+        line, env = boxed(home, [], over=(system,), DISPLAY=screen.name, GDK_BACKEND="x11", ATELIE_SEM_CAIXA="1", HOME=f"{place}/editor-arquivos-jogo", PATH=f"{place}/editor-arquivos-jogo/programas:/usr/bin:/bin")
+        at = line.index("--chdir")
+        line[at:at] = ["--bind", str(place), str(place)]
+        (drive := place / "janela").write_text(f'#!/bin/sh\nexec env -i {shlex.join(f"{k}={v}" for k, v in env.items() if k != "DISPLAY")} DISPLAY="$DISPLAY" {shlex.join(line)} /usr/lib/atelie/build/atelie/atelie_editor_window "$@"\n')
+        drive.chmod(0o755)
+        assert "numa janela só" in out_of(sys.executable, "-B", ROOT / "testes/editor/files.py", drive, place, "jogo")
+        window.unlink()
+        print("certo: na janela do instalado, do projeto novo ao pacote que roda")
         run("atelie-extensao", "nova", "cpp", "ilha-do-fim", "vento")
         run("atelie-extensao", "compilar", "ilha-do-fim/extensoes/vento", "--aceitar")
         (home / "ilha-do-fim/projeto.toml").open("a").write('extensoes.usa = ["vento"]\n')

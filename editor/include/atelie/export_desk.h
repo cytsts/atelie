@@ -8,6 +8,11 @@
 #include "atelie/process.h"
 
 namespace atelie {
+// Um programa de `ferramentas/` do Ateliê em que está este editor, como exportar.py: na pasta instalada ou no repositório. Vazio se não há.
+std::filesystem::path find_script(const std::filesystem::path& from, const std::string& name);
+// O começo do comando que o roda. Vazio, com o motivo, se falta ele ou o Python.
+std::vector<std::string> python_command(const std::filesystem::path& script, std::string& why);
+
 class ExportDesk {
 public:
     struct Lack { std::string text, file; bool wrong = false; };  // `file`: o arquivo do projeto de que se fala, se há um; `wrong`: sem isto não há pacote
@@ -21,8 +26,6 @@ public:
     std::filesystem::path made;                             // o pacote, depois de pronto
     std::function<void(const std::filesystem::path&)> open_folder;
 
-    // O exportar.py do Ateliê em que está este programa: na pasta instalada ou no repositório. Vazio se não há.
-    static std::filesystem::path find_script(const std::filesystem::path& from);
     void start();
     void stop();
     bool busy() const { return process != nullptr; }
