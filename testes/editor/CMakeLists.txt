@@ -131,6 +131,9 @@ add_test(NAME editor-files COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOU
 set_tests_properties(editor-files PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
 add_test(NAME editor-files-maps COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/files.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}" mapas)
 set_tests_properties(editor-files-maps PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;atelie")
+# Do projeto novo ao pacote que roda, sem fechar a janela: a prova do marco.
+add_test(NAME editor-files-game COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/files.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}" jogo)
+set_tests_properties(editor-files-game PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS gpu RESOURCE_LOCK "editor-window;atelie;jogador")
 
 # A cena 2D nela: escolher, levar, girar, duplicar, criar, apagar e andar com a vista; desfeito tudo, o arquivo volta igual, byte a byte.
 add_test(NAME editor-flat COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/flat.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}")
@@ -178,6 +181,8 @@ if(lavapipe)
   set_tests_properties(editor-files-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
   add_test(NAME editor-files-maps-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/files.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa" mapas)
   set_tests_properties(editor-files-maps-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
+  add_test(NAME editor-files-game-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/files.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa" jogo)
+  set_tests_properties(editor-files-game-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie;jogador" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
   add_test(NAME editor-flat-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/flat.py" $<TARGET_FILE:atelie_editor_window> "${CMAKE_BINARY_DIR}/sem-placa")
   set_tests_properties(editor-flat-no-card PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 240 LABELS software RESOURCE_LOCK "editor-window;atelie" ENVIRONMENT "VK_DRIVER_FILES=${lavapipe};VK_ICD_FILENAMES=${lavapipe}")
   add_test(NAME editor-flat-photos-no-card COMMAND ${Python3_EXECUTABLE} -B "${CMAKE_CURRENT_SOURCE_DIR}/flat_photos.py" $<TARGET_FILE:atelie_editor_window> $<TARGET_FILE:jogador> "${CMAKE_BINARY_DIR}/sem-placa" ${flat_games})

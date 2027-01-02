@@ -5,7 +5,7 @@
 
 namespace atelie {
 constexpr float Margin = 12, Letter = 17, Line = 27, Tall = 30, Gap = 8, Indent = 18;
-static constexpr struct { const char *id, *text; bool needs; } Buttons[] = {{"criar", "Criar", false}, {"nome", "Mudar o nome", true}, {"lixeira", "Lixeira", true}, {"projeto", "Abrir projeto", false}, {"guardar", "Guardar cena como", false}, {"texto", "Editor de texto", false}};
+static constexpr struct { const char *id, *text; bool needs; } Buttons[] = {{"criar", "Criar", false}, {"nome", "Mudar o nome", true}, {"lixeira", "Lixeira", true}, {"novo", "Novo projeto", false}, {"projeto", "Abrir projeto", false}, {"guardar", "Guardar cena como", false}, {"texto", "Editor de texto", false}};
 static const char* kind_name(FilesDesk::Kind k) {
     switch (k) {
         case FilesDesk::Kind::Scene: return "cena";

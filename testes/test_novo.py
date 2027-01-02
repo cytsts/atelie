@@ -51,6 +51,14 @@ class New(unittest.TestCase):
         self.assertEqual((folder / "projeto.toml").read_text(encoding="utf-8"), "meu")
         self.assertEqual([one.name for one in self.place.iterdir()], ["jogo"])
 
+    def test_the_editor_never_fills_a_folder_that_exists(self):
+        (self.place / "damas").mkdir()
+        for kind in (("--2d",), ("--demo", "mesa")):
+            with self.assertRaises(Problem) as said:
+                novo.main(["Damas", *kind, "--nova", "--em", str(self.place)])
+            self.assertIn("já existe", str(said.exception))
+        self.assertEqual(list((self.place / "damas").iterdir()), [])
+
 
 if __name__ == "__main__":
     unittest.main()

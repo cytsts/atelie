@@ -157,8 +157,14 @@ private:
     void leave_work(bool maps, std::function<void()> then);  // chama `then` se não há o que gravar, ou quando a pessoa grava ou descarta
     void wire_files(), start_question(), do_files(const std::string& button), create_file(FilesDesk::New), rename_file(const std::string& file, const std::string& to), trash_file(const std::string& file);
     void moving(const std::string& file, const std::string& to, const std::vector<FilesDesk::Cite>& changed, std::function<bool()> move);
-    void ask_path(SystemDialog::Kind, const std::string& title, const std::string& name, std::function<std::string(const std::filesystem::path&, bool asked_over)> then);
+    void ask_path(SystemDialog::Kind, const std::string& title, const std::string& name, std::function<std::string(const std::filesystem::path&, bool asked_over)> then, std::filesystem::path start = {});
     void save_as(std::function<void()> then = {});
+    // Novo projeto: o nome, o molde e a pasta, e quem o cria é `ferramentas/novo.py`, num processo à parte. Recusado, volta a pergunta do nome.
+    struct NewGame { std::string name, mold; std::filesystem::path where; };
+    void ask_new_game(NewGame, const std::string& why = ""), make_game(const NewGame&), follow_maker(), open_project(const std::filesystem::path& root);
+    std::unique_ptr<Process> maker;
+    NewGame making;
+    std::string maker_said, maker_trouble;                  // a pasta que ele fez, e a última linha de erro
     bool asking(const std::vector<char32_t>& letters, bool cancel);  // com uma pergunta aberta, o quadro é dela
     bool files_say(const std::string& why);                 // diz por que não deu, no painel e nas propriedades; devolve falso
     void file_keys();

@@ -19,21 +19,25 @@ static fs::path in_path(const std::string& name) {          // só pastas inteir
     for (std::string one; std::getline(all, one, ':');) if (one.starts_with('/') && !access((one + "/" + name).c_str(), X_OK)) return fs::path(one) / name;
     return {};
 }
-fs::path ExportDesk::find_script(const fs::path& from) {
+fs::path find_script(const fs::path& from, const std::string& name) {
     std::error_code none;
     fs::path at = fs::weakly_canonical(from, none);
-    for (int i = 0; i < 4 && !at.empty(); i++, at = at.parent_path()) if (const fs::path one = at / "ferramentas/exportar.py"; fs::is_regular_file(one, none)) return one;
+    for (int i = 0; i < 4 && !at.empty(); i++, at = at.parent_path()) if (const fs::path one = at / "ferramentas" / name; fs::is_regular_file(one, none)) return one;
     return {};
+}
+std::vector<std::string> python_command(const fs::path& script, std::string& why) {
+    const fs::path python = in_path("python3");
+    if (script.empty()) return why = "Falta a pasta ferramentas do Ateliê, com o programa que faz isto.", std::vector<std::string>{};
+    if (python.empty()) return why = "Falta o Python: instale o python3.", std::vector<std::string>{};
+    return {python.string(), "-B", "-u", script.string()};
 }
 void ExportDesk::start() {
     if (busy()) return;
     lacks.clear(), said.clear(), trouble.clear(), made.clear(), message.clear(), refused = true;
-    const fs::path python = in_path("python3");
     std::error_code none;
     if (project.empty() || !fs::is_regular_file(project / "projeto.toml", none)) { message = "Falta o projeto.toml na pasta do jogo."; return; }
-    if (script.empty()) { message = "Falta o ferramentas/exportar.py do Ateliê."; return; }
-    if (python.empty()) { message = "Falta o Python: instale o python3."; return; }
-    std::vector<std::string> command{python.string(), "-B", "-u", script.string()};
+    std::vector<std::string> command = python_command(script, message);
+    if (command.empty()) return;
     if (!program.empty()) command.push_back(program.string());  // o jogador deste editor, e não um de outra compilação
     command.insert(command.end(), {project.string(), "--tipo", kind});
     if (!out.empty()) command.insert(command.end(), {"--para", out.string()});
