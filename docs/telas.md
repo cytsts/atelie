@@ -82,6 +82,7 @@ Os outros trechos têm um `tipo` e, em `em`, a caixa em que ficam. Uma coisa fic
 | `passo` | `deslizante` | de quanto em quanto anda | `1` |
 | `ligado` | `ligar` | se está ligado | `false` |
 | `escolhido` | `imagem`, `botao-figura` | tem a marca de escolhido: a beira verde | `false` |
+| `destaque` | `botao` | é o botão principal, na cor de destaque. Se mais de um é, aparece o primeiro que pode ser usado | `false` |
 | `destaque` | `imagem`, `botao-figura` | tem a marca de destaque, azul, como a casa aonde a peça pode ir | `false` |
 | `figura` | `imagem`, `botao`, `botao-figura` | o arquivo, a partir da pasta do projeto, como `"arte/pecas.png"`; ou o número, na pasta do pincel | nenhuma |
 | `recorte` | `imagem`, `botao`, `botao-figura` | o pedaço da figura: `[x, y, largura, altura]`, em pontos dela | ela inteira |
@@ -94,6 +95,8 @@ Os outros trechos têm um `tipo` e, em `em`, a caixa em que ficam. Uma coisa fic
 | `altura` | `imagem`, `botao-figura` | nas mesmas unidades. Na grade, largura e altura só dizem a proporção; sem elas, a figura ocupa a casa | `240` |
 | `ancora` | `caixa` de fora | `centro`, `cima`, `baixo`, `esquerda`, `direita`, `cima-esquerda`, `cima-direita`, `baixo-esquerda` ou `baixo-direita`. Uma caixa em cada lugar | `centro` |
 | `linha` | `caixa` | o que está nela vai lado a lado | `false` |
+| `linha_baixa` | `caixa` | vai lado a lado só na tela baixa, como a do celular deitado, em que uma coluna não cabe sem rolar | `false` |
+| `largura_baixa` | `caixa` | a largura da caixa de fora nessa tela | a mesma |
 | `moldura` | `caixa` | tem fundo e margem | `true` |
 | `tamanho` | `texto` | `corpo`, `titulo` ou `pequeno` | `corpo` |
 | `lado` | `texto` | `esquerda`, `centro` ou `direita` | `esquerda` |

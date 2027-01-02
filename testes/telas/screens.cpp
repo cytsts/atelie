@@ -465,6 +465,32 @@ static void tight() {
     check(letters(big, phone) < 60, "e o comprido demais continua cortado");
 }
 
+// Na tela baixa, em que uma coluna não cabe, a caixa com `linha_baixa` usa a largura. Nas outras, e sem o campo, nada muda.
+static void low() {
+    Screens s;
+    GameScreen t;
+    t.add("q", "caixa", "", {{"largura", 560}, {"largura_baixa", 1100}, {"linha_baixa", true}}), t.add("nome", "texto", "q", {{"texto", "Jogo"}, {"tamanho", "titulo"}}), t.add("b", "caixa", "q", {{"moldura", false}});
+    for (const char* id : {"um", "dois", "tres", "quatro"}) t.add(id, "botao", "b", {{"texto", id}, {"destaque", id[0] != 't'}});
+    t.change("um", "ativo", false), s.put("t", t), fit(s, Desk), s.open("t");
+    const auto& now = s.shown()[0];
+    const Window wide{2400, 1080, 420 / 25.4f, {}}, tall{1080, 2400, 420 / 25.4f, {}};
+    ScreenInput down;
+    down.y = 1, s.update(down);
+    const std::string kept = now.focus;
+    for (const Window& w : {Desk, Window{1280, 720, 3.78f, {}}, tall, wide, tall}) {
+        fit(s, w), s.update({});
+        const Region name = now.find("nome")->all, one = now.find("um")->all;
+        const bool side = one.x >= name.x + name.w;
+        check(side == (w.w == 2400) && !now.find("q")->rolls() && now.focus == kept, std::to_string(w.w) + " por " + std::to_string(w.h) + ": o menu cabe sem rolar, ao lado do título só na baixa, com o mesmo foco");
+    }
+    t.change("q", "linha_baixa", false), t.change("q", "largura_baixa", 0), s.put("t", t), fit(s, wide), s.update({});
+    check(now.find("q")->rolls(), "sem o campo, a caixa continua a rolar");
+    // Dois botões principais que podem ser usados: só o primeiro tem a cor.
+    fit(s, Desk), s.update({}), draw_screens(brush, s);
+    const auto lit = [&](const char* id) { const Region r = now.find(id)->all; return std::any_of(brush.quads.begin(), brush.quads.end(), [&](const Brush::Quad& q) { return q.textured == 0 && q.color[0] == s.theme.accent.r && q.color[1] == s.theme.accent.g && q.size[0] > r.w / 4 && q.center[0] > r.x && q.center[0] < r.x + r.w && std::abs(q.center[1] - r.y - r.h / 2) < 3; }); };
+    check(!lit("um") && lit("dois") && !lit("tres") && !lit("quatro"), "o botão principal é o primeiro que pode ser usado");
+}
+
 // O script do exemplo: a partida nova começa com o placar zerado.
 static void example(const std::string& folder) {
     Editor e;
@@ -749,7 +775,7 @@ static void cost(const std::string& folder) {
 
 int main(int, char** argv) {
     if (!brush.open({font = argv[1]})) return 1;
-    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), tight(), orders(), shrunk(), figures(), boards(), covered(), cut(), example(argv[2]), cost(argv[2]);
+    file(), places(argv[2]), used(), in_sight(), stack(), scripted(slurp(argv[3])), front(), tight(), low(), orders(), shrunk(), figures(), boards(), covered(), cut(), example(argv[2]), cost(argv[2]);
     check(stolen == 0, "os tipos de dentro das telas não se misturam com os de outro módulo: " + std::to_string(stolen) + " chamadas trocadas");
     printf("%d conferências, %d erro(s)\n", done, errors);
     return errors ? 1 : 0;

@@ -132,6 +132,8 @@ float Screens::row_of(const Control& c, float width, std::vector<std::string>* l
     return row + float(most - 1) * (space.measure ? space.measure("A", letter).y : letter * 1.4f);
 }
 
+bool Screens::aside(const Control& box) const { return box.yes("linha") || (low && box.yes("linha_baixa")); }
+
 float Screens::tall(const GameScreen& s, const Control& c, float width) {
     const float u = unit(), row = theme.row * u, gap = theme.gap * u;
     const auto stacked = [&](const std::vector<const Control*>& list, float w) { float h = 0; for (const Control* k : list) h += tall(s, *k, w) + gap; return list.empty() ? 0 : h - gap; };
@@ -150,7 +152,7 @@ float Screens::tall(const GameScreen& s, const Control& c, float width) {
         case Control::Box: {
             const float pad = c.yes("moldura", true) ? theme.pad * u : 0, room = width - 2 * pad;
             const auto list = inside(s, c.id);
-            if (c.yes("linha") && !list.empty()) if (const auto w = columns(list, room, gap, u, theme.narrow, squeeze); !w.empty()) {
+            if (aside(c) && !list.empty()) if (const auto w = columns(list, room, gap, u, theme.narrow, squeeze); !w.empty()) {
                 float h = 0;
                 for (size_t i = 0; i < list.size(); i++) h = std::max(h, tall(s, *list[i], w[i]));
                 return h + 2 * pad;
@@ -245,7 +247,7 @@ void Screens::place(const GameScreen& s, Shown& o, const Control& c, Region all,
                 rolled = std::clamp(rolled, 0.f, std::max(0.f, me.content - view.h)), in.y -= rolled;
             }
             const auto list = inside(s, c.id);
-            const auto w = c.yes("linha") && !list.empty() ? columns(list, in.w, gap, u, theme.narrow, squeeze) : std::vector<float>{};
+            const auto w = aside(c) && !list.empty() ? columns(list, in.w, gap, u, theme.narrow, squeeze) : std::vector<float>{};
             if (w.empty()) { stack(c.id, in, roller, shown); break; }
             float high = 0, used = gap * float(w.size() - 1);
             for (size_t i = 0; i < list.size(); i++) high = std::max(high, tall(s, *list[i], w[i])), used += w[i];
@@ -266,7 +268,7 @@ static const Screens::Spot* top_of(const GameScreen& s, const Screens::Shown& o,
 // As caixas de fora: três faixas, a de cima, a do meio e a de baixo, com até três caixas lado a lado em cada uma. Nenhuma passa por cima de outra,
 // e nenhuma sai da área segura: a que não cabe rola.
 void Screens::lay(Shown& o) {
-    o.spots.clear(), squeeze = 1;
+    o.spots.clear(), squeeze = 1, low = false;
     const GameScreen* s = find(o.name);
     if (!s) return;
     const float u = unit(), gap = theme.gap * u, margin = std::min(theme.margin * u, std::min(space.safe.w, space.safe.h) * .05f);
@@ -289,12 +291,17 @@ void Screens::lay(Shown& o) {
         for (Outer& b : g) b.fit = fit;
     } };
     measure();
-    // Falta altura, e há tabuleiro ou cartas: eles encolhem, até um quarto, para tudo aparecer sem rolar. Se nem assim, ficam pela metade, e a caixa rola.
+    // Ainda falta altura, e há tabuleiro ou cartas: eles encolhem, até um quarto, para tudo aparecer sem rolar. Se nem assim, ficam pela metade, e a caixa rola.
     const auto fits = [&] { float h = 0; for (const float b : band) if (b > 0) h += b + gap; return h - gap <= room.h; };
+    if (!fits() && std::any_of(s->controls().begin(), s->controls().end(), [](const Control& c) { return c.yes("linha_baixa"); })) {  // a tela baixa usa a largura
+        low = true;
+        for (auto& g : grid) for (Outer& b : g) if (b.c && b.c->number("largura_baixa", 0) > 0) b.w = std::min(float(b.c->number("largura_baixa", 0)) * u, room.w);
+        measure();
+    }
     if (!fits() && std::any_of(s->controls().begin(), s->controls().end(), [](const Control& c) { return (c.kind == Control::Grid || c.kind == Control::Row) && c.seen(); })) {
-        float low = .25f, high = 1;
-        if (squeeze = low, measure(); fits()) { for (int i = 0; i < 10; i++) squeeze = (low + high) / 2, measure(), (fits() ? low : high) = squeeze; } else low = .5f;
-        squeeze = low, measure();
+        float least = .25f, most = 1;
+        if (squeeze = least, measure(); fits()) { for (int i = 0; i < 10; i++) squeeze = (least + most) / 2, measure(), (fits() ? least : most) = squeeze; } else least = .5f;
+        squeeze = least, measure();
     }
     for (auto& g : grid) for (Outer& b : g) b.w *= b.fit;
     const auto free_for = [&](int line) { float h = room.h; for (int k = 0; k < 3; k++) if (k != line && band[k] > 0) h -= band[k] + gap; return h; };
