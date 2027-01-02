@@ -2,8 +2,8 @@
 -- Onde fica cada pedra da mesa: a fila sai do meio para os dois lados, e em cada beira vira e volta. Só conta, e por isso se testa sem tela.
 --
 -- A primeira pedra da rodada fica no meio. O braço da direita vira para baixo, e o da esquerda é o espelho dele, para cima: nunca se cruzam. A carroça
--- fica atravessada. Se não cabe, todas diminuem juntas.
-local caminho = {LARGURA = 610, ALTURA = 404, MAIOR = 50, MENOR = 24, FRESTA = 2}
+-- fica atravessada, e a fila nunca vira ao lado dela: perto da beira, a virada é a própria carroça. Se não cabe, todas diminuem juntas.
+local caminho = {LARGURA = 610, ALTURA = 404, MAIOR = 46, MENOR = 24, FRESTA = 2, PONTA = 80}   -- PONTA: a largura de arte/ponta.png
 
 local function carroca(pedra) return pedra // 10 == pedra % 10 end
 
@@ -15,7 +15,9 @@ local function braco(pedras, borda, u, limite)
   for i, pedra in ipairs(pedras) do
     local atravessa = carroca(pedra) and not virou
     local longo = atravessa and u or 2 * u
-    if atravessa or (limite - x * rumo) >= longo + 2 * (u + f) then  -- sobra sempre lugar para uma carroça e uma virada
+    local virada = f + math.max(u, (u + caminho.PONTA) / 2)  -- a pedra em pé e, no meio dela, a marca de onde se joga
+    local depois = atravessa and f + 2 * u + virada or virada  -- o que tem de caber adiante: depois da carroça, ainda uma pedra deitada
+    if limite - x * rumo >= longo + depois then
       lugares[i] = {x = x + rumo * longo / 2, y = y, giro = atravessa and 90 or rumo == 1 and 0 or 180}
       x = x + rumo * (longo + f)
       virou = false

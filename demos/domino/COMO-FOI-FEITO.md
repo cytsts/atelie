@@ -57,11 +57,11 @@ Já aqui o menu abre; a partida, só depois do passo 9.
 
 `caminho.lugares(mesa, esquerda)`, em `scripts/caminho.lua`, devolve uma lista de `{x, y, giro}`, com o meio da mesa no zero, e o lado curto da pedra. `esquerda` é quantas pedras entraram pela esquerda. Também não tem tela, e o teste está em `testes/caminho.lua`. Partindo do meio, um braço cuida das pedras da direita e desce; o outro, das da esquerda, e sobe. Cada pedra encosta
 na de antes; a carroça fica atravessada. Entre uma e outra há 2 pontos. Uma pedra só fica deitada se
-depois dela ainda cabem uma carroça e uma em pé; se não, fica em pé, a seguinte começa embaixo dela, e a fila volta. Logo depois da virada, a carroça não atravessa. O braço da esquerda é o da direita girado meia volta: troca-se o sinal de `x` e de `y`. No fim, tudo desce ou sobe
+depois dela ainda cabe uma em pé, com a marca da ponta; se não, fica em pé, a seguinte começa embaixo dela, e a fila volta. A carroça só atravessa se, depois dela, ainda cabem uma deitada e a virada; se não, a virada é ela: a fila nunca vira ao lado de uma carroça. Logo depois da virada, a carroça não atravessa. O braço da esquerda é o da direita girado meia volta: troca-se o sinal de `x` e de `y`. No fim, tudo desce ou sobe
 para ficar no meio. Se passa da altura, tenta de novo com a pedra 2 pontos menor. O teste joga mil rodadas e cobra que nenhuma pedra
 saia do espaço nem fique em cima de outra.
 
-O espaço tem 610 por 404 pontos, e a pedra, de 50 a 24 no lado curto. Os 610 não são à toa: numa janela de 640 por 360, o que passa disso fica atrás das caixas de `placar`. A mão e os outros três cabem na mesma largura.
+O espaço tem 610 por 404 pontos, e a pedra, de 46 a 24 no lado curto. Os 610 não são à toa: numa janela de 640 por 360, o que passa disso fica atrás das caixas de `placar`. A mão e os outros três cabem na mesma largura.
 
 ## 6. A arte
 
@@ -112,7 +112,7 @@ Em `scripts/jogo.lua`. Tudo cabe no quadrado de 720 pontos da câmera:
 | O quê | Onde e de que tamanho | Ordem |
 |---|---|---|
 | os outros três | `y = -312`, `x = -180, 24, 228`; o disco 90 à esquerda, com 58; as viradas de 52 por 27, a cada 19 | 10 |
-| a mesa | em volta de `y = -48`; a pedra tem de 24 a 50 no lado curto, como disser `caminho.lugares` | 20 |
+| a mesa | em volta de `y = -48`; a pedra tem de 24 a 46 no lado curto, como disser `caminho.lugares` | 20 |
 | a mão | `y = 262`, 12 acima se serve e mais 14 se foi escolhida; 84 por 168, a cada 87 | 60 |
 | o balão de quem passou | ao lado do disco | 90 |
 

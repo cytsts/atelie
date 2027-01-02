@@ -29,6 +29,7 @@ local function confere(mesa, esquerda)
       if mesa[i - 1] // 10 == mesa[i - 1] % 10 then ax, ay = antes.x, antes.y end  -- a carroça tem o mesmo número nas duas metades
       if mesa[i] // 10 == mesa[i] % 10 then bx, by = um.x, um.y end
       local longe = math.sqrt((ax - bx) ^ 2 + (ay - by) ^ 2)
+      assert(antes.giro ~= 90 or um.giro ~= 90, onde .. "a " .. i .. " está em pé, encostada noutra em pé")
       assert(longe <= 1.5 * u + 2 * caminho.FRESTA, onde .. "a " .. i .. " não encosta na anterior pelo número igual: " .. longe / u)
     end
   end
@@ -52,6 +53,11 @@ teste("em mil rodadas sorteadas, todas as pedras cabem, sem se cobrir, a cada jo
     coroutine.yield()
   end
   dizer("a menor pedra em mil rodadas: " .. menor * 2 .. " por " .. menor)
+end)
+
+teste("a fila não vira ao lado de uma carroça atravessada", function()
+  confere({51, 11, 10, 05, 55, 54}, 2)                       -- as duas pontas chegam à beira logo depois de uma carroça
+  confere({25, 56, 60, 00, 02, 23, 35, 51, 11, 10, 05, 55, 54, 44, 43, 33, 30, 04, 46, 61, 12, 24, 41}, 9)
 end)
 
 teste("nem a fila mais comprida, toda de um lado só, sai da mesa", function()
