@@ -132,7 +132,7 @@ void EditorWindow::keep_events() {
     }
     fprintf(stderr, "Nem guardado em %s.\n", folder.string().c_str());
 }
-void EditorWindow::close() { debug.desk.detach(), outside.reset(), tests.desk.stop(), package.desk.stop(), keep_events(), play.reset(), map.close(), flat.close(), view.close(), on_gpu.close(); }
+void EditorWindow::close() { maker.reset(), debug.desk.detach(), outside.reset(), tests.desk.stop(), package.desk.stop(), keep_events(), play.reset(), map.close(), flat.close(), view.close(), on_gpu.close(); }
 void EditorWindow::add_shaders() { on_gpu.add_shaders(), view.add_shaders(), flat.add_shaders(), map.add_shaders(); }
 void EditorWindow::remove_shaders() { map.remove_shaders(), flat.remove_shaders(), view.remove_shaders(), on_gpu.remove_shaders(); }
 void EditorWindow::add_targets(int w, int h) { image = make_target(renderer, TinyImageFormat_R8G8B8A8_UNORM, w, h, "janela do editor"), view.add_targets(w, h), brush.begin(w, h); }
@@ -363,7 +363,7 @@ void EditorWindow::link_desks() {
     };
     debug.stop = [this] { stop_play(); };
     debug.playing = [this] { return bool(outside); };
-    package.desk.program = find_program(program_folder(), "jogador"), package.desk.script = ExportDesk::find_script(program_folder());
+    package.desk.program = find_program(program_folder(), "jogador"), package.desk.script = find_script(program_folder(), "exportar.py");
     package.desk.open_folder = open_outside;
     package.ask_folder = [this](std::function<void(const std::filesystem::path&)> then) { ask_folder("Pasta do pacote", std::move(then)); };
     package.ready = [this] {

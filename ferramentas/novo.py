@@ -6,6 +6,7 @@
     novo.py "Meu jogo" --2d --em JOGOS       em JOGOS/meu-jogo
     novo.py "Damas" --demo mesa --em demos   uma demo inteira: menu, continuar, opções, pausa, fim, salvar, dois idiomas, testes e documentos. Veja docs/demos.md
     novo.py "Corrida" --demo acao --em demos o mesmo, para jogo que não para. Se a pasta já existe, com as regras, só entra o que falta
+    novo.py "Damas" --demo mesa --nova       o mesmo, mas a pasta que já existe se recusa. É o que o botão Novo projeto do editor pede
     novo.py --comum demos/damas              põe de novo na demo os arquivos de comum/, que são iguais em todas. Diz cada um que trocou, e guarda o anterior ao lado
 """
 import argparse
@@ -45,6 +46,11 @@ def place(name, where):
     return Path(where) / folder_name(name)
 
 
+def refuse_old(folder):
+    if folder.exists():
+        raise Problem(f"já existe {folder}: escolha outro nome ou outra pasta")
+
+
 def sources(mold):
     return sorted(path for path in (MOLDS / mold).rglob("*") if path.is_file() and path.suffix != ".pyc")
 
@@ -72,8 +78,7 @@ def copy(mold, folder, name, ours=False, without=()):
 def create(name, where):
     """A pasta criada. Não mexe no que já existe."""
     folder = place(name, where)
-    if folder.exists():
-        raise Problem(f"já existe {folder}: escolha outro nome, ou outra pasta com --em")
+    refuse_old(folder)
     copy("2d", folder, name)
     for file, paint in arte_2d.PICTURES.items():
         (folder / "arte" / file).write_bytes(paint().png())
@@ -196,6 +201,7 @@ def main(args):
     kind.add_argument("--demo", choices=sorted(KINDS), help="uma demo inteira: de mesa, como damas e truco, ou de ação, como o das raquetes")
     kind.add_argument("--comum", metavar="PASTA", type=Path, nargs="+", help="põe de novo em cada demo os arquivos de comum/")
     asked.add_argument("--em", default=".", help="onde a pasta nasce")
+    asked.add_argument("--nova", action="store_true", help="recusa a pasta que já existe, também com --demo")
     chosen = asked.parse_args(args)
     if chosen.comum:
         for folder in chosen.comum:
@@ -204,6 +210,8 @@ def main(args):
         return 0
     if not chosen.nome:
         asked.error("falta o nome do jogo")
+    if chosen.nova:
+        refuse_old(place(chosen.nome, chosen.em))
     folder = create_demo(chosen.nome, chosen.em, chosen.demo) if chosen.demo else create(chosen.nome, chosen.em)
     if not (folder / "regras/jogo.lua").exists() and chosen.demo:
         print("As regras que já havia ficaram. Falta scripts/jogo.lua usar as suas, no lugar das do molde: docs/demos.md diz como.")
@@ -216,5 +224,7 @@ def main(args):
 if __name__ == "__main__":
     try:
         sys.exit(main(sys.argv[1:]))
-    except (Problem, OSError, subprocess.CalledProcessError) as problem:
+    except Problem as problem:
         sys.exit(str(problem))
+    except (OSError, subprocess.SubprocessError) as problem:
+        sys.exit(f"não consegui criar o jogo: {problem}")
