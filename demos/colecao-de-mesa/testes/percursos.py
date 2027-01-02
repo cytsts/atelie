@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: MIT
 """Joga na coleção o percurso de cada demo, entrando pela estante, e confere que termina na mesma partida e na mesma tela da demo sozinha.
+Depois exporta a coleção e, no pacote, vai da estante a um jogo e volta, nos dois idiomas.
 
     python3 demos/colecao-de-mesa/testes/percursos.py PASTA_DO_BUILD FOTOS [JOGO ...]
 """
+import contextlib
+import io
 import json
 import re
 import shutil
@@ -15,12 +18,34 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DEMOS = HERE.parent.parent
-sys.path[:0] = [str(HERE.parent), str(DEMOS.parent / "ferramentas"), str(DEMOS.parent / "testes/motor")]
+sys.path[:0] = [str(HERE.parent), str(DEMOS.parent / "ferramentas"), str(DEMOS.parent / "testes/motor"), str(DEMOS.parent / "testes/exportar")]
+import exportar
 from demo import Runner
 from montar import GAMES, QUIT, build
+from outside import unpack
 from virtual_screen import Screen
 
 ENTER = {"velha": "toca 290 310", "damas": "toca 524 310", "xadrez": "toca 757 310", "domino": "toca 990 310"}
+SHELF = f"""espera 30
+foto estante-nova
+{ENTER["damas"]}
+espera 30
+aperta pular
+espera 5
+aperta pular
+espera 60
+toca 520 480
+toca 600 400
+espera 150
+aperta pausa baixo baixo baixo pular
+espera 30
+aperta baixo baixo baixo pular
+espera 30
+foto estante-volta
+reabrir
+espera 30
+foto estante-reaberta
+"""                                                          # damas, um lance, menu e Voltar à estante
 
 
 class Any(Runner):
@@ -46,6 +71,28 @@ def kept(folder):
         data = tomllib.loads(path.read_text("utf-8")).get("dados")
         found.append(json.dumps(data, sort_keys=True))
     return found
+
+
+def shelf(package, compare, environment, place, photos):
+    """Voltar chega à mesma estante de quem abre o jogo de novo, e nela a partida no meio aparece."""
+    route = place / "estante.txt"
+    route.write_text(SHELF, "utf-8")
+    wrong, fresh = [], []
+    for language in ("pt_BR", "en_US"):
+        seen = photos / f"estante-{language}"
+        seen.mkdir(exist_ok=True)
+        said, folder = Any(route, environment, place, seen).run([str(package / "jogar")], f"estante-{language}", language)
+        new, back, again = (seen / f"estante-{one}.png" for one in ("nova", "volta", "reaberta"))
+        fresh.append(new)
+        if [path.name for path in folder.rglob("*.partida.toml")] != ["espaco-20.partida.toml"]:
+            wrong.append(f"{language}: só damas devia ter partida guardada")
+        if subprocess.run([compare, back, again], capture_output=True).returncode:
+            wrong.append(f"{language}: voltar não chega à estante de quem abre de novo")
+        if not subprocess.run([compare, new, back], capture_output=True).returncode:
+            wrong.append(f"{language}: a estante não mostra a partida no meio")
+    if not subprocess.run([compare, *fresh], capture_output=True).returncode:
+        wrong.append("a estante é a mesma nos dois idiomas")
+    return "estante", wrong
 
 
 def main(build_at, photos, only):
@@ -80,8 +127,13 @@ def main(build_at, photos, only):
 
         with ThreadPoolExecutor(2) as pool:
             results = list(pool.map(check, only or GAMES))
+        if not only:
+            with contextlib.redirect_stdout(io.StringIO()) as said:
+                package = unpack(exportar.export(player, place / "colecao", out=place / "pacotes"), place / "aberto")
+            name, wrong = shelf(package, compare, dict(screen.environment), place, photos)
+            results.append((name, wrong + [line.strip() for line in said.getvalue().splitlines() if "não tem ficha" in line or "caminho desta máquina" in line]))
     for name, wrong in results:
-        print(f"{name}: " + ("igual à demo sozinha" if not wrong else "\n  ".join(["diferente", *wrong])))
+        print(f"{name}: " + ("certo" if not wrong else "\n  ".join(["errado", *wrong])))
     return any(wrong for _, wrong in results)
 
 
