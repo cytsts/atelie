@@ -290,4 +290,4 @@ A que falta, erra ou não serve fica de fora com um aviso, com o arquivo e a lin
 - **Recarregar sozinho.** Mudou um arquivo, abra o jogo de novo.
 - **Deslizar entre passos.** Numa tela de mais de 60 quadros por segundo, o movimento continua em 60.
 - **Girar a câmera.**
-- **Cena 3D,** que é da tarefa 3.11, e **celular,** que está adiado.
+- **Cena 3D,** que é da tarefa 7.9, e **celular,** que está adiado.
